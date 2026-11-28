@@ -1,0 +1,3 @@
+// expect: error[VN3040]
+const scores: Map<str, int> = #{ alice: 3 };
+print(scores.size);

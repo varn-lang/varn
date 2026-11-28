@@ -12,7 +12,7 @@ function total(m: Map<str, int>): int {
 }
 
 await describe("348 map literals", async () => {
-    await it("a Map is built with new Map, never with an object literal", () => {
+    await it("new Map builds a Map from entry pairs", () => {
         const ages = new Map([#["ann", 30], #["bob", 25]])
         expect(ages.size).toBe(2)
         expect(ages.get("ann")).toBe(30)

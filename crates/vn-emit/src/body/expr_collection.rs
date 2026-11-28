@@ -98,6 +98,14 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
+        if let BackendTy::Map(key, value) = ty.non_nullable(self.tt) {
+            return self.lower_map_literal(
+                properties,
+                ty,
+                (self.tt.get(key), self.tt.get(value)),
+                span,
+            );
+        }
         let mut entries: Vec<TirObjectEntry> = Vec::new();
         for p in properties {
             match p {
@@ -141,6 +149,63 @@ impl<'a> FnEmitter<'a> {
         }
         TirExpr {
             kind: TirExprKind::ObjectLit { entries },
+            ty,
+            res: Resolution::None,
+            span,
+        }
+    }
+
+    fn lower_map_literal(
+        &mut self,
+        properties: &[ObjectProp],
+        ty: BackendTy,
+        (key_ty, value_ty): (BackendTy, BackendTy),
+        span: Span,
+    ) -> TirExpr {
+        let pair_ty = BackendTy::Tuple(self.tt.intern_list(&[key_ty, value_ty]));
+        let pairs = properties
+            .iter()
+            .filter_map(|p| match p {
+                ObjectProp::Property { key, value, .. } => {
+                    prop_key_name(key).map(|name| (name, *value))
+                }
+                ObjectProp::Method { .. } | ObjectProp::Spread { .. } => None,
+            })
+            .map(|(name, value)| {
+                let key = TirExpr {
+                    kind: TirExprKind::StrLit(name),
+                    ty: key_ty,
+                    res: Resolution::None,
+                    span,
+                };
+                let value = self.lower_expr(value);
+                TirArrayEl::Expr(TirExpr {
+                    kind: TirExprKind::TupleLit(vec![key, value]),
+                    ty: pair_ty,
+                    res: Resolution::None,
+                    span,
+                })
+            })
+            .collect();
+        let entries = TirExpr {
+            kind: TirExprKind::ArrayLit(pairs),
+            ty: BackendTy::Array(self.tt.intern(pair_ty)),
+            res: Resolution::None,
+            span,
+        };
+        let factory = vn_core::abi::native_global_index(vn_core::BuiltinType::Map.name())
+            .map(Resolution::NativeGlobal)
+            .unwrap_or(Resolution::None);
+        TirExpr {
+            kind: TirExprKind::Call {
+                callee: Box::new(TirExpr {
+                    kind: TirExprKind::Var,
+                    ty: BackendTy::Dynamic(DynReason::Callable),
+                    res: factory,
+                    span,
+                }),
+                args: vec![TirArg::Expr(entries)],
+            },
             ty,
             res: Resolution::None,
             span,

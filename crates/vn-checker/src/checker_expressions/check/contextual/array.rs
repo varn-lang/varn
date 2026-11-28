@@ -13,24 +13,29 @@ impl<'r> Checker<'r> {
         elements: &[ArrayEl],
         bind: &BindResult,
     ) {
-        let elem_expected = self
-            .expected_for(expr)
-            .and_then(|t| match self.ty_table.get(t.0) {
-                TypeKind::Array(inner) => Some(Type::resolved(inner)),
-                TypeKind::Primitive(_)
-                | TypeKind::Literal(_)
-                | TypeKind::This
-                | TypeKind::Union(_)
-                | TypeKind::Intersection(_)
-                | TypeKind::Tuple(_)
-                | TypeKind::Named(..)
-                | TypeKind::Generic(..)
-                | TypeKind::Fn(_)
-                | TypeKind::Record(_)
-                | TypeKind::Interface(_)
-                | TypeKind::EnumVariant { .. }
-                | TypeKind::TypePredicate { .. } => None,
-            });
+        let elem_expected = self.expected_for(expr).and_then(|expected| {
+            let mut arrays = self
+                .shapes_of(&expected, bind)
+                .into_iter()
+                .filter_map(|shape| match self.ty_table.get(shape.0) {
+                    TypeKind::Array(inner) => Some(Type::resolved(inner)),
+                    TypeKind::Primitive(_)
+                    | TypeKind::Literal(_)
+                    | TypeKind::This
+                    | TypeKind::Union(_)
+                    | TypeKind::Intersection(_)
+                    | TypeKind::Tuple(_)
+                    | TypeKind::Named(..)
+                    | TypeKind::Generic(..)
+                    | TypeKind::Fn(_)
+                    | TypeKind::Record(_)
+                    | TypeKind::Interface(_)
+                    | TypeKind::EnumVariant { .. }
+                    | TypeKind::TypePredicate { .. } => None,
+                });
+            let first = arrays.next()?;
+            arrays.next().is_none().then_some(first)
+        });
 
         for el in elements {
             match el {

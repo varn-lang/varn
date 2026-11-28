@@ -18,6 +18,26 @@ impl<'r> Checker<'r> {
         let expected = self
             .expected_for(expr)
             .map(|t| t.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table)));
+        if !is_hash && let Some(map) = expected.and_then(|e| self.unique_map_shape(&e, bind)) {
+            let value_ty = map.builtin_arg(1, &self.ty_table);
+            for prop in properties {
+                match prop {
+                    ObjectProp::Property { value, .. } => {
+                        self.with_expected(Some(value_ty), |c| c.check_expr(rec, *value, bind));
+                    }
+                    ObjectProp::Method { range, .. } | ObjectProp::Spread { range, .. } => {
+                        self.emit(
+                            Diagnostic::error(
+                                ErrorCode::TypeMismatch,
+                                "a map literal holds `key: value` entries only: build it with `new Map` to spread or add methods",
+                            )
+                            .with_range(*range),
+                        );
+                    }
+                }
+            }
+            return;
+        }
         let expected_is_nominal = matches!(
             expected.map(|t| self.ty_table.get(t.0)),
             Some(TypeKind::Named(..) | TypeKind::Generic(..))
