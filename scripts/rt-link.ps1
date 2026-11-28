@@ -31,6 +31,14 @@ try {
         }
     }
 
+    $stubForbidden = @('vn-pipeline', 'vn-checker', 'vn-compiler', 'vn-emit', 'vn-interp', 'vn-tier', 'vn-jit', 'cranelift-codegen', 'vn-gpu', 'vn-ui', 'wgpu', 'rusqlite', 'rustls')
+    $stubTree = cargo tree -p vn-aot-min --edges normal --prefix none 2>&1 | Out-String
+    foreach ($crate in $stubForbidden) {
+        if ($stubTree -match "(?m)^$([regex]::Escape($crate)) v") {
+            $failures += "vn-aot-min depends on $crate"
+        }
+    }
+
     cargo build --release --example rt_link -p vn-vm 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'cargo build of rt_link failed' }
     $exe = Join-Path $root 'target/release/examples/rt_link.exe'
