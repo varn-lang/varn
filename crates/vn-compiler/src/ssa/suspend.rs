@@ -136,3 +136,47 @@ pub fn resume_live(
     live.dedup();
     live
 }
+
+pub(crate) fn resume_live_available(
+    ssa: &SsaFunc,
+    lv: &Liveness,
+    handlers: &[usize],
+    dom: &super::dom::DomTree,
+    b: usize,
+    i: usize,
+) -> Vec<Value> {
+    let mut live = lv.live_after(ssa, b, i);
+    for &h in handlers {
+        let Some(live_in) = lv.live_in.get(h) else {
+            continue;
+        };
+        for &v in live_in {
+            if defined_before(ssa, dom, v, b, i) {
+                live.push(Value(v));
+            }
+        }
+    }
+    live.sort_unstable_by_key(|v| v.0);
+    live.dedup();
+    live
+}
+
+fn defined_before(ssa: &SsaFunc, dom: &super::dom::DomTree, v: u32, b: usize, i: usize) -> bool {
+    for (blk, block) in ssa.blocks.iter().enumerate() {
+        if block.params.iter().any(|p| p.0 == v) {
+            return dom.dominates(blk, b);
+        }
+        if let Some(at) = block
+            .insts
+            .iter()
+            .position(|inst| inst.dest.is_some_and(|d| d.0 == v))
+        {
+            return if blk == b {
+                at < i
+            } else {
+                dom.dominates(blk, b)
+            };
+        }
+    }
+    false
+}
