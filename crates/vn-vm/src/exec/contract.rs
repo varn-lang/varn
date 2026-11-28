@@ -123,7 +123,11 @@ pub(crate) fn runtime_op(op_id: u64) -> Option<NativeFn> {
 }
 
 pub(crate) fn native_op(op_id: u64) -> Option<NativeFn> {
-    runtime_op(op_id).or_else(|| vn_builtins::native_op_fn(op_id))
+    runtime_op(op_id).or_else(|| {
+        crate::native_provider::natives()
+            .find_entry(op_id)
+            .map(vn_types::NativeOpEntry::func)
+    })
 }
 
 pub(crate) fn class_method(ctx: &ExecCtx, class: VmValue, name: &str) -> VmValue {

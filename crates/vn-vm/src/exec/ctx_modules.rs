@@ -160,19 +160,22 @@ impl ExecCtx {
         }
 
         let spec_str = canonical_id_str(&resolved);
-        let is_pure = vn_builtins::spec_for(&spec_str).is_some_and(|s| s.pure);
+        let is_pure = crate::native_provider::natives().is_pure_module(&spec_str);
         let builtin_nv = if !is_pure {
-            vn_builtins::build_module(&spec_str, &mut self.heap).or_else(|| match &resolved {
-                ModuleId::Std(name) | ModuleId::Core(name) | ModuleId::Runtime(name) => {
-                    let is_p = vn_builtins::spec_for(name.as_ref()).is_some_and(|s| s.pure);
-                    if !is_p {
-                        vn_builtins::build_module(name.as_ref(), &mut self.heap)
-                    } else {
-                        None
+            crate::native_provider::natives()
+                .build_module(&spec_str, &mut self.heap)
+                .or_else(|| match &resolved {
+                    ModuleId::Std(name) | ModuleId::Core(name) | ModuleId::Runtime(name) => {
+                        let is_p = crate::native_provider::natives().is_pure_module(name.as_ref());
+                        if !is_p {
+                            crate::native_provider::natives()
+                                .build_module(name.as_ref(), &mut self.heap)
+                        } else {
+                            None
+                        }
                     }
-                }
-                ModuleId::Local(_) | ModuleId::Package { .. } => None,
-            })
+                    ModuleId::Local(_) | ModuleId::Package { .. } => None,
+                })
         } else {
             None
         };
@@ -198,7 +201,7 @@ impl ExecCtx {
             let result = self.eval_module_proto(resolved.clone(), proto);
 
             if is_pure {
-                vn_builtins::build_module(&spec_str, &mut self.heap);
+                crate::native_provider::natives().build_module(&spec_str, &mut self.heap);
             }
             return result;
         }
@@ -209,7 +212,7 @@ impl ExecCtx {
         {
             let result = self.eval_module_proto(resolved.clone(), proto);
             if is_pure {
-                vn_builtins::build_module(&spec_str, &mut self.heap);
+                crate::native_provider::natives().build_module(&spec_str, &mut self.heap);
             }
             return result;
         }
@@ -293,15 +296,10 @@ fn module_fs_path(id: &ModuleId) -> Option<std::sync::Arc<str>> {
 }
 
 fn get_cached_exports(module_id: &str) -> Option<Vec<std::sync::Arc<str>>> {
-    let spec = vn_builtins::spec_for(module_id)?;
-    if spec.exports.is_empty() {
+    let exports = crate::native_provider::natives().module_exports(module_id);
+    if exports.is_empty() {
         None
     } else {
-        Some(
-            spec.exports
-                .iter()
-                .map(|&s| std::sync::Arc::from(s))
-                .collect(),
-        )
+        Some(exports.iter().map(|&s| std::sync::Arc::from(s)).collect())
     }
 }

@@ -176,7 +176,7 @@ impl Vm {
                 task_prune_hit: tasks.prune_hit,
                 task_prune_miss: tasks.prune_miss,
                 task_yields: tasks.yields,
-                timer_purged: vn_builtins::runtime::timer::purged(),
+                timer_purged: crate::native_provider::natives().purged_timers(),
                 ..profile
             }
         })
@@ -206,7 +206,8 @@ impl Vm {
 }
 
 pub fn prefill_native_modules(vm: &mut Vm) {
-    for raw_id in vn_builtins::all_native_module_ids() {
+    let natives = crate::native_provider::natives();
+    for raw_id in natives.native_module_ids() {
         if !raw_id.contains(':') {
             continue;
         }
@@ -216,13 +217,11 @@ pub fn prefill_native_modules(vm: &mut Vm) {
             continue;
         }
 
-        if let Some(spec) = vn_builtins::spec_for(&raw_id)
-            && spec.pure
-        {
+        if natives.is_pure_module(raw_id) {
             continue;
         }
 
-        if let Some(nv) = vn_builtins::build_module(&raw_id, &mut vm.ctx.heap)
+        if let Some(nv) = natives.build_module(raw_id, &mut vm.ctx.heap)
             && let Ok(converted) = vm.ctx.convert_to_module_obj(resolved.clone(), nv)
         {
             unsafe { &mut *vm.ctx.modules.get() }.insert(resolved, converted);
@@ -233,11 +232,7 @@ pub fn prefill_native_modules(vm: &mut Vm) {
 }
 
 fn freeze_pure_modules(vm: &mut Vm) {
-    let pure_ids: Vec<&'static str> = vn_builtins::MODULE_REGISTRY
-        .iter()
-        .filter(|s| s.pure)
-        .map(|s| s.id)
-        .collect();
+    let pure_ids = crate::native_provider::natives().pure_module_ids();
 
     if pure_ids.is_empty() {
         return;

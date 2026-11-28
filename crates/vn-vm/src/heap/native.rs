@@ -26,7 +26,8 @@ impl NativeCtx for Heap {
         name: &'static str,
         mask: u64,
     ) -> VmValue {
-        self.deref_mut().alloc_bound_native(receiver, func, name, mask)
+        self.deref_mut()
+            .alloc_bound_native(receiver, func, name, mask)
     }
 
     fn alloc_map(&mut self, entries: Vec<(VmValue, VmValue)>) -> VmValue {

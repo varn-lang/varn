@@ -43,7 +43,7 @@ impl ExecCtx {
         mask: u64,
         args: &[crate::value::VmValue],
     ) -> vn_types::NativeFnResult {
-        vn_builtins::check_native_mask(mask, f, &*self)?;
+        crate::native_provider::natives().check_mask(mask, f, &*self)?;
         let scope = self.heap.cells.enter_native();
         let result = self.timed_native(f, args);
         self.heap.cells.exit_native(scope);

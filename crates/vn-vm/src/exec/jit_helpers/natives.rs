@@ -13,7 +13,8 @@ pub(crate) extern "C" fn jit_call_native_window(
     unsafe {
         let ctx_ref = &mut *ctx;
         let f = resolve_native(ctx_ref, fn_addr, op_id);
-        let mask = vn_builtins::find_native_op_entry(op_id)
+        let mask = crate::native_provider::natives()
+            .find_entry(op_id)
             .map(|e| e.capability_mask)
             .unwrap_or(0);
         ctx_ref.record_call_native(f, None);

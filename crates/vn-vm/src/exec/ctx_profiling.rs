@@ -67,9 +67,9 @@ impl ExecCtx {
         if let Some(ref h) = self.hotspot_counters {
             let resolved = match name {
                 Some(n) if !n.is_empty() => n,
-                Some(_) | None => {
-                    vn_builtins::native_op_name_by_fn(f).unwrap_or("<nativo sin nombre>")
-                }
+                Some(_) | None => crate::native_provider::natives()
+                    .name_by_fn(f)
+                    .unwrap_or("<nativo sin nombre>"),
             };
             h.borrow_mut().record_native_call(resolved);
         }
@@ -96,7 +96,9 @@ impl ExecCtx {
         args: &[VmValue],
     ) -> vn_types::NativeFnResult {
         if crate::home_trace::enabled() {
-            let name = vn_builtins::native_op_name_by_fn(f).unwrap_or("<anon>");
+            let name = crate::native_provider::natives()
+                .name_by_fn(f)
+                .unwrap_or("<anon>");
             let kinds: Vec<String> = args
                 .iter()
                 .map(|v| {
@@ -130,7 +132,9 @@ impl ExecCtx {
             return (f)(self as &mut dyn vn_types::NativeCtx, args);
         }
 
-        let name = vn_builtins::native_op_name_by_fn(f).unwrap_or("<nativo sin nombre>");
+        let name = crate::native_provider::natives()
+            .name_by_fn(f)
+            .unwrap_or("<nativo sin nombre>");
 
         #[cfg(target_arch = "x86_64")]
         {

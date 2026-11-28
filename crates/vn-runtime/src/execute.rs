@@ -74,6 +74,7 @@ pub fn boot_machine(
     capabilities: CapabilitySet,
     trace: bool,
 ) -> Vm {
+    vn_vm::install_native_provider(&vn_builtins::NATIVES);
     let loader = std::sync::Arc::new(PipelineLoader::new(session.shared_resolver()));
     let settings = vn_vm::ExecSettings::of(vn_core::env::process(), trace);
     let mut machine = Vm::new(precompiled.clone(), settings).with_loader(loader);

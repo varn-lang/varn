@@ -11,6 +11,7 @@ pub mod module_graph;
 pub mod native;
 pub mod native_ctx;
 mod native_error;
+pub mod native_provider;
 pub mod register_meta;
 pub mod resource;
 pub mod ssa;

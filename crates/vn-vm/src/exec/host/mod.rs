@@ -244,8 +244,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn suspend_timer(&mut self, ms: u64) -> VmValue {
-        vn_builtins::modules::net::driver::driver();
-        let promise = vn_builtins::runtime::timer::sleep_task(ms);
+        let promise = crate::native_provider::natives().sleep_task(ms);
         self.task_from_host(promise, vn_types::HostOpen::Plain)
     }
 

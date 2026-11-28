@@ -171,6 +171,9 @@ pub fn has_native_module_id(id: &str) -> bool {
 
 mod devnull;
 mod modules;
+mod provider;
+
+pub use provider::{BuiltinNatives, NATIVES};
 
 pub use devnull::DevNullModuleCtx;
 pub(crate) use modules::build_module;

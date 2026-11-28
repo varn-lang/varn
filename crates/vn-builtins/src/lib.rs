@@ -23,6 +23,8 @@ pub use dispatch::{
     native_op_fn, native_op_id, native_op_name_by_fn, register_globals_vm,
 };
 #[cfg(feature = "runtime")]
+pub use dispatch::{BuiltinNatives, NATIVES};
+#[cfg(feature = "runtime")]
 pub use modules::build_module;
 #[cfg(feature = "runtime")]
 pub use modules::has_native_builder;

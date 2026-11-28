@@ -4012,6 +4012,7 @@ version = "0.1.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
+ "vn-builtins",
  "vn-core",
  "vn-modules",
  "vn-pipeline",
@@ -4082,7 +4083,6 @@ dependencies = [
  "ryu",
  "serde",
  "serde_json",
- "vn-builtins",
  "vn-core",
  "vn-jit",
  "vn-macros",

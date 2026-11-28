@@ -21,7 +21,7 @@ impl GlobalStore {
     }
 
     pub(crate) fn with_native_layout(heap: &mut Heap) -> Self {
-        let mut native_map = vn_builtins::register_globals_vm(heap);
+        let mut native_map = crate::native_provider::natives().register_globals(heap);
         let order = vn_core::abi::NATIVE_GLOBALS;
 
         let mut values = Vec::with_capacity(order.len());
