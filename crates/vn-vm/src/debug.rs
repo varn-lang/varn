@@ -1,10 +1,8 @@
 use rustc_hash::FxHashMap;
 use std::rc::Rc;
 
-use crate::error::RuntimeError;
 use crate::exec::VmSuspend;
 use crate::value::VmValue;
-use crate::Vm;
 
 pub type BreakTable = FxHashMap<(usize, usize), ()>;
 
@@ -32,6 +30,13 @@ impl StepState {
     }
 }
 
+#[derive(Default)]
+pub struct DebugSession {
+    pub breaks: Option<Rc<BreakTable>>,
+    pub step: Option<StepState>,
+    pub skip: Option<(usize, usize)>,
+}
+
 pub(crate) fn check_break(
     ctx: *mut crate::exec::ExecCtx,
     closure_ptr: *const crate::closure::VmClosure,
@@ -43,11 +48,14 @@ pub(crate) fn check_break(
         let closure = &*closure_ptr;
         let proto_ptr = Rc::as_ptr(&closure.proto) as usize;
         let here = (proto_ptr, ip);
-        if (*ctx).debug_skip == Some(here) {
-            (*ctx).debug_skip = None;
+        let Some(session) = (*ctx).debug.as_deref_mut() else {
+            return false;
+        };
+        if session.skip == Some(here) {
+            session.skip = None;
             return false;
         }
-        if let Some(table) = c.debug_breaks.as_ref()
+        if let Some(table) = session.breaks.as_ref()
             && table.contains_key(&(proto_ptr, ip))
         {
             let m = &mut *ctx;
@@ -55,7 +63,7 @@ pub(crate) fn check_break(
             m.vm_suspend = Some(VmSuspend::DebugBreak);
             return true;
         }
-        if let Some(step) = c.debug_step.as_ref() {
+        if let Some(step) = session.step.as_ref() {
             let step = *step;
             let line = closure.proto.chunk.lines.get_line(ip);
             let depth = c.frames.len();
@@ -63,7 +71,9 @@ pub(crate) fn check_break(
                 let m = &mut *ctx;
                 m.frames[frame_idx].ip = ip;
                 m.vm_suspend = Some(VmSuspend::DebugBreak);
-                m.debug_step = None;
+                if let Some(session) = m.debug.as_deref_mut() {
+                    session.step = None;
+                }
                 return true;
             }
         }
@@ -154,41 +164,4 @@ pub fn snapshot_vars(ctx: &crate::exec::ExecCtx, frame_index: usize) -> Vec<Debu
         });
     }
     out
-}
-
-pub enum BreakAction {
-    Resume,
-    Halt,
-}
-
-pub enum DriveResult {
-    Done(VmValue),
-    Stopped,
-    Failed(RuntimeError),
-}
-
-pub fn drive_main(
-    machine: &mut Vm,
-    main: &Rc<vn_types::FunctionProto>,
-    on_break: &mut dyn FnMut(&mut Vm) -> BreakAction,
-) -> DriveResult {
-    loop {
-        match machine.run(main.clone()) {
-            Ok(v) => match machine.ctx.vm_suspend.take() {
-                None => return DriveResult::Done(v),
-                Some(VmSuspend::Await { cell, dest_reg }) => {
-                    match machine.ctx.settle_awaited(&cell) {
-                        Ok(resolved) => machine.ctx.resolve_awaiter(dest_reg, resolved),
-                        Err(thrown) => machine.ctx.reject_awaiter(thrown),
-                    }
-                }
-                Some(VmSuspend::Yield { .. }) => {}
-                Some(VmSuspend::DebugBreak) => match on_break(machine) {
-                    BreakAction::Resume => {}
-                    BreakAction::Halt => return DriveResult::Stopped,
-                },
-            },
-            Err(e) => return DriveResult::Failed(e),
-        }
-    }
 }

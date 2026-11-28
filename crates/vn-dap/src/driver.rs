@@ -4,8 +4,9 @@ use std::rc::Rc;
 use vn_pipeline::{CachePolicy, CapabilitySet, Request};
 use vn_runtime::{boot_machine, enter_main};
 use vn_types::FunctionProto;
-use vn_vm::debug::{self, BreakAction, StepKind, StepState};
+use vn_vm::debug::{self, StepKind, StepState};
 use vn_vm::Vm;
+use vn_vm::{BreakAction, DriveResult};
 
 pub struct Driver {
     machine: Option<Vm>,
@@ -56,7 +57,7 @@ impl Driver {
         self.machine = Some(machine);
         self.refresh_table();
         if stop_on_entry && let Some(m) = self.machine.as_mut() {
-            m.ctx.debug_step = Some(StepState {
+            m.ctx.debug_session().step = Some(StepState {
                 kind: StepKind::In,
                 depth: usize::MAX,
                 line: u32::MAX,
@@ -105,7 +106,7 @@ impl Driver {
         }
         let table = debug::build_break_table(&entries);
         if let Some(m) = self.machine.as_mut() {
-            m.ctx.debug_breaks = Some(table);
+            m.ctx.debug_session().breaks = Some(table);
         }
     }
 
@@ -132,7 +133,7 @@ impl Driver {
         }
         if let Some(m) = self.machine.as_mut() {
             arm_skip(m);
-            m.ctx.debug_step = Some(StepState { kind, depth, line });
+            m.ctx.debug_session().step = Some(StepState { kind, depth, line });
         }
         self.drive_once()
     }
@@ -147,13 +148,13 @@ impl Driver {
             None => return ResumeOutcome::NotLaunched,
         };
         let mut on_break = |_: &mut Vm| BreakAction::Halt;
-        match debug::drive_main(machine, &main, &mut on_break) {
-            debug::DriveResult::Done(_) => {
+        match machine.drive(&main, &mut on_break) {
+            DriveResult::Done(_) => {
                 self.finished = true;
                 ResumeOutcome::Terminated
             }
-            debug::DriveResult::Stopped => ResumeOutcome::Stopped,
-            debug::DriveResult::Failed(e) => {
+            DriveResult::Stopped => ResumeOutcome::Stopped,
+            DriveResult::Failed(e) => {
                 self.finished = true;
                 ResumeOutcome::RuntimeError(format_runtime_error(&e.message, &e.frames))
             }
@@ -189,7 +190,7 @@ fn arm_skip(machine: &mut Vm) {
     }
     let frame = &machine.ctx.frames[depth - 1];
     let ptr = std::rc::Rc::as_ptr(unsafe { &(*frame.closure_ptr).proto }) as usize;
-    machine.ctx.debug_skip = Some((ptr, frame.ip));
+    machine.ctx.debug_session().skip = Some((ptr, frame.ip));
 }
 
 fn current_line(machine: &Vm) -> u32 {

@@ -4,6 +4,8 @@ pub(crate) mod clif_link;
 pub(crate) mod closure;
 pub mod cpu_profile;
 pub mod debug;
+mod drive;
+pub use drive::{BreakAction, DriveResult};
 pub(crate) mod error;
 pub mod exec;
 pub(crate) mod frame;

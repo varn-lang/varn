@@ -55,11 +55,7 @@ impl ExecCtx {
 
             let base = unsafe { (*ctx).frames[frame_idx].base };
             let mut ip = unsafe { (*ctx).frames[frame_idx].ip };
-            let debugging = unsafe {
-                (*ctx).debug_breaks.is_some()
-                    || (*ctx).debug_step.is_some()
-                    || (*ctx).debug_skip.is_some()
-            };
+            let debugging = unsafe { (*ctx).debug.is_some() };
 
             macro_rules! tryv {
                 ($e:expr) => {
