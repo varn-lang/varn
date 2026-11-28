@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { UiWindow, UiFrame, Focus, Widget, Column, Row, Text, Box, Field, Responsive, Adaptive, WindowClass, Each, Expanded, TextEdit, render, present, signal, UiInjectKind, MOUSE_LEFT } from "std:ui";
+import { UiWindow, UiFrame, Focus, Widget, Column, Row, Text, Box, Field, Responsive, Adaptive, WindowClass, Each, Expanded, TextEdit, render, present, signal, UiInjectKind, MOUSE_LEFT, DrawnItem } from "std:ui";
 
 function frameAt(win: UiWindow, fr: UiFrame, focus: Focus, tree: Widget, w: float): void {
     fr.update(win);
@@ -17,7 +17,7 @@ await describe("layout v2 (planned)", async () => {
         ed.text = "kept";
         const tree = Column([
             Field(ed, hint: "name"),
-            Responsive((cls: WindowClass, c: Constraints): Widget => match (cls) {
+            Responsive((cls: WindowClass): Widget => match (cls) {
                 compact => Text("a"),
                 medium => Text("b"),
                 expanded => Column([Text("c"), Text("d")]),
