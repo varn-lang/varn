@@ -1,5 +1,17 @@
 import { describe, it, expect, summary } from "std:test";
-import { Json, Csv, CsvOptions, Base64, Base32, Hex, Html, Toml, MsgPack } from "std:encoding";
+import {
+    Json,
+    Csv,
+    CsvOptions,
+    Base64,
+    Base32,
+    Hex,
+    Html,
+    Toml,
+    TomlValue,
+    MsgPack,
+    MsgPackValue,
+} from "std:encoding";
 
 await describe("example std:encoding", async () => {
     await it("json parses and stringifies", () => {
@@ -34,14 +46,21 @@ await describe("example std:encoding", async () => {
 
     await it("toml parses and stringifies", () => {
         const parsed = Toml.parse("[server]\nhost = \"localhost\"\nport = 8080\n");
-        expect(parsed["server"]["port"]).toBe(8080);
+        const server = parsed.get("server");
+        expect(server is Map<str, TomlValue>).toBe(true);
+        if(server is Map<str, TomlValue>) {
+            expect(server.get("port")).toBe(8080);
+        }
         expect(Toml.stringify(parsed).indexOf("localhost") != null).toBe(true);
     });
 
     await it("msgpack roundtrip", () => {
-        const back = MsgPack.decode(MsgPack.encode(#{ a: 1, b: "x" }));
-        expect(back["a"]).toBe(1);
-        expect(back["b"]).toBe("x");
+        const back = MsgPack.decode(MsgPack.encode({ a: 1, b: "x" }));
+        expect(back is Map<str, MsgPackValue>).toBe(true);
+        if(back is Map<str, MsgPackValue>) {
+            expect(back.get("a")).toBe(1);
+            expect(back.get("b")).toBe("x");
+        }
     });
 });
 

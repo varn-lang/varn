@@ -3,11 +3,11 @@ import { Reflect, MetaKey, defineMetadata, getMetadata, hasMetadata } from "std:
 
 await describe("example std:reflect", async () => {
     await it("inspects objects", () => {
-        const keys = Reflect.keys({ a: 1, b: 2 });
+        const keys = Reflect.keys(#{ a: 1, b: 2 });
         expect(keys.length).toBe(2);
-        expect(Reflect.hasOwn({ x: 1 }, "x")).toBe(true);
-        expect(Reflect.hasOwn({ x: 1 }, "missing")).toBe(false);
-        const seven = { a: 7 };
+        expect(Reflect.hasOwn(#{ x: 1 }, "x")).toBe(true);
+        expect(Reflect.hasOwn(#{ x: 1 }, "missing")).toBe(false);
+        const seven = #{ a: 7 };
         expect(seven::values().length).toBe(1);
         expect(seven::entries()[0][1]).toBe(7);
     });
@@ -17,24 +17,25 @@ await describe("example std:reflect", async () => {
         expect(Reflect.typeOf("hi")).toBe("str");
         expect(Reflect.typeOf(42)).toBe("int");
         expect(Reflect.typeOf(true)).toBe("bool");
-        expect(Reflect.typeOf({ a: 1 })).toBe("Object");
+        expect(Reflect.typeOf(#{ a: 1 })).toBe("Object");
     });
 
     await it("stores untyped metadata", () => {
-        const target = { name: "svc" };
+        const target = #{ name: "svc" };
         defineMetadata("role", "admin", target);
         expect(hasMetadata("role", target)).toBe(true);
-        expect(getMetadata("role", target)).toBe("admin");
+        const role: str? = getMetadata("role", target);
+        expect(role).toBe("admin");
         expect(hasMetadata("missing", target)).toBe(false);
     });
 
     await it("scopes metadata with typed keys", () => {
         const tag = MetaKey.create<#{ id: int }, str>();
-        const target = { id: 1 };
+        const target = #{ id: 1 };
         tag.set(target, "v1");
         expect(tag.has(target)).toBe(true);
         expect(tag.get(target)).toBe("v1");
-        expect(tag.get({ id: 2 }) == null).toBe(true);
+        expect(tag.get(#{ id: 2 }) == null).toBe(true);
     });
 });
 

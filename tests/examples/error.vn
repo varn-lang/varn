@@ -48,7 +48,7 @@ await describe("example std:error", async () => {
     await it("errors chain their cause", () => {
         const cause = new ParseError("unexpected token", 3);
         const wrapped = new DecodeError("$.user.age", "age is not a number", cause);
-        expect(wrapped.cause == cause).toBe(true);
+        expect(sameValue(wrapped.cause, cause)).toBe(true);
         expect(wrapped.path).toBe("$.user.age");
         expect(wrapped is ParseError).toBe(true);
     });
