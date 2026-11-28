@@ -1,8 +1,9 @@
+use crate::native_ids::{native_op_table_end, native_op_table_id};
 use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::OnceLock;
-use vn_core::op_id::{KnownOp, CORE_MODULE, FIRST_REGISTRY_ID};
+use vn_core::op_id::{KnownOp, CORE_MODULE};
 use vn_types::{NativeCtx, NativeOpEntry, VmValue};
 
 static ALL_OPS: OnceLock<Vec<&'static NativeOpEntry>> = OnceLock::new();
@@ -36,7 +37,7 @@ fn registry() -> &'static Registry {
     static REGISTRY: OnceLock<Registry> = OnceLock::new();
     REGISTRY.get_or_init(|| {
         let mut reg = Registry {
-            by_id: vec![None; FIRST_REGISTRY_ID as usize],
+            by_id: vec![None; native_op_table_end() as usize],
             by_name: FxHashMap::default(),
             by_fn: FxHashMap::default(),
             modules: BTreeSet::new(),
@@ -55,13 +56,21 @@ fn registry() -> &'static Registry {
                 .flatten();
             let id = match known {
                 Some(op) => op.id(),
-                None => reg.by_id.len() as u64,
+                None => native_op_table_id(
+                    entry.module_id(),
+                    entry.namespace_path(),
+                    entry.symbol_name(),
+                )
+                .unwrap_or_else(|| {
+                    panic!(
+                        "native op {}::{}.{} is not declared by any module contract",
+                        entry.module_id(),
+                        entry.namespace_path(),
+                        entry.symbol_name()
+                    )
+                }),
             };
-            if id as usize == reg.by_id.len() {
-                reg.by_id.push(Some(entry));
-            } else {
-                reg.by_id[id as usize] = Some(entry);
-            }
+            reg.by_id[id as usize] = Some(entry);
             reg.by_name.insert(key, id);
             reg.by_fn
                 .entry(entry.func() as usize)

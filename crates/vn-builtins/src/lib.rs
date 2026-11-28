@@ -1,4 +1,5 @@
 #![allow(refining_impl_trait)]
+pub mod native_ids;
 pub mod provider_impl;
 pub mod registry;
 #[cfg(feature = "runtime")]

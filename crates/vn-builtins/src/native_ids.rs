@@ -1,0 +1,25 @@
+use vn_core::op_id::FIRST_REGISTRY_ID;
+
+include!(concat!(env!("OUT_DIR"), "/native_ops.generated.rs"));
+
+pub fn native_op_table_id(module: &str, namespace: &str, symbol: &str) -> Option<u64> {
+    NATIVE_OP_KEYS
+        .binary_search_by(|(m, n, s)| (*m, *n, *s).cmp(&(module, namespace, symbol)))
+        .ok()
+        .map(|index| FIRST_REGISTRY_ID + index as u64)
+}
+
+pub fn native_op_table_end() -> u64 {
+    FIRST_REGISTRY_ID + NATIVE_OP_KEYS.len() as u64
+}
+
+pub fn native_op_table_hash() -> u64 {
+    let mut bytes = Vec::new();
+    for (module, namespace, symbol) in NATIVE_OP_KEYS {
+        for part in [module, namespace, symbol] {
+            bytes.extend_from_slice(part.as_bytes());
+            bytes.push(0);
+        }
+    }
+    vn_core::fingerprint::fingerprint(&bytes)
+}
