@@ -1,4 +1,4 @@
-use vn_pipeline::CapabilitySet;
+use vn_types::capabilities::CapabilitySet;
 
 pub struct Policy {
     pub capabilities: CapabilitySet,

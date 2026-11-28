@@ -1,6 +1,5 @@
 use std::fmt;
 use vn_core::term::chalk::chalk;
-use vn_pipeline::relative_path;
 use vn_vm::RuntimeError;
 
 const FRAMES_SHOWN_FIRST: usize = 12;
@@ -48,7 +47,12 @@ fn write_chain(error: &RuntimeError, f: &mut fmt::Formatter<'_>, label: &str) ->
             "\n    {} {} {}",
             chalk("at").dim(),
             frame.fn_name,
-            chalk(format!("({}:{})", relative_path(&frame.file), frame.line)).dim()
+            chalk(format!(
+                "({}:{})",
+                vn_core::paths::relative_to_cwd(&frame.file),
+                frame.line
+            ))
+            .dim()
         )?;
     }
     if let Some(cause) = &error.cause {

@@ -59,7 +59,7 @@ impl<'a> VmFactory<'a> {
             vn_runtime::process_engine(),
         );
         machine.ctx.print_silent = self.print_silent;
-        vn_runtime::enter_main(&mut machine, Rc::clone(&self.proto));
+        vn_machine::enter_main(&mut machine, Rc::clone(&self.proto));
         Ok(machine)
     }
 
@@ -75,7 +75,7 @@ impl<'a> VmFactory<'a> {
 }
 
 pub fn run_vm_to_completion(machine: &mut Vm, entry: Rc<FunctionProto>) -> Result<(), String> {
-    vn_runtime::drive_entry(machine, &entry).map_err(|failure| failure.to_string())
+    vn_machine::drive_entry(machine, &entry).map_err(|failure| failure.to_string())
 }
 
 fn compiled_keys() -> std::collections::BTreeSet<(String, usize)> {

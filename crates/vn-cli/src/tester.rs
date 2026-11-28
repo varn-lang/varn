@@ -197,7 +197,7 @@ pub fn run_tests(session: Arc<vn_pipeline::Session>, args: TestArgs) -> Result<(
                             Ok(executable) => crate::exec::run_unit(
                                 &file_session,
                                 executable,
-                                vn_runtime::Policy {
+                                vn_machine::Policy {
                                     capabilities: capabilities.clone(),
                                     trace: false,
                                     gc: false,

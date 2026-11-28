@@ -1,8 +1,8 @@
 use crate::exit::ExitCode;
 use std::fmt;
+use vn_machine::ExecError;
 use vn_modules::project::ManifestError;
 use vn_pipeline::PipelineError;
-use vn_runtime::ExecError;
 
 pub enum CliError {
     Pipeline(PipelineError),

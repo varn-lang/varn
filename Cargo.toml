@@ -34,6 +34,7 @@ members = [
     "crates/vn-compiler",
     "crates/vn-gpu",
     "crates/vn-ui",
+    "crates/vn-machine",
     "crates/vn-runtime",
     "crates/vn-dap",
     "crates/vn-rt",
@@ -76,6 +77,7 @@ default-members = [
     "crates/vn-compiler",
     "crates/vn-gpu",
     "crates/vn-ui",
+    "crates/vn-machine",
     "crates/vn-runtime",
     "crates/vn-dap",
 ]

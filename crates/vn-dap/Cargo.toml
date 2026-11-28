@@ -8,6 +8,7 @@ vn-core     = { path = "../vn-core" }
 vn-types    = { path = "../vn-types" }
 vn-pipeline = { path = "../vn-pipeline" }
 vn-runtime  = { path = "../vn-runtime" }
+vn-machine  = { path = "../vn-machine" }
 vn-vm       = { path = "../vn-vm" }
 serde       = { workspace = true }
 serde_json  = { workspace = true }

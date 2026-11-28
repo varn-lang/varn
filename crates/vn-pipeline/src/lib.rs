@@ -20,7 +20,7 @@ pub use resolver::ModuleResolver;
 
 pub use analysis::Analysis;
 pub use compilation::{CacheStatus, Compilation, Stage};
-pub use error::{relative_path, DiagnosticFailure, DiagnosticReport, PipelineError};
+pub use error::{DiagnosticFailure, DiagnosticReport, PipelineError};
 pub use executable::Executable;
 pub use lint::LintPolicy;
 pub use request::{CachePolicy, Goal, Request};

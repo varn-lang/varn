@@ -4,13 +4,14 @@ version.workspace = true
 edition.workspace = true
 
 [features]
-profiling = ["vn-vm/profiling", "vn-interp/profiling"]
+profiling = ["vn-vm/profiling", "vn-interp/profiling", "vn-machine/profiling"]
 
 [dependencies]
 vn-core     = { path = "../vn-core" }
 vn-types    = { path = "../vn-types" }
 vn-modules  = { path = "../vn-modules" }
 vn-pipeline = { path = "../vn-pipeline" }
+vn-machine  = { path = "../vn-machine" }
 vn-vm       = { path = "../vn-vm" }
 vn-tier     = { path = "../vn-tier" }
 vn-interp   = { path = "../vn-interp" }

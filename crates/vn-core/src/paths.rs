@@ -33,3 +33,14 @@ pub fn portable_path(path: &str) -> String {
         path.to_owned()
     }
 }
+
+pub fn relative_to_cwd(file: &str) -> String {
+    let cleaned = portable_path(file);
+    std::env::current_dir()
+        .ok()
+        .and_then(|cwd| {
+            let root = portable_path(&cwd.to_string_lossy());
+            cleaned.strip_prefix(&format!("{root}/")).map(str::to_owned)
+        })
+        .unwrap_or(cleaned)
+}

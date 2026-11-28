@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use vn_machine::enter_main;
 use vn_pipeline::{CachePolicy, CapabilitySet, Request};
-use vn_runtime::{boot_machine, enter_main};
+use vn_runtime::boot_machine;
 use vn_types::FunctionProto;
 use vn_vm::debug::{self, StepKind, StepState};
 use vn_vm::Vm;

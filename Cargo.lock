@@ -3765,6 +3765,7 @@ dependencies = [
  "vn-jit-image",
  "vn-lexer",
  "vn-lsp",
+ "vn-machine",
  "vn-modules",
  "vn-native-core",
  "vn-parser",
@@ -3819,6 +3820,7 @@ dependencies = [
  "serde",
  "serde_json",
  "vn-core",
+ "vn-machine",
  "vn-pipeline",
  "vn-runtime",
  "vn-types",
@@ -3941,6 +3943,16 @@ dependencies = [
  "vn-sem",
  "vn-tir",
  "vn-types",
+]
+
+[[package]]
+name = "vn-machine"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash 1.1.0",
+ "vn-core",
+ "vn-types",
+ "vn-vm",
 ]
 
 [[package]]
@@ -4103,6 +4115,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "vn-core",
  "vn-interp",
+ "vn-machine",
  "vn-modules",
  "vn-native-compress",
  "vn-native-core",

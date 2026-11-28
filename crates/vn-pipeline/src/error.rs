@@ -13,14 +13,14 @@ impl DiagnosticReport {
         diagnostics.normalize();
         let items = diagnostics.take();
         for mut diagnostic in items {
-            diagnostic.file = Arc::from(relative_path(&diagnostic.file));
+            diagnostic.file = Arc::from(vn_core::paths::relative_to_cwd(&diagnostic.file));
             for related in &mut diagnostic.related {
-                related.file = Arc::from(relative_path(&related.file));
+                related.file = Arc::from(vn_core::paths::relative_to_cwd(&related.file));
             }
             diagnostics.push(diagnostic);
         }
         Self {
-            file: Arc::from(relative_path(file)),
+            file: Arc::from(vn_core::paths::relative_to_cwd(file)),
             source: Arc::from(source),
             diagnostics,
         }
@@ -79,21 +79,10 @@ impl PipelineError {
 
     pub fn diagnostics_across(subject: &str, reports: Vec<DiagnosticReport>) -> Self {
         PipelineError::Diagnostics(DiagnosticFailure {
-            subject: Arc::from(relative_path(subject)),
+            subject: Arc::from(vn_core::paths::relative_to_cwd(subject)),
             reports,
         })
     }
-}
-
-pub fn relative_path(file: &str) -> String {
-    let cleaned = vn_core::paths::portable_path(file);
-    std::env::current_dir()
-        .ok()
-        .and_then(|cwd| {
-            let root = vn_core::paths::portable_path(&cwd.to_string_lossy());
-            cleaned.strip_prefix(&format!("{root}/")).map(str::to_owned)
-        })
-        .unwrap_or(cleaned)
 }
 
 impl fmt::Display for PipelineError {
