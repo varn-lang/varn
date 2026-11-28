@@ -40,6 +40,7 @@ pub(crate) fn emit_invoke_slot(
     let is_heap = b
         .ins()
         .icmp_imm_u(IntCC::Equal, kind, super::super::super::emit::HEAP_KIND);
+    let is_heap = props::only_when_cached(b, cs, is_heap);
     let chk = b.create_block();
     b.ins().brif(is_heap, chk, &[], slow, &[]);
     b.switch_to_block(chk);
@@ -274,6 +275,7 @@ pub(crate) fn emit_method_call(
     let is_heap = b
         .ins()
         .icmp_imm_u(IntCC::Equal, kind, super::super::super::emit::HEAP_KIND);
+    let is_heap = props::only_when_cached(b, cs, is_heap);
     let chk = b.create_block();
     b.ins().brif(is_heap, chk, &[], slow, &[]);
     b.switch_to_block(chk);

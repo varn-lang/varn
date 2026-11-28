@@ -10,4 +10,4 @@ pub(super) use get::emit_get_property;
 pub(super) use index::{emit_array_push, emit_get_index, emit_set_index};
 pub(super) use lengths::{emit_array_length, emit_bytes_length, emit_str_length};
 pub(super) use set::emit_set_property;
-pub(super) use shared::{emit_this, str_idx};
+pub(super) use shared::{emit_this, only_when_cached, str_idx};

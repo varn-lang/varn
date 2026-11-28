@@ -31,6 +31,7 @@ pub(crate) fn emit_get_property(
 
     let kind = b.ins().band_imm_u(ot, KIND_MASK);
     let is_heap = b.ins().icmp_imm_u(IntCC::Equal, kind, HEAP_KIND);
+    let is_heap = super::shared::only_when_cached(b, cs, is_heap);
     let chk = b.create_block();
     b.ins().brif(is_heap, chk, &[], slow, &[]);
     b.switch_to_block(chk);

@@ -178,9 +178,12 @@ fn emit_object_spread(
                 let niv = b
                     .ins()
                     .iconst(types::I64, super::super::props::str_idx(ctx, k)? as i64);
-                let csv = b
-                    .ins()
-                    .iconst(types::I64, i64::from(cs_base) + i64::from(keyed));
+                let cs = if cs_base == u16::from(vn_types::chunk::Chunk::NO_IC_SLOT) {
+                    cs_base
+                } else {
+                    cs_base + keyed as u16
+                };
+                let csv = b.ins().iconst(types::I64, i64::from(cs));
                 let ipv = b.ins().iconst(types::I64, 0);
                 crate::clif::from_ssa::exceptions::call_checked(
                     b,

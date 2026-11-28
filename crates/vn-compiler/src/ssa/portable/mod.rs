@@ -88,7 +88,7 @@ pub(crate) fn project(
                 .copied()
                 .unwrap_or(usize::MAX);
             let site = Site {
-                ic_slot: emitted.ic.of(b, i),
+                ic_slot: emitted.ic.emit_slot(b, i),
                 direct_slot: emitted.direct.of(b, i),
                 closure_const: emitted
                     .closure_consts

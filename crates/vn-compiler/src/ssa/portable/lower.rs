@@ -1,6 +1,7 @@
 use super::{Captured, Site};
 use crate::ssa::ir::Inst;
 use vn_tir::BackendTy;
+use vn_types::chunk::Chunk;
 use vn_types::ssa::{SsaInst, SsaOp, SsaResume, SsaUpvalue, ValueId};
 
 pub(super) fn project_inst(
@@ -134,8 +135,11 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         SsaOp::GetProperty { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::MethodCall { .. }
-        | SsaOp::InvokeSlot { .. }
-        | SsaOp::BuildObjectSpread { .. } => (Some(u16::from(site.ic_slot?)), None),
+        | SsaOp::InvokeSlot { .. } => (Some(u16::from(site.ic_slot?)), None),
+        SsaOp::BuildObjectSpread { .. } => (
+            Some(u16::from(site.ic_slot.unwrap_or(Chunk::NO_IC_SLOT))),
+            None,
+        ),
         SsaOp::CallDirect { .. } => (Some(u16::from(site.direct_slot?)), None),
         SsaOp::Await { .. } | SsaOp::Yield { .. } => (None, Some(resume(site.next_ip))),
         SsaOp::LoadModule { .. } => (None, Some(resume(site.own_ip))),
