@@ -25,6 +25,8 @@ pub(crate) mod home_trace;
 pub mod jit;
 pub(crate) mod linker;
 mod native_provider;
+pub use exec::dispatch::{OpcodeDriver, OPCODE_DRIVER};
+pub use exec::driver::FrameDriver;
 pub use native_provider::install_native_provider;
 pub mod loader;
 pub(crate) mod profile;

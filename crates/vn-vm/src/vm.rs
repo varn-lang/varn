@@ -21,8 +21,9 @@ impl Vm {
     pub fn new(
         precompiled: Rc<rustc_hash::FxHashMap<ModuleId, Rc<vn_types::FunctionProto>>>,
         settings: crate::settings::ExecSettings,
+        driver: &'static dyn crate::exec::driver::FrameDriver,
     ) -> Self {
-        let mut ctx = ExecCtx::new(GlobalStore::new(), settings);
+        let mut ctx = ExecCtx::new(GlobalStore::new(), settings, driver);
         ctx.precompiled = precompiled;
         Self { ctx }
     }
@@ -238,7 +239,7 @@ fn freeze_pure_modules(vm: &mut Vm) {
         return;
     }
 
-    let mut scratch = Vm::new(vm.ctx.precompiled.clone(), vm.ctx.settings);
+    let mut scratch = Vm::new(vm.ctx.precompiled.clone(), vm.ctx.settings, vm.ctx.driver);
     if let Some(loader) = &vm.ctx.loader {
         scratch.ctx.loader = Some(loader.clone());
     }

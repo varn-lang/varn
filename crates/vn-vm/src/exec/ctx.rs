@@ -36,6 +36,7 @@ pub struct ExecCtx {
     pub precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
     pub loader: Option<std::sync::Arc<dyn ModuleLoader + Send + Sync>>,
     pub settings: crate::settings::ExecSettings,
+    pub driver: &'static dyn crate::exec::driver::FrameDriver,
     pub open_upvalues: Vec<(crate::frame_store::SlotAddr, VmUpvalue)>,
     pub pending_constructors: Vec<(usize, VmValue)>,
     pub enum_templates:
@@ -89,7 +90,11 @@ pub struct ExecCtx {
 }
 
 impl ExecCtx {
-    pub(crate) fn new(mut globals: GlobalStore, settings: crate::settings::ExecSettings) -> Self {
+    pub(crate) fn new(
+        mut globals: GlobalStore,
+        settings: crate::settings::ExecSettings,
+        driver: &'static dyn crate::exec::driver::FrameDriver,
+    ) -> Self {
         let mut heap = Heap::new(&settings);
 
         let fresh = globals.values.is_empty();
@@ -107,6 +112,7 @@ impl ExecCtx {
             precompiled: Rc::new(FxHashMap::default()),
             loader: None,
             settings,
+            driver,
             open_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
             enum_templates: rustc_hash::FxHashMap::default(),
@@ -298,6 +304,7 @@ impl ExecCtx {
             precompiled: Rc::clone(&self.precompiled),
             loader: self.loader.clone(),
             settings: self.settings,
+            driver: self.driver,
             open_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
             enum_templates: rustc_hash::FxHashMap::default(),

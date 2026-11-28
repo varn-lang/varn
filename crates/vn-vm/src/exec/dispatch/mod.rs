@@ -24,25 +24,17 @@ fn lo(w: u16) -> usize {
     (w & 0xFF) as usize
 }
 
+pub struct OpcodeDriver;
+
+pub static OPCODE_DRIVER: OpcodeDriver = OpcodeDriver;
+
+impl crate::exec::driver::FrameDriver for OpcodeDriver {
+    unsafe fn run_frames(&self, ctx: *mut ExecCtx, depth: usize) -> VmResult<VmValue> {
+        unsafe { ExecCtx::run_until_inner_raw(ctx, depth) }
+    }
+}
+
 impl ExecCtx {
-    pub(crate) fn run(&mut self) -> VmResult<VmValue> {
-        self.run_until(0)
-    }
-
-    pub(crate) fn run_until(&mut self, depth: usize) -> VmResult<VmValue> {
-        self.run_until_inner(depth).map_err(|mut e| {
-            if e.frames.is_empty() {
-                e.frames = crate::exec::exceptions::collect_frames(&self.frames);
-            }
-            e
-        })
-    }
-
-    pub(crate) fn run_until_inner(&mut self, depth: usize) -> VmResult<VmValue> {
-        let _link = crate::clif_link::CtxGuard::enter(self as *const ExecCtx);
-        unsafe { Self::run_until_inner_raw(self as *mut ExecCtx, depth) }
-    }
-
     #[inline(never)]
     #[allow(dangerous_implicit_autorefs)]
     unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmValue> {
