@@ -291,11 +291,7 @@ fn expand_section(
         let superclass_setup = if let Some(parent) = &contract.extends {
             quote! {
                 if let Some(parent) = ctx.get_class(#parent) {
-                    if cls.is_frozen() {
-                        return ::core::result::Result::Err(::vn_types::NativeError::failure("cannot inherit into frozen class"));
-                    }
-                    *cls.superclass.borrow_mut() = Some(parent.clone());
-                    if !cls.set_layout(parent.layout()) {
+                    if !cls.inherit_from(&parent) {
                         return ::core::result::Result::Err(::vn_types::NativeError::failure("cannot inherit into frozen class"));
                     }
                 }

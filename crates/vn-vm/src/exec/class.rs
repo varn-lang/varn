@@ -52,13 +52,7 @@ pub(crate) fn op_inherit(
                 sub.name
             )));
         }
-        *sub.superclass.borrow_mut() = Some(superclass.clone());
-
-        *sub.vtable.borrow_mut() = superclass.vtable.borrow().clone();
-        *sub.vtable_owners.borrow_mut() = superclass.vtable_owners.borrow().clone();
-        *sub.method_map.borrow_mut() = superclass.method_map.borrow().clone();
-
-        if !sub.set_layout(superclass.layout()) {
+        if !sub.inherit_from(&superclass) {
             return Err(RuntimeError::new(format!(
                 "cannot inherit into frozen class '{}'",
                 sub.name

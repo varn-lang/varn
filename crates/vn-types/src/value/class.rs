@@ -138,6 +138,18 @@ impl ClassObj {
         true
     }
 
+    pub fn inherit_from(self: &Rc<Self>, parent: &Rc<ClassObj>) -> bool {
+        if self.is_frozen() {
+            return false;
+        }
+        *self.superclass.borrow_mut() = Some(Rc::clone(parent));
+        *self.vtable.borrow_mut() = parent.vtable.borrow().clone();
+        *self.vtable_owners.borrow_mut() = parent.vtable_owners.borrow().clone();
+        *self.method_map.borrow_mut() = parent.method_map.borrow().clone();
+        self.vtable_version.fetch_add(1, Ordering::Relaxed);
+        self.set_layout(parent.layout())
+    }
+
     pub fn extend_layout(
         self: &Rc<Self>,
         own: &[(RuntimeString, Option<vn_core::FieldKind>)],
