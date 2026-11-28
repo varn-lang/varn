@@ -24,37 +24,30 @@ fn collect(
     let constants = &proto.chunk.constants;
     for instr in instructions(&proto.chunk) {
         let Some(op) = instr.op else { continue };
-        match op {
-            OpCode::LoadModule => {
-                for &index in &instr.constants {
-                    if let Some(PoolEntry::Literal(Literal::Str(spec))) = constants.get(index) {
-                        let spec: &str = spec;
-                        if matches!(
-                            vn_core::ModuleId::from_canonical_str(spec),
-                            vn_core::ModuleId::Runtime(_)
-                        ) {
-                            required.insert(spec.to_owned());
-                        }
+        if op == OpCode::LoadModule {
+            for &index in &instr.constants {
+                if let Some(PoolEntry::Literal(Literal::Str(spec))) = constants.get(index) {
+                    let spec: &str = spec;
+                    if matches!(
+                        vn_core::ModuleId::from_canonical_str(spec),
+                        vn_core::ModuleId::Runtime(_)
+                    ) {
+                        required.insert(spec.to_owned());
                     }
                 }
             }
-            OpCode::CallNativeOp => {
-                let module = instr
-                    .constants
-                    .iter()
-                    .find_map(|&index| match constants.get(index) {
-                        Some(PoolEntry::Literal(Literal::Int(id))) => {
-                            provider?.native_op_module(*id as u64)
-                        }
-                        _ => None,
-                    });
-                if let Some(module) = module
-                    && module != vn_core::op_id::CORE_MODULE
-                {
-                    required.insert(module.to_owned());
-                }
+        } else if op == OpCode::CallNativeOp {
+            let module = instr.constants.iter().find_map(|&index| {
+                let PoolEntry::Literal(Literal::Int(id)) = constants.get(index)? else {
+                    return None;
+                };
+                provider?.native_op_module(*id as u64)
+            });
+            if let Some(module) = module
+                && module != vn_core::op_id::CORE_MODULE
+            {
+                required.insert(module.to_owned());
             }
-            _ => {}
         }
     }
     for entry in constants {
