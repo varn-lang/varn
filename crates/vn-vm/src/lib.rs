@@ -27,7 +27,7 @@ pub(crate) mod home_trace;
 pub mod jit;
 pub(crate) mod linker;
 pub mod native_provider;
-pub use exec::driver::FrameDriver;
+pub use exec::driver::{FrameDriver, NativeDriver, NATIVE_DRIVER};
 pub use native_provider::install_native_provider;
 pub mod loader;
 pub(crate) mod profile;

@@ -259,6 +259,16 @@ if (-not $Quick) {
     } else {
         Write-Success "Capas del workspace: solo las dependencias previstas (scripts/layers.allow)."
     }
+
+    Write-StepHeader "4g/6: Runtime enlazable sin interprete (vn-vm + NativeDriver)"
+    $rtLinkOut = & (Join-Path $PSScriptRoot "rt-link.ps1") 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Write-Failure "El runtime ya no enlaza sin interprete o excede su presupuesto."
+        Write-Host $rtLinkOut -ForegroundColor Red
+        $failedSteps += "Runtime sin interprete"
+    } else {
+        Write-Success $rtLinkOut.Trim()
+    }
 }
 
 # Helper para ejecutar un cuadrante

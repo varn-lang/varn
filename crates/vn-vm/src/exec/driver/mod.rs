@@ -1,6 +1,9 @@
 pub mod frame_entry;
 pub(crate) mod jit_frame;
+mod native;
 mod returns;
+
+pub use native::{NativeDriver, NATIVE_DRIVER};
 
 use crate::error::VmResult;
 use crate::exec::ctx::ExecCtx;
