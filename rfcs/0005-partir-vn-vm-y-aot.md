@@ -1,6 +1,6 @@
 # RFC 0005: partir `vn-vm` en runtime e intérprete, registro de natives por grupos y binarios AOT
 
-- Estado: draft (plan aprobado en lo esencial, sin ejecutar)
+- Estado: implementado salvo C4 y C5 (2026-11-28). Desvios respecto del plan: el proveedor de natives es un registro único de proceso (`install_native_provider`) y no un campo del `Engine`; los contratos `.vn` viajan con la implementación de cada crate `vn-native-*` y `build.rs` de `vn-builtins` los recorre; el AOT embebe todos los módulos alcanzables (incluido `std`) en el bundle y no necesita la imagen de `std`; `vn-machine` y `vn-aot-rt` no estaban en el plan.
 - Fecha: 2026-11-28
 - Continúa la Fase 0 del AOT ya integrada en `main` (ids de natives estables, grafo de módulos determinista, `JitHelpers::abi_identity`, bails reducidos).
 - Alcance: refactor de arquitectura de `vn-vm`, `vn-jit`, `vn-builtins` y `vn-cli`. Ninguna sintaxis ni semántica del lenguaje cambia.
