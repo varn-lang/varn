@@ -1,0 +1,25 @@
+[package]
+name = "vn-aot"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core      = { path = "../vn-core" }
+vn-types     = { path = "../vn-types" }
+vn-modules   = { path = "../vn-modules" }
+vn-pipeline  = { path = "../vn-pipeline" }
+vn-jit       = { path = "../vn-jit" }
+vn-jit-image = { path = "../vn-jit-image" }
+vn-vm        = { path = "../vn-vm" }
+vn-aot-rt    = { path = "../vn-aot-rt" }
+vn-native-core     = { path = "../vn-native-core" }
+vn-native-net      = { path = "../vn-native-net" }
+vn-native-sqlite   = { path = "../vn-native-sqlite" }
+vn-native-compress = { path = "../vn-native-compress" }
+vn-native-ui       = { path = "../vn-native-ui" }
+vn-native-gpu      = { path = "../vn-native-gpu" }
+vn-native-ffi      = { path = "../vn-native-ffi" }
+postcard     = { workspace = true }
+
+[lints]
+workspace = true

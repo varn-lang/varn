@@ -40,7 +40,8 @@ vn-dap      = { path = "../vn-dap" }
 vn-jit      = { path = "../vn-jit" }
 vn-jit-image = { path = "../vn-jit-image" }
 vn-tier     = { path = "../vn-tier" }
-postcard      = { workspace = true }
+vn-aot      = { path = "../vn-aot" }
+vn-aot-rt   = { path = "../vn-aot-rt" }
 serde         = { workspace = true }
 serde_json    = { workspace = true }
 clap          = { version = "4", features = ["derive"] }

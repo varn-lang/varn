@@ -10,8 +10,6 @@ vn-jit-image = { path = "../vn-jit-image" }
 cranelift-codegen = { version = "0.136.2", default-features = false, features = ["x86", "arm64", "std"] }
 cranelift-frontend = { version = "0.136.2" }
 cranelift-native = { version = "0.136.2" }
-cranelift-module = { version = "0.136.2" }
-cranelift-object = { version = "0.136.2" }
 rustc-hash = { workspace = true }
 
 [lints]

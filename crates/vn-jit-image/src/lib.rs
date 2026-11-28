@@ -1,6 +1,7 @@
 pub mod config;
 mod host_abi;
 mod image;
+mod key;
 pub(crate) mod loop_hoist;
 pub mod mem;
 pub mod stack_roots;
@@ -21,6 +22,7 @@ pub use image::{
     native_callable, patch_rel32, AbsSym, Activation, CodeImage, EpochSource, InstalledCode,
     NativeShape, Resolver,
 };
+pub use key::image_key;
 pub use loop_hoist::{
     diagnose_loops, is_alloc_free_op, CacheSource, HoistCandidate, LoopDiagnostic,
 };

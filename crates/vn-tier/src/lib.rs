@@ -15,6 +15,10 @@ impl Tiering for JitTiering {
         true
     }
 
+    fn eager(&self) -> bool {
+        false
+    }
+
     fn compile(
         &self,
         proto: &FunctionProto,

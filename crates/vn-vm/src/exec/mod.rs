@@ -34,7 +34,7 @@ pub(crate) mod map_keys;
 pub mod method_args;
 pub mod method_bind;
 pub(crate) mod module_freeze;
-pub(crate) mod modules;
+pub mod modules;
 pub mod ops;
 pub mod props;
 pub mod scheduler;

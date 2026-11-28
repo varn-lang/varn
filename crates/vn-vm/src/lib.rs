@@ -1,4 +1,6 @@
 pub mod alloc_profile;
+mod aot;
+pub use aot::{helper_layout_hash, LoweringEnv};
 pub mod arch;
 pub mod clif_link;
 pub mod closure;

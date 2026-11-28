@@ -26,7 +26,6 @@ mod peak_memory;
 mod pm;
 mod policy;
 mod source_name;
-mod standalone;
 mod std_source;
 mod tester;
 
@@ -66,15 +65,6 @@ fn main() {
 }
 
 fn run_cli() {
-    match standalone::detect() {
-        Ok(Some(embedded)) => process::exit(standalone::run(embedded)),
-        Ok(None) => {}
-        Err(reason) => {
-            eprintln!("standalone executable is corrupt: {reason}");
-            process::exit(1);
-        }
-    }
-
     let cli = Cli::parse_from(cli::with_implicit_run(std::env::args().collect()));
 
     let project = match dispatch::project_for(&cli.command) {

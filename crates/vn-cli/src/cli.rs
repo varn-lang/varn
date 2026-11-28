@@ -285,15 +285,14 @@ pub struct LspArgs {
 pub enum Target {
     Bytecode,
     Exe,
-    Native,
 }
 
 impl Target {
     pub fn extension(self) -> &'static str {
         match self {
             Target::Bytecode => "vnc",
-            Target::Exe | Target::Native if cfg!(windows) => "exe",
-            Target::Exe | Target::Native => "",
+            Target::Exe if cfg!(windows) => "exe",
+            Target::Exe => "",
         }
     }
 
@@ -301,7 +300,6 @@ impl Target {
         match self {
             Target::Bytecode => "bytecode",
             Target::Exe => "standalone executable",
-            Target::Native => "native machine code",
         }
     }
 }
@@ -318,6 +316,9 @@ pub struct BuildArgs {
 
     #[arg(short, long)]
     pub verbose: bool,
+
+    #[command(flatten)]
+    pub permissions: PermissionArgs,
 }
 
 #[derive(Args)]

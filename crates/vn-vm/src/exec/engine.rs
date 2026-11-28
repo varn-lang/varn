@@ -5,6 +5,8 @@ use vn_types::{FunctionProto, VmValue};
 pub trait Tiering: Sync {
     fn tiers(&self) -> bool;
 
+    fn eager(&self) -> bool;
+
     fn compile(
         &self,
         proto: &FunctionProto,
@@ -21,6 +23,10 @@ pub static NO_TIERING: NoTiering = NoTiering;
 
 impl Tiering for NoTiering {
     fn tiers(&self) -> bool {
+        false
+    }
+
+    fn eager(&self) -> bool {
         false
     }
 

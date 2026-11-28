@@ -36,10 +36,12 @@ impl VmClosure {
         if self.proto.jit_failed.get() {
             return None;
         }
-        let n = self.proto.jit_entry_count.get() + 1;
-        self.proto.jit_entry_count.set(n);
-        if n < Self::tier_threshold(&self.proto, settings) {
-            return None;
+        if !engine.tiering.eager() {
+            let n = self.proto.jit_entry_count.get() + 1;
+            self.proto.jit_entry_count.set(n);
+            if n < Self::tier_threshold(&self.proto, settings) {
+                return None;
+            }
         }
         self.compile_jit(engine, settings);
         self.jit_fn()

@@ -98,6 +98,8 @@ pub enum ArtifactKind {
     JitCode = 4,
 
     ImportManifest = 5,
+
+    AotBundle = 6,
 }
 
 impl ArtifactKind {
@@ -108,6 +110,7 @@ impl ArtifactKind {
             3 => Some(Self::StdBundle),
             4 => Some(Self::JitCode),
             5 => Some(Self::ImportManifest),
+            6 => Some(Self::AotBundle),
             _ => None,
         }
     }
@@ -119,6 +122,7 @@ impl ArtifactKind {
             Self::StdBundle => "bundle de stdlib",
             Self::JitCode => "codigo JIT",
             Self::ImportManifest => "manifiesto de imports",
+            Self::AotBundle => "programa AOT",
         }
     }
 }

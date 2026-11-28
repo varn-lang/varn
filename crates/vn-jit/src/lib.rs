@@ -1,4 +1,3 @@
-pub mod aot;
 pub mod clif;
 
 pub use clif::isa_identity;

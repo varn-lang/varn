@@ -1,0 +1,19 @@
+[package]
+name = "vn-aot-rt"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core            = { path = "../vn-core" }
+vn-types           = { path = "../vn-types" }
+vn-modules         = { path = "../vn-modules" }
+vn-jit-image       = { path = "../vn-jit-image" }
+vn-vm              = { path = "../vn-vm" }
+vn-machine         = { path = "../vn-machine" }
+vn-native-core     = { path = "../vn-native-core" }
+rustc-hash         = { workspace = true }
+postcard           = { workspace = true }
+serde              = { workspace = true }
+
+[lints]
+workspace = true

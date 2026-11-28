@@ -55,6 +55,29 @@ pub fn isa_identity() -> u64 {
     })
 }
 
+pub fn baseline_isa() -> Result<OwnedTargetIsa, String> {
+    let mut flags = settings::builder();
+    flags.set("opt_level", "speed").map_err(|e| e.to_string())?;
+    flags
+        .set("enable_verifier", "true")
+        .map_err(|e| e.to_string())?;
+    flags
+        .set("preserve_frame_pointers", "true")
+        .map_err(|e| e.to_string())?;
+    let isa_builder = cranelift_native::builder_with_options(false).map_err(|e| e.to_string())?;
+    isa_builder
+        .finish(settings::Flags::new(flags))
+        .map_err(|e| e.to_string())
+}
+
+pub fn target_identity(isa: &OwnedTargetIsa) -> String {
+    let mut text = isa.triple().to_string();
+    for v in isa.flags().iter().chain(isa.isa_flags()) {
+        text.push_str(&format!(";{v}"));
+    }
+    text
+}
+
 pub fn host_isa() -> Result<OwnedTargetIsa, String> {
     let mut flags = settings::builder();
     let config = vn_jit_image::config::config();

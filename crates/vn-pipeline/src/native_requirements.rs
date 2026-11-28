@@ -5,7 +5,7 @@ use vn_types::bytecode::disasm::instructions;
 use vn_types::chunk::{Literal, PoolEntry};
 use vn_types::FunctionProto;
 
-pub(crate) fn required_native_modules(
+pub fn required_native_modules(
     modules: &BTreeMap<String, FunctionProto>,
     provider: Option<&dyn StdlibProvider>,
 ) -> Vec<String> {

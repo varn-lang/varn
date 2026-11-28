@@ -66,11 +66,8 @@ pub fn try_compile(
     helpers: &JitHelpers,
     isa: &OwnedTargetIsa,
     osr_req: Option<vn_types::ssa::OsrRequest>,
-    mut debug: Option<&mut ClifDebugSink>,
+    debug: Option<&mut ClifDebugSink>,
 ) -> Result<CodeImage, String> {
-    super::reloc::reset_pinned_address();
-    super::reloc::bind_helpers(helpers);
-
     if let Some(reason) = gate_reason(proto) {
         if super::trace() {
             eprintln!("CLIF GATE  {:?}: {reason}", proto.name);
@@ -93,6 +90,30 @@ pub fn try_compile(
             proto.chunk.code.len()
         );
     }
+
+    lower_proto(proto, constants, helpers, isa, osr_req, debug)
+}
+
+pub fn lower_ungated(
+    proto: &FunctionProto,
+    constants: &[VmValue],
+    helpers: &JitHelpers,
+    isa: &OwnedTargetIsa,
+    osr_req: Option<vn_types::ssa::OsrRequest>,
+) -> Result<CodeImage, String> {
+    lower_proto(proto, constants, helpers, isa, osr_req, None)
+}
+
+fn lower_proto(
+    proto: &FunctionProto,
+    constants: &[VmValue],
+    helpers: &JitHelpers,
+    isa: &OwnedTargetIsa,
+    osr_req: Option<vn_types::ssa::OsrRequest>,
+    mut debug: Option<&mut ClifDebugSink>,
+) -> Result<CodeImage, String> {
+    super::reloc::reset_pinned_address();
+    super::reloc::bind_helpers(helpers);
 
     if let Some(why) = proto.ssa.unavailable() {
         if super::trace() {
