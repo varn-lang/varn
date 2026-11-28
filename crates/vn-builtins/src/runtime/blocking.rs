@@ -62,7 +62,6 @@ fn worker() {
 }
 
 pub fn detach(work: impl FnOnce() + Send + 'static) {
-    crate::modules::net::driver::driver();
     submit(Box::new(move || {
         let _ = catch_unwind(AssertUnwindSafe(work));
     }));

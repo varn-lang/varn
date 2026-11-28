@@ -59,7 +59,6 @@ impl NativeProvider for RegistryNatives {
     }
 
     fn sleep_task(&self, ms: u64) -> HostPromise {
-        crate::modules::net::driver::driver();
         crate::runtime::timer::sleep_task(ms)
     }
 

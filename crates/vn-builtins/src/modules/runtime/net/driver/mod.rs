@@ -219,12 +219,6 @@ pub fn driver() -> &'static IoDriver {
     DRIVER.get_or_init(|| IoDriver::new().expect("Failed to initialize mio IoDriver"))
 }
 
-fn wake_driver() {
-    let d = driver();
-    let _ = d.cmd_tx.send(DriverCommand::Wake);
-    let _ = d.waker.wake();
-}
-
 impl IoDriver {
     fn new() -> std::io::Result<Self> {
         let poll = Poll::new()?;
@@ -245,8 +239,6 @@ impl IoDriver {
             .spawn(move || {
                 Self::run_event_loop(poll, cmd_rx, reg_clone, run_clone);
             })?;
-
-        crate::runtime::timer::set_waker(wake_driver);
 
         Ok(Self {
             registry,

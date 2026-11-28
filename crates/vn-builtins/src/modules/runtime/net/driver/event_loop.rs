@@ -55,13 +55,7 @@ impl IoDriver {
                 }
             }
 
-            let poll_timeout = match crate::runtime::timer::next_deadline() {
-                None => Duration::from_millis(50),
-                Some(deadline) => deadline
-                    .saturating_duration_since(std::time::Instant::now())
-                    .min(Duration::from_millis(50)),
-            };
-            if let Err(e) = poll.poll(&mut events, Some(poll_timeout)) {
+            if let Err(e) = poll.poll(&mut events, Some(Duration::from_millis(50))) {
                 if e.kind() == ErrorKind::Interrupted {
                     continue;
                 }
@@ -235,9 +229,6 @@ impl IoDriver {
                 for (task, res) in deferred {
                     task.complete(res);
                 }
-            }
-            for task in crate::runtime::timer::take_due() {
-                task.resolve(SendValue::Null);
             }
         }
     }

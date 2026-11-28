@@ -1,5 +1,5 @@
 use std::collections::BinaryHeap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Condvar, Mutex, Once};
 use std::time::{Duration, Instant};
 use vn_types::{value::SendValue, HostPromise};
 
@@ -36,25 +36,53 @@ struct WheelState {
     seq: u64,
 }
 
-static WHEEL: OnceLock<Mutex<WheelState>> = OnceLock::new();
-static WAKER: OnceLock<fn()> = OnceLock::new();
-
-fn wheel() -> &'static Mutex<WheelState> {
-    WHEEL.get_or_init(|| {
-        Mutex::new(WheelState {
-            queue: BinaryHeap::new(),
-            seq: 0,
-        })
-    })
+struct Wheel {
+    state: Mutex<WheelState>,
+    wake: Condvar,
 }
 
-pub fn set_waker(f: fn()) {
-    let _ = WAKER.set(f);
+static WHEEL: Wheel = Wheel {
+    state: Mutex::new(WheelState {
+        queue: BinaryHeap::new(),
+        seq: 0,
+    }),
+    wake: Condvar::new(),
+};
+
+static TIMER_THREAD: Once = Once::new();
+
+fn wheel() -> &'static Wheel {
+    TIMER_THREAD.call_once(|| {
+        std::thread::Builder::new()
+            .name("vn-timer".into())
+            .spawn(fire_due)
+            .expect("the timer thread must start");
+    });
+    &WHEEL
 }
 
-fn poke() {
-    if let Some(w) = WAKER.get() {
-        w();
+fn fire_due() {
+    let mut guard = WHEEL.state.lock().unwrap_or_else(|e| e.into_inner());
+    loop {
+        let due = take_due(&mut guard);
+        if !due.is_empty() {
+            drop(guard);
+            for task in due {
+                task.resolve(SendValue::Null);
+            }
+            guard = WHEEL.state.lock().unwrap_or_else(|e| e.into_inner());
+            continue;
+        }
+        guard = match guard.queue.peek().map(|entry| entry.0.deadline) {
+            None => WHEEL.wake.wait(guard).unwrap_or_else(|e| e.into_inner()),
+            Some(deadline) => {
+                WHEEL
+                    .wake
+                    .wait_timeout(guard, deadline.saturating_duration_since(Instant::now()))
+                    .unwrap_or_else(|e| e.into_inner())
+                    .0
+            }
+        };
     }
 }
 
@@ -64,8 +92,9 @@ pub fn sleep_task(ms: u64) -> HostPromise {
     }
     let task = HostPromise::pending();
     let deadline = Instant::now() + Duration::from_millis(ms);
+    let wheel = wheel();
     let becomes_earliest = {
-        let mut guard = wheel().lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = wheel.state.lock().unwrap_or_else(|e| e.into_inner());
         let seq = guard.seq;
         guard.seq = guard.seq.wrapping_add(1);
         let earliest = guard
@@ -80,29 +109,19 @@ pub fn sleep_task(ms: u64) -> HostPromise {
         earliest
     };
     if becomes_earliest {
-        poke();
+        wheel.wake.notify_one();
     }
     task
 }
 
-pub fn next_deadline() -> Option<Instant> {
-    wheel()
-        .lock()
-        .unwrap()
-        .queue
-        .peek()
-        .map(|entry| entry.0.deadline)
-}
-
-pub fn take_due() -> Vec<HostPromise> {
+fn take_due(state: &mut WheelState) -> Vec<HostPromise> {
     let mut due = Vec::new();
-    let mut guard = wheel().lock().unwrap_or_else(|e| e.into_inner());
     let now = Instant::now();
-    while let Some(entry) = guard.queue.peek() {
+    while let Some(entry) = state.queue.peek() {
         if entry.0.deadline > now && entry.0.task.is_pending() {
             break;
         }
-        let entry = guard.queue.pop().unwrap().0;
+        let entry = state.queue.pop().unwrap().0;
         if entry.task.is_pending() {
             due.push(entry.task);
         } else {
@@ -124,7 +143,7 @@ pub fn note_cancel() {
         .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         .is_multiple_of(1024)
     {
-        let mut guard = wheel().lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = wheel().state.lock().unwrap_or_else(|e| e.into_inner());
         let before = guard.queue.len();
         guard.queue.retain(|entry| entry.0.task.is_pending());
         PURGED.fetch_add(
