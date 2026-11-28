@@ -119,7 +119,6 @@ pub fn try_compile(
     osr_req: Option<vn_types::ssa::OsrRequest>,
     mut debug: Option<&mut ClifDebugSink>,
 ) -> Result<CodeImage, String> {
-    super::emit::reset_disabled_helper_hit();
     super::reloc::reset_pinned_address();
     super::reloc::bind_helpers(helpers);
 
@@ -170,7 +169,6 @@ pub fn try_compile(
     ) {
         Ok(lowered) => Ok((lowered, Activation::Native)),
         Err(reason) if reason.starts_with(super::from_ssa::NEEDS_ACTIVATION) => {
-            super::emit::reset_disabled_helper_hit();
             super::from_ssa::try_lower(
                 proto,
                 ssa,
@@ -186,7 +184,7 @@ pub fn try_compile(
         Err(reason) => Err(reason),
     };
     match lowered {
-        Ok((lowered, activation)) if !super::emit::disabled_helper_hit() => {
+        Ok((lowered, activation)) => {
             if super::trace() {
                 let osr_tag = osr_req.map_or(String::new(), |req| format!(" osr@{}", req.ip));
                 eprintln!(
@@ -210,7 +208,6 @@ pub fn try_compile(
             );
             Ok(image)
         }
-        Ok(_) => Err("clif: uses a helper disabled in fase B".into()),
         Err(reason) => {
             if super::trace() {
                 eprintln!(
