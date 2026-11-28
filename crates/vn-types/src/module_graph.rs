@@ -1,4 +1,4 @@
-use rustc_hash::FxHashMap as HashMap;
+use std::collections::BTreeMap;
 
 use crate::chunk::FunctionProto;
 
@@ -23,8 +23,8 @@ pub struct TestEntry {
 pub struct ModuleGraphArtifact {
     pub entry_path: String,
     pub graph_hash: u64,
-    pub source_hashes: HashMap<String, u64>,
-    pub modules: HashMap<String, FunctionProto>,
+    pub source_hashes: BTreeMap<String, u64>,
+    pub modules: BTreeMap<String, FunctionProto>,
     #[serde(default)]
     pub package_nodes: Vec<PackageNode>,
     #[serde(default)]

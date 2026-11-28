@@ -1,4 +1,5 @@
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::collections::BTreeMap;
 use std::collections::VecDeque;
 use std::path::Path;
 use vn_core::fingerprint::fingerprint;
@@ -11,8 +12,8 @@ const UNKNOWN_INTEGRITY_HASH: &str = "0000000000000000";
 
 pub struct ModuleGraphBuild {
     pub entry_path: String,
-    pub modules: HashMap<String, FunctionProto>,
-    pub source_hashes: HashMap<String, u64>,
+    pub modules: BTreeMap<String, FunctionProto>,
+    pub source_hashes: BTreeMap<String, u64>,
     pub package_nodes: Vec<vn_types::PackageNode>,
 
     pub deps: HashMap<String, Vec<String>>,
@@ -23,9 +24,9 @@ pub struct ModuleGraphBuild {
 pub(crate) struct Discovered {
     canonical_entry: String,
     graph: HashMap<String, Vec<String>>,
-    source_hashes: HashMap<String, u64>,
+    source_hashes: BTreeMap<String, u64>,
     node_sources: HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)>,
-    package_nodes: HashMap<String, PackageNode>,
+    package_nodes: BTreeMap<String, PackageNode>,
     sorted: Vec<String>,
 }
 
@@ -39,7 +40,7 @@ pub(crate) fn discover(
     let canonical_entry = vn_modules::canonical_or_original(Path::new(entry_path));
 
     let mut graph: HashMap<String, Vec<String>> = HashMap::default();
-    let mut source_hashes: HashMap<String, u64> = HashMap::default();
+    let mut source_hashes: BTreeMap<String, u64> = BTreeMap::new();
     source_hashes.insert(
         canonical_entry.clone(),
         fingerprint(entry_source.as_bytes()),
@@ -47,7 +48,7 @@ pub(crate) fn discover(
 
     let mut node_sources: HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)> =
         HashMap::default();
-    let mut package_nodes: HashMap<String, PackageNode> = HashMap::default();
+    let mut package_nodes: BTreeMap<String, PackageNode> = BTreeMap::new();
 
     let entry_dir = Path::new(&canonical_entry)
         .parent()
@@ -258,7 +259,7 @@ fn check_node(
 }
 
 pub(crate) struct Dependencies {
-    modules: HashMap<String, FunctionProto>,
+    modules: BTreeMap<String, FunctionProto>,
     class_tables: HashMap<String, crate::link::class::ModuleClasses>,
     warnings: Vec<crate::DiagnosticReport>,
     pub(crate) library: crate::stages::lower::TemplateLibrary,
@@ -269,7 +270,7 @@ pub(crate) fn lower_dependencies(
     session: &crate::ModuleResolver,
 ) -> Result<Dependencies, crate::PipelineError> {
     let mut dependencies = Dependencies {
-        modules: HashMap::default(),
+        modules: BTreeMap::new(),
         class_tables: HashMap::default(),
         warnings: Vec::new(),
         library: crate::stages::lower::TemplateLibrary::default(),
@@ -356,7 +357,7 @@ fn read_module_source(module_path: &str) -> Result<String, String> {
 pub fn resolve_import_specifier(
     specifier: &str,
     module_dir: &Path,
-    package_nodes: &mut HashMap<String, PackageNode>,
+    package_nodes: &mut BTreeMap<String, PackageNode>,
 ) -> Result<Option<String>, String> {
     use vn_core::ImportSpecifier;
 
