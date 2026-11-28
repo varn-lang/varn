@@ -21,6 +21,7 @@ pub(crate) mod ctx_profiling;
 pub(crate) mod ctx_tasks;
 pub(crate) mod decode;
 pub(crate) mod dispatch;
+pub(crate) mod driver;
 pub(crate) mod enum_values;
 pub(crate) mod enum_variants;
 pub mod exceptions;

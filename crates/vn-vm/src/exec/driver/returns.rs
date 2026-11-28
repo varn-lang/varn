@@ -3,12 +3,12 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
 impl ExecCtx {
-    pub(super) fn reg_return(&mut self, base: usize, src: usize) -> VmResult<VmValue> {
+    pub(crate) fn reg_return(&mut self, base: usize, src: usize) -> VmResult<VmValue> {
         let val = self.stack.box_reg(base, src);
         self.complete_return(val)
     }
 
-    pub(super) fn complete_return(&mut self, val: VmValue) -> VmResult<VmValue> {
+    pub(crate) fn complete_return(&mut self, val: VmValue) -> VmResult<VmValue> {
         let returning_frame_idx = self.frames.len() - 1;
         let final_val =
             crate::exec::frame_ctrl::resolve_constructor_return(self, returning_frame_idx, val);
@@ -33,7 +33,7 @@ impl ExecCtx {
         Ok(final_val)
     }
 
-    pub(super) fn store_call_result(
+    pub(crate) fn store_call_result(
         &mut self,
         frame_idx: usize,
         dest: usize,

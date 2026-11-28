@@ -1,9 +1,9 @@
-use super::ExecCtx;
 use crate::closure::VmClosure;
 use crate::error::{RuntimeError, VmResult};
+use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
-pub(super) enum JitFrameOutcome {
+pub(crate) enum JitFrameOutcome {
     Continue,
 
     Done(VmValue),
@@ -13,7 +13,7 @@ pub(super) enum JitFrameOutcome {
 
 impl JitFrameOutcome {
     #[inline(always)]
-    pub(super) fn into_result(self) -> Option<VmResult<VmValue>> {
+    pub(crate) fn into_result(self) -> Option<VmResult<VmValue>> {
         match self {
             JitFrameOutcome::Continue => None,
             JitFrameOutcome::Done(v) => Some(Ok(v)),
@@ -71,7 +71,7 @@ unsafe fn restore_exit(ctx: *mut ExecCtx, exits_len: usize) {
     ctx.jit_exits_saved.truncate(exits_len);
 }
 #[allow(dangerous_implicit_autorefs)]
-pub(super) unsafe fn run_compiled_frame(
+pub(crate) unsafe fn run_compiled_frame(
     ctx: *mut ExecCtx,
     jit_fn: vn_jit::JitFn,
     closure_ptr: *const VmClosure,

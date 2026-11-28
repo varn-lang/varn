@@ -3,8 +3,6 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 use opgroups::*;
 use vn_core::OpCode;
-mod frame_entry;
-mod jit_frame;
 pub(crate) mod modules;
 mod opgroups;
 mod ops_build;
@@ -15,7 +13,6 @@ mod ops_misc;
 mod ops_native;
 pub(crate) mod ops_objects_collections;
 pub(crate) mod reg_ops;
-mod returns;
 
 #[inline(always)]
 fn hi(w: u16) -> usize {
@@ -56,10 +53,12 @@ impl ExecCtx {
                 unsafe { (*ctx).frames[frame_idx].closure_ptr };
             let closure = unsafe { &*closure_ptr };
 
-            match unsafe { frame_entry::enter(ctx, closure_ptr, closure, frame_idx, depth) } {
-                frame_entry::Entry::Interpret => {}
-                frame_entry::Entry::NextFrame => continue 'frame_loop,
-                frame_entry::Entry::Done(result) => return result,
+            match unsafe {
+                crate::exec::driver::frame_entry::enter(ctx, closure_ptr, closure, frame_idx, depth)
+            } {
+                crate::exec::driver::frame_entry::Entry::Interpret => {}
+                crate::exec::driver::frame_entry::Entry::NextFrame => continue 'frame_loop,
+                crate::exec::driver::frame_entry::Entry::Done(result) => return result,
             }
 
             let base = unsafe { (*ctx).frames[frame_idx].base };
