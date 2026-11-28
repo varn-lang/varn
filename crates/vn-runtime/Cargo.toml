@@ -13,6 +13,11 @@ vn-modules  = { path = "../vn-modules" }
 vn-pipeline = { path = "../vn-pipeline" }
 vn-vm       = { path = "../vn-vm" }
 vn-builtins = { path = "../vn-builtins", features = ["runtime"] }
+vn-native-sqlite = { path = "../vn-native-sqlite" }
+vn-native-compress = { path = "../vn-native-compress" }
+vn-native-ui = { path = "../vn-native-ui" }
+vn-native-gpu = { path = "../vn-native-gpu" }
+vn-native-ffi = { path = "../vn-native-ffi" }
 rustc-hash  = { workspace = true }
 postcard    = { workspace = true }
 

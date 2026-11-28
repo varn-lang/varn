@@ -2,7 +2,6 @@ use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::NativeError;
 
-
 fn elementwise(op: vn_gpu::Op, a: i64, b: i64) -> Result<i64, String> {
     let pool = vn_gpu::pool();
     let g = pool.lock();

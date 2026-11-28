@@ -11,7 +11,6 @@ use vn_types::{NativeCtx, VmValue};
 mod ui_draw;
 use ui_draw::DrawCmd;
 
-
 vn_macros::vn_enum! {
     module: MODULE_ID,
     contract: "src/modules/runtime/ui/ui_runtime.vn",
@@ -70,7 +69,12 @@ fn real_poll(id: u64) -> Result<Vec<vn_ui::RealEvent>, String> {
 fn ui_event(ctx: &mut dyn NativeCtx, e: &vn_ui::RealEvent) -> Result<VmValue, String> {
     let (kind, key, pressed, x, y, button, w, h) = match *e {
         vn_ui::RealEvent::Key { key, pressed } => (UiEventKind::Key, key, pressed, 0, 0, 0, 0, 0),
-        vn_ui::RealEvent::Mouse { x, y, button, pressed } => (UiEventKind::Mouse, 0, pressed, x, y, button, 0, 0),
+        vn_ui::RealEvent::Mouse {
+            x,
+            y,
+            button,
+            pressed,
+        } => (UiEventKind::Mouse, 0, pressed, x, y, button, 0, 0),
         vn_ui::RealEvent::Resize { w, h } => (UiEventKind::Resize, 0, false, 0, 0, 0, w, h),
         vn_ui::RealEvent::Wheel { dy } => (UiEventKind::Wheel, 0, false, 0, dy, 0, 0, 0),
         vn_ui::RealEvent::Close => (UiEventKind::Close, 0, false, 0, 0, 0, 0, 0),
@@ -106,7 +110,6 @@ vn_macros::vn_record! {
     interface: "DrawnItem",
     struct DrawnItem;
 }
-
 
 natives! {
     class UiEvent {}

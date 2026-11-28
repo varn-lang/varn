@@ -1,0 +1,15 @@
+[package]
+name = "vn-native-compress"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core     = { path = "../vn-core" }
+vn-types    = { path = "../vn-types" }
+vn-macros   = { path = "../vn-macros" }
+flate2 = { workspace = true }
+tar = { workspace = true }
+zip = { workspace = true }
+
+[lints]
+workspace = true

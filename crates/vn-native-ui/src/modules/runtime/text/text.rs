@@ -1,8 +1,7 @@
 use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::NativeError;
-use vn_types::{VmValue};
-
+use vn_types::VmValue;
 
 vn_macros::vn_record! {
     contract: "src/modules/runtime/text/text_runtime.vn",

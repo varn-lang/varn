@@ -9,8 +9,6 @@ runtime = [
     "dep:vn-types",
     "dep:regex",
     "dep:rustc-hash",
-    "dep:vn-gpu",
-    "dep:vn-ui",
     "dep:parking_lot",
     "dep:bigdecimal",
     "dep:num-bigint",
@@ -23,16 +21,11 @@ runtime = [
     "dep:hex",
     "dep:urlencoding",
     "dep:chrono",
-    "dep:libloading",
     "dep:mio",
     "dep:socket2",
     "dep:rustls",
     "dep:webpki-roots",
     "dep:httparse",
-    "dep:flate2",
-    "dep:rusqlite",
-    "dep:tar",
-    "dep:zip",
     "dep:sha1",
 ]
 
@@ -41,8 +34,6 @@ vn-core      = { path = "../vn-core" }
 vn-types     = { path = "../vn-types", optional = true }
 vn-modules   = { path = "../vn-modules" }
 vn-macros    = { path = "../vn-macros", optional = true }
-vn-gpu       = { path = "../vn-gpu", optional = true }
-vn-ui        = { path = "../vn-ui", optional = true }
 
 bigdecimal   = { workspace = true, optional = true }
 num-bigint   = { workspace = true, optional = true }
@@ -56,12 +47,7 @@ hex          = { workspace = true, optional = true }
 urlencoding  = { version = "2", optional = true }
 chrono       = { version = "0.4", optional = true }
 regex        = { workspace = true, optional = true }
-flate2       = { workspace = true, optional = true }
-rusqlite     = { workspace = true, optional = true }
-tar          = { workspace = true, optional = true }
-zip          = { workspace = true, optional = true }
 sha1         = { version = "0.10", optional = true }
-libloading   = { version = "0.8", optional = true }
 mio          = { workspace = true, optional = true }
 socket2      = { workspace = true, optional = true }
 httparse     = { workspace = true, optional = true }

@@ -1,6 +1,7 @@
 mod error;
 mod execute;
 mod loader;
+pub mod natives;
 mod policy;
 
 pub use error::ExecError;

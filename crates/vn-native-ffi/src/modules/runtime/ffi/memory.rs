@@ -55,9 +55,12 @@ pub fn release(who: &str, addr: usize) -> Result<(), NativeError> {
     if addr == 0 {
         return Ok(());
     }
-    let size = owned()
-        .remove(&addr)
-        .ok_or_else(|| fault(who, "pointer was not returned by alloc, or was already freed"))?;
+    let size = owned().remove(&addr).ok_or_else(|| {
+        fault(
+            who,
+            "pointer was not returned by alloc, or was already freed",
+        )
+    })?;
     unsafe { dealloc(addr as *mut u8, layout(who, size)?) };
     Ok(())
 }
@@ -86,7 +89,9 @@ pub fn span(who: &str, addr: i64, offset: i64, width: usize) -> Result<usize, Na
     } else {
         Err(fault(
             who,
-            format!("access of {width} bytes at offset {offset} is outside the {size}-byte allocation"),
+            format!(
+                "access of {width} bytes at offset {offset} is outside the {size}-byte allocation"
+            ),
         ))
     }
 }

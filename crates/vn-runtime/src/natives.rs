@@ -1,0 +1,19 @@
+use std::sync::OnceLock;
+use vn_builtins::{Registry, RegistryNatives};
+
+pub fn registry() -> &'static Registry {
+    static FULL: OnceLock<Registry> = OnceLock::new();
+    FULL.get_or_init(|| {
+        Registry::new()
+            .with(&vn_builtins::modules::CORE)
+            .with(&vn_builtins::modules::LIGHT)
+            .with(&vn_builtins::modules::NET)
+            .with(&vn_native_sqlite::GROUP)
+            .with(&vn_native_compress::GROUP)
+            .with(&vn_native_ui::GROUP)
+            .with(&vn_native_gpu::GROUP)
+            .with(&vn_native_ffi::GROUP)
+    })
+}
+
+pub static NATIVES: RegistryNatives = RegistryNatives::new(registry);

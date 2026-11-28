@@ -1,0 +1,15 @@
+[package]
+name = "vn-native-sqlite"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core     = { path = "../vn-core" }
+vn-types    = { path = "../vn-types" }
+vn-macros   = { path = "../vn-macros" }
+vn-builtins = { path = "../vn-builtins", features = ["runtime"] }
+rusqlite = { workspace = true }
+parking_lot = { workspace = true }
+
+[lints]
+workspace = true

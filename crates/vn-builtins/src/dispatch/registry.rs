@@ -1,14 +1,8 @@
-use crate::native_ids::{native_op_table_end, native_op_table_id};
+use crate::native_ids::native_op_table_end;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
-use vn_core::op_id::{KnownOp, CORE_MODULE};
-use vn_types::{NativeCtx, NativeOpEntry};
-
-pub struct NativeGroup {
-    pub name: &'static str,
-    pub entries: &'static [&'static [&'static NativeOpEntry]],
-}
+use vn_types::{NativeCtx, NativeGroup, NativeOpEntry};
 
 fn op_key(module: &str, namespace: &str, symbol: &str) -> String {
     format!("{module}\u{1}{namespace}\u{1}{symbol}")
@@ -35,18 +29,13 @@ impl Registry {
         }
     }
 
-    pub fn standard() -> &'static Registry {
-        static STANDARD: OnceLock<Registry> = OnceLock::new();
-        STANDARD.get_or_init(|| {
+    pub fn builtin() -> &'static Registry {
+        static BUILTIN: OnceLock<Registry> = OnceLock::new();
+        BUILTIN.get_or_init(|| {
             Registry::new()
                 .with(&crate::modules::CORE)
                 .with(&crate::modules::LIGHT)
                 .with(&crate::modules::NET)
-                .with(&crate::modules::SQLITE)
-                .with(&crate::modules::COMPRESS)
-                .with(&crate::modules::UI)
-                .with(&crate::modules::GPU)
-                .with(&crate::modules::FFI)
         })
     }
 
@@ -67,25 +56,19 @@ impl Registry {
         if self.by_name.contains_key(&key) {
             return;
         }
-        let known = (entry.module_id() == CORE_MODULE)
-            .then(|| KnownOp::from_names(entry.namespace_path(), entry.symbol_name()))
-            .flatten();
-        let id = match known {
-            Some(op) => op.id(),
-            None => native_op_table_id(
+        let id = crate::native_ids::native_op_id(
+            entry.module_id(),
+            entry.namespace_path(),
+            entry.symbol_name(),
+        )
+        .unwrap_or_else(|| {
+            panic!(
+                "native op {}::{}.{} is not declared by any module contract",
                 entry.module_id(),
                 entry.namespace_path(),
-                entry.symbol_name(),
+                entry.symbol_name()
             )
-            .unwrap_or_else(|| {
-                panic!(
-                    "native op {}::{}.{} is not declared by any module contract",
-                    entry.module_id(),
-                    entry.namespace_path(),
-                    entry.symbol_name()
-                )
-            }),
-        };
+        });
         self.ops.push(entry);
         self.by_id[id as usize] = Some(entry);
         self.by_name.insert(key, id);

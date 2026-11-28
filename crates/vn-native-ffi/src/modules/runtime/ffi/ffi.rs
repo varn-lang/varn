@@ -1,14 +1,13 @@
 use vn_core::sandbox::Capability;
 use vn_core::StdErrorClass;
 use vn_macros::natives;
-use vn_types::NativeError;
 use vn_types::NativeCtx;
+use vn_types::NativeError;
 
 #[path = "call.rs"]
 mod call;
 #[path = "memory.rs"]
 mod memory;
-
 
 #[derive(Debug)]
 struct LoadedLib {
@@ -16,12 +15,14 @@ struct LoadedLib {
     is_system_lib: bool,
 }
 
-
 fn permit(ctx: &mut dyn NativeCtx) -> Result<(), NativeError> {
     if ctx.has_capability(Capability::SysFfi) {
         Ok(())
     } else {
-        Err(NativeError::capability(Capability::SysFfi.name(), "runtime:ffi"))
+        Err(NativeError::capability(
+            Capability::SysFfi.name(),
+            "runtime:ffi",
+        ))
     }
 }
 

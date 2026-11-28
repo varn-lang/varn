@@ -56,7 +56,12 @@ fn column(sql: &str, name: &str, value: ValueRef<'_>) -> Result<SendValue, Nativ
     })
 }
 
-pub fn select(conn: &Connection, sql: &str, bound: Vec<Value>, limit: i64) -> Result<Vec<SendValue>, NativeError> {
+pub fn select(
+    conn: &Connection,
+    sql: &str,
+    bound: Vec<Value>,
+    limit: i64,
+) -> Result<Vec<SendValue>, NativeError> {
     let mut stmt = conn.prepare(sql).map_err(|e| failure(e, sql))?;
     let names: Vec<String> = stmt.column_names().iter().map(|n| n.to_string()).collect();
     let mut cursor = stmt

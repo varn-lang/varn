@@ -64,8 +64,13 @@ pub fn describe(cmd: &DrawCmd) -> Described {
         text: String::new(),
     };
     match cmd {
-        DrawCmd::Clear(c) => Described { color: *c, ..blank("clear") },
-        DrawCmd::Rect { x, y, w, h, color, .. } => Described {
+        DrawCmd::Clear(c) => Described {
+            color: *c,
+            ..blank("clear")
+        },
+        DrawCmd::Rect {
+            x, y, w, h, color, ..
+        } => Described {
             x: *x,
             y: *y,
             w: *w,
@@ -73,7 +78,13 @@ pub fn describe(cmd: &DrawCmd) -> Described {
             color: *color,
             ..blank("rect")
         },
-        DrawCmd::Text { x, y, s, size, color } => Described {
+        DrawCmd::Text {
+            x,
+            y,
+            s,
+            size,
+            color,
+        } => Described {
             x: *x,
             y: *y,
             h: *size,
@@ -89,7 +100,15 @@ pub fn describe(cmd: &DrawCmd) -> Described {
             ..blank("clip")
         },
         DrawCmd::Unclip => blank("unclip"),
-        DrawCmd::Control { kind, x, y, w, h, color, .. } => Described {
+        DrawCmd::Control {
+            kind,
+            x,
+            y,
+            w,
+            h,
+            color,
+            ..
+        } => Described {
             x: *x,
             y: *y,
             w: *w,
@@ -268,4 +287,3 @@ fn push_rect(runs: &mut Vec<Run>, clip: Option<Clip>, rect: Rect) {
         body: Body::Rects(vec![rect]),
     });
 }
-

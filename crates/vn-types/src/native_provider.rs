@@ -25,3 +25,8 @@ pub trait NativeProvider: Sync {
 
     fn purged_timers(&self) -> u64;
 }
+
+pub struct NativeGroup {
+    pub name: &'static str,
+    pub entries: &'static [&'static [&'static NativeOpEntry]],
+}

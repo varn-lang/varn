@@ -1,0 +1,13 @@
+[package]
+name = "vn-native-ffi"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core     = { path = "../vn-core" }
+vn-types    = { path = "../vn-types" }
+vn-macros   = { path = "../vn-macros" }
+libloading = { version = "0.8" }
+
+[lints]
+workspace = true

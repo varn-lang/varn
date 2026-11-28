@@ -16,7 +16,7 @@ pub mod dispatch;
 pub mod modules;
 
 #[cfg(feature = "runtime")]
-pub use dispatch::{BuiltinNatives, NativeGroup, Registry, NATIVES};
+pub use dispatch::{Registry, RegistryNatives};
 #[cfg(feature = "runtime")]
 pub use modules::testing::reset_testing_counters;
 #[cfg(feature = "runtime")]

@@ -1,0 +1,13 @@
+[package]
+name = "vn-native-gpu"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core     = { path = "../vn-core" }
+vn-types    = { path = "../vn-types" }
+vn-macros   = { path = "../vn-macros" }
+vn-gpu = { path = "../vn-gpu" }
+
+[lints]
+workspace = true

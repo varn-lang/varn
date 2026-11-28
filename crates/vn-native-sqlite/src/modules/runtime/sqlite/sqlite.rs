@@ -1,11 +1,11 @@
 use rusqlite::Connection;
 use std::time::Duration;
+use vn_core::sandbox::Capability;
 use vn_macros::natives;
 use vn_types::value::SendValue;
-use vn_core::sandbox::Capability;
 use vn_types::{NativeCtx, NativeError};
 
-use crate::runtime::blocking;
+use vn_builtins::runtime::blocking;
 
 #[path = "handles.rs"]
 mod handles;
@@ -16,7 +16,6 @@ use handles::{failure, lookup, register, release};
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const MEMORY: &str = ":memory:";
 
-
 fn open_connection(path: &std::path::Path, display: &str) -> Result<Connection, NativeError> {
     let conn = if display == MEMORY {
         Connection::open_in_memory()
@@ -24,7 +23,8 @@ fn open_connection(path: &std::path::Path, display: &str) -> Result<Connection, 
         Connection::open(path)
     }
     .map_err(|e| failure(e, display))?;
-    conn.busy_timeout(BUSY_TIMEOUT).map_err(|e| failure(e, display))?;
+    conn.busy_timeout(BUSY_TIMEOUT)
+        .map_err(|e| failure(e, display))?;
     conn.pragma_update(None, "foreign_keys", true)
         .map_err(|e| failure(e, display))?;
     Ok(conn)

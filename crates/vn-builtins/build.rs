@@ -4,8 +4,19 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
+const NATIVE_CRATES: &[&str] = &[
+    "vn-native-compress",
+    "vn-native-ffi",
+    "vn-native-gpu",
+    "vn-native-sqlite",
+    "vn-native-ui",
+];
+
 fn main() {
     println!("cargo:rerun-if-changed=src/modules");
+    for extra in NATIVE_CRATES {
+        println!("cargo:rerun-if-changed=../{extra}/src/modules");
+    }
 
     let out_dir = std::env::var("OUT_DIR").unwrap();
     let out_path = Path::new(&out_dir).join("registry.generated.rs");
@@ -19,6 +30,12 @@ fn main() {
     ] {
         let root = Path::new("src/modules").join(layer);
         collect_modules(&root, &root, layer, kind, &mut out, &mut keys);
+        for extra in NATIVE_CRATES {
+            let root = Path::new("..").join(extra).join("src/modules").join(layer);
+            if root.is_dir() {
+                collect_modules(&root, &root, layer, kind, &mut out, &mut keys);
+            }
+        }
     }
     writeln!(out, "];").unwrap();
     emit_native_op_table(&keys);
@@ -130,6 +147,7 @@ fn emit_template_entries(
     keys: &mut BTreeSet<(String, String, String)>,
 ) {
     let shown = template.to_string_lossy().replace('\\', "/");
+    let label = label_of(&shown);
     let text = fs::read_to_string(template).unwrap_or_else(|e| panic!("cannot read {shown}: {e}"));
     let kinds = vn_contract::template::kinds(&text).unwrap_or_else(|e| panic!("{shown}: {e}"));
     for kind in kinds {
@@ -151,7 +169,7 @@ fn emit_template_entries(
         let code = if surface.has_code { ".with_code()" } else { "" };
         writeln!(
             out,
-            r#"    ModuleSpec::new("{layer}:types/{id}", {kind_expr}, "crates/vn-builtins/{shown}").with_source({source:?}).with_exports(&[{exports}]).with_code_exports(&[{code_exports}]){code},"#,
+            r#"    ModuleSpec::new("{layer}:types/{id}", {kind_expr}, "crates/{label}").with_source({source:?}).with_exports(&[{exports}]).with_code_exports(&[{code_exports}]){code},"#,
             id = kind.name(),
         )
         .unwrap();
@@ -167,6 +185,7 @@ fn emit_spec_entry(
     keys: &mut BTreeSet<(String, String, String)>,
 ) {
     let include_path = contract.to_string_lossy().replace('\\', "/");
+    let label = label_of(&include_path);
     let source =
         fs::read_to_string(contract).unwrap_or_else(|e| panic!("cannot read {include_path}: {e}"));
     let surface = vn_contract::parse(&source, &include_path)
@@ -185,7 +204,14 @@ fn emit_spec_entry(
     let code = if surface.has_code { ".with_code()" } else { "" };
     writeln!(
         out,
-        r#"    ModuleSpec::new("{id}", {kind_expr}, "crates/vn-builtins/{include_path}").with_source(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/{include_path}"))).with_exports(&[{exports}]).with_code_exports(&[{code_exports}]){code},"#,
+        r#"    ModuleSpec::new("{id}", {kind_expr}, "crates/{label}").with_source(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/{include_path}"))).with_exports(&[{exports}]).with_code_exports(&[{code_exports}]){code},"#,
     )
     .unwrap();
+}
+
+fn label_of(path: &str) -> String {
+    match path.strip_prefix("../") {
+        Some(rest) => rest.to_string(),
+        None => format!("vn-builtins/{path}"),
+    }
 }

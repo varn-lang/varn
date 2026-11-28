@@ -289,10 +289,10 @@ fn shorten_path(path: &str) -> String {
 pub fn natives() {
     println!("std resolved: {:?}", vn_modules::std_root::resolve());
     println!("--- NATIVE OPERATIONS ---");
-    for entry in vn_builtins::Registry::standard().ops() {
+    for entry in vn_runtime::natives::registry().ops() {
         println!(
             "id: {} | module: {} | ns: {} | symbol: {} | capability: {} | func_ptr: {:?}",
-            vn_builtins::Registry::standard()
+            vn_runtime::natives::registry()
                 .op_id(
                     entry.module_id(),
                     entry.namespace_path(),

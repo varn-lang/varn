@@ -23,3 +23,12 @@ pub fn native_op_table_hash() -> u64 {
     }
     vn_core::fingerprint::fingerprint(&bytes)
 }
+
+pub fn native_op_id(module: &str, namespace: &str, symbol: &str) -> Option<u64> {
+    if module == vn_core::op_id::CORE_MODULE
+        && let Some(op) = vn_core::op_id::KnownOp::from_names(namespace, symbol)
+    {
+        return Some(op.id());
+    }
+    native_op_table_id(module, namespace, symbol)
+}

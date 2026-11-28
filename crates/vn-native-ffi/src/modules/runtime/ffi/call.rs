@@ -37,8 +37,9 @@ fn read_kinds(types: &[i64]) -> Result<Vec<Kind>, NativeError> {
         .iter()
         .enumerate()
         .map(|(i, raw)| {
-            Kind::of_raw(*raw)
-                .ok_or_else(|| NativeError::type_error(format!("ffi.call: parameter {i} has an unknown type")))
+            Kind::of_raw(*raw).ok_or_else(|| {
+                NativeError::type_error(format!("ffi.call: parameter {i} has an unknown type"))
+            })
         })
         .collect()
 }
@@ -51,9 +52,14 @@ fn marshal(
 ) -> Result<Vec<Slot>, NativeError> {
     let mut slots = Vec::with_capacity(kinds.len());
     for (i, (kind, v)) in kinds.iter().zip(values).enumerate() {
-        let mismatch = || NativeError::type_error(format!("ffi.call: argument {i} must be {}", label(*kind)));
+        let mismatch =
+            || NativeError::type_error(format!("ffi.call: argument {i} must be {}", label(*kind)));
         let slot = match kind {
-            Kind::Void => return Err(NativeError::type_error(format!("ffi.call: parameter {i} cannot be void"))),
+            Kind::Void => {
+                return Err(NativeError::type_error(format!(
+                    "ffi.call: parameter {i} cannot be void"
+                )))
+            }
             Kind::Int => {
                 if !v.is_int() {
                     return Err(mismatch());
@@ -77,7 +83,9 @@ fn marshal(
                     return Err(mismatch());
                 }
                 let narrow = i32::try_from(v.as_int()).map_err(|_| {
-                    NativeError::range_error(format!("ffi.call: argument {i} does not fit in int32"))
+                    NativeError::range_error(format!(
+                        "ffi.call: argument {i} does not fit in int32"
+                    ))
                 })?;
                 Slot::Int(i64::from(narrow) as u64)
             }
@@ -101,8 +109,11 @@ fn marshal(
                     Slot::Int(0)
                 } else {
                     let text = ctx.str_owned(*v).ok_or_else(mismatch)?;
-                    let c_text = CString::new(text)
-                        .map_err(|_| NativeError::type_error(format!("ffi.call: argument {i} contains a NUL byte")))?;
+                    let c_text = CString::new(text).map_err(|_| {
+                        NativeError::type_error(format!(
+                            "ffi.call: argument {i} contains a NUL byte"
+                        ))
+                    })?;
                     let addr = c_text.as_ptr() as usize as u64;
                     keep.push(c_text);
                     Slot::Int(addr)
@@ -139,10 +150,9 @@ mod abi {
 
     unsafe fn call4<A: Reg, B: Reg, C: Reg, D: Reg, R>(f: usize, b: &[u64; MAX_ARGS]) -> R {
         let f = unsafe {
-            std::mem::transmute::<
-                usize,
-                extern "C" fn(A, B, C, D, usize, usize, usize, usize) -> R,
-            >(f)
+            std::mem::transmute::<usize, extern "C" fn(A, B, C, D, usize, usize, usize, usize) -> R>(
+                f,
+            )
         };
         f(
             A::from_bits(b[0]),
@@ -213,13 +223,17 @@ mod abi {
             match slot {
                 Slot::Int(bits) => {
                     *ints.get_mut(int_count).ok_or_else(|| {
-                        NativeError::range_error(format!("ffi.call: at most {MAX_INTS} integer arguments are supported"))
+                        NativeError::range_error(format!(
+                            "ffi.call: at most {MAX_INTS} integer arguments are supported"
+                        ))
                     })? = *bits as usize;
                     int_count += 1;
                 }
                 Slot::Float(value) => {
                     *floats.get_mut(float_count).ok_or_else(|| {
-                        NativeError::range_error(format!("ffi.call: at most {MAX_FLOATS} float arguments are supported"))
+                        NativeError::range_error(format!(
+                            "ffi.call: at most {MAX_FLOATS} float arguments are supported"
+                        ))
                     })? = *value;
                     float_count += 1;
                 }
@@ -263,7 +277,8 @@ pub fn call(
     if fn_ptr == 0 {
         return Err(NativeError::range_error("ffi.call: null function pointer"));
     }
-    let ret = Kind::of_raw(ret_raw).ok_or_else(|| NativeError::type_error("ffi.call: unknown return type"))?;
+    let ret = Kind::of_raw(ret_raw)
+        .ok_or_else(|| NativeError::type_error("ffi.call: unknown return type"))?;
     let kinds = read_kinds(&types)?;
     let argc = args.len(ctx);
     if kinds.len() != argc {
@@ -290,7 +305,9 @@ pub fn call(
             Ok(ctx.bool_val(raw != 0))
         }
         Kind::Int32 => Ok(ctx.int_val(i64::from(abi::dispatch::<i32>(f, &slots)?))),
-        Kind::Float32 => Ok(VmValue::from_f64(f64::from(abi::dispatch::<f32>(f, &slots)?))),
+        Kind::Float32 => Ok(VmValue::from_f64(f64::from(abi::dispatch::<f32>(
+            f, &slots,
+        )?))),
         Kind::Str => {
             let addr = abi::dispatch::<usize>(f, &slots)?;
             if addr == 0 {

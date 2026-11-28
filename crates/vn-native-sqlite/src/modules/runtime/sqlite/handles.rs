@@ -18,7 +18,12 @@ pub fn lookup(id: i64) -> Result<Shared, NativeError> {
     usize::try_from(id)
         .ok()
         .and_then(|slot| POOL.lock().get(slot).cloned().flatten())
-        .ok_or_else(|| NativeError::std(StdErrorClass::Closed, format!("sqlite: database {id} is closed")))
+        .ok_or_else(|| {
+            NativeError::std(
+                StdErrorClass::Closed,
+                format!("sqlite: database {id} is closed"),
+            )
+        })
 }
 
 pub fn release(id: i64) {

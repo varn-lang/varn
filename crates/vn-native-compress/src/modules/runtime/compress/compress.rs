@@ -8,7 +8,6 @@ use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::NativeError;
 
-
 fn zip_dir_recursive(
     writer: &mut zip::ZipWriter<File>,
     base_dir: &Path,

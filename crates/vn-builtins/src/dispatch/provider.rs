@@ -4,15 +4,17 @@ use std::sync::Arc;
 use vn_types::native_provider::NativeProvider;
 use vn_types::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
 
-pub struct BuiltinNatives {
+pub struct RegistryNatives {
     registry: fn() -> &'static Registry,
 }
 
-pub static NATIVES: BuiltinNatives = BuiltinNatives {
-    registry: Registry::standard,
-};
+impl RegistryNatives {
+    pub const fn new(registry: fn() -> &'static Registry) -> Self {
+        Self { registry }
+    }
+}
 
-impl NativeProvider for BuiltinNatives {
+impl NativeProvider for RegistryNatives {
     fn find_entry(&self, op_id: u64) -> Option<&'static NativeOpEntry> {
         (self.registry)().find_entry(op_id)
     }

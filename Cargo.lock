@@ -3723,35 +3723,28 @@ dependencies = [
  "base64 0.21.7",
  "bigdecimal",
  "chrono",
- "flate2",
  "hex",
  "hmac",
  "httparse",
- "libloading",
  "mio",
  "num-bigint",
  "num-traits",
  "parking_lot",
  "rand",
  "regex",
- "rusqlite",
  "rustc-hash 1.1.0",
  "rustls",
  "sha1",
  "sha2",
  "socket2",
- "tar",
  "urlencoding",
  "uuid",
  "vn-contract",
  "vn-core",
- "vn-gpu",
  "vn-macros",
  "vn-modules",
  "vn-types",
- "vn-ui",
  "webpki-roots 1.0.6",
- "zip",
 ]
 
 [[package]]
@@ -3975,6 +3968,61 @@ dependencies = [
 ]
 
 [[package]]
+name = "vn-native-compress"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "tar",
+ "vn-core",
+ "vn-macros",
+ "vn-types",
+ "zip",
+]
+
+[[package]]
+name = "vn-native-ffi"
+version = "0.1.0"
+dependencies = [
+ "libloading",
+ "vn-core",
+ "vn-macros",
+ "vn-types",
+]
+
+[[package]]
+name = "vn-native-gpu"
+version = "0.1.0"
+dependencies = [
+ "vn-core",
+ "vn-gpu",
+ "vn-macros",
+ "vn-types",
+]
+
+[[package]]
+name = "vn-native-sqlite"
+version = "0.1.0"
+dependencies = [
+ "parking_lot",
+ "rusqlite",
+ "vn-builtins",
+ "vn-core",
+ "vn-macros",
+ "vn-types",
+]
+
+[[package]]
+name = "vn-native-ui"
+version = "0.1.0"
+dependencies = [
+ "parking_lot",
+ "vn-core",
+ "vn-macros",
+ "vn-types",
+ "vn-ui",
+]
+
+[[package]]
 name = "vn-parser"
 version = "0.1.0"
 dependencies = [
@@ -4015,6 +4063,11 @@ dependencies = [
  "vn-builtins",
  "vn-core",
  "vn-modules",
+ "vn-native-compress",
+ "vn-native-ffi",
+ "vn-native-gpu",
+ "vn-native-sqlite",
+ "vn-native-ui",
  "vn-pipeline",
  "vn-types",
  "vn-vm",
