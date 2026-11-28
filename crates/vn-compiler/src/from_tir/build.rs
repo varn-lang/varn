@@ -62,7 +62,10 @@ impl<'m> Builder<'m> {
                 self.lower_extension_call(func, recv, args, ty)
             }
 
-            TirExprKind::Var => self.lower_var(&e.res, ty),
+            TirExprKind::Var => {
+                let value = self.lower_var(&e.res, ty)?;
+                Ok(self.narrow_to_bool(value, ty))
+            }
 
             TirExprKind::Binary { op, lhs, rhs } => self.lower_binary(*op, lhs, rhs, ty),
             TirExprKind::Unary { op, operand } => self.lower_unary(*op, operand, ty),

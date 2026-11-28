@@ -180,6 +180,19 @@ impl<'m> Builder<'m> {
         }
     }
 
+    pub(super) fn narrow_to_bool(&mut self, value: Value, ty: BackendTy) -> Value {
+        if ty == BackendTy::Bool && self.value_ty(value) != BackendTy::Bool {
+            return self.emit(
+                SsaOp::Convert {
+                    operand: value,
+                    conv: vn_core::ValueConv::ExpectBool,
+                },
+                BackendTy::Bool,
+            );
+        }
+        value
+    }
+
     pub(super) fn lower_var(&mut self, res: &Resolution, ty: BackendTy) -> Result<Value> {
         match res {
             Resolution::Local(id) => self.load_var(self.local_var(id.0), ty),
