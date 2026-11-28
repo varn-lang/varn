@@ -3783,6 +3783,7 @@ dependencies = [
  "vn-dap",
  "vn-debug",
  "vn-fmt",
+ "vn-interp",
  "vn-jit",
  "vn-lexer",
  "vn-lsp",
@@ -3889,6 +3890,15 @@ dependencies = [
  "pollster",
  "rustc-hash 1.1.0",
  "wgpu",
+]
+
+[[package]]
+name = "vn-interp"
+version = "0.1.0"
+dependencies = [
+ "vn-core",
+ "vn-types",
+ "vn-vm",
 ]
 
 [[package]]
@@ -4062,6 +4072,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "vn-builtins",
  "vn-core",
+ "vn-interp",
  "vn-modules",
  "vn-native-compress",
  "vn-native-ffi",

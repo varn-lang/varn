@@ -78,7 +78,7 @@ pub fn boot_machine(
     let loader = std::sync::Arc::new(PipelineLoader::new(session.shared_resolver()));
     let settings = vn_vm::ExecSettings::of(vn_core::env::process(), trace);
     let mut machine =
-        Vm::new(precompiled.clone(), settings, &vn_vm::OPCODE_DRIVER).with_loader(loader);
+        Vm::new(precompiled.clone(), settings, &vn_interp::OPCODE_DRIVER).with_loader(loader);
     machine.ctx.capabilities = Rc::new(capabilities);
     vn_vm::prefill_native_modules(&mut machine);
 

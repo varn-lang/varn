@@ -32,7 +32,7 @@ impl HeapInner {
     }
 
     #[inline(always)]
-    pub(crate) fn write_barrier(&mut self, parent: HeapRef, new_val: VmValue) {
+    pub fn write_barrier(&mut self, parent: HeapRef, new_val: VmValue) {
         if !new_val.is_heap() {
             return;
         }
@@ -65,7 +65,7 @@ impl HeapInner {
     }
 
     #[inline(always)]
-    pub(crate) fn write_upvalue_barrier(&mut self, owner: u64, val: VmValue) {
+    pub fn write_upvalue_barrier(&mut self, owner: u64, val: VmValue) {
         if owner != 0 {
             self.write_barrier(unsafe { HeapRef::from_addr_unchecked(owner) }, val);
         }

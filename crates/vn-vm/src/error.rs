@@ -20,11 +20,11 @@ pub struct RuntimeError {
 }
 
 impl RuntimeError {
-    pub(crate) fn new(message: impl Into<String>) -> Self {
+    pub fn new(message: impl Into<String>) -> Self {
         Self::of_kind(vn_core::RuntimeErrorKind::Error, message)
     }
 
-    pub(crate) fn integer_overflow(message: impl Into<String>) -> Self {
+    pub fn integer_overflow(message: impl Into<String>) -> Self {
         Self::of_kind(vn_core::RuntimeErrorKind::IntegerOverflow, message)
     }
 

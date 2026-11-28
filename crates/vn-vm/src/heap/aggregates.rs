@@ -19,7 +19,7 @@ impl HeapInner {
         self.alloc_items(false, storage, items)
     }
 
-    pub(crate) fn alloc_array_slice_vm(
+    pub fn alloc_array_slice_vm(
         &mut self,
         storage: vn_core::ArrayStorage,
         items: &[VmValue],
@@ -31,7 +31,7 @@ impl HeapInner {
         }
     }
 
-    pub(crate) fn alloc_tuple_vm(&mut self, items: Vec<VmValue>) -> VmValue {
+    pub fn alloc_tuple_vm(&mut self, items: Vec<VmValue>) -> VmValue {
         let storage = ArrayRepr::infer_storage(&items);
         self.alloc_items(true, storage, items)
     }
@@ -58,7 +58,7 @@ impl HeapInner {
         }
     }
 
-    pub(crate) fn alloc_object(&mut self) -> VmValue {
+    pub fn alloc_object(&mut self) -> VmValue {
         self.alloc_object_cell(vn_types::root_shape(), 0, &[])
     }
 
@@ -70,7 +70,7 @@ impl HeapInner {
         self.alloc_object_with_shape_slice(shape, &values)
     }
 
-    pub(crate) fn alloc_object_with_shape_slice(
+    pub fn alloc_object_with_shape_slice(
         &mut self,
         shape: &Rc<vn_types::Shape>,
         values: &[VmValue],
@@ -78,7 +78,7 @@ impl HeapInner {
         self.alloc_object_cell(Rc::clone(shape), values.len(), values)
     }
 
-    pub(crate) fn alloc_map_sized(&mut self, hint: usize) -> VmValue {
+    pub fn alloc_map_sized(&mut self, hint: usize) -> VmValue {
         if hint > MAP_INLINE_MAX {
             return self.alloc_map_vm(vn_types::value::ValueMap::with_capacity(hint));
         }
@@ -94,7 +94,7 @@ impl HeapInner {
         VmValue::from_heap(r)
     }
 
-    pub(crate) fn map_put(&mut self, map: VmValue, key: vn_types::value::MapKey, val: VmValue) {
+    pub fn map_put(&mut self, map: VmValue, key: vn_types::value::MapKey, val: VmValue) {
         if let Some(HeapObj::Map(m)) = self.get(map.as_heap()) {
             m.write().insert(key, val);
         }

@@ -32,11 +32,11 @@ impl VmUpvalue {
         self.inner.borrow().owner.set(owner.addr());
     }
 
-    pub(crate) fn owner(&self) -> u64 {
+    pub fn owner(&self) -> u64 {
         self.inner.borrow().owner.get()
     }
 
-    pub(crate) fn read(&self, store: &FrameStore) -> VmValue {
+    pub fn read(&self, store: &FrameStore) -> VmValue {
         let g = self.inner.borrow_mut();
         match g.stack_slot {
             Some(slot) => store.get_addr(slot),
@@ -44,7 +44,7 @@ impl VmUpvalue {
         }
     }
 
-    pub(crate) fn write(&self, val: VmValue, store: &mut FrameStore) -> crate::error::VmResult<()> {
+    pub fn write(&self, val: VmValue, store: &mut FrameStore) -> crate::error::VmResult<()> {
         let mut g = self.inner.borrow_mut();
         match g.stack_slot {
             Some(slot) => store.set_addr(slot, val),

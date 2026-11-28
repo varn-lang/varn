@@ -208,7 +208,7 @@ fn narrow(conv: ValueConv, v: VmValue, heap: &Heap) -> VmResult<VmValue> {
     }
 }
 
-pub(crate) fn convert(conv: ValueConv, v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn convert(conv: ValueConv, v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     match conv {
         ValueConv::NarrowI8
         | ValueConv::NarrowI16

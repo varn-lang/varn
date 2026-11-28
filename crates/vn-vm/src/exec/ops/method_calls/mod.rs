@@ -15,7 +15,7 @@ use vn_types::chunk::ICKind;
 use vn_types::value::{BoundMethodTarget, ClassObj};
 
 impl ExecCtx {
-    pub(crate) fn call_method(
+    pub fn call_method(
         &mut self,
         this_val: VmValue,
         name_idx: usize,

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use vn_types::chunk::ICKind;
 
-pub(crate) enum PropRead {
+pub enum PropRead {
     Value(VmValue),
     Getter(VmValue),
 }
@@ -32,7 +32,7 @@ impl ExecCtx {
         }
     }
 
-    pub(crate) fn read_property(
+    pub fn read_property(
         &mut self,
         obj: VmValue,
         name_idx: usize,

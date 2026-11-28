@@ -26,7 +26,7 @@ fn overflow_neg(a: i64) -> RuntimeError {
 
 #[cold]
 #[inline(never)]
-pub(crate) fn int_div_fault(fault: vn_core::IntDivFault, op: &str, a: i64, b: i64) -> RuntimeError {
+pub fn int_div_fault(fault: vn_core::IntDivFault, op: &str, a: i64, b: i64) -> RuntimeError {
     match fault {
         vn_core::IntDivFault::DivisionByZero => RuntimeError::division_by_zero(if op == "%" {
             "modulo by zero"
@@ -81,7 +81,7 @@ fn decimal_pair(a: VmValue, b: VmValue, heap: &Heap) -> Option<(Decimal, Decimal
 }
 
 #[inline(always)]
-pub(crate) fn add(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn add(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) && heap.is_int(b) {
         let (x, y) = (heap.as_int(a), heap.as_int(b));
         return match add_int(x, y) {
@@ -117,7 +117,7 @@ pub(crate) fn add(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> 
 }
 
 #[inline(always)]
-pub(crate) fn sub(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn sub(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) && heap.is_int(b) {
         let (x, y) = (heap.as_int(a), heap.as_int(b));
         return match sub_int(x, y) {
@@ -139,7 +139,7 @@ pub(crate) fn sub(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> 
 }
 
 #[inline(always)]
-pub(crate) fn mul(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn mul(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) && heap.is_int(b) {
         let (x, y) = (heap.as_int(a), heap.as_int(b));
         return match mul_int(x, y) {
@@ -161,7 +161,7 @@ pub(crate) fn mul(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> 
 }
 
 #[inline(always)]
-pub(crate) fn div(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn div(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) && heap.is_int(b) {
         let (x, y) = (heap.as_int(a), heap.as_int(b));
         return vn_core::div_int(x, y)
@@ -187,7 +187,7 @@ pub(crate) fn div(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> 
 }
 
 #[inline(always)]
-pub(crate) fn modulo(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn modulo(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) && heap.is_int(b) {
         let (x, y) = (heap.as_int(a), heap.as_int(b));
         return vn_core::rem_int(x, y)
@@ -211,7 +211,7 @@ pub(crate) fn modulo(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValu
 }
 
 #[inline(always)]
-pub(crate) fn pow(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn pow(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) && heap.is_int(b) {
         let exp = heap.as_int(b);
         if exp < 0 {
@@ -238,7 +238,7 @@ pub(crate) fn pow(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> 
 }
 
 #[inline(always)]
-pub(crate) fn negate(a: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn negate(a: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if heap.is_int(a) {
         let x = heap.as_int(a);
         return match neg_int(x) {
@@ -259,19 +259,19 @@ pub(crate) fn negate(a: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
 }
 
 #[inline(always)]
-pub(crate) fn bit_and(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
+pub fn bit_and(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
     let r = heap.as_int(a) & heap.as_int(b);
     heap.make_int(r)
 }
 
 #[inline(always)]
-pub(crate) fn bit_or(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
+pub fn bit_or(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
     let r = heap.as_int(a) | heap.as_int(b);
     heap.make_int(r)
 }
 
 #[inline(always)]
-pub(crate) fn bit_xor(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
+pub fn bit_xor(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
     let r = heap.as_int(a) ^ heap.as_int(b);
     heap.make_int(r)
 }
@@ -311,7 +311,7 @@ fn decimal_pow_fault(fault: vn_core::numeric_big::DecimalPowFault) -> RuntimeErr
 
 #[cold]
 #[inline(never)]
-pub(crate) fn negative_exponent(exp: i64) -> RuntimeError {
+pub fn negative_exponent(exp: i64) -> RuntimeError {
     RuntimeError::range_error(format!(
         "the exponent of an integer power must not be negative, got {exp}"
     ))
@@ -330,16 +330,16 @@ fn shift(
 }
 
 #[inline(always)]
-pub(crate) fn shl(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn shl(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     shift(a, b, heap, "<<", shl_int)
 }
 
 #[inline(always)]
-pub(crate) fn shr(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn shr(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     shift(a, b, heap, ">>", shr_int)
 }
 
 #[inline(always)]
-pub(crate) fn ushr(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn ushr(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     shift(a, b, heap, ">>>", ushr_int)
 }

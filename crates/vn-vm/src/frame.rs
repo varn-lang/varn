@@ -46,7 +46,7 @@ impl CallFrame {
 
     pub const NO_ACTIVATION: usize = usize::MAX;
 
-    pub(crate) fn new(closure: &VmClosure, base: usize) -> Self {
+    pub fn new(closure: &VmClosure, base: usize) -> Self {
         Self {
             closure_ptr: closure as *const VmClosure,
             _owned_closure: None,
@@ -58,7 +58,7 @@ impl CallFrame {
         }
     }
 
-    pub(crate) fn new_owned(closure: Rc<VmClosure>, base: usize) -> Self {
+    pub fn new_owned(closure: Rc<VmClosure>, base: usize) -> Self {
         Self {
             closure_ptr: Rc::as_ptr(&closure),
             _owned_closure: Some(closure),

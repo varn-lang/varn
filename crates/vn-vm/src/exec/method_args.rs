@@ -3,7 +3,7 @@ use crate::frame_store::FrameStore;
 use crate::value::VmValue;
 
 #[derive(Clone, Copy)]
-pub(crate) enum MethodArgs<'a> {
+pub enum MethodArgs<'a> {
     Regs {
         base: usize,
         start: usize,
@@ -47,7 +47,7 @@ impl MethodArgs<'_> {
     }
 }
 
-pub(crate) enum MethodOutcome {
+pub enum MethodOutcome {
     Value(VmValue),
     FramePushed,
 }

@@ -3,7 +3,7 @@ use crate::error::{RuntimeError, VmResult};
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 
-pub(crate) fn copy_value(value: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn copy_value(value: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if value.is_heap() {
         let at = value.as_heap();
         if let Some(source) = heap.instance(at) {

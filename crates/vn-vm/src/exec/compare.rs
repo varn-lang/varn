@@ -2,7 +2,7 @@ use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 
 #[inline(always)]
-pub(crate) fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     if heap.is_int(a) && heap.is_int(b) {
         return heap.as_int(a) == heap.as_int(b);
     }
@@ -314,7 +314,7 @@ fn push_elements(
 }
 
 #[inline(always)]
-pub(crate) fn neq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+pub fn neq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     !eq(a, b, heap)
 }
 
@@ -371,7 +371,7 @@ fn text_order(a: VmValue, b: VmValue, heap: &Heap) -> Option<std::cmp::Ordering>
     Some(left.cmp(right))
 }
 
-pub(crate) fn lt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+pub fn lt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     if heap.is_int(a) && heap.is_int(b) {
         return heap.as_int(a) < heap.as_int(b);
     }
@@ -417,18 +417,18 @@ pub(crate) fn lt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     heap.to_f64_val(a) < heap.to_f64_val(b)
 }
 
-pub(crate) fn lte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+pub fn lte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     if heap.is_int(a) && heap.is_int(b) {
         return heap.as_int(a) <= heap.as_int(b);
     }
     !gt_heap(a, b, heap)
 }
 
-pub(crate) fn gt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+pub fn gt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     lt_heap(b, a, heap)
 }
 
-pub(crate) fn gte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+pub fn gte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     if heap.is_int(a) && heap.is_int(b) {
         return heap.as_int(a) >= heap.as_int(b);
     }
@@ -436,6 +436,6 @@ pub(crate) fn gte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
 }
 
 #[inline(always)]
-pub(crate) fn logical_not(a: VmValue) -> VmValue {
+pub fn logical_not(a: VmValue) -> VmValue {
     VmValue::from_bool(!a.as_bool())
 }

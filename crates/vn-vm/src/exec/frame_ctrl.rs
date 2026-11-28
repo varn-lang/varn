@@ -70,7 +70,7 @@ pub fn unwind_to_handler(
 }
 
 impl ExecCtx {
-    pub(crate) fn dispatch_prepared_call(&mut self, call: PreparedCall) -> VmResult<()> {
+    pub fn dispatch_prepared_call(&mut self, call: PreparedCall) -> VmResult<()> {
         match call {
             PreparedCall::Generator {
                 closure,

@@ -122,7 +122,7 @@ pub(crate) fn runtime_op(op_id: u64) -> Option<NativeFn> {
     by_id.get(usize::try_from(op_id).ok()?).copied()
 }
 
-pub(crate) fn native_op(op_id: u64) -> Option<NativeFn> {
+pub fn native_op(op_id: u64) -> Option<NativeFn> {
     runtime_op(op_id).or_else(|| {
         crate::native_provider::natives()
             .find_entry(op_id)

@@ -4,7 +4,7 @@ use crate::value::VmValue;
 use vn_types::PoolEntry;
 
 impl ExecCtx {
-    pub(crate) fn make_enum_variant(
+    pub fn make_enum_variant(
         &mut self,
         constants: &[PoolEntry],
         def_idx: usize,

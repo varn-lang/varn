@@ -99,5 +99,5 @@ pub enum PreparedCall {
 mod args;
 mod prepare;
 
-pub(crate) use args::{bundle_rest_args, expand_spread_args};
-pub(crate) use prepare::{prepare_call, try_prepare_call_fast};
+pub use args::{bundle_rest_args, expand_spread_args};
+pub use prepare::{prepare_call, try_prepare_call_fast};

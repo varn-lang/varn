@@ -7,7 +7,7 @@ use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 
 #[inline(always)]
-pub(crate) fn get_fixed_field_at(
+pub fn get_fixed_field_at(
     obj: VmValue,
     offset: u32,
     tag: Option<vn_core::FieldKind>,
@@ -24,7 +24,7 @@ pub(crate) fn get_fixed_field_at(
     )))
 }
 
-pub(crate) fn set_fixed_field_at(
+pub fn set_fixed_field_at(
     obj: VmValue,
     offset: u32,
     tag: Option<vn_core::FieldKind>,
@@ -43,7 +43,7 @@ pub(crate) fn set_fixed_field_at(
     )))
 }
 
-pub(crate) fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<VmValue> {
     if obj.is_heap() {
         if let Some(inst) = heap.instance(obj.as_heap())
             && let Some(v) = inst.field_at(slot)
@@ -106,12 +106,7 @@ pub(crate) fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmR
 }
 
 #[inline(always)]
-pub(crate) fn set_fixed_field(
-    obj: VmValue,
-    slot: usize,
-    val: VmValue,
-    heap: &mut Heap,
-) -> VmResult<()> {
+pub fn set_fixed_field(obj: VmValue, slot: usize, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
 

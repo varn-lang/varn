@@ -12,7 +12,7 @@ impl VmClosure {
     }
 
     #[inline(always)]
-    pub(crate) fn jit_fn(&self) -> Option<vn_jit::JitFn> {
+    pub fn jit_fn(&self) -> Option<vn_jit::JitFn> {
         if self.proto.jit_epoch.get() != crate::clif_link::current_epoch() {
             return None;
         }

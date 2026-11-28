@@ -12,6 +12,7 @@ vn-types    = { path = "../vn-types" }
 vn-modules  = { path = "../vn-modules" }
 vn-pipeline = { path = "../vn-pipeline" }
 vn-vm       = { path = "../vn-vm" }
+vn-interp   = { path = "../vn-interp" }
 vn-builtins = { path = "../vn-builtins", features = ["runtime"] }
 vn-native-sqlite = { path = "../vn-native-sqlite" }
 vn-native-compress = { path = "../vn-native-compress" }

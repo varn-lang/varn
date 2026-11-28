@@ -3,7 +3,7 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
 impl ExecCtx {
-    pub(crate) fn reg_return(&mut self, base: usize, src: usize) -> VmResult<VmValue> {
+    pub fn reg_return(&mut self, base: usize, src: usize) -> VmResult<VmValue> {
         let val = self.stack.box_reg(base, src);
         self.complete_return(val)
     }
@@ -33,7 +33,7 @@ impl ExecCtx {
         Ok(final_val)
     }
 
-    pub(crate) fn store_call_result(
+    pub fn store_call_result(
         &mut self,
         frame_idx: usize,
         dest: usize,
@@ -55,7 +55,7 @@ impl ExecCtx {
         self.stack.unbox_into_reg(base, dest, value)
     }
 
-    pub(crate) fn exec_kind_of(&self, v: VmValue) -> &'static str {
+    pub fn exec_kind_of(&self, v: VmValue) -> &'static str {
         crate::exec::advanced::kind_of_val(v, &self.heap)
     }
 }

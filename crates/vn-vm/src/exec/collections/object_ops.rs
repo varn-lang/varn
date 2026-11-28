@@ -151,7 +151,7 @@ pub(crate) fn object_rest(obj: VmValue, exclude: &[String], heap: &mut Heap) -> 
     Err(RuntimeError::new("OpObjectRest: not an object"))
 }
 
-pub(crate) fn object_merge(target: VmValue, spread: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn object_merge(target: VmValue, spread: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if !target.is_heap() {
         return Ok(target);
     }

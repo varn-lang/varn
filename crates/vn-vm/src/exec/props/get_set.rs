@@ -7,7 +7,7 @@ use crate::error::{RuntimeError, VmResult};
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 
-pub(crate) fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
+pub fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
     if !obj.is_heap() {
         return get_class(obj, heap)?.find_accessor(vn_core::AccessorKind::Get, key);
     }
@@ -42,7 +42,7 @@ pub(crate) fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValu
     }
 }
 
-pub(crate) fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
+pub fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
     if !obj.is_heap() {
         return get_class(obj, heap)?.find_accessor(vn_core::AccessorKind::Set, key);
     }
@@ -77,7 +77,7 @@ pub(crate) fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValu
     }
 }
 
-pub(crate) fn get_property(obj: VmValue, key: &str, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn get_property(obj: VmValue, key: &str, heap: &mut Heap) -> VmResult<VmValue> {
     if obj.is_heap() {
         if let Some(HeapObj::Module(m)) = heap.get(obj.as_heap()) {
             return Ok(m
@@ -117,11 +117,11 @@ pub(crate) fn get_property(obj: VmValue, key: &str, heap: &mut Heap) -> VmResult
     Ok(VmValue::null())
 }
 
-pub(crate) fn get_property_maybe(obj: VmValue, key: &str, heap: &mut Heap) -> VmValue {
+pub fn get_property_maybe(obj: VmValue, key: &str, heap: &mut Heap) -> VmValue {
     get_property(obj, key, heap).unwrap_or(VmValue::null())
 }
 
-pub(crate) fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> VmResult<()> {
+pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if !obj.is_heap() {
         return Err(RuntimeError::new(format!(
             "cannot set property '{}' on primitive",

@@ -11,5 +11,5 @@ mod object_ops;
 
 pub(crate) use array_ops::*;
 pub(crate) use build::*;
-pub(crate) use index::*;
-pub(crate) use object_ops::*;
+pub use index::*;
+pub use object_ops::*;

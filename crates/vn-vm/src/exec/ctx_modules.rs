@@ -86,7 +86,7 @@ impl ExecCtx {
         }
     }
 
-    pub(crate) fn load_module(&mut self, specifier: &str) -> VmResult<VmValue> {
+    pub fn load_module(&mut self, specifier: &str) -> VmResult<VmValue> {
         let source_file = self
             .frames
             .last()
@@ -95,7 +95,7 @@ impl ExecCtx {
         self.load_module_from_source(specifier, source_file.as_ref())
     }
 
-    pub(crate) fn check_import_layout(
+    pub fn check_import_layout(
         &self,
         module: VmValue,
         specifier: &str,

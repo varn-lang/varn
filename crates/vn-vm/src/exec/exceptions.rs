@@ -4,12 +4,7 @@ use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 use vn_core::RuntimeKind;
 
-pub(crate) fn push_try(
-    handlers: &mut Vec<TryHandler>,
-    catch_ip: usize,
-    frame_depth: usize,
-    err_reg: u8,
-) {
+pub fn push_try(handlers: &mut Vec<TryHandler>, catch_ip: usize, frame_depth: usize, err_reg: u8) {
     handlers.push(TryHandler {
         catch_ip,
         frame_depth,
@@ -17,7 +12,7 @@ pub(crate) fn push_try(
     });
 }
 
-pub(crate) fn pop_try(handlers: &mut Vec<TryHandler>) {
+pub fn pop_try(handlers: &mut Vec<TryHandler>) {
     handlers.pop();
 }
 
@@ -311,7 +306,7 @@ pub(crate) unsafe fn dispatch_to_handler(
     false
 }
 
-pub(crate) unsafe fn raise(
+pub unsafe fn raise(
     ctx: *mut crate::exec::ExecCtx,
     val: VmValue,
     depth: usize,
@@ -327,7 +322,7 @@ pub(crate) unsafe fn raise(
     }
 }
 
-pub(crate) unsafe fn handle_runtime_error(
+pub unsafe fn handle_runtime_error(
     ctx: *mut crate::exec::ctx::ExecCtx,
     mut err: RuntimeError,
     depth: usize,

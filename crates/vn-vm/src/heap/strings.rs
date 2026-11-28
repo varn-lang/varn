@@ -31,7 +31,7 @@ enum StrSource {
 }
 
 impl HeapInner {
-    pub(crate) fn alloc_str(&mut self, s: impl AsRef<str>) -> VmValue {
+    pub fn alloc_str(&mut self, s: impl AsRef<str>) -> VmValue {
         let s_ref = s.as_ref();
         if let Some(sso) = VmValue::try_from_sso(s_ref) {
             return sso;
@@ -173,7 +173,7 @@ impl HeapInner {
         }
     }
 
-    pub(crate) fn str_val(&self, nv: VmValue) -> Option<RuntimeString> {
+    pub fn str_val(&self, nv: VmValue) -> Option<RuntimeString> {
         if nv.is_sso() {
             let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
             let s = nv.sso_as_str(&mut buf);

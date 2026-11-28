@@ -1,7 +1,7 @@
 use super::*;
 
 #[inline(always)]
-pub(crate) fn try_prepare_call_fast(
+pub fn try_prepare_call_fast(
     callee_nv: VmValue,
     arg_count: usize,
     staging: &[VmValue],
@@ -78,7 +78,7 @@ fn describe_generator(
     }
 }
 
-pub(crate) fn prepare_call(
+pub fn prepare_call(
     callee_nv: VmValue,
     arg_count: usize,
     staging: &mut Vec<VmValue>,

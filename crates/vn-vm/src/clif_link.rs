@@ -33,7 +33,7 @@ pub(crate) fn next_epoch() -> u64 {
 }
 
 #[inline(always)]
-pub(crate) fn current_epoch() -> u64 {
+pub fn current_epoch() -> u64 {
     CURRENT_EPOCH.with(|e| e.get())
 }
 

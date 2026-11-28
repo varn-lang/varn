@@ -17,7 +17,7 @@ fn same_value_zero(n: f64) -> VmValue {
 }
 
 impl ExecCtx {
-    pub(crate) fn canonical_key(&mut self, key: VmValue) -> VmValue {
+    pub fn canonical_key(&mut self, key: VmValue) -> VmValue {
         if key.is_f64() {
             return same_value_zero(key.as_f64());
         }

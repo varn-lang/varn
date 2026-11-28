@@ -4,7 +4,7 @@ use crate::error::VmResult;
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
-pub(crate) enum Entry {
+pub enum Entry {
     Interpret,
     NextFrame,
     Done(VmResult<VmValue>),
@@ -12,7 +12,7 @@ pub(crate) enum Entry {
 
 #[inline(always)]
 #[allow(dangerous_implicit_autorefs)]
-pub(crate) unsafe fn enter(
+pub unsafe fn enter(
     ctx: *mut ExecCtx,
     closure_ptr: *const VmClosure,
     closure: &VmClosure,

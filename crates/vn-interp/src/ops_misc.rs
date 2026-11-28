@@ -1,0 +1,221 @@
+use super::hi;
+use crate::reg_ops::enum_ops::exec_get_enum_tag;
+use vn_core::OpCode;
+use vn_vm::error::VmResult;
+use vn_vm::exec::ctx::ExecCtx;
+
+pub(crate) fn exec_misc_op(
+    cx: &mut ExecCtx,
+    op: OpCode,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+    first_reg: usize,
+    closure: &vn_vm::closure::VmClosure,
+) -> VmResult<()> {
+    match op {
+        OpCode::Try => {
+            let w1 = unsafe { *code.get_unchecked(*ip) };
+            *ip += 1;
+            let err_reg = hi(w1) as u8;
+            let offset_hi = unsafe { *code.get_unchecked(*ip) } as u32;
+            let offset_lo = unsafe { *code.get_unchecked(*ip + 1) } as u32;
+            let catch_offset = ((offset_hi << 16) | offset_lo) as usize;
+            *ip += 2;
+            let catch_ip = *ip + catch_offset;
+            vn_vm::exec::exceptions::push_try(
+                &mut cx.try_handlers,
+                catch_ip,
+                cx.frames.len(),
+                err_reg,
+            );
+        }
+        OpCode::PopTry => {
+            vn_vm::exec::exceptions::pop_try(&mut cx.try_handlers);
+        }
+        OpCode::GetEnumTag => {
+            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            *ip += 1;
+            let v = cx.stack.box_reg(base, src);
+            let tag = (exec_get_enum_tag(cx, v))?;
+            (cx.stack.unbox_into_reg(base, first_reg, tag))?;
+        }
+        OpCode::Spawn => {
+            let w1 = unsafe { *code.get_unchecked(*ip) };
+            *ip += 1;
+            let (dest, src) = (first_reg, hi(w1));
+
+            let task_val = cx.stack.box_reg(base, src);
+            let spawned = (cx.exec_spawn(task_val))?;
+            (cx.stack.unbox_into_reg(base, dest, spawned))?;
+        }
+        OpCode::LoadStaticFn => {
+            let proto_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            *ip += 1;
+            let val = (cx.make_closure(closure, proto_idx, base, std::iter::empty()))?;
+            (cx.stack.unbox_into_reg(base, first_reg, val))?;
+        }
+
+        OpCode::LoadConst
+        | OpCode::LoadNull
+        | OpCode::LoadTrue
+        | OpCode::LoadFalse
+        | OpCode::LoadInt
+        | OpCode::Move
+        | OpCode::LoadGlobal
+        | OpCode::StoreGlobal
+        | OpCode::DefineGlobal
+        | OpCode::DefineGlobalIdx
+        | OpCode::LoadGlobalIdx
+        | OpCode::StoreGlobalIdx
+        | OpCode::LoadUpvalue
+        | OpCode::StoreUpvalue
+        | OpCode::CloseUpvalue
+        | OpCode::Add
+        | OpCode::Sub
+        | OpCode::Mul
+        | OpCode::Div
+        | OpCode::Mod
+        | OpCode::Pow
+        | OpCode::Negate
+        | OpCode::Not
+        | OpCode::ToString
+        | OpCode::Eq
+        | OpCode::Neq
+        | OpCode::Lt
+        | OpCode::Lte
+        | OpCode::Gt
+        | OpCode::Gte
+        | OpCode::BitAnd
+        | OpCode::BitOr
+        | OpCode::BitXor
+        | OpCode::Shl
+        | OpCode::Shr
+        | OpCode::Ushr
+        | OpCode::Jump
+        | OpCode::JumpIfFalse
+        | OpCode::JumpIfTrue
+        | OpCode::Loop
+        | OpCode::Call
+        | OpCode::CallMethod
+        | OpCode::InvokeVirtual
+        | OpCode::InvokeSlot
+        | OpCode::SuperInvokeSlot
+        | OpCode::CallSpread
+        | OpCode::Return
+        | OpCode::BuildArray
+        | OpCode::BuildTuple
+        | OpCode::BuildObject
+        | OpCode::BuildObjectWithShape
+        | OpCode::GetIndex
+        | OpCode::SetIndex
+        | OpCode::ObjectRest
+        | OpCode::ObjectKeys
+        | OpCode::ObjectMerge
+        | OpCode::GetProperty
+        | OpCode::GetSlotMethod
+        | OpCode::GetPropertyMaybe
+        | OpCode::SetProperty
+        | OpCode::GetFixedField
+        | OpCode::SetFixedField
+        | OpCode::GetSuper
+        | OpCode::GetSuperSlot
+        | OpCode::MakeClosure
+        | OpCode::MakeClass
+        | OpCode::Inherit
+        | OpCode::Method
+        | OpCode::DefineStatic
+        | OpCode::DefineGetter
+        | OpCode::DefineSetter
+        | OpCode::DefineStaticGetter
+        | OpCode::DefineStaticSetter
+        | OpCode::DeclareLayout
+        | OpCode::FreezeClass
+        | OpCode::AllocInstance
+        | OpCode::BindMethod
+        | OpCode::KindOf
+        | OpCode::TypeTest
+        | OpCode::In
+        | OpCode::IsNull
+        | OpCode::IsArray
+        | OpCode::AssertNotNull
+        | OpCode::StrConcat
+        | OpCode::StrLength
+        | OpCode::StrSlice
+        | OpCode::ArrayLength
+        | OpCode::ArrayPush
+        | OpCode::ArrayPop
+        | OpCode::ArrayExtend
+        | OpCode::WrapSpread
+        | OpCode::MakeEnumVariant
+        | OpCode::Await
+        | OpCode::Yield
+        | OpCode::Throw
+        | OpCode::LoadModule
+        | OpCode::LoadModuleSlot
+        | OpCode::StoreModuleSlot
+        | OpCode::InvokeRuntimeStatic
+        | OpCode::AddImm
+        | OpCode::SubImm
+        | OpCode::LtImm
+        | OpCode::LteImm
+        | OpCode::GtImm
+        | OpCode::GteImm
+        | OpCode::EqImm
+        | OpCode::NeqImm
+        | OpCode::BuildStr
+        | OpCode::LoadIntZero
+        | OpCode::LoadIntOne
+        | OpCode::LoadIntMinusOne
+        | OpCode::AddInt
+        | OpCode::SubInt
+        | OpCode::MulInt
+        | OpCode::DivInt
+        | OpCode::LtInt
+        | OpCode::GtInt
+        | OpCode::LteInt
+        | OpCode::GteInt
+        | OpCode::EqInt
+        | OpCode::NeqInt
+        | OpCode::AddFloat
+        | OpCode::SubFloat
+        | OpCode::MulFloat
+        | OpCode::DivFloat
+        | OpCode::ModFloat
+        | OpCode::PowFloat
+        | OpCode::LtFloat
+        | OpCode::GtFloat
+        | OpCode::LteFloat
+        | OpCode::GteFloat
+        | OpCode::EqFloat
+        | OpCode::NeqFloat
+        | OpCode::EqStr
+        | OpCode::EqBool
+        | OpCode::EqChar
+        | OpCode::NeqStr
+        | OpCode::NeqBool
+        | OpCode::NeqChar
+        | OpCode::ModInt
+        | OpCode::PowInt
+        | OpCode::Intrinsic
+        | OpCode::CallSelf
+        | OpCode::Nop
+        | OpCode::ArrayGetIndex
+        | OpCode::BytesGetIndex
+        | OpCode::ArraySetIndex
+        | OpCode::BytesSetIndex
+        | OpCode::CallNativeOp
+        | OpCode::IntrinsicDirect
+        | OpCode::LoadNativeGlobalIdx
+        | OpCode::BuildMap
+        | OpCode::MapGetIndex
+        | OpCode::MapSetIndex
+        | OpCode::Convert
+        | OpCode::BytesLength => {
+            return Err(vn_vm::error::RuntimeError::new(
+                "exec_misc_op called with a non-misc opcode",
+            ));
+        }
+    }
+    Ok(())
+}

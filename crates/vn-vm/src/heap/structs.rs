@@ -145,17 +145,17 @@ impl HeapInner {
     }
 
     #[inline(always)]
-    pub(crate) fn is_int(&self, v: VmValue) -> bool {
+    pub fn is_int(&self, v: VmValue) -> bool {
         v.is_int()
     }
 
     #[inline(always)]
-    pub(crate) fn as_int(&self, v: VmValue) -> i64 {
+    pub fn as_int(&self, v: VmValue) -> i64 {
         v.int_or_zero()
     }
 
     #[inline(always)]
-    pub(crate) fn to_f64_val(&self, v: VmValue) -> f64 {
+    pub fn to_f64_val(&self, v: VmValue) -> f64 {
         v.widened_f64()
     }
 

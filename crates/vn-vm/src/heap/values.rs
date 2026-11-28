@@ -16,7 +16,7 @@ impl HeapInner {
         VmValue::from_int(n)
     }
 
-    pub(crate) fn alloc_spread(&mut self, inner: VmValue) -> VmValue {
+    pub fn alloc_spread(&mut self, inner: VmValue) -> VmValue {
         VmValue::from_heap(self.alloc(HeapObj::Spread(inner)))
     }
 
@@ -83,7 +83,7 @@ impl HeapInner {
         VmValue::from_heap(self.alloc(HeapObj::Class(class)))
     }
 
-    pub(crate) fn alloc_vm_closure(&mut self, c: Rc<VmClosure>) -> VmValue {
+    pub fn alloc_vm_closure(&mut self, c: Rc<VmClosure>) -> VmValue {
         VmValue::from_heap(self.alloc(HeapObj::VmClosure(c)))
     }
 

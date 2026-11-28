@@ -1,0 +1,273 @@
+use vn_core::OpCode;
+use vn_vm::closure::VmClosure;
+use vn_vm::error::{RuntimeError, VmResult};
+use vn_vm::exec::ctx::ExecCtx;
+use vn_vm::value::VmValue;
+
+pub(crate) fn exec_class_op(
+    cx: &mut ExecCtx,
+    op: OpCode,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+    frame_idx: usize,
+    closure: &VmClosure,
+    first_reg: usize,
+) -> VmResult<()> {
+    match op {
+        OpCode::MakeClass => {
+            let super_reg = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
+            *ip += 1;
+            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            *ip += 1;
+            let dest = first_reg;
+            let name_nv = closure.constants[name_idx];
+            let name = cx
+                .heap
+                .str_val(name_nv)
+                .ok_or_else(|| RuntimeError::new("MakeClass: non-string const"))?;
+            let cls = vn_vm::exec::class::op_class(&name, &mut cx.heap);
+            cx.stack.unbox_into_reg(base, dest, cls)?;
+            if super_reg != 0 {
+                let super_nv = cx.stack.box_reg(base, super_reg);
+                vn_vm::exec::class::op_inherit(cls, super_nv, &mut cx.heap)?;
+            }
+        }
+        OpCode::Inherit => {
+            let w1 = unsafe { *code.get_unchecked(*ip) };
+            *ip += 1;
+            let (class_reg, super_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
+            let class_nv = cx.stack.box_reg(base, class_reg);
+            let super_nv = cx.stack.box_reg(base, super_reg);
+            vn_vm::exec::class::op_inherit(class_nv, super_nv, &mut cx.heap)?;
+        }
+        OpCode::Method
+        | OpCode::DefineStatic
+        | OpCode::DefineGetter
+        | OpCode::DefineSetter
+        | OpCode::DefineStaticGetter
+        | OpCode::DefineStaticSetter => {
+            let def = vn_core::MemberDef::of_opcode(op)
+                .ok_or_else(|| RuntimeError::new("member definition: unknown opcode"))?;
+            let w1 = unsafe { *code.get_unchecked(*ip) };
+            *ip += 1;
+            let key_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            *ip += 1;
+            let (class_reg, fn_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
+            let class_nv = cx.stack.box_reg(base, class_reg);
+            let fn_nv = cx.stack.box_reg(base, fn_reg);
+            let key_nv = closure.constants[key_idx];
+            let key = cx.heap.str_val(key_nv).ok_or_else(|| {
+                RuntimeError::new(format!("define {}: non-string const", def.label()))
+            })?;
+            vn_vm::exec::class::op_define_member(class_nv, &key, fn_nv, def, &mut cx.heap)?;
+        }
+        OpCode::BindMethod => {
+            let w1 = unsafe { *code.get_unchecked(*ip) };
+            *ip += 1;
+            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            *ip += 1;
+            let (dest, obj_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
+            let obj_nv = cx.stack.box_reg(base, obj_reg);
+            let key_nv = closure.constants[name_idx];
+            let key = cx
+                .heap
+                .str_val(key_nv)
+                .ok_or_else(|| RuntimeError::new("BindMethod: non-string const"))?;
+            let method = vn_vm::exec::props::get_property(obj_nv, &key, &mut cx.heap)?;
+
+            let target = if let Some((func, name, mask)) = cx.heap.native_of(method) {
+                vn_types::value::BoundMethodTarget::Native { func, name, mask }
+            } else if cx.heap.closure_of(method).is_some() {
+                vn_types::value::BoundMethodTarget::Vm {
+                    closure: method,
+                    owner_class: None,
+                }
+            } else {
+                return Err(RuntimeError::new("BindMethod: method is not callable"));
+            };
+            let bound = vn_types::value::BoundMethod {
+                receiver: obj_nv,
+                target,
+            };
+            let bound_nv = VmValue::from_heap(
+                cx.heap
+                    .alloc(vn_vm::heap::HeapObj::BoundMethod(Box::new(bound))),
+            );
+            cx.stack.unbox_into_reg(base, dest, bound_nv)?;
+        }
+        OpCode::LoadConst
+        | OpCode::LoadNull
+        | OpCode::LoadTrue
+        | OpCode::LoadFalse
+        | OpCode::LoadInt
+        | OpCode::Move
+        | OpCode::LoadGlobal
+        | OpCode::StoreGlobal
+        | OpCode::DefineGlobal
+        | OpCode::DefineGlobalIdx
+        | OpCode::LoadGlobalIdx
+        | OpCode::StoreGlobalIdx
+        | OpCode::LoadUpvalue
+        | OpCode::StoreUpvalue
+        | OpCode::CloseUpvalue
+        | OpCode::Add
+        | OpCode::Sub
+        | OpCode::Mul
+        | OpCode::Div
+        | OpCode::Mod
+        | OpCode::Pow
+        | OpCode::Negate
+        | OpCode::Not
+        | OpCode::ToString
+        | OpCode::Eq
+        | OpCode::Neq
+        | OpCode::Lt
+        | OpCode::Lte
+        | OpCode::Gt
+        | OpCode::Gte
+        | OpCode::BitAnd
+        | OpCode::BitOr
+        | OpCode::BitXor
+        | OpCode::Shl
+        | OpCode::Shr
+        | OpCode::Ushr
+        | OpCode::Jump
+        | OpCode::JumpIfFalse
+        | OpCode::JumpIfTrue
+        | OpCode::Loop
+        | OpCode::Call
+        | OpCode::CallMethod
+        | OpCode::InvokeVirtual
+        | OpCode::InvokeSlot
+        | OpCode::SuperInvokeSlot
+        | OpCode::CallSpread
+        | OpCode::Return
+        | OpCode::BuildArray
+        | OpCode::BuildTuple
+        | OpCode::BuildObject
+        | OpCode::BuildObjectWithShape
+        | OpCode::GetIndex
+        | OpCode::SetIndex
+        | OpCode::ObjectRest
+        | OpCode::ObjectKeys
+        | OpCode::ObjectMerge
+        | OpCode::GetProperty
+        | OpCode::GetSlotMethod
+        | OpCode::GetPropertyMaybe
+        | OpCode::SetProperty
+        | OpCode::GetFixedField
+        | OpCode::SetFixedField
+        | OpCode::GetSuper
+        | OpCode::GetSuperSlot
+        | OpCode::MakeClosure
+        | OpCode::DeclareLayout
+        | OpCode::FreezeClass
+        | OpCode::AllocInstance
+        | OpCode::KindOf
+        | OpCode::TypeTest
+        | OpCode::In
+        | OpCode::IsNull
+        | OpCode::IsArray
+        | OpCode::AssertNotNull
+        | OpCode::StrConcat
+        | OpCode::StrLength
+        | OpCode::StrSlice
+        | OpCode::ArrayLength
+        | OpCode::ArrayPush
+        | OpCode::ArrayPop
+        | OpCode::ArrayExtend
+        | OpCode::WrapSpread
+        | OpCode::MakeEnumVariant
+        | OpCode::GetEnumTag
+        | OpCode::Await
+        | OpCode::Spawn
+        | OpCode::Yield
+        | OpCode::Try
+        | OpCode::Throw
+        | OpCode::PopTry
+        | OpCode::LoadModule
+        | OpCode::LoadModuleSlot
+        | OpCode::StoreModuleSlot
+        | OpCode::InvokeRuntimeStatic
+        | OpCode::AddImm
+        | OpCode::SubImm
+        | OpCode::LtImm
+        | OpCode::LteImm
+        | OpCode::GtImm
+        | OpCode::GteImm
+        | OpCode::EqImm
+        | OpCode::NeqImm
+        | OpCode::BuildStr
+        | OpCode::LoadIntZero
+        | OpCode::LoadIntOne
+        | OpCode::LoadIntMinusOne
+        | OpCode::AddInt
+        | OpCode::SubInt
+        | OpCode::MulInt
+        | OpCode::DivInt
+        | OpCode::LtInt
+        | OpCode::GtInt
+        | OpCode::LteInt
+        | OpCode::GteInt
+        | OpCode::EqInt
+        | OpCode::NeqInt
+        | OpCode::AddFloat
+        | OpCode::SubFloat
+        | OpCode::MulFloat
+        | OpCode::DivFloat
+        | OpCode::ModFloat
+        | OpCode::PowFloat
+        | OpCode::LtFloat
+        | OpCode::GtFloat
+        | OpCode::LteFloat
+        | OpCode::GteFloat
+        | OpCode::EqFloat
+        | OpCode::NeqFloat
+        | OpCode::EqStr
+        | OpCode::EqBool
+        | OpCode::EqChar
+        | OpCode::NeqStr
+        | OpCode::NeqBool
+        | OpCode::NeqChar
+        | OpCode::ModInt
+        | OpCode::PowInt
+        | OpCode::Intrinsic
+        | OpCode::LoadStaticFn
+        | OpCode::CallSelf
+        | OpCode::Nop
+        | OpCode::ArrayGetIndex
+        | OpCode::BytesGetIndex
+        | OpCode::ArraySetIndex
+        | OpCode::BytesSetIndex
+        | OpCode::CallNativeOp
+        | OpCode::IntrinsicDirect
+        | OpCode::LoadNativeGlobalIdx
+        | OpCode::BuildMap
+        | OpCode::MapGetIndex
+        | OpCode::MapSetIndex
+        | OpCode::Convert
+        | OpCode::BytesLength => {}
+    }
+    cx.frames[frame_idx].ip = *ip;
+    Ok(())
+}
+
+pub(crate) fn exec_make_enum_variant_reg(
+    cx: &mut ExecCtx,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+    frame_idx: usize,
+    closure: &VmClosure,
+) -> VmResult<()> {
+    let w1 = unsafe { *code.get_unchecked(*ip) };
+    *ip += 1;
+    let def_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+    *ip += 1;
+    let dest = (w1 >> 8) as usize;
+    let iv = cx.make_enum_variant(&closure.proto.chunk.constants, def_idx)?;
+    cx.stack.unbox_into_reg(base, dest, iv)?;
+    cx.frames[frame_idx].ip = *ip;
+    Ok(())
+}

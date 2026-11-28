@@ -46,7 +46,7 @@ impl ExecCtx {
     }
 
     #[inline(always)]
-    pub(crate) fn record_call_vm_fast(&self) {
+    pub fn record_call_vm_fast(&self) {
         if let Some(ref c) = self.profile_counters {
             c.record_call_vm_fast();
         }
@@ -60,7 +60,7 @@ impl ExecCtx {
     }
 
     #[inline(always)]
-    pub(crate) fn record_call_native(&self, f: vn_types::NativeFn, name: Option<&str>) {
+    pub fn record_call_native(&self, f: vn_types::NativeFn, name: Option<&str>) {
         if let Some(ref c) = self.profile_counters {
             c.record_call_native();
         }
@@ -76,7 +76,7 @@ impl ExecCtx {
     }
 
     #[inline(always)]
-    pub(crate) fn record_hotspot_fn(&self, name: &str, jit: bool) {
+    pub fn record_hotspot_fn(&self, name: &str, jit: bool) {
         if let Some(ref h) = self.hotspot_counters {
             h.borrow_mut().record_fn_call(name, jit);
         }
@@ -179,7 +179,7 @@ impl ExecCtx {
     }
 
     #[inline(always)]
-    pub(crate) fn record_hotspot_global(&self, idx: usize) {
+    pub fn record_hotspot_global(&self, idx: usize) {
         if let Some(ref h) = self.hotspot_counters
             && let Some(name) = self.globals_ref().idx_to_name.get(idx)
         {

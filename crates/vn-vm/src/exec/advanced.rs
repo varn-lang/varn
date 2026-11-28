@@ -34,7 +34,7 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     vn_core::UNKNOWN
 }
 
-pub(crate) fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
+pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
     if !class_nv.is_heap() {
         return false;
     }
@@ -138,7 +138,7 @@ pub(crate) fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
     false
 }
 
-pub(crate) fn op_in(key: VmValue, obj: VmValue, heap: &Heap) -> bool {
+pub fn op_in(key: VmValue, obj: VmValue, heap: &Heap) -> bool {
     if !obj.is_heap() {
         return false;
     }
@@ -182,7 +182,7 @@ pub(crate) fn is_array(val: VmValue, heap: &Heap) -> bool {
     val.is_heap() && matches!(heap.get(val.as_heap()), Some(HeapObj::Array(_)))
 }
 
-pub(crate) fn assert_not_null(val: VmValue) -> VmResult<()> {
+pub fn assert_not_null(val: VmValue) -> VmResult<()> {
     if val.is_null() {
         Err(RuntimeError::new(
             "the value is null: '!' claimed it was present",

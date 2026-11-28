@@ -40,7 +40,7 @@ impl ExecCtx {
         )))
     }
 
-    pub(crate) fn exec_spawn(&mut self, task_val: VmValue) -> VmResult<VmValue> {
+    pub fn exec_spawn(&mut self, task_val: VmValue) -> VmResult<VmValue> {
         Ok(task_val)
     }
 }

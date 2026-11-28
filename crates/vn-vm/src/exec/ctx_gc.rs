@@ -3,7 +3,7 @@ use super::VmSuspend;
 use vn_types::HeapRef;
 
 impl ExecCtx {
-    pub(crate) fn gc_backedge_safepoint(&mut self) {
+    pub fn gc_backedge_safepoint(&mut self) {
         debug_assert!(crate::frame_store_abi::debug_check_stacks(&self.stack));
         if self.heap.needs_minor_gc() {
             self.run_minor_gc();
@@ -37,7 +37,7 @@ impl ExecCtx {
         }
     }
 
-    pub(crate) fn invoke_native(
+    pub fn invoke_native(
         &mut self,
         f: vn_types::NativeFn,
         mask: u64,

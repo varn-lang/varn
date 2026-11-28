@@ -62,11 +62,7 @@ fn too_long() -> crate::error::RuntimeError {
     ))
 }
 
-pub(crate) fn str_concat(
-    a: VmValue,
-    b: VmValue,
-    heap: &mut Heap,
-) -> crate::error::VmResult<VmValue> {
+pub fn str_concat(a: VmValue, b: VmValue, heap: &mut Heap) -> crate::error::VmResult<VmValue> {
     if str_bytes(a, heap) + str_bytes(b, heap) > vn_core::MAX_STR_BYTES {
         return Err(too_long());
     }
@@ -140,10 +136,7 @@ fn is_empty_str(v: VmValue, heap: &Heap) -> bool {
     v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Str(s)) if s.byte_len() == 0)
 }
 
-pub(crate) fn str_concat_parts(
-    parts: &[VmValue],
-    heap: &mut Heap,
-) -> crate::error::VmResult<VmValue> {
+pub fn str_concat_parts(parts: &[VmValue], heap: &mut Heap) -> crate::error::VmResult<VmValue> {
     let total: usize = parts.iter().map(|p| str_bytes(*p, heap)).sum();
     if total > vn_core::MAX_STR_BYTES {
         return Err(too_long());
@@ -246,7 +239,7 @@ fn fresh_ext(heap: &mut Heap, s: String) -> VmValue {
     heap.alloc_str_view(HeapStr::ext(buf, len, flag))
 }
 
-pub(crate) fn to_string(val: VmValue, heap: &mut Heap) -> VmValue {
+pub fn to_string(val: VmValue, heap: &mut Heap) -> VmValue {
     if val.is_sso() {
         return val;
     }

@@ -28,6 +28,7 @@ vn-lexer    = { path = "../vn-lexer" }
 vn-parser   = { path = "../vn-parser", features = ["profiling"] }
 vn-compiler = { path = "../vn-compiler" }
 vn-vm       = { path = "../vn-vm", features = ["profiling"] }
+vn-interp   = { path = "../vn-interp", features = ["profiling"] }
 vn-builtins = { path = "../vn-builtins", features = ["runtime"] }
 vn-types    = { path = "../vn-types" }
 vn-sem      = { path = "../vn-sem" }

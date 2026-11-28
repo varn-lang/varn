@@ -62,7 +62,7 @@ impl HeapInner {
         }
     }
 
-    pub(crate) fn canonical_map_key(&mut self, v: VmValue) -> MapKey {
+    pub fn canonical_map_key(&mut self, v: VmValue) -> MapKey {
         if v.is_f64() {
             if v.as_f64() == 0.0 {
                 return MapKey(VmValue::from_f64(0.0));

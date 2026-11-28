@@ -81,7 +81,7 @@ impl ExecCtx {
     }
 
     #[inline(always)]
-    pub(crate) fn call_native_with_receiver(
+    pub fn call_native_with_receiver(
         &mut self,
         f: vn_types::NativeFn,
         mask: u64,

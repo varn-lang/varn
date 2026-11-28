@@ -271,12 +271,12 @@ impl ExecCtx {
     }
 
     #[allow(clippy::mut_from_ref)]
-    pub(crate) fn globals_ref(&self) -> &GlobalStore {
+    pub fn globals_ref(&self) -> &GlobalStore {
         unsafe { &*self.globals.get() }
     }
 
     #[allow(clippy::mut_from_ref)]
-    pub(crate) fn globals_mut(&mut self) -> &mut GlobalStore {
+    pub fn globals_mut(&mut self) -> &mut GlobalStore {
         unsafe { &mut *self.globals.get() }
     }
 

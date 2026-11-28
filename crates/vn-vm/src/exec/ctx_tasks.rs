@@ -8,7 +8,7 @@ use crate::value::VmValue;
 
 use super::ctx::ExecCtx;
 
-pub(crate) enum AwaitStep {
+pub enum AwaitStep {
     Ready(VmValue),
     Thrown(VmValue),
     Entered,
@@ -16,7 +16,7 @@ pub(crate) enum AwaitStep {
 }
 
 impl ExecCtx {
-    pub(crate) fn begin_await(&mut self, value: VmValue, dest_reg: u16) -> VmResult<AwaitStep> {
+    pub fn begin_await(&mut self, value: VmValue, dest_reg: u16) -> VmResult<AwaitStep> {
         if !value.is_heap() {
             return Ok(AwaitStep::Ready(value));
         }

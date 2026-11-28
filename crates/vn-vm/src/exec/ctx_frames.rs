@@ -9,16 +9,12 @@ use super::calls::PreparedCall;
 use super::ctx::ExecCtx;
 
 impl ExecCtx {
-    pub(crate) fn call_depth(&self) -> usize {
+    pub fn call_depth(&self) -> usize {
         self.frames.len() + self.jit_frameless_depth
     }
 
     #[inline(always)]
-    pub(crate) fn prepare_call(
-        &mut self,
-        callee_nv: VmValue,
-        arg_count: usize,
-    ) -> VmResult<PreparedCall> {
+    pub fn prepare_call(&mut self, callee_nv: VmValue, arg_count: usize) -> VmResult<PreparedCall> {
         if let Some((prepared, needs_receiver)) = super::calls::try_prepare_call_fast(
             callee_nv,
             arg_count,
@@ -81,11 +77,11 @@ impl ExecCtx {
         Ok(())
     }
 
-    pub(crate) fn stage_pop(&mut self) -> VmValue {
+    pub fn stage_pop(&mut self) -> VmValue {
         self.stage.pop().unwrap_or(VmValue::null())
     }
 
-    pub(crate) fn push_call_frame(
+    pub fn push_call_frame(
         &mut self,
         proto: &Rc<vn_types::FunctionProto>,
         src_base: usize,
@@ -102,7 +98,7 @@ impl ExecCtx {
         Ok(alloc)
     }
 
-    pub(crate) fn push_self_call_frame(
+    pub fn push_self_call_frame(
         &mut self,
         proto: &Rc<vn_types::FunctionProto>,
         src_base: usize,
@@ -119,7 +115,7 @@ impl ExecCtx {
         Ok(alloc)
     }
 
-    pub(crate) fn push_call_frame_with_this(
+    pub fn push_call_frame_with_this(
         &mut self,
         proto: &Rc<vn_types::FunctionProto>,
         this_val: VmValue,
@@ -186,7 +182,7 @@ impl ExecCtx {
             .retain(|(s, _)| s.idx < bases[s.class.index()]);
     }
 
-    pub(crate) fn close_upvalues_from_reg(&mut self, alloc: usize, lowest: usize) {
+    pub fn close_upvalues_from_reg(&mut self, alloc: usize, lowest: usize) {
         if self.open_upvalues.is_empty() {
             return;
         }

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use vn_types::chunk::ICKind;
 
 impl ExecCtx {
-    pub(crate) fn exec_set_property_reg(
+    pub fn exec_set_property_reg(
         &mut self,
         obj: VmValue,
         val: VmValue,
@@ -332,7 +332,7 @@ impl ExecCtx {
         Ok(())
     }
 
-    pub(crate) fn call_getter_sync(
+    pub fn call_getter_sync(
         &mut self,
         getter_nv: VmValue,
         receiver: VmValue,

@@ -7,7 +7,7 @@ use vn_types::HeapRef;
 
 impl HeapInner {
     #[inline(always)]
-    pub(crate) fn get(&self, r: HeapRef) -> Option<&HeapObj> {
+    pub fn get(&self, r: HeapRef) -> Option<&HeapObj> {
         if self.cells.state(r) == SlotState::Free
             || self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE
         {
@@ -17,7 +17,7 @@ impl HeapInner {
     }
 
     #[inline(always)]
-    pub(crate) fn get_mut(&mut self, r: HeapRef) -> Option<&mut HeapObj> {
+    pub fn get_mut(&mut self, r: HeapRef) -> Option<&mut HeapObj> {
         if self.cells.state(r) == SlotState::Free
             || self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE
         {
@@ -26,7 +26,7 @@ impl HeapInner {
         Some(self.cells.get_mut(r))
     }
 
-    pub(crate) fn closure_of(&self, v: VmValue) -> Option<&Rc<crate::closure::VmClosure>> {
+    pub fn closure_of(&self, v: VmValue) -> Option<&Rc<crate::closure::VmClosure>> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::VmClosure(c) => Some(c),
             HeapObj::Str(_)
@@ -70,7 +70,7 @@ impl HeapInner {
         self.instance(self.heap_ref(v)?)
     }
 
-    pub(crate) fn native_of(&self, v: VmValue) -> Option<(vn_types::NativeFn, &'static str, u64)> {
+    pub fn native_of(&self, v: VmValue) -> Option<(vn_types::NativeFn, &'static str, u64)> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::NativeFn(f, name, mask) => Some((*f, *name, *mask)),
             HeapObj::Str(_)

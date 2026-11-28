@@ -5,12 +5,12 @@ use crate::value::VmValue;
 use std::rc::Rc;
 use vn_types::ClassObj;
 
-pub(crate) fn op_class(name: &str, heap: &mut Heap) -> VmValue {
+pub fn op_class(name: &str, heap: &mut Heap) -> VmValue {
     let cls = ClassObj::new_rc(name);
     VmValue::from_heap(heap.alloc(HeapObj::Class(cls)))
 }
 
-pub(crate) fn op_define_member(
+pub fn op_define_member(
     class_nv: VmValue,
     name: &str,
     value_nv: VmValue,
@@ -37,11 +37,7 @@ pub(crate) fn op_define_member(
     Ok(())
 }
 
-pub(crate) fn op_inherit(
-    subclass_nv: VmValue,
-    superclass_nv: VmValue,
-    heap: &mut Heap,
-) -> VmResult<()> {
+pub fn op_inherit(subclass_nv: VmValue, superclass_nv: VmValue, heap: &mut Heap) -> VmResult<()> {
     let superclass = get_class_arc(superclass_nv, heap)?;
     if subclass_nv.is_heap()
         && let Some(HeapObj::Class(sub)) = heap.get_mut(subclass_nv.as_heap())
@@ -65,7 +61,7 @@ pub(crate) fn op_inherit(
     Ok(())
 }
 
-pub(crate) fn op_declare_layout(
+pub fn op_declare_layout(
     class_nv: VmValue,
     layout: Rc<vn_core::layout::ClassLayout>,
     heap: &mut Heap,
@@ -87,7 +83,7 @@ pub(crate) fn op_declare_layout(
     )))
 }
 
-pub(crate) fn op_alloc_instance(class_nv: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn op_alloc_instance(class_nv: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if class_nv.is_heap()
         && let Some(HeapObj::Class(cls)) = heap.get(class_nv.as_heap())
     {
@@ -100,7 +96,7 @@ pub(crate) fn op_alloc_instance(class_nv: VmValue, heap: &mut Heap) -> VmResult<
     )))
 }
 
-pub(crate) fn pool_layout(
+pub fn pool_layout(
     proto: &vn_types::FunctionProto,
     idx: usize,
 ) -> VmResult<Rc<vn_core::layout::ClassLayout>> {
@@ -116,7 +112,7 @@ pub(crate) fn pool_layout(
     }
 }
 
-pub(crate) fn home_class(
+pub fn home_class(
     receiver: Option<Rc<ClassObj>>,
     running: &crate::closure::VmClosure,
     heap: &Heap,
@@ -136,7 +132,7 @@ pub(crate) fn home_class(
     None
 }
 
-pub(crate) fn op_get_super(
+pub fn op_get_super(
     cls: Rc<ClassObj>,
     name: &str,
     receiver_nv: VmValue,
@@ -172,7 +168,7 @@ pub(crate) fn op_get_super(
     ))
 }
 
-pub(crate) fn op_get_super_slot(
+pub fn op_get_super_slot(
     cls: Rc<ClassObj>,
     slot: usize,
     receiver_nv: VmValue,
@@ -213,7 +209,7 @@ fn default_constructor(
     Ok(VmValue::null())
 }
 
-pub(crate) fn op_freeze_class(class_nv: VmValue, heap: &Heap) -> VmResult<()> {
+pub fn op_freeze_class(class_nv: VmValue, heap: &Heap) -> VmResult<()> {
     let cls = get_class_arc(class_nv, heap)?;
     cls.freeze();
     Ok(())

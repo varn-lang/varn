@@ -42,7 +42,7 @@ pub(crate) fn char_index(heap: &Heap, text: VmValue, index: i64) -> VmResult<VmV
 }
 
 #[inline(always)]
-pub(crate) fn array_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn array_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
         let idx = element_index(key, heap);
@@ -54,7 +54,7 @@ pub(crate) fn array_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> Vm
 }
 
 #[inline(always)]
-pub(crate) fn bytes_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn bytes_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
         let idx = element_index(key, heap);
@@ -66,12 +66,7 @@ pub(crate) fn bytes_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> Vm
 }
 
 #[inline(always)]
-pub(crate) fn bytes_set_index(
-    obj: VmValue,
-    key: VmValue,
-    val: VmValue,
-    heap: &mut Heap,
-) -> VmResult<()> {
+pub fn bytes_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
         let idx_i = heap.as_int(key);
@@ -90,7 +85,7 @@ pub(crate) fn bytes_set_index(
 }
 
 #[inline(always)]
-pub(crate) fn map_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn map_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
         if let Some(HeapObj::Map(m)) = heap.get(heap_idx) {
@@ -104,12 +99,7 @@ pub(crate) fn map_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmRe
 }
 
 #[inline(always)]
-pub(crate) fn map_set_index(
-    obj: VmValue,
-    key: VmValue,
-    val: VmValue,
-    heap: &mut Heap,
-) -> VmResult<()> {
+pub fn map_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
         let maybe_m = match heap.get_mut(heap_idx) {
@@ -150,12 +140,7 @@ pub(crate) fn map_set_index(
 }
 
 #[inline(always)]
-pub(crate) fn array_set_index(
-    obj: VmValue,
-    key: VmValue,
-    val: VmValue,
-    heap: &mut Heap,
-) -> VmResult<()> {
+pub fn array_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
         let idx = element_index(key, heap);
@@ -180,7 +165,7 @@ pub(crate) fn buffer_at(b: &vn_types::VmBuffer, idx: i64) -> VmResult<VmValue> {
         .ok_or_else(|| RuntimeError::out_of_range(idx, slice.len()))
 }
 
-pub(crate) fn get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+pub fn get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     if obj.is_heap() {
         if let Some(HeapObj::Array(a) | HeapObj::Tuple(a)) = heap.get(obj.as_heap()) {
             return element_at(a, heap.as_int(key));
@@ -310,7 +295,7 @@ fn index_instance_fallback(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmRes
     }
 }
 
-pub(crate) fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
+pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if !obj.is_heap() {
         return Err(RuntimeError::new("OpSetIndex: not indexable"));
     }

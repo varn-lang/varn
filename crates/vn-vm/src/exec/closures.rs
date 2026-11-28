@@ -20,7 +20,7 @@ impl ExecCtx {
         )
     }
 
-    pub(crate) fn make_closure(
+    pub fn make_closure(
         &mut self,
         parent: &VmClosure,
         proto_idx: usize,

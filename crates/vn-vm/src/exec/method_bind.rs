@@ -29,11 +29,7 @@ pub(crate) fn bind_method(
     Ok(method)
 }
 
-pub(crate) fn slot_method_bound(
-    receiver: VmValue,
-    slot: usize,
-    heap: &mut Heap,
-) -> VmResult<VmValue> {
+pub fn slot_method_bound(receiver: VmValue, slot: usize, heap: &mut Heap) -> VmResult<VmValue> {
     let cls = super::props::get_class(receiver, heap)
         .ok_or_else(|| RuntimeError::new("GetSlotMethod: value has no class"))?;
     let vtable = cls.vtable.borrow();
@@ -51,7 +47,7 @@ pub(crate) fn slot_method_bound(
     ))
 }
 
-pub(crate) fn invoke_runtime_static(
+pub fn invoke_runtime_static(
     name: &str,
     stack: &mut Vec<VmValue>,
     heap: &mut Heap,

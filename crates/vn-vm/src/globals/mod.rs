@@ -68,7 +68,7 @@ impl GlobalStore {
         base
     }
 
-    pub(crate) fn define(&mut self, name: &str, value: VmValue) -> usize {
+    pub fn define(&mut self, name: &str, value: VmValue) -> usize {
         if let Some(&idx) = self.names.get(name) {
             self.values[idx] = value;
             return idx;
@@ -81,7 +81,7 @@ impl GlobalStore {
         idx
     }
 
-    pub(crate) fn set_by_name(&mut self, name: &str, value: VmValue) -> bool {
+    pub fn set_by_name(&mut self, name: &str, value: VmValue) -> bool {
         if let Some(&idx) = self.names.get(name) {
             self.values[idx] = value;
             return true;
@@ -90,7 +90,7 @@ impl GlobalStore {
     }
 
     #[inline(always)]
-    pub(crate) fn set_by_index(&mut self, idx: usize, value: VmValue) {
+    pub fn set_by_index(&mut self, idx: usize, value: VmValue) {
         assert!(
             idx < self.values.len(),
             "E_GLOBAL_OOB: set_by_index {idx} >= {}",
@@ -99,18 +99,18 @@ impl GlobalStore {
         self.values[idx] = value;
     }
 
-    pub(crate) fn get_by_name(&self, name: &str) -> Option<VmValue> {
+    pub fn get_by_name(&self, name: &str) -> Option<VmValue> {
         let idx = *self.names.get(name)?;
         Some(self.values[idx])
     }
 
     #[inline(always)]
-    pub(crate) fn get_by_index(&self, idx: usize) -> Option<VmValue> {
+    pub fn get_by_index(&self, idx: usize) -> Option<VmValue> {
         self.values.get(idx).copied()
     }
 
     #[inline(always)]
-    pub(crate) fn get_by_index_unchecked(&self, idx: usize) -> VmValue {
+    pub fn get_by_index_unchecked(&self, idx: usize) -> VmValue {
         assert!(
             idx < self.values.len(),
             "E_GLOBAL_OOB: get {idx} >= {}",
@@ -120,7 +120,7 @@ impl GlobalStore {
     }
 
     #[inline(always)]
-    pub(crate) fn set_by_index_unchecked(&mut self, idx: usize, value: VmValue) {
+    pub fn set_by_index_unchecked(&mut self, idx: usize, value: VmValue) {
         assert!(
             idx < self.values.len(),
             "E_GLOBAL_OOB: set {idx} >= {}",

@@ -1,0 +1,15 @@
+[package]
+name = "vn-interp"
+version.workspace = true
+edition.workspace = true
+
+[features]
+profiling = ["vn-vm/profiling"]
+
+[dependencies]
+vn-vm       = { path = "../vn-vm" }
+vn-types    = { path = "../vn-types" }
+vn-core     = { path = "../vn-core" }
+
+[lints]
+workspace = true

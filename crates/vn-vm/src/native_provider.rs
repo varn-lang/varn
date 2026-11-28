@@ -14,7 +14,7 @@ pub fn install_native_provider(provider: &'static dyn NativeProvider) {
     );
 }
 
-pub(crate) fn natives() -> &'static dyn NativeProvider {
+pub fn natives() -> &'static dyn NativeProvider {
     *PROVIDER.get().expect(
         "vn-vm sin NativeProvider: la raiz de composicion debe llamar a install_native_provider",
     )

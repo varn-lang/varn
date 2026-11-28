@@ -8,7 +8,7 @@ use vn_types::chunk::{CacheEntry, ICKind};
 use vn_types::value::ClassObj;
 
 impl ExecCtx {
-    pub(crate) fn invoke_slot_slow(
+    pub fn invoke_slot_slow(
         &mut self,
         this_val: VmValue,
         slot: usize,
@@ -32,7 +32,7 @@ impl ExecCtx {
         self.dispatch_slot_method(method_val, owner, this_val, args, frame_idx)
     }
 
-    pub(crate) fn invoke_super_slot_slow(
+    pub fn invoke_super_slot_slow(
         &mut self,
         this_val: VmValue,
         slot: usize,

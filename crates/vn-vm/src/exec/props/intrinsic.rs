@@ -83,7 +83,7 @@ pub(super) fn resolve_intrinsic_method_property(
     None
 }
 
-pub(crate) fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
+pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
     if val.is_heap() {
         let intrinsic = |kind: vn_core::RuntimeKind| heap.kind_class(kind);
         if let Some(inst) = heap.instance_of(val) {
@@ -136,7 +136,7 @@ pub(crate) fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
     heap.kind_class(kind)
 }
 
-pub(crate) fn bind_method_to_receiver(
+pub fn bind_method_to_receiver(
     heap: &mut Heap,
     receiver: VmValue,
     method: VmValue,

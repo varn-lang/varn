@@ -16,7 +16,7 @@ impl HeapInner {
         VmValue::from_heap(self.alloc(HeapObj::NativeFn(f, name, mask)))
     }
 
-    pub(crate) fn alloc(&mut self, obj: HeapObj) -> HeapRef {
+    pub fn alloc(&mut self, obj: HeapObj) -> HeapRef {
         if let Some(h) = &self.hotspot {
             h.borrow_mut().record_alloc(obj.tag().name());
         }
@@ -58,7 +58,7 @@ impl HeapInner {
         VmValue::from_heap(r)
     }
 
-    pub(crate) fn alloc_array_repr(
+    pub fn alloc_array_repr(
         &mut self,
         tuple: bool,
         repr: vn_types::vm_value::ArrayRepr,

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) fn bundle_rest_args(
+pub fn bundle_rest_args(
     proto: &FunctionProto,
     arg_count: &mut usize,
     staging: &mut Vec<VmValue>,
@@ -32,7 +32,7 @@ pub(crate) fn bundle_rest_args(
     }
 }
 
-pub(crate) fn expand_spread_args(
+pub fn expand_spread_args(
     heap: &mut Heap,
     args: impl IntoIterator<Item = VmValue>,
     out: &mut Vec<VmValue>,
