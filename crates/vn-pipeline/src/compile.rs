@@ -98,6 +98,10 @@ pub(crate) fn build_executable(
         acc.wrapping_mul(0x9e3779b97f4a7c15).wrapping_add(h)
     });
     let tests = test_entries(check, &tir)?;
+    let required_native_modules = crate::native_requirements::required_native_modules(
+        &graph_build.modules,
+        vn_modules::provider::get(),
+    );
     let graph_artifact = ModuleGraphArtifact {
         entry_path: graph_build.entry_path.clone(),
         graph_hash,
@@ -105,6 +109,7 @@ pub(crate) fn build_executable(
         modules: graph_build.modules,
         package_nodes: graph_build.package_nodes,
         tests,
+        required_native_modules,
     };
 
     Ok(Built {

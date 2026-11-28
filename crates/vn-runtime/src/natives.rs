@@ -17,3 +17,23 @@ pub fn registry() -> &'static Registry {
 }
 
 pub static NATIVES: RegistryNatives = RegistryNatives::new(registry);
+
+pub fn unlinked_modules(required: &[String]) -> Vec<&str> {
+    let linked = registry();
+    required
+        .iter()
+        .map(String::as_str)
+        .filter(|module| !linked.has_module(module))
+        .collect()
+}
+
+pub fn require_linked(required: &[String]) -> Result<(), String> {
+    let missing = unlinked_modules(required);
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "native modules not linked into this runtime: {}",
+        missing.join(", ")
+    ))
+}

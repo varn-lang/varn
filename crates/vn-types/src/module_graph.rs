@@ -29,6 +29,8 @@ pub struct ModuleGraphArtifact {
     pub package_nodes: Vec<PackageNode>,
     #[serde(default)]
     pub tests: Vec<TestEntry>,
+    #[serde(default)]
+    pub required_native_modules: Vec<String>,
 }
 
 impl ModuleGraphArtifact {

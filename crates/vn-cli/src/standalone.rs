@@ -53,6 +53,10 @@ pub fn detect() -> Result<Option<Embedded>, String> {
 }
 
 pub fn run(embedded: Embedded) -> i32 {
+    if let Err(e) = vn_runtime::natives::require_linked(&embedded.graph.required_native_modules) {
+        eprintln!("standalone executable cannot start: {e}");
+        return 1;
+    }
     crate::bootstrap::init_standalone(embedded.std_image);
     let executable = match Executable::from_graph(embedded.graph) {
         Ok(executable) => executable,
@@ -77,6 +81,7 @@ pub fn write_executable(
     graph: &ModuleGraphArtifact,
     std_image: &[u8],
 ) -> Result<(), String> {
+    vn_runtime::natives::require_linked(&graph.required_native_modules)?;
     let payload = postcard::to_allocvec(graph).map_err(|e| e.to_string())?;
     let envelope = write_artifact(ArtifactKind::ModuleGraph, ArtifactClass::Portable, &payload);
 

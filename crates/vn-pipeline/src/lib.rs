@@ -7,6 +7,7 @@ mod executable;
 mod link;
 mod lint;
 mod module_precompile;
+mod native_requirements;
 pub mod portable;
 mod request;
 mod resolver;

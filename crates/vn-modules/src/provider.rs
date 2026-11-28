@@ -29,6 +29,10 @@ pub trait StdlibProvider: Send + Sync {
     fn native_op_id(&self, _module: &str, _namespace: &str, _symbol: &str) -> Option<u64> {
         None
     }
+
+    fn native_op_module(&self, _op_id: u64) -> Option<&'static str> {
+        None
+    }
 }
 
 static PROVIDER: OnceLock<&'static dyn StdlibProvider> = OnceLock::new();

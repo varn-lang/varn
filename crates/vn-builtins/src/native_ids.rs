@@ -32,3 +32,8 @@ pub fn native_op_id(module: &str, namespace: &str, symbol: &str) -> Option<u64> 
     }
     native_op_table_id(module, namespace, symbol)
 }
+
+pub fn native_op_module(op_id: u64) -> Option<&'static str> {
+    let index = usize::try_from(op_id.checked_sub(FIRST_REGISTRY_ID)?).ok()?;
+    NATIVE_OP_KEYS.get(index).map(|(module, _, _)| *module)
+}

@@ -194,6 +194,10 @@ impl StdlibProvider for BuiltinsProvider {
         }
     }
 
+    fn native_op_module(&self, op_id: u64) -> Option<&'static str> {
+        crate::native_ids::native_op_module(op_id)
+    }
+
     fn image_identity(&self) -> u64 {
         active_std()
             .and_then(|std| std.image.as_ref())
