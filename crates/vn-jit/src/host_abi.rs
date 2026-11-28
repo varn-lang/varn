@@ -291,6 +291,50 @@ pub struct JitHelpers {
     pub call_targets: &'static [usize],
 }
 
+impl JitHelpers {
+    pub fn layout_hash(&self) -> u64 {
+        let layouts = (
+            &self.array_layout,
+            &self.buffer_layout,
+            &self.object_layout,
+            &self.instance_alloc,
+            &self.frame_layout,
+            &self.call_layout,
+            &self.str_layout,
+        );
+        let offsets = [
+            self.heap_field_offset,
+            self.young_len_offset,
+            self.young_limit_offset,
+            self.jit_native_result_offset,
+            self.jit_error_flag_offset,
+            self.jit_site_ip_offset,
+            self.jit_exit_offset,
+            self.jit_stack_floor_offset,
+            self.globals_offset,
+            self.globals_store_offset,
+            self.closure_module_base_offset,
+            self.closure_ic_entries_offset,
+            self.poly_ic_slot_size,
+            self.closure_direct_entries_offset,
+            self.direct_ic_stride,
+        ];
+        let layout = format!(
+            "{JIT_HELPERS_VERSION};{};{};{layouts:?};{offsets:?}",
+            std::mem::size_of::<JitHelpers>(),
+            self.call_targets.len(),
+        );
+        vn_core::fingerprint::fingerprint(layout.as_bytes())
+    }
+
+    pub fn abi_identity(&self) -> u64 {
+        let mut bytes = Vec::with_capacity(16);
+        bytes.extend_from_slice(&self.layout_hash().to_le_bytes());
+        bytes.extend_from_slice(&crate::isa_identity().to_le_bytes());
+        vn_core::fingerprint::fingerprint(&bytes)
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 #[repr(C)]
 pub struct JitGetIndexArgs {

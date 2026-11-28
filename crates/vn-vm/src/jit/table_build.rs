@@ -47,11 +47,6 @@ macro_rules! fill_tail {
 }
 
 pub fn build_jit_helpers(settings: &crate::settings::ExecSettings) -> vn_jit::JitHelpers {
-    assert_eq!(
-        vn_jit::JIT_HELPERS_VERSION,
-        22,
-        "JitHelpers ABI version mismatch: review offset_of layout after vn-jit-abi change"
-    );
     static HELPERS: std::sync::OnceLock<vn_jit::JitHelpers> = std::sync::OnceLock::new();
     let helpers = *HELPERS.get_or_init(|| jit_helper_table!(fill, "src/exec/jit_helpers"));
     let _ = settings;

@@ -26,12 +26,11 @@ fn mode() -> JitCacheMode {
 
 fn key(
     proto: &FunctionProto,
-    _helpers: &vn_jit::JitHelpers,
+    helpers: &vn_jit::JitHelpers,
     osr: Option<vn_types::ssa::OsrRequest>,
 ) -> Option<u64> {
     let mut bytes = postcard::to_allocvec(proto).ok()?;
-    bytes.extend_from_slice(&vn_jit::isa_identity().to_le_bytes());
-    bytes.extend_from_slice(&vn_jit::JIT_HELPERS_VERSION.to_le_bytes());
+    bytes.extend_from_slice(&helpers.abi_identity().to_le_bytes());
     if let Some(req) = osr {
         bytes.extend_from_slice(&(req.ip as u64).to_le_bytes());
     }
