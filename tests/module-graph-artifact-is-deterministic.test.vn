@@ -21,8 +21,8 @@ await describe("module graph artifact", async () => {
         expect(first.length > 0).toBe(true);
         expect(first.length).toBe(second.length);
         let identical = true;
-        for (let i = 0; i < first.length; i = i + 1) {
-            if (first[i] != second[i]) {
+        for(let i = 0; i < first.length; i = i + 1) {
+            if(first[i] != second[i]) {
                 identical = false;
                 break;
             }
