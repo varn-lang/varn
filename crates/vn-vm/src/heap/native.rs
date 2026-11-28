@@ -24,8 +24,9 @@ impl NativeCtx for Heap {
         receiver: VmValue,
         func: NativeFn,
         name: &'static str,
+        mask: u64,
     ) -> VmValue {
-        self.deref_mut().alloc_bound_native(receiver, func, name)
+        self.deref_mut().alloc_bound_native(receiver, func, name, mask)
     }
 
     fn alloc_map(&mut self, entries: Vec<(VmValue, VmValue)>) -> VmValue {
@@ -77,8 +78,8 @@ impl NativeCtx for Heap {
         self.deref_mut().alloc_range(start, end, inclusive)
     }
 
-    fn alloc_fn(&mut self, f: NativeFn, name: &'static str) -> VmValue {
-        self.alloc_native_fn(f, name)
+    fn alloc_fn(&mut self, f: NativeFn, name: &'static str, mask: u64) -> VmValue {
+        self.alloc_native_fn(f, name, mask)
     }
 
     fn alloc_class(&mut self, class: Rc<ClassObj>) -> VmValue {

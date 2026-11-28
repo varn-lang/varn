@@ -130,6 +130,7 @@ impl NativeCtx for NullCtx {
         _receiver: VmValue,
         _func: NativeFn,
         _name: &'static str,
+        _mask: u64,
     ) -> VmValue {
         VmValue::null()
     }
@@ -182,7 +183,7 @@ impl NativeCtx for NullCtx {
         None
     }
     fn set_field(&mut self, _obj: VmValue, _key: &str, _val: VmValue) {}
-    fn alloc_fn(&mut self, _f: NativeFn, _name: &'static str) -> VmValue {
+    fn alloc_fn(&mut self, _f: NativeFn, _name: &'static str, _mask: u64) -> VmValue {
         VmValue::null()
     }
     fn alloc_class(&mut self, _class: Rc<crate::ClassObj>) -> VmValue {

@@ -63,7 +63,7 @@ fn freeze_value(val: VmValue, heap: &crate::heap::HeapInner) -> Option<FrozenExp
 
     match heap.get(val.as_heap()) {
         Some(HeapObj::Str(s)) => Some(FrozenExport::Str(Arc::from(s.as_ref()))),
-        Some(HeapObj::NativeFn(f, name, _)) => Some(FrozenExport::NativeFn(*f, name)),
+        Some(HeapObj::NativeFn(f, name, mask)) => Some(FrozenExport::NativeFn(*f, name, *mask)),
         Some(HeapObj::Class(_)) => None,
         Some(HeapObj::VmClosure(_)) => None,
         Some(HeapObj::Object(obj_ref)) => {
@@ -117,7 +117,7 @@ fn thaw_export(export: &FrozenExport, heap: &mut crate::heap::HeapInner) -> VmVa
     match export {
         FrozenExport::Primitive(v) => *v,
         FrozenExport::Str(s) => heap.alloc_str(s),
-        FrozenExport::NativeFn(f, name) => heap.alloc_native_fn(*f, name),
+        FrozenExport::NativeFn(f, name, mask) => heap.alloc_native_fn(*f, name, *mask),
         FrozenExport::Class(cls) => VmValue::from_heap(heap.alloc(HeapObj::Class(cls.clone()))),
         FrozenExport::Nested(nested) => {
             let obj_val = heap.alloc_object();

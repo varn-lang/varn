@@ -154,6 +154,7 @@ pub(crate) fn op_get_super(
             return Ok(heap.alloc_native_fn(
                 default_constructor,
                 vn_core::TokenKind::Constructor.as_str(),
+                0,
             ));
         }
         None => {

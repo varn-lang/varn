@@ -302,7 +302,7 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
             };
         });
     } else {
-        let native = quote!(ctx.alloc_fn(#wrap_ident, #sym));
+        let native = quote!(ctx.alloc_fn(#wrap_ident, #sym, #mask));
         let setup = match m.kind {
             Kind::Method => quote!(if !cls.add_method(#sym, #native) {
                 return ::core::result::Result::Err(::vn_types::NativeError::failure("cannot define method on frozen class"));
@@ -319,7 +319,7 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
                 })
             }
             Kind::Constructor => {
-                quote!(if !cls.add_method(::vn_core::TokenKind::Constructor.as_str(), ctx.alloc_fn(#wrap_ident, ::vn_core::TokenKind::Constructor.as_str())) {
+                quote!(if !cls.add_method(::vn_core::TokenKind::Constructor.as_str(), ctx.alloc_fn(#wrap_ident, ::vn_core::TokenKind::Constructor.as_str(), #mask)) {
                     return ::core::result::Result::Err(::vn_types::NativeError::failure("cannot define constructor on frozen class"));
                 })
             }

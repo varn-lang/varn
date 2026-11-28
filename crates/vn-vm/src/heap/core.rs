@@ -7,8 +7,12 @@ use vn_types::{ClassObj, HeapRef, NativeFn};
 
 impl HeapInner {
     #[inline]
-    pub(crate) fn alloc_native_fn(&mut self, f: NativeFn, name: &'static str) -> VmValue {
-        let mask = vn_builtins::native_capability_mask(f);
+    pub(crate) fn alloc_native_fn(
+        &mut self,
+        f: NativeFn,
+        name: &'static str,
+        mask: u64,
+    ) -> VmValue {
         VmValue::from_heap(self.alloc(HeapObj::NativeFn(f, name, mask)))
     }
 

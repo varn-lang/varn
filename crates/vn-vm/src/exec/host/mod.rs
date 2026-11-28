@@ -178,8 +178,8 @@ impl NativeCtx for ExecCtx {
         self.host_set_field(obj, key, val)
     }
 
-    fn alloc_fn(&mut self, f: NativeFn, name: &'static str) -> VmValue {
-        self.heap.alloc_native_fn(f, name)
+    fn alloc_fn(&mut self, f: NativeFn, name: &'static str, mask: u64) -> VmValue {
+        self.heap.alloc_native_fn(f, name, mask)
     }
 
     fn alloc_class(&mut self, class: std::rc::Rc<ClassObj>) -> VmValue {
@@ -294,8 +294,9 @@ impl NativeCtx for ExecCtx {
         receiver: VmValue,
         func: NativeFn,
         name: &'static str,
+        mask: u64,
     ) -> VmValue {
-        self.host_alloc_bound_native(receiver, func, name)
+        self.host_alloc_bound_native(receiver, func, name, mask)
     }
 
     fn task_gather(&mut self, tasks: VmValue) -> Result<VmValue, String> {

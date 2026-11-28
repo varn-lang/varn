@@ -19,7 +19,8 @@ impl ExecCtx {
         receiver: VmValue,
         func: NativeFn,
         name: &'static str,
+        mask: u64,
     ) -> VmValue {
-        self.heap.alloc_bound_native(receiver, func, name)
+        self.heap.alloc_bound_native(receiver, func, name, mask)
     }
 }

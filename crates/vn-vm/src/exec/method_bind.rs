@@ -20,8 +20,8 @@ pub(crate) fn bind_method(
     method: VmValue,
     heap: &mut Heap,
 ) -> VmResult<VmValue> {
-    if let Some((f, name, _)) = heap.native_of(method) {
-        return Ok(heap.alloc_bound_native(receiver, f, name));
+    if let Some((f, name, mask)) = heap.native_of(method) {
+        return Ok(heap.alloc_bound_native(receiver, f, name, mask));
     }
     if heap.closure_of(method).is_some() && !receiver.is_null() {
         return Ok(heap.alloc_bound_vm(receiver, method, None));

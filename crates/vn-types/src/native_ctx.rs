@@ -46,6 +46,7 @@ pub trait NativeCtx: crate::Buffers {
         receiver: VmValue,
         func: NativeFn,
         name: &'static str,
+        mask: u64,
     ) -> VmValue;
     fn alloc_object_with_shape(
         &mut self,
@@ -67,7 +68,7 @@ pub trait NativeCtx: crate::Buffers {
         None
     }
     fn alloc_range(&mut self, start: i64, end: i64, inclusive: bool) -> VmValue;
-    fn alloc_fn(&mut self, f: NativeFn, name: &'static str) -> VmValue;
+    fn alloc_fn(&mut self, f: NativeFn, name: &'static str, mask: u64) -> VmValue;
     fn alloc_class(&mut self, class: Rc<ClassObj>) -> VmValue;
 
     fn boundary(&self) -> Option<&dyn crate::Boundary> {

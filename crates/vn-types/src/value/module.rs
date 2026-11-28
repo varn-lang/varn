@@ -23,7 +23,7 @@ pub struct FrozenModuleObj {
 pub enum FrozenExport {
     Primitive(VmValue),
     Str(Arc<str>),
-    NativeFn(NativeFn, &'static str),
+    NativeFn(NativeFn, &'static str, u64),
     Class(Rc<crate::value::class::ClassObj>),
     Nested(Arc<FrozenModuleObj>),
 }

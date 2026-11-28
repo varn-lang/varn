@@ -37,8 +37,8 @@ impl HeapInner {
         receiver: VmValue,
         func: vn_types::NativeFn,
         name: &'static str,
+        mask: u64,
     ) -> VmValue {
-        let mask = vn_builtins::native_capability_mask(func);
         let bound = vn_types::value::BoundMethod {
             receiver,
             target: vn_types::value::BoundMethodTarget::Native { func, name, mask },
