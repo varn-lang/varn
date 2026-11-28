@@ -3720,31 +3720,9 @@ dependencies = [
 name = "vn-builtins"
 version = "0.1.0"
 dependencies = [
- "base64 0.21.7",
- "bigdecimal",
- "chrono",
- "hex",
- "hmac",
- "httparse",
- "mio",
- "num-bigint",
- "num-traits",
- "parking_lot",
- "rand",
- "regex",
- "rustc-hash 1.1.0",
- "rustls",
- "sha1",
- "sha2",
- "socket2",
- "urlencoding",
- "uuid",
  "vn-contract",
  "vn-core",
- "vn-macros",
  "vn-modules",
- "vn-types",
- "webpki-roots 1.0.6",
 ]
 
 [[package]]
@@ -3787,6 +3765,7 @@ dependencies = [
  "vn-lexer",
  "vn-lsp",
  "vn-modules",
+ "vn-native-core",
  "vn-parser",
  "vn-pipeline",
  "vn-runtime",
@@ -3989,6 +3968,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "vn-native-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.21.7",
+ "bigdecimal",
+ "chrono",
+ "hex",
+ "hmac",
+ "num-bigint",
+ "num-traits",
+ "parking_lot",
+ "rand",
+ "regex",
+ "rustc-hash 1.1.0",
+ "sha1",
+ "sha2",
+ "uuid",
+ "vn-builtins",
+ "vn-core",
+ "vn-macros",
+ "vn-types",
+]
+
+[[package]]
 name = "vn-native-ffi"
 version = "0.1.0"
 dependencies = [
@@ -4009,14 +4012,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "vn-native-net"
+version = "0.1.0"
+dependencies = [
+ "httparse",
+ "mio",
+ "rustc-hash 1.1.0",
+ "rustls",
+ "socket2",
+ "urlencoding",
+ "vn-core",
+ "vn-macros",
+ "vn-native-core",
+ "vn-types",
+ "webpki-roots 1.0.6",
+]
+
+[[package]]
 name = "vn-native-sqlite"
 version = "0.1.0"
 dependencies = [
  "parking_lot",
  "rusqlite",
- "vn-builtins",
  "vn-core",
  "vn-macros",
+ "vn-native-core",
  "vn-types",
 ]
 
@@ -4069,13 +4089,14 @@ version = "0.1.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
- "vn-builtins",
  "vn-core",
  "vn-interp",
  "vn-modules",
  "vn-native-compress",
+ "vn-native-core",
  "vn-native-ffi",
  "vn-native-gpu",
+ "vn-native-net",
  "vn-native-sqlite",
  "vn-native-ui",
  "vn-pipeline",

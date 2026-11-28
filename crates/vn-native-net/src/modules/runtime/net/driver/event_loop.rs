@@ -157,7 +157,10 @@ impl IoDriver {
                     }
 
                     if !stream_state.is_connecting
-                        && stream_state.tls.as_ref().is_some_and(|tls| !tls.is_handshaking())
+                        && stream_state
+                            .tls
+                            .as_ref()
+                            .is_some_and(|tls| !tls.is_handshaking())
                         && let Some(task) = stream_state.pending_connect.take()
                     {
                         deferred.push((task, Ok(SendValue::Int(id))));

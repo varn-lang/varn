@@ -62,7 +62,7 @@ pub fn run(
         runs,
         opts.warmup,
         || {
-            vn_builtins::reset_testing_counters();
+            vn_native_core::reset_testing_counters();
             factory.build()
         },
         |machine| run_vm_to_completion(machine, factory.entry_proto()),

@@ -18,7 +18,6 @@ native_modules! {
     io = "runtime/io/io.rs";
     json = "runtime/json/json.rs";
     math = "runtime/math/math.rs";
-    net = "runtime/net/net.rs";
     path = "runtime/path/path.rs";
     process = "runtime/process/process.rs";
     reflect = "runtime/reflect/reflect.rs";
@@ -53,11 +52,6 @@ pub static CORE: NativeGroup = NativeGroup {
         types::set::NATIVE_ENTRIES,
         types::string::NATIVE_ENTRIES,
     ],
-};
-
-pub static NET: NativeGroup = NativeGroup {
-    name: "net",
-    entries: &[net::NATIVE_ENTRIES, net::http_parser::HTTPMETHOD_ENTRIES],
 };
 
 pub static LIGHT: NativeGroup = NativeGroup {

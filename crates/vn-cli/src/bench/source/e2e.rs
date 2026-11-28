@@ -21,7 +21,7 @@ pub(super) fn measure_e2e(
             .sum();
         let executable = compilation.into_executable().map_err(|e| e.to_string())?;
 
-        vn_builtins::reset_testing_counters();
+        vn_native_core::reset_testing_counters();
 
         let mut machine = factory.build();
         run_vm_to_completion(&mut machine, Rc::new(executable.entry_proto))?;

@@ -1,0 +1,26 @@
+[package]
+name = "vn-native-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core      = { path = "../vn-core" }
+vn-types     = { path = "../vn-types" }
+vn-macros    = { path = "../vn-macros" }
+vn-builtins  = { path = "../vn-builtins" }
+bigdecimal   = { workspace = true }
+num-bigint   = { workspace = true }
+num-traits   = { workspace = true }
+rand         = { version = "0.8" }
+sha2         = { workspace = true }
+hmac         = { version = "0.12" }
+uuid         = { version = "1", features = ["v4", "v7"] }
+base64       = { version = "0.21" }
+hex          = { workspace = true }
+chrono       = { version = "0.4" }
+regex        = { workspace = true }
+sha1         = { version = "0.10" }
+rustc-hash   = { workspace = true }
+parking_lot  = { workspace = true }
+[lints]
+workspace = true

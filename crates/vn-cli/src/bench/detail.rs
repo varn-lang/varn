@@ -12,7 +12,7 @@ pub fn instrumented_run(
     records: &[vn_jit::CompileRecord],
     scope: &str,
 ) -> Result<(), CliError> {
-    vn_builtins::reset_testing_counters();
+    vn_native_core::reset_testing_counters();
 
     let mut machine = factory.build_silent();
     machine.enable_opcode_profiling();
@@ -53,7 +53,7 @@ pub fn cpu_profile(
     let mut profile = vn_vm::CpuProfile::new(opts.hz);
     let started = std::time::Instant::now();
     for _ in 0..PROFILE_MAX_RUNS {
-        vn_builtins::reset_testing_counters();
+        vn_native_core::reset_testing_counters();
         let mut machine = factory.build_silent();
         let entry = factory.entry_proto();
         let profiler = vn_vm::CpuProfiler::start(&mut machine, &mut profile, &entry)

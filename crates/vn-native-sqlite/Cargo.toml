@@ -7,7 +7,7 @@ edition.workspace = true
 vn-core     = { path = "../vn-core" }
 vn-types    = { path = "../vn-types" }
 vn-macros   = { path = "../vn-macros" }
-vn-builtins = { path = "../vn-builtins", features = ["runtime"] }
+vn-native-core = { path = "../vn-native-core" }
 rusqlite = { workspace = true }
 parking_lot = { workspace = true }
 

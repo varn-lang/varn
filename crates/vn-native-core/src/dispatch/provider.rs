@@ -1,6 +1,6 @@
 use super::{build_module, register_globals, Registry};
-use crate::registry::{spec_for, MODULE_REGISTRY};
 use std::sync::Arc;
+use vn_builtins::registry::{spec_for, MODULE_REGISTRY};
 use vn_types::native_provider::NativeProvider;
 use vn_types::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
 

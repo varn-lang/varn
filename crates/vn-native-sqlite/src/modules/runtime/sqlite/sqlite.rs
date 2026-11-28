@@ -5,7 +5,7 @@ use vn_macros::natives;
 use vn_types::value::SendValue;
 use vn_types::{NativeCtx, NativeError};
 
-use vn_builtins::runtime::blocking;
+use vn_native_core::runtime::blocking;
 
 #[path = "handles.rs"]
 mod handles;

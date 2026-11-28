@@ -1,7 +1,7 @@
-use crate::native_ids::native_op_table_end;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
+use vn_builtins::native_ids::native_op_table_end;
 use vn_types::{NativeCtx, NativeGroup, NativeOpEntry};
 
 fn op_key(module: &str, namespace: &str, symbol: &str) -> String {
@@ -35,7 +35,6 @@ impl Registry {
             Registry::new()
                 .with(&crate::modules::CORE)
                 .with(&crate::modules::LIGHT)
-                .with(&crate::modules::NET)
         })
     }
 
@@ -56,7 +55,7 @@ impl Registry {
         if self.by_name.contains_key(&key) {
             return;
         }
-        let id = crate::native_ids::native_op_id(
+        let id = vn_builtins::native_ids::native_op_id(
             entry.module_id(),
             entry.namespace_path(),
             entry.symbol_name(),

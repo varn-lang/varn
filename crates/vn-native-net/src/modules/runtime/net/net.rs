@@ -10,7 +10,6 @@ use vn_macros::natives;
 use vn_types::NativeError;
 use vn_types::{HostOpen, NativeCtx, VmValue};
 
-
 fn payload(ctx: &mut dyn NativeCtx, data: VmValue) -> Result<Vec<u8>, String> {
     if ctx.is_buffer(data) {
         ctx.buffer_to_bytes(data)

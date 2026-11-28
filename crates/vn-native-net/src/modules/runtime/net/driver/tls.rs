@@ -31,7 +31,10 @@ fn private_key(pem: &str, what: &str) -> Result<PrivateKeyDer<'static>, String> 
         .map_err(|e| format!("{what}: invalid PEM private key: {e}"))
 }
 
-fn build_client(extra_roots: Option<&str>, identity: Option<&str>) -> Result<Arc<ClientConfig>, String> {
+fn build_client(
+    extra_roots: Option<&str>,
+    identity: Option<&str>,
+) -> Result<Arc<ClientConfig>, String> {
     let mut roots = web_roots();
     if let Some(pem) = extra_roots {
         for cert in certificates(pem, "ca")? {
@@ -47,7 +50,10 @@ fn build_client(extra_roots: Option<&str>, identity: Option<&str>) -> Result<Arc
             let builder = builder.with_root_certificates(roots);
             match identity {
                 Some(pem) => builder
-                    .with_client_auth_cert(certificates(pem, "identity")?, private_key(pem, "identity")?)
+                    .with_client_auth_cert(
+                        certificates(pem, "identity")?,
+                        private_key(pem, "identity")?,
+                    )
                     .map_err(|e| format!("identity: {e}")),
                 None => Ok(builder.with_no_client_auth()),
             }
@@ -77,9 +83,9 @@ pub fn server_config(
         Some(pem) => {
             let mut roots = RootCertStore::empty();
             for cert in certificates(pem, "clientCa")? {
-                roots
-                    .add(cert)
-                    .map_err(|e| format!("clientCa: the certificate cannot be a trust anchor: {e}"))?;
+                roots.add(cert).map_err(|e| {
+                    format!("clientCa: the certificate cannot be a trust anchor: {e}")
+                })?;
             }
             let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider())
                 .build()
@@ -100,7 +106,11 @@ pub struct Tls {
 }
 
 impl Tls {
-    pub fn client(host: &str, extra_roots: Option<&str>, identity: Option<&str>) -> Result<Self, String> {
+    pub fn client(
+        host: &str,
+        extra_roots: Option<&str>,
+        identity: Option<&str>,
+    ) -> Result<Self, String> {
         let name = ServerName::try_from(host.to_owned())
             .map_err(|e| format!("'{host}' is not a valid server name: {e}"))?;
         let config = match (extra_roots, identity) {

@@ -19,7 +19,10 @@ fn raised(error: NativeError) -> SendValue {
 }
 
 pub(super) fn closed(what: &str, detail: impl std::fmt::Display) -> SendValue {
-    raised(NativeError::std(StdErrorClass::Closed, format!("{what}: {detail}")))
+    raised(NativeError::std(
+        StdErrorClass::Closed,
+        format!("{what}: {detail}"),
+    ))
 }
 
 pub(super) fn io_failure(what: &str, e: &std::io::Error) -> SendValue {
@@ -69,7 +72,10 @@ pub(super) fn connect_failure(host: &str, port: u16, detail: impl std::fmt::Disp
 
 pub(super) fn resolve_failure(host: &str, port: u16) -> SendValue {
     at_endpoint(
-        NativeError::std(StdErrorClass::Resolve, format!("cannot resolve {host}:{port}")),
+        NativeError::std(
+            StdErrorClass::Resolve,
+            format!("cannot resolve {host}:{port}"),
+        ),
         host,
         port,
     )
@@ -249,6 +255,6 @@ impl IoDriver {
 }
 
 mod event_loop;
-mod tls;
 mod tcp;
+mod tls;
 mod udp;

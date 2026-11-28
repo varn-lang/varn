@@ -45,7 +45,8 @@ impl IoDriver {
         let ip: std::net::IpAddr = host
             .parse()
             .map_err(|_| invalid(format!("'{host}' is not an IP address")))?;
-        let port = u16::try_from(port).map_err(|_| invalid(format!("port {port} is out of range")))?;
+        let port =
+            u16::try_from(port).map_err(|_| invalid(format!("port {port} is out of range")))?;
         let addr = SocketAddr::new(ip, port);
         let listener = bind_reuse_listener(addr)?;
         let id = next_socket_id();
@@ -72,7 +73,10 @@ impl IoDriver {
         let listener_state = match reg.listeners.get_mut(&listener_id) {
             Some(l) => l,
             None => {
-                return HostPromise::rejected(closed("accept", format!("listener {listener_id} is closed")));
+                return HostPromise::rejected(closed(
+                    "accept",
+                    format!("listener {listener_id} is closed"),
+                ));
             }
         };
 
@@ -123,7 +127,11 @@ impl IoDriver {
         let task = HostPromise::pending();
         let target = format!("{host}:{port}");
         let Ok(port16) = u16::try_from(port) else {
-            task.reject(connect_failure(host, 0, format!("port {port} is out of range")));
+            task.reject(connect_failure(
+                host,
+                0,
+                format!("port {port} is out of range"),
+            ));
             return task;
         };
         match target.parse::<SocketAddr>() {
@@ -131,7 +139,7 @@ impl IoDriver {
             Err(_) => {
                 let pending = task.clone();
                 let host = host.to_owned();
-                crate::runtime::blocking::detach(move || {
+                vn_native_core::runtime::blocking::detach(move || {
                     let addrs: Vec<SocketAddr> = target
                         .to_socket_addrs()
                         .map(Iterator::collect)
@@ -146,7 +154,13 @@ impl IoDriver {
                             .and_then(|stream| stream.set_nonblocking(true).map(|()| stream))
                         {
                             Ok(stream) => {
-                                driver().adopt(TcpStream::from_std(stream), &host, port16, pending, tls);
+                                driver().adopt(
+                                    TcpStream::from_std(stream),
+                                    &host,
+                                    port16,
+                                    pending,
+                                    tls,
+                                );
                                 return;
                             }
                             Err(e) => last = format!("{addr}: {e}"),
@@ -242,7 +256,10 @@ impl IoDriver {
         let stream_state = match reg.streams.get_mut(&conn_id) {
             Some(s) => s,
             None => {
-                return HostPromise::rejected(closed("write", format!("connection {conn_id} is closed")));
+                return HostPromise::rejected(closed(
+                    "write",
+                    format!("connection {conn_id} is closed"),
+                ));
             }
         };
 

@@ -28,7 +28,8 @@ vn-lexer    = { path = "../vn-lexer" }
 vn-parser   = { path = "../vn-parser", features = ["profiling"] }
 vn-compiler = { path = "../vn-compiler" }
 vn-vm       = { path = "../vn-vm", features = ["profiling"] }
-vn-builtins = { path = "../vn-builtins", features = ["runtime"] }
+vn-builtins = { path = "../vn-builtins" }
+vn-native-core = { path = "../vn-native-core" }
 vn-types    = { path = "../vn-types" }
 vn-sem      = { path = "../vn-sem" }
 vn-debug    = { path = "../vn-debug" }

@@ -1,0 +1,20 @@
+[package]
+name = "vn-native-net"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core      = { path = "../vn-core" }
+vn-types     = { path = "../vn-types" }
+vn-macros    = { path = "../vn-macros" }
+vn-native-core = { path = "../vn-native-core" }
+rustc-hash   = { workspace = true }
+mio          = { workspace = true }
+socket2      = { workspace = true }
+httparse     = { workspace = true }
+rustls       = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+webpki-roots = { version = "1" }
+urlencoding  = { version = "2" }
+
+[lints]
+workspace = true

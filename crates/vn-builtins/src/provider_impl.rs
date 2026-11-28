@@ -183,15 +183,7 @@ impl StdlibProvider for BuiltinsProvider {
     }
 
     fn native_op_id(&self, module: &str, namespace: &str, symbol: &str) -> Option<u64> {
-        #[cfg(feature = "runtime")]
-        {
-            crate::native_ids::native_op_id(module, namespace, symbol)
-        }
-        #[cfg(not(feature = "runtime"))]
-        {
-            let _ = (module, namespace, symbol);
-            None
-        }
+        crate::native_ids::native_op_id(module, namespace, symbol)
     }
 
     fn native_op_module(&self, op_id: u64) -> Option<&'static str> {

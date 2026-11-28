@@ -5,15 +5,16 @@ use std::io::Write;
 use std::path::Path;
 
 const NATIVE_CRATES: &[&str] = &[
+    "vn-native-core",
     "vn-native-compress",
     "vn-native-ffi",
     "vn-native-gpu",
+    "vn-native-net",
     "vn-native-sqlite",
     "vn-native-ui",
 ];
 
 fn main() {
-    println!("cargo:rerun-if-changed=src/modules");
     for extra in NATIVE_CRATES {
         println!("cargo:rerun-if-changed=../{extra}/src/modules");
     }
@@ -28,8 +29,6 @@ fn main() {
         ("core", "ModuleKind::Core"),
         ("runtime", "ModuleKind::Runtime"),
     ] {
-        let root = Path::new("src/modules").join(layer);
-        collect_modules(&root, &root, layer, kind, &mut out, &mut keys);
         for extra in NATIVE_CRATES {
             let root = Path::new("..").join(extra).join("src/modules").join(layer);
             if root.is_dir() {
