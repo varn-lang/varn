@@ -1,64 +1,10 @@
 use cranelift_codegen::isa::OwnedTargetIsa;
 use vn_types::{FunctionProto, VmValue};
 
-use super::abi::{build_host_thunk, build_wrapper, Activation};
+use super::abi::{build_host_thunk, build_wrapper};
 use super::alloc;
 use super::debug::ClifDebugSink;
-use super::emit::patch_rel32;
-use crate::mem::JitBuffer;
-use crate::JitHelpers;
-
-pub struct ClifArtifact {
-    pub buffer: JitBuffer,
-    pub entry: *const u8,
-    pub raw: *const u8,
-    pub host: *const u8,
-
-    pub activation: Activation,
-
-    pub frameless: bool,
-}
-
-fn native_callable(proto: &FunctionProto, activation: Activation) -> bool {
-    activation == Activation::Native
-        && !proto.has_rest
-        && !proto.is_async
-        && !proto.is_generator
-        && super::native_abi::NativeShape::of_proto(proto)
-            .id()
-            .is_some()
-}
-
-impl ClifArtifact {
-    pub fn host_entry(&self) -> usize {
-        self.host as usize
-    }
-
-    pub fn native_entry(&self, proto: &FunctionProto) -> (usize, u64) {
-        if !native_callable(proto, self.activation) {
-            return (0, 0);
-        }
-        let Some(id) = super::native_abi::NativeShape::of_proto(proto).id() else {
-            return (0, 0);
-        };
-        let frameless = if self.frameless {
-            super::native_abi::NATIVE_FRAMELESS
-        } else {
-            0
-        };
-        (self.raw as usize, id | frameless)
-    }
-}
-
-impl Drop for ClifArtifact {
-    fn drop(&mut self) {
-        crate::stack_roots::unregister(self.raw as usize);
-    }
-}
-
-pub trait ClifLinker {
-    fn current_epoch(&self) -> u64;
-}
+use vn_jit_image::{native_callable, Activation, CodeImage, JitHelpers};
 
 fn boxed_slots(proto: &FunctionProto) -> bool {
     use vn_types::register_meta::SlotKind;
@@ -98,8 +44,11 @@ pub fn frame_aware_reasons(proto: &FunctionProto) -> Vec<&'static str> {
 
 pub fn gate_reason(proto: &FunctionProto) -> Option<String> {
     let words = proto.chunk.code.len();
-    if words > crate::SIZE_GATE_WORDS && !leaf_safe(proto) {
-        return Some(format!("too large (>{} words)", crate::SIZE_GATE_WORDS));
+    if words > vn_jit_image::SIZE_GATE_WORDS && !leaf_safe(proto) {
+        return Some(format!(
+            "too large (>{} words)",
+            vn_jit_image::SIZE_GATE_WORDS
+        ));
     }
     None
 }
@@ -126,18 +75,18 @@ pub fn try_compile(
         if super::trace() {
             eprintln!("CLIF GATE  {:?}: {reason}", proto.name);
         }
-        crate::stats::JIT_STATS
+        vn_jit_image::stats::JIT_STATS
             .gate_rejected
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        crate::stats::record(|| crate::stats::CompileRecord {
+        vn_jit_image::stats::record(|| vn_jit_image::stats::CompileRecord {
             name: crate::fn_name(proto),
             words: proto.chunk.code.len(),
-            outcome: crate::stats::CompileOutcome::Gated(reason.clone()),
+            outcome: vn_jit_image::stats::CompileOutcome::Gated(reason.clone()),
             compile_ns: 0,
         });
         return Err("JIT Bailout: function too large".to_owned());
     }
-    if proto.chunk.code.len() > crate::SIZE_GATE_WORDS && super::trace() {
+    if proto.chunk.code.len() > vn_jit_image::SIZE_GATE_WORDS && super::trace() {
         eprintln!(
             "CLIF GATE  {:?}: large but leaf-safe, admitted ({} words)",
             proto.name,
@@ -198,7 +147,7 @@ pub fn try_compile(
             let host = native_callable(proto, activation)
                 .then(|| build_host_thunk(proto, isa))
                 .transpose()?;
-            let image = CodeImage::assemble(lowered, wrapper, host, activation);
+            let image = assemble_image(lowered, wrapper, host, activation);
             super::debug::capture_code(
                 &mut debug,
                 &image.code[..image.host_off.map_or(image.code.len(), |off| off as usize)],
@@ -220,215 +169,120 @@ pub fn try_compile(
     }
 }
 
-#[derive(serde::Serialize, serde::Deserialize)]
-pub struct CodeImage {
-    code: Vec<u8>,
-    wrapper_off: u32,
-    host_off: Option<u32>,
-    call_relocs: Vec<(u32, u32)>,
-    abs_relocs: Vec<(u32, super::reloc::AbsSym)>,
-    natives: Vec<u64>,
-    safepoints: Vec<(u32, Box<[u32]>)>,
-    locations: Vec<(u32, u32)>,
+fn assemble_image(
+    lowered: super::from_ssa::Lowered,
+    wrapper: super::piece::CompiledPiece,
+    host: Option<super::piece::CompiledPiece>,
     activation: Activation,
-    frameless: bool,
-    #[serde(skip)]
-    pinned: bool,
-}
-
-impl CodeImage {
-    fn assemble(
-        lowered: super::from_ssa::Lowered,
-        wrapper: super::piece::CompiledPiece,
-        host: Option<super::piece::CompiledPiece>,
-        activation: Activation,
-    ) -> Self {
-        let entry = lowered.piece;
-        let body_off = (entry.code.len() + 15) & !15;
-        let raw_end = lowered
-            .self_body
-            .as_ref()
-            .map_or(entry.code.len(), |body| body_off + body.code.len());
-        let wrapper_off = (raw_end + 15) & !15;
-        let host_off = (wrapper_off + wrapper.code.len() + 15) & !15;
-        let total = host.as_ref().map_or(wrapper_off + wrapper.code.len(), |h| {
-            host_off + h.code.len()
-        });
-        let mut code = vec![0u8; total];
-        code[..entry.code.len()].copy_from_slice(&entry.code);
-        if let Some(body) = &lowered.self_body {
-            code[body_off..body_off + body.code.len()].copy_from_slice(&body.code);
-        }
-        code[wrapper_off..wrapper_off + wrapper.code.len()].copy_from_slice(&wrapper.code);
-        if let Some(h) = &host {
-            code[host_off..host_off + h.code.len()].copy_from_slice(&h.code);
-        }
-        let shift_wrapper = |off: usize| (wrapper_off + off) as u32;
-        let shift_body = |off: usize| (body_off + off) as u32;
-        let entry_target = if lowered.self_body.is_some() {
-            body_off as u32
-        } else {
-            0
-        };
-        let mut call_relocs: Vec<(u32, u32)> = entry
-            .call_reloc_offsets
-            .iter()
-            .map(|&r| (r as u32, entry_target))
-            .collect();
-        let mut abs_relocs = entry.abs_relocs.clone();
-        let mut safepoints: Vec<(u32, Box<[u32]>)> = entry
-            .safepoints
-            .into_iter()
-            .map(|s| (s.return_offset, s.slots))
-            .collect();
-        let mut locations = entry.locations;
-        if let Some(body) = lowered.self_body {
-            call_relocs.extend(
-                body.call_reloc_offsets
-                    .iter()
-                    .map(|&r| (shift_body(r), body_off as u32)),
-            );
-            abs_relocs.extend(
-                body.abs_relocs
-                    .iter()
-                    .map(|&(off, sym)| (shift_body(off as usize), sym)),
-            );
-            safepoints.extend(
-                body.safepoints
-                    .into_iter()
-                    .map(|s| (shift_body(s.return_offset as usize), s.slots)),
-            );
-            locations.extend(
-                body.locations
-                    .iter()
-                    .map(|&(off, loc)| (shift_body(off as usize), loc)),
-            );
-        }
+) -> CodeImage {
+    let entry = lowered.piece;
+    let body_off = (entry.code.len() + 15) & !15;
+    let raw_end = lowered
+        .self_body
+        .as_ref()
+        .map_or(entry.code.len(), |body| body_off + body.code.len());
+    let wrapper_off = (raw_end + 15) & !15;
+    let host_off = (wrapper_off + wrapper.code.len() + 15) & !15;
+    let total = host.as_ref().map_or(wrapper_off + wrapper.code.len(), |h| {
+        host_off + h.code.len()
+    });
+    let mut code = vec![0u8; total];
+    code[..entry.code.len()].copy_from_slice(&entry.code);
+    if let Some(body) = &lowered.self_body {
+        code[body_off..body_off + body.code.len()].copy_from_slice(&body.code);
+    }
+    code[wrapper_off..wrapper_off + wrapper.code.len()].copy_from_slice(&wrapper.code);
+    if let Some(h) = &host {
+        code[host_off..host_off + h.code.len()].copy_from_slice(&h.code);
+    }
+    let shift_wrapper = |off: usize| (wrapper_off + off) as u32;
+    let shift_body = |off: usize| (body_off + off) as u32;
+    let entry_target = if lowered.self_body.is_some() {
+        body_off as u32
+    } else {
+        0
+    };
+    let mut call_relocs: Vec<(u32, u32)> = entry
+        .call_reloc_offsets
+        .iter()
+        .map(|&r| (r as u32, entry_target))
+        .collect();
+    let mut abs_relocs = entry.abs_relocs.clone();
+    let mut safepoints: Vec<(u32, Box<[u32]>)> = entry
+        .safepoints
+        .into_iter()
+        .map(|s| (s.return_offset, s.slots))
+        .collect();
+    let mut locations = entry.locations;
+    if let Some(body) = lowered.self_body {
         call_relocs.extend(
-            wrapper
-                .call_reloc_offsets
+            body.call_reloc_offsets
                 .iter()
-                .map(|&r| (shift_wrapper(r), 0)),
+                .map(|&r| (shift_body(r), body_off as u32)),
         );
         abs_relocs.extend(
-            wrapper
-                .abs_relocs
+            body.abs_relocs
                 .iter()
-                .map(|&(off, sym)| (shift_wrapper(off as usize), sym)),
+                .map(|&(off, sym)| (shift_body(off as usize), sym)),
         );
         safepoints.extend(
-            wrapper
-                .safepoints
+            body.safepoints
                 .into_iter()
-                .map(|s| (shift_wrapper(s.return_offset as usize), s.slots)),
+                .map(|s| (shift_body(s.return_offset as usize), s.slots)),
         );
-        if let Some(h) = &host {
-            call_relocs.extend(
-                h.call_reloc_offsets
-                    .iter()
-                    .map(|&r| ((host_off + r) as u32, 0)),
-            );
-            abs_relocs.extend(
-                h.abs_relocs
-                    .iter()
-                    .map(|&(off, sym)| ((host_off + off as usize) as u32, sym)),
-            );
-            safepoints.extend(h.safepoints.iter().map(|s| {
-                (
-                    (host_off + s.return_offset as usize) as u32,
-                    s.slots.clone(),
-                )
-            }));
-        }
-        CodeImage {
-            code,
-            wrapper_off: wrapper_off as u32,
-            host_off: host.as_ref().map(|_| host_off as u32),
-            call_relocs,
-            abs_relocs,
-            natives: lowered.natives,
-            safepoints,
-            locations,
-            activation,
-            frameless: lowered.frameless,
-            pinned: super::reloc::pinned_address(),
-        }
+        locations.extend(
+            body.locations
+                .iter()
+                .map(|&(off, loc)| (shift_body(off as usize), loc)),
+        );
     }
-
-    fn raw_len(&self) -> usize {
-        self.wrapper_off as usize
-    }
-
-    pub fn code_len(&self) -> usize {
-        self.code.len()
-    }
-
-    pub fn persistable(&self) -> bool {
-        !self.pinned
-    }
-
-    pub fn frameless(&self) -> bool {
-        self.frameless
-    }
-
-    pub fn activation(&self) -> Activation {
-        self.activation
-    }
-
-    pub fn install(
-        &self,
-        resolver: &super::reloc::Resolver<'_>,
-        owner: usize,
-    ) -> Result<ClifArtifact, String> {
-        let natives = super::reloc::Resolver {
-            natives: &self.natives,
-            ..*resolver
-        };
-        let mut buf = JitBuffer::new(self.code.len().max(16))?;
-        {
-            let slice = buf.as_mut_slice();
-            slice[..self.code.len()].copy_from_slice(&self.code);
-            for &(site, target) in &self.call_relocs {
-                patch_rel32(slice, site as usize, target as usize)?;
-            }
-            for &(off, sym) in &self.abs_relocs {
-                let value = natives.resolve(sym)?;
-                let at = off as usize;
-                slice
-                    .get_mut(at..at + 8)
-                    .ok_or("clif: absolute reloc out of bounds")?
-                    .copy_from_slice(&value.to_le_bytes());
-            }
-        }
-        buf.make_executable()?;
-        let raw_ptr = buf.as_ptr();
-        let safepoints = self
-            .safepoints
+    call_relocs.extend(
+        wrapper
+            .call_reloc_offsets
             .iter()
-            .map(|(return_offset, slots)| crate::stack_roots::SafepointMap {
-                return_offset: *return_offset,
-                slots: slots.clone(),
-            })
-            .collect();
-        crate::stack_roots::register(
-            raw_ptr as usize,
-            self.code.len(),
-            safepoints,
-            self.locations.clone(),
-            owner,
+            .map(|&r| (shift_wrapper(r), 0)),
+    );
+    abs_relocs.extend(
+        wrapper
+            .abs_relocs
+            .iter()
+            .map(|&(off, sym)| (shift_wrapper(off as usize), sym)),
+    );
+    safepoints.extend(
+        wrapper
+            .safepoints
+            .into_iter()
+            .map(|s| (shift_wrapper(s.return_offset as usize), s.slots)),
+    );
+    if let Some(h) = &host {
+        call_relocs.extend(
+            h.call_reloc_offsets
+                .iter()
+                .map(|&r| ((host_off + r) as u32, 0)),
         );
-        let entry = unsafe { buf.as_ptr().add(self.wrapper_off as usize) };
-        let host = match self.host_off {
-            Some(off) => unsafe { buf.as_ptr().add(off as usize) },
-            None => std::ptr::null(),
-        };
-        Ok(ClifArtifact {
-            buffer: buf,
-            entry,
-            raw: raw_ptr,
-            host,
-            activation: self.activation,
-            frameless: self.frameless,
-        })
+        abs_relocs.extend(
+            h.abs_relocs
+                .iter()
+                .map(|&(off, sym)| ((host_off + off as usize) as u32, sym)),
+        );
+        safepoints.extend(h.safepoints.iter().map(|s| {
+            (
+                (host_off + s.return_offset as usize) as u32,
+                s.slots.clone(),
+            )
+        }));
+    }
+    CodeImage {
+        code,
+        wrapper_off: wrapper_off as u32,
+        host_off: host.as_ref().map(|_| host_off as u32),
+        call_relocs,
+        abs_relocs,
+        natives: lowered.natives,
+        safepoints,
+        locations,
+        activation,
+        frameless: lowered.frameless,
+        pinned: super::reloc::pinned_address(),
     }
 }

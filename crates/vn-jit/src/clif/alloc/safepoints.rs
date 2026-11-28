@@ -113,7 +113,7 @@ pub(crate) fn has_alloc_scan(
 
 pub(crate) fn emit_gc_poll(
     b: &mut FunctionBuilder,
-    h: &crate::JitHelpers,
+    h: &vn_jit_image::JitHelpers,
     exec_ctx: cranelift_codegen::ir::Value,
     collect: impl FnOnce(&mut FunctionBuilder),
 ) {

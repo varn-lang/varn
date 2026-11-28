@@ -48,8 +48,8 @@ impl Driver {
             compiled.precompiled,
             CapabilitySet::allow_all(),
             false,
+            &vn_runtime::INTERPRETED,
         );
-        machine.ctx.settings.no_jit = true;
         let main = enter_main(&mut machine, std::rc::Rc::new(compiled.entry_proto));
         self.protos = collect_protos(&main, &machine.ctx.precompiled);
         self.program = canonical;

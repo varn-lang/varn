@@ -1,0 +1,253 @@
+use crate::mem::JitBuffer;
+use crate::JitHelpers;
+use vn_types::register_meta::SlotKind;
+use vn_types::FunctionProto;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Activation {
+    Native,
+    Framed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum AbsSym {
+    Helper(u32),
+    Literal(u32),
+    Shape(u32),
+    Native(u32),
+    Epoch,
+}
+
+pub trait EpochSource {
+    fn current_epoch(&self) -> u64;
+}
+
+pub struct Resolver<'a> {
+    pub helpers: &'a JitHelpers,
+    pub proto: &'a FunctionProto,
+    pub constants: &'a [vn_types::VmValue],
+    pub natives: &'a [u64],
+    pub epoch: u64,
+}
+
+impl Resolver<'_> {
+    pub fn resolve(&self, sym: AbsSym) -> Result<u64, String> {
+        Ok(match sym {
+            AbsSym::Helper(i) => *self
+                .helpers
+                .call_targets
+                .get(i as usize)
+                .ok_or_else(|| format!("reloc: helper #{i} out of range"))?
+                as u64,
+            AbsSym::Literal(i) => self
+                .constants
+                .get(i as usize)
+                .ok_or_else(|| format!("reloc: literal #{i} out of range"))?
+                .raw_payload(),
+            AbsSym::Shape(i) => {
+                let shape = self
+                    .proto
+                    .resolved_shape(i as usize)
+                    .ok_or_else(|| format!("reloc: shape #{i} unresolved"))?;
+                std::rc::Rc::as_ptr(&shape) as usize as u64
+            }
+            AbsSym::Native(i) => {
+                let op = *self
+                    .natives
+                    .get(i as usize)
+                    .ok_or_else(|| format!("reloc: native #{i} out of range"))?;
+                (self.helpers.resolve_native_op)(op).func_ptr as u64
+            }
+            AbsSym::Epoch => self.epoch,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeShape {
+    pub params: Vec<SlotKind>,
+    pub ret: SlotKind,
+}
+
+const MAX_ID_PARAMS: usize = 18;
+
+fn kind_code(kind: SlotKind) -> u64 {
+    match kind {
+        SlotKind::Int => 0,
+        SlotKind::Float => 1,
+        SlotKind::Bool => 2,
+        SlotKind::Str => 3,
+        SlotKind::Ref => 4,
+        SlotKind::Dynamic => 5,
+        SlotKind::Char => 6,
+    }
+}
+
+impl NativeShape {
+    pub fn new(param_kinds: &[SlotKind], return_kind: SlotKind) -> Self {
+        let mut params = Vec::with_capacity(param_kinds.len() + 1);
+        params.push(SlotKind::Dynamic);
+        params.extend_from_slice(param_kinds);
+        NativeShape {
+            params,
+            ret: return_kind,
+        }
+    }
+
+    pub fn of_proto(proto: &FunctionProto) -> Self {
+        Self::new(&proto.param_kinds, proto.return_kind)
+    }
+
+    pub fn id(&self) -> Option<u64> {
+        if self.params.len() > MAX_ID_PARAMS {
+            return None;
+        }
+        let mut id = kind_code(self.ret) | ((self.params.len() as u64) << 3);
+        for (i, c) in self.params.iter().enumerate() {
+            id |= kind_code(*c) << (8 + 3 * i);
+        }
+        Some(id)
+    }
+}
+
+pub fn patch_rel32(buf: &mut [u8], site: usize, target: usize) -> Result<(), String> {
+    let disp = target as i64 - (site as i64 + 4);
+    let disp = i32::try_from(disp).map_err(|_| "clif: rel32 out of range".to_string())?;
+    buf[site..site + 4].copy_from_slice(&disp.to_le_bytes());
+    Ok(())
+}
+
+pub struct InstalledCode {
+    pub buffer: JitBuffer,
+    pub entry: *const u8,
+    pub raw: *const u8,
+    pub host: *const u8,
+    pub activation: Activation,
+    pub frameless: bool,
+}
+
+pub fn native_callable(proto: &FunctionProto, activation: Activation) -> bool {
+    activation == Activation::Native
+        && !proto.has_rest
+        && !proto.is_async
+        && !proto.is_generator
+        && NativeShape::of_proto(proto).id().is_some()
+}
+
+impl InstalledCode {
+    pub fn host_entry(&self) -> usize {
+        self.host as usize
+    }
+
+    pub fn native_entry(&self, proto: &FunctionProto) -> (usize, u64) {
+        if !native_callable(proto, self.activation) {
+            return (0, 0);
+        }
+        let Some(id) = NativeShape::of_proto(proto).id() else {
+            return (0, 0);
+        };
+        let frameless = if self.frameless {
+            crate::NATIVE_FRAMELESS
+        } else {
+            0
+        };
+        (self.raw as usize, id | frameless)
+    }
+}
+
+impl Drop for InstalledCode {
+    fn drop(&mut self) {
+        crate::stack_roots::unregister(self.raw as usize);
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct CodeImage {
+    pub code: Vec<u8>,
+    pub wrapper_off: u32,
+    pub host_off: Option<u32>,
+    pub call_relocs: Vec<(u32, u32)>,
+    pub abs_relocs: Vec<(u32, AbsSym)>,
+    pub natives: Vec<u64>,
+    pub safepoints: Vec<(u32, Box<[u32]>)>,
+    pub locations: Vec<(u32, u32)>,
+    pub activation: Activation,
+    pub frameless: bool,
+    #[serde(skip)]
+    pub pinned: bool,
+}
+
+impl CodeImage {
+    pub fn raw_len(&self) -> usize {
+        self.wrapper_off as usize
+    }
+
+    pub fn code_len(&self) -> usize {
+        self.code.len()
+    }
+
+    pub fn persistable(&self) -> bool {
+        !self.pinned
+    }
+
+    pub fn frameless(&self) -> bool {
+        self.frameless
+    }
+
+    pub fn activation(&self) -> Activation {
+        self.activation
+    }
+
+    pub fn install(&self, resolver: &Resolver<'_>, owner: usize) -> Result<InstalledCode, String> {
+        let natives = Resolver {
+            natives: &self.natives,
+            ..*resolver
+        };
+        let mut buf = JitBuffer::new(self.code.len().max(16))?;
+        {
+            let slice = buf.as_mut_slice();
+            slice[..self.code.len()].copy_from_slice(&self.code);
+            for &(site, target) in &self.call_relocs {
+                patch_rel32(slice, site as usize, target as usize)?;
+            }
+            for &(off, sym) in &self.abs_relocs {
+                let value = natives.resolve(sym)?;
+                let at = off as usize;
+                slice
+                    .get_mut(at..at + 8)
+                    .ok_or("clif: absolute reloc out of bounds")?
+                    .copy_from_slice(&value.to_le_bytes());
+            }
+        }
+        buf.make_executable()?;
+        let raw_ptr = buf.as_ptr();
+        let safepoints = self
+            .safepoints
+            .iter()
+            .map(|(return_offset, slots)| crate::stack_roots::SafepointMap {
+                return_offset: *return_offset,
+                slots: slots.clone(),
+            })
+            .collect();
+        crate::stack_roots::register(
+            raw_ptr as usize,
+            self.code.len(),
+            safepoints,
+            self.locations.clone(),
+            owner,
+        );
+        let entry = unsafe { buf.as_ptr().add(self.wrapper_off as usize) };
+        let host = match self.host_off {
+            Some(off) => unsafe { buf.as_ptr().add(off as usize) },
+            None => std::ptr::null(),
+        };
+        Ok(InstalledCode {
+            buffer: buf,
+            entry,
+            raw: raw_ptr,
+            host,
+            activation: self.activation,
+            frameless: self.frameless,
+        })
+    }
+}

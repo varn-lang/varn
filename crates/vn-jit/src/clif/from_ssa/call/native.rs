@@ -178,7 +178,7 @@ pub(crate) fn emit_call_native_op(
         natives.push(op_id);
         natives.len() - 1
     };
-    let fn_v = crate::clif::reloc::abs_value(b, crate::clif::reloc::AbsSym::Native(slot as u32));
+    let fn_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Native(slot as u32));
     let op_v = b.ins().iconst(types::I64, op_id as i64);
     let total = b.ins().iconst(types::I64, (args.len() + 1) as i64);
     crate::clif::from_ssa::exceptions::call_checked(

@@ -5,7 +5,6 @@ edition.workspace = true
 
 [features]
 profiling = []
-clif = ["vn-jit/clif"]
 
 [dependencies]
 vn-macros = { path = "../vn-macros" }
@@ -16,8 +15,7 @@ bigdecimal    = { workspace = true }
 num-bigint    = { workspace = true }
 num-traits    = { workspace = true }
 rustc-hash    = { workspace = true }
-vn-jit      = { path = "../vn-jit" }
-postcard      = { workspace = true }
+vn-jit-image = { path = "../vn-jit-image" }
 serde         = { workspace = true }
 serde_json    = { workspace = true }
 ryu           = { workspace = true }

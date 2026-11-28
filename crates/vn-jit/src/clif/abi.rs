@@ -1,3 +1,4 @@
+use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
     types, AbiParam, ExtFuncData, ExternalName, Function, InstBuilder, MemFlagsData, Signature,
     UserExternalName, UserFuncName, Value,
@@ -10,13 +11,7 @@ use vn_types::FunctionProto;
 use super::emit::retag_raw_return;
 use super::native_abi::{NativeClass, NativeShape};
 use super::piece::{compile_piece, CompiledPiece};
-use crate::JitHelpers;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Activation {
-    Native,
-    Framed,
-}
+use vn_jit_image::{Activation, JitHelpers};
 
 pub(super) fn raw_signature(proto: &FunctionProto, nparams: usize, cc: CallConv) -> Signature {
     let mut sig = Signature::new(cc);

@@ -131,7 +131,7 @@ fn emit_build_object_inline(
         .ins()
         .icmp(IntCC::UnsignedGreaterThanOrEqual, born_len, born_cap);
     let guard = b.ins().bor(guard, born_full);
-    let force_slow = crate::config::config().alloc_slow;
+    let force_slow = vn_jit_image::config::config().alloc_slow;
     if force_slow {
         b.ins().jump(slow_blk, &[]);
     } else {
@@ -232,8 +232,7 @@ fn emit_build_object_body(
     let len_meta = b.ins().iconst(types::I64, count as i64);
     b.ins()
         .store(flags, len_meta, r, olay.payload_len_off as i32);
-    let shape_v =
-        crate::clif::reloc::abs_value(b, crate::clif::reloc::AbsSym::Shape(shape_idx as u32));
+    let shape_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Shape(shape_idx as u32));
     let rc_lay = &ctx.helpers.call_layout;
     let shape_ctl = b.ins().iadd_imm_s(shape_v, -(rc_lay.rc_value_off as i64));
     b.ins().store(flags, shape_ctl, data, olay.shape_off as i32);
@@ -285,7 +284,7 @@ fn emit_build_object_slow(
         );
     }
     let count_v = b.ins().iconst(types::I64, count as i64);
-    let shape_v = crate::clif::reloc::abs_value(b, crate::clif::reloc::AbsSym::Shape(idx as u32));
+    let shape_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Shape(idx as u32));
     super::exceptions::call_checked(
         b,
         ctx,

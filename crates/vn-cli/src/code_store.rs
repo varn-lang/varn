@@ -41,7 +41,7 @@ impl DiskCodeStore {
     }
 }
 
-impl vn_vm::jit::code_cache::CodeStore for DiskCodeStore {
+impl vn_tier::CodeStore for DiskCodeStore {
     fn load(&self, key: u64) -> Option<Vec<u8>> {
         let bytes = std::fs::read(self.path(key)).ok()?;
         artifact::read_artifact(ArtifactKind::JitCode, &bytes)
@@ -61,7 +61,7 @@ impl vn_vm::jit::code_cache::CodeStore for DiskCodeStore {
 
 pub fn register() {
     let dir = artifact::get_cache_dir().join("jit");
-    vn_vm::jit::code_cache::register_code_store(Box::leak(Box::new(DiskCodeStore {
+    vn_tier::register_code_store(Box::leak(Box::new(DiskCodeStore {
         dir,
         pruned: std::sync::Once::new(),
     })));

@@ -36,7 +36,7 @@ pub struct ExecCtx {
     pub precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
     pub loader: Option<std::sync::Arc<dyn ModuleLoader + Send + Sync>>,
     pub settings: crate::settings::ExecSettings,
-    pub driver: &'static dyn crate::exec::driver::FrameDriver,
+    pub engine: &'static crate::exec::engine::Engine,
     pub open_upvalues: Vec<(crate::frame_store::SlotAddr, VmUpvalue)>,
     pub pending_constructors: Vec<(usize, VmValue)>,
     pub enum_templates:
@@ -63,8 +63,8 @@ pub struct ExecCtx {
     pub jit_error_flag: u64,
     pub jit_stack_floor: u64,
     pub jit_frameless_depth: usize,
-    pub jit_exit: vn_jit::stack_roots::JitExit,
-    pub jit_exits_saved: Vec<vn_jit::stack_roots::JitExit>,
+    pub jit_exit: vn_jit_image::stack_roots::JitExit,
+    pub jit_exits_saved: Vec<vn_jit_image::stack_roots::JitExit>,
 
     pub osr_request: Option<vn_types::ssa::OsrRequest>,
 
@@ -91,7 +91,7 @@ impl ExecCtx {
     pub(crate) fn new(
         mut globals: GlobalStore,
         settings: crate::settings::ExecSettings,
-        driver: &'static dyn crate::exec::driver::FrameDriver,
+        engine: &'static crate::exec::engine::Engine,
     ) -> Self {
         let mut heap = Heap::new(&settings);
 
@@ -110,7 +110,7 @@ impl ExecCtx {
             precompiled: Rc::new(FxHashMap::default()),
             loader: None,
             settings,
-            driver,
+            engine,
             open_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
             enum_templates: rustc_hash::FxHashMap::default(),
@@ -127,7 +127,7 @@ impl ExecCtx {
             jit_panic_exception_error: None,
             jit_panic_exception_err_obj: None,
             jit_panic_suspend_resume_ip: None,
-            jit_exit: vn_jit::stack_roots::JitExit::default(),
+            jit_exit: vn_jit_image::stack_roots::JitExit::default(),
             jit_exits_saved: Vec::new(),
             jit_native_result: VmValue::null(),
             str_ranges: Vec::new(),
@@ -304,7 +304,7 @@ impl ExecCtx {
             precompiled: Rc::clone(&self.precompiled),
             loader: self.loader.clone(),
             settings: self.settings,
-            driver: self.driver,
+            engine: self.engine,
             open_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
             enum_templates: rustc_hash::FxHashMap::default(),
@@ -321,7 +321,7 @@ impl ExecCtx {
             jit_panic_exception_error: None,
             jit_panic_exception_err_obj: None,
             jit_panic_suspend_resume_ip: None,
-            jit_exit: vn_jit::stack_roots::JitExit::default(),
+            jit_exit: vn_jit_image::stack_roots::JitExit::default(),
             jit_exits_saved: Vec::new(),
             jit_native_result: VmValue::null(),
             str_ranges: Vec::new(),

@@ -25,7 +25,7 @@ fn note_backedge(
     frame_idx: usize,
     closure: &VmClosure,
 ) -> bool {
-    if cx.settings.no_jit {
+    if !cx.engine.tiering.tiers() {
         return false;
     }
     let proto = &closure.proto;

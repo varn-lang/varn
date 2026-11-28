@@ -4,7 +4,7 @@ use vn_macros::jit_helper_table;
 macro_rules! fill_tail {
     ( $( $field:ident : $path:path ),* $(,)? ) => {{
         let array_layout = crate::heap::Heap::jit_array_layout();
-        vn_jit::JitHelpers {
+        vn_jit_image::JitHelpers {
             $( $field: $path as *const () as usize, )*
         resolve_native_op: resolve_native_op_target,
             array_layout,
@@ -46,8 +46,8 @@ macro_rules! fill_tail {
     }};
 }
 
-pub fn build_jit_helpers(settings: &crate::settings::ExecSettings) -> vn_jit::JitHelpers {
-    static HELPERS: std::sync::OnceLock<vn_jit::JitHelpers> = std::sync::OnceLock::new();
+pub fn build_jit_helpers(settings: &crate::settings::ExecSettings) -> vn_jit_image::JitHelpers {
+    static HELPERS: std::sync::OnceLock<vn_jit_image::JitHelpers> = std::sync::OnceLock::new();
     let helpers = *HELPERS.get_or_init(|| jit_helper_table!(fill, "src/exec/jit_helpers"));
     let _ = settings;
     helpers

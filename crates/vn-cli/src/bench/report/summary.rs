@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use vn_jit::JitStatsSnapshot;
+use vn_jit_image::JitStatsSnapshot;
 
 use super::fmt::{fmt_bytes, fmt_dur, percent, share, short_path, truncate_middle, DurScale};
 use super::plain::{

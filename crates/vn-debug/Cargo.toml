@@ -3,9 +3,6 @@ name = "vn-debug"
 version.workspace = true
 edition.workspace = true
 
-[features]
-clif = ["vn-jit/clif"]
-
 [dependencies]
 console       = { workspace = true }
 vn-core     = { path = "../vn-core" }
@@ -15,6 +12,7 @@ vn-types    = { path = "../vn-types" }
 vn-sem      = { path = "../vn-sem" }
 vn-compiler = { path = "../vn-compiler" }
 vn-jit      = { path = "../vn-jit" }
+vn-jit-image = { path = "../vn-jit-image" }
 rustc-hash    = { workspace = true }
 iced-x86      = "1"
 

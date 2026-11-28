@@ -25,7 +25,7 @@ pub(super) fn literal(
     let payload = if payload_is_value(*cv) {
         b.ins().iconst(types::I64, cv.raw_payload() as i64)
     } else {
-        crate::clif::reloc::abs_value(b, crate::clif::reloc::AbsSym::Literal(idx as u32))
+        crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Literal(idx as u32))
     };
     Ok(b.ins().iconcat(tag, payload))
 }

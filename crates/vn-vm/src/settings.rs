@@ -1,7 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExecSettings {
-    pub no_jit: bool,
-
     pub trace: bool,
 
     pub osr_backedges: u32,
@@ -38,7 +36,6 @@ impl ExecSettings {
 
     pub fn of(settings: &vn_core::env::Settings, trace: bool) -> Self {
         Self {
-            no_jit: settings.no_jit,
             trace,
             osr_backedges: settings.jit_osr.unwrap_or(Self::OSR_BACKEDGES),
             tier_loop: settings.jit_tier.unwrap_or(Self::TIER_LOOP),
@@ -60,8 +57,7 @@ impl Default for ExecSettings {
 }
 
 pub fn configure_process(settings: &vn_core::env::Settings) {
-    vn_jit::configure(vn_jit::JitConfig::of(settings));
-    crate::jit::code_cache::configure(settings.jit_cache);
+    vn_jit_image::configure(vn_jit_image::JitConfig::of(settings));
     crate::gc_trace::configure(settings.gc_trace);
     crate::home_trace::configure(settings.home_trace);
     crate::alloc_profile::configure(settings.alloc_profile);

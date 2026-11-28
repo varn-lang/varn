@@ -120,7 +120,7 @@ pub(super) fn emit_alloc_instance(
         .ins()
         .icmp(IntCC::UnsignedGreaterThanOrEqual, born_len, born_cap);
     let guard = b.ins().bor(guard, born_full);
-    let force_slow = crate::config::config().alloc_slow;
+    let force_slow = vn_jit_image::config::config().alloc_slow;
     if force_slow {
         b.ins().jump(slow_blk, &[]);
     } else {

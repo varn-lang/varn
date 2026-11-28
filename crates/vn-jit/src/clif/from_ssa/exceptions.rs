@@ -1,8 +1,8 @@
-use super::super::abi::Activation;
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::{heap, home_store, Ctx};
 use cranelift_codegen::ir::{types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
+use vn_jit_image::Activation;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 

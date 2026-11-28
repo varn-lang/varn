@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [features]
-clif = ["vn-vm/clif"]
 profiling = ["vn-vm/profiling", "vn-interp/profiling"]
 
 [dependencies]
@@ -13,6 +12,7 @@ vn-types    = { path = "../vn-types" }
 vn-modules  = { path = "../vn-modules" }
 vn-pipeline = { path = "../vn-pipeline" }
 vn-vm       = { path = "../vn-vm" }
+vn-tier     = { path = "../vn-tier" }
 vn-interp   = { path = "../vn-interp" }
 vn-native-core = { path = "../vn-native-core" }
 vn-native-net = { path = "../vn-native-net" }

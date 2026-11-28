@@ -56,6 +56,7 @@ impl<'a> VmFactory<'a> {
             Rc::clone(&self.precompiled),
             self.capabilities.clone(),
             false,
+            vn_runtime::process_engine(),
         );
         machine.ctx.print_silent = self.print_silent;
         vn_runtime::enter_main(&mut machine, Rc::clone(&self.proto));
@@ -78,7 +79,7 @@ pub fn run_vm_to_completion(machine: &mut Vm, entry: Rc<FunctionProto>) -> Resul
 }
 
 fn compiled_keys() -> std::collections::BTreeSet<(String, usize)> {
-    vn_jit::stats::take_records()
+    vn_jit_image::stats::take_records()
         .into_iter()
         .map(|r| (r.name, r.words))
         .collect()
@@ -112,13 +113,13 @@ where
     S: Fn() -> T,
     F: Fn(&mut T) -> Result<(), String>,
 {
-    vn_jit::stats::start_recording();
+    vn_jit_image::stats::start_recording();
     for _ in 0..warmup {
         let mut warm = setup();
         f(&mut warm).map_err(|e| CliError::fatal(format!("bench warmup failed: {e}")))?;
     }
     let warmed = compiled_keys();
-    vn_jit::stats::start_recording();
+    vn_jit_image::stats::start_recording();
 
     let mut samples = Vec::with_capacity(runs);
     let mut peak = None;

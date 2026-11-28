@@ -57,7 +57,7 @@ impl ExecCtx {
         let exits_len = self.jit_exits_saved.len();
         let frameless_depth = self.jit_frameless_depth;
         self.jit_exits_saved.push(self.jit_exit);
-        self.jit_exit = vn_jit::stack_roots::JitExit::default();
+        self.jit_exit = vn_jit_image::stack_roots::JitExit::default();
         if self.jit_error_flag == 0 {
             self.jit_panic_exception_error = None;
             self.jit_panic_exception_err_obj = None;

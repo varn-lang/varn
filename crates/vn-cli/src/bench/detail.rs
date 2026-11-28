@@ -8,8 +8,8 @@ use crate::error::CliError;
 pub fn instrumented_run(
     report: &mut Report,
     factory: &VmFactory,
-    jit: &vn_jit::JitStatsSnapshot,
-    records: &[vn_jit::CompileRecord],
+    jit: &vn_jit_image::JitStatsSnapshot,
+    records: &[vn_jit_image::CompileRecord],
     scope: &str,
 ) -> Result<(), CliError> {
     vn_native_core::reset_testing_counters();

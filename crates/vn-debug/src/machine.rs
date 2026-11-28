@@ -2,7 +2,7 @@
 use iced_x86::{Decoder, DecoderOptions, Formatter, Instruction, IntelFormatter};
 use vn_jit::clif::debug::{inspect, ClifInspection, CodeBytes};
 use vn_jit::clif::lower::gate_reason;
-use vn_jit::JitHelpers;
+use vn_jit_image::JitHelpers;
 use vn_types::{FunctionProto, PoolEntry};
 
 use crate::tiers::Tier;

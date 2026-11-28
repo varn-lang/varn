@@ -34,9 +34,9 @@ pub unsafe fn enter(
     });
     let osr_fn = match pending_osr {
         Some(req) if unsafe { req.ip == (*ctx).frames[frame_idx].ip } => {
-            let jit_on = unsafe { !(*ctx).settings.no_jit };
+            let jit_on = unsafe { (*ctx).engine.tiering.tiers() };
             let f = jit_on
-                .then(|| closure.osr_jit_fn(req, unsafe { &(*ctx).settings }))
+                .then(|| unsafe { closure.osr_jit_fn(req, (*ctx).engine, &(*ctx).settings) })
                 .flatten();
             match (f, req.mode) {
                 (Some(f), _) => Some(f),
@@ -61,9 +61,9 @@ pub unsafe fn enter(
 
     let hot_fn = match osr_fn {
         Some(f) => Some(f),
-        None if unsafe { !(*ctx).settings.no_jit } && is_first_entry => {
-            closure.hot_jit_fn(unsafe { &(*ctx).settings })
-        }
+        None if unsafe { (*ctx).engine.tiering.tiers() } && is_first_entry => unsafe {
+            closure.hot_jit_fn((*ctx).engine, &(*ctx).settings)
+        },
         None => None,
     };
     if let Some(jit_fn) = hot_fn {
@@ -84,7 +84,7 @@ pub unsafe fn enter(
             Some(result) => Entry::Done(result),
         };
     } else if is_first_entry {
-        vn_jit::JitStats::bump(&vn_jit::JIT_STATS.interp_runs);
+        vn_jit_image::JitStats::bump(&vn_jit_image::JIT_STATS.interp_runs);
     }
     Entry::Interpret
 }

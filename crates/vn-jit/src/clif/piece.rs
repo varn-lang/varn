@@ -3,11 +3,11 @@ use cranelift_codegen::isa::OwnedTargetIsa;
 
 pub(super) struct CompiledPiece {
     pub code: Vec<u8>,
-    pub safepoints: Vec<crate::stack_roots::SafepointMap>,
+    pub safepoints: Vec<vn_jit_image::stack_roots::SafepointMap>,
 
     pub call_reloc_offsets: Vec<usize>,
 
-    pub abs_relocs: Vec<(u32, super::reloc::AbsSym)>,
+    pub abs_relocs: Vec<(u32, vn_jit_image::AbsSym)>,
 
     pub locations: Vec<(u32, u32)>,
 }
@@ -20,7 +20,7 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
         for reloc in compiled.buffer.relocs() {
             match &reloc.target {
                 cranelift_codegen::FinalizedRelocTarget::ExternalName(ExternalName::User(r)) => {
-                    if let Some(sym) = super::reloc::AbsSym::from_name(&names[*r]) {
+                    if let Some(sym) = super::reloc::sym_from_name(&names[*r]) {
                         if reloc.kind != cranelift_codegen::binemit::Reloc::Abs8
                             || reloc.addend != 0
                         {
@@ -52,7 +52,7 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
                 }
                 slots.push(offset);
             }
-            safepoints.push(crate::stack_roots::SafepointMap {
+            safepoints.push(vn_jit_image::stack_roots::SafepointMap {
                 return_offset: *return_offset,
                 slots: slots.into_boxed_slice(),
             });

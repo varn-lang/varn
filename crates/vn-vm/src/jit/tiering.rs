@@ -1,4 +1,5 @@
 use crate::closure::VmClosure;
+use crate::exec::engine::Engine;
 use crate::settings::ExecSettings;
 use vn_types::FunctionProto;
 
@@ -12,7 +13,7 @@ impl VmClosure {
     }
 
     #[inline(always)]
-    pub fn jit_fn(&self) -> Option<vn_jit::JitFn> {
+    pub fn jit_fn(&self) -> Option<vn_jit_image::JitFn> {
         if self.proto.jit_epoch.get() != crate::clif_link::current_epoch() {
             return None;
         }
@@ -20,12 +21,16 @@ impl VmClosure {
         if e == 0 {
             return None;
         }
-        Some(unsafe { std::mem::transmute::<usize, vn_jit::JitFn>(e) })
+        Some(unsafe { std::mem::transmute::<usize, vn_jit_image::JitFn>(e) })
     }
 
-    pub(crate) fn hot_jit_fn(&self, settings: &ExecSettings) -> Option<vn_jit::JitFn> {
+    pub(crate) fn hot_jit_fn(
+        &self,
+        engine: &Engine,
+        settings: &ExecSettings,
+    ) -> Option<vn_jit_image::JitFn> {
         if let Some(f) = self.jit_fn() {
-            vn_jit::JitStats::bump(&vn_jit::JIT_STATS.jit_cached);
+            vn_jit_image::JitStats::bump(&vn_jit_image::JIT_STATS.jit_cached);
             return Some(f);
         }
         if self.proto.jit_failed.get() {
@@ -36,11 +41,11 @@ impl VmClosure {
         if n < Self::tier_threshold(&self.proto, settings) {
             return None;
         }
-        self.compile_jit(settings);
+        self.compile_jit(engine, settings);
         self.jit_fn()
     }
 
-    pub(crate) fn compile_jit(&self, settings: &ExecSettings) {
+    pub(crate) fn compile_jit(&self, engine: &Engine, settings: &ExecSettings) {
         let epoch = crate::clif_link::current_epoch();
         if self.proto.jit_failed.get() || epoch == 0 {
             return;
@@ -61,7 +66,11 @@ impl VmClosure {
         };
         let helpers = super::table_build::build_jit_helpers(settings);
         let linker = crate::clif_link::CtxLinker;
-        match super::code_cache::compile(&self.proto, &self.constants, helpers, &linker, None) {
+        let _compiling = crate::cpu_profile::Activity::compiling();
+        match engine
+            .tiering
+            .compile(&self.proto, &self.constants, helpers, &linker, None)
+        {
             Ok(compiled) => {
                 let entry_usize: usize = compiled.entry as usize;
                 self.proto.jit_epoch.set(epoch);
@@ -107,15 +116,17 @@ impl VmClosure {
     pub(crate) fn osr_jit_fn(
         &self,
         req: vn_types::ssa::OsrRequest,
+        engine: &Engine,
         settings: &ExecSettings,
-    ) -> Option<vn_jit::JitFn> {
+    ) -> Option<vn_jit_image::JitFn> {
         let proto = &self.proto;
         let epoch = crate::clif_link::current_epoch();
         if epoch == 0 {
             return None;
         }
         if let Some(hit) = proto.osr_lookup(req.ip, req.mode, epoch) {
-            return hit.map(|entry| unsafe { std::mem::transmute::<usize, vn_jit::JitFn>(entry) });
+            return hit
+                .map(|entry| unsafe { std::mem::transmute::<usize, vn_jit_image::JitFn>(entry) });
         }
 
         let allowed = match req.mode {
@@ -137,7 +148,11 @@ impl VmClosure {
 
         let helpers = super::table_build::build_jit_helpers(settings);
         let linker = crate::clif_link::CtxLinker;
-        match super::code_cache::compile(proto, &self.constants, helpers, &linker, Some(req)) {
+        let _compiling = crate::cpu_profile::Activity::compiling();
+        match engine
+            .tiering
+            .compile(proto, &self.constants, helpers, &linker, Some(req))
+        {
             Ok(compiled) => {
                 let entry_usize: usize = compiled.entry as usize;
                 debug_assert_eq!(
@@ -147,7 +162,7 @@ impl VmClosure {
                 proto.osr_remember(req.ip, req.mode, epoch, Some((entry_usize, compiled.code)));
 
                 crate::clif_link::register_compiled(proto, None);
-                Some(unsafe { std::mem::transmute::<usize, vn_jit::JitFn>(entry_usize) })
+                Some(unsafe { std::mem::transmute::<usize, vn_jit_image::JitFn>(entry_usize) })
             }
             Err(_) => {
                 proto.osr_remember(req.ip, req.mode, epoch, None);

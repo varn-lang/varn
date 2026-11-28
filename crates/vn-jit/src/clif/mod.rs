@@ -22,11 +22,11 @@ use std::sync::atomic::Ordering;
 use std::sync::OnceLock;
 
 pub fn enabled() -> bool {
-    crate::config::config().enabled
+    vn_jit_image::config::config().enabled
 }
 
 pub fn trace() -> bool {
-    crate::config::config().trace
+    vn_jit_image::config::config().trace
 }
 
 pub fn shared_isa() -> Result<&'static OwnedTargetIsa, String> {
@@ -46,7 +46,7 @@ pub fn isa_identity() -> u64 {
             }
             text.push_str(&format!(
                 ";{};{:x}",
-                crate::config::config().codegen_fingerprint(),
+                vn_jit_image::config::config().codegen_fingerprint(),
                 CODEGEN_SOURCE_FINGERPRINT
             ));
             vn_core::fingerprint::fingerprint(text.as_bytes())
@@ -57,7 +57,7 @@ pub fn isa_identity() -> u64 {
 
 pub fn host_isa() -> Result<OwnedTargetIsa, String> {
     let mut flags = settings::builder();
-    let config = crate::config::config();
+    let config = vn_jit_image::config::config();
     flags
         .set("opt_level", config.opt_level)
         .map_err(|e| e.to_string())?;
@@ -89,7 +89,7 @@ fn compile_in<R>(
     isa: &dyn TargetIsa,
     take: impl FnOnce(&cranelift_codegen::CompiledCode) -> Result<R, String>,
 ) -> Result<R, String> {
-    if crate::config::config().print_ir {
+    if vn_jit_image::config::config().print_ir {
         eprintln!("=== CLIF IR ===\n{}", ctx.func.display());
     }
     let start = std::time::Instant::now();
@@ -104,7 +104,7 @@ fn compile_in<R>(
             Err(e) => Err(format!("clif compile: {e:?}")),
         }
     }));
-    crate::stats::JIT_STATS
+    vn_jit_image::stats::JIT_STATS
         .backend_time_ns
         .fetch_add(start.elapsed().as_nanos() as u64, Ordering::Relaxed);
     match res {

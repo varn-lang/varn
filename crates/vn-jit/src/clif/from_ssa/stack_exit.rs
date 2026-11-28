@@ -3,7 +3,7 @@ use cranelift_frontend::FunctionBuilder;
 
 use super::super::emit::call_helper_void;
 use super::context::{Ctx, SelfAbi};
-use crate::JitHelpers;
+use vn_jit_image::JitHelpers;
 
 pub(super) fn guard_headroom(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
     let helpers = ctx.helpers;

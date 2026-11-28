@@ -46,7 +46,7 @@ pub fn run_bench(
 }
 
 pub fn enforce_coverage_floor(
-    jit: &vn_jit::JitStatsSnapshot,
+    jit: &vn_jit_image::JitStatsSnapshot,
     min_pct: Option<f64>,
 ) -> Result<(), CliError> {
     let Some(min_pct) = min_pct else {

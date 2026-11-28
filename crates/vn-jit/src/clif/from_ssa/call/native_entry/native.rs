@@ -1,3 +1,4 @@
+use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
@@ -6,7 +7,7 @@ use super::super::super::super::emit::{HEAP_KIND, KIND_MASK};
 use super::super::super::super::native_abi::NativeShape;
 use super::super::super::store::{clif_ty, drop_home_addrs};
 use super::super::super::{heap, stack_exit, Ctx, Out};
-use crate::NATIVE_FRAMELESS;
+use vn_jit_image::NATIVE_FRAMELESS;
 use vn_types::ssa::ValueId;
 
 use super::*;
@@ -88,7 +89,7 @@ pub(crate) fn emit(
     let has_entry = b.ins().icmp_imm_u(IntCC::NotEqual, entry, 0);
     let sig_core = b.ins().band_imm_u(sig, !NATIVE_FRAMELESS as i64);
     let same_sig = b.ins().icmp_imm_u(IntCC::Equal, sig_core, id as i64);
-    let baked_epoch = crate::clif::reloc::abs_value(b, crate::clif::reloc::AbsSym::Epoch);
+    let baked_epoch = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Epoch);
     let same_epoch = b.ins().icmp(IntCC::Equal, epoch, baked_epoch);
     let matched = b.ins().band(same_sig, same_epoch);
     let enter = b.ins().band(has_entry, matched);

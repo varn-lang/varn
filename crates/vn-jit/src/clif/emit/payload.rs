@@ -49,7 +49,7 @@ pub(in crate::clif) fn call_helper_void(
 pub(in crate::clif) fn emit_array_payload(
     b: &mut FunctionBuilder,
     obj: cranelift_codegen::ir::Value,
-    lay: &crate::JitArrayLayout,
+    lay: &vn_jit_image::JitArrayLayout,
     slow: cranelift_codegen::ir::Block,
 ) -> cranelift_codegen::ir::Value {
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
@@ -78,7 +78,7 @@ pub(in crate::clif) fn emit_array_payload(
 pub(in crate::clif) fn array_disc(
     b: &mut FunctionBuilder,
     payload: cranelift_codegen::ir::Value,
-    lay: &crate::JitArrayLayout,
+    lay: &vn_jit_image::JitArrayLayout,
 ) -> cranelift_codegen::ir::Value {
     b.ins().uload8(
         types::I64,
@@ -200,7 +200,7 @@ pub(in crate::clif) fn guard_overflow(
 pub(in crate::clif) fn emit_instance_payload(
     b: &mut FunctionBuilder,
     obj: cranelift_codegen::ir::Value,
-    alay: &crate::JitArrayLayout,
+    alay: &vn_jit_image::JitArrayLayout,
     invalid: cranelift_codegen::ir::Block,
 ) -> cranelift_codegen::ir::Value {
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
@@ -235,7 +235,7 @@ pub(in crate::clif) fn emit_instance_payload(
 pub(in crate::clif) fn is_young(
     b: &mut FunctionBuilder,
     addr: cranelift_codegen::ir::Value,
-    alay: &crate::JitArrayLayout,
+    alay: &vn_jit_image::JitArrayLayout,
 ) -> cranelift_codegen::ir::Value {
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
     let state = b.ins().uload8(types::I64, m, addr, alay.state_off as i32);

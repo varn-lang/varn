@@ -1,7 +1,7 @@
 #[cfg(target_arch = "x86_64")]
 use iced_x86::{Decoder, DecoderOptions, Formatter, Instruction, IntelFormatter};
 use vn_jit::clif::debug::{inspect, ClifInspection};
-use vn_jit::JitHelpers;
+use vn_jit_image::JitHelpers;
 use vn_types::{FunctionProto, PoolEntry};
 
 use crate::flags::DebugFlags;

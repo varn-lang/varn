@@ -26,40 +26,40 @@ fn mode() -> JitCacheMode {
 
 fn key(
     proto: &FunctionProto,
-    helpers: &vn_jit::JitHelpers,
+    helpers: &vn_jit_image::JitHelpers,
     osr: Option<vn_types::ssa::OsrRequest>,
 ) -> Option<u64> {
     let mut bytes = postcard::to_allocvec(proto).ok()?;
-    bytes.extend_from_slice(&helpers.abi_identity().to_le_bytes());
+    bytes.extend_from_slice(&helpers.layout_hash().to_le_bytes());
+    bytes.extend_from_slice(&vn_jit::isa_identity().to_le_bytes());
     if let Some(req) = osr {
         bytes.extend_from_slice(&(req.ip as u64).to_le_bytes());
     }
     Some(vn_core::fingerprint::fingerprint(&bytes))
 }
 
-pub(crate) fn compile(
+pub fn compile(
     proto: &FunctionProto,
     constants: &[VmValue],
-    helpers: vn_jit::JitHelpers,
-    linker: &dyn vn_jit::clif::lower::ClifLinker,
+    helpers: vn_jit_image::JitHelpers,
+    epochs: &dyn vn_jit_image::EpochSource,
     osr: Option<vn_types::ssa::OsrRequest>,
-) -> Result<vn_jit::Compiled, String> {
-    let _compiling = crate::cpu_profile::Activity::compiling();
+) -> Result<vn_jit_image::Compiled, String> {
     let store = match (STORE.get(), mode()) {
         (Some(store), JitCacheMode::On | JitCacheMode::Verify) => *store,
         (None, _) | (_, JitCacheMode::Off) => {
-            return vn_jit::compile(proto, constants, helpers, linker, osr)
+            return vn_jit::compile(proto, constants, helpers, epochs, osr)
         }
     };
     let key = key(proto, &helpers, osr);
     let cached = key
         .and_then(|k| store.load(k))
-        .and_then(|bytes| postcard::from_bytes::<vn_jit::CodeImage>(&bytes).ok());
+        .and_then(|bytes| postcard::from_bytes::<vn_jit_image::CodeImage>(&bytes).ok());
     if let Some(image) = cached {
         if mode() == JitCacheMode::Verify {
             verify(proto, constants, helpers, osr, &image);
         }
-        if let Ok(compiled) = vn_jit::install(&image, proto, constants, helpers, linker) {
+        if let Ok(compiled) = vn_jit_image::install(&image, proto, constants, helpers, epochs) {
             return Ok(compiled);
         }
     }
@@ -70,15 +70,15 @@ pub(crate) fn compile(
     {
         store.store(k, &bytes);
     }
-    vn_jit::install(&image, proto, constants, helpers, linker)
+    vn_jit_image::install(&image, proto, constants, helpers, epochs)
 }
 
 fn verify(
     proto: &FunctionProto,
     constants: &[VmValue],
-    helpers: vn_jit::JitHelpers,
+    helpers: vn_jit_image::JitHelpers,
     osr: Option<vn_types::ssa::OsrRequest>,
-    cached: &vn_jit::CodeImage,
+    cached: &vn_jit_image::CodeImage,
 ) {
     let fresh = vn_jit::lower(proto, constants, helpers, osr)
         .ok()

@@ -256,17 +256,18 @@ impl ExecCtx {
     pub(crate) fn generator_entry(&mut self, depth: usize) -> Option<usize> {
         let frame = &self.frames[depth];
         let closure = frame.closure();
-        if self.settings.no_jit {
+        if !self.engine.tiering.tiers() {
             return None;
         }
         let entry = if frame.ip == 0 {
-            closure.hot_jit_fn(&self.settings)
+            closure.hot_jit_fn(self.engine, &self.settings)
         } else {
             closure.osr_jit_fn(
                 vn_types::ssa::OsrRequest {
                     ip: frame.ip,
                     mode: vn_types::ssa::OsrMode::Resume,
                 },
+                self.engine,
                 &self.settings,
             )
         }?;

@@ -1,7 +1,7 @@
 use super::super::Ctx;
-use crate::JitHelpers;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
+use vn_jit_image::JitHelpers;
 
 pub(super) fn stage(b: &mut FunctionBuilder, ctx: &Ctx<'_>, vals: &[Value]) -> (Value, Value) {
     let addr = super::super::call::scratch_addr(b, ctx, vals.len().max(1));

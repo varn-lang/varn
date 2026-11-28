@@ -3,10 +3,10 @@ use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaProto;
 
-use super::super::abi::Activation;
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::frame_policy::may_push_frame;
 use super::{arrays, cfg, exceptions, globals, heap, scalar, setup, store, term, Ctx};
+use vn_jit_image::Activation;
 use vn_types::ssa::{BlockId, ValueId};
 
 #[allow(clippy::too_many_arguments)]

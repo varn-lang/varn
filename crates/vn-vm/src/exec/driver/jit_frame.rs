@@ -25,14 +25,14 @@ impl JitFrameOutcome {
 #[inline(never)]
 unsafe fn execute_jit_frame(
     ctx: *mut ExecCtx,
-    jit_fn: vn_jit::JitFn,
+    jit_fn: vn_jit_image::JitFn,
     closure_ptr: *const VmClosure,
     base: usize,
 ) -> Result<VmValue, i32> {
     let exits_len = unsafe { (*ctx).jit_exits_saved.len() };
     let frameless_depth = unsafe { (*ctx).jit_frameless_depth };
     unsafe { (*ctx).jit_exits_saved.push((*ctx).jit_exit) };
-    unsafe { (*ctx).jit_exit = vn_jit::stack_roots::JitExit::default() };
+    unsafe { (*ctx).jit_exit = vn_jit_image::stack_roots::JitExit::default() };
     let mut jmp_buf = crate::exec::ctx::JmpBuf::default();
     let jmp_res = std::hint::black_box(unsafe { crate::exec::ctx::my_setjmp(&mut jmp_buf) });
 
@@ -73,7 +73,7 @@ unsafe fn restore_exit(ctx: *mut ExecCtx, exits_len: usize) {
 #[allow(dangerous_implicit_autorefs)]
 pub(crate) unsafe fn run_compiled_frame(
     ctx: *mut ExecCtx,
-    jit_fn: vn_jit::JitFn,
+    jit_fn: vn_jit_image::JitFn,
     closure_ptr: *const VmClosure,
     closure: &VmClosure,
     frame_idx: usize,
@@ -82,10 +82,10 @@ pub(crate) unsafe fn run_compiled_frame(
     is_osr: bool,
 ) -> JitFrameOutcome {
     if is_first_entry {
-        vn_jit::JitStats::bump(&vn_jit::JIT_STATS.jit_runs);
+        vn_jit_image::JitStats::bump(&vn_jit_image::JIT_STATS.jit_runs);
     }
     if is_osr {
-        vn_jit::JitStats::bump(&vn_jit::JIT_STATS.osr_entries);
+        vn_jit_image::JitStats::bump(&vn_jit_image::JIT_STATS.osr_entries);
         let owner = frame_idx + 1;
         unsafe { (*ctx).try_handlers.retain(|h| h.frame_depth != owner) };
     }

@@ -4,7 +4,7 @@ use vn_types::register_meta::SlotKind;
 
 use super::super::emit::{box_int, unbox_int, HEAP_KIND, KIND_MASK};
 use super::{heap, load_value, Ctx, Out};
-use crate::JitBufferLayout;
+use vn_jit_image::JitBufferLayout;
 use vn_types::ssa::ValueId;
 
 const BYTES_VIEW_DISC: i64 = 3;

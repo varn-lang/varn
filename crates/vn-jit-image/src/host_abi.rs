@@ -326,13 +326,6 @@ impl JitHelpers {
         );
         vn_core::fingerprint::fingerprint(layout.as_bytes())
     }
-
-    pub fn abi_identity(&self) -> u64 {
-        let mut bytes = Vec::with_capacity(16);
-        bytes.extend_from_slice(&self.layout_hash().to_le_bytes());
-        bytes.extend_from_slice(&crate::isa_identity().to_le_bytes());
-        vn_core::fingerprint::fingerprint(&bytes)
-    }
 }
 
 #[derive(Debug, Clone, Copy)]

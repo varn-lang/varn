@@ -172,7 +172,7 @@ pub(crate) fn emit_invoke_slot(
 }
 pub(in crate::clif::from_ssa) fn emit_is_str(
     b: &mut FunctionBuilder,
-    alay: &crate::JitArrayLayout,
+    alay: &vn_jit_image::JitArrayLayout,
     tag: Value,
     payload: Value,
     yes: cranelift_codegen::ir::Block,

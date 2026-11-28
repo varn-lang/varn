@@ -1,6 +1,6 @@
 use vn_jit::clif::debug::inspect;
 use vn_jit::clif::lower::gate_reason;
-use vn_jit::JitHelpers;
+use vn_jit_image::JitHelpers;
 use vn_types::{FunctionProto, PoolEntry};
 
 use crate::render::truncate;

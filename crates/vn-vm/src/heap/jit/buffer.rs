@@ -3,7 +3,7 @@ use super::super::structs::Heap;
 
 use super::RCBOX_PREFIX;
 impl Heap {
-    pub(crate) fn jit_buffer_layout() -> vn_jit::JitBufferLayout {
+    pub(crate) fn jit_buffer_layout() -> vn_jit_image::JitBufferLayout {
         use vn_types::value::VmBuffer;
 
         let base = VmBuffer::from_bytes(&[0xABu8; 300]);
@@ -79,7 +79,7 @@ impl Heap {
         };
         assert!(pair_off >= 8, "VmBuffer rc prefix tripwire");
         let payload_off = pair_off - 8 + vn_types::cell::HEADER_BYTES;
-        vn_jit::JitBufferLayout {
+        vn_jit_image::JitBufferLayout {
             payload_off,
             buffer_tag,
             buf_rc_off,

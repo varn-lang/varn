@@ -9,8 +9,6 @@ name = "vn"
 path = "src/main.rs"
 
 [features]
-default = ["clif"]
-clif = ["vn-jit/clif", "vn-vm/clif", "vn-debug/clif", "vn-runtime/clif"]
 embed-std = []
 # Real heap profiling (dhat-rs), for when RSS doesn't add up to counted
 # structures — mimalloc retains freed pages instead of returning them to the
@@ -39,6 +37,8 @@ vn-modules  = { path = "../vn-modules" }
 vn-runtime  = { path = "../vn-runtime", features = ["profiling"] }
 vn-dap      = { path = "../vn-dap" }
 vn-jit      = { path = "../vn-jit" }
+vn-jit-image = { path = "../vn-jit-image" }
+vn-tier     = { path = "../vn-tier" }
 postcard      = { workspace = true }
 serde         = { workspace = true }
 serde_json    = { workspace = true }

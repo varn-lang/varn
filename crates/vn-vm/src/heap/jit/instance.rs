@@ -5,7 +5,7 @@ use super::super::young::YoungGen;
 
 use super::RCBOX_PREFIX;
 impl Heap {
-    pub(crate) fn jit_instance_alloc() -> vn_jit::JitInstanceAlloc {
+    pub(crate) fn jit_instance_alloc() -> vn_jit_image::JitInstanceAlloc {
         super::super::young::YoungGen::probe_born_layout();
         let cls = std::rc::Rc::new(vn_types::ClassObj::new("jit-probe"));
         let cls_id = cls.id;
@@ -28,7 +28,7 @@ impl Heap {
             cls_id,
             "class id offset does not resolve to ClassObj.id"
         );
-        vn_jit::JitInstanceAlloc {
+        vn_jit_image::JitInstanceAlloc {
             cells_off: RCBOX_PREFIX + std::mem::offset_of!(HeapInner, cells),
             classes_off: std::mem::offset_of!(CellSpace, classes),
             young_off: RCBOX_PREFIX + std::mem::offset_of!(HeapInner, young),

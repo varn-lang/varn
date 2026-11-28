@@ -28,6 +28,7 @@ pub mod jit;
 pub(crate) mod linker;
 pub mod native_provider;
 pub use exec::driver::{FrameDriver, NativeDriver, NATIVE_DRIVER};
+pub use exec::engine::{Engine, NoTiering, Tiering, NO_TIERING};
 pub use native_provider::install_native_provider;
 pub mod loader;
 pub(crate) mod profile;

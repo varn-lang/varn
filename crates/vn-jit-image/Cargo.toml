@@ -1,0 +1,12 @@
+[package]
+name = "vn-jit-image"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde    = { workspace = true }
+vn-core  = { path = "../vn-core" }
+vn-types = { path = "../vn-types" }
+
+[lints]
+workspace = true

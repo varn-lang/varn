@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use vn_types::native_provider::NativeProvider;
 use vn_types::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
-use vn_vm::{ExecSettings, Vm, NATIVE_DRIVER};
+use vn_vm::{Engine, ExecSettings, Vm, NATIVE_DRIVER, NO_TIERING};
 
 struct NoNatives;
 
@@ -66,6 +66,11 @@ impl NativeProvider for NoNatives {
 
 static NO_NATIVES: NoNatives = NoNatives;
 
+static ENGINE: Engine = Engine {
+    driver: &NATIVE_DRIVER,
+    tiering: &NO_TIERING,
+};
+
 fn main() {
     std::thread::Builder::new()
         .stack_size(vn_vm::VM_STACK_BYTES)
@@ -81,7 +86,7 @@ fn run() {
     let mut vm = Vm::new(
         Rc::new(rustc_hash::FxHashMap::default()),
         ExecSettings::default(),
-        &NATIVE_DRIVER,
+        &ENGINE,
     );
     println!("rt_link: collected {}", vm.collect_gc());
 }

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use rustc_hash::FxHashMap;
-use vn_jit::clif::lower::ClifLinker;
+use vn_jit_image::EpochSource;
 use vn_types::FunctionProto;
 
 use crate::exec::ExecCtx;
@@ -105,7 +105,7 @@ impl Drop for CtxGuard {
 
 pub struct CtxLinker;
 
-impl ClifLinker for CtxLinker {
+impl EpochSource for CtxLinker {
     fn current_epoch(&self) -> u64 {
         current_epoch()
     }

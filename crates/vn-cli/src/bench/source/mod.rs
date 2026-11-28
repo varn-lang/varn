@@ -82,11 +82,11 @@ pub fn run(
     ];
     let execute = phases.iter().find(|p| p.name == "execute (warm)");
 
-    vn_jit::JIT_STATS.reset();
-    vn_jit::stats::start_recording();
+    vn_jit_image::JIT_STATS.reset();
+    vn_jit_image::stats::start_recording();
     let _ = factory.run_once_silent();
-    let jit = vn_jit::JIT_STATS.snapshot();
-    let records = vn_jit::stats::take_records();
+    let jit = vn_jit_image::JIT_STATS.snapshot();
+    let records = vn_jit_image::stats::take_records();
 
     let summary = Summary {
         path,

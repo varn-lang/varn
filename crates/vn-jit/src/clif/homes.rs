@@ -3,7 +3,7 @@ use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::{FrameLayout, SlotClass};
 use vn_types::vm_value::{KIND_HEAP, KIND_INT, KIND_NULL};
 
-use crate::JitFrameLayout;
+use vn_jit_image::JitFrameLayout;
 
 pub(crate) struct Homes<'a> {
     pub exec_ctx: Value,

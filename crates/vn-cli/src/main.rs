@@ -45,7 +45,9 @@ fn main() {
     let _profiler = dhat::Profiler::new_heap();
 
     ice::install();
-    vn_vm::configure_process(vn_core::env::install_from_process_or_exit());
+    let settings = vn_core::env::install_from_process_or_exit();
+    vn_vm::configure_process(settings);
+    vn_tier::configure(settings.jit_cache);
 
     match std::thread::Builder::new()
         .stack_size(vn_vm::VM_STACK_BYTES)

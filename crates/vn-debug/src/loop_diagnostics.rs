@@ -1,6 +1,6 @@
 use vn_core::term::terminal;
 use vn_core::OpCode;
-use vn_jit::CacheSource;
+use vn_jit_image::CacheSource;
 
 use vn_core::term::colors::{DIM, GREEN, R, RED, YELLOW};
 
@@ -23,7 +23,7 @@ fn alloc_free_ignoring_global_resolution(
         let Some(info) = vn_types::bytecode::decode(code, off, constants) else {
             return false;
         };
-        let ok = vn_jit::is_alloc_free_op(op)
+        let ok = vn_jit_image::is_alloc_free_op(op)
             || matches!(
                 op,
                 OpCode::LoadGlobal | OpCode::StoreGlobal | OpCode::DefineGlobal
@@ -37,7 +37,7 @@ fn alloc_free_ignoring_global_resolution(
 }
 
 pub fn print_loop_diagnostics(code: &[u16], constants: &[vn_types::PoolEntry], indent: &str) {
-    let loops = vn_jit::diagnose_loops(code, constants);
+    let loops = vn_jit_image::diagnose_loops(code, constants);
     if loops.is_empty() {
         return;
     }

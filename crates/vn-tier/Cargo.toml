@@ -1,0 +1,15 @@
+[package]
+name = "vn-tier"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-core      = { path = "../vn-core" }
+vn-types     = { path = "../vn-types" }
+vn-jit       = { path = "../vn-jit" }
+vn-jit-image = { path = "../vn-jit-image" }
+vn-vm        = { path = "../vn-vm" }
+postcard     = { workspace = true }
+
+[lints]
+workspace = true

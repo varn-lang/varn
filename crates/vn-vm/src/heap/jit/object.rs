@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use super::RCBOX_PREFIX;
 impl Heap {
-    pub(crate) fn jit_object_layout() -> vn_jit::JitObjectLayout {
+    pub(crate) fn jit_object_layout() -> vn_jit_image::JitObjectLayout {
         const SENTINEL_FIELD: u64 = 0xFEED_BEEF_CAFE_1234;
         const TAIL: usize = 3;
 
@@ -98,7 +98,7 @@ impl Heap {
         let none_tag = unsafe { *(&(None::<HeapObj>) as *const _ as *const u8) } as usize;
         assert_ne!(object_tag, none_tag, "Option<HeapObj> niche probe failed");
 
-        vn_jit::JitObjectLayout {
+        vn_jit_image::JitObjectLayout {
             object_tag,
             payload_off,
             payload_len_off,

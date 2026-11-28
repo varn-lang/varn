@@ -3,7 +3,7 @@ use super::super::structs::Heap;
 use crate::value::VmValue;
 
 impl Heap {
-    pub(crate) fn jit_array_layout() -> vn_jit::JitArrayLayout {
+    pub(crate) fn jit_array_layout() -> vn_jit_image::JitArrayLayout {
         fn vec_word_offsets<T>(v: &Vec<T>) -> (usize, usize) {
             assert_eq!(v.len(), 3);
             assert_eq!(v.capacity(), 7);
@@ -116,7 +116,7 @@ impl Heap {
             "HeapObj::Str and HeapObj::Array share a tag"
         );
 
-        vn_jit::JitArrayLayout {
+        vn_jit_image::JitArrayLayout {
             state_off: vn_types::cell::HEADER_STATE_OFF,
             kind_off: vn_types::cell::HEADER_KIND_OFF,
             young_state: super::super::cells::SlotState::Young as usize,

@@ -1,7 +1,7 @@
 use super::super::structs::Heap;
 
 impl Heap {
-    pub(crate) fn jit_str_layout() -> vn_jit::JitStrLayout {
+    pub(crate) fn jit_str_layout() -> vn_jit_image::JitStrLayout {
         use super::super::str::{ascii_flag, HeapStr};
         use std::sync::Arc;
 
@@ -107,7 +107,7 @@ impl Heap {
         assert_eq!(yes_bytes[ascii_off], ascii_flag::YES);
         assert_eq!(no_bytes[ascii_off], ascii_flag::NO);
 
-        vn_jit::JitStrLayout {
+        vn_jit_image::JitStrLayout {
             shared_disc,
             shared_arc_off: arc_off,
             shared_ascii_off: ascii_off,

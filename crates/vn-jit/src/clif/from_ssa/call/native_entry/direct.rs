@@ -1,3 +1,4 @@
+use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
@@ -5,7 +6,7 @@ use vn_types::register_meta::SlotKind;
 use super::super::super::super::native_abi::NativeShape;
 use super::super::super::store::{clif_ty, drop_home_addrs};
 use super::super::super::{heap, load_value, stack_exit, Ctx, Out};
-use crate::NATIVE_FRAMELESS;
+use vn_jit_image::NATIVE_FRAMELESS;
 use vn_types::ssa::ValueId;
 
 use super::*;
@@ -80,7 +81,7 @@ pub(crate) fn emit_direct(
     let cached_closure = b.ins().load(types::I64, m, site_base, 40);
     let hit_tag = b.ins().icmp(IntCC::Equal, ctag, cached_tag);
     let hit_payload = b.ins().icmp(IntCC::Equal, cpayload, cached_payload);
-    let baked_epoch = crate::clif::reloc::abs_value(b, crate::clif::reloc::AbsSym::Epoch);
+    let baked_epoch = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Epoch);
     let hit_epoch = b.ins().icmp(IntCC::Equal, cached_epoch, baked_epoch);
     let hit_entry = b.ins().icmp_imm_u(IntCC::NotEqual, cached_entry, 0);
     let hit = b.ins().band(hit_tag, hit_payload);

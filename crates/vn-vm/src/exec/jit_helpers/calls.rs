@@ -1,7 +1,7 @@
 use super::calls_static::{hand_off, settle, Handoff};
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
-use vn_jit::NATIVE_FRAMELESS;
+use vn_jit_image::NATIVE_FRAMELESS;
 
 #[vn_macros::jit_slow(field = "jit_call_direct_cached")]
 pub(crate) extern "C" fn jit_call_direct_cached(

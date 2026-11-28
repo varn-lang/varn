@@ -12,7 +12,7 @@ fn word_at(base: usize, off: usize) -> usize {
     unsafe { *((base + off) as *const usize) }
 }
 
-pub(crate) fn probe() -> vn_jit::JitCallLayout {
+pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
     let proto = Rc::new(FunctionProto::default());
     let closure = Rc::new(VmClosure::new(
         Rc::clone(&proto),
@@ -80,7 +80,7 @@ pub(crate) fn probe() -> vn_jit::JitCallLayout {
     let frames_off = std::mem::offset_of!(ExecCtx, frames)
         + crate::frame_stack::FrameStack::frames_field_offset();
 
-    vn_jit::JitCallLayout {
+    vn_jit_image::JitCallLayout {
         closure_tag,
         closure_payload_off,
         rc_value_off: RCBOX_PREFIX,

@@ -1,3 +1,4 @@
+use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
     types, ExtFuncData, ExternalName, Function, InstBuilder, MemFlagsData, UserExternalName,
     UserFuncName,
@@ -8,8 +9,8 @@ use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::super::piece::{compile_piece, CompiledPiece};
 use super::setup::Reach;
-use crate::JitHelpers;
 use rustc_hash::FxHashSet;
+use vn_jit_image::JitHelpers;
 use vn_types::ssa::{SsaOp, SsaProto};
 
 pub(super) fn build(

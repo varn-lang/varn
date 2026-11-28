@@ -8,7 +8,7 @@ use vn_types::register_meta::SlotKind;
 use vn_types::vm_value::{KIND_BOOL, KIND_CHAR, KIND_HEAP, KIND_NULL};
 
 use super::super::emit::{self, call_helper_void, unbox_f64_coerce};
-use crate::JitHelpers;
+use vn_jit_image::JitHelpers;
 
 pub(crate) struct FieldIo<'a> {
     pub helpers: &'a JitHelpers,

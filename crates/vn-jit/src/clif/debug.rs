@@ -76,8 +76,8 @@ pub(super) fn capture_code(
 }
 
 use super::lower::try_compile;
-use crate::JitHelpers;
 use cranelift_codegen::isa::OwnedTargetIsa;
+use vn_jit_image::JitHelpers;
 use vn_types::{FunctionProto, VmValue};
 
 pub struct ClifInspection {
@@ -106,7 +106,7 @@ pub fn inspect(
         Ok(image) => (
             Ok(()),
             !image.frameless(),
-            image.activation() == super::abi::Activation::Framed,
+            image.activation() == vn_jit_image::Activation::Framed,
         ),
         Err(e) => (Err(e.clone()), false, false),
     };

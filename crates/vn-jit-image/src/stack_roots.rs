@@ -3,7 +3,7 @@ use std::sync::RwLock;
 
 use vn_types::VmValue;
 
-pub(crate) struct SafepointMap {
+pub struct SafepointMap {
     pub return_offset: u32,
     pub slots: Box<[u32]>,
 }
@@ -17,8 +17,7 @@ struct CodeRange {
 
 static CODE: RwLock<BTreeMap<usize, CodeRange>> = RwLock::new(BTreeMap::new());
 
-#[cfg(feature = "clif")]
-pub(crate) fn register(
+pub fn register(
     start: usize,
     len: usize,
     mut sites: Vec<SafepointMap>,
@@ -58,8 +57,7 @@ pub fn locate(address: usize) -> Option<CodeLocation> {
     })
 }
 
-#[cfg(feature = "clif")]
-pub(crate) fn unregister(start: usize) {
+pub fn unregister(start: usize) {
     CODE.write().expect("stack roots registry").remove(&start);
 }
 

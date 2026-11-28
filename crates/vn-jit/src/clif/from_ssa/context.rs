@@ -5,11 +5,11 @@ use vn_types::register_meta::FrameLayout;
 use vn_types::ssa::{SsaProto, ValueId};
 use vn_types::{FunctionProto, VmValue};
 
-use super::super::abi::Activation;
 use super::super::piece::CompiledPiece;
 use super::call;
 use super::views;
-use crate::JitHelpers;
+use vn_jit_image::Activation;
+use vn_jit_image::JitHelpers;
 
 pub(super) struct FrameIo {
     pub exec_ctx: Value,

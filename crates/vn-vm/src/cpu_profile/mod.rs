@@ -179,7 +179,7 @@ impl CpuProfiler {
         for (index, idle_flag) in waiting.iter().enumerate() {
             let slot = self.shared.slot(index);
             let mut entries: Vec<capture::Entry> = slot.frames[..slot.depth as usize].to_vec();
-            let compiled = vn_jit::stack_roots::locate(slot.pc);
+            let compiled = vn_jit_image::stack_roots::locate(slot.pc);
             if let Some(site) = &compiled {
                 match entries.last_mut() {
                     Some(top) if top.proto == site.owner => top.ip = site.ip as usize,

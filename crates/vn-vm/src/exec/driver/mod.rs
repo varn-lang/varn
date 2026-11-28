@@ -29,7 +29,7 @@ impl ExecCtx {
 
     pub(crate) fn run_until_inner(&mut self, depth: usize) -> VmResult<VmValue> {
         let _link = crate::clif_link::CtxGuard::enter(self as *const ExecCtx);
-        let driver = self.driver;
+        let driver = self.engine.driver;
         unsafe { driver.run_frames(self as *mut ExecCtx, depth) }
     }
 }

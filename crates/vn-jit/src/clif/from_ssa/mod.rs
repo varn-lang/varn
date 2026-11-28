@@ -42,9 +42,9 @@ mod versions;
 mod view_invalidation;
 mod views;
 
-use super::abi::Activation;
 use context::{Ctx, FrameIo};
 use store::{home_load, home_store, is_heap, load_value, Out};
+use vn_jit_image::Activation;
 
 pub(super) use context::{Lowered, NEEDS_ACTIVATION};
 pub(super) use drive::try_lower;

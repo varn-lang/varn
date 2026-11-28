@@ -25,7 +25,7 @@ pub(super) fn probe_vec_words() -> (usize, usize, usize) {
     (ptr_off, len_off, cap_off)
 }
 
-pub(crate) fn probe() -> vn_jit::JitFrameLayout {
+pub(crate) fn probe() -> vn_jit_image::JitFrameLayout {
     let (vec_ptr_off, _vec_len_off, _vec_cap_off) = probe_vec_words();
 
     let stack_off = std::mem::offset_of!(ExecCtx, stack);
@@ -42,7 +42,7 @@ pub(crate) fn probe() -> vn_jit::JitFrameLayout {
         "FrameAlloc::bases must be the first repr(C) field for the JIT ABI"
     );
 
-    vn_jit::JitFrameLayout {
+    vn_jit_image::JitFrameLayout {
         gpr_ptr_offset,
         fpr_ptr_offset,
         refs_ptr_offset,

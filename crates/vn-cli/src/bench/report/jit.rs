@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use vn_jit::{CompileOutcome, CompileRecord, JitStatsSnapshot};
+use vn_jit_image::{CompileOutcome, CompileRecord, JitStatsSnapshot};
 
 use super::fmt::{fmt_bytes, fmt_dur, share};
 use super::plain::{

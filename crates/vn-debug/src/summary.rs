@@ -47,7 +47,7 @@ pub fn debug_summary(proto: &FunctionProto) {
     stats.row(["exports".to_string(), proto.export_names.len().to_string()]);
     stats.row([
         "fuera de clif por tamaño".to_string(),
-        format!("{over_gate} (gate {} words)", vn_jit::SIZE_GATE_WORDS),
+        format!("{over_gate} (gate {} words)", vn_jit_image::SIZE_GATE_WORDS),
     ]);
     stats.print();
 

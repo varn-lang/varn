@@ -1,17 +1,19 @@
-use super::super::abi::{raw_signature, Activation};
+use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
 use super::{
     block, call, exceptions, hoist, induction, osr, pinned, ranges, self_entry, setup, stack_exit,
     versions, Ctx, Lowered,
 };
-use crate::JitHelpers;
+use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
     types, Block, ExtFuncData, ExternalName, Function, InstBuilder, UserExternalName, UserFuncName,
     Value,
 };
 use cranelift_codegen::isa::OwnedTargetIsa;
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
+use vn_jit_image::Activation;
+use vn_jit_image::JitHelpers;
 use vn_types::ssa::{OsrRequest, SsaProto};
 use vn_types::{FunctionProto, VmValue};
 fn dump_ssa_trace(ssa: &SsaProto) {

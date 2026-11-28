@@ -2,7 +2,7 @@
 use std::io::Write;
 use std::path::Path;
 
-const CODEGEN_INPUTS: &[&str] = &["vn-core", "vn-types", "vn-jit-abi", "vn-jit", "vn-vm"];
+const CODEGEN_INPUTS: &[&str] = &["vn-core", "vn-types", "vn-jit-image", "vn-jit", "vn-vm"];
 
 fn main() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();

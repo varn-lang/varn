@@ -3,7 +3,10 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
 #[vn_macros::jit_slow(field = "get_index")]
-pub(crate) extern "C" fn jit_get_index(ctx: *mut ExecCtx, args: *const vn_jit::JitGetIndexArgs) {
+pub(crate) extern "C" fn jit_get_index(
+    ctx: *mut ExecCtx,
+    args: *const vn_jit_image::JitGetIndexArgs,
+) {
     unsafe {
         let ctx_ref = &mut *ctx;
         let args = &*args;
@@ -16,7 +19,10 @@ pub(crate) extern "C" fn jit_get_index(ctx: *mut ExecCtx, args: *const vn_jit::J
 }
 
 #[vn_macros::jit_slow(field = "set_index")]
-pub(crate) extern "C" fn jit_set_index(ctx: *mut ExecCtx, args: *const vn_jit::JitSetIndexArgs) {
+pub(crate) extern "C" fn jit_set_index(
+    ctx: *mut ExecCtx,
+    args: *const vn_jit_image::JitSetIndexArgs,
+) {
     unsafe {
         let ctx_ref = &mut *ctx;
         let args = &*args;

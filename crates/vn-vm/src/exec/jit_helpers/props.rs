@@ -38,7 +38,7 @@ pub(crate) extern "C" fn jit_set_property_flat(
 ) {
     let obj = VmValue::from_raw_parts(obj_tag, obj_payload);
     let val = VmValue::from_raw_parts(val_tag, val_payload);
-    let args = vn_jit::JitSetPropertyArgs {
+    let args = vn_jit_image::JitSetPropertyArgs {
         obj,
         val,
         name_idx,
@@ -52,7 +52,7 @@ pub(crate) extern "C" fn jit_set_property_flat(
 pub(crate) extern "C" fn jit_set_property(
     ctx: *mut ExecCtx,
     closure: *const crate::closure::VmClosure,
-    args: *const vn_jit::JitSetPropertyArgs,
+    args: *const vn_jit_image::JitSetPropertyArgs,
 ) {
     unsafe {
         let ctx_ref = &mut *ctx;

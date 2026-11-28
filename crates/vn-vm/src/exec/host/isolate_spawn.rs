@@ -19,7 +19,7 @@ pub(super) fn spawn_isolate(
     let export_name_str = export_name.to_string();
 
     let settings = ctx.settings;
-    let driver = ctx.driver;
+    let engine = ctx.engine;
 
     let done = vn_types::HostPromise::pending();
     let done_t = done.clone();
@@ -30,7 +30,7 @@ pub(super) fn spawn_isolate(
             let mut machine = crate::Vm::new(
                 std::rc::Rc::new(rustc_hash::FxHashMap::default()),
                 settings,
-                driver,
+                engine,
             );
             machine.ctx.capabilities = std::rc::Rc::new(parent_caps_inner);
             machine.ctx.entry_module = Some(module_path_str.clone());

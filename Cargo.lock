@@ -3762,6 +3762,7 @@ dependencies = [
  "vn-debug",
  "vn-fmt",
  "vn-jit",
+ "vn-jit-image",
  "vn-lexer",
  "vn-lsp",
  "vn-modules",
@@ -3770,6 +3771,7 @@ dependencies = [
  "vn-pipeline",
  "vn-runtime",
  "vn-sem",
+ "vn-tier",
  "vn-types",
  "vn-vm",
 ]
@@ -3834,6 +3836,7 @@ dependencies = [
  "vn-core",
  "vn-emit",
  "vn-jit",
+ "vn-jit-image",
  "vn-sem",
  "vn-tir",
  "vn-types",
@@ -3889,6 +3892,15 @@ dependencies = [
  "cranelift-native",
  "cranelift-object",
  "rustc-hash 1.1.0",
+ "vn-core",
+ "vn-jit-image",
+ "vn-types",
+]
+
+[[package]]
+name = "vn-jit-image"
+version = "0.1.0"
+dependencies = [
  "serde",
  "vn-core",
  "vn-types",
@@ -4100,6 +4112,7 @@ dependencies = [
  "vn-native-sqlite",
  "vn-native-ui",
  "vn-pipeline",
+ "vn-tier",
  "vn-types",
  "vn-vm",
 ]
@@ -4118,6 +4131,18 @@ dependencies = [
 [[package]]
 name = "vn-shadow"
 version = "0.1.0"
+
+[[package]]
+name = "vn-tier"
+version = "0.1.0"
+dependencies = [
+ "postcard",
+ "vn-core",
+ "vn-jit",
+ "vn-jit-image",
+ "vn-types",
+ "vn-vm",
+]
 
 [[package]]
 name = "vn-tir"
@@ -4162,13 +4187,12 @@ dependencies = [
  "memchr",
  "num-bigint",
  "num-traits",
- "postcard",
  "rustc-hash 1.1.0",
  "ryu",
  "serde",
  "serde_json",
  "vn-core",
- "vn-jit",
+ "vn-jit-image",
  "vn-macros",
  "vn-modules",
  "vn-types",
