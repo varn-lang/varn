@@ -5,6 +5,7 @@ edition.workspace = true
 
 [features]
 clif = ["vn-vm/clif"]
+profiling = ["vn-vm/profiling", "vn-interp/profiling"]
 
 [dependencies]
 vn-core     = { path = "../vn-core" }

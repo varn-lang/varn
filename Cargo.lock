@@ -3783,7 +3783,6 @@ dependencies = [
  "vn-dap",
  "vn-debug",
  "vn-fmt",
- "vn-interp",
  "vn-jit",
  "vn-lexer",
  "vn-lsp",
