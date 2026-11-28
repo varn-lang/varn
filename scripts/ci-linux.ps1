@@ -6,7 +6,7 @@
     Con el mismo Rust que fija rust-toolchain.toml:
       1. cargo fmt --check y cargo clippy -D warnings    (job "Code Quality & Linting")
       2. cargo build --profile quick --bin vn
-      3. las puertas estaticas de verify.ps1: corpus de errores, vn fmt --check,
+      3. las puertas estaticas de verify.ps1: corpus de errores, ejemplos, vn fmt --check,
          bails del JIT y capas del workspace
       4. los 4 cuadrantes de tests/*.test.vn (dev-checkout/@embedded x JIT/No-JIT)
       5. la cache JIT tibia verificada (VN_JIT_CACHE=verify)
@@ -41,6 +41,7 @@ mkdir -p /opt/pwsh && curl -fsSL https://github.com/PowerShell/PowerShell/releas
 PWSH=/opt/pwsh/pwsh
 chmod +x $PWSH
 $PWSH -NoProfile -File scripts/error-corpus.ps1 -VnBin $BIN
+$PWSH -NoProfile -File scripts/examples-check.ps1 -VnBin $BIN
 $BIN fmt --check
 $PWSH -NoProfile -File scripts/jit-bails.ps1 -VnBin $BIN
 $PWSH -NoProfile -File scripts/layers.ps1

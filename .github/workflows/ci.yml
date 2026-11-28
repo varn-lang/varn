@@ -102,6 +102,10 @@ jobs:
         shell: pwsh
         run: ./scripts/error-corpus.ps1 -VnBin "${{ matrix.bin_path }}"
 
+      - name: Examples compile (tests/examples, examples, tests/planned)
+        shell: pwsh
+        run: ./scripts/examples-check.ps1 -VnBin "${{ matrix.bin_path }}"
+
       - name: Varn formatting (vn fmt --check)
         run: ${{ matrix.bin_path }} fmt --check
 

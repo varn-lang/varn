@@ -209,6 +209,16 @@ if ($LASTEXITCODE -ne 0) {
     Write-Success "Corpus de errores: todas las fixtures conformes."
 }
 
+Write-StepHeader "4d/6: Ejemplos (vn check de tests/examples, examples y tests/planned)"
+$examplesOut = & (Join-Path $PSScriptRoot "examples-check.ps1") -VnBin $vnBin 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) {
+    Write-Failure "Hay ejemplos que no compilan."
+    Write-Host $examplesOut -ForegroundColor Red
+    $failedSteps += "Ejemplos (tests/examples, examples, tests/planned)"
+} else {
+    Write-Success "Ejemplos: todos compilan."
+}
+
 Write-StepHeader "4d/6: Lint del codigo Varn (vn lint)"
 $lintOut = & $vnBin lint --deny-warnings 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) {

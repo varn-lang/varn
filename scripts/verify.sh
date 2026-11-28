@@ -130,6 +130,14 @@ else
     FAILED_STEPS+=("Corpus de errores (tests/errors)")
 fi
 
+header "4d/6: Ejemplos (vn check de tests/examples, examples y tests/planned)"
+if pwsh -NoProfile -File scripts/examples-check.ps1 -VnBin "$VN_BIN"; then
+    pass "Ejemplos: todos compilan."
+else
+    fail "Hay ejemplos que no compilan."
+    FAILED_STEPS+=("Ejemplos (tests/examples, examples, tests/planned)")
+fi
+
 header "4d/6: Formato del código Varn (vn fmt --check)"
 if $VN_BIN fmt --check; then
     pass "Formato del código Varn: todo conforme a vn fmt."
