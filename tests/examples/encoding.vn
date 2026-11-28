@@ -3,6 +3,7 @@ import {
     Json,
     Csv,
     CsvOptions,
+    CsvValue,
     Base64,
     Base32,
     Hex,
@@ -25,7 +26,7 @@ await describe("example std:encoding", async () => {
         expect(rows.length).toBe(2);
         expect(rows[0]["a"]).toBe(1);
         expect(Csv.stringify(rows).indexOf("a,b") != null).toBe(true);
-        const noHeader = Csv.parse("a,b\n1,2", new CsvOptions(hasHeader: false));
+        const noHeader = Csv.parse<CsvValue[]>("a,b\n1,2", new CsvOptions(hasHeader: false));
         expect(noHeader.length).toBe(2);
     });
 

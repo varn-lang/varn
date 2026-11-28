@@ -273,6 +273,16 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                 fit_in(cx, v, inner, scope)
             }
         }
+        TypeDesc::Null => exact(v.is_null()),
+        TypeDesc::Union(alternatives) => {
+            let inner = Scope {
+                desc,
+                parent: scope,
+            };
+            alternatives
+                .iter()
+                .find_map(|alternative| fit_in(cx, v, alternative, Some(&inner)))
+        }
         TypeDesc::Args { fixed, rest } => {
             if !v.is_heap() {
                 return Some(());

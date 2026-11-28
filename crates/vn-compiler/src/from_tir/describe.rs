@@ -3,13 +3,19 @@ type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
 use vn_core::type_desc::FieldDesc;
 use vn_core::TypeDesc;
-use vn_tir::{BackendTy, DynReason, ShapeId, TirFunction, TirModule, TyId};
+use vn_tir::{BackendTy, DynReason, ShapeId, TirFunction, TirModule, TyId, UnionId};
 use vn_types::chunk::{ContractWitness, ParamContract};
 
 pub(crate) struct Describer<'m> {
     tir: &'m TirModule,
     pub witnesses: Vec<Arc<str>>,
-    open: Vec<ShapeId>,
+    open: Vec<OpenScope>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OpenScope {
+    Shape(ShapeId),
+    Union(UnionId),
 }
 
 impl<'m> Describer<'m> {
@@ -41,6 +47,49 @@ impl<'m> Describer<'m> {
                 self.witnesses.len() as u32 - 1
             }
         }
+    }
+
+    fn is_null(&self, ty: BackendTy) -> bool {
+        matches!(ty, BackendTy::Nullable(inner)
+            if self.tir.types.contains(inner) && self.tir.types.get(inner) == BackendTy::Never)
+    }
+
+    fn union(&mut self, id: UnionId) -> Result<TypeDesc> {
+        if !self.tir.types.contains_union(id) {
+            return Ok(TypeDesc::Any);
+        }
+        if let Some(at) = self
+            .open
+            .iter()
+            .rposition(|open| *open == OpenScope::Union(id))
+        {
+            let name = self
+                .tir
+                .types
+                .union_name(id)
+                .map_or_else(|| "union".to_owned(), |name| name.to_string());
+            return Ok(TypeDesc::Enclosing {
+                up: (self.open.len() - 1 - at) as u32,
+                name,
+            });
+        }
+        self.open.push(OpenScope::Union(id));
+        let members = self.tir.types.get_union(id).to_vec();
+        let mut alternatives = Vec::with_capacity(members.len());
+        for member in members {
+            let desc = if self.is_null(member) {
+                TypeDesc::Null
+            } else {
+                self.at(member)?
+            };
+            alternatives.push(desc);
+        }
+        self.open.pop();
+        Ok(if alternatives.iter().any(TypeDesc::is_any) {
+            TypeDesc::Any
+        } else {
+            TypeDesc::Union(alternatives)
+        })
     }
 
     fn at(&mut self, ty: BackendTy) -> Result<TypeDesc> {
@@ -117,7 +166,11 @@ impl<'m> Describer<'m> {
                 if !self.tir.types.contains_shape(id) {
                     return Ok(TypeDesc::Any);
                 }
-                if let Some(at) = self.open.iter().rposition(|open| *open == id) {
+                if let Some(at) = self
+                    .open
+                    .iter()
+                    .rposition(|open| *open == OpenScope::Shape(id))
+                {
                     let name = match self.tir.types.shape_name(id) {
                         Some(name) => name.to_string(),
                         None => return Ok(TypeDesc::Any),
@@ -127,7 +180,7 @@ impl<'m> Describer<'m> {
                         name,
                     });
                 }
-                self.open.push(id);
+                self.open.push(OpenScope::Shape(id));
                 let shape = self.tir.types.get_shape(id).to_vec();
                 let fields = shape
                     .into_iter()
@@ -143,11 +196,11 @@ impl<'m> Describer<'m> {
                 self.open.pop();
                 TypeDesc::Object(fields)
             }
+            BackendTy::Dynamic(DynReason::Union(id)) => self.union(id)?,
             BackendTy::Void
             | BackendTy::Never
             | BackendTy::Dynamic(
                 DynReason::HostBoundary
-                | DynReason::Union
                 | DynReason::IndexSignature
                 | DynReason::Declared
                 | DynReason::Awaitable(_)
@@ -183,7 +236,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
         .map(|(ty, defaulted)| {
             let desc = describer.describe(*ty)?;
             Ok(match desc {
-                TypeDesc::Any | TypeDesc::Nullable(_) => desc,
+                TypeDesc::Any | TypeDesc::Nullable(_) | TypeDesc::Null => desc,
                 required @ TypeDesc::Literal(_)
                 | required @ TypeDesc::Num(_)
                 | required @ TypeDesc::Bool
@@ -201,6 +254,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Enum { .. }
                 | required @ TypeDesc::Args { .. }
                 | required @ TypeDesc::Object(_)
+                | required @ TypeDesc::Union(_)
                 | required @ TypeDesc::Enclosing { .. }
                     if *defaulted =>
                 {
@@ -223,6 +277,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Enum { .. }
                 | required @ TypeDesc::Args { .. }
                 | required @ TypeDesc::Object(_)
+                | required @ TypeDesc::Union(_)
                 | required @ TypeDesc::Enclosing { .. } => required,
             })
         })

@@ -45,21 +45,41 @@ pub(super) fn lower_union(
             .then_some(base)
     }
 
-    if non_null.len() == member_ids.len() {
-        if let Some(base) = common_base(&non_null, table, interner, tt, names) {
-            return base;
-        }
-        return BackendTy::Dynamic(DynReason::Union);
-    }
-    match non_null.as_slice() {
-        [] => BackendTy::Nullable(NEVER_TY),
-        [only] => {
+    let reserved = tt.take_pending_union();
+    let sum = |tt: &mut TyTable| {
+        let members: Vec<BackendTy> = member_ids
+            .iter()
+            .map(|id| lower_type(&Type::resolved(*id), table, interner, tt, names))
+            .collect();
+        let id = match reserved {
+            Some(id) => {
+                tt.fill_union(id, members);
+                id
+            }
+            None => tt.intern_union(members),
+        };
+        BackendTy::Dynamic(DynReason::Union(id))
+    };
+    let narrowed = match non_null.as_slice() {
+        [] if non_null.len() != member_ids.len() => Some(BackendTy::Nullable(NEVER_TY)),
+        [only] if non_null.len() != member_ids.len() => {
             let inner = lower_type(&Type::resolved(**only), table, interner, tt, names);
-            BackendTy::Nullable(tt.intern(inner))
+            Some(BackendTy::Nullable(tt.intern(inner)))
         }
-        _ => match common_base(&non_null, table, interner, tt, names) {
-            Some(base) => BackendTy::Nullable(tt.intern(base)),
-            None => BackendTy::Dynamic(DynReason::Union),
-        },
+        _ => common_base(&non_null, table, interner, tt, names).map(|base| {
+            if non_null.len() == member_ids.len() {
+                base
+            } else {
+                BackendTy::Nullable(tt.intern(base))
+            }
+        }),
+    };
+    match (narrowed, reserved) {
+        (Some(ty), Some(id)) if !tt.is_referenced(id) => {
+            tt.discard_union(id);
+            ty
+        }
+        (Some(ty), None) => ty,
+        (Some(_) | None, Some(_) | None) => sum(tt),
     }
 }

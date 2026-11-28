@@ -27,6 +27,8 @@ pub enum TypeDesc {
         name: String,
     },
     Nullable(Box<TypeDesc>),
+    Null,
+    Union(Vec<TypeDesc>),
     Args {
         fixed: Vec<TypeDesc>,
         rest: Option<Box<TypeDesc>>,
@@ -111,6 +113,15 @@ impl TypeDesc {
             TypeDesc::Nullable(inner) => {
                 out.push('?');
                 inner.encode_into(out);
+            }
+            TypeDesc::Null => out.push('n'),
+            TypeDesc::Union(alternatives) => {
+                out.push('U');
+                out.push_str(&alternatives.len().to_string());
+                out.push(';');
+                for alternative in alternatives {
+                    alternative.encode_into(out);
+                }
             }
             TypeDesc::Args { fixed, rest } => {
                 out.push('A');
@@ -208,6 +219,15 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             TypeDesc::Enum { witness, name }
         }
         '?' => TypeDesc::Nullable(Box::new(decode_one(rest)?)),
+        'n' => TypeDesc::Null,
+        'U' => {
+            let count: usize = take_until(rest, ';')?.parse().ok()?;
+            let mut alternatives = Vec::with_capacity(count);
+            for _ in 0..count {
+                alternatives.push(decode_one(rest)?);
+            }
+            TypeDesc::Union(alternatives)
+        }
         'A' => {
             let count: usize = take_until(rest, ';')?.parse().ok()?;
             let mut fixed = Vec::with_capacity(count);
@@ -284,6 +304,16 @@ impl fmt::Display for TypeDesc {
             TypeDesc::Class { name, .. } => f.write_str(name),
             TypeDesc::Enum { name, .. } => f.write_str(name),
             TypeDesc::Nullable(inner) => write!(f, "{inner}?"),
+            TypeDesc::Null => f.write_str("null"),
+            TypeDesc::Union(alternatives) => {
+                for (i, alternative) in alternatives.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(" | ")?;
+                    }
+                    write!(f, "{alternative}")?;
+                }
+                Ok(())
+            }
             TypeDesc::Args { fixed, rest } => {
                 f.write_str("(")?;
                 for (i, el) in fixed.iter().enumerate() {

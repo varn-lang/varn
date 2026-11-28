@@ -20,7 +20,7 @@ type Config = #{ name: str; limits: Map<str, int> }
 
 await describe("179 explicit collection decoding", async () => {
     await it("a typed decoder constructs a Map without changing its source", () => {
-        const parsed: dynamic = Json.parse("{\"a\":1,\"b\":2}")
+        const parsed: dynamic = Json.parse<dynamic>("{\"a\":1,\"b\":2}")
         const m = Json.parse<Map<str, int>>(Json.stringify(parsed))
         expect(m::type).toBe("Map")
         expect(m.get("a")).toBe(1)

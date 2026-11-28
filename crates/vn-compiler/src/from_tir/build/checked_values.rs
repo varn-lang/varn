@@ -190,7 +190,8 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Dynamic(
                 vn_tir::DynReason::Callable
                 | vn_tir::DynReason::Shape(_)
-                | vn_tir::DynReason::Interface(_),
+                | vn_tir::DynReason::Interface(_)
+                | vn_tir::DynReason::Union(_),
             ) => {
                 return self.lower_conform(v, node_ty, ty, kind);
             }
@@ -202,7 +203,6 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Never
             | vn_tir::BackendTy::Dynamic(
                 vn_tir::DynReason::HostBoundary
-                | vn_tir::DynReason::Union
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
                 | vn_tir::DynReason::Awaitable(_)

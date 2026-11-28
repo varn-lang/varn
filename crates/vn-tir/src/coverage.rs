@@ -16,7 +16,7 @@ pub struct Coverage {
 fn reason_index(r: DynReason) -> usize {
     match r {
         DynReason::HostBoundary => 0,
-        DynReason::Union => 1,
+        DynReason::Union(_) => 1,
         DynReason::IndexSignature => 2,
         DynReason::Declared => 3,
         DynReason::Unrecorded => 4,

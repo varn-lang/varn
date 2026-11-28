@@ -40,18 +40,18 @@ const expected = "type mismatch: expected '#{ id: int, name: str }', got 'object
 
 await describe("171 dynamic boundary: object types", async () => {
     await it("a parsed object must have every field with its type", () => {
-        expect(label(Json.parse("{\"id\": 1, \"name\": \"ana\"}"))).toBe("ana1")
+        expect(label(Json.parse<dynamic>("{\"id\": 1, \"name\": \"ana\"}"))).toBe("ana1")
         expect(outcome(() => {
-            label(Json.parse("{\"id\": \"x\", \"name\": \"ana\"}"))
+            label(Json.parse<dynamic>("{\"id\": \"x\", \"name\": \"ana\"}"))
         })).toBe(expected)
         expect(outcome(() => {
-            label(Json.parse("{\"id\": 1}"))
+            label(Json.parse<dynamic>("{\"id\": 1}"))
         })).toBe(expected)
     })
 
     await it("object types are exact: an extra field is rejected", () => {
         expect(outcome(() => {
-            label(Json.parse("{\"id\": 1, \"name\": \"ana\", \"extra\": true}"))
+            label(Json.parse<dynamic>("{\"id\": 1, \"name\": \"ana\", \"extra\": true}"))
         })).toBe(expected)
     })
 
@@ -79,23 +79,23 @@ await describe("171 dynamic boundary: object types", async () => {
         expect(full.score).toBe(3.0)
         expect(
             card(
-                Json.parse("{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": []}"),
+                Json.parse<dynamic>("{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": []}"),
             ).tags.length,
         ).toBe(0)
         const wanted =
             "type mismatch: expected '#{ owner: #{ id: int, name: str }, tags: str[], score?: float }', got 'object'"
         expect(outcome(() => {
-            card(Json.parse("{\"owner\": {\"id\": 2}, \"tags\": []}"))
+            card(Json.parse<dynamic>("{\"owner\": {\"id\": 2}, \"tags\": []}"))
         })).toBe(wanted)
         expect(outcome(() => {
-            card(Json.parse("{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": [1]}"))
+            card(Json.parse<dynamic>("{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": [1]}"))
         })).toBe(wanted)
     })
 
     await it("arrays of objects and nullable objects", () => {
-        expect(count(Json.parse("[{\"id\": 1, \"name\": \"a\"}]"))).toBe(1)
+        expect(count(Json.parse<dynamic>("[{\"id\": 1, \"name\": \"a\"}]"))).toBe(1)
         expect(outcome(() => {
-            count(Json.parse("[{\"id\": 1}]"))
+            count(Json.parse<dynamic>("[{\"id\": 1}]"))
         })).toBe("type mismatch: expected '#{ id: int, name: str }[]', got 'Array'")
         expect(missing(null)).toBe(true)
         expect(missing(#{ id: 1, name: "z" })).toBe(false)
@@ -110,7 +110,7 @@ await describe("171 dynamic boundary: object types", async () => {
     })
 
     await it("holds in a hot loop", () => {
-        const hot: dynamic = Json.parse("{\"id\": 1, \"name\": \"ana\"}")
+        const hot: dynamic = Json.parse<dynamic>("{\"id\": 1, \"name\": \"ana\"}")
         let n = 0
         for(let i = 0; i < 5000; i = i + 1) {
             n = n + label(hot).length

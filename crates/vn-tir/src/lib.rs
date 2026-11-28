@@ -3,7 +3,7 @@ mod ty;
 pub use ty::PortableTable;
 pub use ty::{
     BackendTy, ClassId, DynReason, EnumId, FnId, LiteralStrId, LocalId, ModuleId, ShapeField,
-    ShapeId, SigId, TyId, TyListId, TyTable,
+    ShapeId, SigId, TyId, TyListId, TyTable, UnionId,
 };
 
 mod resolution;

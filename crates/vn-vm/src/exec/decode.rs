@@ -57,7 +57,9 @@ fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Enclosing { .. } => true,
         TypeDesc::Nullable(inner) | TypeDesc::Array(inner) => inner_changes(inner),
         TypeDesc::Tuple(slots) => slots.iter().any(inner_changes),
+        TypeDesc::Union(alternatives) => alternatives.iter().any(inner_changes),
         TypeDesc::Any
+        | TypeDesc::Null
         | TypeDesc::Literal(_)
         | TypeDesc::Num(NumKind::Int(_))
         | TypeDesc::Bool
@@ -79,6 +81,8 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         TypeDesc::Array(_) | TypeDesc::Tuple(_) => true,
         TypeDesc::Nullable(inner) => walk_needed(inner),
         TypeDesc::Num(_)
+        | TypeDesc::Null
+        | TypeDesc::Union(_)
         | TypeDesc::Map(..)
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. }
@@ -165,6 +169,54 @@ fn project_aligned_fields(
     Some(true)
 }
 
+fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> bool {
+    match desc {
+        TypeDesc::Num(NumKind::Float(_)) => v.is_f64(),
+        TypeDesc::Nullable(inner) => v.is_null() || projects_as(heap, v, inner, scope),
+        TypeDesc::Union(alternatives) => alternatives
+            .iter()
+            .any(|alternative| projects_as(heap, v, alternative, scope)),
+        TypeDesc::Array(_) | TypeDesc::Tuple(_) => {
+            v.is_heap()
+                && matches!(
+                    heap.get(v.as_heap()),
+                    Some(HeapObj::Array(_) | HeapObj::Tuple(_))
+                )
+        }
+        TypeDesc::Map(..) => object_entries(heap, v).is_some() || heap.map_of(v).is_some(),
+        TypeDesc::Object(_) => {
+            v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Object(_)))
+        }
+        TypeDesc::Enclosing { up, .. } => {
+            let Some(mut target) = scope else {
+                return false;
+            };
+            for _ in 0..*up {
+                match target.parent {
+                    Some(parent) => target = parent,
+                    None => return false,
+                }
+            }
+            v.is_heap() && projects_as(heap, v, target.desc, target.parent)
+        }
+        TypeDesc::Any
+        | TypeDesc::Null
+        | TypeDesc::Literal(_)
+        | TypeDesc::Num(NumKind::Int(_))
+        | TypeDesc::Bool
+        | TypeDesc::Char
+        | TypeDesc::Str
+        | TypeDesc::Bytes
+        | TypeDesc::Decimal
+        | TypeDesc::BigInt
+        | TypeDesc::Callable
+        | TypeDesc::Set(_)
+        | TypeDesc::Class { .. }
+        | TypeDesc::Enum { .. }
+        | TypeDesc::Args { .. } => false,
+    }
+}
+
 pub(crate) fn project(
     heap: &mut Heap,
     stack_floor: u64,
@@ -188,6 +240,7 @@ fn walk(
     }
     match desc {
         TypeDesc::Any
+        | TypeDesc::Null
         | TypeDesc::Literal(_)
         | TypeDesc::Num(NumKind::Int(_))
         | TypeDesc::Bool
@@ -213,6 +266,20 @@ fn walk(
                 v
             } else {
                 walk(heap, stack_floor, v, inner, scope, visiting)
+            }
+        }
+        TypeDesc::Union(alternatives) => {
+            let inner = Scope {
+                desc,
+                parent: scope,
+            };
+            let scope = Some(&inner);
+            match alternatives
+                .iter()
+                .find(|alternative| projects_as(heap, v, alternative, scope))
+            {
+                Some(alternative) => walk(heap, stack_floor, v, alternative, scope, visiting),
+                None => v,
             }
         }
         TypeDesc::Array(inner) => {

@@ -38,7 +38,7 @@ await describe("178 dynamic boundary: recursive types", async () => {
     await it("a recursive object type is checked at every level", () => {
         expect(
             count(
-                Json.parse(
+                Json.parse<dynamic>(
                     "{\"value\":1,\"next\":{\"value\":2,\"next\":{\"value\":3,\"next\":null}}}",
                 ),
             ),
@@ -47,23 +47,23 @@ await describe("178 dynamic boundary: recursive types", async () => {
             "type mismatch: expected '#{ value: int, next: #{ value: int, next: Chain? }? }?', got 'object'"
         expect(outcome(() => {
             count(
-                Json.parse(
+                Json.parse<dynamic>(
                     "{\"value\":1,\"next\":{\"value\":2,\"next\":{\"value\":\"x\",\"next\":null}}}",
                 ),
             )
         })).toBe(wanted)
         expect(outcome(() => {
-            count(Json.parse("{\"value\":1,\"next\":{\"value\":2,\"next\":5}}"))
+            count(Json.parse<dynamic>("{\"value\":1,\"next\":{\"value\":2,\"next\":5}}"))
         })).toBe(wanted)
     })
 
     await it("recursion through an array", () => {
         const good =
             "{\"label\":\"a\",\"kids\":[{\"label\":\"b\",\"kids\":[]},{\"label\":\"c\",\"kids\":[{\"label\":\"d\",\"kids\":[]}]}]}"
-        expect(folder(Json.parse(good)).kids.length).toBe(2)
+        expect(folder(Json.parse<dynamic>(good)).kids.length).toBe(2)
         expect(outcome(() => {
             folder(
-                Json.parse(
+                Json.parse<dynamic>(
                     "{\"label\":\"a\",\"kids\":[{\"label\":\"b\",\"kids\":[{\"label\":7,\"kids\":[]}]}]}",
                 ),
             )

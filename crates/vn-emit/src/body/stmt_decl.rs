@@ -210,7 +210,7 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Dynamic(DynReason::Declared) => true,
                             BackendTy::Dynamic(
                                 DynReason::HostBoundary
-                                | DynReason::Union
+                                | DynReason::Union(_)
                                 | DynReason::IndexSignature
                                 | DynReason::Awaitable(_)
                                 | DynReason::Yields(_)

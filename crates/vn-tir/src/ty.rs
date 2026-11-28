@@ -12,6 +12,9 @@ pub struct TyListId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ShapeId(pub u32);
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct UnionId(pub u32);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShapeField {
     pub name: std::sync::Arc<str>,
@@ -42,7 +45,7 @@ pub struct LocalId(pub u32);
 pub enum DynReason {
     HostBoundary,
 
-    Union,
+    Union(UnionId),
 
     IndexSignature,
 
@@ -177,7 +180,7 @@ impl BackendTy {
             BackendTy::Dynamic(DynReason::TaskHandle(_)) => Some(T::TaskHandle),
             BackendTy::Dynamic(
                 DynReason::HostBoundary
-                | DynReason::Union
+                | DynReason::Union(_)
                 | DynReason::IndexSignature
                 | DynReason::Declared
                 | DynReason::Awaitable(_)
@@ -240,6 +243,10 @@ pub struct TyTable {
     shapes: Vec<Vec<ShapeField>>,
     shape_names: Vec<Option<std::sync::Arc<str>>>,
     named_shapes: rustc_hash::FxHashMap<usize, u32>,
+    unions: Vec<Vec<BackendTy>>,
+    named_unions: rustc_hash::FxHashMap<std::sync::Arc<str>, u32>,
+    pending_union: Option<UnionId>,
+    referenced_unions: rustc_hash::FxHashSet<u32>,
     open_aliases: Vec<std::sync::Arc<str>>,
 }
 
@@ -345,6 +352,61 @@ impl TyTable {
     pub fn contains_shape(&self, id: ShapeId) -> bool {
         (id.0 as usize) < self.shapes.len()
     }
+
+    pub fn intern_union(&mut self, members: Vec<BackendTy>) -> UnionId {
+        if let Some(i) = self.unions.iter().enumerate().position(|(i, known)| {
+            *known == members && !self.named_unions.values().any(|n| *n as usize == i)
+        }) {
+            return UnionId(i as u32);
+        }
+        self.unions.push(members);
+        UnionId(self.unions.len() as u32 - 1)
+    }
+
+    pub fn reference_named_union(&mut self, name: &str) -> Option<UnionId> {
+        let id = *self.named_unions.get(name)?;
+        self.referenced_unions.insert(id);
+        Some(UnionId(id))
+    }
+
+    pub fn is_referenced(&self, id: UnionId) -> bool {
+        self.referenced_unions.contains(&id.0)
+    }
+
+    pub fn discard_union(&mut self, id: UnionId) {
+        self.named_unions.retain(|_, at| *at != id.0);
+    }
+
+    pub fn reserve_named_union(&mut self, name: &str) -> UnionId {
+        let id = self.unions.len() as u32;
+        self.unions.push(Vec::new());
+        self.named_unions.insert(std::sync::Arc::from(name), id);
+        self.pending_union = Some(UnionId(id));
+        UnionId(id)
+    }
+
+    pub fn take_pending_union(&mut self) -> Option<UnionId> {
+        self.pending_union.take()
+    }
+
+    pub fn fill_union(&mut self, id: UnionId, members: Vec<BackendTy>) {
+        self.unions[id.0 as usize] = members;
+    }
+
+    pub fn union_name(&self, id: UnionId) -> Option<&std::sync::Arc<str>> {
+        self.named_unions
+            .iter()
+            .find(|(_, at)| **at == id.0)
+            .map(|(name, _)| name)
+    }
+
+    pub fn get_union(&self, id: UnionId) -> &[BackendTy] {
+        &self.unions[id.0 as usize]
+    }
+
+    pub fn contains_union(&self, id: UnionId) -> bool {
+        (id.0 as usize) < self.unions.len()
+    }
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -419,7 +481,6 @@ impl TyTable {
             }
             BackendTy::Dynamic(reason) => match reason {
                 DynReason::HostBoundary
-                | DynReason::Union
                 | DynReason::IndexSignature
                 | DynReason::Declared
                 | DynReason::Callable
@@ -435,7 +496,8 @@ impl TyTable {
                 | DynReason::TaskHandle(_)
                 | DynReason::ClassObject(_)
                 | DynReason::Interface(_)
-                | DynReason::Shape(_) => None,
+                | DynReason::Shape(_)
+                | DynReason::Union(_) => None,
             },
             BackendTy::Class(_) | BackendTy::Enum(_) | BackendTy::Fn(_) => None,
         }

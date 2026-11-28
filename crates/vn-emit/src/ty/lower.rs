@@ -112,8 +112,15 @@ fn lower_through_alias(
     tt: &mut TyTable,
     names: &dyn NameResolver,
 ) -> BackendTy {
+    let is_union = matches!(table.get(target.0), TypeKind::Union(_));
+    if is_union && let Some(id) = tt.reference_named_union(name) {
+        return BackendTy::Dynamic(DynReason::Union(id));
+    }
     if !tt.enter_alias(name) {
-        return BackendTy::Dynamic(DynReason::Union);
+        return interface();
+    }
+    if is_union {
+        tt.reserve_named_union(name);
     }
     let lowered = lower_type(&target, table, interner, tt, names);
     tt.leave_alias();
@@ -157,7 +164,9 @@ fn lower_kind(
                 .and_then(|o| interner.try_resolve(o))
                 .is_none_or(|o| names.is_local_origin(o));
             match resolve_type_ref(name, origin, interner, names) {
-                None if local => lower_alias(interner.resolve(name), table, interner, tt, names),
+                None if local || names.alias(interner.resolve(name)).is_some() => {
+                    lower_alias(interner.resolve(name), table, interner, tt, names)
+                }
                 None if names.is_type_param(interner.resolve(name)) => {
                     BackendTy::Dynamic(DynReason::Generic)
                 }

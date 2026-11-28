@@ -94,7 +94,11 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Dynamic(vn_tir::DynReason::Callable | vn_tir::DynReason::Shape(_)) => {
+            | BackendTy::Dynamic(
+                vn_tir::DynReason::Callable
+                | vn_tir::DynReason::Shape(_)
+                | vn_tir::DynReason::Union(_),
+            ) => {
                 untyped
                     || matches!(
                         reason,
@@ -109,7 +113,6 @@ impl<'a> FnEmitter<'a> {
             }
             BackendTy::Dynamic(
                 vn_tir::DynReason::HostBoundary
-                | vn_tir::DynReason::Union
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
                 | vn_tir::DynReason::Awaitable(_)
@@ -270,7 +273,7 @@ impl<'a> FnEmitter<'a> {
 pub(super) fn untyped_reason(reason: vn_tir::DynReason) -> bool {
     match reason {
         vn_tir::DynReason::Declared | vn_tir::DynReason::HostBoundary => true,
-        vn_tir::DynReason::Union
+        vn_tir::DynReason::Union(_)
         | vn_tir::DynReason::IndexSignature
         | vn_tir::DynReason::Callable
         | vn_tir::DynReason::Awaitable(_)

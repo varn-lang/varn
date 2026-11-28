@@ -1,0 +1,66 @@
+import { describe, it, expect } from "std:test";
+import { Json, JsonValue } from "std:encoding";
+import { Jwt } from "std:crypto";
+
+type Scalar = int | str;
+
+function describeScalar(value: Scalar): str {
+    return value is int ? "int" : "str";
+}
+
+function rejects(f: () => void): bool {
+    try {
+        f();
+        return false;
+    } catch(e) {
+        return e is TypeError;
+    }
+}
+
+await describe("Json.parse decodes a JSON object to the Map its static type promises", async () => {
+    await it("an untyped parse of an object is a Map<str, JsonValue>", () => {
+        const parsed = Json.parse("{\"a\":1,\"b\":[true,null]}");
+        expect(parsed is Map<str, JsonValue>).toBe(true);
+        const map = parsed as Map<str, JsonValue>;
+        expect(map.size).toBe(2);
+        expect(map.get("a")).toBe(1);
+    });
+
+    await it("nested objects inside arrays and objects are Maps too", () => {
+        const parsed = Json.parse("{\"rows\":[{\"id\":1},{\"id\":2}],\"meta\":{\"ok\":true}}");
+        const root = parsed as Map<str, JsonValue>;
+        const rows = root.get("rows") as JsonValue[];
+        expect(rows.length).toBe(2);
+        expect(rows[1] is Map<str, JsonValue>).toBe(true);
+        const meta = root.get("meta") as Map<str, JsonValue>;
+        expect(meta.get("ok")).toBe(true);
+    });
+
+    await it("scalars and arrays keep their kind", () => {
+        expect(Json.parse("3") is int).toBe(true);
+        expect(Json.parse("\"x\"") is str).toBe(true);
+        expect(Json.parse("[1,2]") is JsonValue[]).toBe(true);
+        expect(Json.parse("null") == null).toBe(true);
+    });
+
+    await it("an explicit dynamic parse still yields an object", () => {
+        const parsed: dynamic = Json.parse<dynamic>("{\"a\":1}");
+        expect(parsed::type).toBe("Object");
+    });
+
+    await it("Jwt.verify returns the payload of a token signed with the same secret", () => {
+        const token = Jwt.sign({ sub: "ana" }, "secret");
+        const payload = Jwt.verify(token, "secret");
+        expect(payload != null).toBe(true);
+        expect(Jwt.verify(token, "other") == null).toBe(true);
+    });
+
+    await it("a union parameter rejects a value outside its alternatives", () => {
+        expect(describeScalar(1)).toBe("int");
+        expect(describeScalar("a")).toBe("str");
+        const stray: dynamic = true;
+        expect(rejects(() => {
+            describeScalar(stray as Scalar);
+        })).toBe(true);
+    });
+});
