@@ -290,7 +290,7 @@ impl ExecCtx {
         Ok(false)
     }
 
-    pub(in crate::exec::dispatch) fn call_setter_sync(
+    pub(crate) fn call_setter_sync(
         &mut self,
         setter_nv: VmValue,
         receiver: VmValue,
@@ -332,7 +332,7 @@ impl ExecCtx {
         Ok(())
     }
 
-    pub(in crate::exec::dispatch) fn call_getter_sync(
+    pub(crate) fn call_getter_sync(
         &mut self,
         getter_nv: VmValue,
         receiver: VmValue,

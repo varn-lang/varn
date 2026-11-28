@@ -8,10 +8,9 @@ mod call_spread;
 mod calls;
 mod class_ops;
 mod enum_ops;
-mod get_property;
-mod method_calls;
+mod get_property_reg;
+mod method_call_ops;
 mod misc_ops;
-mod set_property;
 
 impl ExecCtx {
     pub(super) fn exec_variable_op(

@@ -15,35 +15,6 @@ use vn_types::chunk::ICKind;
 use vn_types::value::{BoundMethodTarget, ClassObj};
 
 impl ExecCtx {
-    pub(crate) fn exec_call_method_reg(
-        &mut self,
-        this_val: VmValue,
-        base: usize,
-        name_idx: usize,
-        cs: usize,
-        arg_start: usize,
-        arg_count: usize,
-        dest: usize,
-        frame_idx: usize,
-        closure: &VmClosure,
-    ) -> VmResult<bool> {
-        let args = MethodArgs::Regs {
-            base,
-            start: arg_start,
-            count: arg_count,
-        };
-        match self.call_method(this_val, name_idx, cs, args, frame_idx, closure)? {
-            MethodOutcome::Value(v) => {
-                self.stack.unbox_into_reg(base, dest, v)?;
-                Ok(false)
-            }
-            MethodOutcome::FramePushed => {
-                self.frames.last_mut().expect("a pushed frame").return_reg = dest as u16;
-                Ok(true)
-            }
-        }
-    }
-
     pub(crate) fn call_method(
         &mut self,
         this_val: VmValue,
