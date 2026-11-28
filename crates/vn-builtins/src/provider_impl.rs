@@ -185,7 +185,7 @@ impl StdlibProvider for BuiltinsProvider {
     fn native_op_id(&self, module: &str, namespace: &str, symbol: &str) -> Option<u64> {
         #[cfg(feature = "runtime")]
         {
-            crate::dispatch::native_op_id(module, namespace, symbol)
+            crate::dispatch::Registry::standard().op_id(module, namespace, symbol)
         }
         #[cfg(not(feature = "runtime"))]
         {

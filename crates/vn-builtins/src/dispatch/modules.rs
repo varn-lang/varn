@@ -1,5 +1,7 @@
-use super::*;
-use vn_types::EntryKind;
+use super::Registry;
+use rustc_hash::FxHashMap;
+use std::sync::Arc;
+use vn_types::{EntryKind, NativeCtx, VmValue};
 
 fn resolve_ns(
     root: VmValue,
@@ -39,12 +41,8 @@ fn resolve_ns(
     current
 }
 
-pub(crate) fn build_module(id: &str, ctx: &mut dyn NativeCtx) -> Option<VmValue> {
-    let entries: Vec<&'static NativeOpEntry> = all_native_ops()
-        .iter()
-        .copied()
-        .filter(|e| e.module_id() == id)
-        .collect();
+pub fn build_module(registry: &Registry, id: &str, ctx: &mut dyn NativeCtx) -> Option<VmValue> {
+    let entries = registry.module_entries(id);
     if entries.is_empty() {
         return None;
     }
@@ -52,7 +50,7 @@ pub(crate) fn build_module(id: &str, ctx: &mut dyn NativeCtx) -> Option<VmValue>
     let root = ctx.alloc_object();
     let mut ns_cache = FxHashMap::default();
 
-    for entry in entries {
+    for &entry in entries {
         let symbol = entry.symbol_name();
         let ns_path = entry.namespace_path();
 
@@ -80,31 +78,32 @@ pub(crate) fn build_module(id: &str, ctx: &mut dyn NativeCtx) -> Option<VmValue>
 
 const FLOAT_CONSTANTS: &[(&str, f64)] = &[("Infinity", f64::INFINITY), ("NaN", f64::NAN)];
 
-pub fn register_globals_vm(ctx: &mut dyn NativeCtx) -> rustc_hash::FxHashMap<Arc<str>, VmValue> {
+pub fn register_globals(
+    registry: &Registry,
+    ctx: &mut dyn NativeCtx,
+) -> rustc_hash::FxHashMap<Arc<str>, VmValue> {
     let mut out = rustc_hash::FxHashMap::default();
     for (name, value) in FLOAT_CONSTANTS {
         out.insert(Arc::from(*name), VmValue::from_f64(*value));
     }
 
-    if let Some(globals_nv) = build_module("globals", ctx) {
-        collect_module_fields("globals", globals_nv, ctx, &mut out);
+    if let Some(globals_nv) = build_module(registry, "globals", ctx) {
+        collect_module_fields(registry, "globals", globals_nv, ctx, &mut out);
     }
-    if let Some(core_nv) = build_module("core", ctx) {
+    if let Some(core_nv) = build_module(registry, "core", ctx) {
         out.insert(Arc::from("core"), core_nv);
     }
     out
 }
 
 fn collect_module_fields(
+    registry: &Registry,
     module_id: &str,
     module_nv: VmValue,
     ctx: &dyn NativeCtx,
     out: &mut rustc_hash::FxHashMap<Arc<str>, VmValue>,
 ) {
-    for entry in all_native_ops() {
-        if entry.module_id() != module_id {
-            continue;
-        }
+    for entry in registry.module_entries(module_id) {
         if !entry.namespace_path().is_empty() {
             continue;
         }

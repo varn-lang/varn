@@ -1,31 +1,32 @@
-use super::{
-    all_native_module_ids, check_native_mask, find_native_op_entry, native_op_name_by_fn,
-    register_globals_vm,
-};
+use super::{build_module, register_globals, Registry};
 use crate::registry::{spec_for, MODULE_REGISTRY};
 use std::sync::Arc;
 use vn_types::native_provider::NativeProvider;
 use vn_types::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
 
-pub struct BuiltinNatives;
+pub struct BuiltinNatives {
+    registry: fn() -> &'static Registry,
+}
 
-pub static NATIVES: BuiltinNatives = BuiltinNatives;
+pub static NATIVES: BuiltinNatives = BuiltinNatives {
+    registry: Registry::standard,
+};
 
 impl NativeProvider for BuiltinNatives {
     fn find_entry(&self, op_id: u64) -> Option<&'static NativeOpEntry> {
-        find_native_op_entry(op_id)
+        (self.registry)().find_entry(op_id)
     }
 
     fn name_by_fn(&self, f: NativeFn) -> Option<&'static str> {
-        native_op_name_by_fn(f)
+        (self.registry)().name_by_fn(f)
     }
 
     fn check_mask(&self, mask: u64, f: NativeFn, ctx: &dyn NativeCtx) -> Result<(), NativeError> {
-        check_native_mask(mask, f, ctx)
+        (self.registry)().check_mask(mask, f, ctx)
     }
 
     fn native_module_ids(&self) -> Vec<&'static str> {
-        all_native_module_ids().collect()
+        (self.registry)().module_ids().collect()
     }
 
     fn pure_module_ids(&self) -> Vec<&'static str> {
@@ -45,14 +46,14 @@ impl NativeProvider for BuiltinNatives {
     }
 
     fn build_module(&self, id: &str, ctx: &mut dyn NativeCtx) -> Option<VmValue> {
-        crate::modules::build_module(id, ctx)
+        build_module((self.registry)(), id, ctx)
     }
 
     fn register_globals(
         &self,
         ctx: &mut dyn NativeCtx,
     ) -> rustc_hash::FxHashMap<Arc<str>, VmValue> {
-        register_globals_vm(ctx)
+        register_globals((self.registry)(), ctx)
     }
 
     fn sleep_task(&self, ms: u64) -> HostPromise {
