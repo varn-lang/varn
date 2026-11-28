@@ -1,3 +1,4 @@
+#![allow(unused_crate_dependencies)]
 use std::rc::Rc;
 use std::sync::Arc;
 use vn_types::native_provider::NativeProvider;
