@@ -4,9 +4,9 @@
 
 .DESCRIPTION
   Runs `vn debug -p bails` over the integration suite and the benchmarks. The
-  only accepted bails are functions that use dynamic operations with no
-  portable SSA form (`from_ssa unavailable: no portable form for ...`); any
-  other reason means the JIT silently fell back to the interpreter.
+  only accepted bails are the ones listed in jit-bails.allow; any other
+  reason, including a function with no portable SSA form, means the JIT
+  silently fell back to the interpreter.
   Called by scripts/verify.ps1; can also be run by hand.
 
 .PARAMETER VnBin
@@ -24,7 +24,6 @@ if (-not $VnBin) {
     $VnBin = Join-Path $root "target/release/$exe"
 }
 
-$allowed = 'from_ssa unavailable: no portable form for'
 $expected = @(
     Get-Content (Join-Path $PSScriptRoot 'jit-bails.allow') |
         Where-Object { $_ -and -not $_.StartsWith('#') }
@@ -47,7 +46,7 @@ try {
             if ($line.Contains('end: bails')) { $inTable = $false }
             if (-not $inTable) { continue }
             $isRow = $line.Contains([string][char]0x2502) -and -not $line.TrimStart().StartsWith('funci')
-            if (-not $isRow -or $line.Contains($using:allowed)) { continue }
+            if (-not $isRow) { continue }
             $function = ($line -split [string][char]0x2502)[0].Trim()
             if ($using:expected -contains "$($_.Name)|$function") { continue }
             [pscustomobject]@{ File = $_.Name; Row = ($line -replace '\s+', ' ').Trim() }
