@@ -11,5 +11,5 @@ fn registry() -> &'static Registry {
 }
 
 fn main() {
-    std::process::exit(vn_aot_rt::run(registry));
+    std::process::exit(vn_aot_rt::run(registry, &vn_aot_rt::APPENDED_TRAILER));
 }

@@ -1,4 +1,4 @@
-use crate::cli::{BuildArgs, Target};
+use crate::cli::{BuildArgs, Format};
 use crate::error::CliError;
 use vn_core::term::terminal;
 
@@ -15,16 +15,25 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         args.verbose,
     )?;
 
-    let out_path = resolve_output_path(&args.file, args.output.as_deref(), args.target.extension());
+    let platform = args
+        .platform
+        .as_deref()
+        .map_or_else(vn_aot_rt::Platform::host, vn_aot_rt::Platform::parse);
+    let extension = match args.format {
+        Format::Bytecode => "vnc".to_owned(),
+        Format::Program => platform.program_suffix().trim_start_matches('.').to_owned(),
+    };
+    let out_path = resolve_output_path(&args.file, args.output.as_deref(), &extension);
 
-    match args.target {
-        Target::Bytecode => {
+    match args.format {
+        Format::Bytecode => {
             vn_pipeline::portable::write_portable(&out_path, &compiled.graph_artifact)?
         }
-        Target::Exe => build_exe(
+        Format::Program => build_program(
             session,
             &compiled,
             &args.permissions,
+            args.platform.as_deref(),
             &out_path,
             args.verbose,
         )?,
@@ -37,15 +46,16 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         args.file,
         out_path,
         size / 1024,
-        args.target.label()
+        args.format.label()
     ));
     Ok(())
 }
 
-fn build_exe(
+fn build_program(
     session: &vn_pipeline::Session,
     compiled: &vn_pipeline::Executable,
     permissions: &crate::cli::PermissionArgs,
+    triple: Option<&str>,
     out_path: &str,
     verbose: bool,
 ) -> Result<(), CliError> {
@@ -60,12 +70,19 @@ fn build_exe(
         &compiled.graph_artifact,
         &loader,
         crate::policy::embedded_capabilities(permissions),
+        triple,
     )
     .map_err(CliError::fatal)?;
     let stub = vn_aot::choose_stub(&bundle.required_native_modules).map_err(CliError::fatal)?;
-    let stub_path = stub_path(stub)?;
-    vn_aot_rt::write_executable(&stub_path, Path::new(out_path), &bundle)
-        .map_err(CliError::fatal)?;
+    let platform = triple.map_or_else(vn_aot_rt::Platform::host, vn_aot_rt::Platform::parse);
+    let runtime_path = runtime_path(stub, &platform)?;
+    vn_aot_rt::Carrier::attach(
+        &vn_aot_rt::APPENDED_TRAILER,
+        &runtime_path,
+        Path::new(out_path),
+        &bundle,
+    )
+    .map_err(CliError::fatal)?;
     if verbose {
         report_largest(&stats);
         terminal::tagged(
@@ -93,19 +110,21 @@ fn build_exe(
     Ok(())
 }
 
-fn stub_path(stub: &str) -> Result<PathBuf, CliError> {
-    let file = if cfg!(windows) {
-        format!("{stub}.exe")
-    } else {
+fn runtime_path(stub: &str, platform: &vn_aot_rt::Platform) -> Result<PathBuf, CliError> {
+    let name = if platform.is_host() {
         stub.to_owned()
+    } else {
+        format!("{stub}-{}", platform.label())
     };
+    let file = format!("{name}{}", platform.program_suffix());
     std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(|dir| dir.join(&file)))
         .filter(|path| path.exists())
         .ok_or_else(|| {
             CliError::fatal(format!(
-                "cannot find '{file}' next to vn. Build the workspace to produce the runtimes."
+                "cannot find the runtime '{file}' next to vn for {}. Build it for that platform and place it beside vn.",
+                platform.label()
             ))
         })
 }

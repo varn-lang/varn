@@ -55,7 +55,7 @@ pub fn isa_identity() -> u64 {
     })
 }
 
-pub fn baseline_isa() -> Result<OwnedTargetIsa, String> {
+pub fn baseline_isa(triple: Option<&str>) -> Result<OwnedTargetIsa, String> {
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| e.to_string())?;
     flags
@@ -64,7 +64,12 @@ pub fn baseline_isa() -> Result<OwnedTargetIsa, String> {
     flags
         .set("preserve_frame_pointers", "true")
         .map_err(|e| e.to_string())?;
-    let isa_builder = cranelift_native::builder_with_options(false).map_err(|e| e.to_string())?;
+    let isa_builder = match triple {
+        Some(triple) => {
+            cranelift_codegen::isa::lookup_by_name(triple).map_err(|e| format!("{triple}: {e}"))?
+        }
+        None => cranelift_native::builder_with_options(false).map_err(|e| e.to_string())?,
+    };
     isa_builder
         .finish(settings::Flags::new(flags))
         .map_err(|e| e.to_string())

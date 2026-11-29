@@ -1,7 +1,9 @@
 mod bundle;
+mod platform;
 mod tiering;
 
-pub use bundle::{read_own, write_executable, AotBundle};
+pub use bundle::{AotBundle, AppendedTrailer, Carrier, APPENDED_TRAILER};
+pub use platform::Platform;
 pub use tiering::ImageTiering;
 
 use rustc_hash::FxHashMap;
@@ -28,22 +30,22 @@ impl ModuleLoader for ClosedWorld {
     }
 }
 
-pub fn run(registry: fn() -> &'static Registry) -> i32 {
+pub fn run(registry: fn() -> &'static Registry, carrier: &'static dyn Carrier) -> i32 {
     let settings = vn_core::env::install_from_process_or_exit();
     vn_vm::configure_process(settings);
     let natives: &'static RegistryNatives = Box::leak(Box::new(RegistryNatives::new(registry)));
     vn_vm::install_native_provider(natives);
     let spawned = std::thread::Builder::new()
         .stack_size(vn_vm::VM_STACK_BYTES)
-        .spawn(move || start(registry));
+        .spawn(move || start(registry, carrier));
     match spawned.map(|handle| handle.join()) {
         Ok(Ok(code)) => code,
         Ok(Err(_)) | Err(_) => 1,
     }
 }
 
-fn start(registry: fn() -> &'static Registry) -> i32 {
-    let bundle = match read_own() {
+fn start(registry: fn() -> &'static Registry, carrier: &dyn Carrier) -> i32 {
+    let bundle = match carrier.read() {
         Ok(Some(bundle)) => bundle,
         Ok(None) => {
             eprintln!("this runtime carries no program");
@@ -62,19 +64,15 @@ fn start(registry: fn() -> &'static Registry) -> i32 {
 }
 
 fn target_matches_host(target: &str) -> bool {
-    let triple = target.split(';').next().unwrap_or_default();
-    let os = match std::env::consts::OS {
-        "macos" => "darwin",
-        other => other,
-    };
-    triple.starts_with(std::env::consts::ARCH) && triple.contains(os)
+    Platform::parse(target.split(';').next().unwrap_or_default()).is_host()
 }
 
 fn check(bundle: &AotBundle, registry: &Registry) -> Result<(), String> {
     if !target_matches_host(&bundle.target) {
         return Err(format!(
-            "the program was compiled for {}, not for this machine",
-            bundle.target.split(';').next().unwrap_or_default()
+            "the program was compiled for {}, not for {}",
+            Platform::parse(bundle.target.split(';').next().unwrap_or_default()).label(),
+            Platform::host().label()
         ));
     }
     if bundle.layout_hash != vn_vm::helper_layout_hash() {

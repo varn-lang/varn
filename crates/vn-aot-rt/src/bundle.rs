@@ -29,7 +29,27 @@ impl AotBundle {
     }
 }
 
-pub fn read_own() -> Result<Option<AotBundle>, String> {
+pub trait Carrier: Sync {
+    fn read(&self) -> Result<Option<AotBundle>, String>;
+
+    fn attach(&self, runtime: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String>;
+}
+
+pub struct AppendedTrailer;
+
+pub static APPENDED_TRAILER: AppendedTrailer = AppendedTrailer;
+
+impl Carrier for AppendedTrailer {
+    fn read(&self) -> Result<Option<AotBundle>, String> {
+        read_trailer_of_running_image()
+    }
+
+    fn attach(&self, runtime: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String> {
+        append_trailer(runtime, out, bundle)
+    }
+}
+
+fn read_trailer_of_running_image() -> Result<Option<AotBundle>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut file = std::fs::File::open(&exe).map_err(|e| e.to_string())?;
     let len = file.metadata().map_err(|e| e.to_string())?.len();
@@ -58,7 +78,7 @@ pub fn read_own() -> Result<Option<AotBundle>, String> {
         .map_err(|e| e.to_string())
 }
 
-pub fn write_executable(stub: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String> {
+fn append_trailer(stub: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String> {
     let payload = postcard::to_allocvec(bundle).map_err(|e| e.to_string())?;
     let envelope = write_artifact(ArtifactKind::AotBundle, ArtifactClass::Portable, &payload);
     let mut bytes =

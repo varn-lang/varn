@@ -282,24 +282,16 @@ pub struct LspArgs {
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Target {
+pub enum Format {
     Bytecode,
-    Exe,
+    Program,
 }
 
-impl Target {
-    pub fn extension(self) -> &'static str {
-        match self {
-            Target::Bytecode => "vnc",
-            Target::Exe if cfg!(windows) => "exe",
-            Target::Exe => "",
-        }
-    }
-
+impl Format {
     pub fn label(self) -> &'static str {
         match self {
-            Target::Bytecode => "bytecode",
-            Target::Exe => "standalone executable",
+            Format::Bytecode => "bytecode",
+            Format::Program => "self-contained program",
         }
     }
 }
@@ -311,8 +303,11 @@ pub struct BuildArgs {
     #[arg(short, long, value_name = "PATH")]
     pub output: Option<String>,
 
-    #[arg(short, long, value_enum, default_value_t = Target::Bytecode)]
-    pub target: Target,
+    #[arg(short, long, value_enum, default_value_t = Format::Bytecode)]
+    pub format: Format,
+
+    #[arg(long, value_name = "TRIPLE")]
+    pub platform: Option<String>,
 
     #[arg(short, long)]
     pub verbose: bool,

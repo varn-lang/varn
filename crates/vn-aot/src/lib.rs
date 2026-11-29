@@ -23,6 +23,7 @@ pub fn build_bundle(
     graph: &ModuleGraphArtifact,
     loader: &dyn ModuleLoader,
     capabilities: CapabilitySet,
+    triple: Option<&str>,
 ) -> Result<(AotBundle, Vec<ImageStat>), String> {
     let mut modules: BTreeMap<String, FunctionProto> = graph.modules.clone();
     collect_library_modules(&mut modules, loader)?;
@@ -32,7 +33,7 @@ pub fn build_bundle(
         vn_modules::provider::get(),
     );
 
-    let isa = vn_jit::clif::baseline_isa()?;
+    let isa = vn_jit::clif::baseline_isa(triple)?;
     let mut env = LoweringEnv::new();
     let helpers = env.helpers();
     let mut images: BTreeMap<u64, vn_jit_image::CodeImage> = BTreeMap::new();

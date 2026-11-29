@@ -7,6 +7,7 @@ Versionado: ver [estabilidad y versionado](https://varn.twwk.cc/guias/estabilida
 
 ### Changed (incompatible)
 
+- `vn build` names its output kind `--format` (`bytecode` or `program`) and takes the platform separately with `--platform <triple>` (default: the machine running `vn`). `--target exe` and `--target native` are gone; the native backend that only printed integers and its `vn-rt` library are removed. A program is the `vn-aot-*` runtime for its platform with the compiled program attached; the runtime is chosen by the native modules the program uses and the program denies every permission that no `--allow-*` flag grants.
 - Crates, environment variables, the manifest and the lockfile are named for the `vn` program: the crates are `vn-*` (`crates/vn-core`, `vn_core`), the variables are `VN_*` (`VN_NO_JIT`, `VN_STD`, `VN_CACHE_DIR`), the manifest is `vn.toml` and the lockfile `vn.lock`, and the language server's commands are `vn.*` with `vn` as its language id, configuration section and diagnostic source.
 - `+` needs two strings or two numbers: `"n=" + n` is `VN3010`, use a template literal (`` `n=${n}` ``).
 - `x as T` between unrelated types is `VN3014`. Unions, arrays, numbers and int enums keep working; a conversion out of a generic `T` goes through `dynamic`.

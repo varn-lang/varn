@@ -190,7 +190,7 @@ Check "exe-runs-elsewhere" {
     $f = Write-Vn "exe\hello.vn" 'import { sqrt } from "std:math"
 print("standalone-ok " + sqrt(16.0).toString());'
     $exe = Join-Path $work "exe\hello.exe"
-    $built = Vn build $f --target exe -o $exe
+    $built = Vn build $f --format program -o $exe
     Push-Location (Join-Path $work "cache")
     try { $ran = & $exe 2>&1 | Out-String } finally { Pop-Location }
     $built.Code -eq 0 -and $ran.Trim() -eq "standalone-ok 4.0"
