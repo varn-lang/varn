@@ -198,7 +198,7 @@ impl ExecCtx {
         }
 
         if let Some(proto) = self.precompiled.get(&resolved).cloned() {
-            let result = self.eval_module_proto(resolved.clone(), proto);
+            let result = self.eval_module_proto(resolved.clone(), proto, false);
 
             if is_pure {
                 crate::native_provider::natives().build_module(&spec_str, &mut self.heap);
@@ -210,7 +210,7 @@ impl ExecCtx {
         if let Some(loader) = loader
             && let Ok(Some(proto)) = loader.load(&resolved)
         {
-            let result = self.eval_module_proto(resolved.clone(), proto);
+            let result = self.eval_module_proto(resolved.clone(), proto, true);
             if is_pure {
                 crate::native_provider::natives().build_module(&spec_str, &mut self.heap);
             }
@@ -224,8 +224,10 @@ impl ExecCtx {
         &mut self,
         resolved: ModuleId,
         proto: std::rc::Rc<vn_types::FunctionProto>,
+        read_from_disk: bool,
     ) -> VmResult<VmValue> {
-        if let Some(fs_path) = module_fs_path(&resolved)
+        if read_from_disk
+            && let Some(fs_path) = module_fs_path(&resolved)
             && !self
                 .capabilities
                 .check_fs_read(std::path::Path::new(fs_path.as_ref()))
