@@ -25,10 +25,6 @@ impl NativeProvider for NoNatives {
         Ok(())
     }
 
-    fn native_module_ids(&self) -> Vec<&'static str> {
-        Vec::new()
-    }
-
     fn pure_module_ids(&self) -> Vec<&'static str> {
         Vec::new()
     }

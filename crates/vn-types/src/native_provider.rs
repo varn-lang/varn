@@ -8,8 +8,6 @@ pub trait NativeProvider: Sync {
 
     fn check_mask(&self, mask: u64, f: NativeFn, ctx: &dyn NativeCtx) -> Result<(), NativeError>;
 
-    fn native_module_ids(&self) -> Vec<&'static str>;
-
     fn pure_module_ids(&self) -> Vec<&'static str>;
 
     fn is_pure_module(&self, id: &str) -> bool;

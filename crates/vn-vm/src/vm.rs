@@ -206,33 +206,7 @@ impl Vm {
     }
 }
 
-pub fn prefill_native_modules(vm: &mut Vm) {
-    let natives = crate::native_provider::natives();
-    for raw_id in natives.native_module_ids() {
-        if !raw_id.contains(':') {
-            continue;
-        }
-
-        let resolved = vn_core::ModuleId::from_canonical_str(&raw_id);
-        if unsafe { &*vm.ctx.modules.get() }.contains_key(&resolved) {
-            continue;
-        }
-
-        if natives.is_pure_module(raw_id) {
-            continue;
-        }
-
-        if let Some(nv) = natives.build_module(raw_id, &mut vm.ctx.heap)
-            && let Ok(converted) = vm.ctx.convert_to_module_obj(resolved.clone(), nv)
-        {
-            unsafe { &mut *vm.ctx.modules.get() }.insert(resolved, converted);
-        }
-    }
-
-    freeze_pure_modules(vm);
-}
-
-fn freeze_pure_modules(vm: &mut Vm) {
+pub fn freeze_pure_modules(vm: &mut Vm) {
     let pure_ids = crate::native_provider::natives().pure_module_ids();
 
     if pure_ids.is_empty() {
@@ -242,17 +216,6 @@ fn freeze_pure_modules(vm: &mut Vm) {
     let mut scratch = Vm::new(vm.ctx.precompiled.clone(), vm.ctx.settings, vm.ctx.engine);
     if let Some(loader) = &vm.ctx.loader {
         scratch.ctx.loader = Some(loader.clone());
-    }
-
-    for (id, &val) in unsafe { &*vm.ctx.modules.get() }.iter() {
-        if matches!(id, vn_core::ModuleId::Runtime(_))
-            && let Some(frozen_arc) =
-                crate::exec::module_freeze::freeze_module(val, id.clone(), &vm.ctx.heap)
-        {
-            let fv = scratch.ctx.heap.alloc_frozen_module(frozen_arc);
-            unsafe { &mut *scratch.ctx.modules.get() }.insert(id.clone(), fv);
-            scratch.ctx.linker.set_done(id.clone(), fv);
-        }
     }
 
     for id_str in pure_ids {

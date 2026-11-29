@@ -27,10 +27,6 @@ impl NativeProvider for RegistryNatives {
         (self.registry)().check_mask(mask, f, ctx)
     }
 
-    fn native_module_ids(&self) -> Vec<&'static str> {
-        (self.registry)().module_ids().collect()
-    }
-
     fn pure_module_ids(&self) -> Vec<&'static str> {
         MODULE_REGISTRY
             .iter()

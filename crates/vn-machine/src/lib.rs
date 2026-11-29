@@ -33,7 +33,7 @@ pub fn boot_machine(
     let settings = vn_vm::ExecSettings::of(vn_core::env::process(), trace);
     let mut machine = Vm::new(precompiled, settings, engine).with_loader(loader);
     machine.ctx.capabilities = Rc::new(capabilities);
-    vn_vm::prefill_native_modules(&mut machine);
+    vn_vm::freeze_pure_modules(&mut machine);
     machine
 }
 

@@ -49,4 +49,4 @@ pub use loader::{ModuleError, ModuleLoader};
 pub use profile::{CallEntry, HotspotCounters, ProfileCounters, VmProfile};
 pub use settings::{configure_process, ExecSettings};
 pub use value::VmValue;
-pub use vm::{prefill_native_modules, Vm};
+pub use vm::{freeze_pure_modules, Vm};
