@@ -122,12 +122,12 @@ Check "invalid-ancestor-manifest-is-reported-when-resolving-a-package" {
 }
 
 Check "eval-runs" {
-    $r = Vn eval 'print(1 + 1);'
+    $r = Vn run -e 'print(1 + 1);'
     $r.Code -eq 0 -and $r.Out -match "2"
 }
 
 Check "eval-syntax-error-renders-with-code-3" {
-    $r = Vn eval 'let ='
+    $r = Vn run -e 'let ='
     $r.Code -eq 3 -and $r.Out -match '\(eval\)' -and $r.Out -match 'could not compile'
 }
 
@@ -181,8 +181,8 @@ print(await ch.rx.receive())
 
 Check "eval-honors-permissions" {
     $code = 'import { readText } from "std:fs"; print(readText("Cargo.toml").length > 0)'
-    $denied = Vn eval --allow-net $code
-    $granted = Vn eval --allow-read $code
+    $denied = Vn run --allow-net -e $code
+    $granted = Vn run --allow-read -e $code
     $denied.Code -ne 0 -and $denied.Out -match "PERMISSION" -and $granted.Code -eq 0 -and $granted.Out -match "true"
 }
 
@@ -190,7 +190,7 @@ Check "exe-runs-elsewhere" {
     $f = Write-Vn "exe\hello.vn" 'import { sqrt } from "std:math"
 print("standalone-ok " + sqrt(16.0).toString());'
     $exe = Join-Path $work "exe\hello.exe"
-    $built = Vn build $f --format program -o $exe
+    $built = Vn build $f --emit program -o $exe
     Push-Location (Join-Path $work "cache")
     try { $ran = & $exe 2>&1 | Out-String } finally { Pop-Location }
     $built.Code -eq 0 -and $ran.Trim() -eq "standalone-ok 4.0"
@@ -217,7 +217,7 @@ function Write-Tasks($dir, $toml) {
 Check "task-runs-in-order-from-the-project-root" {
     $dir = Write-Tasks "tasks-order" @'
 [tasks]
-hello = ["eval 'print(1)'", "eval 'print(2)'"]
+hello = ["run -e 'print(1)'", "run -e 'print(2)'"]
 '@
     New-Item -ItemType Directory -Force (Join-Path $dir "sub") | Out-Null
     Push-Location (Join-Path $dir "sub")
@@ -229,7 +229,7 @@ hello = ["eval 'print(1)'", "eval 'print(2)'"]
 Check "task-stops-on-failure" {
     $dir = Write-Tasks "tasks-stop" @'
 [tasks]
-broken = ["eval 'print(\"first-ran\")'", "eval 'let ='", "eval 'print(\"third-ran\")'"]
+broken = ["run -e 'print(\"first-ran\")'", "run -e 'let ='", "run -e 'print(\"third-ran\")'"]
 '@
     Push-Location $dir
     try { $r = Vn task broken } finally { Pop-Location }
@@ -248,7 +248,7 @@ b = ["task a"]
 }
 
 Check "debug-all-phases-on-a-generic-program" {
-    $r = Vn debug (Join-Path $RootDir "crates/vn-pipeline/tests/fixtures/debug/generics.vn") -p all
+    $r = Vn inspect phases (Join-Path $RootDir "crates/vn-pipeline/tests/fixtures/debug/generics.vn") -p all
     $r.Code -eq 0 -and $r.Out -notmatch "panicked"
 }
 
@@ -330,7 +330,7 @@ Check "bench-prints-plain-tables-and-a-cpu-profile" {
 function outer(): int { let t = 0; for (let i = 0; i < 40; i++) { t += inner(i); } return t; }
 print(outer());'
     $folded = Join-Path $work "bench\hot.folded"
-    $r = Vn bench $f --runs 2 --profile --profile-hz 500 --profile-out $folded
+    $r = Vn profile $f --runs 2 --hz 500 --out $folded
     $stacks = Get-Content $folded -Raw
     $r.Code -eq 0 -and $r.Out -match "(?m)^phases" -and $r.Out -notmatch "[\u2500-\u257F]" -and $r.Out -match "cpu functions" -and $r.Out -match "inner" -and $stacks -match "outer;inner "
 }
@@ -355,7 +355,7 @@ Check "bench-profile-tells-waiting-from-running" {
     $f = Write-Vn "bench\idle.vn" 'import { sleep } from "std:task"
 async function main(): Task<void> { for (let i = 0; i < 30; i++) { await sleep(10); } }
 await main();'
-    $r = Vn bench $f --runs 2 --profile --profile-hz 500
+    $r = Vn profile $f --runs 2 --hz 500
     $line = ($r.Out -split "`n" | Where-Object { $_ -match "^waiting, off cpu" }) -join ""
     $percent = [double](($line -replace "[^0-9.]", " ").Trim() -split " ")[0]
     $r.Code -eq 0 -and $percent -gt 50

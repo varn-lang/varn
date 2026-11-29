@@ -5,7 +5,7 @@ use crate::error::CliError;
 use vn_debug::machine::{collect, render_clif, render_machine_code, TierPolicy};
 use vn_pipeline::{CachePolicy, Request, Session, Source};
 
-pub fn execute(session: &Session, args: ViewArgs) -> Result<(), CliError> {
+pub fn execute(session: &Session, kind: ViewKind, args: ViewArgs) -> Result<(), CliError> {
     let source = if args.stdin {
         let mut text = String::new();
         std::io::stdin()
@@ -29,7 +29,7 @@ pub fn execute(session: &Session, args: ViewArgs) -> Result<(), CliError> {
     if functions.is_empty() {
         return Err(CliError::fatal("the host has no Cranelift target"));
     }
-    let text = match args.kind {
+    let text = match kind {
         ViewKind::Machine => render_machine_code(&functions, args.wrapper),
         ViewKind::Clif => render_clif(&functions),
     };

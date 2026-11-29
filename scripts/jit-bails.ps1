@@ -3,7 +3,7 @@
   Fails when the JIT rejects a function that it should compile.
 
 .DESCRIPTION
-  Runs `vn debug -p bails` over the integration suite and the benchmarks. The
+  Runs `vn inspect phases -p bails` over the integration suite and the benchmarks. The
   only accepted bails are the ones listed in jit-bails.allow; any other
   reason, including a function with no portable SSA form, means the JIT
   silently fell back to the interpreter.
@@ -39,7 +39,7 @@ Push-Location $root
 try {
     $offenders = $files | ForEach-Object -ThrottleLimit 8 -Parallel {
         $env:NO_COLOR = '1'
-        $rows = & $using:VnBin debug -p bails -A $_.FullName 2>&1 | Out-String
+        $rows = & $using:VnBin inspect phases -p bails -A $_.FullName 2>&1 | Out-String
         $inTable = $false
         foreach ($line in ($rows -split "`r?`n")) {
             if ($line.Contains('bloqueada')) { $inTable = $true; continue }

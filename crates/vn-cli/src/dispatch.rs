@@ -1,4 +1,4 @@
-use crate::cli::Commands;
+use crate::cli::{Commands, InspectCommands, SourceArgs};
 use crate::commands;
 use crate::error::CliError;
 use std::path::Path;
@@ -6,8 +6,8 @@ use std::sync::Arc;
 use vn_modules::project::Project;
 use vn_pipeline::{Anchor, Session};
 
-fn run_anchor<'a>(file: Option<&'a str>, eval: Option<&str>) -> Anchor<'a> {
-    match (file, eval) {
+fn source_anchor(source: &SourceArgs) -> Anchor<'_> {
+    match (source.file.as_deref(), source.eval.as_deref()) {
         (_, Some(_)) | (None, None) => Anchor::Cwd,
         (Some(file), None) => Anchor::File(Path::new(file)),
     }
@@ -23,9 +23,17 @@ fn path_anchor(path: Option<&str>) -> Anchor<'_> {
 
 fn anchor_of(cmd: &Commands) -> Option<Anchor<'_>> {
     match cmd {
-        Commands::Run(args) => Some(run_anchor(args.file.as_deref(), args.eval.as_deref())),
-        Commands::Bench(args) => Some(run_anchor(args.file.as_deref(), args.eval.as_deref())),
-        Commands::Debug(args) => Some(run_anchor(args.file.as_deref(), args.eval.as_deref())),
+        Commands::Run(args) => Some(source_anchor(&args.source)),
+        Commands::Bench(args) => Some(source_anchor(&args.source)),
+        Commands::Profile(args) => Some(source_anchor(&args.source)),
+        Commands::Inspect(InspectCommands::Phases(args)) => Some(source_anchor(&args.source)),
+        Commands::Inspect(InspectCommands::Machine(args) | InspectCommands::Clif(args)) => {
+            Some(path_anchor(Some(&args.file)))
+        }
+        Commands::Inspect(InspectCommands::List | InspectCommands::Natives) => {
+            Some(Anchor::Cwd)
+        }
+        Commands::CompareTiers(args) => Some(path_anchor(Some(&args.file))),
         Commands::Build(args) => Some(path_anchor(Some(&args.file))),
         Commands::Check(args) => Some(path_anchor(args.files.first().map(String::as_str))),
         Commands::Test(args) => Some(path_anchor(args.path.as_deref())),
@@ -35,15 +43,13 @@ fn anchor_of(cmd: &Commands) -> Option<Anchor<'_>> {
                 .or_else(|| args.paths.first().map(String::as_str)),
         )),
         Commands::Lint(args) => Some(path_anchor(args.paths.first().map(String::as_str))),
-        Commands::Eval(_)
-        | Commands::Repl(_)
+        Commands::Repl(_)
         | Commands::Task(_)
         | Commands::Pkg(_)
         | Commands::Doctor
         | Commands::Lsp(_)
         | Commands::Dap
         | Commands::StdBundle(_) => Some(Anchor::Cwd),
-        Commands::View(args) => Some(path_anchor(Some(&args.file))),
         Commands::Init(_)
         | Commands::Cache(_)
         | Commands::Completions(_)
@@ -62,10 +68,13 @@ pub fn run(cmd: Commands, session: &Arc<Session>) -> Result<(), CliError> {
     match cmd {
         Commands::Run(args) => commands::run::execute(session, args),
         Commands::Check(args) => commands::check::execute(session, args),
-        Commands::Eval(args) => commands::eval::execute(session, args),
         Commands::Repl(args) => commands::repl::execute(session, args),
         Commands::Bench(args) => commands::bench::execute(session, args),
-        Commands::Debug(args) => commands::debug::execute(session, args),
+        Commands::Profile(args) => commands::bench::profile(session, args),
+        Commands::Inspect(sub) => commands::inspect::execute(session, sub),
+        Commands::CompareTiers(args) => {
+            commands::compare_tiers::execute(&args.file, &args.script_args)
+        }
         Commands::Build(args) => commands::build::execute(session, args),
         Commands::Test(args) => commands::test::execute(Arc::clone(session), args),
         Commands::Task(args) => commands::task::execute(session, args),
@@ -83,6 +92,5 @@ pub fn run(cmd: Commands, session: &Arc<Session>) -> Result<(), CliError> {
             commands::pkg::execute(&project, sub)
         }
         Commands::StdBundle(args) => commands::std_bundle::execute(session, args),
-        Commands::View(args) => commands::view::execute(session, args),
     }
 }

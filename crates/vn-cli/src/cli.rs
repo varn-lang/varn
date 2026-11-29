@@ -22,65 +22,114 @@ pub fn with_implicit_run(mut args: Vec<String>) -> Vec<String> {
     if let Some(first) = args.get(1)
         && !known.contains(first)
         && !first.starts_with('-')
+        && looks_like_script(first)
     {
         args.insert(1, "run".to_owned());
     }
     args
 }
 
+/// Whether a bare first argument names a script rather than a mistyped
+/// subcommand. Anything else is left to clap, which suggests the closest
+/// subcommand (`vn tset` -> "a similar subcommand exists: 'test'").
+fn looks_like_script(arg: &str) -> bool {
+    arg.ends_with(".vn") || std::path::Path::new(arg).is_file()
+}
+
 #[derive(Subcommand)]
 pub enum Commands {
+    /// Ejecuta un fichero o codigo inline (`-e`)
     Run(RunArgs),
 
+    /// Comprueba tipos sin ejecutar
     Check(CheckArgs),
 
-    Eval(EvalArgs),
-
+    /// Abre un REPL
     Repl(ReplArgs),
 
+    /// Mide el tiempo de ejecucion
     Bench(BenchArgs),
 
-    Debug(DebugArgs),
+    /// Perfila la CPU durante la ejecucion
+    Profile(ProfileArgs),
 
+    /// Muestra lo que produce cada fase del compilador
+    #[command(subcommand)]
+    Inspect(InspectCommands),
+
+    /// Compila a bytecode o a un programa autonomo
     Build(BuildArgs),
 
+    /// Ejecuta las pruebas
     Test(TestArgs),
 
+    /// Ejecuta una tarea declarada en vn.toml
     Task(TaskArgs),
 
+    /// Formatea el codigo
     Fmt(FmtArgs),
 
+    /// Analiza el codigo en busca de problemas
     Lint(LintArgs),
 
+    /// Gestiona las dependencias
     #[command(subcommand)]
     Pkg(PkgCommands),
 
+    /// Crea un proyecto nuevo
     Init(InitArgs),
 
+    /// Diagnostica la instalacion
     Doctor,
 
+    /// Gestiona las caches
     #[command(subcommand)]
     Cache(CacheCommands),
 
+    /// Servidor de lenguaje (LSP)
     Lsp(LspArgs),
 
-    Completions(CompletionsArgs),
-
-    Explain(ExplainArgs),
-
+    /// Adaptador de depuracion (DAP)
     Dap,
 
+    /// Genera completado para la shell
+    Completions(CompletionsArgs),
+
+    /// Explica un codigo de error
+    Explain(ExplainArgs),
+
+    #[command(hide = true)]
     StdBundle(StdBundleArgs),
 
-    View(ViewArgs),
+    #[command(hide = true)]
+    CompareTiers(CompareTiersArgs),
 }
 
+/// De donde sale el codigo: un fichero o `-e`, exactamente uno de los dos.
 #[derive(Args)]
-pub struct RunArgs {
+#[group(required = true, multiple = false)]
+pub struct SourceArgs {
     pub file: Option<String>,
 
     #[arg(short, long, value_name = "CODE")]
     pub eval: Option<String>,
+}
+
+impl SourceArgs {
+    /// Nombre de la fuente y, si es inline, su texto.
+    pub fn resolve(self) -> (String, Option<String>) {
+        match (self.file, self.eval) {
+            (_, Some(code)) => (crate::source_name::EVAL.to_owned(), Some(code)),
+            (Some(file), None) => (file, None),
+            (None, None) => unreachable!("clap exige fichero o --eval"),
+        }
+    }
+}
+
+#[derive(Args)]
+pub struct RunArgs {
+    #[command(flatten)]
+    pub source: SourceArgs,
 
     #[arg(last = true, value_name = "ARGS")]
     pub script_args: Vec<String>,
@@ -93,9 +142,14 @@ pub struct RunArgs {
 
     #[command(flatten)]
     pub permissions: PermissionArgs,
+}
 
-    #[arg(long = "compare-tiers")]
-    pub compare_tiers: bool,
+#[derive(Args)]
+pub struct CompareTiersArgs {
+    pub file: String,
+
+    #[arg(last = true, value_name = "ARGS")]
+    pub script_args: Vec<String>,
 }
 
 #[derive(Args)]
@@ -125,43 +179,42 @@ pub struct PermissionArgs {
     pub sandbox: bool,
 }
 
+#[derive(Subcommand)]
+pub enum InspectCommands {
+    /// Imprime la salida de una o mas fases (`-p`)
+    Phases(PhasesArgs),
+
+    /// Lista las fases disponibles
+    List,
+
+    /// Lista las funciones nativas registradas
+    Natives,
+
+    /// Codigo maquina de cada funcion, con su linea de origen
+    Machine(ViewArgs),
+
+    /// IR de Cranelift de cada funcion
+    Clif(ViewArgs),
+}
+
 #[derive(Args)]
-pub struct DebugArgs {
+pub struct PhasesArgs {
     #[command(flatten)]
     pub permissions: PermissionArgs,
 
-    pub file: Option<String>,
-
-    #[arg(short, long, value_name = "CODE")]
-    pub eval: Option<String>,
+    #[command(flatten)]
+    pub source: SourceArgs,
 
     #[arg(short, long, value_name = "PHASE", default_value = "all")]
     pub phase: String,
 
     #[arg(long = "fn", value_name = "NAME")]
     pub fn_filter: Option<String>,
-
-    #[arg(long)]
-    pub list_phases: bool,
-
-    #[arg(long)]
-    pub natives: bool,
 }
 
 #[derive(Args)]
 pub struct CheckArgs {
     pub files: Vec<String>,
-
-    #[arg(short, long)]
-    pub verbose: bool,
-}
-
-#[derive(Args)]
-pub struct EvalArgs {
-    #[command(flatten)]
-    pub permissions: PermissionArgs,
-
-    pub code: String,
 
     #[arg(short, long)]
     pub verbose: bool,
@@ -187,10 +240,8 @@ pub struct BenchArgs {
     #[command(flatten)]
     pub permissions: PermissionArgs,
 
-    pub file: Option<String>,
-
-    #[arg(short, long, value_name = "CODE")]
-    pub eval: Option<String>,
+    #[command(flatten)]
+    pub source: SourceArgs,
 
     #[arg(long, default_value = "10", value_name = "N")]
     pub runs: usize,
@@ -210,20 +261,40 @@ pub struct BenchArgs {
     #[arg(long, value_name = "FILE")]
     pub baseline: Option<String>,
 
-    #[arg(long, value_name = "PCT")]
+    #[arg(long, value_name = "PCT", requires = "baseline")]
     pub max_regression: Option<f64>,
+}
 
-    #[arg(long)]
-    pub profile: bool,
+#[derive(Args)]
+pub struct ProfileArgs {
+    #[command(flatten)]
+    pub permissions: PermissionArgs,
+
+    #[command(flatten)]
+    pub source: SourceArgs,
+
+    #[arg(long, default_value = "10", value_name = "N")]
+    pub runs: usize,
+
+    #[arg(long, default_value = "1", value_name = "N")]
+    pub warmup: usize,
 
     #[arg(long, default_value = "1000", value_name = "HZ")]
-    pub profile_hz: u32,
+    pub hz: u32,
 
-    #[arg(long, value_name = "FILE")]
-    pub profile_out: Option<String>,
+    #[arg(
+        short,
+        long,
+        value_name = "FILE",
+        help = "Escribe las pilas plegadas (flame graph)"
+    )]
+    pub out: Option<String>,
 
     #[arg(long, value_name = "PCT")]
     pub min_clif_coverage: Option<f64>,
+
+    #[arg(short, long)]
+    pub verbose: bool,
 }
 
 #[derive(Args)]
@@ -234,7 +305,7 @@ pub struct InitArgs {
     pub name: Option<String>,
 }
 
-#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ViewKind {
     Machine,
     Clif,
@@ -242,11 +313,9 @@ pub enum ViewKind {
 
 #[derive(Args)]
 pub struct ViewArgs {
-    pub kind: ViewKind,
-
     pub file: String,
 
-    #[arg(long)]
+    #[arg(long, help = "Lee el codigo de stdin; FILE solo le da nombre")]
     pub stdin: bool,
 
     #[arg(long)]
@@ -282,16 +351,16 @@ pub struct LspArgs {
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Format {
+pub enum Emit {
     Bytecode,
     Program,
 }
 
-impl Format {
+impl Emit {
     pub fn label(self) -> &'static str {
         match self {
-            Format::Bytecode => "bytecode",
-            Format::Program => "self-contained program",
+            Emit::Bytecode => "bytecode",
+            Emit::Program => "self-contained program",
         }
     }
 }
@@ -303,8 +372,8 @@ pub struct BuildArgs {
     #[arg(short, long, value_name = "PATH")]
     pub output: Option<String>,
 
-    #[arg(short, long, value_enum, default_value_t = Format::Bytecode)]
-    pub format: Format,
+    #[arg(long, value_enum, default_value_t = Emit::Bytecode)]
+    pub emit: Emit,
 
     #[arg(long, value_name = "TRIPLE")]
     pub platform: Option<String>,
@@ -340,9 +409,8 @@ pub enum PkgCommands {
 
     Tree,
 
-    Doctor,
-
-    Clean,
+    /// Verifica la integridad de vn.lock
+    Verify,
 }
 
 #[derive(Subcommand)]

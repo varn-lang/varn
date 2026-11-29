@@ -35,20 +35,3 @@ pub fn is_cached(origin: &DepOrigin, version: &str, expected_integrity: &str) ->
         }
     }
 }
-
-pub fn clean_cache() -> Result<usize, String> {
-    let cache_dir = global_cache_root();
-    if !cache_dir.exists() {
-        return Ok(0);
-    }
-    let mut count = 0;
-    if let Ok(entries) = std::fs::read_dir(&cache_dir) {
-        for entry in entries.flatten() {
-            if entry.path().is_dir() {
-                let _ = std::fs::remove_dir_all(entry.path());
-                count += 1;
-            }
-        }
-    }
-    Ok(count)
-}

@@ -1,20 +1,7 @@
 use crate::{cli::RunArgs, error::CliError};
 
 pub fn execute(session: &vn_pipeline::Session, args: RunArgs) -> Result<(), CliError> {
-    let (file_path, eval) = match (args.file.as_ref(), args.eval.as_ref()) {
-        (_, Some(code)) => (crate::source_name::EVAL.to_owned(), Some(code.clone())),
-        (Some(file), None) => (file.clone(), None),
-        (None, None) => return Err(CliError::usage("Provide a file or inline code with --eval")),
-    };
-
-    if args.compare_tiers {
-        if eval.is_some() {
-            return Err(CliError::usage(
-                "--compare-tiers needs a file: each tier runs as its own process",
-            ));
-        }
-        return crate::commands::compare_tiers::execute(&file_path, &args.script_args);
-    }
+    let (file_path, eval) = args.source.resolve();
 
     let debug = vn_pipeline::DebugFlags {
         trace: args.trace,

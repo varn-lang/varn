@@ -1,28 +1,26 @@
-use crate::{cli::DebugArgs, error::CliError};
+use crate::cli::{InspectCommands, PhasesArgs, ViewKind};
+use crate::error::CliError;
 
-pub fn execute(session: &vn_pipeline::Session, args: DebugArgs) -> Result<(), CliError> {
-    if args.list_phases {
-        vn_debug::print_phases();
-        return Ok(());
+pub fn execute(session: &vn_pipeline::Session, cmd: InspectCommands) -> Result<(), CliError> {
+    match cmd {
+        InspectCommands::Phases(args) => phases(session, args),
+        InspectCommands::List => {
+            vn_debug::print_phases();
+            Ok(())
+        }
+        InspectCommands::Natives => {
+            crate::debug_print::natives();
+            Ok(())
+        }
+        InspectCommands::Machine(args) => super::view::execute(session, ViewKind::Machine, args),
+        InspectCommands::Clif(args) => super::view::execute(session, ViewKind::Clif, args),
     }
+}
 
-    if args.natives {
-        crate::debug_print::natives();
-        return Ok(());
-    }
-
+fn phases(session: &vn_pipeline::Session, args: PhasesArgs) -> Result<(), CliError> {
     let mut debug = parse_debug_opt(&args.phase)?;
     debug.fn_filter = args.fn_filter;
-
-    let (file_path, eval) = match (args.file, args.eval) {
-        (_, Some(code)) => (crate::source_name::EVAL.to_owned(), Some(code)),
-        (Some(file), None) => (file, None),
-        (None, None) => {
-            return Err(CliError::usage(
-                "Provide a file or inline code with --eval (--list-phases to see phases)",
-            ))
-        }
-    };
+    let (file_path, eval) = args.source.resolve();
 
     crate::inspect::run_for(session, &file_path, eval.as_deref(), &debug);
 

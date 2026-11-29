@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Para cada archivo de tests/examples construye un ejecutable con
-  `vn build --format program` con todos los permisos, lo ejecuta y compara su
+  `vn build --emit program` con todos los permisos, lo ejecuta y compara su
   salida y su codigo de salida con los de `vn run -A`. Los ejemplos listados
   en aot-compare.allow se saltan porque su salida depende del instante, del
   proceso o de la red.

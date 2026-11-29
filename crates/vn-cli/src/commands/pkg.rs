@@ -17,8 +17,7 @@ pub fn execute(project: &Project, cmd: PkgCommands) -> Result<(), CliError> {
         PkgCommands::Install => super::install::execute(project),
         PkgCommands::Update => super::update::execute(project),
         PkgCommands::Tree => execute_tree(project),
-        PkgCommands::Doctor => execute_doctor(project),
-        PkgCommands::Clean => execute_clean(),
+        PkgCommands::Verify => execute_verify(project),
     }
 }
 
@@ -61,7 +60,7 @@ fn execute_tree(project: &Project) -> Result<(), CliError> {
     Ok(())
 }
 
-fn execute_doctor(project: &Project) -> Result<(), CliError> {
+fn execute_verify(project: &Project) -> Result<(), CliError> {
     manifest_path(project)?;
     let project_root = project.root.as_path();
 
@@ -86,15 +85,4 @@ fn execute_doctor(project: &Project) -> Result<(), CliError> {
     }
 
     Ok(())
-}
-
-fn execute_clean() -> Result<(), CliError> {
-    terminal::log("Cleaning global package cache (~/.vn/cache)...");
-    match crate::pm::cache::clean_cache() {
-        Ok(count) => {
-            terminal::log(format!("✔ Cleaned {count} cached package(s)."));
-            Ok(())
-        }
-        Err(e) => Err(CliError::fatal(e)),
-    }
 }

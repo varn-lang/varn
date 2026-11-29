@@ -64,7 +64,7 @@ Then run, check and inspect it:
 ```bash
 ./target/quick/vn run hello.vn
 ./target/quick/vn check hello.vn
-./target/quick/vn debug -p bytecode hello.vn
+./target/quick/vn inspect phases -p bytecode hello.vn
 ```
 
 See the [getting started guide](https://varn.twwk.cc/guias/primeros-pasos/) and the [installation guide](https://varn.twwk.cc/guias/instalacion/) for build profiles and platform notes.

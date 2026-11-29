@@ -6,12 +6,11 @@ pub mod check;
 pub mod compare_tiers;
 pub mod completions;
 pub mod dap;
-pub mod debug;
 pub mod doctor;
-pub mod eval;
 pub mod explain;
 pub mod fmt;
 pub mod init;
+pub mod inspect;
 pub mod lint;
 
 pub mod install;
