@@ -8,6 +8,21 @@ fn canonical_or_raw(s: &str) -> PathBuf {
     raw.canonicalize().unwrap_or(raw)
 }
 
+pub fn embedded_capabilities(args: &PermissionArgs) -> CapabilitySet {
+    let grants_something = args.allow_all
+        || args.allow_read.is_some()
+        || args.allow_write.is_some()
+        || args.allow_net.is_some()
+        || args.allow_env.is_some()
+        || args.allow_ffi
+        || args.allow_ui;
+    if grants_something {
+        capabilities(args)
+    } else {
+        CapabilitySet::sandbox()
+    }
+}
+
 pub fn capabilities(args: &PermissionArgs) -> CapabilitySet {
     if args.sandbox {
         return CapabilitySet::sandbox();

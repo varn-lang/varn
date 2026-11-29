@@ -61,7 +61,22 @@ fn start(registry: fn() -> &'static Registry) -> i32 {
     execute(bundle)
 }
 
+fn target_matches_host(target: &str) -> bool {
+    let triple = target.split(';').next().unwrap_or_default();
+    let os = match std::env::consts::OS {
+        "macos" => "darwin",
+        other => other,
+    };
+    triple.starts_with(std::env::consts::ARCH) && triple.contains(os)
+}
+
 fn check(bundle: &AotBundle, registry: &Registry) -> Result<(), String> {
+    if !target_matches_host(&bundle.target) {
+        return Err(format!(
+            "the program was compiled for {}, not for this machine",
+            bundle.target.split(';').next().unwrap_or_default()
+        ));
+    }
     if bundle.layout_hash != vn_vm::helper_layout_hash() {
         return Err("the program was built against another runtime layout".to_owned());
     }

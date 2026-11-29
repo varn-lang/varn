@@ -59,7 +59,7 @@ fn build_exe(
     let bundle = vn_aot::build_bundle(
         &compiled.graph_artifact,
         &loader,
-        crate::policy::capabilities(permissions),
+        crate::policy::embedded_capabilities(permissions),
     )
     .map_err(CliError::fatal)?;
     let stub = vn_aot::choose_stub(&bundle.required_native_modules).map_err(CliError::fatal)?;
