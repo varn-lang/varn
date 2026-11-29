@@ -1,0 +1,6 @@
+# Ejemplos cuya salida depende del instante o del proceso (log) o que se relanzan a si mismos con Process.currentExe(), que en un exe AOT es el propio exe
+log.vn
+http.vn
+net.vn
+process.vn
+ws.vn
