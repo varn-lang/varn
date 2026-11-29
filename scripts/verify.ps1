@@ -14,8 +14,17 @@
     Cuadrantes de la suite: Q1 dev-checkout + JIT, Q2 dev-checkout sin JIT,
     Q3 @embedded + JIT, Q4 @embedded sin JIT, GC estrés 256 + verificador y Q5
     caché JIT tibia de Q1 verificada byte a byte (VN_JIT_CACHE=verify). Cuando
-    corre más de uno, Q1-Q4 y GC van en paralelo con Start-Job, cada uno con su
-    propio VN_HOME/VN_CACHE_DIR, y Q5 después sobre la caché de Q1.
+    corre más de uno, Q1-Q4 y GC van en paralelo, cada uno con su propio
+    VN_HOME/VN_CACHE_DIR y una parte de los cores, y Q5 después sobre la caché
+    de Q1.
+
+    Cada proceso externo corre en su propio job object de Windows con un límite
+    de tiempo por paso (la suite: 5 min por cuadrante con quick, 10 con release;
+    el doble para GC). Al terminar, agotar el tiempo o abortar verify se cierra
+    el job y con él cualquier proceso que haya quedado vivo. Un paso solo
+    imprime su salida en vivo; los cuadrantes en paralelo imprimen fallos al
+    momento y su avance cada 20 s, con el log completo en el directorio que
+    indica el resumen.
 
 .PARAMETER Affected
     Modo de cada día: deriva de git los archivos y crates tocados, cierra el
@@ -52,8 +61,9 @@
     corre: es estático y barato.
 
 .PARAMETER Jobs
-    Máximo de cuadrantes en paralelo. 0 = automático (número de cuadrantes,
-    acotado por $env:NUMBER_OF_PROCESSORS).
+    Máximo de cuadrantes en paralelo. 0 = automático: el número de cuadrantes,
+    acotado por los cores y por la memoria (8 GB por cuadrante: la suite llega a
+    ~7 GB de pico por recursion-through-callbacks y bytes-and-string-limits).
 
 .PARAMETER NoParallel
     Fuerza los cuadrantes en serie. Útil para depurar un cuadrante o en
@@ -112,14 +122,35 @@ $VnTestPattern = Join-Path $RootDir "tests\*.test.vn"
 $script:vnBin = $null
 $script:failedSteps = @()
 $script:stepWarned = $false
+$script:stepPeak = 0
+$script:subTimings = @()
+$script:watchCount = 0
+$script:logRoot = $null
+$CpuCount = [Environment]::ProcessorCount
+$PwshBin = (Get-Process -Id $PID).Path
+if (-not ("VnProcessJob" -as [type])) {
+    Add-Type -Path (Join-Path $ScriptDir "watched-process.cs")
+}
+
+$Timeouts = @{
+    Short = 300
+    Gate  = $(if ($BuildProfile -eq "quick") { 300 } else { 600 })
+    Suite = $(if ($BuildProfile -eq "quick") { 300 } else { 600 })
+    Cargo = 2700
+}
+$OkPattern = '^\s*(\e\[[\d;]*m)*ok(\e\[[\d;]*m)*\s'
+$FailedPattern = '^\s*(\e\[[\d;]*m)*FAILED(\e\[[\d;]*m)*\s'
+$AlertPattern = '^\s*(\e\[[\d;]*m)*FAILED|panicked|internal compiler error|memory allocation of|stack overflow|STATUS_[A-Z_]+'
+$QuadrantMemoryBudget = 8GB
+$QuadrantEnvKeys = @("VN_STD", "VN_STD_BUNDLE", "VN_NO_JIT", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
 
 $Quadrants = [ordered]@{
-    Q1 = @{ Name = "1/4: [dev-checkout] + [JIT Habilitado]"; Env = @{} }
-    Q2 = @{ Name = "2/4: [dev-checkout] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_NO_JIT" = "1" } }
-    Q3 = @{ Name = "3/4: [@embedded std] + [JIT Habilitado]"; Env = @{ "VN_STD" = "@embedded"; "VN_STD_BUNDLE" = $stdBundle } }
-    Q4 = @{ Name = "4/4: [@embedded std] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_STD" = "@embedded"; "VN_STD_BUNDLE" = $stdBundle; "VN_NO_JIT" = "1" } }
-    GC = @{ Name = "GC: [estres GC 256] + [verificador de invariantes]"; Env = @{ "VN_GC_STRESS" = "256"; "VN_GC_VERIFY" = "1" } }
-    Q5 = @{ Name = "5: [cache JIT] + [VN_JIT_CACHE=verify]"; Env = @{ "VN_JIT_CACHE" = "verify" } }
+    Q1 = @{ Name = "1/4: [dev-checkout] + [JIT Habilitado]"; Env = @{}; TimeoutFactor = 1 }
+    Q2 = @{ Name = "2/4: [dev-checkout] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
+    Q3 = @{ Name = "3/4: [@embedded std] + [JIT Habilitado]"; Env = @{ "VN_STD" = "@embedded"; "VN_STD_BUNDLE" = $stdBundle }; TimeoutFactor = 1 }
+    Q4 = @{ Name = "4/4: [@embedded std] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_STD" = "@embedded"; "VN_STD_BUNDLE" = $stdBundle; "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
+    GC = @{ Name = "GC: [estres GC 256] + [verificador de invariantes]"; Env = @{ "VN_GC_STRESS" = "256"; "VN_GC_VERIFY" = "1" }; TimeoutFactor = 2 }
+    Q5 = @{ Name = "5: [cache JIT] + [VN_JIT_CACHE=verify]"; Env = @{ "VN_JIT_CACHE" = "verify" }; TimeoutFactor = 1 }
 }
 $FullMatrix = @("Q1", "Q2", "Q3", "Q4", "GC", "Q5")
 
@@ -483,18 +514,143 @@ function Write-Plan($steps, $header) {
     }
 }
 
+function Start-Watched($spec) {
+    $argList = @($spec.Args | ForEach-Object { if ("$_" -match '[\s"]') { '"' + ("$_" -replace '"', '\"') + '"' } else { "$_" } })
+    $log = $spec.Log
+    $params = @{
+        FilePath               = $spec.File
+        WorkingDirectory       = $(if ($spec.WorkDir) { $spec.WorkDir } else { $RootDir })
+        RedirectStandardOutput = $log
+        RedirectStandardError  = "$log.err"
+        NoNewWindow            = $true
+        PassThru               = $true
+    }
+    if ($argList.Count) { $params.ArgumentList = $argList }
+    if ($spec.Env -and $spec.Env.Count) { $params.Environment = $spec.Env }
+    $proc = Start-Process @params
+    $handle = $proc.Handle
+    $job = if ($IsWindows) { [VnProcessJob]::new($handle) } else { $null }
+    return [PSCustomObject]@{
+        Name     = $spec.Name
+        Quadrant = $spec.Quadrant
+        Process  = $proc
+        Job      = $job
+        Log      = $log
+        Out      = [VnLogTail]::new($log)
+        Err      = [VnLogTail]::new("$log.err")
+        Clock    = [System.Diagnostics.Stopwatch]::StartNew()
+        Timeout  = $spec.Timeout
+        ExitCode = $null
+        TimedOut = $false
+        Orphans  = @()
+        PeakMB   = 0
+        Ok       = 0
+        Failed   = 0
+    }
+}
+
+function Show-WatchedOutput($w, $live, $flush) {
+    foreach ($tail in @($w.Out, $w.Err)) {
+        foreach ($line in $tail.ReadNewLines($flush)) {
+            if ($line -cmatch $OkPattern) { $w.Ok++ }
+            if ($line -cmatch $FailedPattern) { $w.Failed++ }
+            if ($live) {
+                Write-Host $line
+            } elseif ($line -cmatch $AlertPattern) {
+                Write-Host "  [$($w.Name)] $line" -ForegroundColor Red
+            }
+        }
+    }
+}
+
+function Stop-Watched($w) {
+    if ($w.Job) {
+        $w.Orphans = @($w.Job.ProcessIds() | Where-Object { $_ -ne $w.Process.Id } | ForEach-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue } | Where-Object { $_.ProcessName -ne "conhost" } | ForEach-Object { "$($_.ProcessName) ($($_.Id))" })
+        $w.PeakMB = [int]($w.Job.PeakMemoryBytes() / 1MB)
+        $script:stepPeak = [Math]::Max($script:stepPeak, $w.PeakMB)
+        $w.Job.Dispose()
+        $w.Job = $null
+    } elseif (-not $w.Process.HasExited) {
+        $w.Process.Kill($true)
+    }
+}
+
+function Invoke-WatchedSet($specs, $maxPar) {
+    $pending = [System.Collections.Generic.Queue[object]]::new()
+    foreach ($s in $specs) { $pending.Enqueue($s) }
+    $running = [System.Collections.Generic.List[object]]::new()
+    $done = @()
+    $live = $specs.Count -eq 1
+    $report = [System.Diagnostics.Stopwatch]::StartNew()
+    try {
+        while ($pending.Count -gt 0 -or $running.Count -gt 0) {
+            while ($pending.Count -gt 0 -and $running.Count -lt $maxPar) {
+                $w = Start-Watched $pending.Dequeue()
+                $running.Add($w)
+                if (-not $live) { Write-Host "  [inicio] $($w.Name) (log: $($w.Log))" -ForegroundColor DarkCyan }
+            }
+            foreach ($w in @($running)) {
+                Show-WatchedOutput $w $live $false
+                if ($w.Process.HasExited) {
+                    Show-WatchedOutput $w $live $true
+                    $w.ExitCode = $w.Process.ExitCode
+                } elseif ($w.Clock.Elapsed.TotalSeconds -ge $w.Timeout) {
+                    $w.TimedOut = $true
+                    $w.ExitCode = -1
+                } else {
+                    continue
+                }
+                $w.Clock.Stop()
+                Stop-Watched $w
+                Show-WatchedOutput $w $live $true
+                [void]$running.Remove($w)
+                $done += $w
+                $secs = [Math]::Round($w.Clock.Elapsed.TotalSeconds, 1)
+                if ($w.TimedOut) {
+                    Write-Failure "[TIMEOUT] $($w.Name): supero el limite de $($w.Timeout) s y se termino con todos sus procesos (log: $($w.Log))"
+                } elseif (-not $live) {
+                    $color = if ($w.ExitCode -eq 0) { "DarkCyan" } else { "Red" }
+                    Write-Host "  [fin] $($w.Name): codigo $($w.ExitCode), $($w.Ok) ok, $($w.Failed) FAILED, ${secs} s, pico $($w.PeakMB) MB" -ForegroundColor $color
+                }
+                if ($w.Orphans.Count -gt 0) {
+                    Write-WarningMsg "$($w.Name) dejo procesos vivos al terminar ($($w.Orphans -join ', ')); se terminaron con su job."
+                }
+            }
+            if (-not $live -and $running.Count -gt 0 -and $report.Elapsed.TotalSeconds -ge 20) {
+                $status = @($running | ForEach-Object { "$($_.Name): $($_.Ok) ok, $($_.Failed) FAILED, $([int]$_.Clock.Elapsed.TotalSeconds) s" })
+                Write-Host "  [en curso] $($status -join ' | ')" -ForegroundColor DarkGray
+                $report.Restart()
+            }
+            Start-Sleep -Milliseconds 200
+        }
+    } finally {
+        foreach ($w in $running) { Stop-Watched $w }
+    }
+    return $done
+}
+
+function Invoke-Watched($name, $file, [string[]]$argList, $timeout, $envVars = $null, $workDir = $null) {
+    $script:watchCount++
+    $log = Join-Path $script:logRoot ("{0:D2}-{1}.log" -f $script:watchCount, ($name -replace '[^\w.-]', '_'))
+    $w = @(Invoke-WatchedSet @(@{ Name = $name; File = $file; Args = $argList; Log = $log; Timeout = $timeout; Env = $envVars; WorkDir = $workDir }) 1)[0]
+    return $w
+}
+
+function Invoke-Script($name, $script, [string[]]$scriptArgs, $timeout) {
+    $pwshArgs = @("-NoProfile", "-NonInteractive", "-File", (Join-Path $PSScriptRoot $script)) + @($scriptArgs)
+    return Invoke-Watched $name $PwshBin $pwshArgs $timeout
+}
+
 function Invoke-CargoFmt($data) {
+    $code = 0
     if ($data -and $data.Files) {
         $graph = $script:graph
-        $byEdition = $data.Files | Group-Object { (Get-CrateOf $graph $_).Edition }
-        $code = 0
-        foreach ($g in $byEdition) {
-            rustfmt --check --edition $g.Name @($g.Group)
-            if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
+        foreach ($g in ($data.Files | Group-Object { (Get-CrateOf $graph $_).Edition })) {
+            $w = Invoke-Watched "rustfmt" "rustfmt" (@("--check", "--edition", $g.Name) + @($g.Group)) $Timeouts.Short
+            if ($w.ExitCode -ne 0) { $code = $w.ExitCode }
         }
     } else {
-        cargo fmt --all -- --check
-        $code = $LASTEXITCODE
+        $code = (Invoke-Watched "cargo-fmt" "cargo" @("fmt", "--all", "--", "--check") $Timeouts.Short).ExitCode
     }
     if ($code -ne 0) {
         Write-WarningMsg "El codigo tiene diferencias de formateo con cargo fmt. Puedes ejecutar 'cargo fmt --all' para estandarizar."
@@ -505,8 +661,8 @@ function Invoke-CargoFmt($data) {
 
 function Invoke-Clippy($data) {
     $scope = if ($data -and $data.Packages) { @($data.Packages | ForEach-Object { "-p"; $_ }) } else { @("--workspace") }
-    cargo clippy @scope --all-targets -- -D warnings
-    if ($LASTEXITCODE -ne 0) {
+    $w = Invoke-Watched "clippy" "cargo" (@("clippy") + $scope + @("--all-targets", "--", "-D", "warnings")) $Timeouts.Cargo
+    if ($w.ExitCode -ne 0) {
         Write-Failure "Clippy encontro avisos o errores."
         Add-Failure "cargo clippy"
     } else {
@@ -539,8 +695,8 @@ function Invoke-SizeAudit($data) {
 }
 
 function Invoke-Build {
-    cargo build --profile $BuildProfile --bin vn
-    if ($LASTEXITCODE -ne 0) {
+    $w = Invoke-Watched "build" "cargo" @("build", "--profile", $BuildProfile, "--bin", "vn") $Timeouts.Cargo
+    if ($w.ExitCode -ne 0) {
         Write-Failure "Error al compilar el binario 'vn' (perfil $BuildProfile)."
         Add-Failure "cargo build --profile $BuildProfile"
         return
@@ -560,8 +716,8 @@ function Resolve-VnBin {
 }
 
 function Invoke-StdBundle {
-    & $script:vnBin std-bundle --std-dir "std" --out $stdBundle
-    if ($LASTEXITCODE -ne 0) {
+    $w = Invoke-Watched "std-bundle" $script:vnBin @("std-bundle", "--std-dir", "std", "--out", $stdBundle) $Timeouts.Short
+    if ($w.ExitCode -ne 0) {
         Write-Failure "No se pudo compilar el bundle std."
         Add-Failure "vn std-bundle"
     } else {
@@ -569,194 +725,124 @@ function Invoke-StdBundle {
     }
 }
 
-function Invoke-Gate([scriptblock]$command, $failure, $failureName, $success, [switch]$EchoOutput) {
-    $out = & $command 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) {
+function Complete-Gate($w, $failure, $failureName, $success) {
+    if ($w.ExitCode -ne 0) {
         Write-Failure $failure
-        Write-Host $out -ForegroundColor Red
         Add-Failure $failureName
-    } elseif ($EchoOutput) {
-        Write-Success $out.Trim()
     } else {
         Write-Success $success
     }
 }
 
 function Invoke-Corpus {
-    Invoke-Gate { & (Join-Path $PSScriptRoot "error-corpus.ps1") -VnBin $script:vnBin } "Corpus de errores en rojo." "Corpus de errores (tests/errors)" "Corpus de errores: todas las fixtures conformes."
+    Complete-Gate (Invoke-Script "corpus" "error-corpus.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "Corpus de errores en rojo." "Corpus de errores (tests/errors)" "Corpus de errores: todas las fixtures conformes."
 }
 
 function Invoke-Examples {
-    Invoke-Gate { & (Join-Path $PSScriptRoot "examples-check.ps1") -VnBin $script:vnBin } "Hay ejemplos que no compilan." "Ejemplos (tests/examples, examples, tests/planned)" "Ejemplos: todos compilan."
+    Complete-Gate (Invoke-Script "examples" "examples-check.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "Hay ejemplos que no compilan." "Ejemplos (tests/examples, examples, tests/planned)" "Ejemplos: todos compilan."
 }
 
 function Invoke-VnLint {
-    Invoke-Gate { & $script:vnBin lint --deny-warnings } "El linter encontro problemas en el codigo Varn." "Lint del codigo Varn" "Lint del codigo Varn: sin avisos."
+    Complete-Gate (Invoke-Watched "vn-lint" $script:vnBin @("lint", "--deny-warnings") $Timeouts.Gate) "El linter encontro problemas en el codigo Varn." "Lint del codigo Varn" "Lint del codigo Varn: sin avisos."
 }
 
 function Invoke-VnFmt {
-    Invoke-Gate { & $script:vnBin fmt --check } "Hay codigo Varn sin formatear (o que el formateador no puede procesar)." "Formato del codigo Varn" "Formato del codigo Varn: todo conforme a vn fmt."
+    Complete-Gate (Invoke-Watched "vn-fmt" $script:vnBin @("fmt", "--check") $Timeouts.Gate) "Hay codigo Varn sin formatear (o que el formateador no puede procesar)." "Formato del codigo Varn" "Formato del codigo Varn: todo conforme a vn fmt."
 }
 
 function Invoke-JitBails {
-    Invoke-Gate { & (Join-Path $PSScriptRoot "jit-bails.ps1") -VnBin $script:vnBin } "El JIT rechazo funciones que debia compilar." "Bails del JIT" "Bails del JIT: solo los previstos (scripts/jit-bails.allow)."
+    Complete-Gate (Invoke-Script "jit-bails" "jit-bails.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "El JIT rechazo funciones que debia compilar." "Bails del JIT" "Bails del JIT: solo los previstos (scripts/jit-bails.allow)."
 }
 
 function Invoke-Layers {
-    Invoke-Gate { & (Join-Path $PSScriptRoot "layers.ps1") } "Hay dependencias fuera del contrato de capas." "Capas del workspace" "Capas del workspace: solo las dependencias previstas (scripts/layers.allow)."
+    Complete-Gate (Invoke-Script "layers" "layers.ps1" @() $Timeouts.Gate) "Hay dependencias fuera del contrato de capas." "Capas del workspace" "Capas del workspace: solo las dependencias previstas (scripts/layers.allow)."
 }
 
 function Invoke-RtLink {
-    Invoke-Gate { & (Join-Path $PSScriptRoot "rt-link.ps1") } "El runtime ya no enlaza sin interprete o excede su presupuesto." "Runtime sin interprete" "" -EchoOutput
-}
-
-function Run-Quadrant($name, $envVars, $targets, $clean) {
-    Write-Host "`n--- Ejecutando Cuadrante: $name ---" -ForegroundColor Yellow
-    $prevVars = @{}
-    foreach ($k in $envVars.Keys) {
-        $prevVars[$k] = [System.Environment]::GetEnvironmentVariable($k, "Process")
-        [System.Environment]::SetEnvironmentVariable($k, $envVars[$k], "Process")
-    }
-    if ($clean) {
-        & $script:vnBin cache clean | Out-Null
-    }
-    $code = 0
-    foreach ($target in $targets) {
-        $proc = Start-Process -FilePath $script:vnBin -ArgumentList @($VnTestCmd, $target) -NoNewWindow -PassThru -Wait
-        if ($proc.ExitCode -ne 0) { $code = $proc.ExitCode }
-    }
-    foreach ($k in $envVars.Keys) {
-        [System.Environment]::SetEnvironmentVariable($k, $prevVars[$k], "Process")
-    }
-    if ($code -ne 0) {
-        Write-Failure "Cuadrante fallido: $name (Exit Code: $code)"
-        return $false
-    }
-    Write-Success "Cuadrante superado: $name"
-    return $true
+    Complete-Gate (Invoke-Script "rt-link" "rt-link.ps1" @() $Timeouts.Cargo) "El runtime ya no enlaza sin interprete o excede su presupuesto." "Runtime sin interprete" "Runtime enlazable sin interprete dentro de presupuesto."
 }
 
 function Get-MaxParallelism($count) {
     if ($NoParallel) { return 1 }
     if ($Jobs -gt 0) { return [Math]::Max(1, [Math]::Min($Jobs, $count)) }
-    $cpu = 4
-    try { $cpu = [Math]::Max(1, [int]$env:NUMBER_OF_PROCESSORS) } catch { $cpu = 4 }
-    return [Math]::Min($cpu, $count)
+    $byMemory = [Math]::Max(1, [Math]::Floor([GC]::GetGCMemoryInfo().TotalAvailableMemoryBytes * 0.75 / $QuadrantMemoryBudget))
+    return [int][Math]::Min([Math]::Min($CpuCount, $count), $byMemory)
 }
 
-function Run-QuadrantsParallel($specs, $targets, $scratchRoot) {
-    $failedNames = @()
-    $maxPar = Get-MaxParallelism $specs.Count
-    if ($maxPar -le 1) {
-        foreach ($s in $specs) {
-            $ok = Run-Quadrant $s.Name $s.Env $targets $CleanCache
-            if (-not $ok) { $failedNames += $s.Name }
-        }
-        return [PSCustomObject]@{ Failed = $failedNames; ScratchUsed = $false }
+function New-QuadrantSpecs($id, $targets, $envVars, $workers, $workDir) {
+    $q = $Quadrants[$id]
+    $timeout = $Timeouts.Suite * $q.TimeoutFactor
+    $i = 0
+    foreach ($target in $targets) {
+        $i++
+        $testArgs = @($VnTestCmd, $target)
+        if ($workers -gt 0) { $testArgs += @("-j", "$workers") }
+        $name = if ($targets.Count -gt 1) { "$id#$i" } else { $id }
+        @{ Name = $name; Quadrant = $id; File = $script:vnBin; Args = $testArgs; Env = $envVars; Timeout = $timeout; Log = (Join-Path $script:logRoot "$name.log"); WorkDir = $workDir }
     }
-    New-Item -ItemType Directory -Force -Path $scratchRoot | Out-Null
+}
 
-    $worker = {
-        param($vnBin, $testCmd, $targets, $envList, $workDir, $homeDir, $cacheDir)
-        $envVars = @{}
-        foreach ($kv in $envList) {
-            $eq = $kv.IndexOf("=")
-            if ($eq -gt 0) { $envVars[$kv.Substring(0, $eq)] = $kv.Substring($eq + 1) }
-        }
-        foreach ($k in @("VN_STD", "VN_STD_BUNDLE", "VN_NO_JIT", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY", "VN_HOME", "VN_CACHE_DIR")) {
-            if (-not $envVars.ContainsKey($k)) {
-                [System.Environment]::SetEnvironmentVariable($k, $null, "Process")
-            }
-        }
-        foreach ($k in $envVars.Keys) {
-            [System.Environment]::SetEnvironmentVariable($k, $envVars[$k], "Process")
-        }
-        [System.Environment]::SetEnvironmentVariable("VN_HOME", $homeDir, "Process")
-        [System.Environment]::SetEnvironmentVariable("VN_CACHE_DIR", $cacheDir, "Process")
-        New-Item -ItemType Directory -Force -Path $workDir | Out-Null
-        New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
-        Set-Location $workDir
-        $code = 0
-        $out = ""
-        foreach ($target in $targets) {
-            $out += & $vnBin $testCmd $target 2>&1 | Out-String
-            if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
-        }
-        [PSCustomObject]@{ ExitCode = $code; Output = $out }
-    }
-
-    Write-Host "Lanzando $($specs.Count) cuadrantes en paralelo (max $maxPar a la vez, scratch: $scratchRoot)..." -ForegroundColor Yellow
-    $next = 0
-    $tag = 0
-    while ($next -lt $specs.Count) {
-        $batch = @()
-        $n = [Math]::Min($maxPar, ($specs.Count - $next))
-        for ($i = 0; $i -lt $n; $i++) {
-            $s = $specs[$next]; $next++; $tag++
-            $envList = @($s.Env.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
-            $workDir = Join-Path $scratchRoot "q$tag-work"
-            $homeDir = Join-Path $scratchRoot "q$tag-home"
-            $cacheDir = Join-Path $homeDir "cache"
-            $job = Start-Job -ScriptBlock $worker -ArgumentList @($script:vnBin, $VnTestCmd, $targets, $envList, $workDir, $homeDir, $cacheDir) -Name "verify-q$tag"
-            $batch += [PSCustomObject]@{ Job = $job; Spec = $s; Tag = $tag }
-            Write-Host "  [job $($job.Id)] $($s.Name)" -ForegroundColor DarkCyan
-        }
-        Wait-Job -Job ($batch | ForEach-Object { $_.Job }) -Timeout 1200 | Out-Null
-        foreach ($b in $batch) {
-            $logPath = Join-Path $scratchRoot "q$($b.Tag).log"
-            if ($b.Job.State -eq "Running") {
-                Stop-Job -Job $b.Job | Out-Null
-                Write-Failure "Cuadrante agotado por tiempo (20 min): $($b.Spec.Name)"
-                $failedNames += $b.Spec.Name
-            } else {
-                $r = Receive-Job -Job $b.Job -ErrorAction SilentlyContinue
-                if ($r -is [array]) { $r = $r[-1] }
-                $text = if ($r -and $r.Output) { [string]$r.Output } else { "" }
-                $reason = $b.Job.ChildJobs[0].JobStateInfo.Reason
-                if ($reason) { $text += "`n[Job $($b.Job.State)]: $reason" }
-                $text | Out-File -FilePath $logPath -Encoding utf8
-                $code = if ($r -and $null -ne $r.ExitCode) { [int]$r.ExitCode } else { 1 }
-                if ($code -ne 0) {
-                    Write-Failure "Cuadrante fallido: $($b.Spec.Name) (Exit Code: $code) -- log: $logPath"
-                    Write-Host $text
-                    $failedNames += $b.Spec.Name
-                } else {
-                    Write-Success "Cuadrante superado: $($b.Spec.Name) (log: $logPath)"
-                }
-            }
-            Remove-Job -Job $b.Job -Force
+function Complete-Quadrants($runs) {
+    foreach ($group in ($runs | Group-Object { $_.Quadrant })) {
+        $id = $group.Name
+        $failed = @($group.Group | Where-Object { $_.ExitCode -ne 0 })
+        $secs = [Math]::Round(($group.Group | Measure-Object { $_.Clock.Elapsed.TotalSeconds } -Sum).Sum, 1)
+        $peak = [int]($group.Group | Measure-Object PeakMB -Maximum).Maximum
+        $status = if ($failed.Count) { "FAIL" } else { "PASS" }
+        $script:subTimings += [PSCustomObject]@{ Paso = "  $id"; Estado = $status; Segundos = $secs; PicoMB = $peak }
+        if ($failed.Count) {
+            $why = if ($failed | Where-Object { $_.TimedOut }) { "agotado por tiempo" } else { "codigo $(($failed | ForEach-Object { $_.ExitCode }) -join ',')" }
+            Write-Failure "Cuadrante fallido: $($Quadrants[$id].Name) ($why) -- log: $(($failed | ForEach-Object { $_.Log }) -join ', ')"
+            Add-Failure $Quadrants[$id].Name
+        } else {
+            Write-Success "Cuadrante superado: $($Quadrants[$id].Name)"
         }
     }
-    return [PSCustomObject]@{ Failed = $failedNames; ScratchUsed = $true }
 }
 
 function Invoke-Tests($data) {
     $ids = @($data.Quadrants)
     $targets = @($data.Targets)
-    $specs = @($ids | Where-Object { $_ -ne "Q5" } | ForEach-Object { $Quadrants[$_] })
-    $scratchRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("vn-verify-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-$PID")
-    $result = Run-QuadrantsParallel $specs $targets $scratchRoot
-    foreach ($f in $result.Failed) { Add-Failure $f }
-    if ($ids -contains "Q5") {
-        $q5Env = $Quadrants.Q5.Env.Clone()
-        if ($result.ScratchUsed) {
-            $q5Env["VN_CACHE_DIR"] = Join-Path $scratchRoot "q1-home\cache"
+    $matrix = @($ids | Where-Object { $_ -ne "Q5" } | Sort-Object -Stable { -$Quadrants[$_].TimeoutFactor })
+    $concurrent = Get-MaxParallelism $matrix.Count
+    $q1Cache = $null
+    if ($concurrent -le 1) {
+        foreach ($id in $matrix) {
+            Write-Host "`n--- Ejecutando Cuadrante: $($Quadrants[$id].Name) ---" -ForegroundColor Yellow
+            if ($CleanCache) { [void](Invoke-Watched "cache-clean" $script:vnBin @("cache", "clean") $Timeouts.Short $Quadrants[$id].Env) }
+            $runs = Invoke-WatchedSet @(New-QuadrantSpecs $id $targets $Quadrants[$id].Env 0 $null) 1
+            Complete-Quadrants $runs
         }
-        $ok = Run-Quadrant $Quadrants.Q5.Name $q5Env $targets $false
-        if (-not $ok) { Add-Failure $Quadrants.Q5.Name }
+    } else {
+        $workers = [Math]::Max(1, [Math]::Floor($CpuCount / $concurrent))
+        Write-Host "Lanzando $($matrix.Count) cuadrantes en paralelo (max $concurrent a la vez, $workers workers de vn test cada uno, logs: $($script:logRoot))..." -ForegroundColor Yellow
+        $specs = @()
+        foreach ($id in $matrix) {
+            $homeDir = Join-Path $script:logRoot "$id-home"
+            $cacheDir = Join-Path $homeDir "cache"
+            $workDir = Join-Path $script:logRoot "$id-work"
+            New-Item -ItemType Directory -Force -Path $cacheDir, $workDir | Out-Null
+            if ($id -eq "Q1") { $q1Cache = $cacheDir }
+            $envVars = @{}
+            foreach ($k in $QuadrantEnvKeys) { $envVars[$k] = $null }
+            foreach ($k in $Quadrants[$id].Env.Keys) { $envVars[$k] = $Quadrants[$id].Env[$k] }
+            $envVars["VN_HOME"] = $homeDir
+            $envVars["VN_CACHE_DIR"] = $cacheDir
+            $specs += New-QuadrantSpecs $id $targets $envVars $workers $workDir
+        }
+        Complete-Quadrants (Invoke-WatchedSet $specs $concurrent)
     }
-    if ($result.ScratchUsed) {
-        if ($result.Failed.Count -eq 0 -and $script:failedSteps.Count -eq 0) {
-            Remove-Item -Recurse -Force -Path $scratchRoot -ErrorAction SilentlyContinue
-        } else {
-            Write-WarningMsg "Scratch de verificacion conservado en: $scratchRoot"
-        }
+    if ($ids -contains "Q5") {
+        Write-Host "`n--- Ejecutando Cuadrante: $($Quadrants.Q5.Name) ---" -ForegroundColor Yellow
+        $q5Env = $Quadrants.Q5.Env.Clone()
+        if ($q1Cache) { $q5Env["VN_CACHE_DIR"] = $q1Cache }
+        Complete-Quadrants (Invoke-WatchedSet @(New-QuadrantSpecs "Q5" $targets $q5Env 0 $null) 1)
     }
 }
 
 function Invoke-Bench {
-    $proc = Start-Process -FilePath $script:vnBin -ArgumentList @("bench", "tests/benchmarks/vn/bench_fib.vn", "-v") -NoNewWindow -PassThru -Wait
-    if ($proc.ExitCode -ne 0) {
+    $w = Invoke-Watched "bench" $script:vnBin @("bench", "tests/benchmarks/vn/bench_fib.vn", "-v") $Timeouts.Gate
+    if ($w.ExitCode -ne 0) {
         Write-Failure "El benchmark de estabilidad reporto errores."
         Add-Failure "Benchmark de Estabilidad"
     } else {
@@ -765,11 +851,11 @@ function Invoke-Bench {
 }
 
 function Invoke-ReadmeBench {
-    try {
-        & (Join-Path $PSScriptRoot "update-readme-benchmarks.ps1")
+    $w = Invoke-Script "readme" "update-readme-benchmarks.ps1" @() $Timeouts.Cargo
+    if ($w.ExitCode -ne 0) {
+        Write-WarningMsg "No se pudo actualizar la tabla del README (codigo $($w.ExitCode), log: $($w.Log))."
+    } else {
         Write-Success "README.md actualizado con las metricas actuales."
-    } catch {
-        Write-WarningMsg "No se pudo actualizar la tabla del README: $($_.Exception.Message)"
     }
 }
 
@@ -816,6 +902,8 @@ if ($SkipLint) {
 Write-Plan $planSteps $header
 if ($Plan) { exit 0 }
 
+$script:logRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("vn-verify-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-$PID")
+New-Item -ItemType Directory -Force -Path $script:logRoot | Out-Null
 $toRun = @($planSteps | Where-Object { $_.Run })
 $timings = @()
 $index = 0
@@ -824,11 +912,14 @@ foreach ($step in $toRun) {
     Write-StepHeader "$index/$($toRun.Count): $($step.Title)"
     $before = $script:failedSteps.Count
     $script:stepWarned = $false
+    $script:stepPeak = 0
+    $script:subTimings = @()
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     & $StepActions[$step.Id] $step.Data | Out-Host
     $sw.Stop()
     $status = if ($script:failedSteps.Count -gt $before) { "FAIL" } elseif ($script:stepWarned) { "WARN" } else { "PASS" }
-    $timings += [PSCustomObject]@{ Paso = $step.Id; Estado = $status; Segundos = [Math]::Round($sw.Elapsed.TotalSeconds, 1) }
+    $timings += [PSCustomObject]@{ Paso = $step.Id; Estado = $status; Segundos = [Math]::Round($sw.Elapsed.TotalSeconds, 1); PicoMB = $script:stepPeak }
+    $timings += $script:subTimings
     if ($step.Id -eq "build") {
         if ($status -eq "FAIL") { break }
         $script:vnBin = Resolve-VnBin
@@ -847,6 +938,11 @@ if ($timings.Count) {
 }
 $skipped = @($planSteps | Where-Object { -not $_.Run } | ForEach-Object { $_.Id })
 if ($skipped.Count) { Write-Host " Omitidos: $($skipped -join ', ')" -ForegroundColor DarkGray }
+if ($script:failedSteps.Count -eq 0) {
+    Remove-Item -Recurse -Force -Path $script:logRoot -ErrorAction SilentlyContinue
+} else {
+    Write-Host " Logs y scratch conservados en: $($script:logRoot)" -ForegroundColor Yellow
+}
 
 if ($script:failedSteps.Count -eq 0) {
     $testStep = $planSteps | Where-Object { $_.Id -eq "tests" -and $_.Run }
