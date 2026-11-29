@@ -33,10 +33,13 @@ impl Tiering for ImageTiering {
         let bytes = postcard::to_allocvec(proto).map_err(|e| e.to_string())?;
         let key = image_key(&bytes, osr.map(|req| req.ip));
         let image = self.images.get(&key).ok_or_else(|| {
-            format!(
-                "no AOT image for {}",
-                proto.name.as_deref().unwrap_or("<module>")
-            )
+            let message = format!(
+                "no AOT image for {} ({})",
+                proto.name.as_deref().unwrap_or("<module>"),
+                proto.chunk.source_file
+            );
+            eprintln!("aot: {message}");
+            message
         })?;
         vn_jit_image::install(image, proto, constants, helpers, epochs)
     }

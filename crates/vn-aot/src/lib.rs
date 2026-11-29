@@ -10,11 +10,20 @@ use vn_types::{FunctionProto, ModuleGraphArtifact};
 use vn_vm::loader::ModuleLoader;
 use vn_vm::LoweringEnv;
 
+mod reach;
+
+pub struct ImageStat {
+    pub module: String,
+    pub function: String,
+    pub resume: bool,
+    pub code_bytes: usize,
+}
+
 pub fn build_bundle(
     graph: &ModuleGraphArtifact,
     loader: &dyn ModuleLoader,
     capabilities: CapabilitySet,
-) -> Result<AotBundle, String> {
+) -> Result<(AotBundle, Vec<ImageStat>), String> {
     let mut modules: BTreeMap<String, FunctionProto> = graph.modules.clone();
     collect_library_modules(&mut modules, loader)?;
 
@@ -27,11 +36,22 @@ pub fn build_bundle(
     let mut env = LoweringEnv::new();
     let helpers = env.helpers();
     let mut images: BTreeMap<u64, vn_jit_image::CodeImage> = BTreeMap::new();
+    let mut stats = Vec::new();
+    let reach = reach::analyze(&modules);
     for (module, proto) in &modules {
-        lower_tree(module, proto, &isa, &mut env, &mut images)?;
+        lower_tree(
+            module,
+            proto,
+            true,
+            &reach,
+            &isa,
+            &mut env,
+            &mut images,
+            &mut stats,
+        )?;
     }
 
-    Ok(AotBundle {
+    let bundle = AotBundle {
         entry: graph.entry_path.clone(),
         modules,
         required_native_modules,
@@ -39,7 +59,8 @@ pub fn build_bundle(
         layout_hash: helpers.layout_hash(),
         capabilities,
         images: images.into_iter().collect(),
-    })
+    };
+    Ok((bundle, stats))
 }
 
 fn collect_library_modules(
@@ -98,13 +119,25 @@ fn collect_specs(proto: &FunctionProto, specs: &mut Vec<String>) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn lower_tree(
     module: &str,
     proto: &FunctionProto,
+    root: bool,
+    reach: &reach::Reachability,
     isa: &vn_jit::OwnedTargetIsa,
     env: &mut LoweringEnv,
     images: &mut BTreeMap<u64, vn_jit_image::CodeImage>,
+    stats: &mut Vec<ImageStat>,
 ) -> Result<(), String> {
+    if !root && !reach.needs(proto) {
+        for entry in &proto.chunk.constants {
+            if let PoolEntry::Function(nested) = entry {
+                lower_tree(module, nested, false, reach, isa, env, images, stats)?;
+            }
+        }
+        return Ok(());
+    }
     let bytes = postcard::to_allocvec(proto).map_err(|e| e.to_string())?;
     let constants = env.constants(proto);
     let helpers = env.helpers();
@@ -112,6 +145,12 @@ fn lower_tree(
 
     let main = vn_jit::clif::lower::lower_ungated(proto, &constants, &helpers, isa, None)
         .map_err(|reason| format!("AOT: cannot compile {name} of {module}: {reason}"))?;
+    stats.push(ImageStat {
+        module: module.to_owned(),
+        function: name.to_owned(),
+        resume: false,
+        code_bytes: main.code_len(),
+    });
     images.insert(image_key(&bytes, None), main);
 
     if (proto.is_async || proto.is_generator)
@@ -132,13 +171,19 @@ fn lower_tree(
                     .map_err(|reason| {
                         format!("AOT: cannot compile {name} of {module} at resume {ip}: {reason}")
                     })?;
+            stats.push(ImageStat {
+                module: module.to_owned(),
+                function: name.to_owned(),
+                resume: true,
+                code_bytes: image.code_len(),
+            });
             images.insert(image_key(&bytes, Some(ip)), image);
         }
     }
 
     for entry in &proto.chunk.constants {
         if let PoolEntry::Function(nested) = entry {
-            lower_tree(module, nested, isa, env, images)?;
+            lower_tree(module, nested, false, reach, isa, env, images, stats)?;
         }
     }
     Ok(())

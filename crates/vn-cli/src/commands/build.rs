@@ -56,7 +56,7 @@ fn build_exe(
             "compiling every reachable function to machine code...",
         );
     }
-    let bundle = vn_aot::build_bundle(
+    let (bundle, stats) = vn_aot::build_bundle(
         &compiled.graph_artifact,
         &loader,
         crate::policy::embedded_capabilities(permissions),
@@ -67,11 +67,25 @@ fn build_exe(
     vn_aot_rt::write_executable(&stub_path, Path::new(out_path), &bundle)
         .map_err(CliError::fatal)?;
     if verbose {
+        report_largest(&stats);
         terminal::tagged(
             "AOT",
             format!(
-                "{} images, runtime '{stub}', natives: {}",
+                "{} images ({} KB machine code), {} modules ({} KB bytecode), runtime '{stub}', natives: {}",
                 bundle.images.len(),
+                bundle
+                    .images
+                    .iter()
+                    .map(|(_, image)| image.code_len())
+                    .sum::<usize>()
+                    / 1024,
+                bundle.modules.len(),
+                bundle
+                    .modules
+                    .values()
+                    .map(|proto| postcard::to_allocvec(proto).map_or(0, |bytes| bytes.len()))
+                    .sum::<usize>()
+                    / 1024,
                 bundle.required_native_modules.join(", ")
             ),
         );
@@ -123,5 +137,29 @@ fn resolve_output_path(source_file: &str, output: Option<&str>, default_ext: &st
                     .into_owned()
             }
         }
+    }
+}
+
+fn report_largest(stats: &[vn_aot::ImageStat]) {
+    let resume: usize = stats
+        .iter()
+        .filter(|s| s.resume)
+        .map(|s| s.code_bytes)
+        .sum();
+    terminal::tagged(
+        "AOT",
+        format!(
+            "{} KB of the machine code belongs to async/generator resume entries",
+            resume / 1024
+        ),
+    );
+    let mut by_module: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for stat in stats {
+        *by_module.entry(stat.module.as_str()).or_default() += stat.code_bytes;
+    }
+    let mut ranked: Vec<_> = by_module.into_iter().collect();
+    ranked.sort_by_key(|(_, bytes)| std::cmp::Reverse(*bytes));
+    for (module, bytes) in ranked.into_iter().take(8) {
+        terminal::tagged("AOT", format!("  {module}: {} KB", bytes / 1024));
     }
 }

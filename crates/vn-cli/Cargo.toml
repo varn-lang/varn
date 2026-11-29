@@ -41,6 +41,7 @@ vn-jit      = { path = "../vn-jit" }
 vn-jit-image = { path = "../vn-jit-image" }
 vn-tier     = { path = "../vn-tier" }
 vn-aot      = { path = "../vn-aot" }
+postcard    = { workspace = true }
 vn-aot-rt   = { path = "../vn-aot-rt" }
 serde         = { workspace = true }
 serde_json    = { workspace = true }
