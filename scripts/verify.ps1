@@ -902,6 +902,9 @@ if ($SkipLint) {
 Write-Plan $planSteps $header
 if ($Plan) { exit 0 }
 
+Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -Directory -Filter 'vn-verify-*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-2) } |
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 $script:logRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("vn-verify-" + (Get-Date -Format "yyyyMMdd-HHmmss") + "-$PID")
 New-Item -ItemType Directory -Force -Path $script:logRoot | Out-Null
 $toRun = @($planSteps | Where-Object { $_.Run })
