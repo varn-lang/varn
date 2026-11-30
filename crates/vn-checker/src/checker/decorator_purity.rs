@@ -15,12 +15,17 @@ pub(super) fn is_pure_fn(
         .any(|m| matches!(m.result, Some(Ok(BuiltinDecorator::Pure))))
 }
 
-pub(super) fn caps_of(
+pub(super) fn declared_caps(
     decorators: &[Decorator],
     arena: &vn_core::ast::AstArena,
     bind: &BindResult,
-) -> Vec<String> {
-    vn_core::ast::decorators::capability_domains(arena, &bind.interner, decorators)
+) -> Option<Vec<String>> {
+    let declared = match_builtin(arena, &bind.interner, decorators)
+        .into_iter()
+        .any(|m| matches!(m.result, Some(Ok(BuiltinDecorator::Capability { .. }))));
+    declared.then(|| {
+        vn_core::ast::decorators::capability_domains(arena, &bind.interner, decorators)
+    })
 }
 
 impl<'r> Checker<'r> {
@@ -130,7 +135,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        let Some(granted) = self.enclosing_caps.as_ref() else {
+        let Some(granted) = self.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
             return;
         };
         let Some(sid) = sid else { return };
@@ -153,7 +158,7 @@ impl<'r> Checker<'r> {
             Diagnostic::error(
                 ErrorCode::CapabilityViolation,
                 format!(
-                    "calling '{}' requires capability '{}' (declare it with `@capability` to propagate)",
+                    "calling '{}' requires capability '{}' (outside this scope's `@capability` declaration)",
                     bind.interner.resolve(sym.name),
                     missing[0],
                 ),
@@ -168,7 +173,7 @@ impl<'r> Checker<'r> {
         name: &str,
         range: vn_core::SourceRange,
     ) {
-        let Some(granted) = self.enclosing_caps.as_ref() else {
+        let Some(granted) = self.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
             return;
         };
         if auth.capabilities.is_empty() {
@@ -186,7 +191,7 @@ impl<'r> Checker<'r> {
             Diagnostic::error(
                 ErrorCode::CapabilityViolation,
                 format!(
-                    "calling '{}' requires capability '{}' (declare it with `@capability` to propagate)",
+                    "calling '{}' requires capability '{}' (outside this scope's `@capability` declaration)",
                     name, missing[0],
                 ),
             )

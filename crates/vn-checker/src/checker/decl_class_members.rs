@@ -90,7 +90,7 @@ impl<'r> Checker<'r> {
                     }
                     let saved_caps = self
                         .enclosing_caps
-                        .replace(super::decorator_purity::caps_of(
+                        .replace(super::decorator_purity::declared_caps(
                             decorators,
                             self.ast_arena,
                             bind,
@@ -142,7 +142,7 @@ impl<'r> Checker<'r> {
                     });
                     let saved_caps = self
                         .enclosing_caps
-                        .replace(super::decorator_purity::caps_of(
+                        .replace(super::decorator_purity::declared_caps(
                             decorators,
                             self.ast_arena,
                             bind,
@@ -189,7 +189,7 @@ impl<'r> Checker<'r> {
                     }
                     let saved_caps = self
                         .enclosing_caps
-                        .replace(super::decorator_purity::caps_of(
+                        .replace(super::decorator_purity::declared_caps(
                             decorators,
                             self.ast_arena,
                             bind,
@@ -228,7 +228,7 @@ impl<'r> Checker<'r> {
                     }
                     let saved_caps = self
                         .enclosing_caps
-                        .replace(super::decorator_purity::caps_of(
+                        .replace(super::decorator_purity::declared_caps(
                             decorators,
                             self.ast_arena,
                             bind,

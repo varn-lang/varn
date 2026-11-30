@@ -205,7 +205,7 @@ impl ErrorCode {
             ErrorCode::IncompatibleOverride => "An override changes the member signature in an incompatible way.",
             ErrorCode::InterfaceNotSatisfied => "A class declares an interface it does not fully implement.",
             ErrorCode::VarianceViolation => "A type parameter is declared `out` or `in` but is used in a position that breaks that promise.",
-            ErrorCode::CapabilityViolation => "The code uses a capability the program was not granted.",
+            ErrorCode::CapabilityViolation => "The code uses a capability outside its declared `@capability` scope.",
             ErrorCode::InvalidDecoratorSignature => "A decorator function does not have the signature its target requires.",
             ErrorCode::CompilationInternalError => "The compiler failed without a user-facing cause: this is a bug in Varn.",
         }

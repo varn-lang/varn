@@ -96,7 +96,7 @@ pub struct Checker<'r> {
     pub(crate) expected_object_members_cache: FxHashMap<Type, Vec<ObjectTypeMember>>,
     pub(crate) warned_deprecated: FxHashSet<(vn_sem::symbol::SymbolId, u32)>,
     pub(crate) pure_scope: Option<vn_sem::scope::ScopeId>,
-    pub(crate) enclosing_caps: Option<Vec<String>>,
+    pub(crate) enclosing_caps: Option<Option<Vec<String>>>,
     pub(crate) ty_table: std::sync::Arc<vn_sem::types::CheckerTyTable>,
 }
 
