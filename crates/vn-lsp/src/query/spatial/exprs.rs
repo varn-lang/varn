@@ -182,19 +182,6 @@ pub(super) fn collect_object_prop(a: &AstArena, prop: &ObjectProp, out: &mut Vec
             }
             collect_expr(a, value, out);
         }
-        ObjectProp::Method {
-            key, params, body, ..
-        } => {
-            if let PropKey::Computed(e) = key {
-                collect_expr(a, e, out);
-            }
-            for p in params {
-                if let Some(default) = &p.default {
-                    collect_expr(a, default, out);
-                }
-            }
-            collect_stmt(a, body, out);
-        }
         ObjectProp::Spread { argument, .. } => {
             collect_expr(a, argument, out);
         }

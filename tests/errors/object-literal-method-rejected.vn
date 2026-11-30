@@ -1,0 +1,2 @@
+// expect: error[VN2007]
+const o = #{ n: 1, twice() { return 2 } }

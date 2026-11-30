@@ -68,7 +68,7 @@ impl<'a> FnEmitter<'a> {
                             };
                             self.assign_destructured(*argument, &rest);
                         }
-                        ObjectProp::Property { .. } | ObjectProp::Method { .. } => {}
+                        ObjectProp::Property { .. } => {}
                     }
                 }
             }

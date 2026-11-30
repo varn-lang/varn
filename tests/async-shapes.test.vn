@@ -53,14 +53,16 @@ const syncFnExpr = function (x: int): int {
     return x * 2
 }
 
-const literal = #{
+class LiteralBox {
     async method(): Task<int> {
         return 15
-    },
+    }
     plainMethod(x: int): int {
         return x + 1
-    },
+    }
 }
+
+const literal = new LiteralBox()
 
 interface AsyncApi {
     async load(): Task<int>

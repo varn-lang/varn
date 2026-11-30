@@ -238,21 +238,6 @@ impl<'r> super::Binder<'r> {
                 for prop in properties {
                     match prop {
                         ObjectProp::Property { value, .. } => self.bind_expr(*value),
-                        ObjectProp::Method {
-                            params,
-                            return_type,
-                            body,
-                            range,
-                            ..
-                        } => {
-                            self.bind_inline_function(
-                                &[],
-                                params,
-                                return_type.as_ref(),
-                                *body,
-                                range,
-                            );
-                        }
                         ObjectProp::Spread { argument, .. } => self.bind_expr(*argument),
                     }
                 }
@@ -263,7 +248,6 @@ impl<'r> super::Binder<'r> {
                     match prop {
                         ObjectProp::Property { value, .. } => self.bind_expr(*value),
                         ObjectProp::Spread { argument, .. } => self.bind_expr(*argument),
-                        ObjectProp::Method { .. } => {}
                     }
                 }
             }

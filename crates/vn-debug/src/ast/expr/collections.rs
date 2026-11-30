@@ -96,9 +96,6 @@ pub(super) fn try_print(
                             interner,
                         );
                     }
-                    ObjectProp::Method { .. } => {
-                        terminal::log(format!("{child_indent}{m}{}", chalk("<other prop>").dim()))
-                    }
                 }
             }
             true

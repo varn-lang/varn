@@ -170,17 +170,6 @@ impl<'r> Checker<'r> {
                         .with_range(*entry_range),
                     );
                 }
-                vn_core::ast::ObjectProp::Method {
-                    range: entry_range, ..
-                } => {
-                    self.emit(
-                        Diagnostic::error(
-                            ErrorCode::InvalidWithEntry,
-                            "`with` replaces fields: a method entry cannot be a replacement",
-                        )
-                        .with_range(*entry_range),
-                    );
-                }
             }
         }
         self.record_type(rec, range.start.offset, obj_ty);

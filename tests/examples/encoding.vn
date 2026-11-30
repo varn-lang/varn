@@ -56,7 +56,9 @@ await describe("example std:encoding", async () => {
     });
 
     await it("msgpack roundtrip", () => {
-        const back = MsgPack.decode(MsgPack.encode({ a: 1, b: "x" }));
+        const back = MsgPack.decode(
+            MsgPack.encode(new Map<str, MsgPackValue>([#["a", 1], #["b", "x"]])),
+        );
         expect(back is Map<str, MsgPackValue>).toBe(true);
         if(back is Map<str, MsgPackValue>) {
             expect(back.get("a")).toBe(1);

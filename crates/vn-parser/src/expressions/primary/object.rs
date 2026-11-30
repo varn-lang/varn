@@ -1,6 +1,5 @@
 use crate::error::{PResult, ParseError};
 use crate::stream::TokenStream;
-use crate::types::parse_type;
 use vn_core::ast::expr::PropKey;
 use vn_core::ast::{ExprId, ObjectProp};
 use vn_core::TokenKind;
@@ -67,25 +66,9 @@ pub(crate) fn parse_object_body(s: &mut TokenStream) -> PResult<Vec<ObjectProp>>
         let key = parse_prop_key(s)?;
 
         if s.check(TokenKind::LParen) {
-            let params = crate::parser::parse_params(s)?;
-            let return_type = if s.eat(TokenKind::Colon) {
-                Some(parse_type(s)?)
-            } else {
-                None
-            };
-            let body = s.in_function_body(is_async, crate::parser::parse_block)?;
-            let full_prop_range = s.span_from(prop_range);
-            properties.push(ObjectProp::Method {
-                key,
-                params,
-                body,
-                return_type,
-                is_async,
-                is_generator,
-                range: full_prop_range,
-            });
-            s.eat(TokenKind::Comma);
-            continue;
+            return Err(ParseError::invalid(String::from(
+                "methods are not supported in object literals: literals and `with` hold data only, declare a struct or a class",
+            )));
         }
 
         if is_generator {

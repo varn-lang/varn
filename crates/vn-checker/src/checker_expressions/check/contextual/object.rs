@@ -18,26 +18,6 @@ impl<'r> Checker<'r> {
         let expected = self
             .expected_for(expr)
             .map(|t| t.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table)));
-        if !is_hash && let Some(map) = expected.and_then(|e| self.unique_map_shape(&e, bind)) {
-            let value_ty = map.builtin_arg(1, &self.ty_table);
-            for prop in properties {
-                match prop {
-                    ObjectProp::Property { value, .. } => {
-                        self.with_expected(Some(value_ty), |c| c.check_expr(rec, *value, bind));
-                    }
-                    ObjectProp::Method { range, .. } | ObjectProp::Spread { range, .. } => {
-                        self.emit(
-                            Diagnostic::error(
-                                ErrorCode::TypeMismatch,
-                                "a map literal holds `key: value` entries only: build it with `new Map` to spread or add methods",
-                            )
-                            .with_range(*range),
-                        );
-                    }
-                }
-            }
-            return;
-        }
         let expected_is_nominal = matches!(
             expected.map(|t| self.ty_table.get(t.0)),
             Some(TypeKind::Named(..) | TypeKind::Generic(..))
@@ -232,28 +212,6 @@ impl<'r> Checker<'r> {
                         }
                     }
                 }
-                ObjectProp::Method {
-                    params,
-                    return_type,
-                    body,
-                    is_async,
-                    ..
-                } => {
-                    let saved_expected = self.expected_return_type.take();
-                    self.expected_return_type = return_type
-                        .as_ref()
-                        .map(|rt| self.body_return_expectation(rt, *is_async, false, bind));
-
-                    let saved_scope = self.current_scope;
-                    if let Some(fn_scope) = self.next_child_scope(bind) {
-                        self.current_scope = fn_scope;
-                    }
-                    self.check_param_defaults(rec, params, bind);
-                    self.in_function_body(*is_async, |c| c.check_stmt(rec, *body, bind));
-                    self.current_scope = saved_scope;
-                    self.expected_return_type = saved_expected;
-                }
-
                 ObjectProp::Spread { argument, .. } => self.check_expr(rec, *argument, bind),
             }
         }

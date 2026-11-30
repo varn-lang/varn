@@ -69,9 +69,7 @@ await describe("23 Objects", async () => {
         const o = #{
             get: 1,
             set,
-            put() {
-                return 2;
-            },
+            put: (): int => 2,
         };
         expect(o.get).toBe(1);
         expect(o.set).toBe(4);

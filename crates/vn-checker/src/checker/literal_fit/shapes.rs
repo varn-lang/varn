@@ -1,7 +1,7 @@
 use super::super::recorder::Recorder;
 use super::super::Checker;
 use vn_core::ast::{ArrayEl, ExprId, ExprKind, ObjectProp, PropKey};
-use vn_core::{BuiltinType, TypeKind};
+use vn_core::TypeKind;
 use vn_sem::bind::BindResult;
 use vn_sem::types::{ObjectTypeMember, Type};
 
@@ -139,15 +139,6 @@ impl Checker<'_> {
                 });
             }
         }
-        if let ExprKind::Object {
-            properties,
-            is_hash,
-        } = &arena.expr(literal).kind
-            && shape.builtin_of(&self.ty_table) == Some(BuiltinType::Map)
-        {
-            return !*is_hash
-                && self.map_literal_fits(rec, shape, literal, properties, bind, depth);
-        }
         if let (ExprKind::Object { properties, .. }, TypeKind::Named(..) | TypeKind::Generic(..)) =
             (&arena.expr(literal).kind, shape_kind)
         {
@@ -182,49 +173,6 @@ impl Checker<'_> {
             return self.types_compatible_cached(shape, &as_declared, Some(bind));
         }
         false
-    }
-
-    pub(crate) fn unique_map_shape(&mut self, target: &Type, bind: &BindResult) -> Option<Type> {
-        let mut maps = self
-            .shapes_of(target, bind)
-            .into_iter()
-            .filter(|shape| shape.builtin_of(&self.ty_table) == Some(BuiltinType::Map));
-        let first = maps.next()?;
-        maps.next().is_none().then_some(first)
-    }
-
-    fn map_literal_fits(
-        &mut self,
-        rec: &mut Recorder,
-        map: &Type,
-        literal: ExprId,
-        properties: &[ObjectProp],
-        bind: &BindResult,
-        depth: u8,
-    ) -> bool {
-        let key = map.builtin_arg(0, &self.ty_table);
-        let value = map.builtin_arg(1, &self.ty_table);
-        if key.0 != Type::Str.0 {
-            return false;
-        }
-        let mut seen: Vec<&str> = Vec::with_capacity(properties.len());
-        for prop in properties {
-            let ObjectProp::Property {
-                key: PropKey::Identifier(name) | PropKey::Str(name),
-                value: element,
-                ..
-            } = prop
-            else {
-                return false;
-            };
-            if seen.contains(&name.as_str()) || !self.part_fits(rec, &value, *element, bind, depth)
-            {
-                return false;
-            }
-            seen.push(name.as_str());
-        }
-        rec.adopt_literal(literal.index(), *map);
-        true
     }
 
     pub(super) fn part_fits(

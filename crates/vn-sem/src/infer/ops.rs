@@ -116,7 +116,6 @@ pub(crate) fn infer_object_members(
     ctx: Option<&dyn crate::types::TypeContext>,
     table: &mut CheckerTyTable,
 ) -> Vec<ObjectTypeMember> {
-    use super::signature::build_method_params;
     let mut members = Vec::new();
     for p in properties {
         match p {
@@ -148,30 +147,6 @@ pub(crate) fn infer_object_members(
                         readonly: false,
                     });
                 }
-            }
-            ObjectProp::Method {
-                key,
-                params,
-                return_type,
-                ..
-            } => {
-                let name = match key {
-                    PropKey::Identifier(n) | PropKey::Str(n) => Arc::from(n.as_str()),
-                    PropKey::Int(_) | PropKey::Computed(_) => continue,
-                };
-                let ps = build_method_params(params, ctx, table);
-                let ret = return_type
-                    .as_ref()
-                    .map(|m| resolve_type_node(m, ctx, table))
-                    .unwrap_or(Type::Dynamic);
-                members.push(ObjectTypeMember::Method {
-                    name,
-                    params: ps,
-                    return_type: ret.0,
-                    optional: false,
-                    is_arrow: false,
-                    type_params: Vec::new(),
-                });
             }
             ObjectProp::Spread { argument, .. } => {
                 let spread_ty = infer_expr_type(*argument, arena, ctx, table);

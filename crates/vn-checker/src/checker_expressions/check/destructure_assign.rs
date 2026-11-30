@@ -186,15 +186,6 @@ impl Checker<'_> {
             ObjectProp::Spread { argument, .. } => {
                 self.check_destructure_target(rec, *argument, Type::Error, bind);
             }
-            ObjectProp::Method { range, .. } => {
-                self.emit(
-                    Diagnostic::error(
-                        ErrorCode::NotAssignable,
-                        "a method cannot be a destructuring target",
-                    )
-                    .with_range(*range),
-                );
-            }
         }
     }
 

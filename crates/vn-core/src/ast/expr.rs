@@ -191,15 +191,6 @@ pub enum ObjectProp {
         computed: bool,
         range: SourceRange,
     },
-    Method {
-        key: PropKey,
-        params: Vec<super::pattern::Param>,
-        body: StmtId,
-        return_type: Option<super::types::TypeNode>,
-        is_async: bool,
-        is_generator: bool,
-        range: SourceRange,
-    },
     Spread {
         argument: ExprId,
         range: SourceRange,
@@ -210,7 +201,6 @@ impl ObjectProp {
     pub fn range(&self) -> &SourceRange {
         match self {
             ObjectProp::Property { range, .. } => range,
-            ObjectProp::Method { range, .. } => range,
             ObjectProp::Spread { range, .. } => range,
         }
     }

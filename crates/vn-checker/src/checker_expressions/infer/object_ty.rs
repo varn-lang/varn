@@ -56,49 +56,6 @@ impl Checker<'_> {
                         },
                     );
                 }
-                vn_core::ast::ObjectProp::Method {
-                    key,
-                    params,
-                    return_type,
-                    is_async,
-                    body,
-                    ..
-                } => {
-                    let Some(name) = prop_key_name(key) else {
-                        continue;
-                    };
-                    let signature = self.signature_params(params, bind);
-                    let ret = match return_type {
-                        Some(rt) => self.resolve_type_node_cached(rt, bind),
-                        None => self.infer_body_return_type(
-                            rec,
-                            params,
-                            &signature,
-                            vn_core::ast::ArrowBody::Block(*body),
-                            bind,
-                        ),
-                    };
-                    let ret = vn_sem::types::async_fn_return(
-                        ret,
-                        *is_async,
-                        &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                    );
-                    let params = signature;
-                    put_member(
-                        &mut members,
-                        &mut duplicates,
-                        &mut from_spread,
-                        false,
-                        ObjectTypeMember::Method {
-                            name,
-                            params,
-                            return_type: ret.0,
-                            optional: false,
-                            is_arrow: false,
-                            type_params: Vec::new(),
-                        },
-                    );
-                }
                 vn_core::ast::ObjectProp::Spread { argument, .. } => {
                     let spread_ty = self.infer_type(rec, *argument, bind);
                     let spread_kind = self.ty_table.get(spread_ty.0);

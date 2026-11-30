@@ -90,7 +90,6 @@ fn collect_parts(arena: &AstArena, target: ExprId, out: &mut DestructureParts) {
                         collect_parts(arena, *value, out);
                     }
                     ObjectProp::Spread { argument, .. } => collect_parts(arena, *argument, out),
-                    ObjectProp::Method { .. } => {}
                 }
             }
         }

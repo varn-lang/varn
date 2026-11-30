@@ -52,7 +52,6 @@ impl<'a> Scopes<'a> {
                         ObjectProp::Spread { argument, .. } => {
                             self.assign_target(*argument, also_read)
                         }
-                        ObjectProp::Method { .. } => {}
                     }
                 }
             }
@@ -114,24 +113,6 @@ impl<'a> Scopes<'a> {
                         self.expr(*key);
                     }
                     self.expr(*value);
-                }
-                ObjectProp::Method {
-                    key,
-                    params,
-                    body,
-                    return_type,
-                    ..
-                } => {
-                    if let PropKey::Computed(key) = key {
-                        self.expr(*key);
-                    }
-                    self.stack.push(HashMap::new());
-                    self.params(params, false, false);
-                    if let Some(ty) = return_type {
-                        self.ty(ty);
-                    }
-                    self.stmt(*body);
-                    self.stack.pop();
                 }
                 ObjectProp::Spread { argument, .. } => self.expr(*argument),
             }

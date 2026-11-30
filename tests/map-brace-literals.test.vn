@@ -11,38 +11,45 @@ function count(scores: Map<str, int>): int {
     return scores.size;
 }
 
-await describe("map brace literals", async () => {
-    await it("a brace literal takes the expected Map type", () => {
-        const scores: Map<str, int> = { alice: 3, "bob-2": 4 };
+await describe("map entries", async () => {
+    await it("a Map is built from entries", () => {
+        const scores: Map<str, int> = new Map([#["alice", 3], #["bob-2", 4]]);
         expect(scores.size).toBe(2);
         expect(scores.get("alice")).toBe(3);
         expect(scores.get("bob-2")).toBe(4);
-        expect(count({ a: 1, b: 2, c: 3 })).toBe(3);
+        expect(count(new Map([#["a", 1], #["b", 2], #["c", 3]]))).toBe(3);
     });
 
-    await it("an empty brace literal is an empty map where a map is expected", () => {
-        expect(count({})).toBe(0);
+    await it("an empty entry list is an empty map", () => {
+        expect(count(new Map([]))).toBe(0);
     });
 
-    await it("nullable map parameters accept the literal", () => {
-        expect(size({ Accept: "text/plain", "Content-Type": "x" })).toBe(2);
+    await it("nullable map parameters accept a Map", () => {
+        expect(size(new Map([#["Accept", "text/plain"], #["Content-Type", "x"]]))).toBe(2);
         expect(size(null)).toBe(-1);
     });
 
-    await it("the literal nests through a recursive union", () => {
-        const tree: Tree = { name: "root", kids: [{ leaf: 1 }, "x"], meta: { depth: 2 } };
+    await it("entries nest through a recursive union", () => {
+        const tree: Tree = new Map<str, Tree>([
+            #["name", "root"],
+            #["kids", [new Map<str, Tree>([#["leaf", 1]]), "x"]],
+            #["meta", new Map<str, Tree>([#["depth", 2]])],
+        ]);
         const root = tree as Map<str, Tree>;
         expect(root.size).toBe(3);
         const meta = root.get("meta") as Map<str, Tree>;
         expect(meta.get("depth")).toBe(2);
     });
 
-    await it("JsonValue parameters take a brace literal", () => {
-        const text = Json.stringify<JsonValue>({ id: 7, tags: ["a", "b"], ok: true, none: null });
+    await it("JsonValue parameters take a Map", () => {
+        const text = Json.stringify<JsonValue>(
+            new Map<str,
+            JsonValue>([#["id", 7], #["tags", ["a", "b"]], #["ok", true], #["none", null]]),
+        );
         expect(text).toBe("{\"id\":7,\"tags\":[\"a\",\"b\"],\"ok\":true,\"none\":null}");
     });
 
-    await it("the hash literal stays a struct", () => {
+    await it("the hash literal stays a record", () => {
         const point = #{ x: 1, y: 2 };
         expect(point.x + point.y).toBe(3);
     });

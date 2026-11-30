@@ -1,4 +1,5 @@
 import { describe, it, expect, summary } from "std:test";
+import { JsonValue } from "std:encoding";
 import {
     Uuid,
     uuid,
@@ -35,7 +36,7 @@ await describe("example std:crypto", async () => {
     });
 
     await it("jwt signs and verifies", () => {
-        const token = Jwt.sign({ sub: "u1" }, "secret");
+        const token = Jwt.sign(new Map<str, JsonValue>([#["sub", "u1"]]), "secret");
         const payload = Jwt.verify(token, "secret");
         expect(payload != null).toBe(true);
         expect(Jwt.verify(token, "other-secret") == null).toBe(true);

@@ -18,7 +18,7 @@ import { delay } from "std:task";
 
 await describe("example std:http", async () => {
     await it("headers are case-insensitive", () => {
-        const headers = new Headers({ "Content-Type": "application/json" });
+        const headers = new Headers(new Map([#["Content-Type", "application/json"]]));
         expect(headers.get("content-type")).toBe("application/json");
         headers.set("X-Token", "abc");
         expect(headers.has("x-token")).toBe(true);
@@ -31,7 +31,7 @@ await describe("example std:http", async () => {
             "http://localhost:8080/items",
             new RequestInit(
                 method: HttpMethod.POST,
-                headers: { "Accept": "application/json" },
+                headers: new Map([#["Accept", "application/json"]]),
                 body: "{\"name\":\"Varn\"}",
             ),
         );
