@@ -88,13 +88,13 @@ impl<'r> Checker<'r> {
                             ctor_scope,
                         );
                     }
-                    let saved_caps = self
-                        .enclosing_caps
-                        .replace(super::decorator_purity::declared_caps(
-                            decorators,
-                            self.ast_arena,
-                            bind,
-                        ));
+                    let saved_caps =
+                        self.enclosing_caps
+                            .replace(super::decorator_purity::declared_caps(
+                                decorators,
+                                self.ast_arena,
+                                bind,
+                            ));
                     self.check_param_defaults(rec, params, bind);
                     self.require_super_call(body, bind);
                     self.in_function_body(false, |c| c.check_stmt(rec, body, bind));
@@ -140,13 +140,13 @@ impl<'r> Checker<'r> {
                             bind,
                         )
                     });
-                    let saved_caps = self
-                        .enclosing_caps
-                        .replace(super::decorator_purity::declared_caps(
-                            decorators,
-                            self.ast_arena,
-                            bind,
-                        ));
+                    let saved_caps =
+                        self.enclosing_caps
+                            .replace(super::decorator_purity::declared_caps(
+                                decorators,
+                                self.ast_arena,
+                                bind,
+                            ));
                     let saved_pure = self.pure_scope.take();
                     if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                         self.pure_scope = Some(self.current_scope);
@@ -187,13 +187,13 @@ impl<'r> Checker<'r> {
                             g_scope,
                         );
                     }
-                    let saved_caps = self
-                        .enclosing_caps
-                        .replace(super::decorator_purity::declared_caps(
-                            decorators,
-                            self.ast_arena,
-                            bind,
-                        ));
+                    let saved_caps =
+                        self.enclosing_caps
+                            .replace(super::decorator_purity::declared_caps(
+                                decorators,
+                                self.ast_arena,
+                                bind,
+                            ));
                     let saved_pure = self.pure_scope.take();
                     if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                         self.pure_scope = Some(self.current_scope);
@@ -226,13 +226,13 @@ impl<'r> Checker<'r> {
                             s_scope,
                         );
                     }
-                    let saved_caps = self
-                        .enclosing_caps
-                        .replace(super::decorator_purity::declared_caps(
-                            decorators,
-                            self.ast_arena,
-                            bind,
-                        ));
+                    let saved_caps =
+                        self.enclosing_caps
+                            .replace(super::decorator_purity::declared_caps(
+                                decorators,
+                                self.ast_arena,
+                                bind,
+                            ));
                     let saved_pure = self.pure_scope.take();
                     if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                         self.pure_scope = Some(self.current_scope);

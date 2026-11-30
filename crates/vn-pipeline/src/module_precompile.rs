@@ -215,7 +215,7 @@ pub fn check_module_graph(
     entry_path: &str,
     entry_interner: &vn_core::AtomInterner,
     session: &crate::ModuleResolver,
-) -> Result<Vec<crate::DiagnosticReport>, crate::PipelineError> {
+) -> Result<(Vec<crate::DiagnosticReport>, Vec<String>), crate::PipelineError> {
     let found = discover(
         entry_program,
         entry_arena,
@@ -224,6 +224,7 @@ pub fn check_module_graph(
         entry_interner,
     )?;
     let mut warnings: Vec<crate::DiagnosticReport> = Vec::new();
+    let mut required: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for module_path in found.sorted.iter().rev() {
         if *module_path == found.canonical_entry {
             continue;
@@ -233,6 +234,7 @@ pub fn check_module_graph(
             continue;
         };
         let check = check_node(program, arena, interner, session);
+        required.extend(check.required_capabilities.iter().cloned());
         if let Some(report) =
             crate::stages::check::warnings_of(&check.diagnostics, &program.filename, module_source)?
         {
@@ -240,7 +242,7 @@ pub fn check_module_graph(
         }
         crate::stages::lower::check_exports(program, session)?;
     }
-    Ok(warnings)
+    Ok((warnings, required.into_iter().collect()))
 }
 
 fn check_node(

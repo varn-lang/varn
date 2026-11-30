@@ -267,6 +267,7 @@ pub(super) fn assemble(
     CheckResult {
         bind,
         diagnostics: final_diagnostics,
+        required_capabilities: checker.required_caps.into_iter().collect(),
         expr_types: rec.expr_types,
         flattened_members: flattened,
         profile: std::mem::take(profile),

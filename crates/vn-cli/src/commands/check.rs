@@ -85,6 +85,18 @@ fn check_file(session: &vn_pipeline::Session, file: &Path, verbose: bool) -> Res
     debug_print::report(&compilation, &Default::default(), verbose);
     match compilation.failure {
         Some(failure) => Err(CliError::from(failure)),
-        None => Ok(()),
+        None => {
+            if !compilation.required_capabilities.is_empty() {
+                terminal::tagged(
+                    "Varn",
+                    format_args!(
+                        "{} requires {}",
+                        name,
+                        compilation.required_capabilities.join(", ")
+                    ),
+                );
+            }
+            Ok(())
+        }
     }
 }

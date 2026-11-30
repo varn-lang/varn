@@ -35,6 +35,7 @@ pub struct Compilation {
     pub executable: Option<Executable>,
     pub failure: Option<PipelineError>,
     pub dependency_warnings: Vec<crate::DiagnosticReport>,
+    pub required_capabilities: Vec<String>,
     pub timings: Vec<(Stage, Duration)>,
     pub cache: CacheStatus,
 }
@@ -49,6 +50,7 @@ impl Compilation {
             executable: None,
             failure: None,
             dependency_warnings: Vec::new(),
+            required_capabilities: Vec::new(),
             timings: Vec::new(),
             cache: CacheStatus::Bypassed,
         }
@@ -167,16 +169,22 @@ impl Compilation {
                 .as_ref()
                 .ok_or_else(|| PipelineError::internal("the checked stage left no parse"))?;
             let start = Instant::now();
-            let reports = crate::module_precompile::check_module_graph(
+            let (reports, mut required) = crate::module_precompile::check_module_graph(
                 &parsed.program,
                 &parsed.arena,
                 source.text(),
                 &parsed.program.filename,
                 &parsed.interner,
                 resolver,
-            );
+            )?;
+            if let Some(checked) = self.checked.as_ref() {
+                required.extend(checked.required_capabilities.iter().cloned());
+            }
+            required.sort();
+            required.dedup();
+            self.required_capabilities = required;
             self.timings.push((Stage::Check, start.elapsed()));
-            self.dependency_warnings = reports?;
+            self.dependency_warnings = reports;
             return Ok(());
         }
 

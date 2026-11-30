@@ -165,6 +165,7 @@ pub struct TestTarget {
 pub struct CheckResult {
     pub bind: BindResult,
     pub diagnostics: vn_core::DiagnosticBag,
+    pub required_capabilities: Vec<String>,
     pub expr_types: FxHashMap<u32, ExprInfo>,
     pub flattened_members: FxHashMap<Arc<str>, Vec<ClassMemberInfo>>,
     pub profile: CheckProfile,

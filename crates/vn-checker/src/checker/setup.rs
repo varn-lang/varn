@@ -59,6 +59,7 @@ impl<'r> Checker<'r> {
             warned_deprecated: FxHashSet::default(),
             pure_scope: None,
             enclosing_caps: None,
+            required_caps: std::collections::BTreeSet::new(),
             ty_table,
         }
     }

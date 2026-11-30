@@ -334,13 +334,13 @@ impl<'r> Checker<'r> {
                         self.current_scope = ctor_scope;
                         self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
                     }
-                    let saved_caps = self
-                        .enclosing_caps
-                        .replace(super::decorator_purity::declared_caps(
-                            decorators,
-                            self.ast_arena,
-                            bind,
-                        ));
+                    let saved_caps =
+                        self.enclosing_caps
+                            .replace(super::decorator_purity::declared_caps(
+                                decorators,
+                                self.ast_arena,
+                                bind,
+                            ));
                     self.in_function_body(false, |c| c.check_stmt(rec, body, bind));
                     self.enclosing_caps = saved_caps;
                     self.current_scope = saved_scope;
