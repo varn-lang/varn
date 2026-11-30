@@ -6,6 +6,11 @@ pub struct Rect {
     pub h: f32,
     pub color: [f32; 4],
     pub radius: f32,
+    pub border: [f32; 4],
+    pub border_w: f32,
+    pub shadow: [f32; 4],
+    pub shadow_blur: f32,
+    pub shadow_dy: f32,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -73,6 +78,7 @@ pub struct Control {
     pub text: String,
     pub hint: String,
     pub size: f32,
+    pub radius: f32,
 }
 
 #[derive(Clone, Copy, Debug)]

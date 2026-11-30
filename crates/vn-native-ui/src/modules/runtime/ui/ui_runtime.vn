@@ -55,6 +55,11 @@ export declare function rect$(
     h: float,
     color: int,
     radius: float,
+    border: int,
+    borderW: float,
+    shadow: int,
+    shadowBlur: float,
+    shadowDy: float,
 ): void;
 export declare function text$(id: int, x: float, y: float, s: str, size: float, color: int): void;
 export declare function clip$(id: int, x: float, y: float, w: float, h: float): void;
@@ -74,6 +79,7 @@ export declare function control$(
     value: float,
     low: float,
     high: float,
+    radius: float,
 ): void;
 export declare function activated$(id: int): float[];
 export declare function drawn$(id: int): DrawnItem[];

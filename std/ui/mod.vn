@@ -32,6 +32,7 @@ export { WindowClass, windowClassOf } from "std:ui/style";
 export { Each, Grid, Table } from "std:ui/widget/data";
 export { Navigator, navigator } from "std:ui/navigation";
 export { present, render, run } from "std:ui/render";
+export { app } from "std:ui/app";
 export {
     Readable,
     Signal,
@@ -54,6 +55,11 @@ export {
     BoxFit,
     Colors,
     Theme,
+    Space,
+    Radius,
+    Controls,
+    TextSizes,
+    Palette,
     textSizeFor,
     textColorFor,
 } from "std:ui/style";

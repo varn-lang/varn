@@ -16,12 +16,6 @@ import { UiControlKind } from "std:ui/window";
 import { Signal, signal } from "std:signals";
 import { now } from "std:time";
 
-const DIALOG_WIDTH = 420.0;
-const DIALOG_MARGIN = 20.0;
-const SELECT_ROW_H = 36.0;
-const TOAST_W = 320.0;
-const TOAST_GAP = 8.0;
-const TOAST_BOTTOM = 24.0;
 const SCRIM = 0xAA000000;
 
 export class DialogNode extends Widget {
@@ -56,7 +50,10 @@ function paintDialog(cx: PaintContext, open: Signal<bool>, title: str, body: Wid
     const fr = cx.fr;
     const vw = fr.w as float;
     const vh = fr.h as float;
-    const width = DIALOG_WIDTH < vw - 2.0 * DIALOG_MARGIN ? DIALOG_WIDTH : vw - 2.0 * DIALOG_MARGIN;
+    const width =
+        Theme.controls.dialogW < vw - 2.0 * Theme.controls.dialogMargin
+            ? Theme.controls.dialogW
+            : vw - 2.0 * Theme.controls.dialogMargin;
     const panel = Card(body, title: title, w: width);
     const size = mountChild("dialog", () =>
         panel.layout(Constraints.looseIn(cx.windowClass, width, vh))).size;
@@ -117,20 +114,32 @@ function paintToasts(cx: PaintContext, toaster: Toaster): void {
     const at = now();
     const live = toaster.items.peek().filter((t: ToastItem): bool => t.until > at);
     const vw = cx.fr.w as float;
-    let bottom = (cx.fr.h as float) - TOAST_BOTTOM;
+    let bottom = (cx.fr.h as float) - Theme.space.xl;
     for(let i = live.length - 1; i >= 0; i = i - 1) {
         const card = Box(
             Text(live[i].text),
             color: Theme.colors.surface,
-            radius: 8.0,
-            pad: 12.0,
-            w: TOAST_W,
+            radius: Theme.radius.md,
+            pad: Theme.space.md,
+            w: Theme.controls.toastW,
+            border: Theme.colors.outline,
+            borderW: 1.0,
+            shadow: Theme.colors.shadow,
+            shadowBlur: Theme.controls.cardShadowBlur,
+            shadowDy: Theme.controls.cardShadowDy,
         );
         const size = mountChild("toasts", () =>
-            card.layout(Constraints.looseIn(cx.windowClass, TOAST_W, bottom))).size;
+            card.layout(Constraints.looseIn(cx.windowClass, Theme.controls.toastW, bottom))).size;
         cx.keyed("toasts", () =>
-            paintAt(card, cx, (vw - TOAST_W) / 2.0, bottom - size.h, TOAST_W, size.h));
-        bottom = bottom - size.h - TOAST_GAP;
+            paintAt(
+                card,
+                cx,
+                (vw - Theme.controls.toastW) / 2.0,
+                bottom - size.h,
+                Theme.controls.toastW,
+                size.h,
+            ));
+        bottom = bottom - size.h - Theme.space.sm;
     }
 }
 
@@ -161,8 +170,8 @@ export class SelectNode extends Widget {
         const anchor = this.h;
         const at = this.value.peek();
         const label = at >= 0 && at < this.options.length ? this.options[at] : "";
-        cx.win.rect(x, y, w, anchor, Theme.colors.outline, 8.0);
-        paintAt(Text(label), cx, x + 12.0, y, w - 24.0, anchor);
+        cx.win.rect(x, y, w, anchor, Theme.colors.outline, Theme.radius.md);
+        paintAt(Text(label), cx, x + Theme.space.md, y, w - Theme.space.xl, anchor);
         cx.click(UiControlKind.Surface, x, y, w, anchor, 0, false, () => {
             this.open.set(!this.open.peek());
         });
@@ -187,7 +196,7 @@ function selectRow(
     rowY: float,
     aw: float,
 ): void {
-    cx.click(UiControlKind.Surface, ax, rowY, aw, SELECT_ROW_H, 0, false, () => {
+    cx.click(UiControlKind.Surface, ax, rowY, aw, Theme.controls.selectH, 0, false, () => {
         value.set(index);
         open.set(false);
     });
@@ -205,21 +214,28 @@ function paintOptions(
 ): void {
     const fr = cx.fr;
     const top = ay + ah;
-    const listH = (options.length as float) * SELECT_ROW_H;
-    cx.win.rect(ax, top, aw, listH, Theme.colors.surface, 8.0);
+    const listH = (options.length as float) * Theme.controls.selectH;
+    cx.win.rect(ax, top, aw, listH, Theme.colors.surface, Theme.radius.md);
     for(let i = 0; i < options.length; i = i + 1) {
-        const rowY = top + (i as float) * SELECT_ROW_H;
+        const rowY = top + (i as float) * Theme.controls.selectH;
         if(i == value.peek()) {
             cx.win.rect(
-                ax + 4.0,
+                ax + Theme.space.xs,
                 rowY + 2.0,
-                aw - 8.0,
-                SELECT_ROW_H - 4.0,
+                aw - Theme.space.sm,
+                Theme.controls.selectH - Theme.space.xs,
                 Theme.colors.outline,
-                6.0,
+                Theme.radius.sm,
             );
         }
-        paintAt(Text(options[i]), cx, ax + 12.0, rowY, aw - 24.0, SELECT_ROW_H);
+        paintAt(
+            Text(options[i]),
+            cx,
+            ax + Theme.space.md,
+            rowY,
+            aw - Theme.space.xl,
+            Theme.controls.selectH,
+        );
         selectRow(cx, value, open, i, ax, rowY, aw);
     }
     const inside =
@@ -234,7 +250,7 @@ export function Select(
     options: str[],
     value: Signal<int>,
     open: Signal<bool> = signal(false),
-    h: float = 40.0,
+    h: float = Theme.controls.buttonH,
 ): Widget {
     return new SelectNode(options, value, open, h);
 }

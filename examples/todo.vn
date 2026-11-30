@@ -1,4 +1,5 @@
 import {
+    app,
     Column,
     Row,
     Text,
@@ -11,16 +12,10 @@ import {
     Each,
     Expanded,
     Spacer,
-    State,
-    Signal,
     signal,
     effect,
-    component,
-    run,
     Widget,
     Theme,
-    UiFrame,
-    Focus,
 } from "std:ui";
 import { readText, writeText, exists } from "std:fs";
 import { Json } from "std:encoding";
@@ -44,13 +39,11 @@ function loadTodos(): Todo[] {
 }
 
 const todos = signal<Todo[]>(loadTodos());
+const draft = signal("");
+
 effect(() => writeText(FILE, Json.stringify(todos.value)));
-const draftState = new State<Signal<str>>();
 
-@component()
 function App(): Widget {
-    const draft = draftState.get(() => signal(""));
-
     const add = (): void => {
         const clean = draft.value.trim();
         if(clean != "") {
@@ -89,5 +82,5 @@ function App(): Widget {
     );
 }
 
-run("tareas", build: (_fr: UiFrame, _focus: Focus): Widget => App(), w: 800, h: 640);
+app(App, title: "tareas", w: 800, h: 640);
 print(`tareas: ${todos.value.length} en ${FILE}`);

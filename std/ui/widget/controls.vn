@@ -1,5 +1,5 @@
 import { Widget, Size, PaintContext, Placement, fixedSize, Constraints } from "std:ui/widget/base";
-import { Theme, ButtonKind, buttonColorFor, buttonTextColorFor } from "std:ui/style";
+import { Theme, ButtonKind, Colors, buttonColorFor, buttonTextColorFor } from "std:ui/style";
 import { UiControlKind } from "std:ui/window";
 import { hit } from "std:ui/keys";
 import { Signal } from "std:signals";
@@ -7,7 +7,6 @@ import { TextEdit } from "std:ui/edit";
 import { textX, textY } from "std:ui/layout";
 import { measure } from "std:ui/text";
 
-const BUTTON_PAD = 20.0;
 const FOCUS_GAINED: float = 1.0;
 const FOCUS_LOST: float = 0.0;
 const SUBMITTED: float = 2.0;
@@ -72,14 +71,18 @@ export class ButtonNode extends Widget {
     size: float;
     radius: float;
     enabled: bool;
+    border: int;
+    borderW: float;
 
     override computeLayout(c: Constraints): Placement {
-        const width = measure(this.label, this.size) + 2.0 * BUTTON_PAD;
+        const width = measure(this.label, this.size) + 2.0 * Theme.controls.buttonPad;
         return new Placement(this, fixedSize(this, c, new Size(width, this.h)), []);
     }
 
     override minWidth(): float {
-        return this.w >= 0.0 ? this.w : measure(this.label, this.size) + 2.0 * BUTTON_PAD;
+        return this.w >= 0.0
+            ? this.w
+            : measure(this.label, this.size) + 2.0 * Theme.controls.buttonPad;
     }
 
     constructor(
@@ -92,6 +95,8 @@ export class ButtonNode extends Widget {
         size: float,
         radius: float,
         enabled: bool,
+        border: int,
+        borderW: float,
     ) {
         super();
         this.label = label;
@@ -103,15 +108,30 @@ export class ButtonNode extends Widget {
         this.size = size;
         this.radius = radius;
         this.enabled = enabled;
+        this.border = border;
+        this.borderW = borderW;
     }
 
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {
         const w = p.size.w;
         const h = p.size.h;
         if(this.enabled) {
-            cx.click(UiControlKind.Button, x, y, w, h, this.color, false, this.onPress);
+            cx.click(
+                UiControlKind.Button,
+                x,
+                y,
+                w,
+                h,
+                this.color,
+                false,
+                this.onPress,
+                radius: this.radius,
+            );
         } else {
             cx.win.rect(x, y, w, h, Theme.colors.disabled, this.radius);
+        }
+        if(this.borderW > 0.0 && this.border != Colors.transparent) {
+            cx.win.rect(x, y, w, h, 0, this.radius, this.border, this.borderW);
         }
         cx.win.text(
             textX(x, w, this.label, this.size),
@@ -130,6 +150,9 @@ export class FieldNode extends Widget {
     size: float;
     multiline: bool;
     onSubmit: ((text: str) => void)?;
+    bg: int;
+    border: int;
+    radius: float;
 
     constructor(
         edit: TextEdit?,
@@ -139,6 +162,9 @@ export class FieldNode extends Widget {
         size: float,
         multiline: bool,
         onSubmit: ((text: str) => void)?,
+        bg: int,
+        border: int,
+        radius: float,
     ) {
         super();
         this.edit = edit;
@@ -148,6 +174,9 @@ export class FieldNode extends Widget {
         this.size = size;
         this.multiline = multiline;
         this.onSubmit = onSubmit;
+        this.bg = bg;
+        this.border = border;
+        this.radius = radius;
     }
 
     override computeLayout(c: Constraints): Placement {
@@ -158,6 +187,12 @@ export class FieldNode extends Widget {
         const w = p.size.w;
         const h = p.size.h;
         const slot = cx.idFor();
+        const focused = cx.focus.current() == slot;
+        const edge =
+            this.border >= 0
+                ? this.border
+                : (focused ? Theme.colors.primary : Theme.colors.outline);
+        cx.win.rect(x, y, w, h, this.bg, this.radius, edge, 1.0);
         const ed = this.edit ?? cx.fr.editFor(slot);
         const bound = this.bound;
         if(bound != null) {
@@ -180,10 +215,16 @@ export function Button(
     kind: ButtonKind = ButtonKind.primary,
     enabled: bool = true,
     w: float = -1.0,
-    h: float = 40.0,
-    size: float = 17.0,
-    radius: float = 8.0,
+    h: float = Theme.controls.buttonH,
+    size: float = Theme.controls.buttonText,
+    radius: float = Theme.radius.md,
+    border: int = -1,
+    borderW: float = 1.0,
 ): Widget {
+    const edge =
+        border >= 0
+            ? border
+            : (kind == ButtonKind.subtle ? Theme.colors.outline : Colors.transparent);
     return new ButtonNode(
         label,
         onPress,
@@ -194,6 +235,8 @@ export function Button(
         size,
         radius,
         enabled,
+        edge,
+        borderW,
     );
 }
 
@@ -202,12 +245,37 @@ export function Field(
     hint: str = "",
     multiline: bool = false,
     h: float = -1.0,
-    size: float = 18.0,
+    size: float = Theme.controls.fieldText,
     onSubmit: ((text: str) => void)? = null,
+    bg: int = Theme.colors.surface,
+    border: int = -1,
+    radius: float = Theme.radius.md,
 ): Widget {
-    const height = h >= 0.0 ? h : (multiline ? 140.0 : 44.0);
+    const height = h >= 0.0 ? h : (multiline ? Theme.controls.fieldAreaH : Theme.controls.fieldH);
     if(binding is Signal<str>) {
-        return new FieldNode(null, binding as Signal<str>, hint, height, size, multiline, onSubmit);
+        return new FieldNode(
+            null,
+            binding as Signal<str>,
+            hint,
+            height,
+            size,
+            multiline,
+            onSubmit,
+            bg,
+            border,
+            radius,
+        );
     }
-    return new FieldNode(binding as TextEdit?, null, hint, height, size, multiline, onSubmit);
+    return new FieldNode(
+        binding as TextEdit?,
+        null,
+        hint,
+        height,
+        size,
+        multiline,
+        onSubmit,
+        bg,
+        border,
+        radius,
+    );
 }

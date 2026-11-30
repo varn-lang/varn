@@ -1,4 +1,5 @@
 import {
+    app,
     Column,
     Row,
     Text,
@@ -31,23 +32,15 @@ import {
     MainAxis,
     Theme,
     Colors,
-    UiFrame,
-    Focus,
     Widget,
-    State,
-    Signal,
-    Effect,
     signal,
     computed,
     effect,
-    component,
-    run,
 } from "std:ui";
 
 type Task = #{ id: int, title: str, done: bool };
 
 const name = signal("");
-const _notes = signal("");
 const volume = signal(0.6);
 const notify = signal(false);
 const choice = signal(0);
@@ -57,6 +50,7 @@ const menuOpen = signal(false);
 const dialogOpen = signal(false);
 const scrollAt = signal(0.0);
 const count = signal(0);
+const galleryScroll = signal(0.0);
 const toaster = new Toaster();
 const tasks = signal<Task[]>([
     #{ id: 1, title: "wire the egui controls", done: true },
@@ -64,6 +58,8 @@ const tasks = signal<Task[]>([
     #{ id: 3, title: "record the demo", done: false },
 ]);
 const remaining = computed(() => tasks.value.filter((t: Task): bool => !t.done).length);
+
+effect(() => print(`tasks left: ${remaining.value}`));
 
 function toggleTask(id: int): void {
     tasks.update((all: Task[]): Task[] =>
@@ -183,36 +179,29 @@ function tabsView(): Widget {
     );
 }
 
-function overlays(): Widget {
-    return Stack([
-        Column([basics(), controls(), tasksView(), dataView(), tabsView()], gap: 16.0, pad: 16.0),
-        Dialog(dialogOpen, "Confirm", [
-            Text("This dialog is an egui-backed overlay."),
-            Row([
-                Button("close", () => dialogOpen.set(false), kind: ButtonKind.subtle),
-                Button("ok", () => {
-                    dialogOpen.set(false);
-                    toaster.show("confirmed");
-                }),
-            ]),
-        ]),
-        Toasts(toaster),
-    ]);
-}
-
-const galleryEffect = new State<Effect>();
-const galleryScroll = new State<Signal<float>>();
-
-@component()
 function Gallery(): Widget {
-    galleryEffect.get(() => effect(() => print(`tasks left: ${remaining.value}`)));
-    return Scroll(overlays(), galleryScroll.get(() => signal(0.0)));
+    return Scroll(
+        Stack([
+            Column(
+                [basics(), controls(), tasksView(), dataView(), tabsView()],
+                gap: 16.0,
+                pad: 16.0,
+            ),
+            Dialog(dialogOpen, "Confirm", [
+                Text("This dialog is an overlay."),
+                Row([
+                    Button("close", () => dialogOpen.set(false), kind: ButtonKind.subtle),
+                    Button("ok", () => {
+                        dialogOpen.set(false);
+                        toaster.show("confirmed");
+                    }),
+                ]),
+            ]),
+            Toasts(toaster),
+        ]),
+        galleryScroll,
+    );
 }
 
-run(
-    "Varn all components",
-    build: (_fr: UiFrame, _focus: Focus): Widget => Gallery(),
-    w: 640,
-    h: 800,
-);
+app(Gallery, title: "Varn all components", w: 640, h: 800);
 print("all components demo done");

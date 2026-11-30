@@ -226,9 +226,9 @@ natives! {
         }
         Ok(out)
     },
-    rect(id, x, y, w, h, color, radius) => {
+    rect(id, x, y, w, h, color, radius, border, border_w, shadow, shadow_blur, shadow_dy) => {
         (with_win(id, |win| {
-            win.commands.push(DrawCmd::Rect { x, y, w, h, color, radius });
+            win.commands.push(DrawCmd::Rect { x, y, w, h, color, radius, border, border_w, shadow, shadow_blur, shadow_dy });
             Ok(())
         })).map_err(|e| NativeError::std(StdErrorClass::Std, e))
     },
@@ -278,7 +278,7 @@ natives! {
             Ok(n)
         })).map_err(|e| NativeError::std(StdErrorClass::Std, e))
     },
-    control(ctx, window, cid, kind, x, y, w, h, color, flag, value, low, high) => {
+    control(ctx, window, cid, kind, x, y, w, h, color, flag, value, low, high, radius) => {
         let kind = match UiControlKind::from_value(ctx, kind)
             .ok_or_else(|| "ui.control: kind is not a UiControlKind".to_string()).map_err(|e| NativeError::std(StdErrorClass::Std, e))?
         {
@@ -308,6 +308,7 @@ natives! {
                 text: String::new(),
                 hint: String::new(),
                 size: 0.0,
+                radius,
             });
             Ok(())
         })).map_err(|e| NativeError::std(StdErrorClass::Std, e))
@@ -339,6 +340,7 @@ natives! {
                 text: text.to_string(),
                 hint: hint.to_string(),
                 size,
+                radius: 0.0,
             });
             Ok(())
         })).map_err(|e| NativeError::std(StdErrorClass::Std, e))

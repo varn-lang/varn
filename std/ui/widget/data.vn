@@ -2,13 +2,13 @@ import { Widget, KeyedNode } from "std:ui/widget/base";
 import { Column, Row } from "std:ui/widget/flex";
 import { Expanded, Divider, Spacer } from "std:ui/widget/box";
 import { Text, Caption } from "std:ui/widget/text";
-import { CrossAxis } from "std:ui/style";
+import { CrossAxis, Theme } from "std:ui/style";
 
 export function Each<T>(
     items: T[],
     key: (item: T) => str,
     render: (item: T, index: int) => Widget,
-    gap: float = 4.0,
+    gap: float = Theme.space.xs,
 ): Widget {
     const rows: Widget[] = [];
     for(let at = 0; at < items.length; at = at + 1) {
@@ -17,7 +17,7 @@ export function Each<T>(
     return Column(rows, gap: gap);
 }
 
-export function Grid(children: Widget[], columns: int, gap: float = 8.0): Widget {
+export function Grid(children: Widget[], columns: int, gap: float = Theme.space.sm): Widget {
     const lines: Widget[] = [];
     let at = 0;
     while(at < children.length) {
@@ -33,7 +33,7 @@ export function Grid(children: Widget[], columns: int, gap: float = 8.0): Widget
     return Column(lines, gap: gap);
 }
 
-export function Table(headers: str[], rows: str[][], gap: float = 8.0): Widget {
+export function Table(headers: str[], rows: str[][], gap: float = Theme.space.sm): Widget {
     const head: Widget[] = [];
     for(let title in headers) {
         head.push(Expanded(Caption(title)));

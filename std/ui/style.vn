@@ -88,6 +88,7 @@ export class Palette {
     danger: int;
     success: int;
     disabled: int;
+    shadow: int;
 
     constructor(
         background: int,
@@ -100,6 +101,7 @@ export class Palette {
         danger: int,
         success: int,
         disabled: int,
+        shadow: int,
     ) {
         this.background = background;
         this.surface = surface;
@@ -111,6 +113,7 @@ export class Palette {
         this.danger = danger;
         this.success = success;
         this.disabled = disabled;
+        this.shadow = shadow;
     }
 }
 
@@ -125,6 +128,7 @@ const DARK = new Palette(
     0xFFFF5C5C,
     0xFF3DDC84,
     0xFF3A3F4A,
+    0x66000000,
 );
 const LIGHT = new Palette(
     0xFFF4F5F7,
@@ -137,6 +141,7 @@ const LIGHT = new Palette(
     0xFFD93A3A,
     0xFF1E9E5A,
     0xFFD9DDE3,
+    0x26000000,
 );
 
 export class TextSizes {
@@ -145,7 +150,12 @@ export class TextSizes {
     headlineSize: float;
     captionSize: float;
 
-    constructor(titleSize: float, bodySize: float, headlineSize: float, captionSize: float) {
+    constructor(
+        titleSize: float = 24.0,
+        bodySize: float = 18.0,
+        headlineSize: float = 30.0,
+        captionSize: float = 14.0,
+    ) {
         this.titleSize = titleSize;
         this.bodySize = bodySize;
         this.headlineSize = headlineSize;
@@ -153,17 +163,154 @@ export class TextSizes {
     }
 }
 
+export class Space {
+    xs: float;
+    sm: float;
+    md: float;
+    lg: float;
+    xl: float;
+
+    constructor(
+        xs: float = 4.0,
+        sm: float = 8.0,
+        md: float = 12.0,
+        lg: float = 16.0,
+        xl: float = 24.0,
+    ) {
+        this.xs = xs;
+        this.sm = sm;
+        this.md = md;
+        this.lg = lg;
+        this.xl = xl;
+    }
+}
+
+export class Radius {
+    sm: float;
+    md: float;
+    lg: float;
+    full: float;
+
+    constructor(sm: float = 6.0, md: float = 8.0, lg: float = 12.0, full: float = 999.0) {
+        this.sm = sm;
+        this.md = md;
+        this.lg = lg;
+        this.full = full;
+    }
+}
+
+export class Controls {
+    buttonH: float;
+    buttonPad: float;
+    buttonText: float;
+    fieldH: float;
+    fieldAreaH: float;
+    fieldText: float;
+    checkSize: float;
+    switchW: float;
+    switchH: float;
+    sliderH: float;
+    progressH: float;
+    selectH: float;
+    dialogW: float;
+    dialogMargin: float;
+    toastW: float;
+    barW: float;
+    imageH: float;
+    cardShadowBlur: float;
+    cardShadowDy: float;
+
+    constructor(
+        buttonH: float = 40.0,
+        buttonPad: float = 20.0,
+        buttonText: float = 17.0,
+        fieldH: float = 44.0,
+        fieldAreaH: float = 140.0,
+        fieldText: float = 18.0,
+        checkSize: float = 26.0,
+        switchW: float = 46.0,
+        switchH: float = 26.0,
+        sliderH: float = 24.0,
+        progressH: float = 8.0,
+        selectH: float = 36.0,
+        dialogW: float = 420.0,
+        dialogMargin: float = 20.0,
+        toastW: float = 320.0,
+        barW: float = 6.0,
+        imageH: float = 120.0,
+        cardShadowBlur: float = 16.0,
+        cardShadowDy: float = 4.0,
+    ) {
+        this.buttonH = buttonH;
+        this.buttonPad = buttonPad;
+        this.buttonText = buttonText;
+        this.fieldH = fieldH;
+        this.fieldAreaH = fieldAreaH;
+        this.fieldText = fieldText;
+        this.checkSize = checkSize;
+        this.switchW = switchW;
+        this.switchH = switchH;
+        this.sliderH = sliderH;
+        this.progressH = progressH;
+        this.selectH = selectH;
+        this.dialogW = dialogW;
+        this.dialogMargin = dialogMargin;
+        this.toastW = toastW;
+        this.barW = barW;
+        this.imageH = imageH;
+        this.cardShadowBlur = cardShadowBlur;
+        this.cardShadowDy = cardShadowDy;
+    }
+}
+
 export class ThemeState {
     breakpoints: float[] = [600.0, 840.0];
-    text: TextSizes = new TextSizes(24.0, 18.0, 30.0, 14.0);
+    text: TextSizes = new TextSizes();
+    space: Space = new Space();
+    radius: Radius = new Radius();
+    controls: Controls = new Controls();
     private _dark: Signal<bool> = new Signal<bool>(true, null);
+    private _light: Palette = LIGHT;
+    private _darkColors: Palette = DARK;
 
     get colors(): Palette {
-        return this._dark.value ? DARK : LIGHT;
+        return this._dark.value ? this._darkColors : this._light;
     }
 
     get dark(): Signal<bool> {
         return this._dark;
+    }
+
+    configure(
+        space: Space? = null,
+        radius: Radius? = null,
+        controls: Controls? = null,
+        text: TextSizes? = null,
+        light: Palette? = null,
+        darkColors: Palette? = null,
+        breakpoints: float[]? = null,
+    ): void {
+        if(space != null) {
+            this.space = space;
+        }
+        if(radius != null) {
+            this.radius = radius;
+        }
+        if(controls != null) {
+            this.controls = controls;
+        }
+        if(text != null) {
+            this.text = text;
+        }
+        if(light != null) {
+            this._light = light;
+        }
+        if(darkColors != null) {
+            this._darkColors = darkColors;
+        }
+        if(breakpoints != null) {
+            this.breakpoints = breakpoints;
+        }
     }
 }
 

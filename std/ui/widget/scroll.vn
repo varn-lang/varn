@@ -9,10 +9,10 @@ import {
     fixedSize,
 } from "std:ui/widget/base";
 import { Signal, signal } from "std:signals";
+import { Theme } from "std:ui/style";
 import { UiControlKind } from "std:ui/window";
 
 const CONTENT_UNBOUNDED = 1.0e9;
-const BAR_WIDTH = 6.0;
 
 export class ScrollNode extends Widget {
     child: Widget;
@@ -31,12 +31,16 @@ export class ScrollNode extends Widget {
         const content = layoutAt(
             child,
             "child",
-            c.looseChild(size.w - BAR_WIDTH, CONTENT_UNBOUNDED),
+            c.looseChild(size.w - Theme.controls.barW, CONTENT_UNBOUNDED),
         ).size.h;
         const overflow = content > size.h ? content - size.h : 0.0;
         const at = this.offset.peek();
         const bounded = at < 0.0 ? 0.0 : (at > overflow ? overflow : at);
-        const placed = layoutAt(child, "child", c.tightChild(size.w - BAR_WIDTH, content));
+        const placed = layoutAt(
+            child,
+            "child",
+            c.tightChild(size.w - Theme.controls.barW, content),
+        );
         placed.x = 0.0;
         placed.y = 0.0 - bounded;
         const out = new Placement(this, size, [placed]);

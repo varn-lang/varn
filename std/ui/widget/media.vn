@@ -24,26 +24,26 @@ export class ImageNode extends Widget {
     }
 
     override computeLayout(c: Constraints): Placement {
-        return new Placement(this, fixedSize(this, c, new Size(c.maxW, 120.0)), []);
+        return new Placement(this, fixedSize(this, c, new Size(c.maxW, Theme.controls.imageH)), []);
     }
 
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {
         const w = p.size.w;
         const h = p.size.h;
-        cx.win.rect(x, y, w, h, Theme.colors.outline, 8.0);
+        cx.win.rect(x, y, w, h, Theme.colors.outline, Theme.radius.md);
         paintAt(
             new TextNode(
                 this.source,
-                14.0,
+                Theme.text.captionSize,
                 Theme.colors.muted,
                 TextAlign.center,
                 TextStyle.caption,
                 0,
             ),
             cx,
-            x + 8.0,
+            x + Theme.space.sm,
             y,
-            w - 16.0,
+            w - Theme.space.lg,
             h,
         );
     }
@@ -96,7 +96,7 @@ export function Progress(
     value: float = -1.0,
     color: int = Theme.colors.primary,
     track: int = Theme.colors.outline,
-    h: float = 8.0,
+    h: float = Theme.controls.progressH,
 ): Widget {
     return new ProgressNode(value, color, track, h);
 }

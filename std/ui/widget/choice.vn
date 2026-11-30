@@ -11,7 +11,7 @@ export function Segmented(
     options: str[],
     selected: int | Signal<int>,
     onSelect: ((next: int) => void)? = null,
-    h: float = 36.0,
+    h: float = Theme.controls.selectH,
 ): Widget {
     const write = writer<int>(selected, onSelect);
     const at = current<int>(selected);
@@ -28,15 +28,15 @@ export function Segmented(
                         align: TextAlign.center,
                     ),
                     color: chosen ? Theme.colors.primary : Theme.colors.outline,
-                    radius: 8.0,
-                    pad: 8.0,
+                    radius: Theme.radius.md,
+                    pad: Theme.space.sm,
                     h: h,
                     onClick: () => write(pick),
                 ),
             ),
         );
     }
-    return Row(cells, gap: 4.0);
+    return Row(cells, gap: Theme.space.xs);
 }
 
 export function Tabs(
@@ -47,5 +47,5 @@ export function Tabs(
 ): Widget {
     const at = current<int>(selected);
     const page = at >= 0 && at < pages.length ? pages[at] : Box();
-    return Column([Segmented(labels, selected, onSelect), Divider(), page], gap: 12.0);
+    return Column([Segmented(labels, selected, onSelect), Divider(), page], gap: Theme.space.md);
 }

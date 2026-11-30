@@ -8,6 +8,7 @@ import {
     layoutAt,
     fixedSize,
 } from "std:ui/widget/base";
+import { Theme } from "std:ui/style";
 
 export class WrapNode extends Widget {
     children: Widget[];
@@ -59,8 +60,8 @@ export class WrapNode extends Widget {
 
 export function Wrap(
     children: Widget[],
-    gap: float = 8.0,
-    runGap: float = 8.0,
+    gap: float = Theme.space.sm,
+    runGap: float = Theme.space.sm,
     pad: float = 0.0,
 ): Widget {
     return new WrapNode(children, gap, runGap, pad);

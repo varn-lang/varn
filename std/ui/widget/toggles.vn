@@ -14,8 +14,6 @@ import { Text } from "std:ui/widget/text";
 import { Signal } from "std:signals";
 import { UiControlKind } from "std:ui/window";
 
-const TOGGLE_GAP = 10.0;
-const BOX_RADIUS = 6.0;
 const BOX_INSET = 2.0;
 
 export class CheckboxNode extends Widget {
@@ -40,14 +38,14 @@ export class CheckboxNode extends Widget {
         const placed = layoutAt(
             text,
             "label",
-            c.looseChild(c.maxW - this.size - TOGGLE_GAP, c.maxH),
+            c.looseChild(c.maxW - this.size - Theme.space.sm, c.maxH),
         );
         const h = placed.size.h > this.size ? placed.size.h : this.size;
-        placed.x = this.size + TOGGLE_GAP;
+        placed.x = this.size + Theme.space.sm;
         placed.y = (h - placed.size.h) / 2.0;
         return new Placement(
             this,
-            fixedSize(this, c, new Size(this.size + TOGGLE_GAP + placed.size.w, h)),
+            fixedSize(this, c, new Size(this.size + Theme.space.sm + placed.size.w, h)),
             [placed],
         );
     }
@@ -55,14 +53,14 @@ export class CheckboxNode extends Widget {
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {
         const top = y + (p.size.h - this.size) / 2.0;
         const edge = this.checked ? Theme.colors.primary : Theme.colors.muted;
-        cx.win.rect(x, top, this.size, this.size, edge, BOX_RADIUS);
+        cx.win.rect(x, top, this.size, this.size, edge, Theme.radius.sm);
         cx.win.rect(
             x + BOX_INSET,
             top + BOX_INSET,
             this.size - 2.0 * BOX_INSET,
             this.size - 2.0 * BOX_INSET,
             this.checked ? Theme.colors.primary : Theme.colors.surface,
-            BOX_RADIUS - 1.0,
+            Theme.radius.sm - 1.0,
         );
         cx.click(UiControlKind.Surface, x, top, this.size, this.size, 0, false, this.onToggle);
         for(const placed in p.children) {
@@ -105,14 +103,14 @@ export class SwitchNode extends Widget {
         const placed = layoutAt(
             text,
             "label",
-            c.looseChild(c.maxW - this.trackW - TOGGLE_GAP, c.maxH),
+            c.looseChild(c.maxW - this.trackW - Theme.space.sm, c.maxH),
         );
         const h = placed.size.h > this.trackH ? placed.size.h : this.trackH;
-        placed.x = this.trackW + TOGGLE_GAP;
+        placed.x = this.trackW + Theme.space.sm;
         placed.y = (h - placed.size.h) / 2.0;
         return new Placement(
             this,
-            fixedSize(this, c, new Size(this.trackW + TOGGLE_GAP + placed.size.w, h)),
+            fixedSize(this, c, new Size(this.trackW + Theme.space.sm + placed.size.w, h)),
             [placed],
         );
     }
@@ -153,7 +151,7 @@ export function Checkbox(
     value: bool | Signal<bool>,
     onChange: ((next: bool) => void)? = null,
     label: str = "",
-    size: float = 26.0,
+    size: float = Theme.controls.checkSize,
 ): Widget {
     const write = writer<bool>(value, onChange);
     const checked = current<bool>(value);
@@ -164,8 +162,8 @@ export function Switch(
     value: bool | Signal<bool>,
     onChange: ((next: bool) => void)? = null,
     label: str = "",
-    w: float = 46.0,
-    h: float = 26.0,
+    w: float = Theme.controls.switchW,
+    h: float = Theme.controls.switchH,
 ): Widget {
     const write = writer<bool>(value, onChange);
     const on = current<bool>(value);

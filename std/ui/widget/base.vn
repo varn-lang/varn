@@ -51,10 +51,24 @@ export class PaintContext {
         color: int,
         flag: bool,
         onActivate: () => void,
+        radius: float = 0.0,
     ): void {
-        this.valued(kind, x, y, w, h, color, flag, 0.0, 0.0, 0.0, (_value: float) => {
-            onActivate();
-        });
+        this.valued(
+            kind,
+            x,
+            y,
+            w,
+            h,
+            color,
+            flag,
+            0.0,
+            0.0,
+            0.0,
+            (_value: float) => {
+                onActivate();
+            },
+            radius: radius,
+        );
     }
 
     valued(
@@ -69,9 +83,10 @@ export class PaintContext {
         low: float,
         high: float,
         onChange: (value: float) => void,
+        radius: float = 0.0,
     ): void {
         const id = this.idFor();
-        this.win.control(id, kind, x, y, w, h, color, flag, value, low, high);
+        this.win.control(id, kind, x, y, w, h, color, flag, value, low, high, radius);
         this.fr.onActivate(id, onChange);
     }
 

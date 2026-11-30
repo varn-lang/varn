@@ -21,6 +21,11 @@ export class BoxNode extends Widget {
     pad: float;
     onClick: (() => void)?;
     child: Widget?;
+    border: int;
+    borderW: float;
+    shadow: int;
+    shadowBlur: float;
+    shadowDy: float;
     minW: float = -1.0;
     maxW: float = -1.0;
     minH: float = -1.0;
@@ -34,6 +39,11 @@ export class BoxNode extends Widget {
         pad: float,
         onClick: (() => void)?,
         child: Widget?,
+        border: int,
+        borderW: float,
+        shadow: int,
+        shadowBlur: float,
+        shadowDy: float,
     ) {
         super();
         this.w = w;
@@ -43,6 +53,11 @@ export class BoxNode extends Widget {
         this.pad = pad;
         this.onClick = onClick;
         this.child = child;
+        this.border = border;
+        this.borderW = borderW;
+        this.shadow = shadow;
+        this.shadowBlur = shadowBlur;
+        this.shadowDy = shadowDy;
     }
 
     override computeLayout(c: Constraints): Placement {
@@ -108,7 +123,21 @@ export class BoxNode extends Widget {
         const w = p.size.w;
         const h = p.size.h;
         if(this.color != Colors.transparent) {
-            cx.win.rect(x, y, w, h, this.color, this.radius);
+            cx.win.rect(
+                x,
+                y,
+                w,
+                h,
+                this.color,
+                this.radius,
+                this.border,
+                this.borderW,
+                this.shadow,
+                this.shadowBlur,
+                this.shadowDy,
+            );
+        } else if(this.borderW > 0.0 && this.border != Colors.transparent) {
+            cx.win.rect(x, y, w, h, 0, this.radius, this.border, this.borderW);
         }
         const click = this.onClick;
         if(click != null) {
@@ -330,8 +359,26 @@ export function Box(
     maxW: float = -1.0,
     minH: float = -1.0,
     maxH: float = -1.0,
+    border: int = 0,
+    borderW: float = 0.0,
+    shadow: int = 0,
+    shadowBlur: float = 0.0,
+    shadowDy: float = 0.0,
 ): Widget {
-    const node = new BoxNode(w, h, color, radius, pad, onClick, child);
+    const node = new BoxNode(
+        w,
+        h,
+        color,
+        radius,
+        pad,
+        onClick,
+        child,
+        border,
+        borderW,
+        shadow,
+        shadowBlur,
+        shadowDy,
+    );
     node.minW = minW;
     node.maxW = maxW;
     node.minH = minH;
@@ -342,11 +389,16 @@ export function Box(
 export function Card(
     children: Widget[],
     title: str = "",
-    gap: float = 12.0,
-    pad: float = 16.0,
-    radius: float = 12.0,
+    gap: float = Theme.space.md,
+    pad: float = Theme.space.lg,
+    radius: float = Theme.radius.lg,
     w: float = -1.0,
     h: float = -1.0,
+    border: int = Theme.colors.outline,
+    borderW: float = 1.0,
+    shadow: int = Theme.colors.shadow,
+    shadowBlur: float = Theme.controls.cardShadowBlur,
+    shadowDy: float = Theme.controls.cardShadowDy,
 ): Widget {
     const body: Widget[] = [];
     if(title != "") {
@@ -355,7 +407,20 @@ export function Card(
     for(let child in children) {
         body.push(child);
     }
-    const card = new BoxNode(w, h, Theme.colors.surface, radius, pad, null, Column(body, gap: gap));
+    const card = new BoxNode(
+        w,
+        h,
+        Theme.colors.surface,
+        radius,
+        pad,
+        null,
+        Column(body, gap: gap),
+        border,
+        borderW,
+        shadow,
+        shadowBlur,
+        shadowDy,
+    );
     card.fills = true;
     return card;
 }

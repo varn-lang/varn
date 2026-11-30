@@ -1,9 +1,9 @@
 use egui::{
     emath::{pos2, vec2},
-    epaint::ClippedPrimitive,
+    epaint::{ClippedPrimitive, Shadow, Stroke, StrokeKind},
     scroll_area::State as ScrollState,
     text::{CCursor, CCursorRange},
-    Align2, Button, Color32, Context, Event, FontId, Key, RawInput, Rect as ERect, ScrollArea,
+    Align2, Color32, Context, Event, FontId, Key, Painter, RawInput, Rect as ERect, ScrollArea,
     Sense, Slider, TexturesDelta, Ui, UiBuilder,
 };
 
@@ -66,13 +66,58 @@ fn corner(radius: f32) -> u8 {
     radius.round().clamp(0.0, MAX_CORNER) as u8
 }
 
+fn paint_box(
+    painter: &Painter,
+    rect: ERect,
+    radius: f32,
+    fill: Color32,
+    border: Color32,
+    border_w: f32,
+    shadow: Color32,
+    shadow_blur: f32,
+    shadow_dy: f32,
+) {
+    if shadow.a() > 0 && (shadow_blur > 0.0 || shadow_dy != 0.0) {
+        painter.add(
+            Shadow {
+                offset: [0, shadow_dy.round().clamp(-128.0, 127.0) as i8],
+                blur: shadow_blur.round().clamp(0.0, 255.0) as u8,
+                spread: 0,
+                color: shadow,
+            }
+            .as_shape(rect, corner(radius)),
+        );
+    }
+    let stroke = if border_w > 0.0 && border.a() > 0 {
+        Stroke {
+            width: border_w,
+            color: border,
+        }
+    } else {
+        Stroke::NONE
+    };
+    painter.rect(
+        rect,
+        corner(radius),
+        fill,
+        stroke,
+        StrokeKind::Inside,
+    );
+}
+
 fn paint_rects(ui: &Ui, rects: &[Rect]) {
     let painter = ui.painter();
     for r in rects {
-        painter.rect_filled(
+        paint_box(
+            painter,
             ERect::from_min_size(pos2(r.x, r.y), vec2(r.w, r.h)),
-            corner(r.radius),
+            r.radius,
             color(r.color),
+            color(r.border),
+            r.border_w,
+            color(r.shadow),
+            r.shadow_blur,
+            r.shadow_dy,
         );
     }
 }
@@ -226,18 +271,30 @@ fn paint_control(ui: &mut Ui, c: &Control, feedback: &mut Feedback) {
     }
     let outcome = ui
         .push_id(c.id, |ui| match c.kind {
-            ControlKind::Button => ui
-                .put(
+            ControlKind::Button => {
+                let press = ui.interact(rect, ui.scope_id().with("button"), Sense::click());
+                let mut fill = color(c.color);
+                if press.is_pointer_button_down_on() {
+                    fill = fill.linear_multiply(0.85);
+                } else if press.hovered() {
+                    fill = fill.lerp_to_gamma(Color32::WHITE, 0.08);
+                }
+                paint_box(
+                    ui.painter(),
                     rect,
-                    Button::new("")
-                        .fill(color(c.color))
-                        .min_size(vec2(c.w, c.h)),
-                )
-                .clicked()
-                .then_some(Activation {
+                    c.radius,
+                    fill,
+                    Color32::TRANSPARENT,
+                    0.0,
+                    Color32::TRANSPARENT,
+                    0.0,
+                    0.0,
+                );
+                press.clicked().then_some(Activation {
                     id: c.id,
                     value: 0.0,
-                }),
+                })
+            }
             ControlKind::Switch => paint_switch(ui, rect, c),
             ControlKind::Slider => {
                 let mut v = c.value;

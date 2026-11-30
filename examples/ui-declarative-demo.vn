@@ -1,4 +1,5 @@
 import {
+    app,
     Column,
     Row,
     Text,
@@ -13,33 +14,27 @@ import {
     Progress,
     Divider,
     Spacer,
-    State,
-    Signal,
-    Computed,
-    Effect,
     signal,
     computed,
     effect,
-    component,
-    run,
     Widget,
     MainAxis,
     Theme,
-    UiFrame,
-    Focus,
 } from "std:ui";
 
 type Todo = #{ id: int, title: str, done: bool };
-const counterState = new State<Signal<int>>();
-const counterEffect = new State<Effect>();
-const todosState = new State<Signal<Todo[]>>();
-const remainingState = new State<Computed<int>>();
 
-@component()
+const count = signal(0);
+const todos = signal<Todo[]>([
+    #{ id: 1, title: "write a component", done: true },
+    #{ id: 2, title: "keep its state between frames", done: false },
+    #{ id: 3, title: "ship it", done: false },
+]);
+const remaining = computed(() => todos.value.filter((t: Todo) => !t.done).length);
+
+effect(() => print(`count is now ${count.value}`));
+
 function Counter(start: int = 0): Widget {
-    const count = counterState.get(() => signal(start));
-    counterEffect.get(() => effect(() => print(`count is now ${count.value}`)));
-
     return Card(
         [
             Row(
@@ -62,17 +57,7 @@ function Counter(start: int = 0): Widget {
     );
 }
 
-@component()
 function TodoList(): Widget {
-    const todos = todosState.get(() =>
-        signal<Todo[]>([
-            #{ id: 1, title: "write a component", done: true },
-            #{ id: 2, title: "keep its state between frames", done: false },
-            #{ id: 3, title: "ship it", done: false },
-        ]));
-    const remaining = remainingState.get(() =>
-        computed(() => todos.value.filter((t: Todo) => !t.done).length));
-
     const toggle = (id: int): void =>
         todos.update((all: Todo[]): Todo[] =>
             all.map((t: Todo): Todo =>
@@ -94,7 +79,6 @@ function TodoList(): Widget {
     ]);
 }
 
-@component()
 function Dashboard(): Widget {
     return Column(
         [
@@ -108,10 +92,5 @@ function Dashboard(): Widget {
     );
 }
 
-run(
-    "Varn declarative ui",
-    build: (_fr: UiFrame, _focus: Focus): Widget => Dashboard(),
-    w: 560,
-    h: 640,
-);
+app(Dashboard, title: "Varn declarative ui", w: 560, h: 640);
 print("declarative demo done");

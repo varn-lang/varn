@@ -1,0 +1,16 @@
+import { Widget } from "std:ui/widget/base";
+import { UiFrame } from "std:ui/frame";
+import { Focus } from "std:ui/focus";
+import { run } from "std:ui/render";
+import { Theme } from "std:ui/style";
+
+export function app(
+    view: () => Widget,
+    title: str = "Varn",
+    w: int = 800,
+    h: int = 600,
+    dark: bool = true,
+): void {
+    Theme.dark.set(dark);
+    run(title, build: (_fr: UiFrame, _focus: Focus): Widget => view(), w: w, h: h);
+}

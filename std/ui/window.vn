@@ -67,8 +67,20 @@ export class UiWindow {
         return poll$(this.id);
     }
 
-    rect(x: float, y: float, w: float, h: float, color: int, radius: float = 0.0): void {
-        rect$(this.id, x, y, w, h, color, radius);
+    rect(
+        x: float,
+        y: float,
+        w: float,
+        h: float,
+        color: int,
+        radius: float = 0.0,
+        border: int = 0,
+        borderW: float = 0.0,
+        shadow: int = 0,
+        shadowBlur: float = 0.0,
+        shadowDy: float = 0.0,
+    ): void {
+        rect$(this.id, x, y, w, h, color, radius, border, borderW, shadow, shadowBlur, shadowDy);
     }
 
     text(x: float, y: float, s: str, size: float, color: int): void {
@@ -99,8 +111,9 @@ export class UiWindow {
         value: float,
         low: float,
         high: float,
+        radius: float = 0.0,
     ): void {
-        control$(this.id, cid, kind, x, y, w, h, color, flag, value, low, high);
+        control$(this.id, cid, kind, x, y, w, h, color, flag, value, low, high, radius);
     }
 
     field(

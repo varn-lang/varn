@@ -10,6 +10,11 @@ pub enum DrawCmd {
         h: f64,
         color: i64,
         radius: f64,
+        border: i64,
+        border_w: f64,
+        shadow: i64,
+        shadow_blur: f64,
+        shadow_dy: f64,
     },
     Text {
         x: f64,
@@ -40,6 +45,7 @@ pub enum DrawCmd {
         text: String,
         hint: String,
         size: f64,
+        radius: f64,
     },
 }
 
@@ -162,6 +168,11 @@ pub fn assemble(cmds: &[DrawCmd]) -> Result<Scene, String> {
                 h,
                 color,
                 radius,
+                border,
+                border_w,
+                shadow,
+                shadow_blur,
+                shadow_dy,
             } => {
                 if *w > 0.0 && *h > 0.0 {
                     let r = radius.clamp(0.0, w.min(*h) / 2.0);
@@ -174,6 +185,11 @@ pub fn assemble(cmds: &[DrawCmd]) -> Result<Scene, String> {
                             h: *h as f32,
                             color: vn_ui::argb_to_float(*color),
                             radius: r as f32,
+                            border: vn_ui::argb_to_float(*border),
+                            border_w: *border_w as f32,
+                            shadow: vn_ui::argb_to_float(*shadow),
+                            shadow_blur: *shadow_blur as f32,
+                            shadow_dy: *shadow_dy as f32,
                         },
                     ));
                 }
@@ -226,6 +242,7 @@ pub fn assemble(cmds: &[DrawCmd]) -> Result<Scene, String> {
                 text,
                 hint,
                 size,
+                radius,
             } => {
                 items.push(Item::Control(
                     current,
@@ -244,6 +261,7 @@ pub fn assemble(cmds: &[DrawCmd]) -> Result<Scene, String> {
                         text: text.clone(),
                         hint: hint.clone(),
                         size: *size as f32,
+                        radius: (*radius as f32).max(0.0),
                     },
                 ));
             }

@@ -41,7 +41,7 @@ export function Slider(
     onChange: ((next: float) => void)? = null,
     low: float = 0.0,
     high: float = 1.0,
-    h: float = 24.0,
+    h: float = Theme.controls.sliderH,
 ): Widget {
     return new SliderNode(current<float>(value), low, high, writer<float>(value, onChange), h);
 }

@@ -1,0 +1,448 @@
+import {
+    app,
+    Column,
+    Row,
+    Text,
+    Title,
+    Headline,
+    Caption,
+    Card,
+    Box,
+    Button,
+    ButtonKind,
+    Checkbox,
+    Switch,
+    Slider,
+    Field,
+    Segmented,
+    Dialog,
+    Toaster,
+    Toasts,
+    Scroll,
+    Each,
+    Grid,
+    Table,
+    Progress,
+    Divider,
+    Spacer,
+    Stack,
+    Expanded,
+    MainAxis,
+    Theme,
+    Space,
+    Radius,
+    Controls,
+    TextSizes,
+    Responsive,
+    WindowClass,
+    signal,
+    computed,
+    effect,
+    Widget,
+} from "std:ui";
+import { readText, writeText, exists } from "std:fs";
+import { Json } from "std:encoding";
+import { now } from "std:time";
+import { setTimeout } from "std:task";
+import { args } from "std:sys/args";
+
+const FILE = "examples/studio-tasks.json";
+const SECTIONS = ["Tareas", "Monitor", "Tema", "Acerca de"];
+
+type Task = #{ id: int, title: str, done: bool, priority: int };
+
+@capability("fs.read")
+function loadTasks(): Task[] {
+    if(!exists(FILE)) {
+        return [
+            #{ id: 1, title: "Probar Varn Studio", done: true, priority: 1 },
+            #{ id: 2, title: "Ajustar el tema en vivo", done: false, priority: 2 },
+            #{ id: 3, title: "Ver el monitor", done: false, priority: 0 },
+        ];
+    }
+    try {
+        return Json.parse<Task[]>(readText(FILE));
+    } catch {
+        return [];
+    }
+}
+
+const section = signal(0);
+const tasks = signal<Task[]>(loadTasks());
+const draft = signal("");
+const query = signal("");
+const filter = signal(0);
+const dialogOpen = signal(false);
+const pendingDelete = signal(0);
+const secs = signal(0);
+const themeTick = signal(0);
+const mainScroll = signal(0.0);
+const blurPick = signal(16.0);
+const dyPick = signal(4.0);
+const radiusPick = signal(1);
+const spacePick = signal(1);
+const toaster = new Toaster();
+
+effect(() => writeText(FILE, Json.stringify(tasks.value)));
+
+function bumpTheme(): void {
+    themeTick.update((n: int): int => n + 1);
+}
+
+effect(() => {
+    const blur = blurPick.value;
+    const dy = dyPick.value;
+    Theme.configure(controls: new Controls(cardShadowBlur: blur, cardShadowDy: dy));
+    bumpTheme();
+});
+
+effect(() => {
+    const pick = radiusPick.value;
+    const r =
+        pick == 0
+            ? new Radius(sm: 2.0, md: 4.0, lg: 6.0)
+            : (pick == 2 ? new Radius(sm: 10.0, md: 14.0, lg: 20.0) : new Radius());
+    Theme.configure(radius: r);
+    bumpTheme();
+});
+
+effect(() => {
+    const pick = spacePick.value;
+    const s =
+        pick == 0
+            ? new Space(xs: 2.0, sm: 4.0, md: 8.0, lg: 12.0, xl: 16.0)
+            : (
+                pick == 2 ? new Space(xs: 8.0, sm: 12.0, md: 20.0, lg: 28.0, xl: 40.0) : new Space()
+            );
+    Theme.configure(space: s);
+    bumpTheme();
+});
+
+function scheduleTick(): void {
+    setTimeout(
+        () => {
+            secs.update((s: int): int => s + 1);
+            scheduleTick();
+        },
+        1000,
+    );
+}
+
+const FILTERS = ["Todas", "Activas", "Listas"];
+const visible = computed((): Task[] => {
+    const q = query.value.trim().toLowerCase();
+    const f = filter.value;
+    return tasks.value.filter((t: Task): bool => {
+        if(f == 1 && t.done) {
+            return false;
+        }
+        if(f == 2 && !t.done) {
+            return false;
+        }
+        if(q != "" && t.title.toLowerCase().indexOf(q) == null) {
+            return false;
+        }
+        return true;
+    });
+});
+const remaining = computed(() => tasks.value.filter((t: Task): bool => !t.done).length);
+const progress = computed((): float => {
+    const total = tasks.value.length;
+    if(total == 0) {
+        return 0.0;
+    }
+    return ((total - remaining.value) as float) / (total as float);
+});
+
+function nextId(): int {
+    let top = 0;
+    for(let t in tasks.value) {
+        top = t.id > top ? t.id : top;
+    }
+    return top + 1;
+}
+
+function addTask(): void {
+    const clean = draft.value.trim();
+    if(clean == "") {
+        return;
+    }
+    const id = nextId();
+    tasks.update(
+        (all: Task[]): Task[] => [...all, #{ id: id, title: clean, done: false, priority: 1 }],
+    );
+    draft.set("");
+    toaster.show(`tarea #${id} añadida`);
+}
+
+function toggleTask(id: int): void {
+    tasks.update((all: Task[]): Task[] =>
+        all.map((t: Task): Task =>
+            t.id == id ? #{ id: t.id, title: t.title, done: !t.done, priority: t.priority } : t));
+}
+
+function askDelete(id: int): void {
+    pendingDelete.set(id);
+    dialogOpen.set(true);
+}
+
+function confirmDelete(): void {
+    const id = pendingDelete.value;
+    tasks.update((all: Task[]): Task[] => all.filter((t: Task): bool => t.id != id));
+    dialogOpen.set(false);
+    toaster.show(`tarea #${id} eliminada`);
+}
+
+function header(): Widget {
+    return Card(
+        [
+            Row(
+                [
+                    Headline("Varn Studio"),
+                    Spacer(),
+                    Text(`⏱ ${secs.value}s`, color: Theme.colors.primary),
+                    Text(`${remaining.value} pendientes`, color: Theme.colors.muted),
+                ],
+                mainAxis: MainAxis.spaceBetween,
+            ),
+            Progress(progress.value),
+        ],
+        title: "",
+        pad: 12.0,
+    );
+}
+
+function nav(): Widget {
+    const items: Widget[] = [];
+    for(let i = 0; i < SECTIONS.length; i = i + 1) {
+        const at = i;
+        items.push(
+            Button(
+                SECTIONS[at],
+                () => section.set(at),
+                kind: at == section.value ? ButtonKind.primary : ButtonKind.subtle,
+            ),
+        );
+    }
+    return Card(items, title: "Secciones", w: 200.0);
+}
+
+function tasksView(): Widget {
+    return Card(
+        [
+            Title(`Tareas (${visible.value.length})`),
+            Row([Expanded(Field(query, hint: "filtrar…")), Button("＋", addTask, w: 48.0)]),
+            Row([
+                Expanded(
+                    Field(draft, hint: "nueva tarea, Enter añade", onSubmit: (_v: str) =>
+                        addTask()),
+                ),
+                Button("Añadir", addTask),
+            ]),
+            Segmented(FILTERS, filter),
+            Each(
+                visible.value,
+                (t: Task): str => `${t.id}`,
+                (t: Task, _at: int): Widget =>
+                    Row([
+                        Checkbox(t.done, onChange: (_next: bool) => toggleTask(t.id)),
+                        Expanded(
+                            Text(
+                                `#${t.id} ${t.title}`,
+                                color: t.done ? Theme.colors.muted : Theme.colors.onSurface,
+                            ),
+                        ),
+                        Button(
+                            "×",
+                            () => askDelete(t.id),
+                            kind: ButtonKind.danger,
+                            w: 36.0,
+                            h: 30.0,
+                        ),
+                    ]),
+                gap: 8.0,
+            ),
+            Divider(),
+            Caption(`guardadas en ${FILE} · Enter añade · × pide confirmación`),
+        ],
+        title: "Gestor",
+    );
+}
+
+function bars(): Widget {
+    const cells: Widget[] = [];
+    for(let i = 0; i < 12; i = i + 1) {
+        const frac = ((((secs.value + 3) * (i + 1) * 37) % 100) as float) / 100.0;
+        cells.push(
+            Expanded(
+                Column([
+                    Spacer(),
+                    Box(
+                        color: Theme.colors.primary,
+                        radius: Theme.radius.sm,
+                        h: 12.0 + frac * 120.0,
+                    ),
+                ]),
+            ),
+        );
+    }
+    return Row(cells, gap: 6.0, h: 150.0);
+}
+
+function monitorView(): Widget {
+    const load = ((((secs.value * 13) % 100)) as float) / 100.0;
+    return Card(
+        [
+            Title("Monitor en vivo"),
+            Row([
+                Expanded(Text(`segundos en vivo: ${secs.value}`)),
+                Button("Reiniciar", () => secs.set(0), kind: ButtonKind.subtle),
+            ]),
+            bars(),
+            Text("carga simulada", color: Theme.colors.muted),
+            Progress(load),
+            Table(
+                ["Métrica", "Valor"],
+                [
+                    ["uptime s", `${secs.value}`],
+                    ["tareas", `${tasks.value.length}`],
+                    ["pendientes", `${remaining.value}`],
+                    ["epoch ms", `${now()}`],
+                ],
+            ),
+        ],
+        title: "Sistema",
+    );
+}
+
+function swatch(color: int, name: str): Widget {
+    return Column([
+        Box(
+            color: color,
+            radius: Theme.radius.md,
+            h: 40.0,
+            border: Theme.colors.outline,
+            borderW: 1.0,
+        ),
+        Caption(name),
+    ]);
+}
+
+function themeView(): Widget {
+    return Card(
+        [
+            Title("Laboratorio de tema"),
+            Row([Switch(Theme.dark, label: Theme.dark.value ? "Oscuro" : "Claro")], gap: 10.0),
+            Text("Radio de bordes", color: Theme.colors.muted),
+            Segmented(["Compacto", "Base", "Amplio"], radiusPick),
+            Text("Densidad", color: Theme.colors.muted),
+            Segmented(["Compacta", "Base", "Amplia"], spacePick),
+            Text(`Sombra: blur ${blurPick.value}`, color: Theme.colors.muted),
+            Slider(blurPick, low: 0.0, high: 32.0),
+            Text(`Sombra: desplazamiento ${dyPick.value}`, color: Theme.colors.muted),
+            Slider(dyPick, low: 0.0, high: 16.0),
+            Grid(
+                [
+                    swatch(Theme.colors.background, "bg"),
+                    swatch(Theme.colors.surface, "surface"),
+                    swatch(Theme.colors.outline, "outline"),
+                    swatch(Theme.colors.primary, "primary"),
+                    swatch(Theme.colors.onPrimary, "on-pri"),
+                    swatch(Theme.colors.onSurface, "on-sur"),
+                    swatch(Theme.colors.muted, "muted"),
+                    swatch(Theme.colors.danger, "danger"),
+                    swatch(Theme.colors.success, "ok"),
+                ],
+                3,
+            ),
+            Row([
+                Button(
+                    "Restablecer",
+                    () => {
+                        Theme.configure(
+                            space: new Space(),
+                            radius: new Radius(),
+                            controls: new Controls(),
+                            text: new TextSizes(),
+                        );
+                        Theme.dark.set(true);
+                        radiusPick.set(1);
+                        spacePick.set(1);
+                        blurPick.set(16.0);
+                        dyPick.set(4.0);
+                        bumpTheme();
+                        toaster.show("tema restablecido");
+                    },
+                    kind: ButtonKind.subtle,
+                ),
+            ]),
+        ],
+        title: "Personalizar",
+    );
+}
+
+function aboutView(): Widget {
+    return Responsive((cls: WindowClass): Widget => {
+        const name =
+            cls == WindowClass.compact
+                ? "compacta"
+                : (cls == WindowClass.medium ? "media" : "expandida");
+        return Card(
+            [
+                Title("Acerca de"),
+                Text("Dashboard de demostración: señales, layout, persistencia y tema en vivo."),
+                Table(
+                    ["Atajo", "Acción"],
+                    [["Esc", "cerrar"], ["Enter", "añadir tarea"], ["--window", "ver ventana"]],
+                ),
+                Caption(
+                    `ventana ${name} · ${SECTIONS.length} secciones · radio base ${Theme.radius.md}`,
+                ),
+            ],
+            title: "Info",
+        );
+    });
+}
+
+function body(): Widget {
+    const at = section.value;
+    if(at == 1) {
+        return monitorView();
+    }
+    if(at == 2) {
+        return themeView();
+    }
+    if(at == 3) {
+        return aboutView();
+    }
+    return tasksView();
+}
+
+function App(): Widget {
+    themeTick.value;
+    const live = args().indexOf("--window") != null;
+    if(live && secs.value == 0) {
+        scheduleTick();
+    }
+    return Scroll(
+        Stack([
+            Column([header(), Row([nav(), Expanded(body())], gap: 12.0)], gap: 12.0, pad: 16.0),
+            Dialog(
+                dialogOpen,
+                "Eliminar",
+                [
+                    Text(`¿Eliminar la tarea #${pendingDelete.value}?`),
+                    Row([
+                        Button("cancelar", () => dialogOpen.set(false), kind: ButtonKind.subtle),
+                        Button("eliminar", confirmDelete, kind: ButtonKind.danger),
+                    ]),
+                ],
+            ),
+            Toasts(toaster),
+        ]),
+        mainScroll,
+    );
+}
+
+app(App, title: "Varn Studio", w: 1000, h: 720);
+print(`studio: ${tasks.value.length} tareas`);
