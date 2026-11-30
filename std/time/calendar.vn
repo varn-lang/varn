@@ -1,0 +1,117 @@
+import { floorDiv, floorMod, MAX_YEAR, MIN_YEAR } from "std:time/iso";
+
+export enum Weekday {
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday
+}
+
+export struct Calendar {
+    name: str;
+
+    static iso(): Calendar {
+        return new Calendar(name: "iso");
+    }
+
+    isLeapYear(year: int): bool {
+        return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    }
+
+    daysInMonth(year: int, month: int): int {
+        if(month < 1 || month > 12) {
+            throw new RangeError(`month ${month} is outside 1..12`);
+        }
+        if(month == 2) {
+            return this.isLeapYear(year) ? 29 : 28;
+        }
+        if(month == 4 || month == 6 || month == 9 || month == 11) {
+            return 30;
+        }
+        return 31;
+    }
+
+    isValidDate(year: int, month: int, day: int): bool {
+        if(year < MIN_YEAR || year > MAX_YEAR) {
+            return false;
+        }
+        if(month < 1 || month > 12) {
+            return false;
+        }
+        return day >= 1 && day <= this.daysInMonth(year, month);
+    }
+
+    daysFromCivil(year: int, month: int, day: int): int {
+        if(!this.isValidDate(year, month, day)) {
+            throw new RangeError(`no such date: ${year}-${month}-${day}`);
+        }
+        const y = month <= 2 ? year - 1 : year;
+        const era = floorDiv(y, 400);
+        const yoe = y - era * 400;
+        const mp = month > 2 ? month - 3 : month + 9;
+        const doy = (153 * mp + 2) / 5 + day - 1;
+        const doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        return era * 146097 + doe - 719468;
+    }
+
+    civilYear(days: int): int {
+        const z = days + 719468;
+        const era = floorDiv(z, 146097);
+        const doe = z - era * 146097;
+        const yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        let y = yoe + era * 400;
+        const doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        const mp = (5 * doy + 2) / 153;
+        const m = mp < 10 ? mp + 3 : mp - 9;
+        if(m <= 2) {
+            y = y + 1;
+        }
+        return y;
+    }
+
+    civilMonth(days: int): int {
+        const z = days + 719468;
+        const era = floorDiv(z, 146097);
+        const doe = z - era * 146097;
+        const yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        const doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        const mp = (5 * doy + 2) / 153;
+        return mp < 10 ? mp + 3 : mp - 9;
+    }
+
+    civilDay(days: int): int {
+        const z = days + 719468;
+        const era = floorDiv(z, 146097);
+        const doe = z - era * 146097;
+        const yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        const doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        const mp = (5 * doy + 2) / 153;
+        return doy - (153 * mp + 2) / 5 + 1;
+    }
+
+    weekday(days: int): Weekday {
+        const n = floorMod(days + 3, 7);
+        if(n == 0) {
+            return Weekday.Monday;
+        }
+        if(n == 1) {
+            return Weekday.Tuesday;
+        }
+        if(n == 2) {
+            return Weekday.Wednesday;
+        }
+        if(n == 3) {
+            return Weekday.Thursday;
+        }
+        if(n == 4) {
+            return Weekday.Friday;
+        }
+        if(n == 5) {
+            return Weekday.Saturday;
+        }
+        return Weekday.Sunday;
+    }
+}

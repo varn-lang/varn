@@ -1,0 +1,419 @@
+import { ParseError } from "std:error";
+import { Calendar, Weekday } from "std:time/calendar";
+import { Span, Period } from "std:time/duration";
+import {
+    checkedAdd,
+    checkedSub,
+    checkedMul,
+    expectChar,
+    floorDiv,
+    floorMod,
+    parseDigits,
+    parseFractionToNanos,
+    padLeft,
+    yearText,
+    fractionText,
+    CHAR_PLUS,
+    CHAR_MINUS,
+    CHAR_DOT,
+    CHAR_COLON,
+} from "std:time/iso";
+
+const NANOS_PER_DAY: int = 86400000000000;
+const MAX_DAY_DIFF: int = 106751;
+
+export struct Date {
+    days: int;
+
+    static of(year: int, month: int, day: int): Date {
+        return new Date(days: Calendar.iso().daysFromCivil(year, month, day));
+    }
+
+    static parse(text: str): Date {
+        if(
+            text.length >= 1 &&
+                (text.charCodeAt(0) == CHAR_PLUS || text.charCodeAt(0) == CHAR_MINUS)
+        ) {
+            let end = 1;
+            while(end < text.length && text.charCodeAt(end) != CHAR_MINUS) {
+                end = end + 1;
+            }
+            const neg = text.charCodeAt(0) == CHAR_MINUS;
+            const mag = parseDigits(text, 1, end, "a Date");
+            if(end - 1 != 6 && (end - 1 < 7 || end - 1 > 18)) {
+                throw new ParseError(`a Date: bad text "${text}"`);
+            }
+            if(mag == 0) {
+                throw new ParseError(`a Date: bad text "${text}"`);
+            }
+            const year = neg ? -mag : mag;
+            expectChar(text, end, CHAR_MINUS, "a Date");
+            const month = parseDigits(text, end + 1, end + 3, "a Date");
+            expectChar(text, end + 3, CHAR_MINUS, "a Date");
+            const day = parseDigits(text, end + 4, end + 6, "a Date");
+            if(end + 6 != text.length) {
+                throw new ParseError(`a Date: bad text "${text}"`);
+            }
+            return Date.of(year, month, day);
+        }
+        if(text.length != 10) {
+            throw new ParseError(`a Date: bad text "${text}"`);
+        }
+        expectChar(text, 4, CHAR_MINUS, "a Date");
+        expectChar(text, 7, CHAR_MINUS, "a Date");
+        return Date.of(
+            parseDigits(text, 0, 4, "a Date"),
+            parseDigits(text, 5, 7, "a Date"),
+            parseDigits(text, 8, 10, "a Date"),
+        );
+    }
+
+    year(): int {
+        return Calendar.iso().civilYear(this.days);
+    }
+
+    month(): int {
+        return Calendar.iso().civilMonth(this.days);
+    }
+
+    day(): int {
+        return Calendar.iso().civilDay(this.days);
+    }
+
+    weekday(): Weekday {
+        return Calendar.iso().weekday(this.days);
+    }
+
+    plusDays(n: int): Date {
+        return new Date(days: checkedAdd(this.days, n, "a Date plus days"));
+    }
+
+    minusDays(n: int): Date {
+        return new Date(days: checkedSub(this.days, n, "a Date minus days"));
+    }
+
+    plusPeriod(p: Period): Date {
+        return addPeriod(this, p.years, p.months, p.days);
+    }
+
+    minusPeriod(p: Period): Date {
+        return addPeriod(
+            this,
+            checkedSub(0, p.years, "a Date minus a Period"),
+            checkedSub(0, p.months, "a Date minus a Period"),
+            checkedSub(0, p.days, "a Date minus a Period"),
+        );
+    }
+
+    until(other: Date): Period {
+        return diffPeriod(this, other);
+    }
+
+    atTime(t: Time): DateTime {
+        return new DateTime(date: this, time: t);
+    }
+
+    compare(other: Date): int {
+        if(this.days < other.days) {
+            return -1;
+        }
+        if(this.days > other.days) {
+            return 1;
+        }
+        return 0;
+    }
+
+    isBefore(other: Date): bool {
+        return this.days < other.days;
+    }
+
+    isAfter(other: Date): bool {
+        return this.days > other.days;
+    }
+
+    toString(): str {
+        return yearText(this.year()) +
+            "-" +
+            padLeft(this.month(), 2) +
+            "-" +
+            padLeft(this.day(), 2);
+    }
+}
+
+export struct Time {
+    nanos: int;
+
+    static of(hour: int, minute: int, second: int = 0, nanosecond: int = 0): Time {
+        checkTime(hour, minute, second, nanosecond);
+        return new Time(nanos: ((hour * 60 + minute) * 60 + second) * 1000000000 + nanosecond);
+    }
+
+    static midnight(): Time {
+        return new Time(nanos: 0);
+    }
+
+    static noon(): Time {
+        return new Time(nanos: 43200000000000);
+    }
+
+    static parse(text: str): Time {
+        const hour = parseDigits(text, 0, 2, "a Time");
+        expectChar(text, 2, CHAR_COLON, "a Time");
+        const minute = parseDigits(text, 3, 5, "a Time");
+        if(text.length == 5) {
+            checkTime(hour, minute, 0, 0);
+            return new Time(nanos: (hour * 60 + minute) * 60000000000);
+        }
+        expectChar(text, 5, CHAR_COLON, "a Time");
+        const second = parseDigits(text, 6, 8, "a Time");
+        if(text.length == 8) {
+            checkTime(hour, minute, second, 0);
+            return new Time(nanos: ((hour * 60 + minute) * 60 + second) * 1000000000);
+        }
+        expectChar(text, 8, CHAR_DOT, "a Time");
+        const nano = parseFractionToNanos(text, 9, text.length, "a Time");
+        checkTime(hour, minute, second, nano);
+        return new Time(nanos: ((hour * 60 + minute) * 60 + second) * 1000000000 + nano);
+    }
+
+    checkRange(): void {
+        if(this.nanos < 0 || this.nanos >= NANOS_PER_DAY) {
+            throw new RangeError("a Time holds nanos since midnight, 0 up to a day");
+        }
+    }
+
+    hour(): int {
+        this.checkRange();
+        return this.nanos / 3600000000000;
+    }
+
+    minute(): int {
+        this.checkRange();
+        return (this.nanos / 60000000000) % 60;
+    }
+
+    second(): int {
+        this.checkRange();
+        return (this.nanos / 1000000000) % 60;
+    }
+
+    nanosecond(): int {
+        this.checkRange();
+        return this.nanos % 1000000000;
+    }
+
+    until(other: Time): Span {
+        other.checkRange();
+        this.checkRange();
+        return new Span(ns: checkedSub(other.nanos, this.nanos, "a Time difference"));
+    }
+
+    compare(other: Time): int {
+        other.checkRange();
+        this.checkRange();
+        if(this.nanos < other.nanos) {
+            return -1;
+        }
+        if(this.nanos > other.nanos) {
+            return 1;
+        }
+        return 0;
+    }
+
+    toString(): str {
+        this.checkRange();
+        const base =
+            padLeft(this.hour(), 2) +
+                ":" +
+                padLeft(this.minute(), 2) +
+                ":" +
+                padLeft(this.second(), 2);
+        return base + fractionText(this.nanosecond());
+    }
+}
+
+export struct DateTime {
+    date: Date;
+    time: Time;
+
+    static of(
+        year: int,
+        month: int,
+        day: int,
+        hour: int = 0,
+        minute: int = 0,
+        second: int = 0,
+        nanosecond: int = 0,
+    ): DateTime {
+        return new DateTime(
+            date: Date.of(year, month, day),
+            time: Time.of(hour, minute, second, nanosecond),
+        );
+    }
+
+    static parse(text: str): DateTime {
+        const t = text.indexOf("T");
+        if(t == null || t < 10) {
+            throw new ParseError(`a DateTime: bad text "${text}"`);
+        }
+        return new DateTime(
+            date: Date.parse(text.slice(0, t)),
+            time: Time.parse(text.slice(t + 1, text.length)),
+        );
+    }
+
+    year(): int {
+        return this.date.year();
+    }
+
+    month(): int {
+        return this.date.month();
+    }
+
+    day(): int {
+        return this.date.day();
+    }
+
+    hour(): int {
+        return this.time.hour();
+    }
+
+    minute(): int {
+        return this.time.minute();
+    }
+
+    second(): int {
+        return this.time.second();
+    }
+
+    nanosecond(): int {
+        return this.time.nanosecond();
+    }
+
+    weekday(): Weekday {
+        return this.date.weekday();
+    }
+
+    plusDays(n: int): DateTime {
+        return new DateTime(date: this.date.plusDays(n), time: this.time);
+    }
+
+    minusDays(n: int): DateTime {
+        return new DateTime(date: this.date.minusDays(n), time: this.time);
+    }
+
+    plusHours(n: int): DateTime {
+        return this.plusSpan(Span.fromHours(n));
+    }
+
+    plusMinutes(n: int): DateTime {
+        return this.plusSpan(Span.fromMinutes(n));
+    }
+
+    plusSpan(s: Span): DateTime {
+        return shiftDateTime(this, s.ns);
+    }
+
+    minusSpan(s: Span): DateTime {
+        return shiftDateTime(this, checkedSub(0, s.ns, "a DateTime minus a Span"));
+    }
+
+    until(other: DateTime): Span {
+        this.time.checkRange();
+        other.time.checkRange();
+        const dayDiff = checkedSub(other.date.days, this.date.days, "a DateTime difference");
+        if(dayDiff > MAX_DAY_DIFF || dayDiff < -MAX_DAY_DIFF) {
+            throw new RangeError("a DateTime difference is outside the int64 nanosecond range");
+        }
+        const nanoDiff = checkedSub(other.time.nanos, this.time.nanos, "a DateTime difference");
+        return new Span(
+            ns: checkedAdd(dayDiff * 86400000000000, nanoDiff, "a DateTime difference"),
+        );
+    }
+
+    compare(other: DateTime): int {
+        const byDate = this.date.compare(other.date);
+        if(byDate != 0) {
+            return byDate;
+        }
+        return this.time.compare(other.time);
+    }
+
+    isBefore(other: DateTime): bool {
+        return this.compare(other) < 0;
+    }
+
+    isAfter(other: DateTime): bool {
+        return this.compare(other) > 0;
+    }
+
+    toString(): str {
+        return this.date.toString() + "T" + this.time.toString();
+    }
+}
+
+function checkTime(hour: int, minute: int, second: int, nano: int): void {
+    if(hour < 0 || hour > 23) {
+        throw new RangeError(`hour ${hour} is outside 0..23`);
+    }
+    if(minute < 0 || minute > 59) {
+        throw new RangeError(`minute ${minute} is outside 0..59`);
+    }
+    if(second < 0 || second > 59) {
+        throw new RangeError(`second ${second} is outside 0..59`);
+    }
+    if(nano < 0 || nano > 999999999) {
+        throw new RangeError(`nanosecond ${nano} is outside 0..999999999`);
+    }
+}
+
+function addPeriod(date: Date, years: int, months: int, days: int): Date {
+    const cal = Calendar.iso();
+    const totalMonths = checkedAdd(
+        checkedAdd(
+            checkedMul(date.year(), 12, "a Date plus a Period"),
+            date.month() - 1,
+            "a Date plus a Period",
+        ),
+        checkedAdd(checkedMul(years, 12, "a Date plus a Period"), months, "a Date plus a Period"),
+        "a Date plus a Period",
+    );
+    const y = floorDiv(totalMonths, 12);
+    const m = floorMod(totalMonths, 12) + 1;
+    if(y < -999999 || y > 999999) {
+        throw new RangeError("a Date plus a Period leaves the +-999999 year range");
+    }
+    const last = cal.daysInMonth(y, m);
+    const d = date.day() > last ? last : date.day();
+    return new Date(days: checkedAdd(cal.daysFromCivil(y, m, d), days, "a Date plus a Period"));
+}
+
+function diffPeriod(from: Date, to: Date): Period {
+    let years = to.year() - from.year();
+    let months = to.month() - from.month();
+    let days = to.day() - from.day();
+    if(days < 0) {
+        months = months - 1;
+        const cal = Calendar.iso();
+        let py = to.year();
+        let pm = to.month() - 1;
+        if(pm < 1) {
+            pm = 12;
+            py = py - 1;
+        }
+        days = days + cal.daysInMonth(py, pm);
+    }
+    if(months < 0) {
+        years = years - 1;
+        months = months + 12;
+    }
+    return new Period(years: years, months: months, days: days);
+}
+
+function shiftDateTime(dt: DateTime, deltaNs: int): DateTime {
+    dt.time.checkRange();
+    const total = checkedAdd(dt.time.nanos, deltaNs, "a DateTime shift");
+    const carry = floorDiv(total, NANOS_PER_DAY);
+    const nanos = floorMod(total, NANOS_PER_DAY);
+    return new DateTime(date: dt.date.plusDays(carry), time: new Time(nanos: nanos));
+}

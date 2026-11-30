@@ -1,5 +1,5 @@
 import { Uuid } from "std:crypto";
-import { DateTime, Duration, PlainDateTime } from "std:time";
+import { Instant, Date, Span } from "std:time";
 import { describe, it, expect } from "std:test";
 
 // ==========================================
@@ -35,18 +35,18 @@ const idV7 = Uuid.v7();
 // ==========================================
 // 3. DateTime & Duration (Canonical Time Types)
 // ==========================================
-const nowDt = DateTime.now();
+const nowDt = Instant.now();
 
-const iso = nowDt.toISOString();
+const iso = nowDt.toString();
 
-const dt2 = nowDt.addSeconds(10);
+const dt2 = nowDt.plus(Span.fromSeconds(10));
 
-const dur1 = new Duration(5000);
+const dur1 = Span.fromMillis(5000);
 
-const dur2 = new Duration(2500);
-const durSum = dur1.add(dur2);
+const dur2 = Span.fromMillis(2500);
+const durSum = dur1.plus(dur2);
 
-const pdt = new PlainDateTime(2026, 8, 22, 14, 30, 0, 0);
+const pdt = Date.of(2026, 8, 22);
 await describe("83 canonical types regex uuid time", async () => {
     await it("regex matching", async () => {
         expect(reEmail.test("dev@varn-lang.org")).toBe(true);
@@ -83,15 +83,15 @@ await describe("83 canonical types regex uuid time", async () => {
     });
 
     await it("date time and durations", async () => {
-        expect(nowDt.toMs > 0).toBeTruthy();
+        expect(nowDt.toNanos() > 0).toBeTruthy();
         expect(iso.includes("T")).toBeTruthy();
         expect(iso.endsWith("Z")).toBeTruthy();
-        expect(dt2.diff(nowDt)).toBe(10000);
-        expect(dur1.totalMilliseconds).toBe(5000);
-        expect(dur1.seconds).toBe(5);
-        expect(durSum.totalMilliseconds).toBe(7500);
-        expect(pdt.year).toBe(2026);
-        expect(pdt.month).toBe(8);; // Mes canónico 8 (Agosto), NUNCA base 0
-        expect(pdt.day).toBe(22);
+        expect(dt2.until(nowDt).negated().toNanos()).toBe(10000000000);
+        expect(dur1.toMillis()).toBe(5000);
+        expect(dur1.toSeconds()).toBe(5);
+        expect(durSum.toMillis()).toBe(7500);
+        expect(pdt.year()).toBe(2026);
+        expect(pdt.month()).toBe(8);; // Mes canónico 8 (Agosto), NUNCA base 0
+        expect(pdt.day()).toBe(22);
     });
 });

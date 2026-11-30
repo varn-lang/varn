@@ -9,7 +9,7 @@ import {
 } from "std:ui/widget/base";
 import { TextNode, TextAlign } from "std:ui/widget/text";
 import { TextStyle, BoxFit, Theme } from "std:ui/style";
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 export class ImageNode extends Widget {
     source: str;
@@ -71,7 +71,7 @@ export class ProgressNode extends Widget {
         const h = p.size.h;
         cx.win.rect(x, y, w, h, this.track, h / 2.0);
         if(this.value < 0.0) {
-            const t = (((now() / 300) % 10) as float) / 10.0;
+            const t = (((monoNanos() / 300000000) % 10) as float) / 10.0;
             const pw = w * 0.4;
             cx.win.rect(x + (w - pw) * t, y, pw, h, this.color, h / 2.0);
         } else {

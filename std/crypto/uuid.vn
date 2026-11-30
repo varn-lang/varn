@@ -5,7 +5,7 @@ import {
     uuidValidate$,
     randomBytesBuffer$,
 } from "runtime:crypto";
-import { nowMs$ } from "runtime:time";
+import { now } from "std:time";
 
 const ULID_ALPHABET: str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
@@ -23,7 +23,7 @@ export namespace Uuid {
     }
 
     export function ulid(timeMs?: int): str {
-        const t = timeMs ?? nowMs$();
+        const t = timeMs ?? now().toMillis();
         const rand = randomBytesBuffer$(10);
         let out = "";
         for(let i = 0; i < 10; i = i + 1) {

@@ -1,4 +1,4 @@
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 class User {
     id: int
@@ -38,7 +38,7 @@ function run(): void {
         )
     }
 
-    const start = now()
+    const start = monoNanos()
 
     const activeAdults: UserDTO[] = []
     let totalScore = 0.0
@@ -52,11 +52,11 @@ function run(): void {
         }
     }
 
-    const end = now()
+    const end = monoNanos()
 
     print("Count:", activeAdults.length)
     print("Total Score:", totalScore as int)
-    print("Elapsed time (ms):", end - start)
+    print("Elapsed time (ms):", (end - start) / 1000000)
 }
 
 run()

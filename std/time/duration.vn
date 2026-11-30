@@ -1,97 +1,407 @@
-import { parseIsoDuration$ } from "runtime:time";
-import { DurationParts } from "std:time/core";
+import { ParseError } from "std:error";
+import { monoNs$ } from "runtime:time";
+import {
+    checkedAdd,
+    checkedSub,
+    checkedMul,
+    expectChar,
+    floorDiv,
+    parseDigits,
+    parseFractionToNanos,
+    fractionText,
+    CHAR_MINUS,
+    CHAR_DOT,
+    CHAR_P,
+    CHAR_T,
+} from "std:time/iso";
 
-export type DurationLike = Duration | str | int | DurationParts;
+export function monoNanos(): int {
+    return monoNs$();
+}
 
-export class Duration {
-    totalMilliseconds: int;
-    hours: int;
-    minutes: int;
-    seconds: int;
-    days: int;
-    milliseconds: int;
+export struct Span {
+    ns: int;
 
-    constructor(ms: int) {
-        const totalSeconds = ms / 1000;
-        const totalMinutes = totalSeconds / 60;
-        const totalHours = totalMinutes / 60;
-        this.totalMilliseconds = ms;
-        this.milliseconds = ms % 1000;
-        this.seconds = totalSeconds % 60;
-        this.minutes = totalMinutes % 60;
-        this.hours = totalHours % 24;
-        this.days = totalHours / 24;
+    static fromNanos(ns: int): Span {
+        return new Span(ns: ns);
     }
 
-    static from(input: DurationLike): Duration {
-        if(input is Duration) {
-            return input as Duration;
-        } else if(input is str) {
-            const ms = parseIsoDuration$(input as str);
-            return new Duration(ms);
-        } else if(input is int) {
-            return new Duration(input as int);
-        } else {
-            const parts = input as DurationParts;
-            if(parts.years != null || parts.months != null) {
-                throw new RangeError(
-                    "a Duration is a fixed span of time and cannot hold years or months",
-                );
-            }
-            let ms = 0;
-            // Los miembros de DurationParts son opcionales: el checker los
-            // expone como `T?` y la lectura de un campo ausente da null.
-            // `?? 0` es equivalente a la guardia `!= null` para esta suma.
-            ms = ms + (parts.milliseconds ?? 0);
-            ms = ms + (parts.seconds ?? 0) * 1000;
-            ms = ms + (parts.minutes ?? 0) * 60000;
-            ms = ms + (parts.hours ?? 0) * 3600000;
-            ms = ms + (parts.days ?? 0) * 86400000;
-            const sign = parts.sign ?? 1;
-            if(sign != 1 && sign != -1) {
-                throw new RangeError(`a Duration sign must be 1 or -1, got ${sign}`);
-            }
-            return new Duration(ms * sign);
+    static fromMillis(ms: int): Span {
+        if(ms > 9223372036854 || ms < -9223372036854) {
+            throw new RangeError("a Span from millis is outside the int64 nanosecond range");
         }
+        return new Span(ns: ms * 1000000);
     }
 
-    abs(): Duration {
-        let ms = this.totalMilliseconds;
-        if(ms < 0) ms = -ms;
-        return new Duration(ms);
+    static fromSeconds(s: int): Span {
+        if(s > 9223372036 || s < -9223372036) {
+            throw new RangeError("a Span from seconds is outside the int64 nanosecond range");
+        }
+        return new Span(ns: s * 1000000000);
     }
 
-    negated(): Duration {
-        return new Duration(-this.totalMilliseconds);
+    static fromMinutes(m: int): Span {
+        if(m > 153722867 || m < -153722867) {
+            throw new RangeError("a Span from minutes is outside the int64 nanosecond range");
+        }
+        return new Span(ns: m * 60000000000);
     }
 
-    add(other: DurationLike): Duration {
-        const od = Duration.from(other);
-        return new Duration(this.totalMilliseconds + od.totalMilliseconds);
+    static fromHours(h: int): Span {
+        if(h > 2562047 || h < -2562047) {
+            throw new RangeError("a Span from hours is outside the int64 nanosecond range");
+        }
+        return new Span(ns: h * 3600000000000);
     }
 
-    subtract(other: DurationLike): Duration {
-        const od = Duration.from(other);
-        return new Duration(this.totalMilliseconds - od.totalMilliseconds);
+    static fromDays(d: int): Span {
+        if(d > 106751 || d < -106751) {
+            throw new RangeError("a Span from days is outside the int64 nanosecond range");
+        }
+        return new Span(ns: d * 86400000000000);
     }
 
-    compare(other: DurationLike): int {
-        const od = Duration.from(other);
-        if(this.totalMilliseconds < od.totalMilliseconds) return -1;
-        if(this.totalMilliseconds > od.totalMilliseconds) return 1;
+    static fromWeeks(w: int): Span {
+        return Span.fromDays(checkedMul(w, 7, "a Span from weeks"));
+    }
+
+    static zero(): Span {
+        return new Span(ns: 0);
+    }
+
+    static parse(text: str): Span {
+        return parseSpan(text);
+    }
+
+    toNanos(): int {
+        return this.ns;
+    }
+
+    toMillis(): int {
+        return floorDiv(this.ns, 1000000);
+    }
+
+    toSeconds(): int {
+        return floorDiv(this.ns, 1000000000);
+    }
+
+    abs(): Span {
+        if(this.ns < 0) {
+            return new Span(ns: checkedSub(0, this.ns, "a Span absolute value"));
+        }
+        return new Span(ns: this.ns);
+    }
+
+    negated(): Span {
+        return new Span(ns: checkedSub(0, this.ns, "a negated Span"));
+    }
+
+    isZero(): bool {
+        return this.ns == 0;
+    }
+
+    isNegative(): bool {
+        return this.ns < 0;
+    }
+
+    plus(other: Span): Span {
+        return new Span(ns: checkedAdd(this.ns, other.ns, "a Span sum"));
+    }
+
+    minus(other: Span): Span {
+        return new Span(ns: checkedSub(this.ns, other.ns, "a Span difference"));
+    }
+
+    compare(other: Span): int {
+        if(this.ns < other.ns) {
+            return -1;
+        }
+        if(this.ns > other.ns) {
+            return 1;
+        }
         return 0;
     }
 
-    equals(other: DurationLike): bool {
-        const od = Duration.from(other);
-        return this.totalMilliseconds == od.totalMilliseconds;
+    toString(): str {
+        if(this.ns == 0) {
+            return "PT0S";
+        }
+        const neg = this.ns < 0;
+        let rest = neg ? checkedSub(0, this.ns, "a Span text") : this.ns;
+        const days = rest / 86400000000000;
+        rest = rest - days * 86400000000000;
+        const hours = rest / 3600000000000;
+        rest = rest - hours * 3600000000000;
+        const minutes = rest / 60000000000;
+        rest = rest - minutes * 60000000000;
+        const seconds = rest / 1000000000;
+        const nanos = rest - seconds * 1000000000;
+        let out = neg ? "-P" : "P";
+        if(days != 0) {
+            out = out + `${days}D`;
+        }
+        let time = "";
+        if(hours != 0) {
+            time = time + `${hours}H`;
+        }
+        if(minutes != 0) {
+            time = time + `${minutes}M`;
+        }
+        if(seconds != 0 || nanos != 0) {
+            time = time + `${seconds}`;
+            if(nanos != 0) {
+                time = time + fractionText(nanos);
+            }
+            time = time + "S";
+        }
+        if(time != "") {
+            out = out + "T" + time;
+        }
+        return out;
+    }
+}
+
+export struct Period {
+    years: int;
+    months: int;
+    days: int;
+
+    static of(years: int = 0, months: int = 0, days: int = 0): Period {
+        return new Period(years: years, months: months, days: days);
+    }
+
+    static parse(text: str): Period {
+        return parsePeriod(text);
+    }
+
+    totalMonths(): int {
+        return checkedAdd(
+            checkedMul(this.years, 12, "a Period in months"),
+            this.months,
+            "a Period in months",
+        );
+    }
+
+    isZero(): bool {
+        return this.years == 0 && this.months == 0 && this.days == 0;
+    }
+
+    negated(): Period {
+        return new Period(
+            years: checkedSub(0, this.years, "a negated Period"),
+            months: checkedSub(0, this.months, "a negated Period"),
+            days: checkedSub(0, this.days, "a negated Period"),
+        );
+    }
+
+    plus(other: Period): Period {
+        return new Period(
+            years: checkedAdd(this.years, other.years, "a Period sum"),
+            months: checkedAdd(this.months, other.months, "a Period sum"),
+            days: checkedAdd(this.days, other.days, "a Period sum"),
+        );
+    }
+
+    minus(other: Period): Period {
+        return new Period(
+            years: checkedSub(this.years, other.years, "a Period difference"),
+            months: checkedSub(this.months, other.months, "a Period difference"),
+            days: checkedSub(this.days, other.days, "a Period difference"),
+        );
     }
 
     toString(): str {
-        return `Duration(${this.totalMilliseconds}ms)`;
+        if(this.isZero()) {
+            return "P0D";
+        }
+        let out = "P";
+        if(this.years != 0) {
+            out = out + `${this.years}Y`;
+        }
+        if(this.months != 0) {
+            out = out + `${this.months}M`;
+        }
+        if(this.days != 0) {
+            out = out + `${this.days}D`;
+        }
+        return out;
+    }
+}
+
+export struct Stopwatch {
+    start: int;
+
+    static running(): Stopwatch {
+        return new Stopwatch(start: monoNs$());
     }
 
-    toJSON(): str {
-        return this.toString();
+    elapsed(): Span {
+        return new Span(ns: checkedSub(monoNs$(), this.start, "a Stopwatch reading"));
     }
+
+    reset(): Stopwatch {
+        return new Stopwatch(start: monoNs$());
+    }
+}
+
+function parseSpan(text: str): Span {
+    expectChar(text, 0, CHAR_P, "a Span");
+    let neg = false;
+    let i = 1;
+    if(i < text.length && text.charCodeAt(i) == CHAR_MINUS) {
+        neg = true;
+        i = i + 1;
+    }
+    let days = 0;
+    let hours = 0;
+    let minutes = 0;
+    let seconds = 0;
+    let nanos = 0;
+    let seen = false;
+    let inTime = false;
+    let numStart = i;
+    while(i < text.length) {
+        const code = text.charCodeAt(i);
+        if(code == CHAR_T) {
+            inTime = true;
+            i = i + 1;
+            numStart = i;
+            continue;
+        }
+        if((code >= 48 && code <= 57) || code == CHAR_DOT || code == 44) {
+            i = i + 1;
+            continue;
+        }
+        const unit = sliceChar(text, i);
+        if(unit == "D" && !inTime) {
+            days = parseSpanNumber(text, numStart, i, "a Span");
+        } else if(unit == "W" && !inTime) {
+            days = checkedAdd(
+                days,
+                checkedMul(parseSpanNumber(text, numStart, i, "a Span"), 7, "a Span"),
+                "a Span",
+            );
+        } else if(unit == "H" && inTime) {
+            hours = parseSpanNumber(text, numStart, i, "a Span");
+        } else if(unit == "M" && inTime) {
+            minutes = parseSpanNumber(text, numStart, i, "a Span");
+        } else if(unit == "S" && inTime) {
+            const dot = findDot(text, numStart, i);
+            if(dot < 0) {
+                seconds = parseSpanNumber(text, numStart, i, "a Span");
+            } else {
+                seconds = parseSpanNumber(text, numStart, dot, "a Span");
+                nanos = parseFractionToNanos(text, dot + 1, i, "a Span");
+            }
+        } else if((unit == "Y" || unit == "M") && !inTime) {
+            throw new ParseError(`a Span cannot hold years or months: "${text}"`);
+        } else {
+            throw new ParseError(`a Span: bad text "${text}"`);
+        }
+        seen = true;
+        i = i + 1;
+        numStart = i;
+    }
+    if(!seen || numStart != text.length) {
+        throw new ParseError(`a Span: bad text "${text}"`);
+    }
+    let total = days * 86400000000000;
+    total = checkedAdd(total, checkedMul(hours, 3600000000000, "a Span"), "a Span");
+    total = checkedAdd(total, checkedMul(minutes, 60000000000, "a Span"), "a Span");
+    total = checkedAdd(total, checkedMul(seconds, 1000000000, "a Span"), "a Span");
+    total = checkedAdd(total, nanos, "a Span");
+    if(neg) {
+        total = checkedSub(0, total, "a Span");
+    }
+    return new Span(ns: total);
+}
+
+function parseSpanNumber(text: str, lo: int, hi: int, what: str): int {
+    if(lo >= hi) {
+        throw new ParseError(`${what}: bad text "${text}"`);
+    }
+    const dot = findDot(text, lo, hi);
+    if(dot >= 0 && hi - dot > 1) {
+        throw new ParseError(`${what}: only seconds take a fraction in "${text}"`);
+    }
+    return parseDigits(text, lo, dot >= 0 ? dot : hi, what);
+}
+
+function parsePeriod(text: str): Period {
+    expectChar(text, 0, CHAR_P, "a Period");
+    let neg = false;
+    let i = 1;
+    if(i < text.length && text.charCodeAt(i) == CHAR_MINUS) {
+        neg = true;
+        i = i + 1;
+    }
+    if(i < text.length && text.charCodeAt(i) == CHAR_T) {
+        throw new ParseError(`a Period: bad text "${text}"`);
+    }
+    let years = 0;
+    let months = 0;
+    let days = 0;
+    let seen = false;
+    let numStart = i;
+    while(i < text.length) {
+        const code = text.charCodeAt(i);
+        if((code >= 48 && code <= 57) || code == CHAR_DOT || code == 44) {
+            i = i + 1;
+            continue;
+        }
+        const unit = sliceChar(text, i);
+        if(unit == "Y") {
+            years = parsePeriodInt(text, numStart, i, "a Period");
+        } else if(unit == "M") {
+            months = parsePeriodInt(text, numStart, i, "a Period");
+        } else if(unit == "W") {
+            days = checkedAdd(
+                days,
+                checkedMul(parsePeriodInt(text, numStart, i, "a Period"), 7, "a Period"),
+                "a Period",
+            );
+        } else if(unit == "D") {
+            days = checkedAdd(days, parsePeriodInt(text, numStart, i, "a Period"), "a Period");
+        } else {
+            throw new ParseError(`a Period: bad text "${text}"`);
+        }
+        seen = true;
+        i = i + 1;
+        numStart = i;
+    }
+    if(!seen || numStart != text.length) {
+        throw new ParseError(`a Period: bad text "${text}"`);
+    }
+    if(neg) {
+        years = checkedSub(0, years, "a Period");
+        months = checkedSub(0, months, "a Period");
+        days = checkedSub(0, days, "a Period");
+    }
+    return new Period(years: years, months: months, days: days);
+}
+
+function parsePeriodInt(text: str, lo: int, hi: int, what: str): int {
+    if(lo >= hi) {
+        throw new ParseError(`${what}: bad text "${text}"`);
+    }
+    if(findDot(text, lo, hi) >= 0) {
+        throw new ParseError(`${what}: civil fields are whole in "${text}"`);
+    }
+    return parseDigits(text, lo, hi, what);
+}
+
+function findDot(text: str, lo: int, hi: int): int {
+    let i = lo;
+    while(i < hi) {
+        const code = text.charCodeAt(i);
+        if(code == 46 || code == 44) {
+            return i;
+        }
+        i = i + 1;
+    }
+    return -1;
+}
+
+function sliceChar(text: str, at: int): str {
+    return text.slice(at, at + 1);
 }

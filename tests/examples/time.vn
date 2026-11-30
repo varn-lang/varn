@@ -1,56 +1,62 @@
 import { describe, it, expect, summary } from "std:test";
 import {
+    Instant,
     now,
-    toParts,
-    fromParts,
-    durationToString,
-    formatDurationMs,
-    Duration,
+    Date,
     DateTime,
-    TimeParts,
-    DurationParts,
+    Span,
+    Period,
+    monoNanos,
 } from "std:time";
 
 await describe("example std:time", async () => {
     await it("reads the wall clock", () => {
-        const ms = now();
-        expect(ms > 0).toBe(true);
-        const parts = toParts(ms);
-        expect(parts.year >= 2026).toBe(true);
-        expect(parts.month >= 1 && parts.month <= 12).toBe(true);
+        const at = now();
+        expect(at.toNanos() > 0).toBe(true);
+        expect(todayOf(at).year() >= 2026).toBe(true);
+        expect(todayOf(at).month() >= 1 && todayOf(at).month() <= 12).toBe(true);
     });
 
-    await it("roundtrips calendar parts", () => {
-        const back = fromParts(
-            new TimeParts(
-                year: 2026,
-                month: 1,
-                day: 15,
-                hour: 12,
-                minute: 0,
-                second: 0,
-                millisecond: 0,
-            ),
+    await it("measures elapsed time monotonically", () => {
+        const t0 = monoNanos();
+        const t1 = monoNanos();
+        expect(t1 >= t0).toBe(true);
+        expect(Span.fromNanos(t1 - t0).isNegative()).toBe(false);
+    });
+
+    await it("roundtrips calendar dates", () => {
+        const back = Date.of(2026, 1, 15);
+        expect(back.year()).toBe(2026);
+        expect(back.day()).toBe(15);
+        expect(Date.parse(back.toString()).days).toBe(back.days);
+    });
+
+    await it("formats spans", () => {
+        expect(Span.fromMillis(90000).toString()).toBe("PT1M30S");
+        expect(Span.fromMillis(90000).toMillis()).toBe(90000);
+        const span = Span.parse("PT1H30M");
+        expect(span.plus(Span.fromMinutes(60)).minus(Span.fromMinutes(60)).toNanos()).toBe(
+            span.toNanos(),
         );
-        const parts = toParts(back);
-        expect(parts.year).toBe(2026);
-        expect(parts.day).toBe(15);
     });
 
-    await it("formats durations", () => {
-        expect(durationToString(90000)).toBe("Duration(90000ms)");
-        expect(formatDurationMs(90000)).toBe("1m 30s");
-        const span = Duration.from(new DurationParts(hours: 1, minutes: 30));
-        expect(span.add(60000).subtract(60000).equals(span)).toBe(true);
+    await it("adds calendar time without DST traps", () => {
+        const start = DateTime.of(2026, 1, 1, 0, 0, 0);
+        const later = start.plusDays(1).plusHours(2);
+        expect(later.until(start).negated().toNanos()).toBe(26 * 3600000000000);
+        expect(start.toString().indexOf("T") != null).toBe(true);
+        expect(Date.parse("2026-01-15").days).toBe(Date.of(2026, 1, 15).days);
     });
 
-    await it("computes with DateTime", () => {
-        const start = DateTime.now();
-        const later = start.addDays(1).addHours(2);
-        expect(later.diff(start)).toBe(26 * 3600 * 1000);
-        expect(start.toISOString().indexOf("T") != null).toBe(true);
-        expect(DateTime.fromTimestamp(start.toMs).toMs).toBe(start.toMs);
+    await it("keeps civil periods apart from exact spans", () => {
+        const p = Period.of(0, 1, 0);
+        expect(Date.of(2026, 1, 31).plusPeriod(p).toString()).toBe("2026-02-28");
+        expect(Date.of(2026, 1, 31).until(Date.of(2026, 2, 28)).toString()).toBe("P28D");
     });
 });
+
+function todayOf(at: Instant): Date {
+    return Date.parse(at.toString().slice(0, 10));
+}
 
 summary();

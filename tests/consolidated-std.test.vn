@@ -1,20 +1,20 @@
-import { DateTime, formatDurationMs } from "std:time";
+import { Instant, Span } from "std:time";
 import { Env } from "std:env";
 import { Cli } from "std:cli";
 import { Uuid } from "std:crypto";
 import { describe, it, expect } from "std:test";
 
 await describe("Consolidated StdLib Enrichments", async () => {
-    await it("std:time DateTime and formatDurationMs", () => {
-        const dt = DateTime.now();
-        expect(dt.toMs > 0).toBeTruthy();
-        expect(dt.toISOString().length > 10).toBeTruthy();
+    await it("std:time Instant and Span", () => {
+        const dt = Instant.now();
+        expect(dt.toNanos() > 0).toBeTruthy();
+        expect(dt.toString().length > 10).toBeTruthy();
 
-        const future = dt.addSeconds(10);
-        expect(future.diff(dt)).toBe(10000);
+        const future = dt.plus(Span.fromSeconds(10));
+        expect(future.until(dt).negated().toNanos()).toBe(10000000000);
 
-        expect(formatDurationMs(5000)).toBe("5s");
-        expect(formatDurationMs(125000)).toBe("2m 5s");
+        expect(Span.fromMillis(5000).toString()).toBe("PT5S");
+        expect(Span.fromMillis(125000).toString()).toBe("PT2M5S");
     });
 
     await it("std:env parse and std:cli Cli.parse", () => {

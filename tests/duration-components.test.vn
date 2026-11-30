@@ -1,39 +1,41 @@
 import { describe, it, expect } from "std:test";
-import { Duration, DurationParts } from "std:time";
+import { Span, Period } from "std:time";
 
-await describe("310 Duration fields are components of totalMilliseconds", async () => {
-    await it("each field is the part of its own unit", async () => {
-        const d = new Duration(((26 * 60 + 30) * 60 + 10) * 1000 + 250);
-        expect(d.days).toBe(1);
-        expect(d.hours).toBe(2);
-        expect(d.minutes).toBe(30);
-        expect(d.seconds).toBe(10);
-        expect(d.milliseconds).toBe(250);
-        expect(d.totalMilliseconds).toBe(95410250);
+await describe("310 Span fields decompose total nanos, Period stays civil", async () => {
+    await it("a Span formats and parses back through the same value", async () => {
+        const s = Span.fromNanos(((26 * 60 + 30) * 60 + 10) * 1000000000 + 250000000);
+        expect(s.toNanos()).toBe(95410250000000);
+        expect(s.toString()).toBe("P1DT2H30M10.25S");
+        expect(Span.parse(s.toString()).toNanos()).toBe(s.toNanos());
     });
 
-    await it("the components add back to the total", async () => {
-        const d = new Duration(987654321);
-        const rebuilt =
-            (((d.days * 24 + d.hours) * 60 + d.minutes) * 60 + d.seconds) * 1000 + d.milliseconds;
-        expect(rebuilt).toBe(987654321);
+    await it("components add back to the total", async () => {
+        const s = Span.fromNanos(987654321987654321);
+        const rebuilt = Span.parse(s.toString());
+        expect(rebuilt.toNanos()).toBe(987654321987654321);
     });
 
     await it("parts and ISO text decompose the same way", async () => {
-        const fromParts = Duration.from(new DurationParts(hours: 25, minutes: 61));
-        expect(fromParts.days).toBe(1);
-        expect(fromParts.hours).toBe(2);
-        expect(fromParts.minutes).toBe(1);
-        const fromIso = Duration.from("P1DT2H1M");
-        expect(fromIso.totalMilliseconds).toBe(fromParts.totalMilliseconds);
+        const built = Span.fromHours(25).plus(Span.fromMinutes(61));
+        expect(built.toString()).toBe("P1DT2H1M");
+        const fromIso = Span.parse("P1DT2H1M");
+        expect(fromIso.toNanos()).toBe(built.toNanos());
     });
 
-    await it("a negative duration carries its sign on every component", async () => {
-        const d = new Duration(-5400000);
-        expect(d.hours).toBe(-1);
-        expect(d.minutes).toBe(-30);
-        expect(d.seconds).toBe(0);
-        expect(d.days).toBe(0);
-        expect(d.negated().hours).toBe(1);
+    await it("a negative span carries its sign once", async () => {
+        const s = Span.fromNanos(-5400000000);
+        expect(s.toString()).toBe("-PT5.4S");
+        expect(s.negated().toString()).toBe("PT5.4S");
+        expect(s.isNegative()).toBe(true);
+        expect(Span.zero().isZero()).toBe(true);
+    });
+
+    await it("a Period counts civil units and totals months", async () => {
+        const p = Period.of(1, 2, 3);
+        expect(p.toString()).toBe("P1Y2M3D");
+        expect(p.totalMonths()).toBe(14);
+        expect(Period.parse("P1Y2M3D").totalMonths()).toBe(14);
+        expect(p.plus(Period.of(0, 10, 0)).totalMonths()).toBe(24);
+        expect(p.negated().toString()).toBe("P-1Y-2M-3D");
     });
 });

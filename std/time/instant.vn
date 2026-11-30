@@ -1,132 +1,264 @@
-import { nowMs$, msToParts$ } from "runtime:time";
-import { pad2, pad3, pad4 } from "std:time/core";
+import { ParseError } from "std:error";
+import { nowNs$ } from "runtime:time";
+import { Calendar } from "std:time/calendar";
+import { Span } from "std:time/duration";
+import {
+    checkedAdd,
+    checkedSub,
+    expectChar,
+    floorDiv,
+    floorMod,
+    parseDigits,
+    parseFractionToNanos,
+    padLeft,
+    yearText,
+    fractionText,
+    CHAR_PLUS,
+    CHAR_MINUS,
+    CHAR_DOT,
+    CHAR_COLON,
+    CHAR_Z,
+    CHAR_BRACKET_OPEN,
+} from "std:time/iso";
 
-function order(a: int, b: int): int {
-    if(a < b) return -1;
-    if(a > b) return 1;
-    return 0;
-}
+export struct Instant {
+    ns: int;
 
-export class Instant {
-    epochMilliseconds: int;
-
-    constructor(epochMilliseconds: int) {
-        this.epochMilliseconds = epochMilliseconds;
+    static now(): Instant {
+        return new Instant(ns: nowNs$());
     }
 
-    toString(): str {
-        return `Instant(${this.epochMilliseconds}ms)`;
+    static fromNanos(ns: int): Instant {
+        return new Instant(ns: ns);
     }
 
-    static compare(a: Instant, b: Instant): int {
-        return order(a.epochMilliseconds, b.epochMilliseconds);
-    }
-}
-
-function isLeap(year: int): bool {
-    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-}
-
-function daysInMonth(year: int, month: int): int {
-    if(month == 2) return isLeap(year) ? 29 : 28;
-    if(month == 4 || month == 6 || month == 9 || month == 11) return 30;
-    return 31;
-}
-
-function requireWithin(what: str, value: int, low: int, high: int): void {
-    if(value < low || value > high) {
-        throw new RangeError(`PlainDateTime: ${what} ${value} is outside ${low}..${high}`);
-    }
-}
-
-export class PlainDateTime {
-    year: int;
-    month: int;
-    day: int;
-    hour: int;
-    minute: int;
-    second: int;
-    millisecond: int;
-
-    constructor(
-        year: int,
-        month: int,
-        day: int,
-        hour: int = 0,
-        minute: int = 0,
-        second: int = 0,
-        millisecond: int = 0,
-    ) {
-        requireWithin("year", year, 0, 9999);
-        requireWithin("month", month, 1, 12);
-        requireWithin("day", day, 1, daysInMonth(year, month));
-        requireWithin("hour", hour, 0, 23);
-        requireWithin("minute", minute, 0, 59);
-        requireWithin("second", second, 0, 59);
-        requireWithin("millisecond", millisecond, 0, 999);
-        this.year = year;
-        this.month = month;
-        this.day = day;
-        this.hour = hour;
-        this.minute = minute;
-        this.second = second;
-        this.millisecond = millisecond;
+    static fromMillis(ms: int): Instant {
+        if(ms > 9223372036854 || ms < -9223372036854) {
+            throw new RangeError("an Instant from millis is outside the int64 nanosecond range");
+        }
+        return new Instant(ns: ms * 1000000);
     }
 
-    toString(): str {
-        const yr = this.year;
-        const mo = this.month;
-        const dy = this.day;
-        const hr = this.hour;
-        const mn = this.minute;
-        const sc = this.second;
-        const ms = this.millisecond;
-
-        return pad4(yr) +
-            "-" +
-            pad2(mo) +
-            "-" +
-            pad2(dy) +
-            "T" +
-            pad2(hr) +
-            ":" +
-            pad2(mn) +
-            ":" +
-            pad2(sc) +
-            "." +
-            pad3(ms);
+    static fromSeconds(s: int): Instant {
+        if(s > 9223372036 || s < -9223372036) {
+            throw new RangeError("an Instant from seconds is outside the int64 nanosecond range");
+        }
+        return new Instant(ns: s * 1000000000);
     }
 
-    static compare(a: PlainDateTime, b: PlainDateTime): int {
-        const fields = [
-            order(a.year, b.year),
-            order(a.month, b.month),
-            order(a.day, b.day),
-            order(a.hour, b.hour),
-            order(a.minute, b.minute),
-            order(a.second, b.second),
-            order(a.millisecond, b.millisecond),
-        ];
-        for(const f in fields) {
-            if(f != 0) return f;
+    static parse(text: str): Instant {
+        return parseInstant(text);
+    }
+
+    toNanos(): int {
+        return this.ns;
+    }
+
+    toMillis(): int {
+        return floorDiv(this.ns, 1000000);
+    }
+
+    toSeconds(): int {
+        return floorDiv(this.ns, 1000000000);
+    }
+
+    plus(s: Span): Instant {
+        return new Instant(ns: checkedAdd(this.ns, s.ns, "an Instant plus a Span"));
+    }
+
+    minus(s: Span): Instant {
+        return new Instant(ns: checkedSub(this.ns, s.ns, "an Instant minus a Span"));
+    }
+
+    until(other: Instant): Span {
+        return new Span(ns: checkedSub(other.ns, this.ns, "an Instant difference"));
+    }
+
+    compare(other: Instant): int {
+        if(this.ns < other.ns) {
+            return -1;
+        }
+        if(this.ns > other.ns) {
+            return 1;
         }
         return 0;
     }
+
+    isBefore(other: Instant): bool {
+        return this.ns < other.ns;
+    }
+
+    isAfter(other: Instant): bool {
+        return this.ns > other.ns;
+    }
+
+    toString(): str {
+        const cal = Calendar.iso();
+        const days = floorDiv(this.ns, 86400000000000);
+        const rest = floorMod(this.ns, 86400000000000);
+        const hour = rest / 3600000000000;
+        const minute = (rest / 60000000000) % 60;
+        const second = (rest / 1000000000) % 60;
+        const nano = rest % 1000000000;
+        return yearText(cal.civilYear(days)) +
+            "-" +
+            padLeft(cal.civilMonth(days), 2) +
+            "-" +
+            padLeft(cal.civilDay(days), 2) +
+            "T" +
+            padLeft(hour, 2) +
+            ":" +
+            padLeft(minute, 2) +
+            ":" +
+            padLeft(second, 2) +
+            fractionText(nano) +
+            "Z";
+    }
 }
 
-export function nowInstant(): Instant {
-    return new Instant(nowMs$());
+export function now(): Instant {
+    return new Instant(ns: nowNs$());
 }
 
-export function nowPlainDateTimeISO(): PlainDateTime {
-    const parts = msToParts$(nowMs$());
-    return new PlainDateTime(
-        parts.year,
-        parts.month,
-        parts.day,
-        parts.hour,
-        parts.minute,
-        parts.second,
-        parts.millisecond,
+function parseInstant(text: str): Instant {
+    const t = text.indexOf("T");
+    if(t == null || t < 10) {
+        throw new ParseError(`an Instant: bad text "${text}"`);
+    }
+    const dateText = text.slice(0, t);
+    const rest = text.slice(t + 1, text.length);
+    let zoneStart = -1;
+    let i = 0;
+    while(i < rest.length) {
+        const code = rest.charCodeAt(i);
+        if(code == CHAR_Z || code == CHAR_BRACKET_OPEN) {
+            zoneStart = i;
+            break;
+        }
+        if((code == CHAR_PLUS || code == CHAR_MINUS) && i >= 5) {
+            zoneStart = i;
+            break;
+        }
+        i = i + 1;
+    }
+    if(zoneStart < 0) {
+        throw new ParseError(`an Instant needs a zone or offset: "${text}"`);
+    }
+    const wall = rest.slice(0, zoneStart);
+    const tail = rest.slice(zoneStart, rest.length);
+    const time = parseWall(wall, text);
+    const days = parseDateDays(dateText);
+    if(tail == "Z") {
+        return wallToInstant(days, time, 0);
+    }
+    if(tail.charCodeAt(0) == CHAR_BRACKET_OPEN) {
+        throw new ParseError(`"${text}" names a zone: it is a Zoned, parse it with Zoned.parse`);
+    }
+    return wallToInstant(days, time, parseOffset(tail, text));
+}
+
+function parseDateDays(dateText: str): int {
+    const cal = Calendar.iso();
+    if(
+        dateText.length >= 1 &&
+            (dateText.charCodeAt(0) == CHAR_PLUS || dateText.charCodeAt(0) == CHAR_MINUS)
+    ) {
+        let end = 1;
+        while(end < dateText.length && dateText.charCodeAt(end) != CHAR_MINUS) {
+            end = end + 1;
+        }
+        const neg = dateText.charCodeAt(0) == CHAR_MINUS;
+        const mag = parseDigits(dateText, 1, end, "an Instant");
+        if(end - 1 != 6 && (end - 1 < 7 || end - 1 > 18)) {
+            throw new ParseError(`an Instant: bad text "${dateText}"`);
+        }
+        if(mag == 0) {
+            throw new ParseError(`an Instant: bad text "${dateText}"`);
+        }
+        const year = neg ? checkedSub(0, mag, "an Instant") : mag;
+        expectChar(dateText, end, CHAR_MINUS, "an Instant");
+        const month = parseDigits(dateText, end + 1, end + 3, "an Instant");
+        expectChar(dateText, end + 3, CHAR_MINUS, "an Instant");
+        const day = parseDigits(dateText, end + 4, end + 6, "an Instant");
+        if(end + 6 != dateText.length) {
+            throw new ParseError(`an Instant: bad text "${dateText}"`);
+        }
+        return cal.daysFromCivil(year, month, day);
+    }
+    if(dateText.length != 10) {
+        throw new ParseError(`an Instant: bad text "${dateText}"`);
+    }
+    expectChar(dateText, 4, CHAR_MINUS, "an Instant");
+    expectChar(dateText, 7, CHAR_MINUS, "an Instant");
+    return cal.daysFromCivil(
+        parseDigits(dateText, 0, 4, "an Instant"),
+        parseDigits(dateText, 5, 7, "an Instant"),
+        parseDigits(dateText, 8, 10, "an Instant"),
+    );
+}
+
+function parseWall(wall: str, text: str): int {
+    const hour = parseDigits(wall, 0, 2, "an Instant");
+    expectChar(wall, 2, CHAR_COLON, "an Instant");
+    const minute = parseDigits(wall, 3, 5, "an Instant");
+    if(wall.length == 5) {
+        checkWall(hour, minute, 0, 0, text);
+        return (hour * 60 + minute) * 60000000000;
+    }
+    expectChar(wall, 5, CHAR_COLON, "an Instant");
+    const second = parseDigits(wall, 6, 8, "an Instant");
+    if(wall.length == 8) {
+        checkWall(hour, minute, second, 0, text);
+        return ((hour * 60 + minute) * 60 + second) * 1000000000;
+    }
+    expectChar(wall, 8, CHAR_DOT, "an Instant");
+    const nano = parseFractionToNanos(wall, 9, wall.length, "an Instant");
+    checkWall(hour, minute, second, nano, text);
+    return ((hour * 60 + minute) * 60 + second) * 1000000000 + nano;
+}
+
+function checkWall(hour: int, minute: int, second: int, nano: int, text: str): void {
+    if(
+        hour < 0 ||
+            hour > 23 ||
+            minute < 0 ||
+            minute > 59 ||
+            second < 0 ||
+            second > 59 ||
+            nano < 0 ||
+            nano > 999999999
+    ) {
+        throw new ParseError(`an Instant: bad time in "${text}"`);
+    }
+}
+
+function parseOffset(tail: str, text: str): int {
+    const neg = tail.charCodeAt(0) == CHAR_MINUS;
+    if(tail.charCodeAt(0) != CHAR_PLUS && !neg) {
+        throw new ParseError(`an Instant: bad text "${text}"`);
+    }
+    const hours = parseDigits(tail, 1, 3, "an Instant");
+    expectChar(tail, 3, CHAR_COLON, "an Instant");
+    const minutes = parseDigits(tail, 4, 6, "an Instant");
+    if(tail.length != 6) {
+        throw new ParseError(`an Instant: bad text "${text}"`);
+    }
+    if(hours > 14 || minutes > 59 || (hours == 14 && minutes != 0)) {
+        throw new ParseError(`an Instant: bad offset in "${text}"`);
+    }
+    const total = hours * 3600 + minutes * 60;
+    return neg ? -total : total;
+}
+
+function wallToInstant(days: int, wallNanos: int, offsetSeconds: int): Instant {
+    if(days > 106751 || days < -106751) {
+        throw new RangeError("an Instant is outside the int64 nanosecond range");
+    }
+    return new Instant(
+        ns: checkedSub(
+            checkedAdd(days * 86400000000000, wallNanos, "an Instant"),
+            offsetSeconds * 1000000000,
+            "an Instant",
+        ),
     );
 }

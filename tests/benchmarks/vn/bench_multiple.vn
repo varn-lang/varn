@@ -1,4 +1,4 @@
-import { now } from "std:sys";
+import { monoNanos } from "std:time";
 
 function fib(n: int): int {
     if(n <= 1) return n;
@@ -6,9 +6,9 @@ function fib(n: int): int {
 }
 
 for(let r = 1; r <= 5; r = r + 1) {
-    const start = now();
+    const start = monoNanos();
     const result = fib(35);
-    const elapsed = now() - start;
+    const elapsed = (monoNanos() - start) / 1000000;
     print("--- Run ---");
     print(r);
     print("Result:");

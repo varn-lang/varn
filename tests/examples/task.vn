@@ -16,7 +16,7 @@ import {
     RateLimiter,
     Cron,
 } from "std:task";
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 async function work(value: int): Task<int> {
     await sleep(10);
@@ -94,7 +94,7 @@ await describe("example std:task", async () => {
         expect(limiter.take()).toBe(true);
         expect(limiter.take()).toBe(false);
         const spec = Cron.parse("*/5 * * * *");
-        expect(Cron.next(spec) > 0).toBe(true);
+        expect(Cron.next(spec).toNanos() > 0).toBe(true);
     });
 
     await it("cancels pending handles", async () => {
@@ -155,14 +155,14 @@ await describe("example std:task", async () => {
     await it("join honors timeouts", async () => {
         const group = new TaskGroup<int>();
         _ = group.spawn(slowWork(3));
-        const start = now();
+        const start = monoNanos();
         let timedOut = false;
         try {
             await group.join(50);
         } catch {
             timedOut = true;
         }
-        const elapsed = now() - start;
+        const elapsed = (monoNanos() - start) / 1000000;
         expect(timedOut).toBe(true);
         expect(elapsed < 400).toBe(true);
     });

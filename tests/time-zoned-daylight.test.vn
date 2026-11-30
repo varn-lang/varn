@@ -1,0 +1,74 @@
+import { describe, it, expect } from "std:test";
+import { DateTime, Instant, Zone, Zoned, Conflict } from "std:time";
+import { ParseError } from "std:error";
+
+function rejectsWith(run: () => void): str {
+    try {
+        run();
+        return "none";
+    } catch(e) {
+        return e is RangeError ? "range" : e is ParseError ? "parse" : "other:" + e.name;
+    }
+}
+
+const madrid = Zone.get("Europe/Madrid");
+
+await describe("time zones resolve daylight saving without silent choices", async () => {
+    await it("a gap never happens, whatever the policy", async () => {
+        const gap = DateTime.of(2026, 3, 29, 2, 30);
+        expect(rejectsWith(() => Zoned.from(gap, madrid))).toBe("range");
+        expect(rejectsWith(() => Zoned.from(gap, madrid, Conflict.Earlier))).toBe("range");
+        expect(rejectsWith(() => Zoned.from(gap, madrid, Conflict.Later))).toBe("range");
+    });
+
+    await it("an overlap needs an explicit pick", async () => {
+        const twice = DateTime.of(2026, 10, 25, 2, 30);
+        expect(rejectsWith(() => Zoned.from(twice, madrid))).toBe("range");
+        const earlier = Zoned.from(twice, madrid, Conflict.Earlier);
+        const later = Zoned.from(twice, madrid, Conflict.Later);
+        expect(earlier.offsetSeconds()).toBe(7200);
+        expect(later.offsetSeconds()).toBe(3600);
+        expect(earlier.until(later).toNanos()).toBe(3600000000000);
+        expect(earlier.toString()).toBe("2026-10-25T02:30:00+02:00[Europe/Madrid]");
+        expect(later.toString()).toBe("2026-10-25T02:30:00+01:00[Europe/Madrid]");
+    });
+
+    await it("plusDays keeps the wall time, plusHours keeps the instant", async () => {
+        const before = Zoned.from(DateTime.of(2026, 3, 28, 12, 0), madrid);
+        const civil = before.plusDays(1);
+        const exact = before.plusHours(24);
+        expect(civil.dateTime().toString()).toBe("2026-03-29T12:00:00");
+        expect(exact.dateTime().toString()).toBe("2026-03-29T13:00:00");
+        expect(civil.offsetSeconds()).toBe(7200);
+        expect(exact.offsetSeconds()).toBe(7200);
+    });
+
+    await it("withZoneSameInstant converts, withZoneSameWall re-resolves", async () => {
+        const m = Zoned.from(DateTime.of(2026, 6, 1, 12, 0), madrid);
+        const utc = m.withZoneSameInstant(Zone.utc());
+        expect(utc.toString()).toBe("2026-06-01T10:00:00Z");
+        expect(utc.instant.toNanos()).toBe(m.instant.toNanos());
+        const back = utc.withZoneSameWall(madrid);
+        expect(back.toString()).toBe("2026-06-01T10:00:00+02:00[Europe/Madrid]");
+        expect(back.instant.toNanos()).toBe(Instant.parse("2026-06-01T08:00:00Z").toNanos());
+    });
+
+    await it("fixed zones need no database and reject nonsense", async () => {
+        const fixed = Zone.fixed(5, 30);
+        const z = Zoned.from(DateTime.of(2026, 1, 1, 0, 0), fixed);
+        expect(z.toString()).toBe("2026-01-01T00:00:00+05:30");
+        expect(z.withZoneSameInstant(Zone.utc()).toString()).toBe("2025-12-31T18:30:00Z");
+        expect(rejectsWith(() => Zone.get("Mars/Olympus"))).toBe("range");
+        expect(rejectsWith(() => Zone.fixed(15, 0))).toBe("range");
+    });
+
+    await it("a bracketed text round-trips and checks its offset", async () => {
+        const z = Zoned.parse("2026-06-01T12:00:00+02:00[Europe/Madrid]");
+        expect(z.toString()).toBe("2026-06-01T12:00:00+02:00[Europe/Madrid]");
+        expect(rejectsWith(() => Zoned.parse("2026-06-01T12:00:00+05:00[Europe/Madrid]"))).toBe(
+            "parse",
+        );
+        expect(rejectsWith(() => Zoned.parse("2026-06-01T12:00:00"))).toBe("parse");
+        expect(Zoned.parse("2026-06-01T10:00:00Z").zone.key).toBe("+00:00");
+    });
+});

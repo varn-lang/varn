@@ -14,7 +14,7 @@ import { hit } from "std:ui/keys";
 import { Theme } from "std:ui/style";
 import { UiControlKind } from "std:ui/window";
 import { Signal, signal } from "std:signals";
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 const SCRIM = 0xAA000000;
 
@@ -81,7 +81,7 @@ export class Toaster {
     items: Signal<ToastItem[]> = signal<ToastItem[]>([]);
 
     show(text: str, ms: int = 2500): void {
-        const at = now();
+        const at = monoNanos() / 1000000;
         this.items.update(
             (all: ToastItem[]): ToastItem[] => [
                 ...all.filter((t: ToastItem): bool => t.until > at),
@@ -111,7 +111,7 @@ export class ToastsNode extends Widget {
 }
 
 function paintToasts(cx: PaintContext, toaster: Toaster): void {
-    const at = now();
+    const at = monoNanos() / 1000000;
     const live = toaster.items.peek().filter((t: ToastItem): bool => t.until > at);
     const vw = cx.fr.w as float;
     let bottom = (cx.fr.h as float) - Theme.space.xl;

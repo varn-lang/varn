@@ -1,5 +1,5 @@
 import { channel$, Channel } from "runtime:task";
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 export class Mutex {
     private _lockChannel: Channel<bool>;
@@ -126,7 +126,7 @@ export class WaitGroup {
 export class RateLimiter {
     private _capacity: int;
     private _tokens: float;
-    private _perMs: float;
+    private _perNs: float;
     private _last: int;
 
     constructor(capacity: int, perSecond: float) {
@@ -138,15 +138,15 @@ export class RateLimiter {
         }
         this._capacity = capacity;
         this._tokens = capacity as float;
-        this._perMs = perSecond / 1000.0;
-        this._last = now();
+        this._perNs = perSecond / 1000000000.0;
+        this._last = monoNanos();
     }
 
     take(count: int = 1): bool {
-        const at = now();
+        const at = monoNanos();
         const elapsed = at - this._last;
         if(elapsed > 0) {
-            this._tokens = this._tokens + (elapsed as float) * this._perMs;
+            this._tokens = this._tokens + (elapsed as float) * this._perNs;
             if(this._tokens > this._capacity as float) {
                 this._tokens = this._capacity as float;
             }

@@ -2,7 +2,7 @@
 // Covers: ping-pong values, map/filter, loop-carry through resume,
 // nested generators, upvalue captures, try outside yield.
 // Every section prints a checksum; JIT vs NO_JIT must be bit-identical.
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 function* pingpong() {
     let x = 0;
@@ -61,14 +61,14 @@ function* guarded() {
 }
 
 const PING_N = 100000;
-let t0 = now();
+let t0 = monoNanos();
 const pp = pingpong();
 let last = pp.next()!;
 for(let i = 1; i <= PING_N; i = i + 1) {
     last = pp.next()!;
 }
-let t1 = now();
-print(`pingpong checksum=${last} ms=${(t1 - t0)}`);
+let t1 = monoNanos();
+print(`pingpong checksum=${last} ms=${((t1 - t0) / 1000000)}`);
 
 const MAP_N = 100000;
 t0 = now();
@@ -81,7 +81,7 @@ while(const v = rg.next()) {
     }
 }
 t1 = now();
-print(`mapfilter map_sum=${mapSum} filt_sum=${filtSum} ms=${(t1 - t0)}`);
+print(`mapfilter map_sum=${mapSum} filt_sum=${filtSum} ms=${((t1 - t0) / 1000000)}`);
 
 const FIB_N = 80;
 t0 = now();
@@ -91,7 +91,7 @@ for(let i = 0; i < FIB_N; i = i + 1) {
     fibCarry = fg.next()!;
 }
 t1 = now();
-print(`fibcarry checksum=${fibCarry} ms=${(t1 - t0)}`);
+print(`fibcarry checksum=${fibCarry} ms=${((t1 - t0) / 1000000)}`);
 
 t0 = now();
 let nestSum = 0;
@@ -100,7 +100,7 @@ while(const item = no.next()) {
     nestSum = nestSum + item;
 }
 t1 = now();
-print(`nested checksum=${nestSum} ms=${(t1 - t0)}`);
+print(`nested checksum=${nestSum} ms=${((t1 - t0) / 1000000)}`);
 
 t0 = now();
 const counter = makeCounter(3);
@@ -108,7 +108,7 @@ const c1 = counter();
 const c2 = counter();
 const capSum = c1.next()! + c1.next()! + c2.next()!;
 t1 = now();
-print(`upvalue checksum=${capSum} ms=${(t1 - t0)}`);
+print(`upvalue checksum=${capSum} ms=${((t1 - t0) / 1000000)}`);
 
 t0 = now();
 let trySum = 0;
@@ -120,4 +120,4 @@ try {
     trySum = -1;
 }
 t1 = now();
-print(`tryoutside checksum=${trySum} ms=${(t1 - t0)}`);
+print(`tryoutside checksum=${trySum} ms=${((t1 - t0) / 1000000)}`);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { Duration } from "std:time";
+import { Span } from "std:time";
 
 // Tier parity. With lazy tiering a proto's first N frame entries run
 // interpreted and every later one runs compiled, so the SAME constructor
@@ -48,15 +48,14 @@ await describe("56 tier parity", async () => {
         expect(tierLast.b).toBe(5.0)
 
         // The stdlib constructor that actually broke: every field but the first comes
-        // from `int_div`, and the calls straddle the tiering threshold.
-        const tierD1 = Duration.from("PT1H30M")
-        const tierD2 = Duration.from("PT1H30M")
+        // from int division, and the calls straddle the tiering threshold.
+        const tierD1 = Span.parse("PT1H30M")
+        const tierD2 = Span.parse("PT1H30M")
 
-        expect(tierD1.hours).toBe(tierD2.hours)
-        expect(tierD2.hours).toBe(1)
-        expect(tierD2.minutes).toBe(30)
-        expect(tierD2.seconds).toBe(0)
-        expect(tierD2.days).toBe(0)
-        expect(tierD1.hours::type).toBe(tierD2.hours::type)
+        expect(tierD1.toMillis()).toBe(tierD2.toMillis())
+        expect(tierD2.toMillis()).toBe(5400000)
+        expect(tierD2.toSeconds()).toBe(5400)
+        expect(tierD2.toNanos()).toBe(5400000000000)
+        expect(tierD1.toNanos()::type).toBe(tierD2.toNanos()::type)
     });
 });

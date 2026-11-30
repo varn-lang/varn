@@ -1,41 +1,34 @@
 import { describe, it, expect } from "std:test";
-import { Duration, Instant, PlainDateTime } from "std:time";
+import { Span, Instant, Date, Time, DateTime } from "std:time";
 
 const MAX: int = 9223372036854775807;
 const MIN: int = -9223372036854775807 - 1;
 
 await describe("308 time comparisons do not overflow", async () => {
-    await it("Duration.compare orders the extremes", async () => {
-        expect(new Duration(MAX).compare(new Duration(MIN))).toBe(1);
-        expect(new Duration(MIN).compare(new Duration(MAX))).toBe(-1);
-        expect(new Duration(5).compare(5)).toBe(0);
-        expect(new Duration(5).compare(7)).toBe(-1);
+    await it("Span.compare orders the extremes", async () => {
+        expect(Span.fromNanos(MAX).compare(Span.fromNanos(MIN))).toBe(1);
+        expect(Span.fromNanos(MIN).compare(Span.fromNanos(MAX))).toBe(-1);
+        expect(Span.fromNanos(5).compare(Span.fromNanos(5))).toBe(0);
+        expect(Span.fromNanos(5).compare(Span.fromNanos(7))).toBe(-1);
     });
 
     await it("Instant.compare orders the extremes", async () => {
-        expect(Instant.compare(new Instant(MAX), new Instant(MIN))).toBe(1);
-        expect(Instant.compare(new Instant(MIN), new Instant(MAX))).toBe(-1);
-        expect(Instant.compare(new Instant(3), new Instant(3))).toBe(0);
+        expect(Instant.fromNanos(MAX).compare(Instant.fromNanos(MIN))).toBe(1);
+        expect(Instant.fromNanos(MIN).compare(Instant.fromNanos(MAX))).toBe(-1);
+        expect(Instant.fromNanos(3).compare(Instant.fromNanos(3))).toBe(0);
     });
 
-    await it("PlainDateTime.compare orders by the first differing field", async () => {
+    await it("Date.compare orders by day", async () => {
+        expect(Date.of(9999, 12, 31).compare(Date.of(0, 1, 1))).toBe(1);
+        expect(Date.of(2020, 5, 1).compare(Date.of(2020, 5, 2))).toBe(-1);
+        expect(Date.of(2020, 5, 2).compare(Date.of(2020, 5, 2))).toBe(0);
+    });
+
+    await it("DateTime.compare orders by the first differing field", async () => {
+        expect(DateTime.of(2020, 5, 2, 1).compare(DateTime.of(2020, 5, 2, 1))).toBe(0);
         expect(
-            PlainDateTime.compare(new PlainDateTime(9999, 12, 31), new PlainDateTime(0, 1, 1)),
+            DateTime.of(2020, 5, 2, 1, 0, 0, 1).compare(DateTime.of(2020, 5, 2, 1, 0, 0, 0)),
         ).toBe(1);
-        expect(
-            PlainDateTime.compare(new PlainDateTime(2020, 5, 1), new PlainDateTime(2020, 5, 2)),
-        ).toBe(-1);
-        expect(
-            PlainDateTime.compare(
-                new PlainDateTime(2020, 5, 2, 1),
-                new PlainDateTime(2020, 5, 2, 1),
-            ),
-        ).toBe(0);
-        expect(
-            PlainDateTime.compare(
-                new PlainDateTime(2020, 5, 2, 1, 0, 0, 1),
-                new PlainDateTime(2020, 5, 2, 1, 0, 0, 0),
-            ),
-        ).toBe(1);
+        expect(Time.parse("00:00:00").compare(Time.parse("23:59:59"))).toBe(-1);
     });
 });

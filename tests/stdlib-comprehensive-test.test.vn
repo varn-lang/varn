@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { Duration, PlainDateTime, nowInstant } from 'std:time';
+import { Span, Date, now } from 'std:time';
 import { List, Stack, Queue } from 'std:collections';
 import { fetch, HttpServer, Request, Response } from 'std:http';
 import { Json, JsonValue } from 'std:encoding';
@@ -32,11 +32,11 @@ class ResourceImpl implements Disposable {
 @capability("fs.read", "fs.write", "net.server", "net.client")
 async function runComprehensiveTest(): Task<void> {
     // 1. std:time
-    const d = Duration.from("PT1H30M");
-    expect(d.hours).toBe(1);
-    const dt = new PlainDateTime(2026, 4, 21, 10, 0, 0, 0);
-    expect(dt.year).toBe(2026);
-    const t1 = nowInstant();
+    const d = Span.parse("PT1H30M");
+    expect(d.toSeconds()).toBe(5400);
+    const dt = Date.of(2026, 4, 21);
+    expect(dt.year()).toBe(2026);
+    const t1 = now();
     expect(t1.toString().length > 0).toBeTruthy();
 
     // 2. std:math

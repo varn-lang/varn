@@ -1,6 +1,9 @@
 import { ParseError } from "std:error";
 import { sleep } from "std:task/combinators";
-import { now, toParts } from "std:time";
+import { Calendar, Weekday } from "std:time/calendar";
+import { Date, Time } from "std:time/civil";
+import { Instant, now } from "std:time/instant";
+import { floorDiv, floorMod } from "std:time/iso";
 
 export struct CronSpec {
     minutes: bool[];
@@ -55,17 +58,26 @@ function parseField(text: str, lo: int, hi: int): bool[] {
     return out;
 }
 
-function daysInMonth(year: int, month: int): int {
-    if(month == 2) {
-        if((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-            return 29;
-        }
-        return 28;
+function weekdayIndex(day: Weekday): int {
+    if(day == Weekday.Sunday) {
+        return 0;
     }
-    if(month == 4 || month == 6 || month == 9 || month == 11) {
-        return 30;
+    if(day == Weekday.Monday) {
+        return 1;
     }
-    return 31;
+    if(day == Weekday.Tuesday) {
+        return 2;
+    }
+    if(day == Weekday.Wednesday) {
+        return 3;
+    }
+    if(day == Weekday.Thursday) {
+        return 4;
+    }
+    if(day == Weekday.Friday) {
+        return 5;
+    }
+    return 6;
 }
 
 function allSet(flags: bool[]): bool {
@@ -75,18 +87,6 @@ function allSet(flags: bool[]): bool {
         }
     }
     return true;
-}
-
-function dowOf(ms: int): int {
-    let days = ms / 86400000;
-    if(ms < 0 && ms % 86400000 != 0) {
-        days = days - 1;
-    }
-    let d = (days + 4) % 7;
-    if(d < 0) {
-        d = d + 7;
-    }
-    return d;
 }
 
 export namespace Cron {
@@ -113,37 +113,37 @@ export namespace Cron {
         );
     }
 
-    export function next(spec: CronSpec, fromMs?: int): int {
-        const base = fromMs ?? now();
-        let t = base - (base % 60000) + 60000;
+    export function next(spec: CronSpec, from?: Instant): Instant {
+        const base = (from ?? now()).toNanos();
+        let t = base - ((base % 60000000000 + 60000000000) % 60000000000) + 60000000000;
         const domOpen = allSet(spec.days);
         const dowOpen = allSet(spec.weekdays);
+        const cal = Calendar.iso();
         for(let i = 0; i < 525600; i = i + 1) {
-            const parts = toParts(t);
-            if(parts.day > daysInMonth(parts.year, parts.month)) {
-                t = t + 60000;
-                continue;
-            }
-            const dow = dowOf(t);
+            const days = floorDiv(t, 86400000000000);
+            const rest = floorMod(t, 86400000000000);
+            const date = new Date(days: days);
+            const time = new Time(nanos: rest);
+            const dow = weekdayIndex(cal.weekday(days));
             let dayOk = false;
             if(domOpen && dowOpen) {
                 dayOk = true;
             } else if(!domOpen && !dowOpen) {
-                dayOk = spec.days[parts.day - 1] || spec.weekdays[dow];
+                dayOk = spec.days[date.day() - 1] || spec.weekdays[dow];
             } else if(!domOpen) {
-                dayOk = spec.days[parts.day - 1];
+                dayOk = spec.days[date.day() - 1];
             } else {
                 dayOk = spec.weekdays[dow];
             }
             if(
                 dayOk &&
-                    spec.months[parts.month - 1] &&
-                    spec.hours[parts.hour] &&
-                    spec.minutes[parts.minute]
+                    spec.months[date.month() - 1] &&
+                    spec.hours[time.hour()] &&
+                    spec.minutes[time.minute()]
             ) {
-                return t;
+                return Instant.fromNanos(t);
             }
-            t = t + 60000;
+            t = t + 60000000000;
         }
         throw new Error("Cron: no fire time within a year");
     }
@@ -151,9 +151,9 @@ export namespace Cron {
     export async function schedule(spec: CronSpec, action: () => void): Task<void> {
         while(true) {
             const at = next(spec);
-            const wait = at - now();
-            if(wait > 0) {
-                await sleep(wait);
+            const wait = now().until(at);
+            if(!wait.isNegative() && !wait.isZero()) {
+                await sleep(wait.toMillis());
             }
             action();
         }

@@ -1,6 +1,6 @@
 import { LogLevel } from "std:log/level";
 import { writeln } from "std:io";
-import { now, toISOString } from "std:time";
+import { now } from "std:time";
 import { Json } from "std:encoding";
 import { Color } from "std:cli/color";
 
@@ -59,7 +59,7 @@ export class Logger {
             return;
         }
 
-        const timestampStr = toISOString(now());
+        const timestampStr = now().toString();
         const levelTag = this._levelToString(level);
 
         let outputLine: str = "";

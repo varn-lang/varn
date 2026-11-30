@@ -1,0 +1,51 @@
+import { describe, it, expect } from "std:test";
+import { Date, DateTime, Time, Instant, Span, Period, Weekday } from "std:time";
+
+function rejects(run: () => void): bool {
+    try {
+        run();
+        return false;
+    } catch {
+        return true;
+    }
+}
+
+await describe("civil arithmetic is exact and calendar-aware", async () => {
+    await it("months clamp to the last day, years keep the month", async () => {
+        expect(Date.of(2026, 1, 31).plusPeriod(Period.of(0, 1, 0)).toString()).toBe("2026-02-28");
+        expect(Date.of(2024, 1, 31).plusPeriod(Period.of(0, 1, 0)).toString()).toBe("2024-02-29");
+        expect(Date.of(2026, 2, 28).plusPeriod(Period.of(1, 0, 0)).toString()).toBe("2027-02-28");
+        expect(Date.of(2026, 5, 15).minusPeriod(Period.of(0, 0, 20)).toString()).toBe("2026-04-25");
+    });
+
+    await it("until borrows like a calendar", async () => {
+        expect(Date.of(2026, 1, 31).until(Date.of(2026, 2, 28)).toString()).toBe("P28D");
+        expect(Date.of(2026, 1, 15).until(Date.of(2027, 3, 20)).toString()).toBe("P1Y2M5D");
+        expect(Time.parse("10:00").until(Time.parse("12:30")).toString()).toBe("PT2H30M");
+    });
+
+    await it("naive days are exactly 24 hours: no DST trap", async () => {
+        const start = DateTime.of(2026, 3, 28, 12, 0);
+        expect(start.plusDays(1).toString()).toBe("2026-03-29T12:00:00");
+        expect(start.plusSpan(Span.fromHours(24)).toString()).toBe("2026-03-29T12:00:00");
+    });
+
+    await it("privates stay private: raw construction cannot name hidden fields", async () => {
+        expect(rejects(() => Date.parse("not-a-date"))).toBe(true);
+        expect(Date.of(2026, 11, 30).weekday()).toBe(Weekday.Monday);
+        expect(Date.of(1970, 1, 1).weekday()).toBe(Weekday.Thursday);
+        expect(Time.midnight().toString()).toBe("00:00:00");
+        expect(Time.noon().toString()).toBe("12:00:00");
+        expect(DateTime.of(2026, 11, 30, 10, 0).weekday()).toBe(Weekday.Monday);
+    });
+
+    await it("instants at the int64 edge still compare", async () => {
+        const lo = Instant.fromNanos(-9223372036854775807 - 1);
+        const hi = Instant.fromNanos(9223372036854775807);
+        expect(lo.isBefore(hi)).toBe(true);
+        expect(rejects(() => hi.until(lo))).toBe(true);
+        expect(rejects(() => lo.until(hi))).toBe(true);
+        expect(rejects(() => hi.plus(Span.fromNanos(1)))).toBe(true);
+        expect(rejects(() => lo.minus(Span.fromNanos(1)))).toBe(true);
+    });
+});

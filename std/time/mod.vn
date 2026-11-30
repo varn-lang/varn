@@ -1,29 +1,31 @@
 export {
-    TimeParts,
-    DurationParts,
-    now,
-    toISOString,
-    fromISO,
-    toParts,
-    fromParts,
-    durationFromString,
-    durationToString,
-    durationParts,
-    formatDurationMs,
-} from "std:time/core";
+    Calendar,
+    Weekday,
+    floorDiv,
+    floorMod,
+} from "std:time/calendar";
+
+export {
+    Date,
+    Time,
+    DateTime,
+} from "std:time/civil";
 
 export {
     Instant,
-    PlainDateTime,
-    nowInstant,
-    nowPlainDateTimeISO,
+    now,
 } from "std:time/instant";
 
 export {
-    DurationLike,
-    Duration,
-} from "std:time/duration";
+    Zone,
+    Zoned,
+    Conflict,
+    today,
+} from "std:time/zoned";
 
 export {
-    DateTime,
-} from "std:time/datetime";
+    Span,
+    Period,
+    Stopwatch,
+    monoNanos,
+} from "std:time/duration";

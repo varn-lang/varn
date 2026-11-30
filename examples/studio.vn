@@ -306,7 +306,7 @@ function monitorView(): Widget {
                     ["uptime s", `${secs.value}`],
                     ["tareas", `${tasks.value.length}`],
                     ["pendientes", `${remaining.value}`],
-                    ["epoch ms", `${now()}`],
+                    ["epoch ms", `${now().toMillis()}`],
                 ],
             ),
         ],

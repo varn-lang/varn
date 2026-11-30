@@ -1,4 +1,4 @@
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 class P3 {
     a: int;
@@ -17,9 +17,9 @@ let checksum = 0;
 function row(name: str, f: () => int) {
     let best = 1000000;
     for(let r = 0; r < 5; r = r + 1) {
-        const t = now();
+        const t = monoNanos();
         checksum = checksum + f();
-        const d = now() - t;
+        const d = (monoNanos() - t) / 1000000;
         if(d < best) {
             best = d;
         }

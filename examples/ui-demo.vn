@@ -1,5 +1,5 @@
 import { args } from "std:sys/args";
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 import {
     UiWindow,
     UiFrame,
@@ -34,7 +34,7 @@ const toggle = (): void => {
     boxColor = boxColor == RED ? GREEN : RED;
 };
 let frames = 0;
-const t0 = now();
+const t0 = monoNanos();
 const budgetMs = 25000;
 while(!fr.closed) {
     fr.update(win);
@@ -67,7 +67,7 @@ while(!fr.closed) {
     win.rect(cells[1][0], cells[1][1], cells[1][2], cells[1][3], GRAY);
     win.rect(cells[2][0], cells[2][1], cells[2][2], cells[2][3], GRAY);
 
-    const elapsed = (now() - t0) as float;
+    const elapsed = ((monoNanos() - t0) / 1000000) as float;
     const fps = frames > 10 ? (frames as float) * 1000.0 / elapsed : 0.0;
     win.text(24.0, 60.0, "Varn native ui — click the box, move the mouse, Esc closes", 22.0, WHITE);
     win.text(24.0, 100.0, `frame ${frames}  fps ${fps}`, 22.0, WHITE);
@@ -90,7 +90,7 @@ while(!fr.closed) {
 
     present(win, fr);
     frames = frames + 1;
-    if(frames >= 1500 || (now() - t0) > budgetMs) {
+    if(frames >= 1500 || (monoNanos() - t0) / 1000000 > budgetMs) {
         break;
     }
 }

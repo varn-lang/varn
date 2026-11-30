@@ -1,4 +1,4 @@
-import { now } from "std:sys";
+import { monoNanos } from "std:time";
 
 // String operations micro-benchmark. Paired with bench_str_ops.ts (Bun).
 // Each section prints: name, checksum, time (ms). Checksums must match the TS side.
@@ -188,9 +188,9 @@ function benchIntToStr(): int {
 }
 
 function runSection(name: str, f: () => int) {
-    const start = now();
+    const start = monoNanos();
     const checksum = f();
-    const elapsed = now() - start;
+    const elapsed = (monoNanos() - start) / 1000000;
     report(name, checksum, elapsed);
 }
 

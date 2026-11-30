@@ -1,6 +1,6 @@
 import { describe, it, expect } from "std:test";
 import { spawn, delay } from "std:task";
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 import { TcpStream, TcpListener } from "std:net";
 import { fetch, HttpMethod, RequestInit } from "std:http";
 
@@ -113,10 +113,10 @@ await describe("290 http client framing", async () => {
             await conn.write("HTTP/1.1 204 No Content\r\n\r\n");
             await delay(1500);
         }));
-        const started = now();
+        const started = monoNanos();
         const res = await fetch(`http://127.0.0.1:${listener.port}/`);
         expect(res.status).toBe(204);
-        expect(now() - started < 1200).toBeTruthy();
+        expect((monoNanos() - started) / 1000000 < 1200).toBeTruthy();
         listener.close();
     });
 

@@ -1,4 +1,4 @@
-import { now } from "std:time";
+import { monoNanos } from "std:time";
 
 function run(): void {
     const n = 150
@@ -14,7 +14,7 @@ function run(): void {
         c.push(0)
     }
 
-    const start = now()
+    const start = monoNanos()
 
     for(let row = 0; row < n; row = row + 1) {
         for(let col = 0; col < n; col = col + 1) {
@@ -26,11 +26,11 @@ function run(): void {
         }
     }
 
-    const end = now()
+    const end = monoNanos()
 
     print("c[0] =", c[0])
     print("c[last] =", c[size - 1])
-    print("Elapsed time (ms):", end - start)
+    print("Elapsed time (ms):", (end - start) / 1000000)
 }
 
 run()
