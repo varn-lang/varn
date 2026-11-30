@@ -86,6 +86,9 @@ impl<'r> Checker<'r> {
                 for prop in properties {
                     let key = bind.interner.resolve(prop.key);
                     let defaulted = matches!(prop.value, Pattern::Assignment { .. });
+                    if !value_ty.is_unresolved() {
+                        self.check_member_access_rights(value_ty, key, prop.value.range(), bind);
+                    }
                     if !defaulted
                         && !value_ty.is_unresolved()
                         && !self.member_exists_cached(value_ty, key, bind)

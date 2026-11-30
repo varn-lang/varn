@@ -196,6 +196,7 @@ impl<'r> Checker<'r> {
                 .with_range(range),
             );
         }
+        self.check_new_field_visibility(cls_name, args, bind);
         self.check_expr(rec, callee, bind);
         let instance = self.infer_type(rec, expr, bind);
         if let Some((_, auth)) =

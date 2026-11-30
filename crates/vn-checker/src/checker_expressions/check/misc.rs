@@ -119,6 +119,7 @@ impl<'r> Checker<'r> {
                     };
                     let expected = match (&member, obj_ty.is_unresolved()) {
                         (Some(name), false) => {
+                            self.check_member_access_rights(&obj_ty, name, prop_range, bind);
                             let found = self.find_member_info(&obj_ty, name, bind);
                             if found.is_none() {
                                 self.emit(

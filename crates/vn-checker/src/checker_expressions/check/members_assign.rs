@@ -1,12 +1,13 @@
 use super::members::resolve_extension;
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
+use rustc_hash::FxHashSet;
 use vn_core::ast::operators::Visibility;
-use vn_core::ast::{ExprId, ExprKind};
+use vn_core::ast::{Arg, ExprId, ExprKind};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
 use vn_sem::bind::BindResult;
-use vn_sem::types::ObjectTypeMember;
+use vn_sem::types::{ClassMemberKind, ObjectTypeMember};
 
 impl<'r> Checker<'r> {
     pub(super) fn check_extension_assignment(
@@ -160,6 +161,69 @@ impl<'r> Checker<'r> {
                 }
             }
             None | Some(Visibility::Public) => {}
+        }
+    }
+
+    pub(super) fn check_new_field_visibility(
+        &mut self,
+        class_name: Option<&str>,
+        args: &[Arg],
+        bind: &BindResult,
+    ) {
+        let Some(class_name) = class_name else {
+            return;
+        };
+        let Some(entry) = bind.get_class_entry(class_name) else {
+            return;
+        };
+        if !entry.is_struct {
+            return;
+        }
+        let fields: Vec<&str> = entry
+            .members
+            .iter()
+            .filter(|m| {
+                !m.is_static
+                    && matches!(
+                        m.kind,
+                        ClassMemberKind::Property | ClassMemberKind::Variable
+                    )
+            })
+            .map(|m| m.name.as_ref())
+            .collect();
+        if fields.is_empty() {
+            return;
+        }
+        let mut named_labels = FxHashSet::default();
+        for arg in args {
+            if let Arg::Named { label, .. } = arg {
+                named_labels.insert(label.as_str());
+            }
+        }
+        let has_named = !named_labels.is_empty();
+        let mut positional_idx = 0usize;
+        for arg in args {
+            match arg {
+                Arg::Named { label, value } => {
+                    let at = self.ast_arena.expr(*value).range;
+                    self.check_member_visibility(class_name, label.as_str(), &at, bind);
+                }
+                Arg::Positional(value) => {
+                    if has_named {
+                        while positional_idx < fields.len()
+                            && named_labels.contains(fields[positional_idx])
+                        {
+                            positional_idx += 1;
+                        }
+                    }
+                    if let Some(field) = fields.get(positional_idx) {
+                        let at = self.ast_arena.expr(*value).range;
+                        self.check_member_visibility(class_name, field, &at, bind);
+                    }
+                    positional_idx += 1;
+                }
+                Arg::Spread(_) => {}
+            }
         }
     }
 }

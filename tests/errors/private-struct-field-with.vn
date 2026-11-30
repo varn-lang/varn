@@ -1,0 +1,9 @@
+// expect: error[VN4104]
+struct Box {
+    private value: int;
+    static of(v: int): Box {
+        return new Box(value: v);
+    }
+}
+const a = Box.of(1);
+const b = a with { value: 2 };

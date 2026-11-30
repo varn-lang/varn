@@ -267,7 +267,7 @@ impl<'r> Checker<'r> {
         self.check_member_access_rights(&obj_ty, prop_name, range, bind);
     }
 
-    pub(super) fn check_member_access_rights(
+    pub(in crate::checker_expressions) fn check_member_access_rights(
         &mut self,
         owner: &Type,
         prop_name: &str,
