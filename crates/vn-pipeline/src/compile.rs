@@ -102,6 +102,9 @@ pub(crate) fn build_executable(
         &graph_build.modules,
         vn_modules::provider::get(),
     );
+    let mut required_capabilities = graph_build.required_capabilities;
+    required_capabilities.extend(check.required_capabilities.iter().cloned());
+    let required_capabilities = required_capabilities.into_iter().collect();
     let graph_artifact = ModuleGraphArtifact {
         entry_path: graph_build.entry_path.clone(),
         graph_hash,
@@ -110,6 +113,7 @@ pub(crate) fn build_executable(
         package_nodes: graph_build.package_nodes,
         tests,
         required_native_modules,
+        required_capabilities,
     };
 
     Ok(Built {

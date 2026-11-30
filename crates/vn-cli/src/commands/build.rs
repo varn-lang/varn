@@ -48,6 +48,15 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         size / 1024,
         args.emit.label()
     ));
+    if !compiled.graph_artifact.required_capabilities.is_empty() {
+        terminal::tagged(
+            "Varn",
+            format_args!(
+                "requires {}",
+                compiled.graph_artifact.required_capabilities.join(", ")
+            ),
+        );
+    }
     Ok(())
 }
 

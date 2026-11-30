@@ -1,5 +1,5 @@
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::collections::VecDeque;
 use std::path::Path;
 use vn_core::fingerprint::fingerprint;
@@ -19,6 +19,7 @@ pub struct ModuleGraphBuild {
     pub deps: HashMap<String, Vec<String>>,
     pub class_tables: HashMap<String, crate::link::class::ModuleClasses>,
     pub warnings: Vec<crate::DiagnosticReport>,
+    pub required_capabilities: BTreeSet<String>,
 }
 
 pub(crate) struct Discovered {
@@ -265,6 +266,7 @@ pub(crate) struct Dependencies {
     class_tables: HashMap<String, crate::link::class::ModuleClasses>,
     warnings: Vec<crate::DiagnosticReport>,
     pub(crate) library: crate::stages::lower::TemplateLibrary,
+    pub(crate) required_capabilities: std::collections::BTreeSet<String>,
 }
 
 pub(crate) fn lower_dependencies(
@@ -276,6 +278,7 @@ pub(crate) fn lower_dependencies(
         class_tables: HashMap::default(),
         warnings: Vec::new(),
         library: crate::stages::lower::TemplateLibrary::default(),
+        required_capabilities: BTreeSet::new(),
     };
 
     for module_path in found.sorted.iter().rev() {
@@ -289,6 +292,9 @@ pub(crate) fn lower_dependencies(
 
         let check = check_node(program, arena, interner, session);
 
+        dependencies
+            .required_capabilities
+            .extend(check.required_capabilities.iter().cloned());
         if let Some(report) =
             crate::stages::check::warnings_of(&check.diagnostics, &program.filename, module_source)?
         {
@@ -336,6 +342,7 @@ pub(crate) fn assemble_graph(
         mut modules,
         class_tables,
         warnings,
+        required_capabilities,
         ..
     } = dependencies;
     modules.insert(found.canonical_entry.clone(), entry_proto.clone());
@@ -347,6 +354,7 @@ pub(crate) fn assemble_graph(
         deps: found.graph,
         class_tables,
         warnings,
+        required_capabilities,
     }
 }
 
