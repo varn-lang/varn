@@ -16,7 +16,10 @@ use descriptors::{encoding_error, fs_error, io_error, type_error};
 fn capability_denied(capability: &str, path: &str) -> NativeError {
     NativeError::std(
         StdErrorClass::Capability,
-        format!("permission denied ({capability}) for path '{path}'"),
+        format!(
+            "permission denied ({capability}) for path '{path}' (run with {})",
+            Capability::grant_flag_for(capability)
+        ),
     )
     .with_str(ErrorField::Capability, capability)
     .with_str(ErrorField::Target, path)

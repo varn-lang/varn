@@ -31,4 +31,20 @@ impl Capability {
         out.sort();
         Ok(out)
     }
+
+    pub const fn grant_flag(self) -> &'static str {
+        match self {
+            Self::FsRead => "--allow-read",
+            Self::FsWrite => "--allow-write",
+            Self::NetClient | Self::NetServer => "--allow-net",
+            Self::SysEnv => "--allow-env",
+            Self::SysExec => "--allow-all",
+            Self::SysFfi => "--allow-ffi",
+            Self::Ui => "--allow-ui",
+        }
+    }
+
+    pub fn grant_flag_for(name: &str) -> &'static str {
+        Self::of(name).map_or("--allow-all", |cap| cap.grant_flag())
+    }
 }

@@ -85,7 +85,10 @@ impl NativeError {
         let target = target.into();
         Self::std(
             StdErrorClass::Capability,
-            format!("permission denied ({capability}) for {target}"),
+            format!(
+                "permission denied ({capability}) for {target} (run with {})",
+                vn_core::sandbox::Capability::grant_flag_for(capability)
+            ),
         )
         .with_str(ErrorField::Capability, capability)
         .with_str(ErrorField::Target, target)
