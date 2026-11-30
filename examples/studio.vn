@@ -51,7 +51,6 @@ const SECTIONS = ["Tareas", "Monitor", "Tema", "Acerca de"];
 
 type Task = #{ id: int, title: str, done: bool, priority: int };
 
-@capability("fs.read")
 function loadTasks(): Task[] {
     if(!exists(FILE)) {
         return [

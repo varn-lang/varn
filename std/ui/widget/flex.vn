@@ -10,7 +10,7 @@ import {
     fixedSize,
 } from "std:ui/widget/base";
 import { resolveFloat, AdaptiveValue } from "std:ui/responsive";
-import { MainAxis, CrossAxis, Theme } from "std:ui/style";
+import { MainAxis, CrossAxis } from "std:ui/style";
 
 export enum Axis {
     horizontal,
@@ -181,7 +181,7 @@ export class FlexNode extends Widget {
 
 export function Column(
     children: Widget[],
-    gap: float | AdaptiveValue<float> = Theme.space.sm,
+    gap: float | AdaptiveValue<float> = 8.0,
     pad: float | AdaptiveValue<float> = 0.0,
     w: float = -1.0,
     h: float = -1.0,
@@ -193,7 +193,7 @@ export function Column(
 
 export function Row(
     children: Widget[],
-    gap: float | AdaptiveValue<float> = Theme.space.sm,
+    gap: float | AdaptiveValue<float> = 8.0,
     pad: float | AdaptiveValue<float> = 0.0,
     w: float = -1.0,
     h: float = -1.0,
