@@ -5,6 +5,26 @@ use vn_tir::{BackendTy, DynReason};
 use vn_tir::{Resolution, TirExpr, TirExprKind};
 use vn_types::ssa::SsaOp;
 
+fn is_concrete_value(ty: BackendTy) -> bool {
+    matches!(
+        ty,
+        BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Class(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Array(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+    )
+}
+
 impl<'m> Builder<'m> {
     pub(super) fn lower_assign(&mut self, target: &TirExpr, value: Value) -> Result<()> {
         match &target.kind {
@@ -19,6 +39,20 @@ impl<'m> Builder<'m> {
                 }
                 Resolution::Param(i) => {
                     let var = self.inlined_param_var(*i).unwrap_or(SsaVar::Param(*i));
+                    let declared = match var {
+                        SsaVar::Param(_) => self
+                            .self_fn
+                            .and_then(|f| self.tir.function(f))
+                            .and_then(|tf| tf.params.get(*i as usize).copied()),
+                        _ => None,
+                    };
+                    let value = match declared {
+                        Some(declared) if is_concrete_value(self.value_ty(value)) => {
+                            self.coerce(value, declared.non_nullable(&self.tir.types))
+                        }
+                        Some(declared) => self.coerce(value, declared),
+                        None => value,
+                    };
                     self.store_var(var, value);
                 }
                 Resolution::Upvalue(uv) => {
