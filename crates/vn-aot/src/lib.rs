@@ -40,16 +40,15 @@ pub fn build_bundle(
     let mut stats = Vec::new();
     let reach = reach::analyze(&modules);
     for (module, proto) in &modules {
-        lower_tree(
+        TreeLower {
             module,
-            proto,
-            true,
-            &reach,
-            &isa,
-            &mut env,
-            &mut images,
-            &mut stats,
-        )?;
+            reach: &reach,
+            isa: &isa,
+            env: &mut env,
+            images: &mut images,
+            stats: &mut stats,
+        }
+        .lower(proto, true)?;
     }
 
     let bundle = AotBundle {
@@ -120,74 +119,83 @@ fn collect_specs(proto: &FunctionProto, specs: &mut Vec<String>) {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn lower_tree(
-    module: &str,
-    proto: &FunctionProto,
-    root: bool,
-    reach: &reach::Reachability,
-    isa: &vn_jit::OwnedTargetIsa,
-    env: &mut LoweringEnv,
-    images: &mut BTreeMap<u64, vn_jit_image::CodeImage>,
-    stats: &mut Vec<ImageStat>,
-) -> Result<(), String> {
-    if !root && !reach.needs(proto) {
-        for entry in &proto.chunk.constants {
-            if let PoolEntry::Function(nested) = entry {
-                lower_tree(module, nested, false, reach, isa, env, images, stats)?;
+struct TreeLower<'a> {
+    module: &'a str,
+    reach: &'a reach::Reachability,
+    isa: &'a vn_jit::OwnedTargetIsa,
+    env: &'a mut LoweringEnv,
+    images: &'a mut BTreeMap<u64, vn_jit_image::CodeImage>,
+    stats: &'a mut Vec<ImageStat>,
+}
+
+impl TreeLower<'_> {
+    fn lower(&mut self, proto: &FunctionProto, root: bool) -> Result<(), String> {
+        let module = self.module;
+        let reach = self.reach;
+        let isa = self.isa;
+        if !root && !reach.needs(proto) {
+            for entry in &proto.chunk.constants {
+                if let PoolEntry::Function(nested) = entry {
+                    self.lower(nested, false)?;
+                }
+            }
+            return Ok(());
+        }
+        let bytes = postcard::to_allocvec(proto).map_err(|e| e.to_string())?;
+        let constants = self.env.constants(proto);
+        let helpers = self.env.helpers();
+        let name = proto.name.as_deref().unwrap_or("<module>");
+
+        let main = vn_jit::clif::lower::lower_ungated(proto, &constants, &helpers, isa, None)
+            .map_err(|reason| format!("AOT: cannot compile {name} of {module}: {reason}"))?;
+        self.stats.push(ImageStat {
+            module: module.to_owned(),
+            function: name.to_owned(),
+            resume: false,
+            code_bytes: main.code_len(),
+        });
+        self.images.insert(image_key(&bytes, None), main);
+
+        if (proto.is_async || proto.is_generator)
+            && let Some(ssa) = proto.ssa.get()
+        {
+            for entry in ssa
+                .secondary_entries
+                .iter()
+                .filter(|e| e.kind == SsaEntryKind::Resume)
+            {
+                let ip = entry.ip as usize;
+                let request = OsrRequest {
+                    ip,
+                    mode: OsrMode::Resume,
+                };
+                let image = vn_jit::clif::lower::lower_ungated(
+                    proto,
+                    &constants,
+                    &helpers,
+                    isa,
+                    Some(request),
+                )
+                .map_err(|reason| {
+                    format!("AOT: cannot compile {name} of {module} at resume {ip}: {reason}")
+                })?;
+                self.stats.push(ImageStat {
+                    module: module.to_owned(),
+                    function: name.to_owned(),
+                    resume: true,
+                    code_bytes: image.code_len(),
+                });
+                self.images.insert(image_key(&bytes, Some(ip)), image);
             }
         }
-        return Ok(());
-    }
-    let bytes = postcard::to_allocvec(proto).map_err(|e| e.to_string())?;
-    let constants = env.constants(proto);
-    let helpers = env.helpers();
-    let name = proto.name.as_deref().unwrap_or("<module>");
 
-    let main = vn_jit::clif::lower::lower_ungated(proto, &constants, &helpers, isa, None)
-        .map_err(|reason| format!("AOT: cannot compile {name} of {module}: {reason}"))?;
-    stats.push(ImageStat {
-        module: module.to_owned(),
-        function: name.to_owned(),
-        resume: false,
-        code_bytes: main.code_len(),
-    });
-    images.insert(image_key(&bytes, None), main);
-
-    if (proto.is_async || proto.is_generator)
-        && let Some(ssa) = proto.ssa.get()
-    {
-        for entry in ssa
-            .secondary_entries
-            .iter()
-            .filter(|e| e.kind == SsaEntryKind::Resume)
-        {
-            let ip = entry.ip as usize;
-            let request = OsrRequest {
-                ip,
-                mode: OsrMode::Resume,
-            };
-            let image =
-                vn_jit::clif::lower::lower_ungated(proto, &constants, &helpers, isa, Some(request))
-                    .map_err(|reason| {
-                        format!("AOT: cannot compile {name} of {module} at resume {ip}: {reason}")
-                    })?;
-            stats.push(ImageStat {
-                module: module.to_owned(),
-                function: name.to_owned(),
-                resume: true,
-                code_bytes: image.code_len(),
-            });
-            images.insert(image_key(&bytes, Some(ip)), image);
+        for entry in &proto.chunk.constants {
+            if let PoolEntry::Function(nested) = entry {
+                self.lower(nested, false)?;
+            }
         }
+        Ok(())
     }
-
-    for entry in &proto.chunk.constants {
-        if let PoolEntry::Function(nested) = entry {
-            lower_tree(module, nested, false, reach, isa, env, images, stats)?;
-        }
-    }
-    Ok(())
 }
 
 pub fn choose_stub(required: &[String]) -> Result<&'static str, String> {
