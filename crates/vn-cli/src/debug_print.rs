@@ -66,7 +66,7 @@ pub fn report(compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
         terminal::tagged("Varn", "generating bytecode...");
         terminal::tagged("Varn", "resolving module graph...");
     }
-    compiled(parsed, checked, executable, debug);
+    compiled(parsed, checked, executable, source, debug);
 
     if verbose && let CacheStatus::WriteFailed(e) = &compilation.cache {
         terminal::tagged("Varn", format_args!("compile cache write skipped: {e}"));
@@ -102,6 +102,7 @@ fn compiled(
     parsed: &vn_pipeline::Parsed,
     checked: &vn_sem::output::CheckResult,
     executable: &Executable,
+    source: &str,
     debug: &DebugFlags,
 ) {
     let program = &parsed.program;
@@ -150,6 +151,7 @@ fn compiled(
             &checked.expr_table,
             &checked.call_mappings,
             &checked.desugar,
+            source,
             debug,
         );
     }

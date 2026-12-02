@@ -13,6 +13,7 @@ pub fn debug_tir(
     expr_table: &FxHashMap<AstId, TypeEntry>,
     call_mappings: &FxHashMap<AstId, Vec<Option<usize>>>,
     desugar: &Desugarings,
+    source: &str,
     flags: &DebugFlags,
 ) {
     let module = vn_emit::emit_module(program, ast_arena, bind, expr_table, call_mappings, desugar);
@@ -31,8 +32,7 @@ pub fn debug_tir(
     }
 
     if flags.tir_check {
-        let source = std::fs::read_to_string(program.filename.as_ref()).unwrap_or_default();
-        let lines = vn_compiler::line_starts_of(&source);
+        let lines = vn_compiler::line_starts_of(source);
         Section::new("tir check")
             .subtitle(module.source_file.clone())
             .color(|c| c.magenta())
@@ -59,7 +59,7 @@ pub fn debug_tir(
         }
 
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            vn_compiler::compile_module(&module, vec![], &source, false).0
+            vn_compiler::compile_module(&module, vec![], source, false).0
         })) {
             Ok(Ok(_)) => terminal::info("from_tir(proto): OK"),
             Ok(Err(e)) => terminal::warn(format!("from_tir(proto): {e:?}")),
