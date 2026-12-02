@@ -1,16 +1,17 @@
-use super::compat_lookup::{
+use super::super::compat_lookup::{
     class_members_match_object, class_value_satisfies, compatible_named, is_known_named,
     named_members, object_matches_class_members,
 };
-use super::core::types_compatible_impl;
-use super::resolve::{m_ty, resolve_atom};
-use super::scalar::t;
+use super::super::core::types_compatible_impl;
+use super::super::resolve::{m_ty, resolve_atom};
+use super::super::scalar::t;
+use super::alias::{alias_side, named_alias, named_fallback};
 use crate::bind::BindView;
 use crate::types::{CheckerTyTable, InternedTypeKind, Type};
 use rustc_hash::{FxHashMap, FxHashSet};
 use vn_core::{BuiltinType, MemberKey, TypeKind};
 
-pub(super) fn class_value_arm(
+pub fn class_value_arm(
     declared: &Type,
     inferred: &Type,
     d: InternedTypeKind,
@@ -80,7 +81,7 @@ pub(super) fn class_value_arm(
     None
 }
 
-pub(super) fn nominal_arms(
+pub fn nominal_arms(
     declared: &Type,
     inferred: &Type,
     d: InternedTypeKind,
@@ -326,112 +327,4 @@ pub(super) fn nominal_arms(
         }
         _ => None,
     }
-}
-fn is_alias_only(bind: &BindView, name: vn_core::Atom, origin: Option<vn_core::Atom>) -> bool {
-    let Some(name_s) = resolve_atom(Some(bind), name) else {
-        return false;
-    };
-    let origin_s = origin.and_then(|o| resolve_atom(Some(bind), o));
-    named_members(bind, &name_s, origin_s.as_deref()).is_none()
-        && named_alias(bind, &name_s, origin_s.as_deref()).is_some()
-}
-
-fn alias_side(
-    declared: &Type,
-    inferred: &Type,
-    dn: vn_core::Atom,
-    origin_d: Option<vn_core::Atom>,
-    in_: vn_core::Atom,
-    origin_i: Option<vn_core::Atom>,
-    bind: Option<&BindView>,
-    cache: &mut FxHashMap<(Type, Type, usize), bool>,
-    in_progress: &mut FxHashSet<(Type, Type, usize)>,
-    table: &CheckerTyTable,
-) -> Option<bool> {
-    let bind = bind?;
-    if is_alias_only(bind, dn, origin_d) {
-        return Some(named_fallback(
-            declared,
-            inferred,
-            dn,
-            origin_d,
-            Some(bind),
-            cache,
-            in_progress,
-            table,
-            true,
-        ));
-    }
-    if is_alias_only(bind, in_, origin_i) {
-        return Some(named_fallback(
-            declared,
-            inferred,
-            in_,
-            origin_i,
-            Some(bind),
-            cache,
-            in_progress,
-            table,
-            false,
-        ));
-    }
-    None
-}
-
-fn named_alias(bind: &BindView, name: &str, origin: Option<&str>) -> Option<Type> {
-    use crate::types::TypeContext;
-    bind.resolve_type_alias(name, origin)
-}
-
-pub(super) fn expanded_alias(
-    ty: &Type,
-    bind: Option<&BindView>,
-    table: &CheckerTyTable,
-) -> Option<Type> {
-    use crate::types::TypeContext;
-    let TypeKind::Named(name, origin) = table.get(ty.0) else {
-        return None;
-    };
-    let bind = bind?;
-    let name = resolve_atom(Some(bind), name)?;
-    let origin = origin.and_then(|o| resolve_atom(Some(bind), o));
-    bind.resolve_type_alias(&name, origin.as_deref())
-        .filter(|expanded| expanded.0 != ty.0)
-}
-
-fn named_fallback(
-    declared: &Type,
-    inferred: &Type,
-    name: vn_core::Atom,
-    origin: Option<vn_core::Atom>,
-    bind: Option<&BindView>,
-    cache: &mut FxHashMap<(Type, Type, usize), bool>,
-    in_progress: &mut FxHashSet<(Type, Type, usize)>,
-    table: &CheckerTyTable,
-    is_declared: bool,
-) -> bool {
-    use crate::types::TypeContext;
-    let Some(bind) = bind else { return false };
-    let Some(name_s) = resolve_atom(Some(bind), name) else {
-        return false;
-    };
-    let origin_s = origin.and_then(|o| resolve_atom(Some(bind), o));
-    let Some(expanded) = bind.resolve_type_alias(&name_s, origin_s.as_deref()) else {
-        return false;
-    };
-    if is_declared {
-        if expanded.0 != declared.0 {
-            return types_compatible_impl(
-                &expanded,
-                inferred,
-                Some(bind),
-                cache,
-                in_progress,
-                table,
-            );
-        }
-    } else if expanded.0 != inferred.0 {
-        return types_compatible_impl(declared, &expanded, Some(bind), cache, in_progress, table);
-    }
-    false
 }
