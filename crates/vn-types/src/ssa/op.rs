@@ -70,6 +70,17 @@ pub enum SsaOp {
         value: ValueId,
     },
 
+    MapGetIndex {
+        object: ValueId,
+        index: ValueId,
+    },
+
+    MapSetIndex {
+        object: ValueId,
+        index: ValueId,
+        value: ValueId,
+    },
+
     ConstChar(char),
 
     ConstBigInt(std::sync::Arc<str>),

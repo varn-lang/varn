@@ -23,6 +23,14 @@ pub(super) fn emit(
     {
         props::emit_set_index(b, ctx, values, *object, *index, *value)?;
         return Ok(Some(None));
+    } else if let SsaOp::MapSetIndex {
+        object,
+        index,
+        value,
+    } = op
+    {
+        props::emit_set_index(b, ctx, values, *object, *index, *value)?;
+        return Ok(Some(None));
     } else if let SsaOp::ArrayPush { array, value } = op {
         props::emit_array_push(b, ctx, values, *array, *value)?;
         return Ok(Some(None));
@@ -226,6 +234,8 @@ pub(super) fn emit(
         let boxed = build_object::emit_build_object(b, ctx, values, pairs)?;
         Out::Boxed(boxed)
     } else if let SsaOp::GetIndex { object, index } = op {
+        Out::Boxed(props::emit_get_index(b, ctx, values, *object, *index)?)
+    } else if let SsaOp::MapGetIndex { object, index } = op {
         Out::Boxed(props::emit_get_index(b, ctx, values, *object, *index)?)
     } else if let SsaOp::GetFixedField {
         object,

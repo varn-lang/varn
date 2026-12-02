@@ -271,6 +271,7 @@ pub(super) fn emit_inst(
         | SsaOp::BuildMap { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::GetIndex { .. }
+        | SsaOp::MapGetIndex { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
         | SsaOp::SetProperty { .. }
@@ -279,6 +280,7 @@ pub(super) fn emit_inst(
         | SsaOp::StrLength { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::SetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::SetFixedField { .. }
         | SsaOp::MakeClass { .. }

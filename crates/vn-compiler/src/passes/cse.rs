@@ -25,6 +25,7 @@ enum Key {
 
     FixedField(u32, u16),
     ArrayElem(u32, u32),
+    MapElem(u32, u32),
     ModuleSlot(u32, u16),
     Global(Arc<str>),
     GlobalIdx(u32),
@@ -38,6 +39,7 @@ impl Key {
             self,
             Key::FixedField(..)
                 | Key::ArrayElem(..)
+                | Key::MapElem(..)
                 | Key::ModuleSlot(..)
                 | Key::Global(_)
                 | Key::GlobalIdx(_)
@@ -170,6 +172,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::GetFixedField { object, slot, .. } => Key::FixedField(id(*object), *slot),
         SsaOp::ArrayGetIndex { object, index } => Key::ArrayElem(id(*object), id(*index)),
         SsaOp::BytesGetIndex { object, index } => Key::ArrayElem(id(*object), id(*index)),
+        SsaOp::MapGetIndex { object, index } => Key::MapElem(id(*object), id(*index)),
         SsaOp::ModuleSlot { object, slot } => Key::ModuleSlot(id(*object), *slot),
         SsaOp::LoadGlobal(name) => Key::Global(name.clone()),
         SsaOp::LoadGlobalIdx(slot) => Key::GlobalIdx(*slot),
@@ -192,6 +195,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::SetIndex { .. }
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }

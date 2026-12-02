@@ -200,9 +200,11 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::GetSlotMethod { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }
+        | SsaOp::MapGetIndex { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::SetFixedField { .. }
         | SsaOp::SetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }

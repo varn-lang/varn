@@ -169,6 +169,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::CallSpread { .. }
                 | SsaOp::BuildArraySpread { .. }
                 | SsaOp::BuildObjectSpread { .. } => Some(SsaOp::ConstBool(false)),
+                SsaOp::MapGetIndex { .. } | SsaOp::MapSetIndex { .. } => None,
             }
         }
         SsaOp::ConstInt(_)
@@ -196,11 +197,13 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::GetIndex { .. }
         | SsaOp::ArrayGetIndex { .. }
         | SsaOp::BytesGetIndex { .. }
+        | SsaOp::MapGetIndex { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::SetFixedField { .. }
         | SsaOp::SetIndex { .. }
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }

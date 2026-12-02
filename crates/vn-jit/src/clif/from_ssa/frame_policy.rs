@@ -21,7 +21,9 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &SsaOp) -> bool {
             | SsaOp::GetProperty { .. }
             | SsaOp::SetProperty { .. }
             | SsaOp::GetIndex { .. }
+            | SsaOp::MapGetIndex { .. }
             | SsaOp::SetIndex { .. }
+            | SsaOp::MapSetIndex { .. }
             | SsaOp::GetPropertyMaybe { .. }
             | SsaOp::BuildObjectSpread { .. }
             | SsaOp::Spawn { .. }

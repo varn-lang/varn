@@ -6,10 +6,14 @@ use vn_types::ssa::SsaOp;
 pub fn run(func: &mut SsaFunc) -> bool {
     let mut changed = false;
     let mut array_values: FxHashSet<u32> = FxHashSet::default();
+    let mut map_values: FxHashSet<u32> = FxHashSet::default();
 
     for (i, vdef) in func.values.iter().enumerate() {
         if matches!(vdef.ty, BackendTy::Array(_)) {
             array_values.insert(i as u32);
+        }
+        if matches!(vdef.ty, BackendTy::Map(..)) {
+            map_values.insert(i as u32);
         }
     }
 
@@ -20,10 +24,15 @@ pub fn run(func: &mut SsaFunc) -> bool {
             {
                 array_values.insert(d.0);
             }
+            if let Some(d) = inst.dest
+                && matches!(inst.kind, SsaOp::BuildMap { .. })
+            {
+                map_values.insert(d.0);
+            }
         }
     }
 
-    if array_values.is_empty() {
+    if array_values.is_empty() && map_values.is_empty() {
         return false;
     }
 
@@ -43,6 +52,25 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     value,
                 } if array_values.contains(&object.0) => {
                     inst.kind = SsaOp::ArraySetIndex {
+                        object: *object,
+                        index: *index,
+                        value: *value,
+                    };
+                    changed = true;
+                }
+                SsaOp::GetIndex { object, index } if map_values.contains(&object.0) => {
+                    inst.kind = SsaOp::MapGetIndex {
+                        object: *object,
+                        index: *index,
+                    };
+                    changed = true;
+                }
+                SsaOp::SetIndex {
+                    object,
+                    index,
+                    value,
+                } if map_values.contains(&object.0) => {
+                    inst.kind = SsaOp::MapSetIndex {
                         object: *object,
                         index: *index,
                         value: *value,
@@ -77,11 +105,13 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::GetIndex { .. }
                 | SsaOp::ArrayGetIndex { .. }
                 | SsaOp::BytesGetIndex { .. }
+                | SsaOp::MapGetIndex { .. }
                 | SsaOp::SetProperty { .. }
                 | SsaOp::SetFixedField { .. }
                 | SsaOp::SetIndex { .. }
                 | SsaOp::ArraySetIndex { .. }
                 | SsaOp::BytesSetIndex { .. }
+                | SsaOp::MapSetIndex { .. }
                 | SsaOp::ArrayPush { .. }
                 | SsaOp::ObjectMerge { .. }
                 | SsaOp::MethodCall { .. }

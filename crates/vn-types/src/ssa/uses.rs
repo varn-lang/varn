@@ -51,6 +51,7 @@ impl SsaOp {
             }
             SsaOp::ArrayGetIndex { object, index }
             | SsaOp::BytesGetIndex { object, index }
+            | SsaOp::MapGetIndex { object, index }
             | SsaOp::GetIndex { object, index } => {
                 f(*object);
                 f(*index);
@@ -61,6 +62,11 @@ impl SsaOp {
                 value,
             }
             | SsaOp::BytesSetIndex {
+                object,
+                index,
+                value,
+            }
+            | SsaOp::MapSetIndex {
                 object,
                 index,
                 value,
@@ -202,6 +208,7 @@ impl SsaOp {
             }
             SsaOp::ArrayGetIndex { object, index }
             | SsaOp::BytesGetIndex { object, index }
+            | SsaOp::MapGetIndex { object, index }
             | SsaOp::GetIndex { object, index } => {
                 f(object);
                 f(index);
@@ -212,6 +219,11 @@ impl SsaOp {
                 value,
             }
             | SsaOp::BytesSetIndex {
+                object,
+                index,
+                value,
+            }
+            | SsaOp::MapSetIndex {
                 object,
                 index,
                 value,

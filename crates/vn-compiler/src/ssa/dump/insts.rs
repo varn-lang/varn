@@ -63,6 +63,9 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::BytesGetIndex { object, index } => {
             format!("bytesgetindex {}[{}]", val(*object), val(*index))
         }
+        SsaOp::MapGetIndex { object, index } => {
+            format!("mapgetindex {}[{}]", val(*object), val(*index))
+        }
         SsaOp::SetProperty {
             object,
             name,
@@ -112,6 +115,18 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         } => {
             format!(
                 "bytessetindex {}[{}] = {}",
+                val(*object),
+                val(*index),
+                val(*value)
+            )
+        }
+        SsaOp::MapSetIndex {
+            object,
+            index,
+            value,
+        } => {
+            format!(
+                "mapsetindex {}[{}] = {}",
                 val(*object),
                 val(*index),
                 val(*value)

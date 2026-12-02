@@ -136,10 +136,12 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::GetIndex { .. }
         | SsaOp::ArrayGetIndex { .. }
         | SsaOp::BytesGetIndex { .. }
+        | SsaOp::MapGetIndex { .. }
         | SsaOp::SetFixedField { .. }
         | SsaOp::SetIndex { .. }
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::ObjectMerge { .. }
         | SsaOp::IsNull { .. }

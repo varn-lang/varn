@@ -40,11 +40,13 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::GetIndex { .. }
         | other @ SsaOp::ArrayGetIndex { .. }
         | other @ SsaOp::BytesGetIndex { .. }
+        | other @ SsaOp::MapGetIndex { .. }
         | other @ SsaOp::SetProperty { .. }
         | other @ SsaOp::SetFixedField { .. }
         | other @ SsaOp::SetIndex { .. }
         | other @ SsaOp::ArraySetIndex { .. }
         | other @ SsaOp::BytesSetIndex { .. }
+        | other @ SsaOp::MapSetIndex { .. }
         | other @ SsaOp::ArrayPush { .. }
         | other @ SsaOp::ObjectMerge { .. }
         | other @ SsaOp::MethodCall { .. }

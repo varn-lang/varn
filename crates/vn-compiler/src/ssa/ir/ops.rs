@@ -31,6 +31,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::GetSlotMethod { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }
+        | SsaOp::MapGetIndex { .. }
         | SsaOp::ArrayGetIndex { .. }
         | SsaOp::BytesGetIndex { .. }
         | SsaOp::SetProperty { .. }
@@ -38,6 +39,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::SetIndex { .. }
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }

@@ -27,6 +27,8 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
         | SsaOp::BytesGetIndex { .. }
+        | SsaOp::MapGetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::ArrayLength { .. }
         | SsaOp::StrLength { .. }

@@ -94,6 +94,9 @@ pub(super) fn emit_value(
         SsaOp::BytesGetIndex { object, index } => {
             access::emit_bytes_get_index(chunk, d, *object, *index, reg, line);
         }
+        SsaOp::MapGetIndex { object, index } => {
+            access::emit_map_get_index(chunk, d, *object, *index, reg, line);
+        }
 
         SsaOp::MethodCall { recv, name, args } => {
             calls::emit_method_call(
@@ -289,6 +292,7 @@ pub(super) fn emit_value(
         | SsaOp::ArrayPush { .. }
         | SsaOp::ArraySetIndex { .. }
         | SsaOp::BytesSetIndex { .. }
+        | SsaOp::MapSetIndex { .. }
         | SsaOp::ObjectMerge { .. }
         | SsaOp::AssertNotNull { .. }
         | SsaOp::StoreGlobal { .. }

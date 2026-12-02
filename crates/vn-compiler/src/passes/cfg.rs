@@ -226,11 +226,13 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::GetIndex { .. }
                         | SsaOp::ArrayGetIndex { .. }
                         | SsaOp::BytesGetIndex { .. }
+                        | SsaOp::MapGetIndex { .. }
                         | SsaOp::SetProperty { .. }
                         | SsaOp::SetFixedField { .. }
                         | SsaOp::SetIndex { .. }
                         | SsaOp::ArraySetIndex { .. }
                         | SsaOp::BytesSetIndex { .. }
+                        | SsaOp::MapSetIndex { .. }
                         | SsaOp::ArrayPush { .. }
                         | SsaOp::ObjectMerge { .. }
                         | SsaOp::MethodCall { .. }

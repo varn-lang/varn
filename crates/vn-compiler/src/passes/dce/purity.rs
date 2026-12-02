@@ -34,7 +34,9 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | This
         | CatchParam { .. } => true,
 
-        GetFixedField { .. } | ArrayGetIndex { .. } | BytesGetIndex { .. } => true,
+        GetFixedField { .. } | ArrayGetIndex { .. } | BytesGetIndex { .. } | MapGetIndex { .. } => {
+            true
+        }
 
         IsNull { .. }
         | TypeTest { .. }
@@ -130,6 +132,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | SetIndex { .. }
         | ArraySetIndex { .. }
         | BytesSetIndex { .. }
+        | MapSetIndex { .. }
         | ObjectMerge { .. } => false,
 
         MakeClass { .. } | DeclareLayout { .. } | FreezeClass { .. } | DefineMember { .. } => false,

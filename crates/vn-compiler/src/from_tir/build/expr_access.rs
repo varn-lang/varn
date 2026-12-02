@@ -147,6 +147,11 @@ impl<'m> Builder<'m> {
                 object: obj,
                 index: idx,
             }
+        } else if matches!(self.value_ty(obj), BackendTy::Map(..)) {
+            SsaOp::MapGetIndex {
+                object: obj,
+                index: idx,
+            }
         } else {
             SsaOp::GetIndex {
                 object: obj,

@@ -131,8 +131,10 @@ struct LoopFacts {
 }
 
 fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
-    if let SsaOp::GetFixedField { .. } | SsaOp::ArrayGetIndex { .. } | SsaOp::BytesGetIndex { .. } =
-        kind
+    if let SsaOp::GetFixedField { .. }
+    | SsaOp::ArrayGetIndex { .. }
+    | SsaOp::BytesGetIndex { .. }
+    | SsaOp::MapGetIndex { .. } = kind
     {
         return facts.memory_stable;
     }
@@ -211,6 +213,8 @@ fn is_transparent(kind: &SsaOp) -> bool {
             | SsaOp::ArrayGetIndex { .. }
             | SsaOp::ArraySetIndex { .. }
             | SsaOp::BytesSetIndex { .. }
+            | SsaOp::MapGetIndex { .. }
+            | SsaOp::MapSetIndex { .. }
             | SsaOp::IsNull { .. }
             | SsaOp::TypeTest { .. }
             | SsaOp::IsArray { .. }
