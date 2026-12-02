@@ -1,0 +1,62 @@
+mod predicates;
+mod walk;
+
+use crate::exec::value_views::ObjectLayout;
+use crate::heap::Heap;
+use crate::value::VmValue;
+use std::sync::Arc;
+use vn_core::TypeDesc;
+
+pub(super) struct Scope<'a> {
+    pub(super) desc: &'a TypeDesc,
+    pub(super) parent: Option<&'a Scope<'a>>,
+}
+
+pub(super) fn rebuild(heap: &mut Heap, layout: &ObjectLayout, values: Vec<VmValue>) -> VmValue {
+    if layout.shape.class.is_none() {
+        heap.alloc_object_with_shape(&layout.shape, values)
+    } else {
+        heap.alloc_object_pairs(layout.names().iter().map(Arc::clone).zip(values))
+    }
+}
+
+pub(super) struct ProjectionPlan {
+    shape: std::rc::Rc<vn_types::Shape>,
+    sources: Vec<(usize, usize)>,
+}
+
+thread_local! {
+    static PLANS: std::cell::RefCell<rustc_hash::FxHashMap<(u32, usize), std::rc::Rc<ProjectionPlan>>> =
+        std::cell::RefCell::new(rustc_hash::FxHashMap::default());
+    static LAST_ALIGNMENT: std::cell::Cell<(u32, usize, bool)> =
+        const { std::cell::Cell::new((0, 0, false)) };
+}
+
+pub(crate) fn aligned_with(
+    shape: &vn_types::Shape,
+    fields: &[vn_core::type_desc::FieldDesc],
+    desc: usize,
+) -> bool {
+    let (last_shape, last_desc, last) = LAST_ALIGNMENT.with(std::cell::Cell::get);
+    if last_shape == shape.id && last_desc == desc {
+        return last;
+    }
+    let names = shape.ordered_names();
+    let aligned = names.len() == fields.len()
+        && names
+            .iter()
+            .zip(fields)
+            .all(|(name, field)| field.name == **name);
+    LAST_ALIGNMENT.with(|cell| cell.set((shape.id, desc, aligned)));
+    aligned
+}
+
+pub(crate) fn project(
+    heap: &mut Heap,
+    stack_floor: u64,
+    value: VmValue,
+    desc: &TypeDesc,
+) -> VmValue {
+    let mut visiting = Vec::new();
+    walk::walk(heap, stack_floor, value, desc, None, &mut visiting)
+}

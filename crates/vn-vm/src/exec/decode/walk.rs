@@ -1,80 +1,11 @@
-use crate::exec::value_views::{elements, object_entries, object_layout, ObjectLayout};
+use super::predicates::{inner_changes, project_aligned_fields, projects_as};
+use super::{aligned_with, rebuild, ProjectionPlan, Scope, PLANS};
+use crate::exec::value_views::{elements, object_entries, object_layout};
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 use std::sync::Arc;
 use vn_core::{NumKind, TypeDesc};
 use vn_types::value::ValueMap;
-
-struct Scope<'a> {
-    desc: &'a TypeDesc,
-    parent: Option<&'a Scope<'a>>,
-}
-
-fn rebuild(heap: &mut Heap, layout: &ObjectLayout, values: Vec<VmValue>) -> VmValue {
-    if layout.shape.class.is_none() {
-        heap.alloc_object_with_shape(&layout.shape, values)
-    } else {
-        heap.alloc_object_pairs(layout.names().iter().map(Arc::clone).zip(values))
-    }
-}
-
-struct ProjectionPlan {
-    shape: std::rc::Rc<vn_types::Shape>,
-    sources: Vec<(usize, usize)>,
-}
-
-thread_local! {
-    static PLANS: std::cell::RefCell<rustc_hash::FxHashMap<(u32, usize), std::rc::Rc<ProjectionPlan>>> =
-        std::cell::RefCell::new(rustc_hash::FxHashMap::default());
-    static LAST_ALIGNMENT: std::cell::Cell<(u32, usize, bool)> =
-        const { std::cell::Cell::new((0, 0, false)) };
-}
-
-pub(crate) fn aligned_with(
-    shape: &vn_types::Shape,
-    fields: &[vn_core::type_desc::FieldDesc],
-    desc: usize,
-) -> bool {
-    let (last_shape, last_desc, last) = LAST_ALIGNMENT.with(std::cell::Cell::get);
-    if last_shape == shape.id && last_desc == desc {
-        return last;
-    }
-    let names = shape.ordered_names();
-    let aligned = names.len() == fields.len()
-        && names
-            .iter()
-            .zip(fields)
-            .all(|(name, field)| field.name == **name);
-    LAST_ALIGNMENT.with(|cell| cell.set((shape.id, desc, aligned)));
-    aligned
-}
-
-fn inner_changes(desc: &TypeDesc) -> bool {
-    match desc {
-        TypeDesc::Num(NumKind::Float(_))
-        | TypeDesc::Map(..)
-        | TypeDesc::Object(_)
-        | TypeDesc::Enclosing { .. } => true,
-        TypeDesc::Nullable(inner) | TypeDesc::Array(inner) => inner_changes(inner),
-        TypeDesc::Tuple(slots) => slots.iter().any(inner_changes),
-        TypeDesc::Union(alternatives) => alternatives.iter().any(inner_changes),
-        TypeDesc::Any
-        | TypeDesc::Null
-        | TypeDesc::Literal(_)
-        | TypeDesc::Num(NumKind::Int(_))
-        | TypeDesc::Bool
-        | TypeDesc::Char
-        | TypeDesc::Str
-        | TypeDesc::Bytes
-        | TypeDesc::Decimal
-        | TypeDesc::BigInt
-        | TypeDesc::Callable
-        | TypeDesc::Class { .. }
-        | TypeDesc::Enum { .. }
-        | TypeDesc::Set(_)
-        | TypeDesc::Args { .. } => false,
-    }
-}
 
 fn walk_needed(desc: &TypeDesc) -> bool {
     match desc {
@@ -128,106 +59,7 @@ fn changed_items<'d>(
     changed
 }
 
-fn project_aligned_fields(
-    heap: &mut Heap,
-    stack_floor: u64,
-    v: VmValue,
-    desc: &TypeDesc,
-    fields: &[vn_core::type_desc::FieldDesc],
-    scope: Option<&Scope>,
-    visiting: &mut Vec<(u64, *const TypeDesc)>,
-) -> Option<bool> {
-    if !v.is_heap() {
-        return None;
-    }
-    let Some(crate::heap::HeapObj::Object(obj)) = heap.get(v.as_heap()) else {
-        return None;
-    };
-    {
-        let obj = obj.borrow();
-        if !aligned_with(obj.shape(), fields, desc as *const TypeDesc as usize) {
-            return None;
-        }
-    }
-    let inner = Scope {
-        desc,
-        parent: scope,
-    };
-    for (slot, field) in fields.iter().enumerate() {
-        if !inner_changes(&field.ty) {
-            continue;
-        }
-        let x = match heap.get(v.as_heap()) {
-            Some(crate::heap::HeapObj::Object(obj)) => obj.borrow().field_at(slot)?,
-            _ => return None,
-        };
-        let projected = walk(heap, stack_floor, x, &field.ty, Some(&inner), visiting);
-        if !projected.bits_eq(x) {
-            return Some(false);
-        }
-    }
-    Some(true)
-}
-
-fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> bool {
-    match desc {
-        TypeDesc::Num(NumKind::Float(_)) => v.is_f64(),
-        TypeDesc::Nullable(inner) => v.is_null() || projects_as(heap, v, inner, scope),
-        TypeDesc::Union(alternatives) => alternatives
-            .iter()
-            .any(|alternative| projects_as(heap, v, alternative, scope)),
-        TypeDesc::Array(_) | TypeDesc::Tuple(_) => {
-            v.is_heap()
-                && matches!(
-                    heap.get(v.as_heap()),
-                    Some(HeapObj::Array(_) | HeapObj::Tuple(_))
-                )
-        }
-        TypeDesc::Map(..) => object_entries(heap, v).is_some() || heap.map_of(v).is_some(),
-        TypeDesc::Object(_) => {
-            v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Object(_)))
-        }
-        TypeDesc::Enclosing { up, .. } => {
-            let Some(mut target) = scope else {
-                return false;
-            };
-            for _ in 0..*up {
-                match target.parent {
-                    Some(parent) => target = parent,
-                    None => return false,
-                }
-            }
-            v.is_heap() && projects_as(heap, v, target.desc, target.parent)
-        }
-        TypeDesc::Any
-        | TypeDesc::Null
-        | TypeDesc::Literal(_)
-        | TypeDesc::Num(NumKind::Int(_))
-        | TypeDesc::Bool
-        | TypeDesc::Char
-        | TypeDesc::Str
-        | TypeDesc::Bytes
-        | TypeDesc::Decimal
-        | TypeDesc::BigInt
-        | TypeDesc::Callable
-        | TypeDesc::Set(_)
-        | TypeDesc::Class { .. }
-        | TypeDesc::Enum { .. }
-        | TypeDesc::Args { .. } => false,
-    }
-}
-
-pub(crate) fn project(
-    heap: &mut Heap,
-    stack_floor: u64,
-    value: VmValue,
-    desc: &TypeDesc,
-) -> VmValue {
-    let mut visiting = Vec::new();
-    walk(heap, stack_floor, value, desc, None, &mut visiting)
-}
-
-fn walk(
+pub(super) fn walk(
     heap: &mut Heap,
     stack_floor: u64,
     v: VmValue,
