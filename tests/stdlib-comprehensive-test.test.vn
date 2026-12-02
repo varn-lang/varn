@@ -82,7 +82,7 @@ async function runComprehensiveTest(): Task<void> {
     expect(rangeObj.contains(3)).toBeTruthy();
 
     // 6. std:fs
-    const testFile = Path.join(fsTempDir(), "varn-42-stdlib-fs.txt");
+    const testFile = Path.join(fsTempDir(), `varn-stdlib-fs-${uuid()}.txt`);
     fsWrite(testFile, "Varn File System Test");
     expect(fsExists(testFile)).toBeTruthy();
     const readContent = fsRead(testFile);
