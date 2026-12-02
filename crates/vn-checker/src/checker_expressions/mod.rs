@@ -1,7 +1,7 @@
 mod check;
 pub(super) mod class_hierarchy;
 pub(crate) mod infer;
-pub mod members;
+pub(crate) mod members;
 pub(super) mod name_suggestions;
 mod narrowing;
 mod patterns;
