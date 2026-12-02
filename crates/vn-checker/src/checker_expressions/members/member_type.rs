@@ -138,7 +138,7 @@ impl<'r> Checker<'r> {
                 .cloned(),
             TypeKind::Named(name_atom, origin_atom) => {
                 let name: Arc<str> = self.resolve_bind_atom(bind, name_atom);
-                if name.as_ref() == "*" {
+                if name.as_ref() == vn_core::well_known::WILDCARD_MODULE {
                     if let Some(origin_atom) = origin_atom {
                         let origin_path = self.resolve_bind_atom(bind, origin_atom).to_string();
                         let exports = if vn_binder::paths::is_known_module(&origin_path) {

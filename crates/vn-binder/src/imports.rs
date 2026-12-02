@@ -157,7 +157,12 @@ impl<'r> super::Binder<'r> {
                     *range,
                 ),
                 ImportSpecifier::Namespace { local, range, .. } => {
-                    (*local, "*".to_owned(), range.start.line, *range)
+                    (
+                        *local,
+                        vn_core::well_known::WILDCARD_MODULE.to_owned(),
+                        range.start.line,
+                        *range,
+                    )
                 }
             };
 
@@ -194,10 +199,10 @@ impl<'r> super::Binder<'r> {
             }
 
             let sym = if let Some(exports) = exports_ref {
-                if imported == "*" {
+                if imported == vn_core::well_known::WILDCARD_MODULE {
                     let mut s = Symbol::new(SymbolKind::Namespace, local, line);
                     s.ty = Some(vn_sem::types::Type::named_with_origin(
-                        Arc::from("*"),
+                        Arc::from(vn_core::well_known::WILDCARD_MODULE),
                         module_path.clone(),
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     ));
@@ -368,10 +373,10 @@ fn imported_namespaces(
         let Some((root, member)) = key.split_once("::") else {
             continue;
         };
-        if imported != "*" && imported != root {
+        if imported != vn_core::well_known::WILDCARD_MODULE && imported != root {
             continue;
         }
-        let binding: Arc<str> = if imported == "*" {
+        let binding: Arc<str> = if imported == vn_core::well_known::WILDCARD_MODULE {
             Arc::from(format!("{hang}::{root}"))
         } else {
             hang.clone()

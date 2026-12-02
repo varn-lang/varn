@@ -9,3 +9,5 @@ pub const RUNTIME_RANGE: &str = "__range__";
 pub const RECORD: &str = "Record";
 
 pub const MAIN_SLOT: u32 = 0;
+
+pub const WILDCARD_MODULE: &str = "*";
