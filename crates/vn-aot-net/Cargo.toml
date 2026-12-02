@@ -5,8 +5,7 @@ edition.workspace = true
 
 [dependencies]
 vn-aot-rt = { path = "../vn-aot-rt" }
-vn-native-core = { path = "../vn-native-core" }
-vn-native-net = { path = "../vn-native-net" }
+vn-aot-set-net = { path = "../vn-aot-set-net" }
 
 [lints]
 workspace = true

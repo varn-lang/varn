@@ -1,0 +1,10 @@
+[package]
+name = "vn-aot-set-min"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-native-core = { path = "../vn-native-core" }
+
+[lints]
+workspace = true

@@ -191,26 +191,10 @@ fn lower_tree(
 }
 
 pub fn choose_stub(required: &[String]) -> Result<&'static str, String> {
-    use vn_native_core::modules::{CORE, LIGHT};
-    use vn_native_core::Registry;
-    let min = Registry::new().with(&CORE).with(&LIGHT);
-    let net = Registry::new()
-        .with(&CORE)
-        .with(&LIGHT)
-        .with(&vn_native_net::GROUP);
-    let full = Registry::new()
-        .with(&CORE)
-        .with(&LIGHT)
-        .with(&vn_native_net::GROUP)
-        .with(&vn_native_sqlite::GROUP)
-        .with(&vn_native_compress::GROUP)
-        .with(&vn_native_ui::GROUP)
-        .with(&vn_native_gpu::GROUP)
-        .with(&vn_native_ffi::GROUP);
     for (name, registry) in [
-        ("vn-aot-min", &min),
-        ("vn-aot-net", &net),
-        ("vn-aot-full", &full),
+        ("vn-aot-min", vn_aot_set_min::registry()),
+        ("vn-aot-net", vn_aot_set_net::registry()),
+        ("vn-aot-full", vn_aot_set_full::registry()),
     ] {
         if required.iter().all(|module| registry.has_module(module)) {
             return Ok(name);

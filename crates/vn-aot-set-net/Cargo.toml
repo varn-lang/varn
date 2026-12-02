@@ -1,0 +1,11 @@
+[package]
+name = "vn-aot-set-net"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-native-core = { path = "../vn-native-core" }
+vn-native-net = { path = "../vn-native-net" }
+
+[lints]
+workspace = true

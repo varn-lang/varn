@@ -1,0 +1,16 @@
+[package]
+name = "vn-aot-set-full"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+vn-native-core = { path = "../vn-native-core" }
+vn-native-net = { path = "../vn-native-net" }
+vn-native-sqlite = { path = "../vn-native-sqlite" }
+vn-native-compress = { path = "../vn-native-compress" }
+vn-native-ui = { path = "../vn-native-ui" }
+vn-native-gpu = { path = "../vn-native-gpu" }
+vn-native-ffi = { path = "../vn-native-ffi" }
+
+[lints]
+workspace = true

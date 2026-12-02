@@ -3707,17 +3707,13 @@ dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
  "vn-aot-rt",
+ "vn-aot-set-full",
+ "vn-aot-set-min",
+ "vn-aot-set-net",
  "vn-core",
  "vn-jit",
  "vn-jit-image",
  "vn-modules",
- "vn-native-compress",
- "vn-native-core",
- "vn-native-ffi",
- "vn-native-gpu",
- "vn-native-net",
- "vn-native-sqlite",
- "vn-native-ui",
  "vn-pipeline",
  "vn-types",
  "vn-vm",
@@ -3728,13 +3724,7 @@ name = "vn-aot-full"
 version = "0.1.0"
 dependencies = [
  "vn-aot-rt",
- "vn-native-compress",
- "vn-native-core",
- "vn-native-ffi",
- "vn-native-gpu",
- "vn-native-net",
- "vn-native-sqlite",
- "vn-native-ui",
+ "vn-aot-set-full",
 ]
 
 [[package]]
@@ -3742,7 +3732,7 @@ name = "vn-aot-min"
 version = "0.1.0"
 dependencies = [
  "vn-aot-rt",
- "vn-native-core",
+ "vn-aot-set-min",
 ]
 
 [[package]]
@@ -3750,8 +3740,7 @@ name = "vn-aot-net"
 version = "0.1.0"
 dependencies = [
  "vn-aot-rt",
- "vn-native-core",
- "vn-native-net",
+ "vn-aot-set-net",
 ]
 
 [[package]]
@@ -3768,6 +3757,34 @@ dependencies = [
  "vn-native-core",
  "vn-types",
  "vn-vm",
+]
+
+[[package]]
+name = "vn-aot-set-full"
+version = "0.1.0"
+dependencies = [
+ "vn-native-compress",
+ "vn-native-core",
+ "vn-native-ffi",
+ "vn-native-gpu",
+ "vn-native-net",
+ "vn-native-sqlite",
+ "vn-native-ui",
+]
+
+[[package]]
+name = "vn-aot-set-min"
+version = "0.1.0"
+dependencies = [
+ "vn-native-core",
+]
+
+[[package]]
+name = "vn-aot-set-net"
+version = "0.1.0"
+dependencies = [
+ "vn-native-core",
+ "vn-native-net",
 ]
 
 [[package]]
