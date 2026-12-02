@@ -62,14 +62,26 @@ function Test-Case($name, $arguments, $canonical) {
     }
     $left = if ($canonical) { Get-Verdicts $plain.Lines } else { $plain.Lines }
     $right = if ($canonical) { Get-Verdicts $stress.Lines } else { $stress.Lines }
+    $artifacts = Join-Path ([IO.Path]::GetTempPath()) ("gc-diff-" + $name.Replace(' ', '_'))
+    New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
+    Set-Content -LiteralPath (Join-Path $artifacts "plain.txt") -Value @($plain.Lines -join "`n")
+    Set-Content -LiteralPath (Join-Path $artifacts "stress.txt") -Value @($stress.Lines -join "`n")
     $diff = Compare-Object @($left) @($right) -SyncWindow 0
     if ($plain.Code -ne $stress.Code) {
-        Write-Host "[FAIL] $name : exit codes differ ($($plain.Code) vs $($stress.Code))" -ForegroundColor Red
+        Write-Host "[FAIL] $name : exit codes differ ($($plain.Code) vs $($stress.Code)); artifacts: $artifacts" -ForegroundColor Red
         return $false
     }
     if ($null -ne $diff) {
-        Write-Host "[FAIL] $name : $($diff.Count) diverging line(s)" -ForegroundColor Red
-        Write-Host ($diff | Select-Object -First 20 | Format-Table -AutoSize | Out-String)
+        Write-Host "[FAIL] $name : $($diff.Count) diverging line(s); artifacts: $artifacts" -ForegroundColor Red
+        $lmap = @{}
+        foreach ($line in $left) { if ($line -match '^(ok|FAILED)\s+(\S+)') { $lmap[$Matches[2]] = $Matches[1] } }
+        $rmap = @{}
+        foreach ($line in $right) { if ($line -match '^(ok|FAILED)\s+(\S+)') { $rmap[$Matches[2]] = $Matches[1] } }
+        $changed = @($lmap.Keys | Where-Object { $rmap.ContainsKey($_) -and $rmap[$_] -ne $lmap[$_] } | ForEach-Object { "$_ : $($lmap[$_]) -> $($rmap[$_])" })
+        $onlyLeft = @($lmap.Keys | Where-Object { -not $rmap.ContainsKey($_) })
+        $onlyRight = @($rmap.Keys | Where-Object { -not $lmap.ContainsKey($_) })
+        Write-Host ("  status changes: {0}, only-plain: {1}, only-stress: {2}" -f $changed.Count, $onlyLeft.Count, $onlyRight.Count)
+        Write-Host (($changed + ($onlyLeft | ForEach-Object { "$_ : present only in plain" }) + ($onlyRight | ForEach-Object { "$_ : present only in stress" }) | Select-Object -First 30) -join "`n")
         return $false
     }
     Write-Host "[PASS] $name : $($left.Count) line(s) identical" -ForegroundColor Green
