@@ -88,9 +88,10 @@ impl Shared {
         slot.activity = super::activity::snapshot();
         let mut depth = 0;
         for frame in &stack[skipped..] {
-            let proto = unsafe { &*std::rc::Rc::as_ptr(&(*frame.closure_ptr).proto) };
+            let rc = &frame.closure().proto;
+            let proto = &**rc;
             let entry = &mut slot.frames[depth];
-            entry.proto = proto as *const _ as usize;
+            entry.proto = std::rc::Rc::as_ptr(rc) as usize;
             entry.ip = frame.ip;
             let name = proto.name.as_deref().unwrap_or("").as_bytes();
             let mut length = name.len().min(NAME_BYTES);

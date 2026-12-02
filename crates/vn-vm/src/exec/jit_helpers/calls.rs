@@ -105,7 +105,7 @@ pub(crate) extern "C" fn jit_call_method_cached_window(
         let ctx_ref = &mut *ctx;
         let caller_depth = ctx_ref.frames.len();
         let frame_idx = caller_depth - 1;
-        let closure_ref = &*ctx_ref.frames[frame_idx].closure_ptr;
+        let closure_ref = ctx_ref.frames[frame_idx].closure().clone();
         let window = std::slice::from_raw_parts(window, total);
         let args = crate::exec::method_args::MethodArgs::Boxed(&window[1..]);
         let this_val = window[0];
@@ -170,7 +170,7 @@ pub(crate) extern "C" fn jit_call_method_cached_window(
                     ctx_ref,
                     caller_depth,
                     frame_idx,
-                    closure_ref,
+                    &closure_ref,
                     this_val,
                     name_idx,
                     cs,
@@ -232,10 +232,10 @@ pub(crate) extern "C" fn jit_call_method_window(
         let ctx_ref = &mut *ctx;
         let caller_depth = ctx_ref.frames.len();
         let frame_idx = caller_depth - 1;
-        let closure_ref = &*ctx_ref.frames[frame_idx].closure_ptr;
+        let closure_ref = ctx_ref.frames[frame_idx].closure().clone();
         let window = std::slice::from_raw_parts(window, total);
         let args = crate::exec::method_args::MethodArgs::Boxed(&window[1..]);
-        let outcome = ctx_ref.call_method(window[0], name_idx, cs, args, frame_idx, closure_ref);
+        let outcome = ctx_ref.call_method(window[0], name_idx, cs, args, frame_idx, &closure_ref);
         finish_method_outcome(ctx_ref, caller_depth, outcome, out)
     }
 }

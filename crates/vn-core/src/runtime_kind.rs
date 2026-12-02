@@ -67,10 +67,31 @@ impl RuntimeKind {
 
 impl RuntimeKind {
     pub const fn from_u8(raw: u8) -> Option<Self> {
-        if raw <= Self::AsyncGenerator as u8 {
-            Some(unsafe { std::mem::transmute::<u8, Self>(raw) })
-        } else {
-            None
+        match raw {
+            0 => Some(Self::Null),
+            1 => Some(Self::Bool),
+            2 => Some(Self::Int),
+            3 => Some(Self::Float),
+            4 => Some(Self::Str),
+            5 => Some(Self::BigInt),
+            6 => Some(Self::Decimal),
+            7 => Some(Self::Char),
+            8 => Some(Self::Array),
+            9 => Some(Self::Map),
+            10 => Some(Self::Set),
+            11 => Some(Self::Tuple),
+            12 => Some(Self::Object),
+            13 => Some(Self::Class),
+            14 => Some(Self::Function),
+            15 => Some(Self::Generator),
+            16 => Some(Self::Task),
+            17 => Some(Self::Range),
+            18 => Some(Self::Enum),
+            19 => Some(Self::Opaque),
+            20 => Some(Self::TaskHandle),
+            21 => Some(Self::Bytes),
+            22 => Some(Self::AsyncGenerator),
+            _ => None,
         }
     }
 

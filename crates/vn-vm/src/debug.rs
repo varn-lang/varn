@@ -75,7 +75,7 @@ pub fn snapshot_frames(ctx: &crate::exec::ExecCtx) -> Vec<DebugFrame> {
     let depth = ctx.frames.len();
     let mut out = Vec::with_capacity(depth);
     for (i, f) in ctx.frames.iter().rev().enumerate() {
-        let proto = unsafe { &*f.closure_ptr }.proto.clone();
+        let proto = f.closure().proto.clone();
         let fn_name = proto
             .name
             .as_deref()
@@ -107,7 +107,7 @@ pub fn snapshot_vars(ctx: &crate::exec::ExecCtx, frame_index: usize) -> Vec<Debu
         return Vec::new();
     }
     let frame = &ctx.frames[depth - 1 - frame_index];
-    let proto = unsafe { &*frame.closure_ptr }.proto.clone();
+    let proto = frame.closure().proto.clone();
     let nregs = proto.register_count as usize;
     let mut out = Vec::with_capacity(nregs);
     for r in 0..nregs {
