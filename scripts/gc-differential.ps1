@@ -1,6 +1,7 @@
 param(
     [string]$Vn = (Join-Path $PSScriptRoot '..\target\quick\vn.exe'),
-    [int]$Stress = 256
+    [int]$Stress = 256,
+    [int]$TimeoutSec = 1500
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,14 +9,25 @@ $repo = Split-Path $PSScriptRoot -Parent
 $vn = if ([IO.Path]::IsPathRooted($Vn)) { (Resolve-Path $Vn).Path } else { (Resolve-Path (Join-Path $repo $Vn)).Path }
 
 function Invoke-Mode($arguments, $variables) {
+    # Start-Process with file redirection instead of an in-memory pipe: test
+    # helpers (tcp_echo_server & co) inherit stdio and can outlive the runner,
+    # which would block pipe EOF forever. Waiting on process exit plus a hard
+    # timeout with tree kill fails loud instead of hanging silently.
     $saved = @{}
     foreach ($key in $variables.Keys) {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
         Set-Item -Path "Env:$key" -Value $variables[$key]
     }
+    $out = [IO.Path]::GetTempFileName()
+    $err = "$out.err"
     try {
-        $lines = & $vn @arguments 2>&1 | ForEach-Object { "$_" }
-        $code = $LASTEXITCODE
+        $proc = Start-Process -FilePath $vn -ArgumentList $arguments -RedirectStandardOutput $out -RedirectStandardError $err -NoNewWindow -PassThru
+        if (-not $proc.WaitForExit($TimeoutSec * 1000)) {
+            try { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null } catch {}
+            return [pscustomobject]@{ Lines = @(); Code = -1; TimedOut = $true }
+        }
+        $lines = @(Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | ForEach-Object { "$_" })
+        return [pscustomobject]@{ Lines = $lines; Code = $proc.ExitCode; TimedOut = $false }
     } finally {
         foreach ($key in $saved.Keys) {
             if ($null -eq $saved[$key]) {
@@ -24,8 +36,9 @@ function Invoke-Mode($arguments, $variables) {
                 Set-Item -Path "Env:$key" -Value $saved[$key]
             }
         }
+        Remove-Item -LiteralPath $out -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $err -ErrorAction SilentlyContinue
     }
-    [pscustomobject]@{ Lines = @($lines); Code = $code }
 }
 
 function Get-Verdicts($lines) {
@@ -34,8 +47,16 @@ function Get-Verdicts($lines) {
 
 function Test-Case($name, $arguments, $canonical) {
     $plain = Invoke-Mode $arguments @{}
+    if ($plain.TimedOut) {
+        Write-Host "[FAIL] $name : plain run timed out after ${TimeoutSec}s (tree killed)" -ForegroundColor Red
+        return $false
+    }
     $stressVars = @{ VN_GC_STRESS = "$Stress"; VN_GC_VERIFY = '1' }
     $stress = Invoke-Mode $arguments $stressVars
+    if ($stress.TimedOut) {
+        Write-Host "[FAIL] $name : stress run timed out after ${TimeoutSec}s (tree killed)" -ForegroundColor Red
+        return $false
+    }
     $left = if ($canonical) { Get-Verdicts $plain.Lines } else { $plain.Lines }
     $right = if ($canonical) { Get-Verdicts $stress.Lines } else { $stress.Lines }
     $diff = Compare-Object @($left) @($right) -SyncWindow 0
