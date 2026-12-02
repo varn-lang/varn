@@ -1,5 +1,5 @@
-use vn_compiler::ssa::dump;
-use vn_compiler::ssa::ir::Terminator;
+use vn_compiler::dump;
+use vn_compiler::ir::Terminator;
 
 use crate::document::DocumentState;
 

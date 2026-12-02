@@ -147,8 +147,7 @@ pub(crate) fn compile_tir(
     source: &str,
     measure: bool,
 ) -> (Result<FunctionProto, String>, std::time::Duration) {
-    let (result, opt_time) =
-        vn_compiler::from_tir::compile_module(tir, export_names, source, measure);
+    let (result, opt_time) = vn_compiler::compile_module(tir, export_names, source, measure);
     (result.map_err(|e| e.to_string()), opt_time)
 }
 

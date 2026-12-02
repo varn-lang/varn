@@ -1,9 +1,13 @@
 pub use vn_types::chunk::FunctionProto;
 
-pub mod from_tir;
-pub mod passes;
-pub mod regalloc;
-pub mod ssa;
+mod from_tir;
+mod passes;
+mod regalloc;
+mod ssa;
+
+pub use from_tir::{build_module, compile_module, line_starts_of};
+pub use ssa::dump;
+pub use ssa::ir;
 
 #[derive(Debug)]
 pub enum OptError {

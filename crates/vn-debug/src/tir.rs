@@ -32,7 +32,7 @@ pub fn debug_tir(
 
     if flags.tir_check {
         let source = std::fs::read_to_string(program.filename.as_ref()).unwrap_or_default();
-        let lines = vn_compiler::from_tir::compile::line_starts_of(&source);
+        let lines = vn_compiler::line_starts_of(&source);
         Section::new("tir check")
             .subtitle(module.source_file.clone())
             .color(|c| c.magenta())
@@ -53,13 +53,13 @@ pub fn debug_tir(
             terminal::log(line.to_string());
         }
 
-        match vn_compiler::from_tir::build_module(&module, &lines) {
+        match vn_compiler::build_module(&module, &lines) {
             Ok(fns) => terminal::info(format!("from_tir(ssa): OK ({} ssa fn(s))", fns.len())),
             Err(e) => terminal::warn(format!("from_tir(ssa): {e:?}")),
         }
 
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            vn_compiler::from_tir::compile_module(&module, vec![], &source, false).0
+            vn_compiler::compile_module(&module, vec![], &source, false).0
         })) {
             Ok(Ok(_)) => terminal::info("from_tir(proto): OK"),
             Ok(Err(e)) => terminal::warn(format!("from_tir(proto): {e:?}")),

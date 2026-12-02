@@ -160,17 +160,16 @@ fn emit_tir(state: &DocumentState) -> Result<TirModule, String> {
     ))
 }
 
-fn build_ssa(state: &DocumentState) -> Result<Vec<vn_compiler::ssa::ir::SsaFunc>, String> {
-    let lines = vn_compiler::from_tir::compile::line_starts_of(&state.source);
-    vn_compiler::from_tir::build_module(&emit_tir(state)?, &lines)
+fn build_ssa(state: &DocumentState) -> Result<Vec<vn_compiler::ir::SsaFunc>, String> {
+    let lines = vn_compiler::line_starts_of(&state.source);
+    vn_compiler::build_module(&emit_tir(state)?, &lines)
         .map_err(|e| format!("SSA build failed: {e:?}"))
 }
 
 pub fn compile_and_disassemble(state: &DocumentState) -> Result<String, String> {
-    let proto =
-        vn_compiler::from_tir::compile_module(&emit_tir(state)?, Vec::new(), &state.source, false)
-            .0
-            .map_err(|e| format!("Compilation failed: {e:?}"))?;
+    let proto = vn_compiler::compile_module(&emit_tir(state)?, Vec::new(), &state.source, false)
+        .0
+        .map_err(|e| format!("Compilation failed: {e:?}"))?;
     Ok(vn_types::bytecode::disasm::render(&proto))
 }
 
@@ -182,7 +181,7 @@ pub fn compile_and_dump_ssa(state: &DocumentState) -> Result<String, String> {
         fns.len()
     );
     for func in &fns {
-        out.push_str(&vn_compiler::ssa::dump::dump(func));
+        out.push_str(&vn_compiler::dump::dump(func));
         out.push('\n');
     }
     Ok(out)
