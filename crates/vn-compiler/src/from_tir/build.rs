@@ -34,11 +34,9 @@ impl<'m> Builder<'m> {
         let ty = e.ty.representation();
         match &e.kind {
             TirExprKind::IntLit(n) => {
-                let lit_ty = if matches!(ty, BackendTy::Num(vn_core::NumKind::Int(_))) {
-                    ty
-                } else {
-                    BackendTy::INT
-                };
+                let is_native = matches!(ty, BackendTy::Num(vn_core::NumKind::Int(_)))
+                    && crate::ssa::emit::slot_kind_of(ty) == vn_types::register_meta::SlotKind::Int;
+                let lit_ty = if is_native { ty } else { BackendTy::INT };
                 Ok(self.emit(SsaOp::ConstInt(*n), lit_ty))
             }
             TirExprKind::FloatLit(f) => Ok(self.emit(SsaOp::ConstFloat(*f), BackendTy::FLOAT)),
