@@ -1,10 +1,10 @@
 use crate::cli::PermissionArgs;
 use crate::debug_print;
 use crate::error::CliError;
-use vn_machine::{Policy, Unit};
 use vn_pipeline::{
     portable, CachePolicy, DebugFlags, Executable, Request, Session, Source, TestEntry,
 };
+use vn_runtime::{Policy, Unit};
 
 pub fn cache_policy(debug: &DebugFlags) -> CachePolicy {
     if debug.any() {

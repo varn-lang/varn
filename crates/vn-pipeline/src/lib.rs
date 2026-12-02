@@ -30,5 +30,6 @@ pub use stages::lex::Tokens;
 pub use stages::parse::Parsed;
 pub use vn_core::debug_flags::DebugFlags;
 pub use vn_modules::project::Anchor;
+pub use vn_sem::output::CheckResult;
 pub use vn_types::capabilities::CapabilitySet;
 pub use vn_types::TestEntry;

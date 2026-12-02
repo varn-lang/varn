@@ -2,9 +2,9 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use rustc_hash::FxHashMap;
-use vn_compiler::FunctionProto;
 use vn_core::ModuleId;
-use vn_vm::Vm;
+use vn_runtime::Vm;
+use vn_types::FunctionProto;
 
 use crate::error::CliError;
 
@@ -59,7 +59,7 @@ impl<'a> VmFactory<'a> {
             vn_runtime::process_engine(),
         );
         machine.ctx.print_silent = self.print_silent;
-        vn_machine::enter_main(&mut machine, Rc::clone(&self.proto));
+        vn_runtime::enter_main(&mut machine, Rc::clone(&self.proto));
         Ok(machine)
     }
 
@@ -75,7 +75,7 @@ impl<'a> VmFactory<'a> {
 }
 
 pub fn run_vm_to_completion(machine: &mut Vm, entry: Rc<FunctionProto>) -> Result<(), String> {
-    vn_machine::drive_entry(machine, &entry).map_err(|failure| failure.to_string())
+    vn_runtime::drive_entry(machine, &entry).map_err(|failure| failure.to_string())
 }
 
 fn compiled_keys() -> std::collections::BTreeSet<(String, usize)> {

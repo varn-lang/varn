@@ -6,9 +6,10 @@ pub mod natives;
 pub use engines::{engine_for, process_engine, INTERPRETED, JIT};
 pub use execute::{boot_machine, execute, execute_unit};
 pub use loader::PipelineLoader;
-pub use vn_machine::{enter_main, ExecError, Policy, Unit};
+pub use vn_machine::{drive_entry, enter_main, ExecError, Policy, Unit};
 pub use vn_tier::{register_code_store, CodeStore};
 pub use vn_vm::VM_STACK_BYTES as STACK_BYTES;
+pub use vn_vm::Vm;
 
 pub mod debug {
     pub use vn_vm::debug::{
@@ -27,10 +28,22 @@ pub fn report_alloc_profile() {
 }
 
 pub fn jit_helpers() -> vn_jit_image::JitHelpers {
-    vn_vm::jit::table_build::build_jit_helpers(&vn_vm::ExecSettings::of(
-        vn_core::env::process(),
-        false,
-    ))
+    tier_setup().helpers
+}
+
+pub struct TierSetup {
+    pub helpers: vn_jit_image::JitHelpers,
+    pub tier_loop: u32,
+    pub tier_straight: u32,
+}
+
+pub fn tier_setup() -> TierSetup {
+    let settings = vn_vm::ExecSettings::of(vn_core::env::process(), false);
+    TierSetup {
+        helpers: vn_vm::jit::table_build::build_jit_helpers(&settings),
+        tier_loop: settings.tier_loop,
+        tier_straight: settings.tier_straight,
+    }
 }
 
 pub fn jit_enabled() -> bool {

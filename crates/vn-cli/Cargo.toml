@@ -22,9 +22,7 @@ dhat-heap = ["dep:dhat"]
 [dependencies]
 vn-pipeline = { path = "../vn-pipeline" }
 vn-core     = { path = "../vn-core" }
-vn-lexer    = { path = "../vn-lexer" }
 vn-parser   = { path = "../vn-parser", features = ["profiling"] }
-vn-compiler = { path = "../vn-compiler" }
 vn-vm       = { path = "../vn-vm", features = ["profiling"] }
 vn-builtins = { path = "../vn-builtins" }
 vn-native-core = { path = "../vn-native-core" }
@@ -35,11 +33,8 @@ vn-lsp      = { path = "../vn-lsp" }
 vn-fmt      = { path = "../vn-fmt" }
 vn-modules  = { path = "../vn-modules" }
 vn-runtime  = { path = "../vn-runtime", features = ["profiling"] }
-vn-machine  = { path = "../vn-machine" }
 vn-dap      = { path = "../vn-dap" }
-vn-jit      = { path = "../vn-jit" }
 vn-jit-image = { path = "../vn-jit-image" }
-vn-tier     = { path = "../vn-tier" }
 vn-aot      = { path = "../vn-aot" }
 postcard    = { workspace = true }
 vn-aot-rt   = { path = "../vn-aot-rt" }

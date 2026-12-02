@@ -18,11 +18,7 @@ pub struct BuildId {
 
 impl BuildId {
     pub fn detect() -> Self {
-        let backend = if vn_core::env::process().no_jit || !vn_jit::clif::enabled() {
-            "interp"
-        } else {
-            "clif"
-        };
+        let backend = if vn_runtime::jit_enabled() { "clif" } else { "interp" };
         Self {
             profile: if cfg!(debug_assertions) {
                 "debug"

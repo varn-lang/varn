@@ -34,7 +34,6 @@ use cli::Cli;
 
 use std::process;
 use vn_core::term::terminal;
-use vn_lexer as _;
 
 #[cfg(feature = "dhat-heap")]
 use mimalloc as _;
@@ -45,11 +44,10 @@ fn main() {
 
     ice::install();
     let settings = vn_core::env::install_from_process_or_exit();
-    vn_vm::configure_process(settings);
-    vn_tier::configure(settings.jit_cache);
+    vn_runtime::configure_process(settings);
 
     match std::thread::Builder::new()
-        .stack_size(vn_vm::VM_STACK_BYTES)
+        .stack_size(vn_runtime::STACK_BYTES)
         .spawn(run_cli)
     {
         Ok(handle) => {
@@ -83,7 +81,7 @@ fn run_cli() {
     }
 
     let result = dispatch::run(cli.command, &session);
-    vn_vm::alloc_profile::report();
+    vn_runtime::report_alloc_profile();
 
     if let Err(e) = result {
         match e.exit_code() {

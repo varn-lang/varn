@@ -1,6 +1,6 @@
 use vn_core::debug_flags::DebugFlags;
 use vn_core::term::terminal;
-use vn_pipeline::{CacheStatus, Compilation, DiagnosticReport, Executable};
+use vn_pipeline::{CacheStatus, CheckResult, Compilation, DiagnosticReport, Executable};
 
 pub fn report(compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
     if verbose {
@@ -100,7 +100,7 @@ fn print_report(report: &DiagnosticReport) {
 
 fn compiled(
     parsed: &vn_pipeline::Parsed,
-    checked: &vn_sem::output::CheckResult,
+    checked: &CheckResult,
     executable: &Executable,
     source: &str,
     debug: &DebugFlags,
@@ -115,10 +115,7 @@ fn compiled(
     }
 
     if debug.clif {
-        let helpers = vn_vm::jit::table_build::build_jit_helpers(&vn_vm::ExecSettings::of(
-            vn_core::env::process(),
-            false,
-        ));
+        let helpers = vn_runtime::jit_helpers();
         vn_debug::clif::debug_clif(proto, debug, &helpers);
     }
 
@@ -131,10 +128,7 @@ fn compiled(
     }
 
     if debug.tiers || debug.bails {
-        let helpers = vn_vm::jit::table_build::build_jit_helpers(&vn_vm::ExecSettings::of(
-            vn_core::env::process(),
-            false,
-        ));
+        let helpers = vn_runtime::jit_helpers();
         if debug.tiers {
             vn_debug::tiers::debug_tiers(proto, debug, &helpers, None);
         }
@@ -188,10 +182,7 @@ fn compiled(
     }
 
     if debug.clif {
-        let helpers = vn_vm::jit::table_build::build_jit_helpers(&vn_vm::ExecSettings::of(
-            vn_core::env::process(),
-            false,
-        ));
+        let helpers = vn_runtime::jit_helpers();
         for (path, module_proto) in graph.modules.iter() {
             if path != &graph.entry_path {
                 eprintln!("\n=== MODULE CLIF: {} ===", path);
@@ -201,10 +192,7 @@ fn compiled(
     }
 
     if debug.tiers || debug.bails || debug.summary {
-        let helpers = vn_vm::jit::table_build::build_jit_helpers(&vn_vm::ExecSettings::of(
-            vn_core::env::process(),
-            false,
-        ));
+        let helpers = vn_runtime::jit_helpers();
         for (path, module_proto) in graph.modules.iter() {
             if path == &graph.entry_path {
                 continue;

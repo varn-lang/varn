@@ -63,7 +63,7 @@ pub(super) fn sample_stages(
 pub(super) fn profile_inputs<'a>(
     compilation: &'a vn_pipeline::Compilation,
     path: &str,
-) -> Result<(vn_parser::ParseProfile, &'a vn_sem::output::CheckResult), CliError> {
+) -> Result<(vn_parser::ParseProfile, &'a vn_pipeline::CheckResult), CliError> {
     let tokens = compilation
         .tokens
         .as_ref()

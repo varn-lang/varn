@@ -143,7 +143,7 @@ pub fn run_tests(session: Arc<vn_pipeline::Session>, args: TestArgs) -> Result<(
         handles.push(
             std::thread::Builder::new()
                 .name(format!("vn-test-{worker}"))
-                .stack_size(vn_vm::VM_STACK_BYTES)
+                .stack_size(vn_runtime::STACK_BYTES)
                 .spawn(move || loop {
                     if fail_fast && has_failure_flag.load(Ordering::SeqCst) {
                         break;
@@ -197,7 +197,7 @@ pub fn run_tests(session: Arc<vn_pipeline::Session>, args: TestArgs) -> Result<(
                             Ok(executable) => crate::exec::run_unit(
                                 &file_session,
                                 executable,
-                                vn_machine::Policy {
+                                vn_runtime::Policy {
                                     capabilities: capabilities.clone(),
                                     trace: false,
                                     gc: false,
