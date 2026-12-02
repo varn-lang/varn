@@ -1,0 +1,112 @@
+mod kinds;
+mod portable;
+mod table;
+
+pub use portable::PortableTable;
+pub use table::TyTable;
+use vn_core::TypeLiteral;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct TyId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct LiteralStrId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct TyListId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct ShapeId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct UnionId(pub u32);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShapeField {
+    pub name: std::sync::Arc<str>,
+    pub ty: BackendTy,
+    pub optional: bool,
+    pub readonly: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct ClassId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct EnumId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct SigId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct FnId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct ModuleId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct LocalId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum DynReason {
+    HostBoundary,
+
+    Union(UnionId),
+
+    IndexSignature,
+
+    Declared,
+
+    Callable,
+
+    Awaitable(TyId),
+
+    Yields(TyId),
+
+    Range(TyId),
+
+    TaskHandle(TyId),
+
+    ClassObject(TyId),
+
+    CoreMember,
+
+    Spread,
+
+    Interface(ShapeId),
+
+    Shape(ShapeId),
+
+    Unrecorded,
+
+    Generic,
+
+    Boxed,
+
+    Runtime,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum BackendTy {
+    Literal(TypeLiteral<LiteralStrId>),
+    Num(vn_core::NumKind),
+    Bool,
+    Char,
+
+    Str,
+    Bytes,
+    Decimal,
+    BigInt,
+    Array(TyId),
+    Map(TyId, TyId),
+    Set(TyId),
+    Tuple(TyListId),
+    Class(ClassId),
+    Enum(EnumId),
+    Fn(SigId),
+
+    Nullable(TyId),
+    Void,
+    Never,
+    Dynamic(DynReason),
+}

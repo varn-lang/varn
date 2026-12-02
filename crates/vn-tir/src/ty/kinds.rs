@@ -1,0 +1,132 @@
+use super::table::TyTable;
+use super::{BackendTy, DynReason};
+use vn_core::TypeLiteral;
+
+impl BackendTy {
+    pub const INT: Self = Self::Num(vn_core::NumKind::INT);
+    pub const FLOAT: Self = Self::Num(vn_core::NumKind::FLOAT);
+
+    pub fn representation(self) -> Self {
+        match self {
+            BackendTy::Literal(TypeLiteral::Int(_)) => BackendTy::INT,
+            BackendTy::Literal(TypeLiteral::Str(_)) => BackendTy::Str,
+            BackendTy::Literal(TypeLiteral::Bool(_)) => BackendTy::Bool,
+            BackendTy::Literal(TypeLiteral::Char(_)) => BackendTy::Char,
+            other @ BackendTy::Num(_)
+            | other @ BackendTy::Bool
+            | other @ BackendTy::Char
+            | other @ BackendTy::Str
+            | other @ BackendTy::Bytes
+            | other @ BackendTy::Decimal
+            | other @ BackendTy::BigInt
+            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Map(..)
+            | other @ BackendTy::Set(_)
+            | other @ BackendTy::Tuple(_)
+            | other @ BackendTy::Class(_)
+            | other @ BackendTy::Enum(_)
+            | other @ BackendTy::Fn(_)
+            | other @ BackendTy::Nullable(_)
+            | other @ BackendTy::Void
+            | other @ BackendTy::Never
+            | other @ BackendTy::Dynamic(_) => other,
+        }
+    }
+
+    pub fn is_boxed(self) -> bool {
+        matches!(
+            self,
+            BackendTy::Decimal
+                | BackendTy::BigInt
+                | BackendTy::Void
+                | BackendTy::Never
+                | BackendTy::Dynamic(_)
+        )
+    }
+
+    pub fn field_kind(self, types: &TyTable) -> Option<vn_core::FieldKind> {
+        if let BackendTy::Nullable(_) = self {
+            return self
+                .non_nullable(types)
+                .exact_field_kind()
+                .map(vn_core::FieldKind::nullable);
+        }
+        self.exact_field_kind().map(vn_core::FieldKind::exact)
+    }
+
+    fn exact_field_kind(self) -> Option<vn_core::RuntimeKind> {
+        use vn_core::RuntimeKind as T;
+        match self {
+            BackendTy::Literal(_) => self.representation().exact_field_kind(),
+            BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => None,
+            BackendTy::Num(k) => Some(T::of_num(k)),
+            BackendTy::Bool => Some(T::Bool),
+            BackendTy::Str => Some(T::Str),
+            BackendTy::Bytes => Some(T::Bytes),
+            BackendTy::Char => Some(T::Char),
+            BackendTy::Decimal => Some(T::Decimal),
+            BackendTy::BigInt => Some(T::BigInt),
+            BackendTy::Array(_) => Some(T::Array),
+            BackendTy::Set(_) => Some(T::Set),
+            BackendTy::Map(..) => Some(T::Map),
+            BackendTy::Class(_) => Some(T::Class),
+            BackendTy::Tuple(_) => Some(T::Tuple),
+            BackendTy::Enum(_) => Some(T::Enum),
+            BackendTy::Fn(_) | BackendTy::Dynamic(DynReason::Callable) => Some(T::Function),
+            BackendTy::Dynamic(DynReason::Range(_)) => Some(T::Range),
+            BackendTy::Dynamic(DynReason::TaskHandle(_)) => Some(T::TaskHandle),
+            BackendTy::Dynamic(
+                DynReason::HostBoundary
+                | DynReason::Union(_)
+                | DynReason::IndexSignature
+                | DynReason::Declared
+                | DynReason::Awaitable(_)
+                | DynReason::Yields(_)
+                | DynReason::ClassObject(_)
+                | DynReason::CoreMember
+                | DynReason::Spread
+                | DynReason::Interface(_)
+                | DynReason::Shape(_)
+                | DynReason::Unrecorded
+                | DynReason::Generic
+                | DynReason::Boxed
+                | DynReason::Runtime,
+            )
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never => None,
+        }
+    }
+
+    pub fn non_nullable(self, t: &TyTable) -> BackendTy {
+        self.non_nullable_with_depth(t, 0)
+    }
+
+    fn non_nullable_with_depth(self, t: &TyTable, depth: usize) -> BackendTy {
+        const DEPTH_LIMIT: usize = 32;
+        match self {
+            BackendTy::Nullable(inner) if depth < DEPTH_LIMIT && t.contains(inner) => {
+                t.get(inner).non_nullable_with_depth(t, depth + 1)
+            }
+            other @ BackendTy::Literal(_)
+            | other @ BackendTy::Num(_)
+            | other @ BackendTy::Bool
+            | other @ BackendTy::Char
+            | other @ BackendTy::Str
+            | other @ BackendTy::Bytes
+            | other @ BackendTy::Decimal
+            | other @ BackendTy::BigInt
+            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Map(..)
+            | other @ BackendTy::Set(_)
+            | other @ BackendTy::Tuple(_)
+            | other @ BackendTy::Class(_)
+            | other @ BackendTy::Enum(_)
+            | other @ BackendTy::Fn(_)
+            | other @ BackendTy::Nullable(_)
+            | other @ BackendTy::Void
+            | other @ BackendTy::Never
+            | other @ BackendTy::Dynamic(_) => other,
+        }
+    }
+}
