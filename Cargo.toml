@@ -145,9 +145,13 @@ wildcard_enum_match_arm = "deny"
 
 [profile.release]
 opt-level = 3
-lto = "thin"
-codegen-units = 1
+lto = false
+codegen-units = 16
 panic = "abort"
+incremental = false
+debug = 0
+debug-assertions = false
+overflow-checks = false
 
 [profile.release.build-override]
 opt-level = 0
@@ -157,31 +161,51 @@ inherits = "release"
 debug = "line-tables-only"
 
 [profile.dev]
-opt-level = 1
+opt-level = 0
 debug = 0
+debug-assertions = false
+overflow-checks = false
 
-# Optimize all 3rd-party dependencies in dev so Cranelift, SQLite, Tokio
-# run at full speed without slowing down workspace crate compilation.
-[profile.dev.package."*"]
+# Solo lo caliente a opt alto en dev; el resto de deps va a opt 0
+# para no pagar opt 3 en crates fuera del camino critico.
+[profile.dev.package.cranelift-codegen]
 opt-level = 3
+[profile.dev.package.cranelift-frontend]
+opt-level = 3
+[profile.dev.package.cranelift-native]
+opt-level = 3
+[profile.dev.package.rusqlite]
+opt-level = 2
+[profile.dev.package.tokio]
+opt-level = 2
+[profile.dev.package.mimalloc]
+opt-level = 2
+[profile.dev.package.regex]
+opt-level = 2
+[profile.dev.package.serde_json]
+opt-level = 2
 
 [profile.dev.build-override]
 opt-level = 0
 
-# Fast-iteration optimized build: keeps opt-level 3 for representative
-# JIT/VM perf, but disables LTO for instant linking.
+# Iteracion rapida con opt 3 representativo para JIT/VM, sin LTO
+# para enlazado instantaneo. Unwind propio para no heredar el
+# abort de release y que incremental sea efectivo.
 # Use `cargo build --profile quick --bin vn` while iterating.
 [profile.quick]
 inherits = "release"
 opt-level = 3
 lto = false
 codegen-units = 16
+panic = "unwind"
+incremental = true
 debug = 0
+debug-assertions = false
+overflow-checks = false
 # Recompilaciones de la sesion: reutiliza el trabajo dentro de cada crate
 # tocado (sccache no cachea estas unidades y las pasa a rustc; las
 # dependencias de crates.io siguen saliendo de sccache). Cambiar el perfil
 # invalida target/quick una sola vez.
-incremental = true
 
 [profile.quick.build-override]
 opt-level = 0
@@ -203,6 +227,7 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 panic = "abort"
+incremental = false
 strip = "symbols"
 
 [profile.dist.build-override]
