@@ -15,6 +15,8 @@ vn-machine  = { path = "../vn-machine" }
 vn-vm       = { path = "../vn-vm" }
 vn-tier     = { path = "../vn-tier" }
 vn-interp   = { path = "../vn-interp" }
+vn-jit      = { path = "../vn-jit" }
+vn-jit-image = { path = "../vn-jit-image" }
 vn-native-core = { path = "../vn-native-core" }
 vn-native-net = { path = "../vn-native-net" }
 vn-native-sqlite = { path = "../vn-native-sqlite" }
