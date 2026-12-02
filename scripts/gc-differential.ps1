@@ -69,7 +69,7 @@ function Test-Case($name, $arguments, $canonical) {
     }
     if ($null -ne $diff) {
         Write-Host "[FAIL] $name : $($diff.Count) diverging line(s)" -ForegroundColor Red
-        $diff | Select-Object -First 20 | Format-Table -AutoSize
+        Write-Host ($diff | Select-Object -First 20 | Format-Table -AutoSize | Out-String)
         return $false
     }
     Write-Host "[PASS] $name : $($left.Count) line(s) identical" -ForegroundColor Green
