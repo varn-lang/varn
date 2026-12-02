@@ -25,6 +25,55 @@ type SharedMetadata = Rc<std::cell::UnsafeCell<FxHashMap<String, FxHashMap<Strin
 type SharedHashableKeys = Rc<std::cell::UnsafeCell<FxHashMap<(u32, i64), Vec<VmValue>>>>;
 
 #[repr(C)]
+pub struct JitState {
+    pub suspend_buf: *mut JmpBuf,
+    pub panic_error: Option<VmValue>,
+    pub panic_obj: Option<crate::error::RuntimeError>,
+    pub suspend_resume_ip: Option<usize>,
+    pub native_result: VmValue,
+    pub error_flag: u64,
+    pub stack_floor: u64,
+    pub frameless_depth: usize,
+    pub exit: vn_jit_image::stack_roots::JitExit,
+    pub exits_saved: Vec<vn_jit_image::stack_roots::JitExit>,
+    pub osr_request: Option<vn_types::ssa::OsrRequest>,
+}
+
+impl JitState {
+    fn fresh(stack_floor: u64) -> Self {
+        Self {
+            suspend_buf: std::ptr::null_mut(),
+            panic_error: None,
+            panic_obj: None,
+            suspend_resume_ip: None,
+            native_result: VmValue::null(),
+            error_flag: 0,
+            stack_floor,
+            frameless_depth: 0,
+            exit: vn_jit_image::stack_roots::JitExit::default(),
+            exits_saved: Vec::new(),
+            osr_request: None,
+        }
+    }
+
+    fn fork_from(&self) -> Self {
+        Self {
+            suspend_buf: std::ptr::null_mut(),
+            panic_error: None,
+            panic_obj: None,
+            suspend_resume_ip: None,
+            native_result: VmValue::null(),
+            error_flag: 0,
+            stack_floor: self.stack_floor,
+            frameless_depth: 0,
+            exit: vn_jit_image::stack_roots::JitExit::default(),
+            exits_saved: Vec::new(),
+            osr_request: None,
+        }
+    }
+}
+
+#[repr(C)]
 pub struct ExecCtx {
     pub stack: crate::frame_store::FrameStore,
     pub frames: crate::frame_stack::FrameStack,
@@ -51,23 +100,11 @@ pub struct ExecCtx {
     pub proto_constants: SharedProtoPools,
     pub static_closures: SharedStaticClosures,
     pub linker: Linker,
-    pub jit_suspend_buf: *mut JmpBuf,
-    pub jit_panic_exception_error: Option<VmValue>,
-    pub jit_panic_exception_err_obj: Option<crate::error::RuntimeError>,
-    pub jit_panic_suspend_resume_ip: Option<usize>,
-    pub jit_native_result: VmValue,
+    pub jit: JitState,
     pub str_ranges: Vec<(usize, usize)>,
     pub(crate) json_shapes: Vec<super::ctx_json::CacheEntry>,
     pub(crate) json_hints: Vec<usize>,
     pub(crate) typed_shapes: rustc_hash::FxHashMap<(usize, u64), std::rc::Rc<vn_types::Shape>>,
-    pub jit_error_flag: u64,
-    pub jit_stack_floor: u64,
-    pub jit_frameless_depth: usize,
-    pub jit_exit: vn_jit_image::stack_roots::JitExit,
-    pub jit_exits_saved: Vec<vn_jit_image::stack_roots::JitExit>,
-
-    pub osr_request: Option<vn_types::ssa::OsrRequest>,
-
     pub resources: Rc<std::cell::UnsafeCell<vn_types::ResourceStore>>,
 
     pub(crate) entered_generators: Vec<std::rc::Rc<crate::generator::GenState>>,
@@ -123,21 +160,11 @@ impl ExecCtx {
             proto_constants: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
             static_closures: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
             linker: Linker::new(),
-            jit_suspend_buf: std::ptr::null_mut(),
-            jit_panic_exception_error: None,
-            jit_panic_exception_err_obj: None,
-            jit_panic_suspend_resume_ip: None,
-            jit_exit: vn_jit_image::stack_roots::JitExit::default(),
-            jit_exits_saved: Vec::new(),
-            jit_native_result: VmValue::null(),
+            jit: JitState::fresh(crate::frame::native_stack_floor()),
             str_ranges: Vec::new(),
             json_shapes: Vec::new(),
             json_hints: Vec::new(),
             typed_shapes: Default::default(),
-            jit_error_flag: 0,
-            jit_frameless_depth: 0,
-            jit_stack_floor: crate::frame::native_stack_floor(),
-            osr_request: None,
             resources: Rc::new(std::cell::UnsafeCell::new(vn_types::ResourceStore::new())),
             entered_generators: Vec::new(),
             capabilities: Rc::new(vn_types::capabilities::CapabilitySet::allow_all()),
@@ -317,21 +344,11 @@ impl ExecCtx {
             proto_constants: Rc::clone(&self.proto_constants),
             static_closures: Rc::clone(&self.static_closures),
             linker: self.linker.share(),
-            jit_suspend_buf: std::ptr::null_mut(),
-            jit_panic_exception_error: None,
-            jit_panic_exception_err_obj: None,
-            jit_panic_suspend_resume_ip: None,
-            jit_exit: vn_jit_image::stack_roots::JitExit::default(),
-            jit_exits_saved: Vec::new(),
-            jit_native_result: VmValue::null(),
+            jit: self.jit.fork_from(),
             str_ranges: Vec::new(),
             json_shapes: Vec::new(),
             json_hints: Vec::new(),
             typed_shapes: Default::default(),
-            jit_error_flag: 0,
-            jit_frameless_depth: 0,
-            jit_stack_floor: self.jit_stack_floor,
-            osr_request: None,
             resources: Rc::clone(&self.resources),
             entered_generators: Vec::new(),
             capabilities: Rc::clone(&self.capabilities),

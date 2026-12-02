@@ -356,8 +356,8 @@ pub(crate) fn freeze(ctx: &mut ExecCtx, dest_reg: u16) -> Result<Box<Frozen>, &'
     for i in 0..n {
         frames.push(freeze_frame(ctx, i, i + 1 == n)?);
     }
-    let jit_error_flag = std::mem::replace(&mut ctx.jit_error_flag, 0);
-    let jit_native_result = std::mem::replace(&mut ctx.jit_native_result, VmValue::null());
+    let jit_error_flag = std::mem::replace(&mut ctx.jit.error_flag, 0);
+    let jit_native_result = std::mem::replace(&mut ctx.jit.native_result, VmValue::null());
     ctx.try_handlers.clear();
     ctx.open_upvalues.clear();
     ctx.stack.gpr.clear();
@@ -384,6 +384,6 @@ pub(crate) fn thaw(ctx: &mut ExecCtx, frozen: Frozen) {
     for sf in frames {
         thaw_frame(ctx, sf);
     }
-    ctx.jit_error_flag = jit_error_flag;
-    ctx.jit_native_result = jit_native_result;
+    ctx.jit.error_flag = jit_error_flag;
+    ctx.jit.native_result = jit_native_result;
 }

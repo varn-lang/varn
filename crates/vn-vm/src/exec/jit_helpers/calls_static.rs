@@ -34,7 +34,7 @@ pub(super) unsafe fn settle(ctx: &mut ExecCtx, handoff: Handoff) -> usize {
     match handoff {
         Handoff::Entry(entry) => entry,
         Handoff::Ran(Ok(v)) => {
-            ctx.jit_native_result = v;
+            ctx.jit.native_result = v;
             0
         }
         Handoff::Ran(Err(e)) => {
@@ -72,7 +72,7 @@ pub(crate) extern "C" fn jit_call_self_window(
         let ctx_ref = &mut *ctx;
         let error = if ctx_ref.call_depth() >= crate::frame::MAX_CALL_DEPTH {
             Some(crate::frame::call_depth_exceeded())
-        } else if crate::frame::native_stack_low(ctx_ref.jit_stack_floor) {
+        } else if crate::frame::native_stack_low(ctx_ref.jit.stack_floor) {
             Some(crate::frame::native_stack_exhausted())
         } else {
             None

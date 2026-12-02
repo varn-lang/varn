@@ -10,7 +10,7 @@ use super::ctx::ExecCtx;
 
 impl ExecCtx {
     pub fn call_depth(&self) -> usize {
-        self.frames.len() + self.jit_frameless_depth
+        self.frames.len() + self.jit.frameless_depth
     }
 
     #[inline(always)]

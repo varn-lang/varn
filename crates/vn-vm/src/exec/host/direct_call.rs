@@ -40,7 +40,7 @@ impl ExecCtx {
         {
             return None;
         }
-        if crate::frame::native_stack_low(self.jit_stack_floor) {
+        if crate::frame::native_stack_low(self.jit.stack_floor) {
             return Some(Err(crate::frame::native_stack_exhausted()));
         }
         if self.call_depth() >= MAX_CALL_DEPTH {
@@ -54,13 +54,13 @@ impl ExecCtx {
         let closure_ptr = Rc::as_ptr(&closure) as *const c_void;
         self.frames
             .push(CallFrame::new_owned(closure, CallFrame::NO_ACTIVATION));
-        let exits_len = self.jit_exits_saved.len();
-        let frameless_depth = self.jit_frameless_depth;
-        self.jit_exits_saved.push(self.jit_exit);
-        self.jit_exit = vn_jit_image::stack_roots::JitExit::default();
-        if self.jit_error_flag == 0 {
-            self.jit_panic_exception_error = None;
-            self.jit_panic_exception_err_obj = None;
+        let exits_len = self.jit.exits_saved.len();
+        let frameless_depth = self.jit.frameless_depth;
+        self.jit.exits_saved.push(self.jit.exit);
+        self.jit.exit = vn_jit_image::stack_roots::JitExit::default();
+        if self.jit.error_flag == 0 {
+            self.jit.panic_error = None;
+            self.jit.panic_obj = None;
         }
         let mut out = VmValue::null();
         let thunk: HostThunk = unsafe { std::mem::transmute(host) };
@@ -72,11 +72,11 @@ impl ExecCtx {
                 &mut out,
             );
         }
-        self.jit_exit = self.jit_exits_saved[exits_len];
-        self.jit_exits_saved.truncate(exits_len);
-        self.jit_frameless_depth = frameless_depth;
+        self.jit.exit = self.jit.exits_saved[exits_len];
+        self.jit.exits_saved.truncate(exits_len);
+        self.jit.frameless_depth = frameless_depth;
 
-        let result = if self.jit_error_flag != 0 {
+        let result = if self.jit.error_flag != 0 {
             Err(self.take_native_failure())
         } else {
             self.frames.pop();
@@ -92,10 +92,10 @@ impl ExecCtx {
     }
 
     fn take_native_failure(&mut self) -> crate::error::RuntimeError {
-        self.jit_error_flag = 0;
-        let thrown = self.jit_native_result;
-        let stored_obj = self.jit_panic_exception_err_obj.take();
-        let stored_val = self.jit_panic_exception_error.take();
+        self.jit.error_flag = 0;
+        let thrown = self.jit.native_result;
+        let stored_obj = self.jit.panic_obj.take();
+        let stored_val = self.jit.panic_error.take();
         let (error_val, err_obj) = match stored_val {
             Some(val) if val == thrown => (val, stored_obj),
             Some(_) | None => (thrown, None),

@@ -5,9 +5,9 @@ use crate::value::VmValue;
 pub(super) unsafe fn jit_suspend_at(ctx: &mut ExecCtx, frame_idx: usize, resume_ip: usize) -> ! {
     ctx.frames[frame_idx].ip = resume_ip;
 
-    ctx.jit_panic_suspend_resume_ip = None;
+    ctx.jit.suspend_resume_ip = None;
 
-    let buf = ctx.jit_suspend_buf;
+    let buf = ctx.jit.suspend_buf;
     if buf.is_null() {
         panic!("JIT suspend triggered but no jump buffer registered");
     }
@@ -20,7 +20,7 @@ pub(crate) extern "C" fn jit_spawn(ctx: *mut ExecCtx, task_tag: u64, task_payloa
         let ctx_ref = &mut *ctx;
         let task_val = VmValue::from_raw_parts(task_tag, task_payload);
         match ctx_ref.exec_spawn(task_val) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => super::construct::jit_propagate_error(ctx_ref, e),
         }
     }
@@ -97,8 +97,8 @@ unsafe fn settle_await(
             return;
         }
         Ok(AwaitStep::Thrown(v)) => {
-            ctx.jit_native_result = v;
-            ctx.jit_error_flag = 1;
+            ctx.jit.native_result = v;
+            ctx.jit.error_flag = 1;
             return;
         }
         Ok(AwaitStep::Entered) => {
@@ -119,8 +119,8 @@ unsafe fn settle_await(
             return;
         }
     };
-    ctx.jit_panic_suspend_resume_ip = resume_at;
-    let buf = ctx.jit_suspend_buf;
+    ctx.jit.suspend_resume_ip = resume_at;
+    let buf = ctx.jit.suspend_buf;
     if buf.is_null() {
         unsafe {
             super::construct::jit_propagate_error(
@@ -136,9 +136,9 @@ unsafe fn settle_await(
 }
 
 unsafe fn run_entered(ctx: &mut ExecCtx, caller_depth: usize) -> bool {
-    let outer = std::mem::replace(&mut ctx.jit_suspend_buf, std::ptr::null_mut());
+    let outer = std::mem::replace(&mut ctx.jit.suspend_buf, std::ptr::null_mut());
     let ran = ctx.run_until(caller_depth);
-    ctx.jit_suspend_buf = outer;
+    ctx.jit.suspend_buf = outer;
     match ran {
         Ok(_) => ctx.vm_suspend.is_some(),
         Err(e) => {

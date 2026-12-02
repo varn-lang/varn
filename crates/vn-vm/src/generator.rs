@@ -187,9 +187,9 @@ impl ExecCtx {
     ) -> VmResult<VmValue> {
         crate::exec::scheduler::request_osr(self, vn_types::ssa::OsrMode::Resume);
         loop {
-            let outer = std::mem::replace(&mut self.jit_suspend_buf, std::ptr::null_mut());
+            let outer = std::mem::replace(&mut self.jit.suspend_buf, std::ptr::null_mut());
             let ran = self.run_until(depth);
-            self.jit_suspend_buf = outer;
+            self.jit.suspend_buf = outer;
             if let Err(e) = ran {
                 self.abandon_generator(generator, depth);
                 return Err(e);

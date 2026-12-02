@@ -30,13 +30,13 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.module_exports.clear();
     ctx.stage.clear();
     ctx.vm_suspend = None;
-    ctx.jit_suspend_buf = std::ptr::null_mut();
-    ctx.jit_panic_exception_error = None;
-    ctx.jit_panic_exception_err_obj = None;
-    ctx.jit_panic_suspend_resume_ip = None;
-    ctx.jit_native_result = VmValue::null();
-    ctx.jit_error_flag = 0;
-    ctx.osr_request = None;
+    ctx.jit.suspend_buf = std::ptr::null_mut();
+    ctx.jit.panic_error = None;
+    ctx.jit.panic_obj = None;
+    ctx.jit.suspend_resume_ip = None;
+    ctx.jit.native_result = VmValue::null();
+    ctx.jit.error_flag = 0;
+    ctx.jit.osr_request = None;
 }
 
 fn finish(queue: &TaskQueue, mut ctx: Box<ExecCtx>, output: &Rc<TaskCell>, res: Outcome) {
@@ -53,7 +53,7 @@ pub(crate) fn request_osr(ctx: &mut ExecCtx, mode: vn_types::ssa::OsrMode) {
     if let Some(frame) = ctx.frames.last()
         && frame.ip != 0
     {
-        ctx.osr_request = Some(vn_types::ssa::OsrRequest { ip: frame.ip, mode });
+        ctx.jit.osr_request = Some(vn_types::ssa::OsrRequest { ip: frame.ip, mode });
     }
 }
 

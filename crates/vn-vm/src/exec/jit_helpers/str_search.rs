@@ -271,7 +271,7 @@ pub(crate) extern "C" fn jit_str_split(
         ctx_ref
             .heap
             .str_views_of(s_val, &ctx_ref.str_ranges, |part| vals.push(part));
-        ctx_ref.jit_native_result = ctx_ref
+        ctx_ref.jit.native_result = ctx_ref
             .heap
             .alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(vals));
     }
@@ -349,6 +349,6 @@ pub(crate) extern "C" fn jit_str_slice_range(
                 .max(si);
             char_range_to_bytes(&text, false, si, ei)
         };
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_str_view_of(s_val, bs, be - bs);
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_str_view_of(s_val, bs, be - bs);
     }
 }

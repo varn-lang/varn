@@ -15,7 +15,7 @@ impl ExecCtx {
         callee: VmValue,
         window: &[VmValue],
     ) -> crate::error::VmResult<VmValue> {
-        if crate::frame::native_stack_low(self.jit_stack_floor) {
+        if crate::frame::native_stack_low(self.jit.stack_floor) {
             return Err(crate::frame::native_stack_exhausted());
         }
         let was_native = self.heap.cells.suspend_native();

@@ -39,7 +39,7 @@ pub(crate) extern "C" fn jit_generator_enter(
             }
         };
         match result {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
         0
@@ -55,13 +55,13 @@ pub(crate) extern "C" fn jit_generator_leave(ctx: *mut ExecCtx) {
             .pop()
             .expect("a generator entered by jit_generator_enter");
         let depth = ctx_ref.frames.len() - 1;
-        if ctx_ref.jit_error_flag != 0 {
+        if ctx_ref.jit.error_flag != 0 {
             ctx_ref.vm_suspend = None;
             ctx_ref.abandon_generator(&state, depth);
             return;
         }
         match ctx_ref.leave_generator(&state, depth) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }

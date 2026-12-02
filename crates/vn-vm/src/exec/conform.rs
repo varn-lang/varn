@@ -62,7 +62,7 @@ pub(crate) fn parse_typed(
     let parsed = ctx
         .json_parse(&source)
         .map_err(|e| NativeError::std(vn_core::StdErrorClass::Parse, e))?;
-    decode(&mut ctx.heap, ctx.jit_stack_floor, parsed, desc, witnesses)
+    decode(&mut ctx.heap, ctx.jit.stack_floor, parsed, desc, witnesses)
 }
 
 thread_local! {

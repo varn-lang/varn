@@ -17,7 +17,7 @@ pub(super) unsafe fn binary_fallible(
     let a = VmValue::from_raw_parts(a_tag, a_payload);
     let b = VmValue::from_raw_parts(b_tag, b_payload);
     match op(a, b, &mut ctx_ref.heap) {
-        Ok(v) => ctx_ref.jit_native_result = v,
+        Ok(v) => ctx_ref.jit.native_result = v,
         Err(e) => unsafe { jit_propagate_error(ctx_ref, e) },
     }
 }
@@ -34,7 +34,7 @@ pub(super) unsafe fn binary(
     let ctx_ref = unsafe { &mut *ctx };
     let a = VmValue::from_raw_parts(a_tag, a_payload);
     let b = VmValue::from_raw_parts(b_tag, b_payload);
-    ctx_ref.jit_native_result = op(a, b, &mut ctx_ref.heap);
+    ctx_ref.jit.native_result = op(a, b, &mut ctx_ref.heap);
 }
 
 #[inline(always)]

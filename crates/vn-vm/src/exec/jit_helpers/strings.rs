@@ -15,7 +15,7 @@ pub(crate) extern "C" fn jit_str_concat(
         let a = VmValue::from_raw_parts(a_tag, a_payload);
         let b = VmValue::from_raw_parts(b_tag, b_payload);
         match crate::exec::strings::str_concat(a, b, &mut ctx_ref.heap) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -27,7 +27,7 @@ pub(crate) extern "C" fn jit_str_length(ctx: *mut ExecCtx, v_tag: u64, v_payload
         let ctx_ref = &mut *ctx;
         let v = VmValue::from_raw_parts(v_tag, v_payload);
         match ctx_ref.exec_str_length(v) {
-            Ok(len) => ctx_ref.jit_native_result = len,
+            Ok(len) => ctx_ref.jit.native_result = len,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -98,6 +98,6 @@ pub(crate) extern "C" fn jit_str_substring(
             }
         };
         let (bs, be) = vn_types::str_util::char_range_to_bytes(text, ascii, s, e);
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_str_view_of(s_val, bs, be - bs);
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_str_view_of(s_val, bs, be - bs);
     }
 }

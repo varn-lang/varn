@@ -7,7 +7,7 @@ pub(crate) extern "C" fn jit_build_str(ctx: *mut ExecCtx, parts_ptr: *const VmVa
         let ctx_ref = &mut *ctx;
         let parts = std::slice::from_raw_parts(parts_ptr, count);
         match crate::exec::strings::str_concat_parts(parts, &mut ctx_ref.heap) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => super::construct::jit_propagate_error(ctx_ref, e),
         }
     }
@@ -25,7 +25,7 @@ pub(crate) extern "C" fn jit_build_array_window(
         let parts = std::slice::from_raw_parts(parts_ptr, count);
         let storage =
             vn_core::ArrayStorage::from_bits(storage as u8).unwrap_or(vn_core::ArrayStorage::Boxed);
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_array_slice_vm(storage, parts);
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_array_slice_vm(storage, parts);
     }
 }
 
@@ -38,7 +38,7 @@ pub(crate) extern "C" fn jit_build_tuple_window(
     unsafe {
         let ctx_ref = &mut *ctx;
         let parts = std::slice::from_raw_parts(parts_ptr, count);
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_tuple_slice_vm(parts);
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_tuple_slice_vm(parts);
     }
 }
 
@@ -46,7 +46,7 @@ pub(crate) extern "C" fn jit_build_tuple_window(
 pub(crate) extern "C" fn jit_build_empty_object(ctx: *mut ExecCtx) {
     unsafe {
         let ctx_ref = &mut *ctx;
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_object();
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_object();
     }
 }
 
@@ -64,7 +64,7 @@ pub(crate) extern "C" fn jit_build_map_window(
             let key = ctx_ref.heap.canonical_map_key(parts[i * 2]);
             ctx_ref.heap.map_put(map, key, parts[i * 2 + 1]);
         }
-        ctx_ref.jit_native_result = map;
+        ctx_ref.jit.native_result = map;
     }
 }
 
@@ -84,7 +84,7 @@ pub(crate) extern "C" fn jit_build_object_window(
             vals,
             &mut ctx_ref.heap,
         );
-        ctx_ref.jit_native_result = out;
+        ctx_ref.jit.native_result = out;
     }
 }
 
@@ -108,7 +108,7 @@ pub(crate) extern "C" fn jit_range(
             &mut ctx_ref.heap,
             flag as u16,
         ) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => panic!("JIT range failed: {:?}", e),
         }
     }
@@ -119,6 +119,6 @@ pub(crate) extern "C" fn jit_wrap_spread(ctx: *mut ExecCtx, val_tag: u64, val_pa
     unsafe {
         let ctx_ref = &mut *ctx;
         let val = VmValue::from_raw_parts(val_tag, val_payload);
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_spread(val);
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_spread(val);
     }
 }

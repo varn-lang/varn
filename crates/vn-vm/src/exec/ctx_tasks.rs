@@ -91,8 +91,8 @@ impl ExecCtx {
     }
 
     pub(crate) fn reject_awaiter(&mut self, thrown: VmValue) {
-        self.jit_native_result = thrown;
-        self.jit_error_flag = 1;
+        self.jit.native_result = thrown;
+        self.jit.error_flag = 1;
         super::scheduler::request_osr(self, vn_types::ssa::OsrMode::Resume);
     }
 

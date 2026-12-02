@@ -24,7 +24,7 @@ pub(crate) extern "C" fn jit_call_spread_window(
             &mut expanded,
         );
         match ctx_ref.invoke(callee, &expanded) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }

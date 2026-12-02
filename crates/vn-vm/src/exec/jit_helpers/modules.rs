@@ -17,7 +17,7 @@ pub(crate) extern "C" fn jit_load_module(
         let spec = match ctx_ref.heap.str_val(spec_nv) {
             Some(s) => s,
             None => {
-                ctx_ref.jit_native_result = VmValue::null();
+                ctx_ref.jit.native_result = VmValue::null();
                 return;
             }
         };
@@ -38,7 +38,7 @@ pub(crate) extern "C" fn jit_load_module(
             jit_propagate_error(ctx_ref, e);
             return;
         }
-        ctx_ref.jit_native_result = loaded;
+        ctx_ref.jit.native_result = loaded;
     }
 }
 
@@ -53,13 +53,13 @@ pub(crate) extern "C" fn jit_load_module_slot(
         let ctx_ref = &mut *ctx;
         let module_val = VmValue::from_raw_parts(mod_tag, mod_payload);
         if !module_val.is_heap() {
-            ctx_ref.jit_native_result = VmValue::null();
+            ctx_ref.jit.native_result = VmValue::null();
             return;
         }
         if let Some(crate::heap::HeapObj::Module(m)) = ctx_ref.heap.get(module_val.as_heap()) {
-            ctx_ref.jit_native_result = m.get_slot(slot_idx).unwrap_or(VmValue::null());
+            ctx_ref.jit.native_result = m.get_slot(slot_idx).unwrap_or(VmValue::null());
         } else {
-            ctx_ref.jit_native_result = VmValue::null();
+            ctx_ref.jit.native_result = VmValue::null();
         }
     }
 }

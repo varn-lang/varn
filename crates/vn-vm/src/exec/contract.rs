@@ -284,7 +284,7 @@ pub(crate) fn verify_call(
     let witnesses = resolve_witnesses(ctx, closure, &contract.witnesses);
     check_args(
         &ctx.heap,
-        ctx.jit_stack_floor,
+        ctx.jit.stack_floor,
         args,
         args,
         fixed,
@@ -306,11 +306,11 @@ impl Boundary for ExecCtx {
     }
 
     fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {
-        crate::exec::conform::conform(&mut self.heap, self.jit_stack_floor, value, desc, witnesses)
+        crate::exec::conform::conform(&mut self.heap, self.jit.stack_floor, value, desc, witnesses)
     }
 
     fn decode(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {
-        crate::exec::conform::decode(&mut self.heap, self.jit_stack_floor, value, desc, witnesses)
+        crate::exec::conform::decode(&mut self.heap, self.jit.stack_floor, value, desc, witnesses)
     }
 
     fn parse_typed(&mut self, text: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {

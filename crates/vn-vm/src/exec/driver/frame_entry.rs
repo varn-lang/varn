@@ -14,7 +14,7 @@ pub enum Entry {
 pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: usize) -> Entry {
     let is_first_entry = ctx.frames[frame_idx].ip == 0;
 
-    let pending_osr = ctx.osr_request.take().or_else(|| {
+    let pending_osr = ctx.jit.osr_request.take().or_else(|| {
         let ip = ctx.frames[frame_idx].ip;
         let proto = &closure.proto;
         (!is_first_entry
@@ -34,9 +34,9 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
             match (f, req.mode) {
                 (Some(f), _) => Some(f),
                 (None, vn_types::ssa::OsrMode::Resume) => {
-                    if ctx.jit_error_flag != 0 {
-                        ctx.jit_error_flag = 0;
-                        let thrown = ctx.jit_native_result;
+                    if ctx.jit.error_flag != 0 {
+                        ctx.jit.error_flag = 0;
+                        let thrown = ctx.jit.native_result;
                         match crate::exec::exceptions::raise(ctx, thrown, depth) {
                             Ok(()) => return Entry::NextFrame,
                             Err(err) => return Entry::Done(Err(err)),

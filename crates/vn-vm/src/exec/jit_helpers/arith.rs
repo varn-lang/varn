@@ -8,7 +8,7 @@ pub(crate) extern "C" fn jit_negate(ctx: *mut ExecCtx, v_tag: u64, v_payload: u6
         let ctx_ref = &mut *ctx;
         let v = VmValue::from_raw_parts(v_tag, v_payload);
         match crate::exec::arith::negate(v, &mut ctx_ref.heap) {
-            Ok(r) => ctx_ref.jit_native_result = r,
+            Ok(r) => ctx_ref.jit.native_result = r,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }

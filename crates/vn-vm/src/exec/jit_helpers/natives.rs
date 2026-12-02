@@ -21,7 +21,7 @@ pub(crate) extern "C" fn jit_call_native_window(
         let args = std::slice::from_raw_parts(window, total);
         match ctx_ref.invoke_native(f, mask, args) {
             Ok(v) => {
-                ctx_ref.jit_native_result = v;
+                ctx_ref.jit.native_result = v;
             }
             Err(err) => {
                 jit_propagate_error(ctx_ref, crate::error::RuntimeError::from(err));

@@ -8,7 +8,7 @@ pub(crate) extern "C" fn jit_object_keys(ctx: *mut ExecCtx, val_tag: u64, val_pa
         let ctx_ref = &mut *ctx;
         let val = VmValue::from_raw_parts(val_tag, val_payload);
         match crate::exec::collections::object_keys(val, &mut ctx_ref.heap) {
-            Ok(keys_val) => ctx_ref.jit_native_result = keys_val,
+            Ok(keys_val) => ctx_ref.jit.native_result = keys_val,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -43,7 +43,7 @@ pub(crate) extern "C" fn jit_object_merge(
         let a = VmValue::from_raw_parts(a_tag, a_payload);
         let b = VmValue::from_raw_parts(b_tag, b_payload);
         match crate::exec::collections::object_merge(a, b, &mut ctx_ref.heap) {
-            Ok(res) => ctx_ref.jit_native_result = res,
+            Ok(res) => ctx_ref.jit.native_result = res,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -79,7 +79,7 @@ pub(crate) extern "C" fn jit_object_rest(ctx: *mut ExecCtx, ip_before: usize) {
         }
         let obj = ctx_ref.stack.box_reg(base, src);
         match ctx_ref.exec_object_rest(obj, &skip_keys) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -103,7 +103,7 @@ pub(crate) extern "C" fn jit_object_rest_window(
         }
         let owned: Vec<String> = skip.iter().map(|s| s.to_string()).collect();
         match crate::exec::collections::object_rest(obj, &owned, &mut ctx_ref.heap) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }

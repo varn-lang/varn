@@ -187,7 +187,7 @@ pub(crate) extern "C" fn jit_to_string(ctx: *mut ExecCtx, v_tag: u64, v_payload:
     unsafe {
         let ctx_ref = &mut *ctx;
         let v = VmValue::from_raw_parts(v_tag, v_payload);
-        ctx_ref.jit_native_result = crate::exec::strings::to_string(v, &mut ctx_ref.heap);
+        ctx_ref.jit.native_result = crate::exec::strings::to_string(v, &mut ctx_ref.heap);
     }
 }
 
@@ -200,7 +200,7 @@ pub(crate) extern "C" fn jit_load_upvalue(
     unsafe {
         let ctx_ref = &mut *ctx;
         let closure_ref = &*closure;
-        ctx_ref.jit_native_result = closure_ref.upvalues[uv_idx].read(&ctx_ref.stack);
+        ctx_ref.jit.native_result = closure_ref.upvalues[uv_idx].read(&ctx_ref.stack);
     }
 }
 
@@ -244,7 +244,7 @@ pub(crate) extern "C" fn jit_make_closure_window(
         };
         let upvalues = words.iter().map(|&w| UpvalueSource::from_word(w));
         match ctx_ref.make_closure(closure_ref, proto_idx, base, upvalues) {
-            Ok(val) => ctx_ref.jit_native_result = val,
+            Ok(val) => ctx_ref.jit.native_result = val,
             Err(e) => super::construct::jit_propagate_error(ctx_ref, e),
         }
     }
@@ -265,7 +265,7 @@ pub(crate) extern "C" fn jit_load_global_by_name(
             .copied()
             .unwrap_or(VmValue::null());
         let name = ctx_ref.heap.str_val(name_nv).unwrap_or_default();
-        ctx_ref.jit_native_result = ctx_ref
+        ctx_ref.jit.native_result = ctx_ref
             .globals_ref()
             .get_by_name(&name)
             .unwrap_or(VmValue::null());

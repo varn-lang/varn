@@ -121,7 +121,7 @@ impl ExecCtx {
             }
         };
         self.stage.iter().for_each(|&v| value(v));
-        value(self.jit_native_result);
+        value(self.jit.native_result);
         self.module_exports.values().for_each(|&v| value(v));
         match &self.vm_suspend {
             Some(VmSuspend::Yield { value: v, .. }) => value(*v),

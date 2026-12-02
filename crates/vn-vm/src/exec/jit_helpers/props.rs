@@ -19,7 +19,7 @@ pub(crate) extern "C" fn jit_get_property_flat(
         let frame_idx = ctx_ref.frames.len() - 1;
         ctx_ref.frames[frame_idx].ip = ip;
         match ctx_ref.get_property_value(obj, name_idx, cs_idx, closure_ref) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -114,7 +114,7 @@ pub(crate) extern "C" fn jit_get_fixed_field(
                         val.raw_payload()
                     );
                 }
-                ctx_ref.jit_native_result = val;
+                ctx_ref.jit.native_result = val;
             }
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
@@ -154,7 +154,7 @@ pub(crate) extern "C" fn jit_get_property_maybe(
         let closure_ref = ctx_ref.frames[frame_idx].closure();
         let name_nv = closure_ref.constants[name_idx];
         let name = ctx_ref.heap.str_val(name_nv).expect("non-string const");
-        ctx_ref.jit_native_result =
+        ctx_ref.jit.native_result =
             crate::exec::props::get_property_maybe(obj, &name, &mut ctx_ref.heap);
     }
 }
@@ -181,7 +181,7 @@ pub(crate) extern "C" fn jit_bind_method(
             }
         };
         match crate::exec::method_bind::bind_method(obj, method, &mut ctx_ref.heap) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -198,7 +198,7 @@ pub(crate) extern "C" fn jit_bind_slot_method(
         let ctx_ref = &mut *ctx;
         let obj = VmValue::from_raw_parts(obj_tag, obj_payload);
         match crate::exec::method_bind::slot_method_bound(obj, slot, &mut ctx_ref.heap) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }

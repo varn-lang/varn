@@ -29,18 +29,18 @@ unsafe fn execute_jit_frame(
     closure_ptr: *const VmClosure,
     base: usize,
 ) -> Result<VmValue, i32> {
-    let exits_len = unsafe { (*ctx).jit_exits_saved.len() };
-    let frameless_depth = unsafe { (*ctx).jit_frameless_depth };
-    unsafe { (*ctx).jit_exits_saved.push((*ctx).jit_exit) };
-    unsafe { (*ctx).jit_exit = vn_jit_image::stack_roots::JitExit::default() };
+    let exits_len = unsafe { (*ctx).jit.exits_saved.len() };
+    let frameless_depth = unsafe { (*ctx).jit.frameless_depth };
+    unsafe { (*ctx).jit.exits_saved.push((*ctx).jit.exit) };
+    unsafe { (*ctx).jit.exit = vn_jit_image::stack_roots::JitExit::default() };
     let mut jmp_buf = crate::exec::ctx::JmpBuf::default();
     let jmp_res = std::hint::black_box(unsafe { crate::exec::ctx::my_setjmp(&mut jmp_buf) });
 
     if jmp_res == 0 {
-        let saved_suspend = unsafe { (*ctx).jit_suspend_buf };
+        let saved_suspend = unsafe { (*ctx).jit.suspend_buf };
         let is_outer = saved_suspend.is_null();
         if is_outer {
-            unsafe { (*ctx).jit_suspend_buf = &mut jmp_buf as *mut crate::exec::ctx::JmpBuf };
+            unsafe { (*ctx).jit.suspend_buf = &mut jmp_buf as *mut crate::exec::ctx::JmpBuf };
         }
         let val = unsafe {
             (jit_fn)(
@@ -52,23 +52,23 @@ unsafe fn execute_jit_frame(
         };
         std::hint::black_box(ctx);
         unsafe { restore_exit(ctx, exits_len) };
-        unsafe { (*ctx).jit_frameless_depth = frameless_depth };
+        unsafe { (*ctx).jit.frameless_depth = frameless_depth };
         if is_outer {
-            unsafe { (*ctx).jit_suspend_buf = saved_suspend };
+            unsafe { (*ctx).jit.suspend_buf = saved_suspend };
         }
         Ok(val)
     } else {
         unsafe { restore_exit(ctx, exits_len) };
-        unsafe { (*ctx).jit_frameless_depth = frameless_depth };
-        unsafe { (*ctx).jit_suspend_buf = std::ptr::null_mut() };
+        unsafe { (*ctx).jit.frameless_depth = frameless_depth };
+        unsafe { (*ctx).jit.suspend_buf = std::ptr::null_mut() };
         Err(jmp_res)
     }
 }
 
 unsafe fn restore_exit(ctx: *mut ExecCtx, exits_len: usize) {
     let ctx = unsafe { &mut *ctx };
-    ctx.jit_exit = ctx.jit_exits_saved[exits_len];
-    ctx.jit_exits_saved.truncate(exits_len);
+    ctx.jit.exit = ctx.jit.exits_saved[exits_len];
+    ctx.jit.exits_saved.truncate(exits_len);
 }
 #[allow(dangerous_implicit_autorefs)]
 pub(crate) unsafe fn run_compiled_frame(
@@ -96,9 +96,9 @@ pub(crate) unsafe fn run_compiled_frame(
     }
 
     let base = unsafe { (*ctx).frames[frame_idx].base };
-    if unsafe { (*ctx).jit_error_flag } == 0 {
-        unsafe { (*ctx).jit_panic_exception_error = None };
-        unsafe { (*ctx).jit_panic_exception_err_obj = None };
+    if unsafe { (*ctx).jit.error_flag } == 0 {
+        unsafe { (*ctx).jit.panic_error = None };
+        unsafe { (*ctx).jit.panic_obj = None };
     }
     let res = unsafe { execute_jit_frame(ctx, jit_fn, closure_ptr, base) };
 
@@ -112,11 +112,11 @@ pub(crate) unsafe fn run_compiled_frame(
             return JitFrameOutcome::Done(VmValue::null());
         }
         Ok(val) => {
-            if unsafe { (*ctx).jit_error_flag } != 0 {
-                unsafe { (*ctx).jit_error_flag = 0 };
-                let thrown = unsafe { (*ctx).jit_native_result };
-                let stored_obj = unsafe { (*ctx).jit_panic_exception_err_obj.take() };
-                let stored_val = unsafe { (*ctx).jit_panic_exception_error.take() };
+            if unsafe { (*ctx).jit.error_flag } != 0 {
+                unsafe { (*ctx).jit.error_flag = 0 };
+                let thrown = unsafe { (*ctx).jit.native_result };
+                let stored_obj = unsafe { (*ctx).jit.panic_obj.take() };
+                let stored_val = unsafe { (*ctx).jit.panic_error.take() };
                 let (error_val, err_obj) = match stored_val {
                     Some(val) if val == thrown => (val, stored_obj),
                     Some(_) | None => (thrown, None),
@@ -155,8 +155,8 @@ pub(crate) unsafe fn run_compiled_frame(
         }
         Err(code) => {
             if code == 2 {
-                unsafe { (*ctx).jit_error_flag = 0 };
-                if let Some(resume_ip) = unsafe { (*ctx).jit_panic_suspend_resume_ip.take() } {
+                unsafe { (*ctx).jit.error_flag = 0 };
+                if let Some(resume_ip) = unsafe { (*ctx).jit.suspend_resume_ip.take() } {
                     let frame_idx2 = unsafe { (*ctx).frames.len() } - 1;
                     unsafe { (*ctx).frames[frame_idx2].ip = resume_ip };
                 }

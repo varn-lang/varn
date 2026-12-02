@@ -8,7 +8,7 @@ pub(crate) extern "C" fn jit_kind_of_val(ctx: *mut ExecCtx, v_tag: u64, v_payloa
         let ctx_ref = &mut *ctx;
         let v = VmValue::from_raw_parts(v_tag, v_payload);
         let s = crate::exec::advanced::kind_of_val(v, &ctx_ref.heap);
-        ctx_ref.jit_native_result = ctx_ref.heap.alloc_str(s);
+        ctx_ref.jit.native_result = ctx_ref.heap.alloc_str(s);
     }
 }
 
@@ -39,7 +39,7 @@ pub(crate) extern "C" fn jit_get_enum_tag(ctx: *mut ExecCtx, val_tag: u64, val_p
         let ctx_ref = &mut *ctx;
         let val = VmValue::from_raw_parts(val_tag, val_payload);
         match crate::exec::advanced::get_enum_tag(val, &ctx_ref.heap) {
-            Ok(tag_val) => ctx_ref.jit_native_result = tag_val,
+            Ok(tag_val) => ctx_ref.jit.native_result = tag_val,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -67,7 +67,7 @@ pub(crate) extern "C" fn jit_make_enum_variant_const(
     unsafe {
         let ctx_ref = &mut *ctx;
         let proto = std::rc::Rc::clone(&(*closure).proto);
-        ctx_ref.jit_native_result = ctx_ref
+        ctx_ref.jit.native_result = ctx_ref
             .make_enum_variant(&proto.chunk.constants, def_idx)
             .expect("MakeEnumVariant constant is a variant");
     }
@@ -83,7 +83,7 @@ pub(crate) extern "C" fn jit_convert(ctx: *mut ExecCtx, conv: u64, tag: u64, pay
             None => Err(crate::error::RuntimeError::new("convert: bad operand")),
         };
         match r {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => super::construct::jit_propagate_error(ctx_ref, e),
         }
     }

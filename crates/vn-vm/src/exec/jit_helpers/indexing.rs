@@ -12,7 +12,7 @@ pub(crate) extern "C" fn jit_get_index(
         let args = &*args;
         let key = ctx_ref.canonical_key(args.key);
         match crate::exec::collections::get_index(args.obj, key, &mut ctx_ref.heap) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -56,7 +56,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                     i64::from(key.to_i32())
                 };
                 match crate::exec::collections::element_at(a, idx) {
-                    Ok(v) => unsafe { (*ctx).jit_native_result = v },
+                    Ok(v) => unsafe { (*ctx).jit.native_result = v },
                     Err(e) => unsafe {
                         super::construct::jit_propagate_error(&mut *ctx, e);
                         return;
@@ -100,7 +100,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                 };
                 if let Some(ks) = key_str {
                     unsafe {
-                        (*ctx).jit_native_result = o.read().get(ks).unwrap_or(VmValue::null())
+                        (*ctx).jit.native_result = o.read().get(ks).unwrap_or(VmValue::null())
                     };
                     return;
                 }
@@ -110,7 +110,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                     .heap
                     .lookup_map_key(key)
                     .and_then(|k| m.read().get(&k).copied());
-                unsafe { (*ctx).jit_native_result = found.unwrap_or_else(VmValue::null) };
+                unsafe { (*ctx).jit.native_result = found.unwrap_or_else(VmValue::null) };
                 return;
             }
             Some(
@@ -139,7 +139,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
 
     let ctx_ref = unsafe { &mut *ctx };
     match crate::exec::collections::array_get_index(obj, key, &mut ctx_ref.heap) {
-        Ok(v) => ctx_ref.jit_native_result = v,
+        Ok(v) => ctx_ref.jit.native_result = v,
         Err(e) => unsafe { super::construct::jit_propagate_error(ctx_ref, e) },
     }
 }
@@ -236,7 +236,7 @@ pub(crate) extern "C" fn jit_array_length(ctx: *mut ExecCtx, arr_tag: u64, arr_p
         let ctx_ref = &mut *ctx;
         let arr = VmValue::from_raw_parts(arr_tag, arr_payload);
         match ctx_ref.exec_array_length(arr) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -248,7 +248,7 @@ pub(crate) extern "C" fn jit_bytes_length(ctx: *mut ExecCtx, tag: u64, payload: 
         let ctx_ref = &mut *ctx;
         let v = VmValue::from_raw_parts(tag, payload);
         match ctx_ref.exec_bytes_length(v) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }

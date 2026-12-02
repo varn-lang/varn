@@ -60,7 +60,7 @@ fn request_osr(cx: &mut ExecCtx, header_ip: usize, frame_idx: usize, closure: &V
 
     debug_assert_eq!(frame_idx, cx.frames.len() - 1);
     cx.frames[frame_idx].ip = header_ip;
-    cx.osr_request = Some(vn_types::ssa::OsrRequest {
+    cx.jit.osr_request = Some(vn_types::ssa::OsrRequest {
         ip: header_ip,
         mode: vn_types::ssa::OsrMode::Resume,
     });

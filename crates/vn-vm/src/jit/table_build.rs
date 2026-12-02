@@ -14,12 +14,16 @@ macro_rules! fill_tail {
             heap_field_offset: std::mem::offset_of!(ctx::ExecCtx, heap),
             young_len_offset: crate::heap::Heap::young_len_byte_offset_from_rcbox(),
             young_limit_offset: crate::heap::Heap::young_limit_byte_offset_from_rcbox(),
-            jit_native_result_offset: std::mem::offset_of!(ctx::ExecCtx, jit_native_result),
-            jit_error_flag_offset: std::mem::offset_of!(ctx::ExecCtx, jit_error_flag),
+            jit_native_result_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, native_result),
+            jit_error_flag_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, error_flag),
             jit_site_ip_offset: std::mem::offset_of!(ctx::ExecCtx, frames)
                 + crate::frame_stack::FrameStack::pending_field_offset(),
-            jit_exit_offset: std::mem::offset_of!(ctx::ExecCtx, jit_exit),
-            jit_stack_floor_offset: std::mem::offset_of!(ctx::ExecCtx, jit_stack_floor),
+            jit_exit_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, exit),
+            jit_stack_floor_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, stack_floor),
             globals_offset: std::mem::offset_of!(ctx::ExecCtx, globals),
             globals_store_offset: 2 * std::mem::size_of::<usize>()
                 + std::mem::offset_of!(crate::globals::GlobalStore, values)

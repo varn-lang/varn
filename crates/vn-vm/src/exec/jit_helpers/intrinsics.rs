@@ -14,7 +14,7 @@ pub(crate) extern "C" fn jit_intrinsic_window(
         let ctx_ref = &mut *ctx;
         let args = std::slice::from_raw_parts(window, count);
         match crate::exec::intrinsics::dispatch(wire_byte as u8, args) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
         }
     }
@@ -83,7 +83,7 @@ pub(crate) extern "C" fn jit_str_char_at(
             .heap
             .as_int(VmValue::from_raw_parts(pos_tag, pos_payload));
         match crate::exec::collections::char_index(&ctx_ref.heap, text, index) {
-            Ok(v) => ctx_ref.jit_native_result = v,
+            Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => super::construct::jit_propagate_error(ctx_ref, e),
         }
     }
