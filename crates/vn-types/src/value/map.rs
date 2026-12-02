@@ -72,6 +72,7 @@ impl<T> Clone for CellTable<T> {
 impl<T> Copy for CellTable<T> {}
 
 impl<T> CellTable<T> {
+    /// Writes `table` into caller-owned writable storage and takes it over.
     #[inline(always)]
     pub unsafe fn init_at(at: *mut T, table: T) -> Self {
         unsafe {
@@ -80,10 +81,14 @@ impl<T> CellTable<T> {
         }
     }
 
+    /// Drops the table in place. The caller guarantees no live borrows and no
+    /// further use of this or any copy of the reference.
     pub unsafe fn drop_at(self) {
         unsafe { std::ptr::drop_in_place(self.0.as_ptr()) };
     }
 
+    /// Shared borrow of cell-owned contents. The heap is single-threaded and
+    /// every borrow taken here is transient; no `&mut` access overlaps it.
     #[inline(always)]
     pub fn read(&self) -> &T {
         unsafe { &*(*self.0.as_ptr()).get() }

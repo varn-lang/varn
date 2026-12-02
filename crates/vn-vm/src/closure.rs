@@ -32,6 +32,8 @@ impl VmUpvalue {
         self.inner.borrow().owner.set(owner.addr());
     }
 
+    /// The owning closure address, or 0 when none. Non-zero values always come
+    /// from `set_owner` with a live `HeapRef`, so they stay valid heap addresses.
     pub fn owner(&self) -> u64 {
         self.inner.borrow().owner.get()
     }

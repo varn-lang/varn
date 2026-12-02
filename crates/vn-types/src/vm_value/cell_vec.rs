@@ -27,6 +27,8 @@ impl<T: Copy> CellVec<T> {
         }
     }
 
+    /// Borrows `cap` caller-owned slots holding `len` initialized entries.
+    /// Borrowed buffers are never freed; owned ones are released on drop.
     #[inline(always)]
     pub unsafe fn inline(ptr: *mut T, len: usize, cap: usize) -> Self {
         Self {

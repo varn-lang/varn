@@ -111,6 +111,8 @@ fn str_concat_unchecked(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
             let grown = unsafe { (&*buf.get()).capacity() } - cur_cap;
             vn_types::memory::ExternalLedger::grow(grown);
         }
+        // Exclusive write: `sb` is owned and every borrow of this buffer taken
+        // above has ended, so no shared borrow overlaps the mutation.
         unsafe { (*buf.get()).push_str(&sb) };
         return heap.alloc_str_view(HeapStr::ext(buf, target_len, flag));
     }
@@ -219,6 +221,8 @@ fn try_append_tip(heap: &mut Heap, first: VmValue, rest: &[VmValue]) -> Option<V
         let grown = unsafe { (&*buf.get()).capacity() } - cur_cap;
         vn_types::memory::ExternalLedger::grow(grown);
     }
+    // Exclusive write: `sb` is owned and every borrow of this buffer taken
+    // above has ended, so no shared borrow overlaps the mutation.
     unsafe { (*buf.get()).push_str(&sb) };
     Some(heap.alloc_str_view(HeapStr::ext(buf, target_len, flag)))
 }

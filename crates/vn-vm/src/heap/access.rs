@@ -59,6 +59,8 @@ impl HeapInner {
         if self.cells.header_kind(r) != vn_types::cell::CELL_KIND_INSTANCE {
             return None;
         }
+        // Live cell of instance class: only `alloc_instance` writes such cells,
+        // and it initializes them, so the payload is a valid `InstanceData`.
         Some(unsafe {
             vn_types::value::InstanceRef::from_data_ptr(
                 (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8,

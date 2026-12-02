@@ -37,6 +37,7 @@ impl InstanceData {
         INST_PAYLOAD_OFF + (payload_size as usize).div_ceil(8) * 8
     }
 
+    /// Writes a zeroed instance into `bytes_for(payload_size)` writable bytes at `at`.
     #[inline]
     pub unsafe fn init_at(at: *mut u8, class_id: u32, payload_size: u32) -> InstanceRef {
         unsafe {
@@ -378,6 +379,8 @@ impl InstanceRef {
         unsafe { self.0.as_ref() }
     }
 
+    /// Rebuilds the reference from a cell payload pointer. The caller guarantees
+    /// the cell is live, of instance class, and holds a valid `InstanceData`.
     pub unsafe fn from_data_ptr(data: *mut u8) -> Self {
         unsafe {
             let payload_size = (data.add(4) as *const u32).read();

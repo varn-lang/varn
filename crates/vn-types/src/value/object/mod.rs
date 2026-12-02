@@ -39,6 +39,8 @@ impl ObjData {
         (HEADER_WORDS + n * WORDS_PER_VALUE) * size_of::<u64>()
     }
 
+    /// Writes the shape header plus `n` values into caller-owned writable
+    /// `bytes_for(n)` bytes. `values.len() <= n` is checked; the tail stays zeroed.
     pub unsafe fn init_at(at: *mut u8, shape: Rc<Shape>, n: usize, values: &[VmValue]) -> ObjRef {
         unsafe {
             debug_assert!(values.len() <= n);
@@ -56,6 +58,8 @@ impl ObjData {
         }
     }
 
+    /// Drops the contents in place. The caller guarantees no live borrows and no
+    /// further use; the pointer shell itself carries no drop glue.
     pub unsafe fn drop_at(obj: ObjRef) {
         unsafe { ptr::drop_in_place(obj.0.as_ptr()) };
     }

@@ -61,6 +61,8 @@ impl YoungGen {
         const CAP: usize = 7;
         let mut probe: Vec<HeapRef> = Vec::with_capacity(CAP);
         for i in 0..LEN {
+            // Fake addresses for layout probing only; they are compared as
+            // words below and never dereferenced.
             probe.push(unsafe { HeapRef::from_addr_unchecked(0x1000 + i as u64 * 8) });
         }
         assert_eq!(

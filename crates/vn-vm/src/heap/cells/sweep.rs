@@ -4,6 +4,8 @@ impl CellSpace {
     pub(super) fn sweep_block(&mut self, block: NonNull<Block>, may_return: bool) {
         let class = block_ref(block).class as usize;
         if self.check_allocs && self.classes[class].active == Some(block) {
+            // Fail-stop under GC verification: sweeping the block being
+            // allocated into means the mutator and sweeper disagree.
             panic!("sweeping the active block");
         }
         let cell = CELL_CLASSES[class];

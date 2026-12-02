@@ -38,6 +38,7 @@ impl<V: Copy> OrderedTable<V> {
         std::mem::size_of::<(MapKey, V)>()
     }
 
+    /// Empty table over `cap` caller-owned entry slots; the table never frees them.
     #[inline(always)]
     pub unsafe fn inline(data: *mut u8, cap: usize) -> Self {
         Self {

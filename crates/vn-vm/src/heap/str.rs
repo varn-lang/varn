@@ -45,6 +45,10 @@ impl HeapStr {
         HeapStr::Shared(s, std::cell::Cell::new(flag))
     }
 
+    /// Full-length views over an append-only buffer. The buffer only grows
+    /// (`reserve`/`push_str`); every view length stays a valid prefix, so all
+    /// borrows derived here are transient and no writer overlaps a live one.
+    /// Only `Shared` strings enter the interner; an `Ext` tip is never interned.
     #[inline]
     pub(crate) fn ext(buf: Rc<std::cell::UnsafeCell<String>>, len: usize, ascii: u8) -> Self {
         HeapStr::Ext {
@@ -54,6 +58,8 @@ impl HeapStr {
         }
     }
 
+    /// Bytes are copied from a valid `&str` at construction and never mutated
+    /// afterwards; the unchecked read below stays in-bounds UTF-8 by construction.
     #[inline]
     pub(crate) fn inline(s: &str) -> Self {
         debug_assert!(s.len() <= INLINE_STR_CAP);
@@ -215,6 +221,8 @@ impl HeapStr {
         }
     }
 
+    /// A view is a tip while it covers the whole buffer; only tips accept
+    /// appends, and every older view keeps denoting its intact prefix.
     #[inline]
     pub(crate) fn is_tip(&self) -> bool {
         match self {

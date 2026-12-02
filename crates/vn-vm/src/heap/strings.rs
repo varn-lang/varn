@@ -119,6 +119,7 @@ impl HeapInner {
                 ascii.get() & !super::str::ascii_flag::INTERNED_BIT == super::str::ascii_flag::YES,
             ),
             Some(HeapObj::Str(HeapStr::Ext { buf, len, .. })) => {
+                // Transient borrow of the append-only buffer; see `HeapStr::ext`.
                 let whole = unsafe { &(&*buf.get())[..*len] };
                 StrSource::Parts(
                     ranges
@@ -128,6 +129,7 @@ impl HeapInner {
                 )
             }
             Some(HeapObj::Str(HeapStr::Inline { len, bytes, .. })) => {
+                // Bytes come from a valid `str` via `HeapStr::inline`; parts are copied out.
                 let whole = unsafe { std::str::from_utf8_unchecked(&bytes[..*len as usize]) };
                 StrSource::Parts(
                     ranges

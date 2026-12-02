@@ -64,6 +64,8 @@ impl GenState {
         self.owner.set(owner.addr());
     }
 
+    /// The owning generator address, or 0 when none. Non-zero values always
+    /// come from `set_owner` with a live `HeapRef`.
     pub(crate) fn owner(&self) -> u64 {
         self.owner.get()
     }

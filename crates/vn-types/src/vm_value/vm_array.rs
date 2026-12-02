@@ -71,6 +71,8 @@ impl ArrayRepr {
         }
     }
 
+    /// Fills `cap` slots at `data` from `items` following `storage`. The caller
+    /// guarantees `cap` writable slots; every item matches `storage`.
     #[inline(always)]
     pub unsafe fn write_inline(
         storage: ArrayStorage,
@@ -108,6 +110,7 @@ impl ArrayRepr {
 }
 
 impl VmArray {
+    /// Writes `repr` into caller-owned writable storage and takes it over.
     #[inline(always)]
     pub unsafe fn init_at(at: *mut ArrayRepr, repr: ArrayRepr) -> Self {
         unsafe {
@@ -116,6 +119,8 @@ impl VmArray {
         }
     }
 
+    /// Drops the repr in place. The caller guarantees no live borrows and no
+    /// further use of this or any copy of the reference.
     pub unsafe fn drop_at(self) {
         unsafe { std::ptr::drop_in_place(self.0.as_ptr()) };
     }

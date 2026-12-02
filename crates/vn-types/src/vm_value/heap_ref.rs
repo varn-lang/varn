@@ -10,8 +10,11 @@ impl HeapRef {
         NonZeroU64::new(addr).map(Self)
     }
 
+    /// Wraps a live heap address. The caller guarantees `addr` is non-zero and
+    /// points into the heap; the address is stored, never dereferenced here.
     #[inline(always)]
     pub unsafe fn from_addr_unchecked(addr: u64) -> Self {
+        debug_assert!(addr != 0);
         Self(unsafe { NonZeroU64::new_unchecked(addr) })
     }
 

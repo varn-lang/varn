@@ -156,6 +156,10 @@ impl CellSpace {
     }
 
     pub(super) unsafe fn drop_object(r: HeapRef) {
+        // Dispatches on the cell contents, drops them through their typed
+        // `drop_at`, then drops the `HeapObj` shell itself. The shell only
+        // carries the reference pointer, which has no drop glue, so the
+        // contents drop exactly once.
         let obj = body::<HeapObj>(r);
         match unsafe { &*obj } {
             HeapObj::Object(o) => unsafe { ObjData::drop_at(*o) },
@@ -184,6 +188,8 @@ impl CellSpace {
 
     #[inline(always)]
     fn place(r: HeapRef, obj: HeapObj) {
+        // `HeapObj` is `#[repr(u8)]`, so its discriminant is the first byte.
+        // The header kind mirrors the variant for dispatch in `header_kind`.
         let kind = unsafe { *(&obj as *const HeapObj as *const u8) };
         let h = header(r);
         h.kind = kind;

@@ -13,6 +13,8 @@ pub(crate) fn for_each_child(
     f: &mut impl FnMut(HeapRef),
 ) {
     if cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+        // Same discriminator as `Heap::instance`: live instance-class cells
+        // only ever hold initialized `InstanceData`.
         let inst = unsafe {
             vn_types::value::InstanceRef::from_data_ptr(
                 (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8,

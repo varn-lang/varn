@@ -13,6 +13,8 @@ const _: () = {
 };
 
 pub fn abi_stacks(store: &FrameStore) -> vn_core::abi::AbiStacks {
+    // Pointers derive from the live `store` vectors, so every range below is
+    // in-bounds by construction; the layout match itself is pinned above.
     let gpr = store.gpr.as_ptr() as *mut i64;
     let fpr = store.fpr.as_ptr() as *mut f64;
     let refs = store.refs.as_ptr() as *mut u32;
