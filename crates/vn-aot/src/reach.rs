@@ -5,7 +5,17 @@ use vn_types::bytecode::{decode, layout, Access, At, ConstKind, ImmKind, Operand
 use vn_types::chunk::{Literal, PoolEntry};
 use vn_types::FunctionProto;
 
+/// Identity of a function prototype by address. Every id points into the
+/// `modules` map borrowed by `analyze`, which is never mutated while the
+/// solver runs, so every id stays valid (and unmoved, as `BTreeMap` nodes are
+/// stable) for the whole analysis. Addresses are only compared, except in
+/// `deref_proto`.
 type ProtoId = *const FunctionProto;
+
+/// The single dereference point for `ProtoId`. See the alias contract.
+unsafe fn deref_proto<'a>(id: ProtoId) -> &'a FunctionProto {
+    unsafe { &*id }
+}
 
 #[derive(Clone)]
 enum Tag {
@@ -154,7 +164,7 @@ impl Solver<'_> {
                 Demand::Slot(module, slot) => self.slot(&module, slot),
                 Demand::Everything(module) => self.everything(&module),
                 Demand::Function(module, proto) => {
-                    let proto = unsafe { &*proto };
+                    let proto = unsafe { deref_proto(proto) };
                     self.scan_function(&module, proto);
                 }
             }
