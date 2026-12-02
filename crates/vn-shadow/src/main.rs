@@ -1,4 +1,3 @@
-#![allow(clippy::disallowed_methods)]
 mod launch;
 #[cfg(windows)]
 mod shadow;
@@ -20,6 +19,7 @@ fn main() {
     launch::run(&target, &args)
 }
 
+#[allow(clippy::disallowed_methods)]
 fn resolve_target() -> Result<PathBuf, String> {
     if let Some(explicit) = std::env::var_os(TARGET_ENV) {
         return Ok(PathBuf::from(explicit));
