@@ -2,13 +2,12 @@ use std::collections::BTreeMap;
 
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
-use rustc_hash::{FxHashMap, FxHashSet};
 use vn_types::ssa::{SsaProto, SsaTerm, ValueId};
 
-use super::super::native_abi::NativeShape;
 use super::block::lower_block;
+use super::context::{BlockJob, Shared, VersionSel};
 use super::range_versioning::VersionPlan;
-use super::{arrays, cfg, setup, store, Ctx};
+use super::{arrays, cfg, store, Ctx};
 
 pub(super) struct VersionClones {
     fast: BTreeMap<usize, Block>,
@@ -98,164 +97,132 @@ pub(super) fn emit_version_guard(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn lower_versioned(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
-    blocks: &[Option<Block>],
     emitted: &mut [bool],
-    ssa: &SsaProto,
-    preds: &[Vec<usize>],
-    rpo: &[usize],
-    rpo_pos: &[usize],
-    shape: &NativeShape,
-    global_src: &BTreeMap<ValueId, u32>,
-    pins: &BTreeMap<usize, Vec<ValueId>>,
     hoisted: &mut BTreeMap<(usize, u32), Value>,
-    hoist_at: &BTreeMap<usize, Vec<(usize, u32)>>,
-    loop_bodies: &FxHashMap<usize, FxHashSet<usize>>,
-    landing_live: &setup::LandingLive,
-    plans: &[VersionPlan],
-    vmaps: &[VersionClones],
-    pi: usize,
-    i: usize,
-    n: usize,
-    entry: usize,
+    shared: &Shared<'_>,
+    sel: VersionSel<'_>,
 ) -> Result<(), String> {
-    emitted[i] = true;
-    let gobjs: Vec<ValueId> = plans[pi].guards.iter().map(|(o, _)| *o).collect();
+    emitted[sel.i] = true;
+    let gobjs: Vec<ValueId> = sel.plans[sel.pi].guards.iter().map(|(o, _)| *o).collect();
     if !gobjs.iter().all(|o| values[o.0 as usize].is_some()) {
-        let cb = blocks[i].expect("block created");
+        let cb = shared.blocks[sel.i].expect("block created");
         return lower_block(
             b,
             ctx,
             values,
-            blocks,
-            ssa,
-            preds,
-            rpo_pos,
-            shape,
-            global_src,
-            pins,
+            shared.blocks,
             hoisted,
-            hoist_at,
-            loop_bodies,
-            landing_live,
-            i,
-            cb,
-            i == entry,
-            true,
-            false,
-            false,
-            false,
-            n,
-            false,
+            shared,
+            BlockJob {
+                ssa_idx: sel.i,
+                clif_blk: cb,
+                is_call_entry: sel.i == sel.entry,
+                do_prefill: true,
+                elide_flag: false,
+                is_clone: false,
+                skip_term: false,
+                rpo_n: sel.n,
+                keep_defs: false,
+            },
         )
-        .map_err(|e| format!("{e} [bloque {i}]"));
+        .map_err(|e| format!("{e} [bloque {}]", sel.i));
     }
-    let cb = blocks[i].expect("block created");
+    let cb = shared.blocks[sel.i].expect("block created");
     lower_block(
         b,
         ctx,
         values,
-        blocks,
-        ssa,
-        preds,
-        rpo_pos,
-        shape,
-        global_src,
-        pins,
+        shared.blocks,
         hoisted,
-        hoist_at,
-        loop_bodies,
-        landing_live,
-        i,
-        cb,
-        i == entry,
-        true,
-        false,
-        false,
-        true,
-        n,
-        true,
+        shared,
+        BlockJob {
+            ssa_idx: sel.i,
+            clif_blk: cb,
+            is_call_entry: sel.i == sel.entry,
+            do_prefill: true,
+            elide_flag: false,
+            is_clone: false,
+            skip_term: true,
+            rpo_n: sel.n,
+            keep_defs: true,
+        },
     )
-    .map_err(|e| format!("{e} [preheader {i} del plan {pi}]"))?;
-    arrays::prefill(b, ctx, values, &gobjs).map_err(|e| format!("{e} [prefill del plan {pi}]"))?;
-    emit_version_guard(b, ctx, values, ssa, &plans[pi], &vmaps[pi])
-        .map_err(|e| format!("{e} [guard del plan {pi}]"))?;
-    let mut fast_order: Vec<(usize, Block)> = vmaps[pi]
+    .map_err(|e| format!("{e} [preheader {} del plan {}]", sel.i, sel.pi))?;
+    arrays::prefill(b, ctx, values, &gobjs)
+        .map_err(|e| format!("{e} [prefill del plan {}]", sel.pi))?;
+    emit_version_guard(
+        b,
+        ctx,
+        values,
+        shared.ssa,
+        &sel.plans[sel.pi],
+        &sel.vmaps[sel.pi],
+    )
+    .map_err(|e| format!("{e} [guard del plan {}]", sel.pi))?;
+    let mut fast_order: Vec<(usize, Block)> = sel.vmaps[sel.pi]
         .fast
         .iter()
-        .filter(|(s, _)| rpo.contains(s))
+        .filter(|(s, _)| shared.rpo.contains(s))
         .map(|(s, c)| (*s, *c))
         .collect();
-    fast_order.sort_by_key(|(s, _)| rpo_pos[*s]);
+    fast_order.sort_by_key(|(s, _)| shared.rpo_pos[*s]);
     let mut fast_values = values.to_vec();
     for (ssa_b, fast_blk) in fast_order {
         lower_block(
             b,
             ctx,
             &mut fast_values,
-            &vmaps[pi].fast_view,
-            ssa,
-            preds,
-            rpo_pos,
-            shape,
-            global_src,
-            pins,
+            &sel.vmaps[sel.pi].fast_view,
             hoisted,
-            hoist_at,
-            loop_bodies,
-            landing_live,
-            ssa_b,
-            fast_blk,
-            false,
-            false,
-            true,
-            true,
-            false,
-            n,
-            false,
+            shared,
+            BlockJob {
+                ssa_idx: ssa_b,
+                clif_blk: fast_blk,
+                is_call_entry: false,
+                do_prefill: false,
+                elide_flag: true,
+                is_clone: true,
+                skip_term: false,
+                rpo_n: sel.n,
+                keep_defs: false,
+            },
         )
-        .map_err(|e| format!("{e} [clon fast {ssa_b} del plan {pi}]"))?;
+        .map_err(|e| format!("{e} [clon fast {ssa_b} del plan {}]", sel.pi))?;
         emitted[ssa_b] = true;
     }
-    let mut slow_order: Vec<(usize, Block)> = vmaps[pi]
+    let mut slow_order: Vec<(usize, Block)> = sel.vmaps[sel.pi]
         .slow
         .iter()
-        .filter(|(s, _)| rpo.contains(s))
+        .filter(|(s, _)| shared.rpo.contains(s))
         .map(|(s, c)| (*s, *c))
         .collect();
-    slow_order.sort_by_key(|(s, _)| rpo_pos[*s]);
+    slow_order.sort_by_key(|(s, _)| shared.rpo_pos[*s]);
     let mut slow_values = values.to_vec();
     for (ssa_b, slow_blk) in slow_order {
         lower_block(
             b,
             ctx,
             &mut slow_values,
-            &vmaps[pi].slow_view,
-            ssa,
-            preds,
-            rpo_pos,
-            shape,
-            global_src,
-            pins,
+            &sel.vmaps[sel.pi].slow_view,
             hoisted,
-            hoist_at,
-            loop_bodies,
-            landing_live,
-            ssa_b,
-            slow_blk,
-            false,
-            false,
-            false,
-            true,
-            false,
-            n,
-            false,
+            shared,
+            BlockJob {
+                ssa_idx: ssa_b,
+                clif_blk: slow_blk,
+                is_call_entry: false,
+                do_prefill: false,
+                elide_flag: false,
+                is_clone: true,
+                skip_term: false,
+                rpo_n: sel.n,
+                keep_defs: false,
+            },
         )
-        .map_err(|e| format!("{e} [clon slow {ssa_b} del plan {pi}]"))?;
+        .map_err(|e| format!("{e} [clon slow {ssa_b} del plan {}]", sel.pi))?;
         emitted[ssa_b] = true;
     }
     Ok(())

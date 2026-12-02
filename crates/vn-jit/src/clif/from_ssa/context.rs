@@ -1,12 +1,17 @@
-use cranelift_codegen::ir::{FuncRef, Value};
+use cranelift_codegen::ir::{Block, FuncRef, Value};
 use cranelift_codegen::isa::CallConv;
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 use vn_types::register_meta::FrameLayout;
 use vn_types::ssa::{SsaProto, ValueId};
 use vn_types::{FunctionProto, VmValue};
 
+use super::super::native_abi::NativeShape;
 use super::super::piece::CompiledPiece;
 use super::call;
+use super::range_versioning::VersionPlan;
+use super::setup::LandingLive;
+use super::versions::VersionClones;
 use super::views;
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;
@@ -88,6 +93,50 @@ pub(super) struct Ctx<'a> {
 }
 
 pub(in crate::clif) const NEEDS_ACTIVATION: &str = "from_ssa: body needs a FrameStore activation";
+
+/// Invariant lowering inputs for one function: everything both block drivers
+/// read but never rebind. Built once per function in `drive`.
+pub(super) struct Shared<'a> {
+    pub ssa: &'a SsaProto,
+    pub preds: &'a [Vec<usize>],
+    pub rpo: &'a [usize],
+    pub rpo_pos: &'a [usize],
+    pub shape: &'a NativeShape,
+    pub global_src: &'a BTreeMap<ValueId, u32>,
+    pub pins: &'a BTreeMap<usize, Vec<ValueId>>,
+    pub hoist_at: &'a BTreeMap<usize, Vec<(usize, u32)>>,
+    pub loop_bodies: &'a FxHashMap<usize, FxHashSet<usize>>,
+    pub landing_live: &'a LandingLive,
+    pub blocks: &'a [Option<Block>],
+}
+
+/// Per-block varying inputs for `lower_block`: indices, the entry block and
+/// the codegen switches. Passed by value; every field is named at each call
+/// site so positional flag soup cannot silently swap.
+#[derive(Clone, Copy)]
+pub(super) struct BlockJob {
+    pub ssa_idx: usize,
+    pub clif_blk: Block,
+    pub is_call_entry: bool,
+    pub do_prefill: bool,
+    pub elide_flag: bool,
+    pub is_clone: bool,
+    pub skip_term: bool,
+    pub rpo_n: usize,
+    pub keep_defs: bool,
+}
+
+/// Version selection for `lower_versioned`: which plan and block of it to
+/// lower, over the shared inputs above.
+#[derive(Clone, Copy)]
+pub(super) struct VersionSel<'a> {
+    pub plans: &'a [VersionPlan],
+    pub vmaps: &'a [VersionClones],
+    pub pi: usize,
+    pub i: usize,
+    pub n: usize,
+    pub entry: usize,
+}
 
 #[derive(Default)]
 pub(super) struct PureTryState {

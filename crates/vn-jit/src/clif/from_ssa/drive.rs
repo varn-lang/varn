@@ -2,8 +2,8 @@ use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
 use super::{
-    block, call, exceptions, hoist, induction, osr, pinned, ranges, self_entry, setup, stack_exit,
-    versions, Ctx, Lowered,
+    block, call, context, exceptions, hoist, induction, osr, pinned, ranges, self_entry, setup,
+    stack_exit, versions, Ctx, Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -300,6 +300,20 @@ pub(in crate::clif) fn try_lower(
     )?;
     let mut emitted = vec![false; ssa.blocks.len()];
 
+    let shared = context::Shared {
+        ssa,
+        preds: &reach.preds,
+        rpo: &reach.rpo,
+        rpo_pos: &reach.rpo_pos,
+        shape: &shape,
+        global_src: &global_src,
+        pins: &pins,
+        hoist_at: &hoist_at,
+        loop_bodies: &loop_bodies,
+        landing_live: &landing_live,
+        blocks: &blocks,
+    };
+
     for (n, i) in reach.rpo.iter().enumerate() {
         let i = *i;
         if emitted[i] {
@@ -310,25 +324,17 @@ pub(in crate::clif) fn try_lower(
                 &mut b,
                 &ctx,
                 &mut values,
-                &blocks,
                 &mut emitted,
-                ssa,
-                &reach.preds,
-                &reach.rpo,
-                &reach.rpo_pos,
-                &shape,
-                &global_src,
-                &pins,
                 &mut hoisted,
-                &hoist_at,
-                &loop_bodies,
-                &landing_live,
-                &plans,
-                &vmaps,
-                pi,
-                i,
-                n,
-                entry,
+                &shared,
+                context::VersionSel {
+                    plans: &plans,
+                    vmaps: &vmaps,
+                    pi,
+                    i,
+                    n,
+                    entry,
+                },
             )?;
             continue;
         }
@@ -339,25 +345,19 @@ pub(in crate::clif) fn try_lower(
             &ctx,
             &mut values,
             &blocks,
-            ssa,
-            &reach.preds,
-            &reach.rpo_pos,
-            &shape,
-            &global_src,
-            &pins,
             &mut hoisted,
-            &hoist_at,
-            &loop_bodies,
-            &landing_live,
-            i,
-            cb,
-            is_call_entry,
-            true,
-            false,
-            false,
-            false,
-            n,
-            false,
+            &shared,
+            context::BlockJob {
+                ssa_idx: i,
+                clif_blk: cb,
+                is_call_entry,
+                do_prefill: true,
+                elide_flag: false,
+                is_clone: false,
+                skip_term: false,
+                rpo_n: n,
+                keep_defs: false,
+            },
         )
         .map_err(|e| format!("{e} [bloque {i}]"))?;
         emitted[i] = true;

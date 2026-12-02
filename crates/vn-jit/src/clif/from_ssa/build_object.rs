@@ -45,7 +45,6 @@ pub(super) fn emit_build_object(
     emit_build_object_inline(b, ctx, values, pairs, idx, count, class_idx)
 }
 
-#[allow(clippy::too_many_arguments)]
 fn emit_build_object_inline(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -179,7 +178,6 @@ fn emit_build_object_inline(
     Ok(b.block_params(join_blk)[0])
 }
 
-#[allow(clippy::too_many_arguments)]
 fn emit_build_object_body(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

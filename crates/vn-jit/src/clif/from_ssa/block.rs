@@ -1,53 +1,36 @@
 use cranelift_codegen::ir::{types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
-use vn_types::ssa::SsaProto;
 
 use super::super::native_abi::{NativeClass, NativeShape};
+use super::context::{BlockJob, Shared};
 use super::frame_policy::may_push_frame;
-use super::{arrays, cfg, exceptions, globals, heap, scalar, setup, store, term, Ctx};
+use super::{arrays, cfg, exceptions, globals, heap, scalar, store, term, Ctx};
 use vn_jit_image::Activation;
 use vn_types::ssa::{BlockId, ValueId};
 
-#[allow(clippy::too_many_arguments)]
 pub(super) fn lower_block(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     view: &[Option<Block>],
-    ssa: &SsaProto,
-    preds: &[Vec<usize>],
-    rpo_pos: &[usize],
-    shape: &NativeShape,
-    global_src: &std::collections::BTreeMap<ValueId, u32>,
-    pins: &std::collections::BTreeMap<usize, Vec<ValueId>>,
     hoisted: &mut std::collections::BTreeMap<(usize, u32), Value>,
-    hoist_at: &std::collections::BTreeMap<usize, Vec<(usize, u32)>>,
-    loop_bodies: &rustc_hash::FxHashMap<usize, rustc_hash::FxHashSet<usize>>,
-    landing_live: &setup::LandingLive,
-    ssa_idx: usize,
-    clif_blk: Block,
-    is_call_entry: bool,
-    do_prefill: bool,
-    elide_flag: bool,
-    is_clone: bool,
-    skip_term: bool,
-    rpo_n: usize,
-    keep_defs: bool,
+    shared: &Shared<'_>,
+    job: BlockJob,
 ) -> Result<(), String> {
-    let blk = &ssa.blocks[ssa_idx];
-    exceptions::set_block_stack(ctx, ssa_idx);
-    ctx.emitting_block.set(ssa_idx);
-    let saved = if landing_live.contains_key(&ssa_idx) {
+    let blk = &shared.ssa.blocks[job.ssa_idx];
+    exceptions::set_block_stack(ctx, job.ssa_idx);
+    ctx.emitting_block.set(job.ssa_idx);
+    let saved = if shared.landing_live.contains_key(&job.ssa_idx) {
         Some(values.to_vec())
     } else {
         None
     };
-    if !(rpo_n == 0 && is_call_entry) {
-        b.switch_to_block(clif_blk);
+    if !(job.rpo_n == 0 && job.is_call_entry) {
+        b.switch_to_block(job.clif_blk);
     }
 
-    if let Some(live) = landing_live.get(&ssa_idx)
+    if let Some(live) = shared.landing_live.get(&job.ssa_idx)
         && ctx.frame.is_some()
     {
         for &v in live {
@@ -67,49 +50,50 @@ pub(super) fn lower_block(
 
     store::drop_home_addrs(ctx);
 
-    let params: Vec<Value> = b.block_params(clif_blk).to_vec();
+    let params: Vec<Value> = b.block_params(job.clif_blk).to_vec();
     let mut word = ctx.arg_word_base;
     for (k, &p) in blk.params.iter().enumerate() {
-        let kind = ssa.value_ty(p);
-        let pv = if is_call_entry {
-            entry_param(b, ctx, shape, &params, &mut word, k, kind)?
+        let kind = shared.ssa.value_ty(p);
+        let pv = if job.is_call_entry {
+            entry_param(b, ctx, shared.shape, &params, &mut word, k, kind)?
         } else {
             params[k]
         };
         store::define(b, ctx, values, p, pv);
         ctx.views.forget(b, p);
     }
-    if landing_live.contains_key(&ssa_idx) {
+    if shared.landing_live.contains_key(&job.ssa_idx) {
         let err_val = ctx
             .pure_try
             .borrow()
             .landing_error
-            .get(&ssa_idx)
+            .get(&job.ssa_idx)
             .copied()
-            .ok_or_else(|| format!("from_ssa: landing {ssa_idx} without error value"))?;
+            .ok_or_else(|| format!("from_ssa: landing {} without error value", job.ssa_idx))?;
         let err_param = params
             .get(blk.params.len())
             .copied()
-            .ok_or_else(|| format!("from_ssa: landing {ssa_idx} without error param"))?;
+            .ok_or_else(|| format!("from_ssa: landing {} without error param", job.ssa_idx))?;
         b.declare_value_needs_stack_map(err_param);
         store::define(b, ctx, values, err_val, err_param);
     }
 
-    let old_elide = ctx.elide.replace(elide_flag);
+    let old_elide = ctx.elide.replace(job.elide_flag);
     let mut fwd: std::collections::BTreeMap<(ValueId, u16), ValueId> = Default::default();
     let canon = |o: ValueId| -> ValueId {
-        global_src
+        shared
+            .global_src
             .get(&o)
             .map(|s| ValueId(0x8000_0000u32 | s))
             .unwrap_or(o)
     };
     let polls = |target: BlockId| {
-        rpo_pos[target.0 as usize] <= rpo_pos[ssa_idx]
-            && cfg::loop_may_collect(ssa, preds, target.0 as usize, ssa_idx)
+        shared.rpo_pos[target.0 as usize] <= shared.rpo_pos[job.ssa_idx]
+            && cfg::loop_may_collect(shared.ssa, shared.preds, target.0 as usize, job.ssa_idx)
     };
     *ctx.pending_cmp.borrow_mut() = None;
     ctx.fuse_ok.set(
-        !skip_term
+        !job.skip_term
             && matches!(
                 &blk.term,
                 vn_types::ssa::SsaTerm::Branch { then_blk, else_blk, .. }
@@ -134,10 +118,10 @@ pub(super) fn lower_block(
                 if *s != *slot {
                     continue;
                 }
-                let Some(bd) = loop_bodies.get(h) else {
+                let Some(bd) = shared.loop_bodies.get(h) else {
                     continue;
                 };
-                if !bd.contains(&ssa_idx) {
+                if !bd.contains(&job.ssa_idx) {
                     continue;
                 }
                 match &best {
@@ -200,13 +184,13 @@ pub(super) fn lower_block(
             ctx.views.invalidate_global(b, *slot);
             hoisted.retain(|(_, s), _| s != slot);
         } else if !matches!(&inst.op, vn_types::ssa::SsaOp::LoadGlobalIdx(..))
-            && !super::view_invalidation::keeps_views(ssa, &inst.op)
+            && !super::view_invalidation::keeps_views(shared.ssa, &inst.op)
         {
             fwd.clear();
             ctx.views.clear_instances(b);
             hoisted.clear();
         }
-        if !super::view_invalidation::keeps_views(ssa, &inst.op) {
+        if !super::view_invalidation::keeps_views(shared.ssa, &inst.op) {
             ctx.views.clear(b);
         }
         if may_push_frame(ctx, &inst.op) {
@@ -216,8 +200,8 @@ pub(super) fn lower_block(
     ctx.elide.set(old_elide);
     ctx.fuse_ok.set(false);
 
-    if !is_clone
-        && let Some(hh) = hoist_at.get(&ssa_idx)
+    if !job.is_clone
+        && let Some(hh) = shared.hoist_at.get(&job.ssa_idx)
         && ctx.frame.is_some()
     {
         for (h, slot) in hh {
@@ -229,13 +213,17 @@ pub(super) fn lower_block(
         }
     }
 
-    if do_prefill && let Some(objects) = pins.get(&ssa_idx) {
+    if job.do_prefill
+        && let Some(objects) = shared.pins.get(&job.ssa_idx)
+    {
         arrays::prefill(b, ctx, values, objects)?;
     }
-    if !skip_term {
+    if !job.skip_term {
         term::emit_term(b, ctx, view, values, &blk.term, polls)?;
     }
-    if !keep_defs && let Some(saved) = saved {
+    if !job.keep_defs
+        && let Some(saved) = saved
+    {
         for (slot, cur) in values.iter_mut().enumerate() {
             if saved[slot].is_some() {
                 *cur = saved[slot];
