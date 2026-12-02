@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use vn_runtime::debug::{self, BreakAction, DriveResult, StepKind, StepState, Vm};
-use vn_runtime::enter_main;
 use vn_pipeline::{CachePolicy, CapabilitySet, Request};
 use vn_runtime::boot_machine;
+use vn_runtime::debug::{self, BreakAction, DriveResult, StepKind, StepState, Vm};
+use vn_runtime::enter_main;
 use vn_types::FunctionProto;
 
 pub struct Driver {

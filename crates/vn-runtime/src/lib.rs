@@ -8,8 +8,8 @@ pub use execute::{boot_machine, execute, execute_unit};
 pub use loader::PipelineLoader;
 pub use vn_machine::{drive_entry, enter_main, ExecError, Policy, Unit};
 pub use vn_tier::{register_code_store, CodeStore};
-pub use vn_vm::VM_STACK_BYTES as STACK_BYTES;
 pub use vn_vm::Vm;
+pub use vn_vm::VM_STACK_BYTES as STACK_BYTES;
 
 pub mod debug {
     pub use vn_vm::debug::{

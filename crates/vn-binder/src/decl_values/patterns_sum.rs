@@ -112,9 +112,7 @@ impl<'r> super::super::Binder<'r> {
                                         .map(|m| m.ty)
                                 })
                                 .or_else(|| {
-                                    if name.as_ref()
-                                        != vn_core::well_known::WILDCARD_MODULE
-                                    {
+                                    if name.as_ref() != vn_core::well_known::WILDCARD_MODULE {
                                         return None;
                                     }
                                     let origin_path = origin.as_deref()?;

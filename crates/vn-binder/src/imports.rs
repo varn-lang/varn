@@ -156,14 +156,12 @@ impl<'r> super::Binder<'r> {
                     range.start.line,
                     *range,
                 ),
-                ImportSpecifier::Namespace { local, range, .. } => {
-                    (
-                        *local,
-                        vn_core::well_known::WILDCARD_MODULE.to_owned(),
-                        range.start.line,
-                        *range,
-                    )
-                }
+                ImportSpecifier::Namespace { local, range, .. } => (
+                    *local,
+                    vn_core::well_known::WILDCARD_MODULE.to_owned(),
+                    range.start.line,
+                    *range,
+                ),
             };
 
             let module_path: Option<Arc<str>> = resolved_target

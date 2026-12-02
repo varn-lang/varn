@@ -195,7 +195,9 @@ impl Adapter {
                     .unwrap_or(0);
                 let frame = var_ref - 1000;
                 let vars = match self.driver.machine() {
-                    Some(m) if frame >= 0 => vn_runtime::debug::snapshot_vars(&m.ctx, frame as usize),
+                    Some(m) if frame >= 0 => {
+                        vn_runtime::debug::snapshot_vars(&m.ctx, frame as usize)
+                    }
                     None | Some(_) => {
                         self.fail(&req, "bad variablesReference".to_string());
                         return true;
