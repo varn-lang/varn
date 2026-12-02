@@ -11,13 +11,13 @@ pub(crate) fn arrow_body_return_type(
 ) -> Type {
     match body {
         ArrowBody::Expr(e) => {
-            let saved_pipeline = checker.in_pipeline_rhs;
-            let saved_pipe_ty = checker.pipeline_value_type;
-            checker.in_pipeline_rhs = false;
-            checker.pipeline_value_type = None;
+            let saved_pipeline = checker.cursor.in_pipeline_rhs;
+            let saved_pipe_ty = checker.cursor.pipeline_value_type;
+            checker.cursor.in_pipeline_rhs = false;
+            checker.cursor.pipeline_value_type = None;
             let t = checker.infer_type(rec, e, bind);
-            checker.in_pipeline_rhs = saved_pipeline;
-            checker.pipeline_value_type = saved_pipe_ty;
+            checker.cursor.in_pipeline_rhs = saved_pipeline;
+            checker.cursor.pipeline_value_type = saved_pipe_ty;
             t
         }
         ArrowBody::Block(block) => {

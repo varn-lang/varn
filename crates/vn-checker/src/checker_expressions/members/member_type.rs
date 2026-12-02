@@ -61,7 +61,7 @@ impl<'r> Checker<'r> {
             let instance = ty.builtin_arg(0, &self.ty_table);
             return self.find_member_info_uncached(&instance, key, bind);
         }
-        if res.is_none() && self.owner_lookup_depth == 0 {
+        if res.is_none() && self.cursor.owner_lookup_depth == 0 {
             use crate::checker_expressions::check::members::resolve_extension;
             use vn_core::extension_names::ExtensionKind;
             let receiver = *ty;
@@ -236,7 +236,7 @@ impl<'r> Checker<'r> {
             | TypeKind::Fn(_)
             | TypeKind::TypePredicate { .. } => None,
         };
-        if res.is_none() && self.owner_lookup_depth == 0 {
+        if res.is_none() && self.cursor.owner_lookup_depth == 0 {
             use crate::checker_expressions::check::members::resolve_extension;
             use vn_core::extension_names::ExtensionKind;
             let receiver = *ty;

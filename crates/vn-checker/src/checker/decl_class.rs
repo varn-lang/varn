@@ -23,10 +23,10 @@ impl<'r> Checker<'r> {
         let name =
             c.id.map(|id| self.declared_type_name(bind, id, c.ast_id))
                 .unwrap_or_else(|| Arc::from("<anon>"));
-        let saved_class = self.current_class.replace(name);
-        let saved_scope = self.current_scope;
+        let saved_class = self.cursor.current_class.replace(name);
+        let saved_scope = self.cursor.current_scope;
         if let Some(cls_scope) = self.next_child_scope(bind) {
-            self.current_scope = cls_scope;
+            self.cursor.current_scope = cls_scope;
         }
 
         let mut superclass_members = Vec::new();
@@ -51,12 +51,12 @@ impl<'r> Checker<'r> {
         self.check_implements(c, bind);
         self.check_member_names(c, bind);
         self.check_abstract_members(c, &superclass_members, bind);
-        let outer_super = std::mem::replace(&mut self.super_reachable, true);
+        let outer_super = std::mem::replace(&mut self.cursor.super_reachable, true);
         self.check_class_members(rec, c, bind);
-        self.super_reachable = outer_super;
+        self.cursor.super_reachable = outer_super;
 
-        self.current_scope = saved_scope;
-        self.current_class = saved_class;
+        self.cursor.current_scope = saved_scope;
+        self.cursor.current_class = saved_class;
     }
 
     fn check_class_overrides(
@@ -92,7 +92,7 @@ impl<'r> Checker<'r> {
                     });
                     if exists_in_superclass {
                         if let (true, ClassMember::Method { .. }, Some(class)) =
-                            (is_override, member, self.current_class.clone())
+                            (is_override, member, self.cursor.current_class.clone())
                         {
                             self.check_override_signature(
                                 &class,

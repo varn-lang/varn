@@ -1,6 +1,7 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 use vn_core::ast::ExprId;
+use vn_core::Atom;
 use vn_sem::scope::ScopeId;
 use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
@@ -84,6 +85,64 @@ impl GenericState {
             map_generics_cache: FxHashMap::default(),
             active_type_params: FxHashSet::default(),
             abstract_classes: FxHashSet::default(),
+        }
+    }
+}
+
+pub(crate) struct CursorState {
+    pub(crate) current_scope: ScopeId,
+    pub(crate) expected_return_type: Option<Type>,
+    pub(crate) current_class: Option<Arc<str>>,
+    pub(crate) extension_self: Option<Type>,
+    pub(crate) owner_lookup_depth: u32,
+    pub(crate) is_assignment_target: bool,
+    pub(crate) super_reachable: bool,
+    pub(crate) callee_position: bool,
+    pub(crate) in_pipeline_rhs: bool,
+    pub(crate) pipeline_value_type: Option<Type>,
+    pub(crate) expected_type: Option<Type>,
+    pub(crate) expected_pending: bool,
+    pub(crate) expected_owner: Option<u32>,
+    pub(crate) expected_forwarded: Vec<u32>,
+    pub(crate) yielded_types: Option<Vec<Type>>,
+    pub(crate) declared_yield: Option<Type>,
+    pub(crate) loop_depth: u32,
+    pub(crate) statement_position: Option<ExprId>,
+    pub(crate) switch_depth: u32,
+    pub(crate) loop_labels: Vec<Atom>,
+    pub(crate) in_function: bool,
+    pub(crate) in_async: bool,
+    pub(crate) pure_scope: Option<ScopeId>,
+    pub(crate) enclosing_caps: Option<Option<Vec<String>>>,
+}
+
+impl CursorState {
+    pub(crate) fn fresh(current_scope: ScopeId) -> Self {
+        Self {
+            current_scope,
+            expected_return_type: None,
+            current_class: None,
+            extension_self: None,
+            owner_lookup_depth: 0,
+            is_assignment_target: false,
+            super_reachable: false,
+            callee_position: false,
+            in_pipeline_rhs: false,
+            pipeline_value_type: None,
+            expected_type: None,
+            expected_pending: false,
+            expected_owner: None,
+            expected_forwarded: Vec::new(),
+            yielded_types: None,
+            declared_yield: None,
+            loop_depth: 0,
+            statement_position: None,
+            switch_depth: 0,
+            loop_labels: Vec::new(),
+            in_function: false,
+            in_async: true,
+            pure_scope: None,
+            enclosing_caps: None,
         }
     }
 }

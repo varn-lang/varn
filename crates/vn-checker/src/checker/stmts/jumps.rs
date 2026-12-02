@@ -13,7 +13,7 @@ impl<'r> Checker<'r> {
         range: SourceRange,
         bind: &BindResult,
     ) {
-        if !self.in_function {
+        if !self.cursor.in_function {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::ReturnOutsideFunction,
@@ -24,7 +24,7 @@ impl<'r> Checker<'r> {
         }
 
         let actual = if let Some(arg) = argument {
-            let expected_ret = self.expected_return_type;
+            let expected_ret = self.cursor.expected_return_type;
             if expected_ret.is_some_and(|ty| self.can_defer_decoder_return(ty, bind)) {
                 let mut tail = arg;
                 while let vn_core::ast::ExprKind::Paren { expression } =
@@ -40,11 +40,11 @@ impl<'r> Checker<'r> {
             Type::Void
         };
 
-        if let Some(expected) = self.expected_return_type {
+        if let Some(expected) = self.cursor.expected_return_type {
             let expected_kind = self.ty_table.get(expected.0);
             let check_expected = if matches!(expected_kind, TypeKind::TypePredicate { .. }) {
                 Type::Bool
-            } else if self.declared_yield.is_some() {
+            } else if self.cursor.declared_yield.is_some() {
                 vn_sem::types::yielded_by(expected, &self.ty_table)
             } else {
                 expected
@@ -66,7 +66,7 @@ impl<'r> Checker<'r> {
     }
 
     pub(super) fn check_break_stmt(&mut self, range: SourceRange) {
-        if self.loop_depth == 0 && self.switch_depth == 0 {
+        if self.cursor.loop_depth == 0 && self.cursor.switch_depth == 0 {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::InvalidBreakTarget,
@@ -87,7 +87,7 @@ impl<'r> Checker<'r> {
         let Some(label) = label else {
             return;
         };
-        if self.loop_labels.contains(&label) {
+        if self.cursor.loop_labels.contains(&label) {
             return;
         }
         self.emit(
@@ -103,7 +103,7 @@ impl<'r> Checker<'r> {
     }
 
     pub(super) fn check_continue_stmt(&mut self, range: SourceRange) {
-        if self.loop_depth == 0 {
+        if self.cursor.loop_depth == 0 {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::InvalidContinueTarget,

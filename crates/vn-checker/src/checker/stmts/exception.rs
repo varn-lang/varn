@@ -48,7 +48,7 @@ impl<'r> Checker<'r> {
         argument: ExprId,
         bind: &BindResult,
     ) {
-        if self.pure_scope.is_some() {
+        if self.cursor.pure_scope.is_some() {
             self.forbid_pure(
                 "throw (pure functions cannot raise)",
                 self.ast_arena.expr(argument).range,

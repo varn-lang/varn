@@ -137,10 +137,10 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Type {
         let body_scope =
-            crate::checker_generics::find_arrow_scope(self.current_scope, params, bind);
-        let saved_scope = self.current_scope;
+            crate::checker_generics::find_arrow_scope(self.cursor.current_scope, params, bind);
+        let saved_scope = self.cursor.current_scope;
         if let Some(scope_id) = body_scope {
-            self.current_scope = scope_id;
+            self.cursor.current_scope = scope_id;
             for (p, fp) in params.iter().zip(ps.iter()) {
                 if !matches!(p.pattern, vn_core::ast::Pattern::Identifier { .. }) {
                     let env_rev = self.infer.infer_env_rev;
@@ -163,7 +163,7 @@ impl<'r> Checker<'r> {
         }
         let ret_ty = super::arrow_body_return_type(body, self, rec, bind);
         if body_scope.is_some() {
-            self.current_scope = saved_scope;
+            self.cursor.current_scope = saved_scope;
         }
         ret_ty
     }
@@ -179,6 +179,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Type {
         let expected_params: Vec<FunctionParam> = self
+            .cursor
             .expected_type
             .and_then(|t| {
                 if let TypeKind::Fn(fid) = self.ty_table.get(t.0) {
@@ -208,7 +209,7 @@ impl<'r> Checker<'r> {
                         p.default.map(|d| self.infer_type(rec, d, bind))
                     })
                     .unwrap_or_else(|| {
-                        if self.expected_type.is_some_and(|t| t.is_error()) {
+                        if self.cursor.expected_type.is_some_and(|t| t.is_error()) {
                             return Type::Error;
                         }
                         self.emit(

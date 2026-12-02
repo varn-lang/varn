@@ -25,7 +25,7 @@ impl Checker<'_> {
         if left == Type::Null || right == Type::Null || left.is_error() || right.is_error() {
             return false;
         }
-        let view = BindView::new(bind, self.resolver).at(self.current_scope);
+        let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
         if self.equality_value_type(left, &view, &mut BTreeSet::new())
             && self.equality_value_type(right, &view, &mut BTreeSet::new())
         {

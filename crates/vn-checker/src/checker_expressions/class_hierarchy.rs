@@ -103,7 +103,7 @@ impl<'r> Checker<'r> {
                 .get_list(list)
                 .iter()
                 .all(|id| self.is_throwable(&Type::resolved(*id), bind)),
-            vn_core::TypeKind::This => self.current_class.as_deref().is_some_and(|c| {
+            vn_core::TypeKind::This => self.cursor.current_class.as_deref().is_some_and(|c| {
                 let local = vn_sem::bind::ClassParent {
                     name: std::sync::Arc::from(c),
                     origin: None,

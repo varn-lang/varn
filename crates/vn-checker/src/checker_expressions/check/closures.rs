@@ -20,9 +20,9 @@ impl<'r> Checker<'r> {
         let params = params.to_vec();
         let return_type = return_type.clone();
         let body = body.clone();
-        let saved_expected = self.expected_return_type.take();
+        let saved_expected = self.cursor.expected_return_type.take();
 
-        self.expected_return_type = match return_type.as_ref() {
+        self.cursor.expected_return_type = match return_type.as_ref() {
             Some(rt) => Some(self.body_return_expectation(rt, is_async, false, bind)),
             None => self.expected_return_from_fn_type().map(|t| {
                 if is_async {
@@ -33,9 +33,9 @@ impl<'r> Checker<'r> {
             }),
         };
 
-        let saved_scope = self.current_scope;
+        let saved_scope = self.cursor.current_scope;
         if let Some(fn_scope) = self.next_child_scope(bind) {
-            self.current_scope = fn_scope;
+            self.cursor.current_scope = fn_scope;
             self.record_scope_span(rec, range.start.offset, range.end.offset, fn_scope);
         }
 
@@ -71,8 +71,8 @@ impl<'r> Checker<'r> {
             self.require_return(rec, block, bind);
         }
 
-        self.current_scope = saved_scope;
-        self.expected_return_type = saved_expected;
+        self.cursor.current_scope = saved_scope;
+        self.cursor.expected_return_type = saved_expected;
         for tp in &injected_type_params {
             self.generics.active_type_params.remove(tp.as_ref());
         }
@@ -91,27 +91,27 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let return_type = return_type.clone();
-        let saved_expected = self.expected_return_type.take();
-        self.expected_return_type = return_type
+        let saved_expected = self.cursor.expected_return_type.take();
+        self.cursor.expected_return_type = return_type
             .as_ref()
             .map(|rt| self.body_return_expectation(rt, is_async, is_generator, bind));
 
-        let saved_scope = self.current_scope;
+        let saved_scope = self.cursor.current_scope;
         if let Some(fn_scope) = self.next_child_scope(bind) {
-            self.current_scope = fn_scope;
+            self.cursor.current_scope = fn_scope;
             self.record_scope_span(rec, range.start.offset, range.end.offset, fn_scope);
         }
 
         self.check_param_defaults(rec, params, bind);
-        let outer_super = std::mem::replace(&mut self.super_reachable, false);
+        let outer_super = std::mem::replace(&mut self.cursor.super_reachable, false);
         self.in_function_body(is_async, |c| c.check_stmt(rec, body, bind));
-        self.super_reachable = outer_super;
+        self.cursor.super_reachable = outer_super;
         if return_type.is_some() && !is_generator {
             self.require_return(rec, body, bind);
         }
 
-        self.current_scope = saved_scope;
-        self.expected_return_type = saved_expected;
+        self.cursor.current_scope = saved_scope;
+        self.cursor.expected_return_type = saved_expected;
     }
 
     fn is_enum_type_of(&self, t: &Type, bind: &BindResult) -> bool {
@@ -267,10 +267,10 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        if self.pure_scope.is_some() {
+        if self.cursor.pure_scope.is_some() {
             self.forbid_pure("suspend on 'await' (pure functions are synchronous)", range);
         }
-        if !self.in_async {
+        if !self.cursor.in_async {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::AwaitOutsideAsync,
@@ -300,10 +300,10 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        if self.pure_scope.is_some() {
+        if self.cursor.pure_scope.is_some() {
             self.forbid_pure("suspend on 'yield' (pure functions are synchronous)", range);
         }
-        let declared = self.declared_yield;
+        let declared = self.cursor.declared_yield;
         let ty = if let Some(arg) = argument {
             self.with_expected(declared, |c| c.check_expr(rec, arg, bind));
             let given = self.infer_type(rec, arg, bind);
@@ -349,7 +349,7 @@ impl<'r> Checker<'r> {
             );
             Type::Void
         };
-        if let Some(yields) = &mut self.yielded_types {
+        if let Some(yields) = &mut self.cursor.yielded_types {
             yields.push(ty);
         }
     }
@@ -364,10 +364,10 @@ impl<'r> Checker<'r> {
         match body {
             ArrowBody::Block(stmt) => self.check_stmt(rec, stmt, bind),
             ArrowBody::Expr(e) => {
-                let expected_ret = self.expected_return_type;
+                let expected_ret = self.cursor.expected_return_type;
                 self.with_expected(expected_ret, |c| c.check_expr(rec, e, bind));
                 let actual = self.infer_type(rec, e, bind);
-                if let Some(expected) = self.expected_return_type {
+                if let Some(expected) = self.cursor.expected_return_type {
                     let expected_kind = self.ty_table.get(expected.0);
                     let is_tp = matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(bind.interner.resolve(n)));
                     let is_void = matches!(

@@ -105,9 +105,10 @@ pub(crate) fn build_call_mapping(
         let mut mapping =
             infer_mapping_from_args(&fn_type_params, &ft.params, args, checker, rec, bind);
         if let Some(expected) = checker
+            .cursor
             .expected_type
             .filter(|expected| !expected.is_unresolved())
-            .filter(|_| checker.expected_owner == Some(call_index))
+            .filter(|_| checker.cursor.expected_owner == Some(call_index))
         {
             let mut from_return = FxHashMap::default();
             collect_type_inferences(

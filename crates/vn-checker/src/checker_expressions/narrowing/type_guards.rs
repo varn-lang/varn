@@ -50,7 +50,7 @@ impl<'r> Checker<'r> {
                 if let Some(ExprKind::Identifier { name: arg_name }) =
                     arg_expr.map(|e| &arena.expr(e).kind)
                 {
-                    let scope = bind.scopes.get(self.current_scope);
+                    let scope = bind.scopes.get(self.cursor.current_scope);
                     if let Some(id) = scope.resolve(*arg_name, &bind.scopes) {
                         let original_ty = self.narrowing_base(rec, id, bind);
                         if is_true_branch {

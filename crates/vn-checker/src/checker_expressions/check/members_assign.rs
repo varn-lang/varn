@@ -137,7 +137,7 @@ impl<'r> Checker<'r> {
 
         match m.visibility {
             Some(Visibility::Private) => {
-                if self.current_class.as_deref() != Some(class_name) {
+                if self.cursor.current_class.as_deref() != Some(class_name) {
                     self.emit(
                         Diagnostic::error(ErrorCode::PrivateMemberAccess, format!(
                             "property '{prop_name}' is private and only accessible within class '{class_name}'"
@@ -147,7 +147,7 @@ impl<'r> Checker<'r> {
                 }
             }
             Some(Visibility::Protected) => {
-                let current_class = self.current_class.as_deref();
+                let current_class = self.cursor.current_class.as_deref();
                 let is_authorized = current_class.is_some_and(|c| {
                     c == class_name || self.is_subclass_or_same(c, class_name, bind)
                 });

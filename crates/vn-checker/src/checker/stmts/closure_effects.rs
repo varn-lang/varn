@@ -35,7 +35,7 @@ impl<'r> Checker<'r> {
             .into_iter()
             .filter_map(|name| {
                 bind.scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)
             })
             .collect();
@@ -47,7 +47,7 @@ impl<'r> Checker<'r> {
                 MemberRoot::This(_) => Some(None),
                 MemberRoot::Name(_, name) => bind
                     .scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)
                     .map(Some),
             };

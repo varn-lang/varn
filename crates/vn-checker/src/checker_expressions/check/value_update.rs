@@ -77,7 +77,7 @@ impl<'r> Checker<'r> {
         let range = arena.expr(place).range;
         match &arena.expr(place).kind {
             ExprKind::Identifier { name } => {
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 let kind = scope
                     .resolve(*name, &bind.scopes)
                     .map(|id| bind.arena.get(id).kind);

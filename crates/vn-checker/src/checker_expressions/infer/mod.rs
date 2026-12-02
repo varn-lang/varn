@@ -26,7 +26,7 @@ impl<'r> Checker<'r> {
     ) -> Type {
         let arena = self.ast_arena;
         if let ExprKind::Identifier { name } = &arena.expr(expr).kind {
-            let scope = bind.scopes.get(self.current_scope);
+            let scope = bind.scopes.get(self.cursor.current_scope);
             if let Some(id) = scope.resolve(*name, &bind.scopes) {
                 if let Some(stack) = self.narrow.narrowed_types.get(&id)
                     && let Some(ty) = stack.last()

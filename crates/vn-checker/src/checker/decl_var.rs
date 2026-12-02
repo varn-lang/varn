@@ -28,9 +28,9 @@ impl<'r> Checker<'r> {
         while let ExprKind::Paren { expression } = &self.ast_arena.expr(inner).kind {
             inner = *expression;
         }
-        let saved = self.statement_position.replace(inner);
+        let saved = self.cursor.statement_position.replace(inner);
         self.check_expr(rec, expr, bind);
-        self.statement_position = saved;
+        self.cursor.statement_position = saved;
     }
 
     pub(crate) fn require_statement_position(
@@ -38,7 +38,7 @@ impl<'r> Checker<'r> {
         expr: vn_core::ast::ExprId,
         range: vn_core::SourceRange,
     ) {
-        if self.statement_position == Some(expr) {
+        if self.cursor.statement_position == Some(expr) {
             return;
         }
         self.emit(
@@ -112,7 +112,7 @@ impl<'r> Checker<'r> {
                     for name in bound {
                         if let Some(id) = bind
                             .scopes
-                            .get(self.current_scope)
+                            .get(self.cursor.current_scope)
                             .resolve(name, &bind.scopes)
                         {
                             let entry = self.narrow.closure_effects.entry(id).or_default();
@@ -190,12 +190,12 @@ impl<'r> Checker<'r> {
         }
         let Some(id) = bind
             .scopes
-            .get(self.current_scope)
+            .get(self.cursor.current_scope)
             .resolve(*name, &bind.scopes)
         else {
             return;
         };
-        let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.current_scope);
+        let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.cursor.current_scope);
         let ty = vn_sem::infer::build_fn_type(
             params,
             &Some(return_type.clone()),

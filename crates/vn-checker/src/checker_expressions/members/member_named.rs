@@ -63,9 +63,9 @@ impl<'r> Checker<'r> {
         }
 
         if let Some(owner) = self.foreign_owner(bind, &name, origin.as_deref()) {
-            self.owner_lookup_depth += 1;
+            self.cursor.owner_lookup_depth += 1;
             let found = self.find_member_info_uncached(ty, key, &owner);
-            self.owner_lookup_depth -= 1;
+            self.cursor.owner_lookup_depth -= 1;
             return found.map(|(t, sym)| (self.reintern_foreign_ty(&owner, t), sym));
         }
 

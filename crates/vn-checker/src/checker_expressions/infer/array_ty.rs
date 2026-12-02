@@ -127,12 +127,12 @@ impl<'r> Checker<'r> {
         for (i, case) in cases.iter().enumerate() {
             match &case.body {
                 vn_core::ast::MatchBody::Expr(e) => {
-                    let saved_scope = self.current_scope;
+                    let saved_scope = self.cursor.current_scope;
                     if let Some(&scope) = arm_scopes.and_then(|s| s.get(i)) {
-                        self.current_scope = scope;
+                        self.cursor.current_scope = scope;
                     }
                     let ty = self.infer_type(rec, *e, bind);
-                    self.current_scope = saved_scope;
+                    self.cursor.current_scope = saved_scope;
                     tys.push(ty);
                 }
                 vn_core::ast::MatchBody::Block(stmt) => {

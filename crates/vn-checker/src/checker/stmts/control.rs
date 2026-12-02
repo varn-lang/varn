@@ -43,14 +43,14 @@ impl<'r> Checker<'r> {
     ) {
         self.check_expr(rec, test, bind);
         self.require_condition(rec, test, bind);
-        self.loop_depth += 1;
+        self.cursor.loop_depth += 1;
         if self.can_extract_narrowings(test) {
             let narrow_true = self.extract_narrowings(rec, test, bind, true);
             self.with_narrowings(&narrow_true, |checker| checker.check_stmt(rec, body, bind));
         } else {
             self.check_stmt(rec, body, bind);
         }
-        self.loop_depth -= 1;
+        self.cursor.loop_depth -= 1;
     }
 
     pub(super) fn check_for_stmt(
@@ -63,7 +63,7 @@ impl<'r> Checker<'r> {
         range: SourceRange,
         bind: &BindResult,
     ) {
-        self.loop_depth += 1;
+        self.cursor.loop_depth += 1;
         self.with_next_child_scope_span(
             rec,
             bind,
@@ -88,7 +88,7 @@ impl<'r> Checker<'r> {
                 checker.check_stmt(rec, body, bind);
             },
         );
-        self.loop_depth -= 1;
+        self.cursor.loop_depth -= 1;
     }
 
     pub(super) fn check_for_in_stmt(
@@ -115,7 +115,7 @@ impl<'r> Checker<'r> {
                 )
                 .with_range(self.ast_arena.expr(right).range),
             );
-            self.loop_depth += 1;
+            self.cursor.loop_depth += 1;
             self.with_next_child_scope_span(
                 rec,
                 bind,
@@ -126,7 +126,7 @@ impl<'r> Checker<'r> {
                     checker.check_stmt(rec, body, bind);
                 },
             );
-            self.loop_depth -= 1;
+            self.cursor.loop_depth -= 1;
             return;
         }
         let elem_ty = match self.for_of_element(right_ty, is_await, bind) {
@@ -139,7 +139,7 @@ impl<'r> Checker<'r> {
                 Type::Str
             }
         };
-        self.loop_depth += 1;
+        self.cursor.loop_depth += 1;
         self.with_next_child_scope_span(
             rec,
             bind,
@@ -150,7 +150,7 @@ impl<'r> Checker<'r> {
                 checker.check_stmt(rec, body, bind);
             },
         );
-        self.loop_depth -= 1;
+        self.cursor.loop_depth -= 1;
     }
 
     pub(super) fn check_for_var_init(

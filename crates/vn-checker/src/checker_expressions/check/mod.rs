@@ -29,10 +29,10 @@ use vn_sem::bind::BindResult;
 
 impl<'r> Checker<'r> {
     pub(crate) fn check_expr(&mut self, rec: &mut Recorder, expr: ExprId, bind: &BindResult) {
-        if self.expected_pending {
-            self.expected_pending = false;
-            self.expected_owner = Some(expr.index());
-            self.expected_forwarded = self.forwarded_operands(expr);
+        if self.cursor.expected_pending {
+            self.cursor.expected_pending = false;
+            self.cursor.expected_owner = Some(expr.index());
+            self.cursor.expected_forwarded = self.forwarded_operands(expr);
         }
         let arena = self.ast_arena;
         self.check_expr_no_record(rec, expr, bind);
@@ -42,19 +42,19 @@ impl<'r> Checker<'r> {
         let end = range.end.offset.saturating_sub(1);
 
         if rec.enabled {
-            rec.node_scopes.insert(start, self.current_scope);
+            rec.node_scopes.insert(start, self.cursor.current_scope);
         }
         let ty = self.infer_type(rec, expr, bind);
 
         let symbol_id = match (&arena.expr(expr).kind, rec.enabled) {
             (ExprKind::Identifier { name }, true) => {
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 scope.resolve(*name, &bind.scopes)
             }
             _ => None,
         };
 
-        let is_discard_target = !self.in_pipeline_rhs
+        let is_discard_target = !self.cursor.in_pipeline_rhs
             && matches!(&arena.expr(expr).kind, ExprKind::Identifier { name }
                 if bind.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str());
         if is_discard_target {
@@ -300,7 +300,7 @@ impl<'r> Checker<'r> {
             | ExprKind::NullLiteral
             | ExprKind::ImportMeta(_) => {}
             ExprKind::This => {
-                if self.current_class.is_none() && self.extension_self.is_none() {
+                if self.cursor.current_class.is_none() && self.cursor.extension_self.is_none() {
                     self.emit(
                         vn_core::Diagnostic::error(
                             vn_core::ErrorCode::ThisOutsideInstance,
@@ -311,7 +311,7 @@ impl<'r> Checker<'r> {
                 }
             }
             ExprKind::Super => {
-                if !self.super_reachable {
+                if !self.cursor.super_reachable {
                     self.emit(
                         vn_core::Diagnostic::error(
                             vn_core::ErrorCode::SuperOutsideMethod,

@@ -153,9 +153,9 @@ impl<'r> Checker<'r> {
                 }
 
                 if let Some(owner) = self.foreign_owner(bind, &name, origin.as_deref()) {
-                    self.owner_lookup_depth += 1;
+                    self.cursor.owner_lookup_depth += 1;
                     let exists = self.member_exists(ty, key, &owner);
-                    self.owner_lookup_depth -= 1;
+                    self.cursor.owner_lookup_depth -= 1;
                     return exists || self.extension_member_exists(ty, key, bind);
                 }
 
@@ -290,7 +290,7 @@ impl<'r> Checker<'r> {
     }
 
     fn extension_member_exists(&mut self, ty: &Type, key: &str, bind: &BindResult) -> bool {
-        if self.owner_lookup_depth != 0 {
+        if self.cursor.owner_lookup_depth != 0 {
             return false;
         }
         vn_core::extension_names::ExtensionKind::ALL

@@ -85,7 +85,7 @@ impl<'r> Checker<'r> {
                 };
                 if let Some(disc_ty) = disc_ty {
                     let prop_name_str = bind.interner.resolve(prop_name);
-                    let scope = bind.scopes.get(self.current_scope);
+                    let scope = bind.scopes.get(self.cursor.current_scope);
                     if let Some(id) = scope.resolve(obj_name, &bind.scopes) {
                         let original_ty = self.narrowing_base(rec, id, bind);
                         let union_list = original_ty.and_then(|t| match self.ty_table.get(t.0) {
@@ -217,7 +217,7 @@ impl<'r> Checker<'r> {
             ) = (&arena.expr(object).kind, &arena.expr(property).kind)
             {
                 let obj_name = *obj_name;
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 if let Some(id) = scope.resolve(obj_name, &bind.scopes)
                     && let Some(ty) = self.narrowing_base(rec, id, bind)
                     && let TypeKind::Union(list) = self.ty_table.get(ty.0)

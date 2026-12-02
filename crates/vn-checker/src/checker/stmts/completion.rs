@@ -8,7 +8,7 @@ use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
     pub(crate) fn require_return(&mut self, rec: &Recorder, body: StmtId, bind: &BindResult) {
-        let Some(declared) = self.expected_return_type else {
+        let Some(declared) = self.cursor.expected_return_type else {
             return;
         };
         if declared.is_unresolved() || declared == Type::Void {

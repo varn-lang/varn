@@ -21,13 +21,13 @@ impl<'r> Checker<'r> {
     ) {
         let arena = self.ast_arena;
         let property_range = arena.expr(property).range;
-        let called = std::mem::replace(&mut self.callee_position, false);
+        let called = std::mem::replace(&mut self.cursor.callee_position, false);
         if !called && !computed && matches!(arena.expr(object).kind, ExprKind::Super) {
             self.note_inherited_read(rec, property, bind);
         }
         if !computed {
             self.narrow.namespace_bases.insert(object);
-            if self.is_assignment_target && self.denotes_namespace(rec, object, bind) {
+            if self.cursor.is_assignment_target && self.denotes_namespace(rec, object, bind) {
                 self.emit(
                     vn_core::Diagnostic::error(
                         vn_core::ErrorCode::NotAssignable,
@@ -135,7 +135,7 @@ impl<'r> Checker<'r> {
         }
 
         self.check_member_side(object, &check_ty, prop_name, range, bind);
-        if !self.is_assignment_target {
+        if !self.cursor.is_assignment_target {
             self.check_accessor_side(&check_ty, prop_name, false, range, bind);
         }
 

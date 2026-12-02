@@ -12,9 +12,9 @@ impl<'r> Checker<'r> {
         ext: &vn_core::ast::ExtensionDecl,
         bind: &BindResult,
     ) {
-        let outer_scope = self.current_scope;
+        let outer_scope = self.cursor.current_scope;
         if let Some(type_scope) = self.next_child_scope(bind) {
-            self.current_scope = type_scope;
+            self.cursor.current_scope = type_scope;
         }
         let mut injected: Vec<Arc<str>> = Vec::new();
         for tp in &ext.type_params {
@@ -50,13 +50,13 @@ impl<'r> Checker<'r> {
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => None,
         };
-        let saved_class = self.current_class.replace(
+        let saved_class = self.cursor.current_class.replace(
             ext_class_name.unwrap_or_else(|| Arc::from(vn_core::TokenKind::Placeholder.as_str())),
         );
-        let saved_self = self.extension_self.replace(ext_self_ty);
+        let saved_self = self.cursor.extension_self.replace(ext_self_ty);
 
         for member in &ext.members {
-            let saved_expected = self.expected_return_type.take();
+            let saved_expected = self.cursor.expected_return_type.take();
             match member {
                 vn_core::ast::ExtensionMember::Method(method) => {
                     for tp in &method.type_params {
@@ -65,7 +65,7 @@ impl<'r> Checker<'r> {
                             injected.push(name);
                         }
                     }
-                    self.expected_return_type = method.return_type.as_ref().map(|rt| {
+                    self.cursor.expected_return_type = method.return_type.as_ref().map(|rt| {
                         self.body_return_expectation(
                             rt,
                             method.modifiers.is_async,
@@ -73,53 +73,53 @@ impl<'r> Checker<'r> {
                             bind,
                         )
                     });
-                    let saved_scope = self.current_scope;
+                    let saved_scope = self.cursor.current_scope;
                     if let Some(m_scope) = self.next_child_scope(bind) {
-                        self.current_scope = m_scope;
+                        self.cursor.current_scope = m_scope;
                         self.record_scope(rec, self.ast_arena.stmt(method.body).range.start.offset);
                     }
                     self.check_param_defaults(rec, &method.params, bind);
                     self.in_function_body(method.modifiers.is_async, |c| {
                         c.check_stmt(rec, method.body, bind)
                     });
-                    self.current_scope = saved_scope;
+                    self.cursor.current_scope = saved_scope;
                 }
                 vn_core::ast::ExtensionMember::Getter {
                     return_type, body, ..
                 } => {
                     let body = *body;
-                    self.expected_return_type = return_type
+                    self.cursor.expected_return_type = return_type
                         .as_ref()
                         .map(|rt| self.resolve_type_node_cached(rt, bind));
-                    let saved_scope = self.current_scope;
+                    let saved_scope = self.cursor.current_scope;
                     if let Some(m_scope) = self.next_child_scope(bind) {
-                        self.current_scope = m_scope;
+                        self.cursor.current_scope = m_scope;
                         self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
                     }
                     self.in_function_body(false, |c| c.check_stmt(rec, body, bind));
-                    self.current_scope = saved_scope;
+                    self.cursor.current_scope = saved_scope;
                 }
                 vn_core::ast::ExtensionMember::Setter { body, .. } => {
                     let body = *body;
-                    self.expected_return_type = Some(Type::Void);
-                    let saved_scope = self.current_scope;
+                    self.cursor.expected_return_type = Some(Type::Void);
+                    let saved_scope = self.cursor.current_scope;
                     if let Some(m_scope) = self.next_child_scope(bind) {
-                        self.current_scope = m_scope;
+                        self.cursor.current_scope = m_scope;
                         self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
                     }
                     self.in_function_body(false, |c| c.check_stmt(rec, body, bind));
-                    self.current_scope = saved_scope;
+                    self.cursor.current_scope = saved_scope;
                 }
             }
-            self.expected_return_type = saved_expected;
+            self.cursor.expected_return_type = saved_expected;
         }
 
         for name in injected {
             self.generics.active_type_params.remove(name.as_ref());
         }
-        self.current_scope = outer_scope;
-        self.current_class = saved_class;
-        self.extension_self = saved_self;
+        self.cursor.current_scope = outer_scope;
+        self.cursor.current_class = saved_class;
+        self.cursor.extension_self = saved_self;
     }
 
     pub(super) fn check_export(

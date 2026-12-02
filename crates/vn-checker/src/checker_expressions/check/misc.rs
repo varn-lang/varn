@@ -16,12 +16,12 @@ impl<'r> Checker<'r> {
     ) {
         self.check_expr(rec, left, bind);
         let lhs_ty = self.infer_type(rec, left, bind);
-        let saved_pipeline = self.in_pipeline_rhs;
-        let saved_pipe_ty = self.pipeline_value_type.replace(lhs_ty);
-        self.in_pipeline_rhs = true;
+        let saved_pipeline = self.cursor.in_pipeline_rhs;
+        let saved_pipe_ty = self.cursor.pipeline_value_type.replace(lhs_ty);
+        self.cursor.in_pipeline_rhs = true;
         self.check_expr(rec, right, bind);
-        self.in_pipeline_rhs = saved_pipeline;
-        self.pipeline_value_type = saved_pipe_ty;
+        self.cursor.in_pipeline_rhs = saved_pipeline;
+        self.cursor.pipeline_value_type = saved_pipe_ty;
     }
 
     pub(super) fn check_range(
@@ -255,7 +255,7 @@ impl<'r> Checker<'r> {
     ) {
         let name_str = bind.interner.resolve(name);
         if name_str == vn_core::TokenKind::Placeholder.as_str() {
-            if !self.is_assignment_target && !self.in_pipeline_rhs {
+            if !self.cursor.is_assignment_target && !self.cursor.in_pipeline_rhs {
                 self.emit(
                     Diagnostic::error(
                         ErrorCode::UnknownSymbol,
@@ -263,15 +263,15 @@ impl<'r> Checker<'r> {
                     )
                     .with_range(range),
                 );
-            } else if self.in_pipeline_rhs
-                && let Some(ty) = self.pipeline_value_type
+            } else if self.cursor.in_pipeline_rhs
+                && let Some(ty) = self.cursor.pipeline_value_type
             {
                 self.record_type(rec, range.start.offset, ty);
             }
             return;
         }
 
-        let scope = bind.scopes.get(self.current_scope);
+        let scope = bind.scopes.get(self.cursor.current_scope);
         if let Some(sid) = scope.resolve(name, &bind.scopes) {
             self.warn_if_deprecated(sid, name_str, range, bind);
         }

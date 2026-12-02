@@ -10,7 +10,7 @@ impl Checker<'_> {
     ) -> vn_sem::types::Type {
         let view = vn_sem::bind::BindView::new(bind, self.resolver);
         let view = if bind.source_file.as_ref() == self.source_file.as_ref() {
-            view.at(self.current_scope)
+            view.at(self.cursor.current_scope)
         } else {
             view
         };

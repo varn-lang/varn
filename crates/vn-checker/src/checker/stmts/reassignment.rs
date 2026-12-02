@@ -29,7 +29,7 @@ impl<'r> Checker<'r> {
     pub(crate) fn forget_narrowing(&mut self, rec: &Recorder, name: Atom, bind: &BindResult) {
         let Some(id) = bind
             .scopes
-            .get(self.current_scope)
+            .get(self.cursor.current_scope)
             .resolve(name, &bind.scopes)
         else {
             return;
@@ -67,7 +67,7 @@ impl<'r> Checker<'r> {
             MemberRoot::This(_) => None,
             MemberRoot::Name(_, name) => Some(
                 bind.scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)?,
             ),
         };
@@ -84,7 +84,7 @@ impl<'r> Checker<'r> {
             MemberRoot::This(_) => None,
             MemberRoot::Name(_, name) => Some(
                 bind.scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)?,
             ),
         };
@@ -109,7 +109,7 @@ impl<'r> Checker<'r> {
             Some((MemberRoot::Name(node, name), path)) => {
                 let id = bind
                     .scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)?;
                 (node, (Some(id), Self::atoms_to_path(&path, bind)))
             }
@@ -151,7 +151,7 @@ impl<'r> Checker<'r> {
                 MemberRoot::This(_) => Some(None),
                 MemberRoot::Name(_, name) => bind
                     .scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)
                     .map(Some),
             };
@@ -231,7 +231,7 @@ impl<'r> Checker<'r> {
         }
         let Some(id) = bind
             .scopes
-            .get(self.current_scope)
+            .get(self.cursor.current_scope)
             .resolve(*name, &bind.scopes)
         else {
             return Vec::new();

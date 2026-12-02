@@ -39,7 +39,7 @@ impl<'r> Checker<'r> {
             return;
         }
 
-        let Some(expected_ret) = self.expected_return_type else {
+        let Some(expected_ret) = self.cursor.expected_return_type else {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::TypeMismatch,

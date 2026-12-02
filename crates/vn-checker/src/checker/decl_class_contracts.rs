@@ -265,7 +265,7 @@ impl<'r> Checker<'r> {
         let class = bind.interner.resolve(id);
         let Some(instance) = bind
             .scopes
-            .get(self.current_scope)
+            .get(self.cursor.current_scope)
             .resolve(id, &bind.scopes)
             .and_then(|sid| bind.arena.get(sid).ty)
         else {

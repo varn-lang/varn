@@ -17,6 +17,7 @@ impl<'r> Checker<'r> {
     ) {
         use crate::checker_expressions::members::member_util::class_type_params;
         let Some(parent) = self
+            .cursor
             .current_class
             .as_ref()
             .and_then(|class| bind.class_parents.get(class.as_ref()))
@@ -78,7 +79,7 @@ impl<'r> Checker<'r> {
     }
 
     pub(crate) fn require_super_call(&mut self, body: StmtId, bind: &BindResult) {
-        let Some(class) = self.current_class.clone() else {
+        let Some(class) = self.cursor.current_class.clone() else {
             return;
         };
         if !bind.class_parents.contains_key(class.as_ref()) {

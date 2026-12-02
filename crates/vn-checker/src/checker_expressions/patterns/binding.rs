@@ -17,7 +17,7 @@ impl<'r> Checker<'r> {
                 if bind.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str() {
                     return;
                 }
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 if let Some(id) = scope.resolve(*name, &bind.scopes) {
                     self.record_type_with_symbol(rec, range.start.offset, *value_ty, id);
                 } else {

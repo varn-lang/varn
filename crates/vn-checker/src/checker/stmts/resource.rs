@@ -22,7 +22,7 @@ impl<'r> Checker<'r> {
         } else {
             vn_core::well_known::DISPOSABLE
         };
-        if is_await && !self.in_async {
+        if is_await && !self.cursor.in_async {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::AwaitOutsideAsync,

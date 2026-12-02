@@ -218,10 +218,10 @@ impl Checker<'_> {
             );
             return;
         }
-        let prev = self.is_assignment_target;
-        self.is_assignment_target = true;
+        let prev = self.cursor.is_assignment_target;
+        self.cursor.is_assignment_target = true;
         self.check_expr(rec, leaf, bind);
-        self.is_assignment_target = prev;
+        self.cursor.is_assignment_target = prev;
         self.check_extension_assignment(rec, leaf, bind);
         if let ExprKind::Identifier { name } = &arena.expr(leaf).kind {
             self.check_reassignable(*name, range, bind);

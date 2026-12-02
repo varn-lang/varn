@@ -42,7 +42,7 @@ impl<'r> Checker<'r> {
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => return,
         };
-        let scope = bind.scopes.get(self.current_scope);
+        let scope = bind.scopes.get(self.cursor.current_scope);
         let kind_of = |atom| {
             scope
                 .resolve(atom, &bind.scopes)
@@ -86,6 +86,7 @@ impl<'r> Checker<'r> {
         };
         let member = bind.interner.resolve(*name);
         let Some(parent) = self
+            .cursor
             .current_class
             .as_ref()
             .and_then(|class| bind.class_parents.get(class.as_ref()))

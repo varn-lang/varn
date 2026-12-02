@@ -19,10 +19,12 @@ impl<'r> Checker<'r> {
             ExprKind::Identifier { name } => {
                 let name_str = bind.interner.resolve(*name);
 
-                if name_str == vn_core::TokenKind::Placeholder.as_str() && self.in_pipeline_rhs {
-                    return self.pipeline_value_type.unwrap_or(Type::Error);
+                if name_str == vn_core::TokenKind::Placeholder.as_str()
+                    && self.cursor.in_pipeline_rhs
+                {
+                    return self.cursor.pipeline_value_type.unwrap_or(Type::Error);
                 }
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 if let Some(sid) = scope.resolve(*name, &bind.scopes) {
                     if let Some(ty) = rec.symbol_types.get(&sid) {
                         return *ty;
@@ -46,9 +48,10 @@ impl<'r> Checker<'r> {
                 Type::resolved(vn_sem::types::CheckerTyId::primitive(property.value_type()))
             }
             ExprKind::This => self
+                .cursor
                 .extension_self
                 .or_else(|| {
-                    self.current_class.clone().map(|cn| {
+                    self.cursor.current_class.clone().map(|cn| {
                         Type::named_with_origin(
                             cn.to_string(),
                             Some(bind.source_file.clone()),
@@ -59,6 +62,7 @@ impl<'r> Checker<'r> {
                 .unwrap_or(Type::Error),
 
             ExprKind::Super => self
+                .cursor
                 .current_class
                 .as_ref()
                 .and_then(|cn| bind.class_parents.get(cn))
@@ -242,12 +246,12 @@ impl<'r> Checker<'r> {
             ExprKind::Pipeline { left, right } => {
                 let (left, right) = (*left, *right);
                 let lhs_ty = self.infer_type(rec, left, bind);
-                let saved_pipeline = self.in_pipeline_rhs;
-                let saved_pipe_ty = self.pipeline_value_type.replace(lhs_ty);
-                self.in_pipeline_rhs = true;
+                let saved_pipeline = self.cursor.in_pipeline_rhs;
+                let saved_pipe_ty = self.cursor.pipeline_value_type.replace(lhs_ty);
+                self.cursor.in_pipeline_rhs = true;
                 let res = self.infer_type(rec, right, bind);
-                self.in_pipeline_rhs = saved_pipeline;
-                self.pipeline_value_type = saved_pipe_ty;
+                self.cursor.in_pipeline_rhs = saved_pipeline;
+                self.cursor.pipeline_value_type = saved_pipe_ty;
                 match self.ty_table.get(res.0) {
                     TypeKind::Fn(fid) => {
                         Type::resolved(self.ty_table.get_function(fid).return_type)

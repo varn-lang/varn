@@ -113,9 +113,9 @@ impl<'r> Checker<'r> {
                         .with_range(range),
                     );
                 }
-                self.loop_labels.push(label);
+                self.cursor.loop_labels.push(label);
                 self.check_stmt(rec, body, bind);
-                self.loop_labels.pop();
+                self.cursor.loop_labels.pop();
             }
 
             StmtKind::Using {

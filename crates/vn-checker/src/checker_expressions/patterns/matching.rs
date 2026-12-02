@@ -20,7 +20,7 @@ impl<'r> Checker<'r> {
                 if bind.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str() {
                     return;
                 }
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 if let Some(id) = scope.resolve(*name, &bind.scopes) {
                     self.record_type_with_symbol(rec, 0, *value_ty, id);
                 }
@@ -56,7 +56,7 @@ impl<'r> Checker<'r> {
                 if let SequenceRest::Bind { name, .. } = rest {
                     let rest_ty =
                         Type::array(shape.element, std::sync::Arc::make_mut(&mut self.ty_table));
-                    let scope = bind.scopes.get(self.current_scope);
+                    let scope = bind.scopes.get(self.cursor.current_scope);
                     if let Some(id) = scope.resolve(*name, &bind.scopes) {
                         self.record_type_with_symbol(rec, 0, rest_ty, id);
                     }
@@ -236,7 +236,7 @@ impl<'r> Checker<'r> {
                 if bind.interner.resolve(field.name) == vn_core::TokenKind::Placeholder.as_str() {
                     return;
                 }
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 if let Some(id) = scope.resolve(field.name, &bind.scopes) {
                     self.record_type_with_symbol(rec, field.range.start.offset, *field_ty, id);
                 }

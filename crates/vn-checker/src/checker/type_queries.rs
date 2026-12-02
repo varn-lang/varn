@@ -12,7 +12,7 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
     ) -> Type {
-        let key = (expr, self.current_scope, self.infer.infer_env_rev);
+        let key = (expr, self.cursor.current_scope, self.infer.infer_env_rev);
         if let Some(ty) = self.infer.infer_cache.get(&key) {
             return *ty;
         }
@@ -272,7 +272,7 @@ impl<'r> Checker<'r> {
         if let Some(cached) = self.infer.type_node_cache.get(&key) {
             return *cached;
         }
-        let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.current_scope);
+        let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.cursor.current_scope);
         let resolved = vn_sem::resolve::resolve_type_node(
             node,
             Some(&view),

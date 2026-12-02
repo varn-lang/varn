@@ -29,7 +29,7 @@ impl<'r> Checker<'r> {
             }
 
             let name = pattern_lead_name(&ap.pattern, &bind.interner);
-            let scope = bind.scopes.get(self.current_scope);
+            let scope = bind.scopes.get(self.cursor.current_scope);
             if let Some(sym_id) = bind
                 .interner
                 .get(name)
@@ -57,9 +57,9 @@ impl<'r> Checker<'r> {
     }
 
     pub(crate) fn expected_for(&self, expr: ExprId) -> Option<Type> {
-        self.expected_type.filter(|_| {
-            self.expected_owner == Some(expr.index())
-                || self.expected_forwarded.contains(&expr.index())
+        self.cursor.expected_type.filter(|_| {
+            self.cursor.expected_owner == Some(expr.index())
+                || self.cursor.expected_forwarded.contains(&expr.index())
         })
     }
 
@@ -94,7 +94,7 @@ impl<'r> Checker<'r> {
     }
 
     pub(super) fn expected_fn_type(&self) -> Option<FunctionType> {
-        self.expected_type.and_then(|t| {
+        self.cursor.expected_type.and_then(|t| {
             if let TypeKind::Fn(fid) = self.ty_table.get(t.0) {
                 Some(self.ty_table.get_function(fid).clone())
             } else {

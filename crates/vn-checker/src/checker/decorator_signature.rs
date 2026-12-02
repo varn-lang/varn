@@ -196,7 +196,7 @@ impl<'r> Checker<'r> {
         };
         if bind
             .scopes
-            .get(self.current_scope)
+            .get(self.cursor.current_scope)
             .resolve(head, &bind.scopes)
             .is_none()
         {

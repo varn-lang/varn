@@ -22,10 +22,10 @@ impl<'r> Checker<'r> {
             self.check_destructuring_assign(rec, target, value, bind);
             return;
         }
-        let prev = self.is_assignment_target;
-        self.is_assignment_target = true;
+        let prev = self.cursor.is_assignment_target;
+        self.cursor.is_assignment_target = true;
         self.check_expr(rec, target, bind);
-        self.is_assignment_target = prev;
+        self.cursor.is_assignment_target = prev;
 
         let reads_operand = match op {
             AssignOp::Assign | AssignOp::Logical(_) => false,
@@ -119,7 +119,7 @@ impl<'r> Checker<'r> {
         let arena = self.ast_arena;
         if let vn_core::ast::ExprKind::Identifier { name } = &arena.expr(target).kind {
             let name = *name;
-            let scope = bind.scopes.get(self.current_scope);
+            let scope = bind.scopes.get(self.cursor.current_scope);
             scope
                 .resolve(name, &bind.scopes)
                 .and_then(|id| {
@@ -155,7 +155,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) -> bool {
-        let scope = bind.scopes.get(self.current_scope);
+        let scope = bind.scopes.get(self.cursor.current_scope);
         if let Some(id) = scope.resolve(name, &bind.scopes) {
             let sym = bind.arena.get(id);
             let what = match sym.kind {
@@ -199,7 +199,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let arena = self.ast_arena;
-        if self.pure_scope.is_some() {
+        if self.cursor.pure_scope.is_some() {
             match &arena.expr(target).kind {
                 vn_core::ast::ExprKind::Identifier { name } => {
                     self.pure_assign_target_ok(*name, range, bind)
@@ -260,7 +260,7 @@ impl<'r> Checker<'r> {
         self.check_expr(rec, operand, bind);
         self.require_number(rec, operand, "'++' and '--'", bind);
         self.plan_value_update(rec, operand, bind);
-        if self.pure_scope.is_some() {
+        if self.cursor.pure_scope.is_some() {
             let range = arena.expr(operand).range;
             match &arena.expr(operand).kind {
                 vn_core::ast::ExprKind::Identifier { name } => {

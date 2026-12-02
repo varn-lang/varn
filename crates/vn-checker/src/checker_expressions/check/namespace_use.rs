@@ -32,7 +32,7 @@ impl<'r> Checker<'r> {
     ) -> bool {
         use vn_sem::types::TypeContext;
         if let ExprKind::Identifier { name } = &self.ast_arena.expr(expr).kind {
-            let scope = bind.scopes.get(self.current_scope);
+            let scope = bind.scopes.get(self.cursor.current_scope);
             return scope
                 .resolve(*name, &bind.scopes)
                 .is_some_and(|id| bind.arena.get(id).kind == SymbolKind::Namespace);
@@ -84,7 +84,7 @@ impl<'r> Checker<'r> {
                 source: None,
                 ..
             } => {
-                let scope = bind.scopes.get(self.current_scope);
+                let scope = bind.scopes.get(self.cursor.current_scope);
                 let mutable: Vec<_> = specifiers
                     .iter()
                     .filter(|spec| {

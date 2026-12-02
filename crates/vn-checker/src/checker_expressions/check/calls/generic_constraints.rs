@@ -33,9 +33,11 @@ impl<'r> Checker<'r> {
         let ExprKind::Identifier { name: fn_name } = &self.ast_arena.expr(callee).kind else {
             return;
         };
-        let Some(fn_sym) =
-            resolve_function_symbol(bind.interner.resolve(*fn_name), self.current_scope, bind)
-        else {
+        let Some(fn_sym) = resolve_function_symbol(
+            bind.interner.resolve(*fn_name),
+            self.cursor.current_scope,
+            bind,
+        ) else {
             return;
         };
         let inferred: Vec<Option<Type>> = fn_sym
@@ -61,9 +63,11 @@ impl<'r> Checker<'r> {
         let ExprKind::Identifier { name: fn_name } = &self.ast_arena.expr(callee).kind else {
             return;
         };
-        let Some(fn_sym) =
-            resolve_function_symbol(bind.interner.resolve(*fn_name), self.current_scope, bind)
-        else {
+        let Some(fn_sym) = resolve_function_symbol(
+            bind.interner.resolve(*fn_name),
+            self.cursor.current_scope,
+            bind,
+        ) else {
             return;
         };
 

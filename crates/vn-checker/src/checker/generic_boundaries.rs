@@ -18,7 +18,7 @@ impl Checker<'_> {
             if let TypeKind::Named(name, None) = self.ty_table.get(ty.0) {
                 let scoped = bind
                     .scopes
-                    .get(self.current_scope)
+                    .get(self.cursor.current_scope)
                     .resolve(name, &bind.scopes)
                     .is_some_and(|sid| bind.arena.get(sid).kind == SymbolKind::TypeParameter);
                 if scoped
@@ -59,14 +59,14 @@ impl Checker<'_> {
     }
 
     pub(crate) fn can_defer_decoder_return(&self, returned: Type, bind: &BindResult) -> bool {
-        if self.in_async || matches!(self.ty_table.get(returned.0), TypeKind::Generic(..)) {
+        if self.cursor.in_async || matches!(self.ty_table.get(returned.0), TypeKind::Generic(..)) {
             return false;
         }
         let params = self.open_parameters(returned, bind);
         if params.is_empty() {
             return false;
         }
-        let mut scope_id = self.current_scope;
+        let mut scope_id = self.cursor.current_scope;
         let scope = loop {
             let scope = bind.scopes.get(scope_id);
             if scope.kind == ScopeKind::Function {

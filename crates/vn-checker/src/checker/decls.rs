@@ -27,13 +27,13 @@ impl<'r> Checker<'r> {
             Decl::Extension(ext) => self.check_extension(rec, ext, bind),
 
             Decl::Namespace(ns) => {
-                let saved_scope = self.current_scope;
+                let saved_scope = self.cursor.current_scope;
                 if let Some(ns_scope) = self.next_child_scope(bind) {
-                    self.current_scope = ns_scope;
+                    self.cursor.current_scope = ns_scope;
                     self.record_scope(rec, ns.range.start.offset);
                 }
                 self.check_decls(rec, &ns.body, bind);
-                self.current_scope = saved_scope;
+                self.cursor.current_scope = saved_scope;
             }
 
             Decl::Export(e) => {

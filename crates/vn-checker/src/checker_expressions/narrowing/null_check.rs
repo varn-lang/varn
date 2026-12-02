@@ -27,7 +27,7 @@ impl<'r> Checker<'r> {
         };
 
         if is_null_check && let Some(name) = ident_name {
-            let scope = bind.scopes.get(self.current_scope);
+            let scope = bind.scopes.get(self.cursor.current_scope);
             if let Some(id) = scope.resolve(name, &bind.scopes) {
                 if (is_neq && is_true_branch) || (is_eq && !is_true_branch) {
                     let original_ty = self.narrowing_base(rec, id, bind);

@@ -21,7 +21,7 @@ impl<'r> Checker<'r> {
     }
 
     pub(crate) fn record_scope(&mut self, rec: &mut Recorder, offset: u32) {
-        rec.record_scope(offset, self.current_scope);
+        rec.record_scope(offset, self.cursor.current_scope);
     }
 
     pub(crate) fn record_scope_span(
@@ -41,13 +41,13 @@ impl<'r> Checker<'r> {
         offset: u32,
         f: impl FnOnce(&mut Self, &mut Recorder) -> R,
     ) -> R {
-        let saved_scope = self.current_scope;
+        let saved_scope = self.cursor.current_scope;
         if let Some(child) = self.next_child_scope(bind) {
-            self.current_scope = child;
+            self.cursor.current_scope = child;
             self.record_scope(rec, offset);
         }
         let res = f(self, rec);
-        self.current_scope = saved_scope;
+        self.cursor.current_scope = saved_scope;
         res
     }
 
@@ -59,13 +59,13 @@ impl<'r> Checker<'r> {
         end: u32,
         f: impl FnOnce(&mut Self, &mut Recorder) -> R,
     ) -> R {
-        let saved_scope = self.current_scope;
+        let saved_scope = self.cursor.current_scope;
         if let Some(child) = self.next_child_scope(bind) {
-            self.current_scope = child;
+            self.cursor.current_scope = child;
             self.record_scope_span(rec, start, end, child);
         }
         let res = f(self, rec);
-        self.current_scope = saved_scope;
+        self.cursor.current_scope = saved_scope;
         res
     }
 
@@ -74,17 +74,17 @@ impl<'r> Checker<'r> {
         ty: Option<Type>,
         f: impl FnOnce(&mut Self) -> R,
     ) -> R {
-        let prev = self.expected_type.take();
-        let prev_pending = self.expected_pending;
-        let prev_owner = self.expected_owner;
-        let prev_forwarded = std::mem::take(&mut self.expected_forwarded);
-        self.expected_type = ty;
-        self.expected_pending = ty.is_some();
+        let prev = self.cursor.expected_type.take();
+        let prev_pending = self.cursor.expected_pending;
+        let prev_owner = self.cursor.expected_owner;
+        let prev_forwarded = std::mem::take(&mut self.cursor.expected_forwarded);
+        self.cursor.expected_type = ty;
+        self.cursor.expected_pending = ty.is_some();
         let result = f(self);
-        self.expected_type = prev;
-        self.expected_pending = prev_pending;
-        self.expected_owner = prev_owner;
-        self.expected_forwarded = prev_forwarded;
+        self.cursor.expected_type = prev;
+        self.cursor.expected_pending = prev_pending;
+        self.cursor.expected_owner = prev_owner;
+        self.cursor.expected_forwarded = prev_forwarded;
         result
     }
 
@@ -93,25 +93,25 @@ impl<'r> Checker<'r> {
         is_async: bool,
         f: impl FnOnce(&mut Self) -> R,
     ) -> R {
-        let saved_in_function = self.in_function;
-        let saved_in_async = self.in_async;
-        self.in_async = is_async;
-        let saved_loop_depth = self.loop_depth;
-        let saved_switch_depth = self.switch_depth;
-        let saved_labels = std::mem::take(&mut self.loop_labels);
+        let saved_in_function = self.cursor.in_function;
+        let saved_in_async = self.cursor.in_async;
+        self.cursor.in_async = is_async;
+        let saved_loop_depth = self.cursor.loop_depth;
+        let saved_switch_depth = self.cursor.switch_depth;
+        let saved_labels = std::mem::take(&mut self.cursor.loop_labels);
         let saved_narrowed = std::mem::take(&mut self.narrow.narrowed_types);
         let saved_members = std::mem::take(&mut self.narrow.member_narrowed);
-        self.in_function = true;
-        self.loop_depth = 0;
-        self.switch_depth = 0;
+        self.cursor.in_function = true;
+        self.cursor.loop_depth = 0;
+        self.cursor.switch_depth = 0;
 
         let result = f(self);
 
-        self.in_function = saved_in_function;
-        self.in_async = saved_in_async;
-        self.loop_depth = saved_loop_depth;
-        self.switch_depth = saved_switch_depth;
-        self.loop_labels = saved_labels;
+        self.cursor.in_function = saved_in_function;
+        self.cursor.in_async = saved_in_async;
+        self.cursor.loop_depth = saved_loop_depth;
+        self.cursor.switch_depth = saved_switch_depth;
+        self.cursor.loop_labels = saved_labels;
         self.narrow.narrowed_types = saved_narrowed;
         self.narrow.member_narrowed = saved_members;
         self.mark_infer_env_dirty();
@@ -119,11 +119,11 @@ impl<'r> Checker<'r> {
     }
 
     pub(crate) fn next_child_scope(&mut self, bind: &BindResult) -> Option<ScopeId> {
-        let children = &bind.scopes.get(self.current_scope).children;
+        let children = &bind.scopes.get(self.cursor.current_scope).children;
         let idx = self
             .narrow
             .child_indices
-            .entry(self.current_scope)
+            .entry(self.cursor.current_scope)
             .or_insert(0);
         if *idx < children.len() {
             let child_id = children[*idx];
@@ -143,22 +143,23 @@ impl Checker<'_> {
         expected: Type,
         bind: &vn_sem::bind::BindResult,
     ) -> Type {
-        let prev = self.expected_type.take();
-        let prev_pending = self.expected_pending;
-        let prev_owner = self.expected_owner;
-        let prev_forwarded = std::mem::take(&mut self.expected_forwarded);
-        self.expected_type = Some(expected);
-        self.expected_pending = false;
-        self.expected_owner = Some(expr.index());
-        self.expected_forwarded = self.forwarded_operands(expr);
+        let prev = self.cursor.expected_type.take();
+        let prev_pending = self.cursor.expected_pending;
+        let prev_owner = self.cursor.expected_owner;
+        let prev_forwarded = std::mem::take(&mut self.cursor.expected_forwarded);
+        self.cursor.expected_type = Some(expected);
+        self.cursor.expected_pending = false;
+        self.cursor.expected_owner = Some(expr.index());
+        self.cursor.expected_forwarded = self.forwarded_operands(expr);
         let result = self.infer_type_internal(rec, expr, bind);
-        self.infer
-            .infer_cache
-            .insert((expr, self.current_scope, self.infer.infer_env_rev), result);
-        self.expected_type = prev;
-        self.expected_pending = prev_pending;
-        self.expected_owner = prev_owner;
-        self.expected_forwarded = prev_forwarded;
+        self.infer.infer_cache.insert(
+            (expr, self.cursor.current_scope, self.infer.infer_env_rev),
+            result,
+        );
+        self.cursor.expected_type = prev;
+        self.cursor.expected_pending = prev_pending;
+        self.cursor.expected_owner = prev_owner;
+        self.cursor.expected_forwarded = prev_forwarded;
         result
     }
 }

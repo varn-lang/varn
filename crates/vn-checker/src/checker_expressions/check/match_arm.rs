@@ -14,7 +14,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let arena = self.ast_arena;
-        let as_statement = self.statement_position == Some(expr);
+        let as_statement = self.cursor.statement_position == Some(expr);
         self.check_expr(rec, subject, bind);
         let disc_narrowings = self.collect_match_disc_narrowings(rec, subject, bind);
         let base_subject_ty = self.infer_type(rec, subject, bind);
@@ -26,9 +26,9 @@ impl<'r> Checker<'r> {
             } else {
                 base_subject_ty
             });
-            let saved_scope = self.current_scope;
+            let saved_scope = self.cursor.current_scope;
             if let Some(arm_scope) = self.next_child_scope(bind) {
-                self.current_scope = arm_scope;
+                self.cursor.current_scope = arm_scope;
             }
 
             let arm_disc_ty = match &case.pattern {
@@ -152,7 +152,7 @@ impl<'r> Checker<'r> {
                     vn_core::ast::MatchBody::Block(stmt) => checker.check_stmt(rec, *stmt, bind),
                 });
             });
-            self.current_scope = saved_scope;
+            self.cursor.current_scope = saved_scope;
             null_handled |= case.guard.is_none()
                 && matches!(
                     &case.pattern,

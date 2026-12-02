@@ -44,10 +44,10 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        let Some(pure) = self.pure_scope else {
+        let Some(pure) = self.cursor.pure_scope else {
             return;
         };
-        let mut scope = self.current_scope;
+        let mut scope = self.cursor.current_scope;
         let declarant = loop {
             let sc = bind.scopes.get(scope);
             if sc.lookup(name).is_some() {
@@ -102,7 +102,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        if self.pure_scope.is_none() {
+        if self.cursor.pure_scope.is_none() {
             return;
         }
         let Some(sid) = sid else { return };
@@ -143,7 +143,7 @@ impl<'r> Checker<'r> {
             return;
         }
         self.required_caps.extend(sym.capabilities.iter().cloned());
-        let Some(granted) = self.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
+        let Some(granted) = self.cursor.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
             return;
         };
         let missing: Vec<&String> = sym
@@ -177,7 +177,7 @@ impl<'r> Checker<'r> {
             return;
         }
         self.required_caps.extend(auth.capabilities.iter().cloned());
-        let Some(granted) = self.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
+        let Some(granted) = self.cursor.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
             return;
         };
         let missing: Vec<&String> = auth
@@ -207,7 +207,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
     ) {
         self.check_member_capabilities(auth, name, range);
-        if self.pure_scope.is_none() || auth.pure {
+        if self.cursor.pure_scope.is_none() || auth.pure {
             return;
         }
         if !matches!(

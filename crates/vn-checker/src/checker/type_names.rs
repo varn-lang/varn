@@ -56,7 +56,7 @@ impl<'r> Checker<'r> {
                     return None;
                 }
                 seen.push(text.clone());
-                let view = BindView::new(bind, self.resolver).at(self.current_scope);
+                let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
                 let (_, body) = view.get_alias_node(&text)?;
                 self.alias_reaches(&body, target, bind, seen)
             }
@@ -118,7 +118,7 @@ impl<'r> Checker<'r> {
     }
 
     fn has_literal_container(&mut self, node: &TypeNode, bind: &BindResult) -> bool {
-        let view = BindView::new(bind, self.resolver).at(self.current_scope);
+        let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
         let root = vn_sem::resolve::resolve_type_node(
             node,
             Some(&view),
@@ -169,14 +169,14 @@ impl<'r> Checker<'r> {
         {
             return true;
         }
-        let scope = bind.scopes.get(self.current_scope);
+        let scope = bind.scopes.get(self.cursor.current_scope);
         if path
             .simple()
             .is_some_and(|name| scope.resolve(name, &bind.scopes).is_some())
         {
             return true;
         }
-        let view = BindView::new(bind, self.resolver).at(self.current_scope);
+        let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
         if view.resolve_symbol(&text).is_some() || view.get_alias_node(&text).is_some() {
             return true;
         }

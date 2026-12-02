@@ -12,11 +12,11 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         self.check_signature_type_names(&f.type_params, &f.params, f.return_type.as_ref(), bind);
-        let saved_expected = self.expected_return_type.take();
-        let saved_scope = self.current_scope;
+        let saved_expected = self.cursor.expected_return_type.take();
+        let saved_scope = self.cursor.current_scope;
         let next_scope = self.next_child_scope(bind);
         if let Some(fn_scope) = next_scope {
-            self.current_scope = fn_scope;
+            self.cursor.current_scope = fn_scope;
             self.record_scope_span(rec, f.range.start.offset, f.range.end.offset, fn_scope);
         }
         let mut injected_tps = Vec::new();
@@ -25,7 +25,7 @@ impl<'r> Checker<'r> {
             self.generics.active_type_params.insert(tp_name.clone());
             injected_tps.push(tp_name);
         }
-        self.expected_return_type = f.return_type.as_ref().map(|rt| {
+        self.cursor.expected_return_type = f.return_type.as_ref().map(|rt| {
             self.body_return_expectation(rt, f.modifiers.is_async, f.modifiers.is_generator, bind)
         });
 
@@ -34,23 +34,24 @@ impl<'r> Checker<'r> {
             let declared = self.resolve_type_node_cached(ann, bind);
             vn_sem::types::yielded_by(declared, &self.ty_table)
         });
-        let old_declared_yield = std::mem::replace(&mut self.declared_yield, declared_yield);
+        let old_declared_yield = std::mem::replace(&mut self.cursor.declared_yield, declared_yield);
         let old_yields = if is_gen {
-            self.yielded_types.replace(Vec::new())
+            self.cursor.yielded_types.replace(Vec::new())
         } else {
             None
         };
 
-        let saved_caps = self
-            .enclosing_caps
-            .replace(super::decorator_purity::declared_caps(
-                &f.decorators,
-                self.ast_arena,
-                bind,
-            ));
-        let saved_pure = self.pure_scope.take();
+        let saved_caps =
+            self.cursor
+                .enclosing_caps
+                .replace(super::decorator_purity::declared_caps(
+                    &f.decorators,
+                    self.ast_arena,
+                    bind,
+                ));
+        let saved_pure = self.cursor.pure_scope.take();
         if super::decorator_purity::is_pure_fn(&f.decorators, self.ast_arena, bind) {
-            self.pure_scope = next_scope.or(Some(self.current_scope));
+            self.cursor.pure_scope = next_scope.or(Some(self.cursor.current_scope));
         }
 
         self.check_param_defaults(rec, &f.params, bind);
@@ -61,7 +62,7 @@ impl<'r> Checker<'r> {
             );
             if let Some(id) = bind
                 .scopes
-                .get(self.current_scope)
+                .get(self.cursor.current_scope)
                 .resolve(f.id, &bind.scopes)
             {
                 let entry = self.narrow.closure_effects.entry(id).or_default();
@@ -79,12 +80,12 @@ impl<'r> Checker<'r> {
             self.require_return(rec, f.body, bind);
         }
 
-        self.pure_scope = saved_pure;
-        self.enclosing_caps = saved_caps;
+        self.cursor.pure_scope = saved_pure;
+        self.cursor.enclosing_caps = saved_caps;
 
         let inferred = if is_gen {
-            let yields = self.yielded_types.take().unwrap_or_default();
-            self.yielded_types = old_yields;
+            let yields = self.cursor.yielded_types.take().unwrap_or_default();
+            self.cursor.yielded_types = old_yields;
             f.return_type.is_none().then(|| {
                 let yielded = if yields.is_empty() {
                     Type::Void
@@ -129,9 +130,9 @@ impl<'r> Checker<'r> {
             }
         }
 
-        self.declared_yield = old_declared_yield;
-        self.current_scope = saved_scope;
-        self.expected_return_type = saved_expected;
+        self.cursor.declared_yield = old_declared_yield;
+        self.cursor.current_scope = saved_scope;
+        self.cursor.expected_return_type = saved_expected;
         for tp in &injected_tps {
             self.generics.active_type_params.remove(tp.as_ref());
         }

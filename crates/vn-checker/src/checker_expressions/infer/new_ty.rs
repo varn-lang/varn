@@ -96,8 +96,8 @@ impl<'r> Checker<'r> {
                     &self.ast_arena.expr(callee).kind
                 {
                     let name_str = bind.interner.resolve(*name).to_string();
-                    let view =
-                        vn_sem::bind::BindView::new(bind, self.resolver).at(self.current_scope);
+                    let view = vn_sem::bind::BindView::new(bind, self.resolver)
+                        .at(self.cursor.current_scope);
                     let origin = vn_sem::resolve::nominal_origin(
                         &name_str,
                         Some(&view),

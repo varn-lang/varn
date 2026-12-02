@@ -96,7 +96,7 @@ impl Checker<'_> {
             return false;
         };
         bind.scopes
-            .get(self.current_scope)
+            .get(self.cursor.current_scope)
             .resolve(*name, &bind.scopes)
             .is_some_and(|sid| bind.arena.get(sid).kind == vn_sem::symbol::SymbolKind::Enum)
     }

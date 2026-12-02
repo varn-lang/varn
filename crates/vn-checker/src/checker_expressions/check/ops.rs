@@ -81,7 +81,7 @@ impl<'r> Checker<'r> {
         arena: &vn_core::ast::AstArena,
         bind: &BindResult,
     ) {
-        if self.pure_scope.is_some() {
+        if self.cursor.pure_scope.is_some() {
             self.forbid_pure(
                 "allocate with 'new' (constructors cannot prove purity)",
                 range,
@@ -212,7 +212,7 @@ impl<'r> Checker<'r> {
             self.check_generic_type_use(
                 &vn_sem::bind::GenericTypeUse {
                     range,
-                    scope: self.current_scope,
+                    scope: self.cursor.current_scope,
                     ty: instance,
                 },
                 bind,
