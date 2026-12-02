@@ -26,7 +26,10 @@ function Invoke-Mode($arguments, $variables) {
             try { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null } catch {}
             return [pscustomobject]@{ Lines = @(); Code = -1; TimedOut = $true }
         }
-        $lines = @(Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | ForEach-Object { "$_" })
+        $lines = @(
+            Get-Content -LiteralPath $out -ErrorAction SilentlyContinue | ForEach-Object { "$_" }
+            Get-Content -LiteralPath $err -ErrorAction SilentlyContinue | ForEach-Object { "$_" }
+        )
         return [pscustomobject]@{ Lines = $lines; Code = $proc.ExitCode; TimedOut = $false }
     } finally {
         foreach ($key in $saved.Keys) {
