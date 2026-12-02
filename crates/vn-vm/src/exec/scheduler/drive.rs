@@ -27,7 +27,7 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.open_upvalues.clear();
     ctx.pending_constructors.clear();
     ctx.pending_setters.clear();
-    ctx.module_exports.clear();
+    ctx.modules.exports.clear();
     ctx.stage.clear();
     ctx.vm_suspend = None;
     ctx.jit.suspend_buf = std::ptr::null_mut();

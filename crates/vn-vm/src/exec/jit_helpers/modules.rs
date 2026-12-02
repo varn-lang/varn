@@ -77,7 +77,7 @@ pub(crate) extern "C" fn jit_store_module_slot(
         let caller_depth = ctx_ref.frames.len();
         let frame_idx = caller_depth - 1;
 
-        let exports_nv = if let Some(nv) = ctx_ref.module_exports.get(&frame_idx).copied() {
+        let exports_nv = if let Some(nv) = ctx_ref.modules.exports.get(&frame_idx).copied() {
             nv
         } else {
             jit_propagate_error(

@@ -12,7 +12,7 @@ pub(super) fn spawn_isolate(
         vn_types::value::SendValue::error(vn_core::RuntimeErrorKind::Error.name(), msg)
     }
 
-    let loader = ctx.loader.clone();
+    let loader = ctx.modules.loader.clone();
     let parent_caps_inner: vn_types::capabilities::CapabilitySet = (*ctx.capabilities).clone();
 
     let module_path_str = module_path.to_string();
@@ -33,7 +33,7 @@ pub(super) fn spawn_isolate(
                 engine,
             );
             machine.ctx.capabilities = std::rc::Rc::new(parent_caps_inner);
-            machine.ctx.entry_module = Some(module_path_str.clone());
+            machine.ctx.modules.entry = Some(module_path_str.clone());
             if let Some(ld) = loader {
                 machine = machine.with_loader(ld);
             }

@@ -134,6 +134,7 @@ impl CpuProfiler {
         }
         let roots: Vec<Rc<FunctionProto>> = vm
             .ctx
+            .modules
             .precompiled
             .values()
             .cloned()

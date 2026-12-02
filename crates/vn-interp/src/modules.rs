@@ -89,7 +89,7 @@ pub(crate) fn op_store_module_slot(
     let base = cx.frames[frame_idx].base;
     let val_nv = cx.stack.box_reg(base, val_reg);
 
-    let exports_nv = if let Some(nv) = cx.module_exports.get(&frame_idx).copied() {
+    let exports_nv = if let Some(nv) = cx.modules.exports.get(&frame_idx).copied() {
         nv
     } else {
         return Err(vn_vm::error::RuntimeError::new(

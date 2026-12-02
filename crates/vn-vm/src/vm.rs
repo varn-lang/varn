@@ -24,12 +24,12 @@ impl Vm {
         engine: &'static crate::exec::engine::Engine,
     ) -> Self {
         let mut ctx = ExecCtx::new(GlobalStore::new(), settings, engine);
-        ctx.precompiled = precompiled;
+        ctx.modules.precompiled = precompiled;
         Self { ctx }
     }
 
     pub fn with_loader(mut self, loader: std::sync::Arc<dyn ModuleLoader + Send + Sync>) -> Self {
-        self.ctx.loader = Some(loader);
+        self.ctx.modules.loader = Some(loader);
         self
     }
 
@@ -49,9 +49,10 @@ impl Vm {
                 .ctx
                 .globals_mut()
                 .reserve_module_region(proto.global_count, true);
-            self.ctx.main_module_base.get_or_insert(entry.module_base);
+            self.ctx.modules.main_base.get_or_insert(entry.module_base);
             self.ctx
-                .entry_module
+                .modules
+                .entry
                 .get_or_insert_with(|| proto.chunk.source_file.to_string());
             self.ctx.push_frame(Rc::new(entry))?;
         }
@@ -73,10 +74,10 @@ impl Vm {
     }
 
     pub fn call_main_global(&mut self, global: u32) -> Result<(), crate::error::RuntimeError> {
-        let base = self
-            .ctx
-            .main_module_base
-            .ok_or_else(|| crate::error::RuntimeError::new("the main module has not run yet"))?;
+        let base =
+            self.ctx.modules.main_base.ok_or_else(|| {
+                crate::error::RuntimeError::new("the main module has not run yet")
+            })?;
         let callee = self
             .ctx
             .globals_mut()
@@ -120,19 +121,19 @@ impl Vm {
         for _ in 0..512 {
             v.push(AtomicU64::new(0));
         }
-        self.ctx.opcode_counts = Some(Rc::new(v));
+        self.ctx.profile.opcode_counts = Some(Rc::new(v));
     }
 
     pub fn enable_profiling(&mut self) {
         let counters = ProfileCounters::new();
 
         self.ctx.frames.set_counters(Some(counters.clone()));
-        self.ctx.profile_counters = Some(counters);
+        self.ctx.profile.counters = Some(counters);
     }
 
     pub fn enable_hotspot_profiling(&mut self) {
         let counters = HotspotCounters::new();
-        self.ctx.hotspot_counters = Some(counters.clone());
+        self.ctx.profile.hotspots = Some(counters.clone());
         self.ctx.heap.hotspot = Some(counters);
     }
 
@@ -147,7 +148,8 @@ impl Vm {
     pub fn take_hotspots(&mut self) -> Option<HotspotCounters> {
         self.ctx.heap.hotspot = None;
         self.ctx
-            .hotspot_counters
+            .profile
+            .hotspots
             .take()
             .map(|rc| match Rc::try_unwrap(rc) {
                 Ok(cell) => cell.into_inner(),
@@ -156,7 +158,7 @@ impl Vm {
     }
 
     pub fn take_profile(&mut self) -> Option<VmProfile> {
-        self.ctx.profile_counters.take().map(|arc| {
+        self.ctx.profile.counters.take().map(|arc| {
             let profile = VmProfile::from_counters(&arc);
             let tasks = crate::profile::TASK_STATS.snapshot();
             VmProfile {
@@ -188,7 +190,7 @@ impl Vm {
     }
 
     pub fn take_opcode_counts(&mut self) -> Vec<(OpCode, u64)> {
-        let counts = match self.ctx.opcode_counts.take() {
+        let counts = match self.ctx.profile.opcode_counts.take() {
             Some(c) => c,
             None => return Vec::new(),
         };
@@ -213,9 +215,13 @@ pub fn freeze_pure_modules(vm: &mut Vm) {
         return;
     }
 
-    let mut scratch = Vm::new(vm.ctx.precompiled.clone(), vm.ctx.settings, vm.ctx.engine);
-    if let Some(loader) = &vm.ctx.loader {
-        scratch.ctx.loader = Some(loader.clone());
+    let mut scratch = Vm::new(
+        vm.ctx.modules.precompiled.clone(),
+        vm.ctx.settings,
+        vm.ctx.engine,
+    );
+    if let Some(loader) = &vm.ctx.modules.loader {
+        scratch.ctx.modules.loader = Some(loader.clone());
     }
 
     for id_str in pure_ids {
@@ -225,7 +231,7 @@ pub fn freeze_pure_modules(vm: &mut Vm) {
             continue;
         }
 
-        if unsafe { &*vm.ctx.modules.get() }.contains_key(&resolved) {
+        if unsafe { &*vm.ctx.modules.table.get() }.contains_key(&resolved) {
             continue;
         }
 
@@ -244,7 +250,7 @@ pub fn freeze_pure_modules(vm: &mut Vm) {
         };
 
         let frozen_val = vm.ctx.heap.alloc_frozen_module(frozen);
-        unsafe { &mut *vm.ctx.modules.get() }.insert(resolved.clone(), frozen_val);
-        vm.ctx.linker.set_done(resolved, frozen_val);
+        unsafe { &mut *vm.ctx.modules.table.get() }.insert(resolved.clone(), frozen_val);
+        vm.ctx.modules.linker.set_done(resolved, frozen_val);
     }
 }

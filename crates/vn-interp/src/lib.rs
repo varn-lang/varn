@@ -99,7 +99,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
             std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
 
             #[cfg(feature = "profiling")]
-            if let Some(counts) = ctx.opcode_counts.as_ref() {
+            if let Some(counts) = ctx.profile.opcode_counts.as_ref() {
                 counts[(raw_op as u8) as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
 

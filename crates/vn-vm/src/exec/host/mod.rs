@@ -131,7 +131,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn entry_module(&self) -> Option<String> {
-        self.entry_module.clone()
+        self.modules.entry.clone()
     }
 
     fn values_equal(&self, a: VmValue, b: VmValue) -> bool {

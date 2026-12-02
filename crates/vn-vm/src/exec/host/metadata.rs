@@ -70,21 +70,21 @@ impl ExecCtx {
     }
     pub(super) fn host_define_metadata(&mut self, target: VmValue, key: &str, value: VmValue) {
         let target_k = self.target_meta_key(target);
-        unsafe { &mut *self.metadata.get() }
+        unsafe { &mut *self.modules.metadata.get() }
             .entry(target_k)
             .or_default()
             .insert(key.to_string(), value);
     }
     pub(super) fn host_get_metadata(&self, target: VmValue, key: &str) -> Option<VmValue> {
         let target_k = self.target_meta_key(target);
-        unsafe { &*self.metadata.get() }
+        unsafe { &*self.modules.metadata.get() }
             .get(&target_k)
             .and_then(|m| m.get(key))
             .copied()
     }
     pub(super) fn host_has_metadata(&self, target: VmValue, key: &str) -> bool {
         let target_k = self.target_meta_key(target);
-        unsafe { &*self.metadata.get() }
+        unsafe { &*self.modules.metadata.get() }
             .get(&target_k)
             .map(|m| m.contains_key(key))
             .unwrap_or(false)

@@ -99,13 +99,13 @@ impl ExecCtx {
         for &v in self.modules_ref().values() {
             value(&mut roots, v);
         }
-        for (_, v) in unsafe { &*self.static_closures.get() }.values() {
+        for (_, v) in unsafe { &*self.modules.closures.get() }.values() {
             value(&mut roots, *v);
         }
-        for (_, pool) in unsafe { &*self.proto_constants.get() }.values() {
+        for (_, pool) in unsafe { &*self.modules.constants.get() }.values() {
             pool.iter().for_each(|&v| value(&mut roots, v));
         }
-        for map in unsafe { &*self.metadata.get() }.values() {
+        for map in unsafe { &*self.modules.metadata.get() }.values() {
             map.values().for_each(|&v| value(&mut roots, v));
         }
         for reps in unsafe { &*self.hashable_keys.get() }.values() {
@@ -122,7 +122,7 @@ impl ExecCtx {
         };
         self.stage.iter().for_each(|&v| value(v));
         value(self.jit.native_result);
-        self.module_exports.values().for_each(|&v| value(v));
+        self.modules.exports.values().for_each(|&v| value(v));
         match &self.vm_suspend {
             Some(VmSuspend::Yield { value: v, .. }) => value(*v),
             Some(VmSuspend::Await { cell, .. }) => cell.trace_cells(&mut |c| value(c.get())),

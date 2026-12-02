@@ -344,7 +344,7 @@ fn check_contiguous(ctx: &ExecCtx) -> Result<(), &'static str> {
 }
 
 pub(crate) fn freeze(ctx: &mut ExecCtx, dest_reg: u16) -> Result<Box<Frozen>, &'static str> {
-    if !ctx.module_exports.is_empty()
+    if !ctx.modules.exports.is_empty()
         || !ctx.pending_constructors.is_empty()
         || !ctx.pending_setters.is_empty()
     {

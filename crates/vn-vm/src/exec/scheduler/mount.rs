@@ -18,7 +18,7 @@ fn closure_for(
     let key = Rc::as_ptr(proto) as usize;
     let shareable = upvalues.is_empty();
     if shareable {
-        let cached = unsafe { &*ctx.static_closures.get() }
+        let cached = unsafe { &*ctx.modules.closures.get() }
             .get(&key)
             .map(|&(_, val)| val);
         if let Some(val) = cached
@@ -34,7 +34,7 @@ fn closure_for(
     let closure = Rc::new(closure);
     if shareable {
         let val = ctx.heap.alloc_vm_closure(Rc::clone(&closure));
-        unsafe { &mut *ctx.static_closures.get() }.insert(key, (Rc::clone(proto), val));
+        unsafe { &mut *ctx.modules.closures.get() }.insert(key, (Rc::clone(proto), val));
     }
     closure
 }

@@ -9,7 +9,7 @@ impl ExecCtx {
     pub(crate) fn shared_constants(&mut self, proto: &Rc<FunctionProto>) -> Rc<Vec<VmValue>> {
         let key = Rc::as_ptr(proto) as usize;
         Rc::clone(
-            &unsafe { &mut *self.proto_constants.get() }
+            &unsafe { &mut *self.modules.constants.get() }
                 .entry(key)
                 .or_insert_with(|| {
                     let resolved =
@@ -44,7 +44,7 @@ impl ExecCtx {
         let proto_ptr = Rc::as_ptr(&proto) as usize;
         let is_static = upvalues.len() == 0;
         if is_static
-            && let Some(&(_, cached)) = unsafe { &*self.static_closures.get() }.get(&proto_ptr)
+            && let Some(&(_, cached)) = unsafe { &*self.modules.closures.get() }.get(&proto_ptr)
         {
             return Ok(cached);
         }
@@ -70,7 +70,7 @@ impl ExecCtx {
             }
         }
         if is_static {
-            unsafe { &mut *self.static_closures.get() }.insert(proto_ptr, (proto, val));
+            unsafe { &mut *self.modules.closures.get() }.insert(proto_ptr, (proto, val));
         }
         Ok(val)
     }

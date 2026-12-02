@@ -48,7 +48,7 @@ pub fn enter_main(machine: &mut Vm, main_proto: Rc<FunctionProto>) -> Rc<Functio
     module_obj.export_map = export_map;
     let module_val = machine.ctx.heap.alloc_module(Rc::new(module_obj));
     machine.ctx.register_module(main_module_id, module_val);
-    machine.ctx.module_exports.insert(0, module_val);
+    machine.ctx.modules.exports.insert(0, module_val);
     main_proto
 }
 

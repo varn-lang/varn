@@ -5,66 +5,66 @@ use super::ctx::ExecCtx;
 impl ExecCtx {
     #[inline(always)]
     pub(crate) fn record_ic_hit_getprop(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_ic_hit_getprop();
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_ic_miss_getprop(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_ic_miss_getprop();
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_ic_hit_setprop(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_ic_hit_setprop();
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_ic_miss_setprop(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_ic_miss_setprop();
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_ic_hit_callmethod(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_ic_hit_callmethod();
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_ic_miss_callmethod(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_ic_miss_callmethod();
         }
     }
 
     #[inline(always)]
     pub fn record_call_vm_fast(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_call_vm_fast();
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_call_slow(&self) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_call_slow();
         }
     }
 
     #[inline(always)]
     pub fn record_call_native(&self, f: vn_types::NativeFn, name: Option<&str>) {
-        if let Some(ref c) = self.profile_counters {
+        if let Some(ref c) = self.profile.counters {
             c.record_call_native();
         }
-        if let Some(ref h) = self.hotspot_counters {
+        if let Some(ref h) = self.profile.hotspots {
             let resolved = match name {
                 Some(n) if !n.is_empty() => n,
                 Some(_) | None => crate::native_provider::natives()
@@ -77,14 +77,14 @@ impl ExecCtx {
 
     #[inline(always)]
     pub fn record_hotspot_fn(&self, name: &str, jit: bool) {
-        if let Some(ref h) = self.hotspot_counters {
+        if let Some(ref h) = self.profile.hotspots {
             h.borrow_mut().record_fn_call(name, jit);
         }
     }
 
     #[inline(always)]
     pub(crate) fn record_hotspot_method(&self, name: &str, jit: bool) {
-        if let Some(ref h) = self.hotspot_counters {
+        if let Some(ref h) = self.profile.hotspots {
             h.borrow_mut().record_method_call(name, jit);
         }
     }
@@ -128,7 +128,7 @@ impl ExecCtx {
                 args.len()
             );
         }
-        if self.hotspot_counters.is_none() {
+        if self.profile.hotspots.is_none() {
             return (f)(self as &mut dyn vn_types::NativeCtx, args);
         }
 
@@ -160,7 +160,7 @@ impl ExecCtx {
             let r = (f)(self as &mut dyn vn_types::NativeCtx, args);
             let end = unsafe { std::arch::x86_64::_rdtsc() };
             let ns = ((end.saturating_sub(start)) as f64 / cycles_per_ns) as u64;
-            if let Some(ref h) = self.hotspot_counters {
+            if let Some(ref h) = self.profile.hotspots {
                 h.borrow_mut().record_native_ns(name, ns);
             }
             r
@@ -171,7 +171,7 @@ impl ExecCtx {
             let start = std::time::Instant::now();
             let r = (f)(self as &mut dyn vn_types::NativeCtx, args);
             let ns = start.elapsed().as_nanos() as u64;
-            if let Some(ref h) = self.hotspot_counters {
+            if let Some(ref h) = self.profile.hotspots {
                 h.borrow_mut().record_native_ns(name, ns);
             }
             r
@@ -180,7 +180,7 @@ impl ExecCtx {
 
     #[inline(always)]
     pub fn record_hotspot_global(&self, idx: usize) {
-        if let Some(ref h) = self.hotspot_counters
+        if let Some(ref h) = self.profile.hotspots
             && let Some(name) = self.globals_ref().idx_to_name.get(idx)
         {
             h.borrow_mut().record_global_access(name.clone());

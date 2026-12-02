@@ -143,17 +143,17 @@ impl ExecCtx {
     }
 
     fn load_resolved(&mut self, resolved: ModuleId, specifier: &str) -> VmResult<VmValue> {
-        if let Some(cached) = self.linker.cached(&resolved) {
+        if let Some(cached) = self.modules.linker.cached(&resolved) {
             return Ok(cached);
         }
 
-        if let Some(&cached) = unsafe { &*self.modules.get() }.get(&resolved) {
+        if let Some(&cached) = unsafe { &*self.modules.table.get() }.get(&resolved) {
             if cached.is_heap()
                 && let Some(HeapObj::FrozenModule(frozen)) = self.heap.get(cached.as_heap())
             {
                 let frozen = frozen.clone();
                 let thawed = super::module_freeze::thaw_module(&frozen, &mut self.heap);
-                self.linker.set_done(resolved, thawed);
+                self.modules.linker.set_done(resolved, thawed);
                 return Ok(thawed);
             }
             return Ok(cached);
@@ -181,13 +181,13 @@ impl ExecCtx {
         };
         if let Some(nv) = builtin_nv {
             let converted = self.convert_to_module_obj(resolved.clone(), nv)?;
-            unsafe { &mut *self.modules.get() }.insert(resolved.clone(), converted);
-            self.linker.set_done(resolved, converted);
+            unsafe { &mut *self.modules.table.get() }.insert(resolved.clone(), converted);
+            self.modules.linker.set_done(resolved, converted);
             return Ok(converted);
         }
 
-        if self.linker.is_evaluating(&resolved) {
-            return unsafe { &*self.modules.get() }
+        if self.modules.linker.is_evaluating(&resolved) {
+            return unsafe { &*self.modules.table.get() }
                 .get(&resolved)
                 .copied()
                 .ok_or_else(|| {
@@ -197,7 +197,7 @@ impl ExecCtx {
                 });
         }
 
-        if let Some(proto) = self.precompiled.get(&resolved).cloned() {
+        if let Some(proto) = self.modules.precompiled.get(&resolved).cloned() {
             let result = self.eval_module_proto(resolved.clone(), proto, false);
 
             if is_pure {
@@ -206,7 +206,7 @@ impl ExecCtx {
             return result;
         }
 
-        let loader = self.loader.clone();
+        let loader = self.modules.loader.clone();
         if let Some(loader) = loader
             && let Ok(Some(proto)) = loader.load(&resolved)
         {
@@ -255,9 +255,9 @@ impl ExecCtx {
         let mut module_obj = ModuleObj::new(resolved.clone(), proto.export_names.len());
         module_obj.export_map = export_map;
         let module_val = self.heap.alloc_module(std::rc::Rc::new(module_obj));
-        unsafe { &mut *self.modules.get() }.insert(resolved.clone(), module_val);
+        unsafe { &mut *self.modules.table.get() }.insert(resolved.clone(), module_val);
 
-        self.linker.set_evaluating(resolved.clone());
+        self.modules.linker.set_evaluating(resolved.clone());
 
         let mut closure = crate::exec::calls::build_closure(proto, &mut self.heap, self.settings);
         std::rc::Rc::get_mut(&mut closure)
@@ -265,26 +265,26 @@ impl ExecCtx {
             .module_base = module_base;
         self.push_frame(closure)?;
         let frame_idx = self.frames.len() - 1;
-        self.module_exports.insert(frame_idx, module_val);
+        self.modules.exports.insert(frame_idx, module_val);
 
         let res = match self.run_until(frame_idx) {
             Ok(v) => v,
             Err(e) => {
-                self.linker.cancel_evaluating(&resolved);
-                unsafe { &mut *self.modules.get() }.remove(&resolved);
+                self.modules.linker.cancel_evaluating(&resolved);
+                unsafe { &mut *self.modules.table.get() }.remove(&resolved);
                 return Err(e);
             }
         };
         if self.vm_suspend.is_some() {
             return Ok(module_val);
         }
-        let final_val = unsafe { &*self.modules.get() }
+        let final_val = unsafe { &*self.modules.table.get() }
             .get(&resolved)
             .copied()
             .unwrap_or(res);
-        unsafe { &mut *self.modules.get() }.insert(resolved.clone(), final_val);
+        unsafe { &mut *self.modules.table.get() }.insert(resolved.clone(), final_val);
 
-        self.linker.set_done(resolved, final_val);
+        self.modules.linker.set_done(resolved, final_val);
         Ok(final_val)
     }
 }

@@ -156,7 +156,7 @@ impl ExecCtx {
     ) -> VmResult<MethodOutcome> {
         let arg_count = args.len();
         self.record_call_vm_fast();
-        if self.hotspot_counters.is_some() {
+        if self.profile.hotspots.is_some() {
             let method_key = format!(
                 "{}.{}",
                 owner_class.as_ref().map(|c| c.name.as_str()).unwrap_or("?"),

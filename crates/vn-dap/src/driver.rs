@@ -52,7 +52,7 @@ impl Driver {
             &vn_runtime::INTERPRETED,
         );
         let main = enter_main(&mut machine, std::rc::Rc::new(compiled.entry_proto));
-        self.protos = collect_protos(&main, &machine.ctx.precompiled);
+        self.protos = collect_protos(&main, &machine.ctx.modules.precompiled);
         self.program = canonical;
         self.main = Some(main);
         self.machine = Some(machine);

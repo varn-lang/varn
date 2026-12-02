@@ -22,7 +22,7 @@ pub(crate) fn exec_call_reg(
             let arity = nc.proto.arity;
             if !nc.proto.has_rest && arg_count <= arity {
                 let nc = nc.clone();
-                if cx.hotspot_counters.is_some() {
+                if cx.profile.hotspots.is_some() {
                     let fn_name = nc.proto.name.as_deref().unwrap_or("<anon>");
                     let is_jit = nc.jit_fn().is_some();
                     cx.record_hotspot_fn(fn_name, is_jit);
@@ -146,7 +146,7 @@ pub(crate) fn exec_call_reg(
 
                     if !nc.proto.has_rest && arg_count <= arity {
                         let nc = nc.clone();
-                        if cx.hotspot_counters.is_some() {
+                        if cx.profile.hotspots.is_some() {
                             let fn_name = nc.proto.name.as_deref().unwrap_or("<anon>");
                             let is_jit = nc.jit_fn().is_some();
                             cx.record_hotspot_fn(fn_name, is_jit);
@@ -281,7 +281,7 @@ pub(crate) fn exec_call_self(
     let arity = closure_ref.proto.arity;
 
     if !closure_ref.proto.has_rest && arg_count <= arity {
-        if cx.hotspot_counters.is_some() {
+        if cx.profile.hotspots.is_some() {
             let fn_name = closure_ref.proto.name.as_deref().unwrap_or("<anon>");
             let is_jit = closure_ref.jit_fn().is_some();
             cx.record_hotspot_fn(fn_name, is_jit);

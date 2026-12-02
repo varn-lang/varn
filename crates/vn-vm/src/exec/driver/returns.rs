@@ -24,10 +24,10 @@ impl ExecCtx {
 
         if is_module_frame {
             let source_file = frame.closure().proto.chunk.source_file.to_string();
-            let module_exports = self.module_exports.remove(&returning_frame_idx);
+            let module_exports = self.modules.exports.remove(&returning_frame_idx);
             let cached = module_exports.unwrap_or(final_val);
             let module_id = vn_core::ModuleId::from_canonical_str(&source_file);
-            unsafe { &mut *self.modules.get() }.insert(module_id, cached);
+            unsafe { &mut *self.modules.table.get() }.insert(module_id, cached);
         }
 
         Ok(final_val)

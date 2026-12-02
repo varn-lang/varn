@@ -74,6 +74,74 @@ impl JitState {
 }
 
 #[repr(C)]
+pub struct ModuleState {
+    pub table: SharedModules,
+    pub precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
+    pub loader: Option<std::sync::Arc<dyn ModuleLoader + Send + Sync>>,
+    pub linker: Linker,
+    pub exports: FxHashMap<usize, VmValue>,
+    pub main_base: Option<u32>,
+    pub entry: Option<String>,
+    pub metadata: SharedMetadata,
+    pub constants: SharedProtoPools,
+    pub closures: SharedStaticClosures,
+}
+
+impl ModuleState {
+    fn fresh() -> Self {
+        Self {
+            table: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
+            precompiled: Rc::new(FxHashMap::default()),
+            loader: None,
+            linker: Linker::new(),
+            exports: FxHashMap::default(),
+            main_base: None,
+            entry: None,
+            metadata: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
+            constants: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
+            closures: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
+        }
+    }
+
+    fn fork_from(&self) -> Self {
+        Self {
+            table: Rc::clone(&self.table),
+            precompiled: Rc::clone(&self.precompiled),
+            loader: self.loader.clone(),
+            linker: self.linker.share(),
+            exports: FxHashMap::default(),
+            main_base: None,
+            entry: None,
+            metadata: Rc::clone(&self.metadata),
+            constants: Rc::clone(&self.constants),
+            closures: Rc::clone(&self.closures),
+        }
+    }
+}
+
+#[repr(C)]
+pub struct ProfileState {
+    pub opcode_counts: Option<Rc<Vec<std::sync::atomic::AtomicU64>>>,
+    pub counters: Option<Arc<ProfileCounters>>,
+    pub hotspots: Option<Rc<RefCell<HotspotCounters>>>,
+}
+
+impl ProfileState {
+    fn fresh() -> Self {
+        Self {
+            opcode_counts: None,
+            counters: None,
+            hotspots: None,
+        }
+    }
+
+    fn fork_from(&self) -> Self {
+        let _ = self;
+        Self::fresh()
+    }
+}
+
+#[repr(C)]
 pub struct ExecCtx {
     pub stack: crate::frame_store::FrameStore,
     pub frames: crate::frame_stack::FrameStack,
@@ -81,9 +149,7 @@ pub struct ExecCtx {
     pub globals: Rc<std::cell::UnsafeCell<GlobalStore>>,
     pub heap: Heap,
     pub try_handlers: Vec<TryHandler>,
-    pub modules: SharedModules,
-    pub precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
-    pub loader: Option<std::sync::Arc<dyn ModuleLoader + Send + Sync>>,
+    pub modules: ModuleState,
     pub settings: crate::settings::ExecSettings,
     pub engine: &'static crate::exec::engine::Engine,
     pub open_upvalues: Vec<(crate::frame_store::SlotAddr, VmUpvalue)>,
@@ -92,14 +158,8 @@ pub struct ExecCtx {
         rustc_hash::FxHashMap<(usize, usize, usize), vn_types::value::EnumVariantData>,
     pub pending_setters: Vec<(usize, VmValue)>,
     pub vm_suspend: Option<VmSuspend>,
-    pub module_exports: FxHashMap<usize, VmValue>,
-    pub opcode_counts: Option<Rc<Vec<std::sync::atomic::AtomicU64>>>,
-    pub profile_counters: Option<Arc<ProfileCounters>>,
-    pub hotspot_counters: Option<Rc<RefCell<HotspotCounters>>>,
+    pub profile: ProfileState,
 
-    pub proto_constants: SharedProtoPools,
-    pub static_closures: SharedStaticClosures,
-    pub linker: Linker,
     pub jit: JitState,
     pub str_ranges: Vec<(usize, usize)>,
     pub(crate) json_shapes: Vec<super::ctx_json::CacheEntry>,
@@ -111,9 +171,6 @@ pub struct ExecCtx {
     pub capabilities: Rc<vn_types::capabilities::CapabilitySet>,
     pub print_silent: bool,
     pub fs_root: Option<std::path::PathBuf>,
-    pub main_module_base: Option<u32>,
-    pub entry_module: Option<String>,
-    pub metadata: SharedMetadata,
 
     pub(crate) hashable_keys: SharedHashableKeys,
 
@@ -143,9 +200,7 @@ impl ExecCtx {
             globals: Rc::new(std::cell::UnsafeCell::new(globals)),
             heap,
             try_handlers: Vec::new(),
-            modules: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
-            precompiled: Rc::new(FxHashMap::default()),
-            loader: None,
+            modules: ModuleState::fresh(),
             settings,
             engine,
             open_upvalues: Vec::new(),
@@ -153,13 +208,7 @@ impl ExecCtx {
             enum_templates: rustc_hash::FxHashMap::default(),
             pending_setters: Vec::new(),
             vm_suspend: None,
-            module_exports: FxHashMap::default(),
-            opcode_counts: None,
-            profile_counters: None,
-            hotspot_counters: None,
-            proto_constants: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
-            static_closures: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
-            linker: Linker::new(),
+            profile: ProfileState::fresh(),
             jit: JitState::fresh(crate::frame::native_stack_floor()),
             str_ranges: Vec::new(),
             json_shapes: Vec::new(),
@@ -170,9 +219,6 @@ impl ExecCtx {
             capabilities: Rc::new(vn_types::capabilities::CapabilitySet::allow_all()),
             print_silent: false,
             fs_root: None,
-            main_module_base: None,
-            entry_module: None,
-            metadata: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
             hashable_keys: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
             stage: Vec::with_capacity(32),
             task_queue: std::cell::OnceCell::new(),
@@ -309,11 +355,11 @@ impl ExecCtx {
 
     #[allow(clippy::mut_from_ref)]
     pub(crate) fn modules_ref(&self) -> &FxHashMap<ModuleId, VmValue> {
-        unsafe { &*self.modules.get() }
+        unsafe { &*self.modules.table.get() }
     }
 
     pub fn register_module(&mut self, id: ModuleId, val: VmValue) {
-        unsafe { &mut *self.modules.get() }.insert(id, val);
+        unsafe { &mut *self.modules.table.get() }.insert(id, val);
     }
 
     pub fn debug_session(&mut self) -> &mut crate::debug::DebugSession {
@@ -327,9 +373,7 @@ impl ExecCtx {
             globals: Rc::clone(&self.globals),
             heap: self.heap.clone(),
             try_handlers: Vec::new(),
-            modules: Rc::clone(&self.modules),
-            precompiled: Rc::clone(&self.precompiled),
-            loader: self.loader.clone(),
+            modules: self.modules.fork_from(),
             settings: self.settings,
             engine: self.engine,
             open_upvalues: Vec::new(),
@@ -337,13 +381,7 @@ impl ExecCtx {
             enum_templates: rustc_hash::FxHashMap::default(),
             pending_setters: Vec::new(),
             vm_suspend: None,
-            module_exports: FxHashMap::default(),
-            opcode_counts: None,
-            profile_counters: None,
-            hotspot_counters: None,
-            proto_constants: Rc::clone(&self.proto_constants),
-            static_closures: Rc::clone(&self.static_closures),
-            linker: self.linker.share(),
+            profile: self.profile.fork_from(),
             jit: self.jit.fork_from(),
             str_ranges: Vec::new(),
             json_shapes: Vec::new(),
@@ -354,9 +392,6 @@ impl ExecCtx {
             capabilities: Rc::clone(&self.capabilities),
             print_silent: self.print_silent,
             fs_root: self.fs_root.clone(),
-            main_module_base: None,
-            entry_module: None,
-            metadata: Rc::clone(&self.metadata),
             hashable_keys: Rc::clone(&self.hashable_keys),
             stage: Vec::new(),
             task_queue: std::cell::OnceCell::new(),
