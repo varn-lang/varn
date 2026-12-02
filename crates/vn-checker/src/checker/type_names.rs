@@ -27,7 +27,7 @@ impl<'r> Checker<'r> {
             ),
             None => return,
         };
-        self.unknown_type_names.insert(alias.id);
+        self.infer.unknown_type_names.insert(alias.id);
         self.emit(
             Diagnostic::error(code, format!("type alias '{name}' {detail}"))
                 .with_range(alias.alias.range),
@@ -165,7 +165,7 @@ impl<'r> Checker<'r> {
         let text: Arc<str> = Arc::from(path.dotted(&bind.interner).as_str());
         if TypeKind::<(), (), (), (), (), (), (), ()>::of_primitive_name(&text).is_some()
             || text.as_ref() == vn_core::well_known::RECORD
-            || self.active_type_params.contains(text.as_ref())
+            || self.generics.active_type_params.contains(text.as_ref())
         {
             return true;
         }
@@ -193,7 +193,7 @@ impl<'r> Checker<'r> {
             Some(name) => name,
             None => table.intern_name(&text),
         };
-        self.unknown_type_names.insert(unknown);
+        self.infer.unknown_type_names.insert(unknown);
         let message = vn_core::ForeignForm::of_type_name(&text).map_or_else(
             || format!("unknown type: {text}"),
             |form| form.message_as(&text),
@@ -211,7 +211,7 @@ impl<'r> Checker<'r> {
         let mut injected: Vec<Arc<str>> = Vec::new();
         for tp in type_params {
             let name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
-            if self.active_type_params.insert(name.clone()) {
+            if self.generics.active_type_params.insert(name.clone()) {
                 injected.push(name);
             }
         }
@@ -225,7 +225,7 @@ impl<'r> Checker<'r> {
         }
         body(self);
         for name in injected {
-            self.active_type_params.remove(name.as_ref());
+            self.generics.active_type_params.remove(name.as_ref());
         }
     }
 

@@ -168,7 +168,11 @@ impl<'r> Checker<'r> {
         let Some(msg) = bind.arena.get(sid).deprecated.clone() else {
             return;
         };
-        if !self.warned_deprecated.insert((sid, range.start.offset)) {
+        if !self
+            .members
+            .warned_deprecated
+            .insert((sid, range.start.offset))
+        {
             return;
         }
         let text = if msg.is_empty() {

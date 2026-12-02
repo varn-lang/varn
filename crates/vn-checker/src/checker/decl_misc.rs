@@ -19,7 +19,7 @@ impl<'r> Checker<'r> {
         let mut injected: Vec<Arc<str>> = Vec::new();
         for tp in &ext.type_params {
             let name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
-            if self.active_type_params.insert(name.clone()) {
+            if self.generics.active_type_params.insert(name.clone()) {
                 injected.push(name);
             }
         }
@@ -61,7 +61,7 @@ impl<'r> Checker<'r> {
                 vn_core::ast::ExtensionMember::Method(method) => {
                     for tp in &method.type_params {
                         let name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
-                        if self.active_type_params.insert(name.clone()) {
+                        if self.generics.active_type_params.insert(name.clone()) {
                             injected.push(name);
                         }
                     }
@@ -115,7 +115,7 @@ impl<'r> Checker<'r> {
         }
 
         for name in injected {
-            self.active_type_params.remove(name.as_ref());
+            self.generics.active_type_params.remove(name.as_ref());
         }
         self.current_scope = outer_scope;
         self.current_class = saved_class;

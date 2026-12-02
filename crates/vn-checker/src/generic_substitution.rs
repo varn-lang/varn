@@ -39,13 +39,13 @@ pub(crate) fn map_generics_cached(
         pairs.into_iter().map(|(_, v)| *v).collect()
     };
     let key = (*base, sorted_args);
-    if let Some(cached) = checker.map_generics_cache.get(&key) {
+    if let Some(cached) = checker.generics.map_generics_cache.get(&key) {
         return *cached;
     }
     let result = base.map_generics(
         &atom_mapping,
         &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
     );
-    checker.map_generics_cache.insert(key, result);
+    checker.generics.map_generics_cache.insert(key, result);
     result
 }

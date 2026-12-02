@@ -99,8 +99,8 @@ impl<'r> Checker<'r> {
         let saved_loop_depth = self.loop_depth;
         let saved_switch_depth = self.switch_depth;
         let saved_labels = std::mem::take(&mut self.loop_labels);
-        let saved_narrowed = std::mem::take(&mut self.narrowed_types);
-        let saved_members = std::mem::take(&mut self.member_narrowed);
+        let saved_narrowed = std::mem::take(&mut self.narrow.narrowed_types);
+        let saved_members = std::mem::take(&mut self.narrow.member_narrowed);
         self.in_function = true;
         self.loop_depth = 0;
         self.switch_depth = 0;
@@ -112,15 +112,19 @@ impl<'r> Checker<'r> {
         self.loop_depth = saved_loop_depth;
         self.switch_depth = saved_switch_depth;
         self.loop_labels = saved_labels;
-        self.narrowed_types = saved_narrowed;
-        self.member_narrowed = saved_members;
+        self.narrow.narrowed_types = saved_narrowed;
+        self.narrow.member_narrowed = saved_members;
         self.mark_infer_env_dirty();
         result
     }
 
     pub(crate) fn next_child_scope(&mut self, bind: &BindResult) -> Option<ScopeId> {
         let children = &bind.scopes.get(self.current_scope).children;
-        let idx = self.child_indices.entry(self.current_scope).or_insert(0);
+        let idx = self
+            .narrow
+            .child_indices
+            .entry(self.current_scope)
+            .or_insert(0);
         if *idx < children.len() {
             let child_id = children[*idx];
             *idx += 1;
@@ -148,8 +152,9 @@ impl Checker<'_> {
         self.expected_owner = Some(expr.index());
         self.expected_forwarded = self.forwarded_operands(expr);
         let result = self.infer_type_internal(rec, expr, bind);
-        self.infer_cache
-            .insert((expr, self.current_scope, self.infer_env_rev), result);
+        self.infer
+            .infer_cache
+            .insert((expr, self.current_scope, self.infer.infer_env_rev), result);
         self.expected_type = prev;
         self.expected_pending = prev_pending;
         self.expected_owner = prev_owner;

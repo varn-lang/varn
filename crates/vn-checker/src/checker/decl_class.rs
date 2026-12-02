@@ -18,7 +18,7 @@ impl<'r> Checker<'r> {
             && let Some(id) = &c.id
         {
             let declared = self.declared_type_name(bind, *id, c.ast_id);
-            self.abstract_classes.insert(declared);
+            self.generics.abstract_classes.insert(declared);
         }
         let name =
             c.id.map(|id| self.declared_type_name(bind, id, c.ast_id))

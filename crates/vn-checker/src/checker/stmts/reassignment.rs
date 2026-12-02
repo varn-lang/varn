@@ -17,7 +17,7 @@ impl<'r> Checker<'r> {
             .copied()
             .or_else(|| bind.arena.get(id).ty)
             .unwrap_or(Type::Dynamic);
-        let Some(stack) = self.narrowed_types.get_mut(&id) else {
+        let Some(stack) = self.narrow.narrowed_types.get_mut(&id) else {
             return;
         };
         for held in stack.iter_mut() {
@@ -48,15 +48,15 @@ impl<'r> Checker<'r> {
             return;
         }
         if let Some(key) = self.member_path_key(target, bind)
-            && self.member_narrowed.remove(&key).is_some()
+            && self.narrow.member_narrowed.remove(&key).is_some()
         {
             self.mark_infer_env_dirty();
         }
     }
 
     pub(crate) fn forget_all_members(&mut self) {
-        if !self.member_narrowed.is_empty() {
-            self.member_narrowed.clear();
+        if !self.narrow.member_narrowed.is_empty() {
+            self.narrow.member_narrowed.clear();
             self.mark_infer_env_dirty();
         }
     }
@@ -89,7 +89,8 @@ impl<'r> Checker<'r> {
             ),
         };
         let key: MemberKey = (root, Self::atoms_to_path(&path, bind));
-        self.member_narrowed
+        self.narrow
+            .member_narrowed
             .get(&key)
             .and_then(|stack| stack.last())
             .copied()
@@ -158,7 +159,7 @@ impl<'r> Checker<'r> {
                 continue;
             };
             let key: MemberKey = (id, Self::atoms_to_path(&path, bind));
-            if self.member_narrowed.remove(&key).is_some() {
+            if self.narrow.member_narrowed.remove(&key).is_some() {
                 self.mark_infer_env_dirty();
             }
         }

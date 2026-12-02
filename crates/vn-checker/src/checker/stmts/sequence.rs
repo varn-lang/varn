@@ -141,14 +141,15 @@ impl<'r> Checker<'r> {
 
     fn push_narrowings(&mut self, narrowings: &[(vn_sem::symbol::SymbolId, Type)]) {
         for (id, ty) in narrowings {
-            self.narrowed_types.entry(*id).or_default().push(*ty);
+            self.narrow.narrowed_types.entry(*id).or_default().push(*ty);
         }
         self.mark_infer_env_dirty();
     }
 
     fn push_member_narrowings(&mut self, narrowings: &[(super::reassignment::MemberKey, Type)]) {
         for (key, ty) in narrowings {
-            self.member_narrowed
+            self.narrow
+                .member_narrowed
                 .entry(key.clone())
                 .or_default()
                 .push(*ty);
@@ -158,7 +159,7 @@ impl<'r> Checker<'r> {
 
     fn pop_member_narrowings(&mut self, narrowings: &[(super::reassignment::MemberKey, Type)]) {
         for (key, _) in narrowings {
-            if let Some(stack) = self.member_narrowed.get_mut(key) {
+            if let Some(stack) = self.narrow.member_narrowed.get_mut(key) {
                 stack.pop();
             }
         }
@@ -167,7 +168,7 @@ impl<'r> Checker<'r> {
 
     fn pop_narrowings(&mut self, narrowings: &[(vn_sem::symbol::SymbolId, Type)]) {
         for (id, _) in narrowings {
-            if let Some(stack) = self.narrowed_types.get_mut(id) {
+            if let Some(stack) = self.narrow.narrowed_types.get_mut(id) {
                 stack.pop();
             }
         }

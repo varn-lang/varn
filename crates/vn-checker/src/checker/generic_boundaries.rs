@@ -23,6 +23,7 @@ impl Checker<'_> {
                     .is_some_and(|sid| bind.arena.get(sid).kind == SymbolKind::TypeParameter);
                 if scoped
                     || self
+                        .generics
                         .active_type_params
                         .contains(self.resolve_bind_atom(bind, name).as_ref())
                 {

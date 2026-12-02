@@ -26,7 +26,7 @@ impl<'r> Checker<'r> {
             self.note_inherited_read(rec, property, bind);
         }
         if !computed {
-            self.namespace_bases.insert(object);
+            self.narrow.namespace_bases.insert(object);
             if self.is_assignment_target && self.denotes_namespace(rec, object, bind) {
                 self.emit(
                     vn_core::Diagnostic::error(
@@ -39,7 +39,7 @@ impl<'r> Checker<'r> {
             }
         }
         self.check_expr(rec, object, bind);
-        self.namespace_bases.remove(&object);
+        self.narrow.namespace_bases.remove(&object);
         if computed {
             let indexed_ty = self.infer_type(rec, object, bind);
             if self.reject_dynamic_operand(&indexed_ty, "index", *range) {

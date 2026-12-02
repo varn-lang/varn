@@ -12,12 +12,12 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Option<(Type, super::member_auth::MemberAuth)> {
         let ty_key = (self.member_input(*ty, bind), Arc::from(key));
-        if let Some(res) = self.member_type_cache.get(&ty_key) {
+        if let Some(res) = self.members.member_type_cache.get(&ty_key) {
             return res.clone();
         }
 
         let res = self.find_member_info_uncached(ty, key, bind);
-        self.member_type_cache.insert(ty_key, res.clone());
+        self.members.member_type_cache.insert(ty_key, res.clone());
         res
     }
 

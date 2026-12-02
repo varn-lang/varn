@@ -15,7 +15,7 @@ impl<'r> Checker<'r> {
     ) -> Vec<(vn_sem::symbol::SymbolId, Type)> {
         let arena = self.ast_arena;
         let cache_key = (expr.index(), is_true_branch, self.current_scope);
-        if let Some(cached) = self.narrowings_cache.get(&cache_key) {
+        if let Some(cached) = self.narrow.narrowings_cache.get(&cache_key) {
             return cached.clone();
         }
 
@@ -137,7 +137,9 @@ impl<'r> Checker<'r> {
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => {}
         }
-        self.narrowings_cache.insert(cache_key, narrowings.clone());
+        self.narrow
+            .narrowings_cache
+            .insert(cache_key, narrowings.clone());
         narrowings
     }
 }

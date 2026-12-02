@@ -124,7 +124,7 @@ impl<'r> Checker<'r> {
             self.forget_symbol(rec, *id, bind);
         }
         for key in &effects.members {
-            if self.member_narrowed.remove(key).is_some() {
+            if self.narrow.member_narrowed.remove(key).is_some() {
                 self.mark_infer_env_dirty();
             }
         }
@@ -158,7 +158,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         if let Some(sid) = callee_sid {
-            if let Some(effects) = self.closure_effects.get(&sid).cloned() {
+            if let Some(effects) = self.narrow.closure_effects.get(&sid).cloned() {
                 self.forget_effects(rec, &effects, bind);
             }
         } else if let Some(effects) = self.closure_def_effects(callee, bind) {

@@ -41,7 +41,7 @@ impl<'r> Checker<'r> {
             );
         }
         let expected_members: Vec<ObjectTypeMember> = if let Some(ty) = expected {
-            if let Some(cached) = self.expected_object_members_cache.get(&ty) {
+            if let Some(cached) = self.members.expected_object_members_cache.get(&ty) {
                 cached.clone()
             } else {
                 let ty_kind = self.ty_table.get(ty.0);
@@ -167,7 +167,8 @@ impl<'r> Checker<'r> {
                     | TypeKind::EnumVariant { .. }
                     | TypeKind::TypePredicate { .. } => Vec::new(),
                 };
-                self.expected_object_members_cache
+                self.members
+                    .expected_object_members_cache
                     .insert(ty, resolved.clone());
                 resolved
             }

@@ -186,7 +186,7 @@ impl<'r> Checker<'r> {
             | ExprKind::MetaAccess { .. } => None,
         };
         if let Some(name) = cls_name
-            && self.abstract_classes.contains(name)
+            && self.generics.abstract_classes.contains(name)
         {
             self.emit(
                 vn_core::Diagnostic::error(

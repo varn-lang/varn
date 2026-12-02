@@ -116,7 +116,8 @@ impl<'r> Checker<'r> {
                             .map(|rt| self.resolve_type_node_cached(rt, bind));
 
                         for tp in type_params {
-                            self.active_type_params
+                            self.generics
+                                .active_type_params
                                 .insert(Arc::from(bind.interner.resolve(tp.name)));
                         }
 
@@ -141,7 +142,8 @@ impl<'r> Checker<'r> {
                         self.enclosing_caps = saved_caps;
 
                         for tp in type_params {
-                            self.active_type_params
+                            self.generics
+                                .active_type_params
                                 .remove(bind.interner.resolve(tp.name));
                         }
 

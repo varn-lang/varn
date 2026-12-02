@@ -11,7 +11,8 @@ impl<'r> Checker<'r> {
         id: SymbolId,
         bind: &BindResult,
     ) -> Option<Type> {
-        self.narrowed_types
+        self.narrow
+            .narrowed_types
             .get(&id)
             .and_then(|stack| stack.last().copied())
             .or_else(|| rec.symbol_types.get(&id).cloned())

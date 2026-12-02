@@ -115,7 +115,7 @@ impl<'r> Checker<'r> {
                             .get(self.current_scope)
                             .resolve(name, &bind.scopes)
                         {
-                            let entry = self.closure_effects.entry(id).or_default();
+                            let entry = self.narrow.closure_effects.entry(id).or_default();
                             entry.vars.extend(effects.vars.iter().copied());
                             entry.vars.sort();
                             entry.vars.dedup();

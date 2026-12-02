@@ -28,7 +28,7 @@ impl<'r> Checker<'r> {
         if let ExprKind::Identifier { name } = &arena.expr(expr).kind {
             let scope = bind.scopes.get(self.current_scope);
             if let Some(id) = scope.resolve(*name, &bind.scopes) {
-                if let Some(stack) = self.narrowed_types.get(&id)
+                if let Some(stack) = self.narrow.narrowed_types.get(&id)
                     && let Some(ty) = stack.last()
                 {
                     return *ty;

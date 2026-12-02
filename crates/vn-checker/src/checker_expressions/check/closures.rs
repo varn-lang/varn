@@ -56,7 +56,7 @@ impl<'r> Checker<'r> {
                 injected_type_params.push(Arc::from(n_str));
             }
             for tp in &injected_type_params {
-                self.active_type_params.insert(tp.clone());
+                self.generics.active_type_params.insert(tp.clone());
             }
             self.apply_contextual_arrow_params(rec, &params, &expected_fn, bind);
         }
@@ -74,7 +74,7 @@ impl<'r> Checker<'r> {
         self.current_scope = saved_scope;
         self.expected_return_type = saved_expected;
         for tp in &injected_type_params {
-            self.active_type_params.remove(tp.as_ref());
+            self.generics.active_type_params.remove(tp.as_ref());
         }
         self.mark_infer_env_dirty();
     }
@@ -369,7 +369,7 @@ impl<'r> Checker<'r> {
                 let actual = self.infer_type(rec, e, bind);
                 if let Some(expected) = self.expected_return_type {
                     let expected_kind = self.ty_table.get(expected.0);
-                    let is_tp = matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.active_type_params.contains(bind.interner.resolve(n)));
+                    let is_tp = matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(bind.interner.resolve(n)));
                     let is_void = matches!(
                         expected_kind,
                         vn_core::TypeKind::Primitive(vn_core::LangPrimitive::Void)

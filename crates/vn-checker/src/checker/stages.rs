@@ -54,7 +54,7 @@ pub(super) fn init_checker<'r>(
 
         for (name, class_info) in &bind.type_members.classes {
             if class_info.is_abstract {
-                checker.abstract_classes.insert(name.clone());
+                checker.generics.abstract_classes.insert(name.clone());
             }
         }
         checker

@@ -12,7 +12,7 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
     ) {
-        if self.namespace_bases.remove(&expr) || !self.denotes_namespace(rec, expr, bind) {
+        if self.narrow.namespace_bases.remove(&expr) || !self.denotes_namespace(rec, expr, bind) {
             return;
         }
         self.emit(

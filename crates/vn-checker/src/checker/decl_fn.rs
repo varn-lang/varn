@@ -22,7 +22,7 @@ impl<'r> Checker<'r> {
         let mut injected_tps = Vec::new();
         for tp in &f.type_params {
             let tp_name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
-            self.active_type_params.insert(tp_name.clone());
+            self.generics.active_type_params.insert(tp_name.clone());
             injected_tps.push(tp_name);
         }
         self.expected_return_type = f.return_type.as_ref().map(|rt| {
@@ -64,7 +64,7 @@ impl<'r> Checker<'r> {
                 .get(self.current_scope)
                 .resolve(f.id, &bind.scopes)
             {
-                let entry = self.closure_effects.entry(id).or_default();
+                let entry = self.narrow.closure_effects.entry(id).or_default();
                 entry.vars.extend(effects.vars.iter().copied());
                 entry.vars.sort();
                 entry.vars.dedup();
@@ -133,7 +133,7 @@ impl<'r> Checker<'r> {
         self.current_scope = saved_scope;
         self.expected_return_type = saved_expected;
         for tp in &injected_tps {
-            self.active_type_params.remove(tp.as_ref());
+            self.generics.active_type_params.remove(tp.as_ref());
         }
         if !f.decorators.is_empty() {
             let name = bind.interner.resolve(f.id);

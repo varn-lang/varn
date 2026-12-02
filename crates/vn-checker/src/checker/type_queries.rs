@@ -12,14 +12,14 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
     ) -> Type {
-        let key = (expr, self.current_scope, self.infer_env_rev);
-        if let Some(ty) = self.infer_cache.get(&key) {
+        let key = (expr, self.current_scope, self.infer.infer_env_rev);
+        if let Some(ty) = self.infer.infer_cache.get(&key) {
             return *ty;
         }
 
         let ty = self.infer_type_internal(rec, expr, bind);
 
-        self.infer_cache.insert(key, ty);
+        self.infer.infer_cache.insert(key, ty);
         ty
     }
 
@@ -50,13 +50,13 @@ impl<'r> Checker<'r> {
             declared,
             inferred,
             view.as_ref(),
-            &mut self.compat_cache,
+            &mut self.infer.compat_cache,
             &self.ty_table,
         )
     }
 
     fn mentions_unknown_type(&self, ty: &Type) -> bool {
-        if self.unknown_type_names.is_empty() {
+        if self.infer.unknown_type_names.is_empty() {
             return false;
         }
         let mut pending = vec![*ty];
@@ -67,7 +67,7 @@ impl<'r> Checker<'r> {
             }
             if let vn_core::TypeKind::Named(name, _) | vn_core::TypeKind::Generic(name, _, _) =
                 self.ty_table.get(current.0)
-                && self.unknown_type_names.contains(&name)
+                && self.infer.unknown_type_names.contains(&name)
             {
                 return true;
             }
@@ -232,9 +232,9 @@ impl<'r> Checker<'r> {
     }
 
     pub(crate) fn mark_infer_env_dirty(&mut self) {
-        self.infer_env_rev = self.infer_env_rev.wrapping_add(1);
-        if self.infer_cache.len() > 16_384 {
-            self.infer_cache.clear();
+        self.infer.infer_env_rev = self.infer.infer_env_rev.wrapping_add(1);
+        if self.infer.infer_cache.len() > 16_384 {
+            self.infer.infer_cache.clear();
         }
     }
 
@@ -269,7 +269,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Type {
         let key = (node.range.start.offset, bind as *const BindResult as usize);
-        if let Some(cached) = self.type_node_cache.get(&key) {
+        if let Some(cached) = self.infer.type_node_cache.get(&key) {
             return *cached;
         }
         let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.current_scope);
@@ -278,7 +278,7 @@ impl<'r> Checker<'r> {
             Some(&view),
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );
-        self.type_node_cache.insert(key, resolved);
+        self.infer.type_node_cache.insert(key, resolved);
         resolved
     }
 
@@ -289,7 +289,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Vec<Arc<str>> {
         let key = (Arc::from(name), symbol_kind_cache_key(kind));
-        if let Some(cached) = self.symbol_type_params_cache.get(&key) {
+        if let Some(cached) = self.generics.symbol_type_params_cache.get(&key) {
             return cached.clone();
         }
 
@@ -311,7 +311,9 @@ impl<'r> Checker<'r> {
             Vec::new()
         };
 
-        self.symbol_type_params_cache.insert(key, resolved.clone());
+        self.generics
+            .symbol_type_params_cache
+            .insert(key, resolved.clone());
         resolved
     }
 
@@ -321,7 +323,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Vec<Arc<str>> {
         let key = (Arc::from(name), 255);
-        if let Some(cached) = self.symbol_type_params_cache.get(&key) {
+        if let Some(cached) = self.generics.symbol_type_params_cache.get(&key) {
             return cached.clone();
         }
 
@@ -344,7 +346,9 @@ impl<'r> Checker<'r> {
                 .unwrap_or_default()
         };
 
-        self.symbol_type_params_cache.insert(key, resolved.clone());
+        self.generics
+            .symbol_type_params_cache
+            .insert(key, resolved.clone());
         resolved
     }
 }

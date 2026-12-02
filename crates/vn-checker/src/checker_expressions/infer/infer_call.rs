@@ -143,9 +143,9 @@ impl<'r> Checker<'r> {
             self.current_scope = scope_id;
             for (p, fp) in params.iter().zip(ps.iter()) {
                 if !matches!(p.pattern, vn_core::ast::Pattern::Identifier { .. }) {
-                    let env_rev = self.infer_env_rev;
+                    let env_rev = self.infer.infer_env_rev;
                     self.check_pattern(rec, &p.pattern, &Type::resolved(fp.ty), bind);
-                    self.infer_env_rev = env_rev;
+                    self.infer.infer_env_rev = env_rev;
                     continue;
                 }
                 let name = vn_sem::infer::pattern_lead_name(&p.pattern, &bind.interner);
