@@ -121,6 +121,11 @@ impl HeapInner {
         self.identity_index.retain(|_, idx| !doomed(idx));
     }
 
+    pub(super) fn major_threshold(live_bytes: u64, nursery_bytes: u64) -> u64 {
+        const HEAP_GROWTH_FACTOR: u64 = 2;
+        (HEAP_GROWTH_FACTOR * live_bytes).max(HEAP_GROWTH_FACTOR * nursery_bytes)
+    }
+
     pub(crate) fn collect(&mut self, roots: &[HeapRef]) -> usize {
         let started = crate::gc_trace::enabled().then(std::time::Instant::now);
         let freed = self.mark_and_sweep(roots);
@@ -135,7 +140,7 @@ impl HeapInner {
         self.gc_collections += 1;
         self.gc_total_freed += freed as u64;
         self.live_bytes_after_major = self.cells.old_bytes;
-        self.gc_threshold = (2 * self.live_bytes_after_major).max(2 * self.nursery_bytes);
+        self.gc_threshold = Self::major_threshold(self.live_bytes_after_major, self.nursery_bytes);
         self.recalibrate_threshold = self.cells.dirty_blocks() > 0;
         vn_types::memory::ExternalLedger::reset();
         self.recompute_young_limit();
@@ -166,7 +171,8 @@ impl HeapInner {
         if self.recalibrate_threshold && self.cells.dirty_blocks() == 0 {
             self.recalibrate_threshold = false;
             self.live_bytes_after_major = self.cells.old_bytes;
-            self.gc_threshold = (2 * self.live_bytes_after_major).max(2 * self.nursery_bytes);
+            self.gc_threshold =
+                Self::major_threshold(self.live_bytes_after_major, self.nursery_bytes);
         }
     }
 

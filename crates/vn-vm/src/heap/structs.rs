@@ -88,7 +88,7 @@ impl HeapInner {
             gc_collections: 0,
             gc_time: GcTime::default(),
             gc_total_freed: 0,
-            gc_threshold: (2 * nursery_bytes).max(nursery_bytes),
+            gc_threshold: Self::major_threshold(0, nursery_bytes),
             nursery_bytes,
             nursery_target: nursery_bytes,
             nursery_scale_permille: 1000,
