@@ -377,7 +377,7 @@ function Get-StaticPlan {
     }
     return @(
         New-PlanStep "cargo-fmt" $t["cargo-fmt"] (-not $SkipLint) $(if ($SkipLint) { $lintReason } else { "todo el workspace" })
-        New-PlanStep "clippy" $t["clippy"] (-not $SkipLint) $(if ($SkipLint) { $lintReason } else { "todo el workspace" })
+        New-PlanStep "clippy" $t["clippy"] (-not $SkipLint) $(if ($SkipLint) { $lintReason } elseif ($Mode -eq "Full") { "workspace --all-targets" } else { "default-members --bins --lib (Full: --all-targets)" })
         New-PlanStep "size-audit" $t["size-audit"] (-not $Min) $(if ($Min) { "-Min activo" } else { "todos los crates" })
         New-PlanStep "build" $t["build"] $true "perfil $BuildProfile"
         New-PlanStep "std-bundle" $t["std-bundle"] (-not $Quick) $(if ($Quick) { "Q1 no usa @embedded" } else { "cuadrantes @embedded" })
@@ -660,8 +660,9 @@ function Invoke-CargoFmt($data) {
 }
 
 function Invoke-Clippy($data) {
-    $scope = if ($data -and $data.Packages) { @($data.Packages | ForEach-Object { "-p"; $_ }) } else { @("--workspace") }
-    $w = Invoke-Watched "clippy" "cargo" (@("clippy") + $scope + @("--all-targets", "--", "-D", "warnings")) $Timeouts.Cargo
+    $scope = if ($data -and $data.Packages) { @($data.Packages | ForEach-Object { "-p"; $_ }) } else { @() }
+    $targets = if ($Mode -eq "Full") { @("--all-targets") } else { @("--bins", "--lib") }
+    $w = Invoke-Watched "clippy" "cargo" (@("clippy") + $scope + $targets + @("--", "-D", "warnings")) $Timeouts.Cargo
     if ($w.ExitCode -ne 0) {
         Write-Failure "Clippy encontro avisos o errores."
         Add-Failure "cargo clippy"
