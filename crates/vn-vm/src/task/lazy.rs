@@ -64,9 +64,7 @@ impl LazyTask {
             f(cell.get());
         }
         for uv in &self.upvalues {
-            if let Ok(inner) = uv.inner.try_borrow() {
-                f(inner.value);
-            }
+            f(uv.traced_value());
         }
     }
 

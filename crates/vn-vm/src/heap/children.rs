@@ -77,9 +77,7 @@ fn for_each_heap_child(
         }
         HeapObj::VmClosure(clos) => {
             for upval in &clos.upvalues {
-                if let Ok(inner) = upval.inner.try_borrow() {
-                    value(inner.value);
-                }
+                value(upval.traced_value());
             }
             clos.constants.iter().for_each(|&v| value(v));
         }

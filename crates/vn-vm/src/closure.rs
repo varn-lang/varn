@@ -38,6 +38,13 @@ impl VmUpvalue {
         self.inner.borrow().owner.get()
     }
 
+    pub(crate) fn traced_value(&self) -> VmValue {
+        self.inner
+            .try_borrow()
+            .expect("an upvalue is never borrowed across a collection safepoint")
+            .value
+    }
+
     pub fn read(&self, store: &FrameStore) -> VmValue {
         let g = self.inner.borrow_mut();
         match g.stack_slot {

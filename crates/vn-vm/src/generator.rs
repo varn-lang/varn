@@ -99,20 +99,22 @@ impl GenState {
     pub(crate) fn trace(&self, value: &mut dyn FnMut(VmValue)) {
         match self.status.get() {
             Status::Fresh => {
-                let Ok(start) = self.start.try_borrow() else {
-                    return;
-                };
+                let start = self
+                    .start
+                    .try_borrow()
+                    .expect("a generator start is never borrowed across a collection safepoint");
                 if let Some(start) = &*start {
                     start.args.iter().for_each(|&v| value(v));
                     for uv in &start.closure.upvalues {
-                        value(uv.inner.borrow().value);
+                        value(uv.traced_value());
                     }
                 }
             }
             Status::Suspended => {
-                if let Ok(saved) = self.saved.try_borrow() {
-                    saved.trace(value);
-                }
+                self.saved
+                    .try_borrow()
+                    .expect("a generator frame is never borrowed across a collection safepoint")
+                    .trace(value);
             }
             Status::Running | Status::Done => {}
         }
