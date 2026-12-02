@@ -1,7 +1,7 @@
 use std::fmt::Write as _;
 
 use vn_core::OpCode;
-use vn_types::bytecode::{ConstKind, Operand};
+use vn_types::bytecode::{ConstKind, ImmKind, Operand};
 use vn_types::{FunctionProto, PoolEntry};
 
 use crate::render::truncate;
@@ -30,8 +30,10 @@ const PAIRS: &[(OpCode, OpCode)] = &[
     (OpCode::SetFixedField, OpCode::SetProperty),
     (OpCode::ArrayGetIndex, OpCode::GetIndex),
     (OpCode::BytesGetIndex, OpCode::GetIndex),
+    (OpCode::MapGetIndex, OpCode::GetIndex),
     (OpCode::ArraySetIndex, OpCode::SetIndex),
     (OpCode::BytesSetIndex, OpCode::SetIndex),
+    (OpCode::MapSetIndex, OpCode::SetIndex),
     (OpCode::InvokeVirtual, OpCode::CallMethod),
 ];
 
@@ -43,6 +45,11 @@ struct Counts {
     by_op: Vec<(String, usize)>,
 
     members: Vec<String>,
+
+    /// Sorted unique inline-cache call-site ids observed on generic ops.
+    /// A site with an IC slot gets shape-feedback specialization at runtime;
+    /// a generic op with no slot runs fully megamorphic.
+    ics: Vec<u16>,
 }
 
 pub fn debug_typeloss(proto: &FunctionProto, flags: &DebugFlags, module: Option<&str>) {
@@ -90,6 +97,17 @@ pub fn debug_typeloss(proto: &FunctionProto, flags: &DebugFlags, module: Option<
         if !c.members.is_empty() {
             let _ = write!(detail, "  ·  {}", c.members.join(" "));
         }
+        if !c.ics.is_empty() {
+            let ids = c
+                .ics
+                .iter()
+                .map(|id| format!("ic{id}"))
+                .collect::<Vec<_>>()
+                .join(",");
+            let _ = write!(detail, "  [IC {ids}]");
+        } else if c.generic > 0 {
+            let _ = write!(detail, "  [sin IC: megamórfico]");
+        }
         table.row([
             truncate(name, 28).to_string(),
             c.generic.to_string(),
@@ -101,8 +119,9 @@ pub fn debug_typeloss(proto: &FunctionProto, flags: &DebugFlags, module: Option<
     terminal::log(format!(
         "  {}",
         chalk(
-            "El siguiente paso es `-p check:types` sobre uno de estos accesos: un \
-             `cg=` sin `fixed_field` es la puerta de anotación, y sin `cg=` es inferencia."
+            "El siguiente paso es `-p check:types` (¿el checker conoce receptor y miembro?) \
+             y `-p tir` (¿la resolución publica slot o ByName?). Un `ByName` con receptor \
+             `Dynamic(Shape)` es diseño —récords sin slots estáticos—, no inferencia."
         )
         .dim()
     ));
@@ -172,6 +191,21 @@ fn count_one(proto: &FunctionProto) -> Counts {
                     Some((_, n)) => *n += 1,
                     None => generic.push((label, 1)),
                 }
+                if let Some(site) = layout.operands.iter().find_map(|o| match *o {
+                    Operand::Imm {
+                        at,
+                        kind: ImmKind::CallSite,
+                    } => Some(at.read(code, ip)),
+                    Operand::Reg { .. }
+                    | Operand::Run { .. }
+                    | Operand::Fixed { .. }
+                    | Operand::Const { .. }
+                    | Operand::Imm { .. }
+                    | Operand::Jump { .. } => None,
+                }) && !c.ics.contains(&site)
+                {
+                    c.ics.push(site);
+                }
                 break;
             }
         }
@@ -179,5 +213,6 @@ fn count_one(proto: &FunctionProto) -> Counts {
     }
     generic.sort_by_key(|entry| std::cmp::Reverse(entry.1));
     c.by_op = generic;
+    c.ics.sort_unstable();
     c
 }
