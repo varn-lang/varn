@@ -53,7 +53,7 @@ function Get-VerdictMap($lines) {
     return $map
 }
 
-function Test-Case($name, $arguments) {
+function Test-Case($name, $arguments, $verdicts) {
     $plain = Invoke-Mode $arguments @{}
     if ($plain.TimedOut) {
         Write-Host "[FAIL] $name : plain run timed out after ${TimeoutSec}s (tree killed)" -ForegroundColor Red
@@ -65,19 +65,30 @@ function Test-Case($name, $arguments) {
         Write-Host "[FAIL] $name : stress run timed out after ${TimeoutSec}s (tree killed)" -ForegroundColor Red
         return $false
     }
-    $lmap = Get-VerdictMap $plain.Lines
-    $rmap = Get-VerdictMap $stress.Lines
     $artifacts = Join-Path ([IO.Path]::GetTempPath()) ("gc-diff-" + $name.Replace(' ', '_'))
     New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
     Set-Content -LiteralPath (Join-Path $artifacts "plain.txt") -Value @($plain.Lines -join "`n")
     Set-Content -LiteralPath (Join-Path $artifacts "stress.txt") -Value @($stress.Lines -join "`n")
-    $changed = @($lmap.Keys | Where-Object { $rmap.ContainsKey($_) -and $rmap[$_] -ne $lmap[$_] } | ForEach-Object { "$_ : $($lmap[$_]) -> $($rmap[$_])" })
-    $onlyLeft = @($lmap.Keys | Where-Object { -not $rmap.ContainsKey($_) })
-    $onlyRight = @($rmap.Keys | Where-Object { -not $lmap.ContainsKey($_) })
     if ($plain.Code -ne $stress.Code) {
         Write-Host "[FAIL] $name : exit codes differ ($($plain.Code) vs $($stress.Code)); artifacts: $artifacts" -ForegroundColor Red
         return $false
     }
+    if (-not $verdicts) {
+        $left = @($plain.Lines)
+        $right = @($stress.Lines)
+        $diff = Compare-Object $left $right -SyncWindow 0
+        if ($null -ne $diff) {
+            Write-Host "[FAIL] $name : $($diff.Count) diverging line(s); artifacts: $artifacts" -ForegroundColor Red
+            return $false
+        }
+        Write-Host "[PASS] $name : $($left.Count) line(s) identical" -ForegroundColor Green
+        return $true
+    }
+    $lmap = Get-VerdictMap $plain.Lines
+    $rmap = Get-VerdictMap $stress.Lines
+    $changed = @($lmap.Keys | Where-Object { $rmap.ContainsKey($_) -and $rmap[$_] -ne $lmap[$_] } | ForEach-Object { "$_ : $($lmap[$_]) -> $($rmap[$_])" })
+    $onlyLeft = @($lmap.Keys | Where-Object { -not $rmap.ContainsKey($_) })
+    $onlyRight = @($rmap.Keys | Where-Object { -not $lmap.ContainsKey($_) })
     if ($changed.Count -or $onlyLeft.Count -or $onlyRight.Count) {
         Write-Host "[FAIL] $name : status changes: $($changed.Count), only-plain: $($onlyLeft.Count), only-stress: $($onlyRight.Count); artifacts: $artifacts" -ForegroundColor Red
         Write-Host (($changed + ($onlyLeft | ForEach-Object { "$_ : present only in plain" }) + ($onlyRight | ForEach-Object { "$_ : present only in stress" }) | Select-Object -First 30) -join "`n")
@@ -88,8 +99,8 @@ function Test-Case($name, $arguments) {
 }
 
 $ok = $true
-$ok = (Test-Case 'corpus' @('test', 'tests/*.test.vn')) -and $ok
-$ok = (Test-Case 'object graphs' @('run', 'tests/gc/graphs.vn')) -and $ok
+$ok = (Test-Case 'corpus' @('test', 'tests/*.test.vn') $true) -and $ok
+$ok = (Test-Case 'object graphs' @('run', 'tests/gc/graphs.vn') $false) -and $ok
 if (-not $ok) {
     Write-Host "GC differential verification failed." -ForegroundColor Red
     exit 1
