@@ -33,7 +33,14 @@ impl<'m> Builder<'m> {
     fn lower_expr(&mut self, e: &TirExpr) -> Result<Value> {
         let ty = e.ty.representation();
         match &e.kind {
-            TirExprKind::IntLit(n) => Ok(self.emit(SsaOp::ConstInt(*n), BackendTy::INT)),
+            TirExprKind::IntLit(n) => {
+                let lit_ty = if matches!(ty, BackendTy::Num(vn_core::NumKind::Int(_))) {
+                    ty
+                } else {
+                    BackendTy::INT
+                };
+                Ok(self.emit(SsaOp::ConstInt(*n), lit_ty))
+            }
             TirExprKind::FloatLit(f) => Ok(self.emit(SsaOp::ConstFloat(*f), BackendTy::FLOAT)),
             TirExprKind::BoolLit(b) => Ok(self.emit(SsaOp::ConstBool(*b), BackendTy::Bool)),
             TirExprKind::StrLit(s) => Ok(self.emit(SsaOp::ConstStr(s.clone()), BackendTy::Str)),
