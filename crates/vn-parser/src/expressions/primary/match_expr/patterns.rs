@@ -1,80 +1,13 @@
 use crate::error::{PResult, ParseError};
 use crate::stream::TokenStream;
-use vn_core::ast::expr::MatchCase;
-use vn_core::ast::{ExprId, MatchBody, MatchField, MatchPattern, SequenceRest, VariantPayload};
+use vn_core::ast::{MatchPattern, VariantPayload};
 use vn_core::TokenKind;
 
-pub(super) fn parse_match_expr(s: &mut TokenStream) -> PResult<ExprId> {
-    let range = s.range();
-    s.advance();
+use super::shapes::{
+    parse_array_match_pattern, parse_hash_match_pattern, parse_match_fields, parse_match_list,
+};
 
-    if !s.check(TokenKind::LParen) {
-        return Err(ParseError::invalid(
-            vn_core::ForeignForm::MatchWithoutParens.message(),
-        ));
-    }
-    let open = s.range();
-    s.advance();
-    let subject = parse_match_subject_tuple(s, open)?;
-
-    s.expect(TokenKind::LBrace)?;
-    let mut cases = vec![];
-    while !s.check(TokenKind::RBrace) && !s.is_eof() {
-        cases.extend(parse_match_case(s)?);
-    }
-    s.expect(TokenKind::RBrace)?;
-    let full_range = s.span_from(range);
-    Ok(s.expr(full_range, vn_core::ast::ExprKind::Match { subject, cases }))
-}
-
-fn parse_match_subject_tuple(s: &mut TokenStream, open: vn_core::SourceRange) -> PResult<ExprId> {
-    let first = super::super::parse_expr(s)?;
-    if s.check(TokenKind::Comma) {
-        return Err(ParseError::invalid(
-            "a tuple subject is written `#[a, b]`: `match (a, b)` only takes one subject"
-                .to_owned(),
-        ));
-    }
-    s.expect(TokenKind::RParen)?;
-    let _ = open;
-    Ok(first)
-}
-
-fn parse_match_case(s: &mut TokenStream) -> PResult<Vec<MatchCase>> {
-    let range = s.range();
-
-    let mut patterns = vec![parse_match_pattern(s)?];
-    while s.eat(TokenKind::Pipe) {
-        patterns.push(parse_match_pattern(s)?);
-    }
-
-    let guard = if s.eat(TokenKind::If) {
-        Some(super::super::parse_conditional_expr(s)?)
-    } else {
-        None
-    };
-    s.expect(TokenKind::FatArrow)?;
-    let body = if s.check(TokenKind::LBrace) {
-        MatchBody::Block(crate::parser::parse_block(s)?)
-    } else {
-        MatchBody::Expr(super::super::parse_expr(s)?)
-    };
-    s.eat(TokenKind::Comma);
-
-    let full_case_range = s.span_from(range);
-    let cases = patterns
-        .into_iter()
-        .map(|pattern| MatchCase {
-            pattern,
-            guard,
-            body: body.clone(),
-            range: full_case_range,
-        })
-        .collect();
-    Ok(cases)
-}
-
-fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {
+pub(super) fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {
     match s.kind() {
         TokenKind::Placeholder => {
             s.advance();
@@ -237,7 +170,7 @@ fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {
         | TokenKind::Whitespace
         | TokenKind::DecimalLiteral
         | TokenKind::RawStr => {
-            let expr = super::parse_primary_expr(s)?;
+            let expr = super::super::parse_primary_expr(s)?;
             Ok(MatchPattern::Literal(expr))
         }
     }
@@ -308,119 +241,4 @@ fn parse_identifier_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
         name,
         range: id_range,
     })
-}
-
-fn parse_match_list(
-    s: &mut TokenStream,
-    open: TokenKind,
-    close: TokenKind,
-) -> PResult<Vec<MatchPattern>> {
-    s.expect(open)?;
-    let mut items = Vec::new();
-    while !s.check(close) && !s.is_eof() {
-        items.push(parse_match_pattern(s)?);
-        if !s.eat(TokenKind::Comma) {
-            break;
-        }
-    }
-    s.expect(close)?;
-    Ok(items)
-}
-
-fn parse_hash_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {
-    s.expect(TokenKind::Hash)?;
-    if s.check(TokenKind::LBracket) {
-        s.expect(TokenKind::LBracket)?;
-        let mut items = vec![];
-        while !s.check(TokenKind::RBracket) && !s.is_eof() {
-            items.push(parse_match_pattern(s)?);
-            if !s.eat(TokenKind::Comma) {
-                break;
-            }
-        }
-        s.expect(TokenKind::RBracket)?;
-        return Ok(MatchPattern::Tuple(items));
-    }
-    if s.check(TokenKind::LBrace) {
-        let (fields, rest) = parse_match_fields(s)?;
-        return Ok(MatchPattern::Record { fields, rest });
-    }
-    Err(ParseError::invalid(
-        "expected `#[...]` for a tuple pattern or `#{...}` for a record pattern".to_owned(),
-    ))
-}
-
-fn parse_array_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {
-    s.expect(TokenKind::LBracket)?;
-    let mut elements = Vec::new();
-    let mut rest = SequenceRest::Closed;
-    while !s.check(TokenKind::RBracket) && !s.is_eof() {
-        if s.eat(TokenKind::DotDotDot) {
-            rest = if s.check(TokenKind::Identifier) {
-                let range = s.range();
-                SequenceRest::Bind {
-                    name: s.consume_lexeme(),
-                    range,
-                }
-            } else {
-                s.eat(TokenKind::Placeholder);
-                SequenceRest::Open
-            };
-            s.eat(TokenKind::Comma);
-            if !s.check(TokenKind::RBracket) {
-                return Err(ParseError::invalid(
-                    "a rest pattern must be the last element of an array pattern",
-                ));
-            }
-            break;
-        }
-        elements.push(parse_match_pattern(s)?);
-        if !s.eat(TokenKind::Comma) {
-            break;
-        }
-    }
-    s.expect(TokenKind::RBracket)?;
-    Ok(MatchPattern::Array { elements, rest })
-}
-
-fn parse_match_fields(s: &mut TokenStream) -> PResult<(Vec<MatchField>, bool)> {
-    s.expect(TokenKind::LBrace)?;
-    let mut fields: Vec<MatchField> = Vec::new();
-    let mut rest = false;
-    while !s.check(TokenKind::RBrace) && !s.is_eof() {
-        if s.eat(TokenKind::DotDotDot) {
-            rest = true;
-            s.eat(TokenKind::Comma);
-            if !s.check(TokenKind::RBrace) {
-                return Err(ParseError::invalid(
-                    "`...` must be the last entry of a record pattern".to_owned(),
-                ));
-            }
-            break;
-        }
-        let range = s.range();
-        let name = s.expect_id()?;
-        if fields.iter().any(|f| f.name == name) {
-            return Err(ParseError::invalid(format!(
-                "the pattern already names the field '{}'",
-                s.interner.resolve(name)
-            )));
-        }
-        let pattern = if s.eat(TokenKind::Colon) {
-            Some(parse_match_pattern(s)?)
-        } else {
-            None
-        };
-        fields.push(MatchField {
-            name,
-            name_range: s.prev_range(),
-            pattern,
-            range,
-        });
-        if !s.eat(TokenKind::Comma) {
-            break;
-        }
-    }
-    s.expect(TokenKind::RBrace)?;
-    Ok((fields, rest))
 }
