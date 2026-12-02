@@ -147,7 +147,7 @@ impl Adapter {
             }
             "stackTrace" => {
                 let frames = match self.driver.machine() {
-                    Some(m) => vn_vm::debug::snapshot_frames(&m.ctx),
+                    Some(m) => vn_runtime::debug::snapshot_frames(&m.ctx),
                     None => {
                         self.fail(&req, "not launched".to_string());
                         return true;
@@ -195,7 +195,7 @@ impl Adapter {
                     .unwrap_or(0);
                 let frame = var_ref - 1000;
                 let vars = match self.driver.machine() {
-                    Some(m) if frame >= 0 => vn_vm::debug::snapshot_vars(&m.ctx, frame as usize),
+                    Some(m) if frame >= 0 => vn_runtime::debug::snapshot_vars(&m.ctx, frame as usize),
                     None | Some(_) => {
                         self.fail(&req, "bad variablesReference".to_string());
                         return true;
@@ -221,17 +221,17 @@ impl Adapter {
             "next" => {
                 self.ok(&req, None);
                 self.entry_pending = false;
-                self.step_with(vn_vm::debug::StepKind::Over, "step");
+                self.step_with(vn_runtime::debug::StepKind::Over, "step");
             }
             "stepIn" => {
                 self.ok(&req, None);
                 self.entry_pending = false;
-                self.step_with(vn_vm::debug::StepKind::In, "step");
+                self.step_with(vn_runtime::debug::StepKind::In, "step");
             }
             "stepOut" => {
                 self.ok(&req, None);
                 self.entry_pending = false;
-                self.step_with(vn_vm::debug::StepKind::Out, "step");
+                self.step_with(vn_runtime::debug::StepKind::Out, "step");
             }
             "pause" => {
                 self.fail(&req, "pause is not supported".to_string());
@@ -274,7 +274,7 @@ impl Adapter {
         }
     }
 
-    fn step_with(&mut self, kind: vn_vm::debug::StepKind, reason: &'static str) {
+    fn step_with(&mut self, kind: vn_runtime::debug::StepKind, reason: &'static str) {
         if !self.launched || self.driver.is_finished() {
             return;
         }

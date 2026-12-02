@@ -3898,11 +3898,9 @@ dependencies = [
  "serde",
  "serde_json",
  "vn-core",
- "vn-machine",
  "vn-pipeline",
  "vn-runtime",
  "vn-types",
- "vn-vm",
 ]
 
 [[package]]

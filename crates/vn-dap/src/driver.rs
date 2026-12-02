@@ -1,13 +1,11 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use vn_machine::enter_main;
+use vn_runtime::debug::{self, BreakAction, DriveResult, StepKind, StepState, Vm};
+use vn_runtime::enter_main;
 use vn_pipeline::{CachePolicy, CapabilitySet, Request};
 use vn_runtime::boot_machine;
 use vn_types::FunctionProto;
-use vn_vm::debug::{self, StepKind, StepState};
-use vn_vm::Vm;
-use vn_vm::{BreakAction, DriveResult};
 
 pub struct Driver {
     machine: Option<Vm>,
@@ -227,7 +225,7 @@ fn collect_protos(
     out
 }
 
-fn format_runtime_error(message: &str, frames: &[vn_vm::FrameInfo]) -> String {
+fn format_runtime_error(message: &str, frames: &[debug::FrameInfo]) -> String {
     let mut msg = message.to_owned();
     for frame in frames {
         msg.push_str(&format!(
