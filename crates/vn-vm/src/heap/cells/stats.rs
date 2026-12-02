@@ -74,15 +74,7 @@ impl CellSpace {
     }
 
     pub(crate) fn dirty_blocks(&self) -> usize {
-        let mut n = 0;
-        for class in &self.classes {
-            n += class
-                .blocks
-                .iter()
-                .filter(|&&block| block_ref(block).swept == 0)
-                .count();
-        }
-        n
+        self.dirty_count
     }
 
     pub(crate) fn take_swept_identities(&mut self) -> Vec<usize> {

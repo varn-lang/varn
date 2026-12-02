@@ -39,7 +39,41 @@ impl CellSpace {
     fn new_block(&mut self, class: usize) -> NonNull<Block> {
         let block = Block::alloc(class as u8);
         self.classes[class].blocks.push(block);
+        self.empty_blocks += 1;
         block
+    }
+
+    pub(super) fn has_room(block: NonNull<Block>, cell: usize) -> bool {
+        let b = block_ref(block);
+        b.free_head != 0 || b.used < cells_per_block(cell) as u32
+    }
+
+    fn block_with_room(&mut self, class: usize) -> NonNull<Block> {
+        let cell = CELL_CLASSES[class];
+        while let Some(block) = self.reusable[class].pop() {
+            block_ref_mut(block).queued = 0;
+            if Self::has_room(block, cell) {
+                return block;
+            }
+        }
+        while let Some(block) = self.dirty[class].pop() {
+            if block_ref(block).swept != 0 {
+                continue;
+            }
+            self.sweep_block(block);
+            if Self::has_room(block, cell) {
+                return block;
+            }
+        }
+        self.new_block(class)
+    }
+
+    pub(super) fn queue_reusable(&mut self, class: usize, block: NonNull<Block>) {
+        let b = block_ref_mut(block);
+        if b.queued == 0 {
+            b.queued = 1;
+            self.reusable[class].push(block);
+        }
     }
 
     fn activate(&mut self, class: usize, block: NonNull<Block>) {
@@ -91,23 +125,7 @@ impl CellSpace {
                 self.detach(class);
                 continue;
             }
-            let count = self.classes[class].blocks.len();
-            let mut chosen = None;
-            for i in 0..count {
-                let block = self.classes[class].blocks[i];
-                if block_ref(block).swept == 0 {
-                    self.sweep_block(block, false);
-                }
-                let b = block_ref(block);
-                if b.free_head != 0 || b.used < cells_per_block(cell) as u32 {
-                    chosen = Some(block);
-                    break;
-                }
-            }
-            let block = match chosen {
-                Some(block) => block,
-                None => self.new_block(class),
-            };
+            let block = self.block_with_room(class);
             self.activate(class, block);
         }
     }
@@ -204,6 +222,8 @@ impl CellSpace {
             block_ref_mut(block).free_head = r.addr();
             if active {
                 self.classes[class as usize].lane.free = r.addr();
+            } else if block_ref(block).swept != 0 {
+                self.queue_reusable(class as usize, block);
             }
         }
     }

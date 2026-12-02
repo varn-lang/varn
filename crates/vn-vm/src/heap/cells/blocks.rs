@@ -12,7 +12,8 @@ pub(super) fn large_layout(bytes: usize) -> Layout {
 pub(crate) struct Block {
     pub(crate) class: u8,
     pub(crate) swept: u8,
-    pub(crate) _pad: u16,
+    pub(crate) queued: u8,
+    pub(crate) _pad: u8,
     pub(crate) used: u32,
     pub(crate) live: u32,
     pub(crate) free_head: u64,
