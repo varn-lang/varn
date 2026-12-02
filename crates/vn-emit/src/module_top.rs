@@ -44,7 +44,9 @@ pub(super) fn lower_top_level(
                 class_ord += 1;
             }
             StmtKind::Decl(d) if namespace_decl(d).is_some() => {
-                let ns = namespace_decl(d).unwrap();
+                let Some(ns) = namespace_decl(d) else {
+                    continue;
+                };
                 for _ in ns_nested_types(ns) {
                     top_body.push(TirStmt::BuildClass(class_ord));
                     class_ord += 1;
