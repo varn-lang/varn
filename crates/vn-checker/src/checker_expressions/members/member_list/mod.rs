@@ -11,6 +11,45 @@ mod primitive;
 use nominal::list_nominal;
 use primitive::list_primitive;
 
+pub(super) struct Ctx<'a> {
+    pub(super) resolver: &'a dyn vn_sem::resolver::ImportResolver,
+    pub(super) bind: &'a BindResult,
+    pub(super) table: &'a mut CheckerTyTable,
+    pub(super) results: &'a mut Vec<vn_sem::semantic_info::ResolvedMemberSummary>,
+    pub(super) seen: &'a mut rustc_hash::FxHashSet<Arc<str>>,
+}
+
+impl Ctx<'_> {
+    fn push(
+        &mut self,
+        name: Arc<str>,
+        ty: Type,
+        kind: vn_sem::semantic_info::ResolvedMemberKind,
+        is_static: bool,
+        optional: bool,
+        readonly: bool,
+    ) {
+        if self.seen.insert(name.clone()) {
+            self.results
+                .push(vn_sem::semantic_info::ResolvedMemberSummary {
+                    name,
+                    ty,
+                    kind,
+                    is_static,
+                    optional,
+                    readonly,
+                    def_line: None,
+                    def_col: 0,
+                    is_async: false,
+                    is_generator: false,
+                    doc: None,
+                    visibility: None,
+                    owner: None,
+                });
+        }
+    }
+}
+
 pub fn get_members_of_type(
     resolver: &dyn vn_sem::resolver::ImportResolver,
     ty: &Type,
@@ -20,40 +59,20 @@ pub fn get_members_of_type(
     let mut results: Vec<vn_sem::semantic_info::ResolvedMemberSummary> = Vec::new();
     let mut seen = rustc_hash::FxHashSet::default();
 
-    let add_member = |results: &mut Vec<vn_sem::semantic_info::ResolvedMemberSummary>,
-                      seen: &mut rustc_hash::FxHashSet<Arc<str>>,
-                      name: Arc<str>,
-                      ty: Type,
-                      kind: vn_sem::semantic_info::ResolvedMemberKind,
-                      is_static: bool,
-                      optional: bool,
-                      readonly: bool| {
-        if seen.insert(name.clone()) {
-            results.push(vn_sem::semantic_info::ResolvedMemberSummary {
-                name,
-                ty,
-                kind,
-                is_static,
-                optional,
-                readonly,
-                def_line: None,
-                def_col: 0,
-                is_async: false,
-                is_generator: false,
-                doc: None,
-                visibility: None,
-                owner: None,
-            });
-        }
-    };
-
     let view = vn_sem::bind::BindView::new(bind, resolver);
     let resolved = vn_sem::resolve::expand_alias(*ty, Some(&view), table);
     let ty = &resolved;
     let ty_kind = table.get(ty.0);
+    let mut ctx = Ctx {
+        resolver,
+        bind,
+        table,
+        results: &mut results,
+        seen: &mut seen,
+    };
     match ty_kind {
         TypeKind::Record(mid) | TypeKind::Interface(mid) => {
-            for m in table.get_object_members(mid).to_vec() {
+            for m in ctx.table.get_object_members(mid).to_vec() {
                 match m {
                     ObjectTypeMember::Property {
                         name,
@@ -61,9 +80,7 @@ pub fn get_members_of_type(
                         optional,
                         readonly,
                     } => {
-                        add_member(
-                            &mut results,
-                            &mut seen,
+                        ctx.push(
                             name.clone(),
                             Type::resolved(ty),
                             vn_sem::semantic_info::ResolvedMemberKind::Property,
@@ -88,11 +105,9 @@ pub fn get_members_of_type(
                                 type_params: type_params.clone(),
                                 type_param_defaults: Vec::new(),
                             },
-                            table,
+                            ctx.table,
                         );
-                        add_member(
-                            &mut results,
-                            &mut seen,
+                        ctx.push(
                             name.clone(),
                             fn_ty,
                             vn_sem::semantic_info::ResolvedMemberKind::Method,
@@ -106,11 +121,9 @@ pub fn get_members_of_type(
             }
         }
         TypeKind::Tuple(list) => {
-            let elems = table.get_list(list).to_vec();
+            let elems = ctx.table.get_list(list).to_vec();
             for (idx, elem) in elems.iter().enumerate() {
-                add_member(
-                    &mut results,
-                    &mut seen,
+                ctx.push(
                     Arc::from(idx.to_string()),
                     Type::resolved(*elem),
                     vn_sem::semantic_info::ResolvedMemberKind::Property,
@@ -119,9 +132,7 @@ pub fn get_members_of_type(
                     false,
                 );
             }
-            add_member(
-                &mut results,
-                &mut seen,
+            ctx.push(
                 Arc::from(vn_core::MemberKey::Length.name()),
                 Type::Int,
                 vn_sem::semantic_info::ResolvedMemberKind::Property,
@@ -131,21 +142,17 @@ pub fn get_members_of_type(
             );
         }
         TypeKind::Array(inner) => list_nominal(
-            resolver,
-            bind,
-            table,
+            &mut ctx,
             Arc::from(vn_core::BuiltinType::Array.name()),
             Some(Arc::from(vn_core::BuiltinType::Array.core_module())),
             &[Type::resolved(inner)],
-            &mut results,
-            &mut seen,
         ),
         TypeKind::Named(cn_atom, origin_atom) | TypeKind::Generic(cn_atom, _, origin_atom) => {
             let cn: Arc<str> = Arc::from(super::member_atom::resolve_atom_text(bind, cn_atom));
             let origin: Option<Arc<str>> =
                 origin_atom.map(|o| Arc::from(super::member_atom::resolve_atom_text(bind, o)));
             let args: Vec<Type> = if let TypeKind::Generic(_, args_list, _) = ty_kind {
-                table
+                ctx.table
                     .get_list(args_list)
                     .iter()
                     .map(|id| Type::resolved(*id))
@@ -155,16 +162,7 @@ pub fn get_members_of_type(
             };
             let origin_modules: Vec<String> = origin.iter().map(|o| o.to_string()).collect();
             let is_enum = super::is_enum_type(resolver, bind, &cn, &origin_modules);
-            list_nominal(
-                resolver,
-                bind,
-                table,
-                cn,
-                origin,
-                &args,
-                &mut results,
-                &mut seen,
-            );
+            list_nominal(&mut ctx, cn, origin, &args);
             if is_enum {
                 for (key, ty) in [
                     (vn_core::MemberKey::Name, Type::Str),
@@ -172,9 +170,7 @@ pub fn get_members_of_type(
                     (vn_core::MemberKey::Tag, Type::Int),
                     (vn_core::MemberKey::RawValue, Type::Int),
                 ] {
-                    add_member(
-                        &mut results,
-                        &mut seen,
+                    ctx.push(
                         Arc::from(key.name()),
                         ty,
                         vn_sem::semantic_info::ResolvedMemberKind::Property,
@@ -186,9 +182,7 @@ pub fn get_members_of_type(
             }
         }
         TypeKind::Primitive(vn_core::LangPrimitive::Str) => {
-            add_member(
-                &mut results,
-                &mut seen,
+            ctx.push(
                 Arc::from(vn_core::MemberKey::Length.name()),
                 Type::Int,
                 vn_sem::semantic_info::ResolvedMemberKind::Property,
@@ -196,23 +190,17 @@ pub fn get_members_of_type(
                 false,
                 true,
             );
-            list_primitive(
-                resolver,
-                bind,
-                table,
-                vn_core::LangPrimitive::Str,
-                &mut results,
-                &mut seen,
-            );
+            list_primitive(&mut ctx, vn_core::LangPrimitive::Str);
         }
         TypeKind::Primitive(p) => {
-            list_primitive(resolver, bind, table, p, &mut results, &mut seen);
+            list_primitive(&mut ctx, p);
         }
         TypeKind::Literal(l) => {
-            list_primitive(resolver, bind, table, l.base(), &mut results, &mut seen);
+            list_primitive(&mut ctx, l.base());
         }
         TypeKind::Union(list) | TypeKind::Intersection(list) => {
-            let variants: Vec<Type> = table
+            let variants: Vec<Type> = ctx
+                .table
                 .get_list(list)
                 .to_vec()
                 .iter()
@@ -221,21 +209,21 @@ pub fn get_members_of_type(
             let mut per_variant = Vec::with_capacity(variants.len());
             for v in &variants {
                 if matches!(
-                    table.get(v.0),
+                    ctx.table.get(v.0),
                     TypeKind::Primitive(
                         vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error
                     )
                 ) {
                     continue;
                 }
-                per_variant.push(get_members_of_type(resolver, v, bind, table));
+                per_variant.push(get_members_of_type(resolver, v, bind, &mut *ctx.table));
             }
             if let Some((first, rest)) = per_variant.split_first() {
                 for m in first {
                     if rest.iter().all(|o| o.iter().any(|x| x.name == m.name))
-                        && seen.insert(m.name.clone())
+                        && ctx.seen.insert(m.name.clone())
                     {
-                        results.push(m.clone());
+                        ctx.results.push(m.clone());
                     }
                 }
             }
@@ -247,12 +235,12 @@ pub fn get_members_of_type(
     }
 
     super::member_extension::collect_extension_members(
-        &mut results,
-        &mut seen,
+        ctx.results,
+        ctx.seen,
         ty,
         resolver,
         bind,
-        table,
+        ctx.table,
     );
     results
 }

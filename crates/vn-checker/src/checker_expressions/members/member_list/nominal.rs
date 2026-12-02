@@ -1,49 +1,22 @@
 use super::declared::list_declared;
+use super::Ctx;
 use std::sync::Arc;
 
 use vn_sem::bind::BindResult;
-use vn_sem::types::{CheckerTyTable, Type};
+use vn_sem::types::Type;
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn list_nominal(
-    resolver: &dyn vn_sem::resolver::ImportResolver,
-    bind: &BindResult,
-    table: &mut CheckerTyTable,
-    cn: Arc<str>,
-    origin: Option<Arc<str>>,
-    args: &[Type],
-    results: &mut Vec<vn_sem::semantic_info::ResolvedMemberSummary>,
-    seen: &mut rustc_hash::FxHashSet<Arc<str>>,
-) {
-    list_declared(
-        resolver,
-        bind,
-        table,
-        cn.clone(),
-        origin.clone(),
-        args,
-        results,
-        seen,
-    );
+pub(super) fn list_nominal(ctx: &mut Ctx, cn: Arc<str>, origin: Option<Arc<str>>, args: &[Type]) {
+    list_declared(ctx, cn.clone(), origin.clone(), args);
 
     let mut visited = vec![cn.clone()];
-    let mut current = parent_of(resolver, bind, &cn, origin.as_ref());
+    let mut current = parent_of(ctx.resolver, ctx.bind, &cn, origin.as_ref());
     while let Some(parent) = current {
         if visited.contains(&parent.name) {
             break;
         }
         visited.push(parent.name.clone());
-        list_declared(
-            resolver,
-            bind,
-            table,
-            parent.name.clone(),
-            parent.origin.clone(),
-            &[],
-            results,
-            seen,
-        );
-        current = parent_of(resolver, bind, &parent.name, parent.origin.as_ref());
+        list_declared(ctx, parent.name.clone(), parent.origin.clone(), &[]);
+        current = parent_of(ctx.resolver, ctx.bind, &parent.name, parent.origin.as_ref());
     }
 }
 
