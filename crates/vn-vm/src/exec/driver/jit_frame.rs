@@ -134,7 +134,9 @@ pub(crate) unsafe fn run_compiled_frame(
                         return JitFrameOutcome::Continue;
                     }
                 }
-                if unsafe { crate::exec::exceptions::dispatch_to_handler(ctx, error_val, depth) } {
+                if unsafe {
+                    crate::exec::exceptions::dispatch_to_handler(&mut *ctx, error_val, depth)
+                } {
                     return JitFrameOutcome::Continue;
                 }
                 if let Some(e) = err_obj {
@@ -173,7 +175,9 @@ unsafe fn finish_compiled_frame(ctx: *mut ExecCtx, depth: usize, res: VmValue) -
     let final_val = match unsafe { (*ctx).complete_return(res) } {
         Ok(value) => value,
         Err(err) => {
-            return match unsafe { crate::exec::exceptions::handle_runtime_error(ctx, err, depth) } {
+            return match unsafe {
+                crate::exec::exceptions::handle_runtime_error(&mut *ctx, err, depth)
+            } {
                 Ok(()) => JitFrameOutcome::Continue,
                 Err(err) => JitFrameOutcome::Failed(err),
             }

@@ -262,15 +262,13 @@ pub(crate) fn thrown_value_for(err: &RuntimeError, heap: &mut Heap) -> VmValue {
     err_obj
 }
 
-#[allow(dangerous_implicit_autorefs)]
-pub(crate) unsafe fn dispatch_to_handler(
-    ctx: *mut crate::exec::ExecCtx,
+pub(crate) fn dispatch_to_handler(
+    ctx: &mut crate::exec::ExecCtx,
     thrown_val: VmValue,
     depth: usize,
 ) -> bool {
-    let ctx = unsafe { &mut *ctx };
     if let Some(handler) = ctx.try_handlers.pop_if(|h| h.frame_depth > depth) {
-        if crate::exec::frame_ctrl::unwind_to_handler(&mut *ctx, handler, thrown_val).is_err() {
+        if crate::exec::frame_ctrl::unwind_to_handler(ctx, handler, thrown_val).is_err() {
             return false;
         }
         return true;
@@ -286,7 +284,7 @@ pub(crate) unsafe fn dispatch_to_handler(
             .map(|r| (r.catch_ip as usize, r.err_reg as usize));
         let Some((catch_ip, err_reg)) = hit else {
             let popped = ctx.frames.pop().unwrap();
-            (*ctx).drop_frame_storage(popped.base);
+            ctx.drop_frame_storage(popped.base);
             if popped.awaited && ctx.frames.len() > depth {
                 ctx.reject_awaiter(thrown_val);
                 return true;
@@ -306,32 +304,32 @@ pub(crate) unsafe fn dispatch_to_handler(
     false
 }
 
-pub unsafe fn raise(
-    ctx: *mut crate::exec::ExecCtx,
+pub fn raise(
+    ctx: &mut crate::exec::ExecCtx,
     val: VmValue,
     depth: usize,
 ) -> Result<(), crate::error::RuntimeError> {
-    let frames = collect_frames(unsafe { &(*ctx).frames });
-    stamp_stack(unsafe { &mut (*ctx).heap }, val, &frames);
-    let err = build_thrown_chain(val, unsafe { &(*ctx).heap }, frames, MAX_CAUSE_DEPTH);
+    let frames = collect_frames(&ctx.frames);
+    stamp_stack(&mut ctx.heap, val, &frames);
+    let err = build_thrown_chain(val, &ctx.heap, frames, MAX_CAUSE_DEPTH);
     let thrown = err.thrown.unwrap_or(VmValue::null());
-    if unsafe { dispatch_to_handler(ctx, thrown, depth) } {
+    if dispatch_to_handler(ctx, thrown, depth) {
         Ok(())
     } else {
         Err(err)
     }
 }
 
-pub unsafe fn handle_runtime_error(
-    ctx: *mut crate::exec::ctx::ExecCtx,
+pub fn handle_runtime_error(
+    ctx: &mut crate::exec::ctx::ExecCtx,
     mut err: RuntimeError,
     depth: usize,
 ) -> crate::error::VmResult<()> {
     if err.frames.is_empty() {
-        err.frames = collect_frames(unsafe { &(*ctx).frames });
+        err.frames = collect_frames(&ctx.frames);
     }
-    let thrown = thrown_value_for(&err, unsafe { &mut (*ctx).heap });
-    if unsafe { dispatch_to_handler(ctx, thrown, depth) } {
+    let thrown = thrown_value_for(&err, &mut ctx.heap);
+    if dispatch_to_handler(ctx, thrown, depth) {
         Ok(())
     } else {
         Err(err)

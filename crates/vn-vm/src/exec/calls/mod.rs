@@ -49,7 +49,7 @@ fn stage_window(staging: &[VmValue], arg_count: usize) -> &[VmValue] {
 
 pub(crate) fn materialize_frame(
     store: &mut FrameStore,
-    nc: &Rc<VmClosure>,
+    nc: Rc<VmClosure>,
     window: &[VmValue],
 ) -> VmResult<CallFrame> {
     let alloc = store.push_frame(&nc.proto);
@@ -66,7 +66,7 @@ pub(crate) fn materialize_frame(
             return Err(rejected);
         }
     }
-    Ok(CallFrame::new(nc, alloc))
+    Ok(CallFrame::new_owned(nc, alloc))
 }
 
 pub struct LazyParts {

@@ -15,7 +15,9 @@ pub fn try_prepare_call_fast(
     match heap.get(callee_nv.as_heap())? {
         HeapObj::VmClosure(nc) => {
             if !nc.proto.is_generator && !nc.proto.is_async && !nc.proto.has_rest {
-                let frame = materialize_frame(store, nc, stage_window(staging, arg_count)).ok()?;
+                let frame =
+                    materialize_frame(store, Rc::clone(nc), stage_window(staging, arg_count))
+                        .ok()?;
                 return Some((PreparedCall::Frame(frame), false));
             }
             None
@@ -110,7 +112,11 @@ pub fn prepare_call(
                 }
                 let window: Vec<VmValue> = stage_window(staging, arg_count).to_vec();
                 let _ = arg_count;
-                return Ok(PreparedCall::Frame(materialize_frame(store, &nc, &window)?));
+                return Ok(PreparedCall::Frame(materialize_frame(
+                    store,
+                    Rc::clone(&nc),
+                    &window,
+                )?));
             }
             HeapObj::NativeFn(f, _name, mask) => {
                 let (func, mask) = (*f, *mask);
@@ -178,7 +184,7 @@ pub fn prepare_call(
                             let window: Vec<VmValue> =
                                 stage_window(staging, full_arg_count).to_vec();
                             let _ = full_arg_count;
-                            let mut frame = materialize_frame(store, &nc, &window)?;
+                            let mut frame = materialize_frame(store, Rc::clone(&nc), &window)?;
                             frame.current_class = owner_class;
                             if nc.proto.name.as_deref()
                                 == Some(vn_core::TokenKind::Constructor.as_str())
@@ -206,7 +212,7 @@ pub fn prepare_call(
                     if let Some(nc) = heap.closure_of(ctor).cloned() {
                         bundle_rest_args(&nc.proto, &mut full_arg_count, staging, heap);
                         let window: Vec<VmValue> = stage_window(staging, full_arg_count).to_vec();
-                        let mut frame = materialize_frame(store, &nc, &window)?;
+                        let mut frame = materialize_frame(store, nc, &window)?;
                         frame.current_class = Some(cls.clone());
                         return Ok(PreparedCall::Constructor(frame, instance_nv));
                     }

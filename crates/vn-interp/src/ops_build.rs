@@ -21,9 +21,9 @@ pub(crate) fn exec_build_op(
     match op {
         OpCode::BuildArray | OpCode::BuildTuple => {
             let is_tuple = op == OpCode::BuildTuple;
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let w2 = unsafe { *code.get_unchecked(*ip) };
+            let w2 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (dest, start_reg) = (hi(w1), lo(w1));
             let count = hi(w2);
@@ -43,9 +43,9 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::BuildMap => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let w2 = unsafe { *code.get_unchecked(*ip) };
+            let w2 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (dest, start_reg) = (hi(w1), lo(w1));
             let count = hi(w2);
@@ -60,14 +60,14 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::BuildObject => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (dest, count) = (hi(w1), lo(w1));
             let obj_nv = cx.heap.alloc_object();
             for _ in 0..count {
-                let k_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+                let k_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
                 *ip += 1;
-                let w = unsafe { *code.get_unchecked(*ip) };
+                let w = vn_vm::exec::fetch::peek_word(code, *ip);
                 *ip += 1;
                 let val_reg = hi(w);
                 let key_nv = closure.constants[k_idx];
@@ -88,9 +88,9 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::BuildObjectWithShape => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let shape_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let shape_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let (dest, start_reg) = (hi(w1), lo(w1));
             let shape = closure
@@ -107,15 +107,15 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ObjectRest => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let w2 = unsafe { *code.get_unchecked(*ip) };
+            let w2 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (dest, src) = (hi(w1), lo(w1));
             let skip_count = hi(w2);
             let mut skip_keys = Vec::with_capacity(skip_count);
             for _ in 0..skip_count {
-                let k_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+                let k_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
                 *ip += 1;
                 let key_nv = closure.constants[k_idx];
                 skip_keys.push(cx.heap.str_val(key_nv).unwrap_or_else(|| {
@@ -131,7 +131,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ObjectKeys => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let obj = cx.stack.box_reg(base, src);
             let r = cx.exec_object_keys(obj)?;
@@ -139,7 +139,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ObjectMerge => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let dest_nv = cx.stack.box_reg(base, first_reg);
             let src_nv = cx.stack.box_reg(base, src);
@@ -151,7 +151,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::WrapSpread => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let spread = cx.heap.alloc_spread(v);
@@ -159,7 +159,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ArrayLength => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let arr = cx.stack.box_reg(base, src);
             let r = cx.exec_array_length(arr)?;
@@ -167,7 +167,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::BytesLength => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let r = cx.exec_bytes_length(v)?;
@@ -175,7 +175,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ArrayPush => {
-            let val_reg = hi(unsafe { *code.get_unchecked(*ip) });
+            let val_reg = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let arr = cx.stack.box_reg(base, first_reg);
             let val = cx.stack.box_reg(base, val_reg);
@@ -183,7 +183,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ArrayPop => {
-            let arr_reg = hi(unsafe { *code.get_unchecked(*ip) });
+            let arr_reg = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let arr = cx.stack.box_reg(base, arr_reg);
             let r = cx.exec_array_pop(arr)?;
@@ -191,7 +191,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ArrayExtend => {
-            let src_reg = hi(unsafe { *code.get_unchecked(*ip) });
+            let src_reg = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let arr = cx.stack.box_reg(base, first_reg);
             let src = cx.stack.box_reg(base, src_reg);
@@ -199,7 +199,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::In => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (src1, src2) = (hi(w1), lo(w1));
             let a = cx.stack.box_reg(base, src1);
@@ -210,7 +210,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::TypeTest => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (src1, src2) = (hi(w1), lo(w1));
             let a = cx.stack.box_reg(base, src1);
@@ -221,7 +221,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::KindOf => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let s = cx.exec_kind_of(v);
@@ -230,7 +230,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::IsNull => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let res = VmValue::from_bool(v.is_null());
@@ -238,7 +238,7 @@ pub(crate) fn exec_build_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::IsArray => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let is_arr = if v.is_heap() {

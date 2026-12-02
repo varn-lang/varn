@@ -10,7 +10,7 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
 pub trait FrameDriver: Sync {
-    unsafe fn run_frames(&self, ctx: *mut ExecCtx, depth: usize) -> VmResult<VmValue>;
+    fn run_frames(&self, ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue>;
 }
 
 impl ExecCtx {
@@ -30,6 +30,6 @@ impl ExecCtx {
     pub(crate) fn run_until_inner(&mut self, depth: usize) -> VmResult<VmValue> {
         let _link = crate::clif_link::CtxGuard::enter(self as *const ExecCtx);
         let driver = self.engine.driver;
-        unsafe { driver.run_frames(self as *mut ExecCtx, depth) }
+        driver.run_frames(self, depth)
     }
 }

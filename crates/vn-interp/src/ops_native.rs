@@ -15,7 +15,7 @@ pub(crate) fn exec_native_op(
     let base = cx.frames[frame_idx].base;
     match op {
         OpCode::Intrinsic => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let wire_byte = (w1 >> 8) as u8;
 
@@ -37,7 +37,7 @@ pub(crate) fn exec_native_op(
         }
 
         OpCode::IntrinsicDirect => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let src = (w1 >> 8) as usize;
             let wire_byte = (w1 & 0xFF) as u8;
@@ -47,8 +47,8 @@ pub(crate) fn exec_native_op(
         }
 
         OpCode::CallNativeOp => {
-            let cidx = unsafe { *code.get_unchecked(*ip) } as usize;
-            let total = unsafe { *code.get_unchecked(*ip + 1) } as usize;
+            let cidx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
+            let total = vn_vm::exec::fetch::peek_word_at(code, *ip, 1) as usize;
             *ip += 2;
 
             let op_id = match closure.proto.chunk.constants.get(cidx) {

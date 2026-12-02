@@ -13,7 +13,7 @@ pub(crate) fn exec_generic_cmp(
     base: usize,
     first_reg: usize,
 ) -> VmResult<()> {
-    let w1 = unsafe { *code.get_unchecked(*ip) };
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
     let a = cx.stack.box_reg(base, hi(w1));
     let b = cx.stack.box_reg(base, lo(w1));
@@ -196,14 +196,14 @@ pub(crate) fn exec_str_op(
 ) -> VmResult<()> {
     match op {
         OpCode::ToString => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let r = vn_vm::exec::strings::to_string(v, &mut cx.heap);
             cx.stack.unbox_into_reg(base, first_reg, r)?;
         }
         OpCode::StrConcat => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let a = cx.stack.box_reg(base, hi(w1));
             let b = cx.stack.box_reg(base, lo(w1));
@@ -211,11 +211,11 @@ pub(crate) fn exec_str_op(
             cx.stack.unbox_into_reg(base, first_reg, r)?;
         }
         OpCode::BuildStr => {
-            let count = hi(unsafe { *code.get_unchecked(*ip) });
+            let count = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let mut parts = Vec::with_capacity(count);
             for i in 0..count {
-                let reg_idx = hi(unsafe { *code.get_unchecked(*ip + i) });
+                let reg_idx = hi(vn_vm::exec::fetch::peek_word_at(code, *ip, i));
                 parts.push(cx.stack.box_reg(base, reg_idx));
             }
             *ip += count;
@@ -223,14 +223,14 @@ pub(crate) fn exec_str_op(
             cx.stack.unbox_into_reg(base, first_reg, r)?;
         }
         OpCode::StrLength => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let r = cx.exec_str_length(v)?;
             cx.stack.unbox_into_reg(base, first_reg, r)?;
         }
         OpCode::StrSlice => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let s = cx.stack.box_reg(base, hi(w1));
             let idx = cx.stack.box_reg(base, lo(w1));

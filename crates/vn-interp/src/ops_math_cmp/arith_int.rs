@@ -14,7 +14,7 @@ pub(crate) fn exec_int_arith(
     base: usize,
     first_reg: usize,
 ) -> VmResult<()> {
-    let w1 = unsafe { *code.get_unchecked(*ip) };
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
     let (r1, r2) = (hi(w1), lo(w1));
     match op {

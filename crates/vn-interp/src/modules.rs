@@ -11,7 +11,7 @@ pub(crate) fn op_load_module(
     frame_idx: usize,
     dest_reg: usize,
 ) -> VmResult<()> {
-    let spec_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+    let spec_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
     *ip += 1;
     let spec_nv = closure.constants[spec_idx];
     let spec = cx
@@ -40,10 +40,10 @@ pub(crate) fn op_load_module_slot(
     frame_idx: usize,
     dest_reg: usize,
 ) -> VmResult<()> {
-    let w = unsafe { *code.get_unchecked(*ip) };
+    let w = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
     let src_reg = (w >> 8) as usize;
-    let slot_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+    let slot_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
     *ip += 1;
 
     let base = cx.frames[frame_idx].base;
@@ -83,7 +83,7 @@ pub(crate) fn op_store_module_slot(
     frame_idx: usize,
     val_reg: usize,
 ) -> VmResult<()> {
-    let slot_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+    let slot_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
     *ip += 1;
 
     let base = cx.frames[frame_idx].base;

@@ -16,9 +16,9 @@ pub(crate) fn exec_class_op(
 ) -> VmResult<()> {
     match op {
         OpCode::MakeClass => {
-            let super_reg = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
+            let super_reg = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
             *ip += 1;
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let dest = first_reg;
             let name_nv = closure.constants[name_idx];
@@ -34,7 +34,7 @@ pub(crate) fn exec_class_op(
             }
         }
         OpCode::Inherit => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (class_reg, super_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
             let class_nv = cx.stack.box_reg(base, class_reg);
@@ -49,9 +49,9 @@ pub(crate) fn exec_class_op(
         | OpCode::DefineStaticSetter => {
             let def = vn_core::MemberDef::of_opcode(op)
                 .ok_or_else(|| RuntimeError::new("member definition: unknown opcode"))?;
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let key_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let key_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let (class_reg, fn_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
             let class_nv = cx.stack.box_reg(base, class_reg);
@@ -63,9 +63,9 @@ pub(crate) fn exec_class_op(
             vn_vm::exec::class::op_define_member(class_nv, &key, fn_nv, def, &mut cx.heap)?;
         }
         OpCode::BindMethod => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let (dest, obj_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
             let obj_nv = cx.stack.box_reg(base, obj_reg);
@@ -261,9 +261,9 @@ pub(crate) fn exec_make_enum_variant_reg(
     frame_idx: usize,
     closure: &VmClosure,
 ) -> VmResult<()> {
-    let w1 = unsafe { *code.get_unchecked(*ip) };
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
-    let def_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+    let def_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
     *ip += 1;
     let dest = (w1 >> 8) as usize;
     let iv = cx.make_enum_variant(&closure.proto.chunk.constants, def_idx)?;

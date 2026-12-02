@@ -1,3 +1,4 @@
+use std::rc::Rc;
 use vn_vm::error::VmResult;
 use vn_vm::exec::ctx::ExecCtx;
 use vn_vm::value::VmValue;
@@ -272,14 +273,10 @@ pub(crate) fn exec_call_self(
     dest: usize,
     frame_idx: usize,
 ) -> VmResult<bool> {
-    let parent_frame = &cx.frames[frame_idx];
-    let closure_ptr = parent_frame.closure_ptr;
-    let closure_ref = unsafe { &*closure_ptr };
+    let closure_rc = cx.frames[frame_idx].clone_closure();
+    let closure_ref = &closure_rc;
 
-    let callee = match &parent_frame._owned_closure {
-        Some(rc) => cx.heap.alloc_vm_closure(rc.clone()),
-        None => VmValue::null(),
-    };
+    let callee = cx.heap.alloc_vm_closure(Rc::clone(&closure_rc));
 
     let arity = closure_ref.proto.arity;
 
@@ -292,10 +289,8 @@ pub(crate) fn exec_call_self(
         if cx.call_depth() >= vn_vm::frame::MAX_CALL_DEPTH {
             return Err(vn_vm::frame::call_depth_exceeded());
         }
-        let owned = cx.frames[frame_idx]._owned_closure.clone();
         let alloc = cx.push_self_call_frame(&closure_ref.proto, base, arg_start, arg_count)?;
-        let mut frame = vn_vm::frame::CallFrame::new(closure_ref, alloc);
-        frame._owned_closure = owned;
+        let mut frame = vn_vm::frame::CallFrame::new_owned(Rc::clone(&closure_rc), alloc);
         frame.return_reg = dest as u16;
         cx.record_call_vm_fast();
         cx.frames.push(frame);
@@ -312,7 +307,6 @@ pub(crate) fn exec_call_self(
         if cx.call_depth() >= vn_vm::frame::MAX_CALL_DEPTH {
             return Err(vn_vm::frame::call_depth_exceeded());
         }
-        let owned = cx.frames[frame_idx]._owned_closure.clone();
         let alloc = cx.stack.push_frame(&closure_ref.proto);
         let rest_idx = arity.saturating_sub(1);
         let regular_count = arg_count.min(rest_idx);
@@ -353,8 +347,7 @@ pub(crate) fn exec_call_self(
             cx.stack.pop_frame();
             return Err(e);
         }
-        let mut frame = vn_vm::frame::CallFrame::new(closure_ref, alloc);
-        frame._owned_closure = owned;
+        let mut frame = vn_vm::frame::CallFrame::new_owned(Rc::clone(&closure_rc), alloc);
         frame.return_reg = dest as u16;
         cx.record_call_vm_fast();
         cx.frames.push(frame);

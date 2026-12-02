@@ -226,13 +226,13 @@ pub(crate) fn exec_invoke_runtime_static_reg(
     frame_idx: usize,
     closure: &VmClosure,
 ) -> VmResult<()> {
-    let w1 = unsafe { *code.get_unchecked(*ip) };
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
-    let method_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+    let method_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
     *ip += 1;
-    let w3 = unsafe { *code.get_unchecked(*ip) };
+    let w3 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
-    let w4 = unsafe { *code.get_unchecked(*ip) };
+    let w4 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
     let dest = (w1 >> 8) as usize;
     let arg_count = (w3 >> 8) as usize;

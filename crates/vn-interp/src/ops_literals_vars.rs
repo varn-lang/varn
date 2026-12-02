@@ -31,7 +31,7 @@ pub(crate) fn exec_literals_vars_op(
                 .unbox_into_reg(base, first_reg, vn_vm::value::VmValue::bool_false())?;
         }
         OpCode::LoadInt => {
-            let val = unsafe { *code.get_unchecked(*ip) } as i16;
+            let val = vn_vm::exec::fetch::peek_word(code, *ip) as i16;
             *ip += 1;
             cx.stack.unbox_into_reg(
                 base,
@@ -52,19 +52,20 @@ pub(crate) fn exec_literals_vars_op(
                 .unbox_into_reg(base, first_reg, vn_vm::value::VmValue::from_int(-1))?;
         }
         OpCode::LoadConst => {
-            let cidx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let cidx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let nv = closure.constants[cidx];
             cx.stack.unbox_into_reg(base, first_reg, nv)?;
         }
         OpCode::Move => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
 
             cx.stack.mov(base, first_reg, hi(w1))?;
         }
         OpCode::LoadGlobalIdx => {
-            let gidx = closure.module_base as usize + unsafe { *code.get_unchecked(*ip) } as usize;
+            let gidx =
+                closure.module_base as usize + vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             debug_assert!(
                 gidx < cx.globals_ref().values.len(),
@@ -76,7 +77,7 @@ pub(crate) fn exec_literals_vars_op(
             cx.record_hotspot_global(gidx);
         }
         OpCode::LoadNativeGlobalIdx => {
-            let gidx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let gidx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             debug_assert!(
                 gidx < cx.globals_ref().values.len(),
@@ -88,9 +89,9 @@ pub(crate) fn exec_literals_vars_op(
             cx.record_hotspot_global(gidx);
         }
         OpCode::StoreGlobalIdx | OpCode::DefineGlobalIdx => {
-            let src = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
-            let gidx =
-                closure.module_base as usize + unsafe { *code.get_unchecked(*ip + 1) } as usize;
+            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
+            let gidx = closure.module_base as usize
+                + vn_vm::exec::fetch::peek_word_at(code, *ip, 1) as usize;
             *ip += 2;
             debug_assert!(
                 gidx < cx.globals_ref().values.len(),
@@ -105,14 +106,14 @@ pub(crate) fn exec_literals_vars_op(
             exec_variable_op(cx, op, code, ip, base, frame_idx, closure, first_reg)?;
         }
         OpCode::LoadUpvalue => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (dest, uv) = (hi(w1), lo(w1));
             let nv = closure.upvalues[uv].read(&cx.stack);
             cx.stack.unbox_into_reg(base, dest, nv)?;
         }
         OpCode::StoreUpvalue => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (uv, src) = (hi(w1), lo(w1));
             let val = cx.stack.box_reg(base, src);
@@ -121,7 +122,7 @@ pub(crate) fn exec_literals_vars_op(
             cx.heap.write_upvalue_barrier(owner, val);
         }
         OpCode::CloseUpvalue => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let lowest = hi(w1);
             cx.close_upvalues_from_reg(base, lowest);

@@ -39,10 +39,10 @@ pub(crate) fn exec_objects_collections_op(
 ) -> VmResult<Option<ObjectFlow>> {
     match op {
         OpCode::MakeClosure => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
-            let proto_idx = unsafe { *code.get_unchecked(*ip + 1) } as usize;
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+            let proto_idx = vn_vm::exec::fetch::peek_word_at(code, *ip, 1) as usize;
             let (dest, uv_count) = (hi(w1), lo(w1));
-            let descs = unsafe { code.get_unchecked(*ip + 2..*ip + 2 + uv_count) };
+            let descs = &code[*ip + 2..*ip + 2 + uv_count];
             *ip += 2 + uv_count;
             let upvalues = descs.iter().map(|&w| UpvalueSource::from_bytecode(w));
             let val = cx.make_closure(closure, proto_idx, base, upvalues)?;
@@ -50,11 +50,11 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetProperty => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj_reg = hi(w1);
             let cs_idx = lo(w1);
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             cx.frames[frame_idx].ip = *ip;
             let obj = cx.stack.box_reg(base, obj_reg);
@@ -69,10 +69,10 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetSlotMethod => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj_reg = hi(w1);
-            let slot = unsafe { *code.get_unchecked(*ip) } as usize;
+            let slot = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             cx.frames[frame_idx].ip = *ip;
             let obj = cx.stack.box_reg(base, obj_reg);
@@ -81,9 +81,9 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetPropertyMaybe => {
-            let obj_reg = hi(unsafe { *code.get_unchecked(*ip) });
+            let obj_reg = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let obj = cx.stack.box_reg(base, obj_reg);
             let name_nv = closure.constants[name_idx];
@@ -98,11 +98,11 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::SetProperty => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let val_reg = hi(w1);
             let cs_idx = lo(w1);
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let obj_reg = first_reg;
             cx.frames[frame_idx].ip = *ip;
@@ -118,12 +118,12 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetFixedField => {
-            let obj_reg = hi(unsafe { *code.get_unchecked(*ip) });
-            let tag = (unsafe { *code.get_unchecked(*ip) } & 0xFF) as u8;
+            let obj_reg = hi(vn_vm::exec::fetch::peek_word(code, *ip));
+            let tag = (vn_vm::exec::fetch::peek_word(code, *ip) & 0xFF) as u8;
             *ip += 1;
-            let slot = unsafe { *code.get_unchecked(*ip) } as usize;
+            let slot = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
-            let offset = unsafe { *code.get_unchecked(*ip) };
+            let offset = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj = cx.stack.box_reg(base, obj_reg);
             let r = exec_get_fixed_field(cx, obj, slot, offset, tag)?;
@@ -131,12 +131,12 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::SetFixedField => {
-            let val_reg = hi(unsafe { *code.get_unchecked(*ip) });
-            let tag = (unsafe { *code.get_unchecked(*ip) } & 0xFF) as u8;
+            let val_reg = hi(vn_vm::exec::fetch::peek_word(code, *ip));
+            let tag = (vn_vm::exec::fetch::peek_word(code, *ip) & 0xFF) as u8;
             *ip += 1;
-            let slot = unsafe { *code.get_unchecked(*ip) } as usize;
+            let slot = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
-            let offset = unsafe { *code.get_unchecked(*ip) };
+            let offset = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj = cx.stack.box_reg(base, first_reg);
             let val = cx.stack.box_reg(base, val_reg);
@@ -144,7 +144,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetSuper => {
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
 
             let this_val = cx.stack.box_reg(base, 0);
@@ -156,7 +156,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetSuperSlot => {
-            let slot = unsafe { *code.get_unchecked(*ip) } as usize;
+            let slot = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
 
             let this_val = cx.stack.box_reg(base, 0);
@@ -168,7 +168,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::AssertNotNull => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let src = hi(w1);
             let v = cx.stack.box_reg(base, src);
@@ -178,16 +178,16 @@ pub(crate) fn exec_objects_collections_op(
         OpCode::AllocInstance => {
             let class = cx
                 .stack
-                .box_reg(base, hi(unsafe { *code.get_unchecked(*ip) }));
+                .box_reg(base, hi(vn_vm::exec::fetch::peek_word(code, *ip)));
             *ip += 1;
             let instance = vn_vm::exec::class::op_alloc_instance(class, &mut cx.heap)?;
             cx.stack.unbox_into_reg(base, first_reg, instance)?;
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::DeclareLayout => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let layout_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let layout_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let class = cx.stack.box_reg(base, hi(w1));
             let layout = vn_vm::exec::class::pool_layout(&closure.proto, layout_idx)?;
@@ -195,14 +195,14 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::FreezeClass => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let class = cx.stack.box_reg(base, hi(w1));
             vn_vm::exec::class::op_freeze_class(class, &cx.heap)?;
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::GetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj_reg = hi(w1);
             let idx_reg = lo(w1);
@@ -213,7 +213,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ArrayGetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj_reg = hi(w1);
             let idx_reg = lo(w1);
@@ -224,7 +224,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::BytesGetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj_reg = hi(w1);
             let idx_reg = lo(w1);
@@ -235,7 +235,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::MapGetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let obj_reg = hi(w1);
             let idx_reg = lo(w1);
@@ -246,7 +246,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::SetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let idx_reg = hi(w1);
             let val_reg = lo(w1);
@@ -257,7 +257,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::ArraySetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let idx_reg = hi(w1);
             let val_reg = lo(w1);
@@ -268,7 +268,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::BytesSetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let idx_reg = hi(w1);
             let val_reg = lo(w1);
@@ -279,7 +279,7 @@ pub(crate) fn exec_objects_collections_op(
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
         OpCode::MapSetIndex => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let idx_reg = hi(w1);
             let val_reg = lo(w1);

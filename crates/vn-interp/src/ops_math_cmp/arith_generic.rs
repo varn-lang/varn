@@ -12,7 +12,7 @@ pub(crate) fn exec_generic_binary(
     base: usize,
     first_reg: usize,
 ) -> VmResult<()> {
-    let w1 = unsafe { *code.get_unchecked(*ip) };
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
     *ip += 1;
     let a = cx.stack.box_reg(base, hi(w1));
     let b = cx.stack.box_reg(base, lo(w1));
@@ -195,7 +195,7 @@ pub(crate) fn exec_unary(
     base: usize,
     first_reg: usize,
 ) -> VmResult<()> {
-    let src = hi(unsafe { *code.get_unchecked(*ip) });
+    let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
     *ip += 1;
     let v = cx.stack.box_reg(base, src);
     let r = match op {

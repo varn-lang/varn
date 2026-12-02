@@ -82,8 +82,8 @@ pub(crate) extern "C" fn jit_call_self_window(
             return 0;
         }
         let caller_depth = ctx_ref.frames.len();
-        let closure_ref = &*ctx_ref.frames[caller_depth - 1].closure_ptr;
-        let proto = closure_ref.proto.clone();
+        let closure_owned = ctx_ref.frames[caller_depth - 1].clone_closure();
+        let proto = closure_owned.proto.clone();
         let callee_alloc = ctx_ref.stack.push_frame(&proto);
         for (i, v) in std::slice::from_raw_parts(window, argc).iter().enumerate() {
             let addr = ctx_ref.stack.addr_of(callee_alloc, i);
@@ -95,7 +95,7 @@ pub(crate) extern "C" fn jit_call_self_window(
         }
         ctx_ref
             .frames
-            .push(CallFrame::new(closure_ref, callee_alloc));
+            .push(CallFrame::new_owned(closure_owned, callee_alloc));
         let handoff = hand_off(ctx_ref, caller_depth, out);
         settle(ctx_ref, handoff)
     }

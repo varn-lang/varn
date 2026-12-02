@@ -15,11 +15,11 @@ pub(crate) fn exec_misc_op(
 ) -> VmResult<()> {
     match op {
         OpCode::Try => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let err_reg = hi(w1) as u8;
-            let offset_hi = unsafe { *code.get_unchecked(*ip) } as u32;
-            let offset_lo = unsafe { *code.get_unchecked(*ip + 1) } as u32;
+            let offset_hi = vn_vm::exec::fetch::peek_word(code, *ip) as u32;
+            let offset_lo = vn_vm::exec::fetch::peek_word_at(code, *ip, 1) as u32;
             let catch_offset = ((offset_hi << 16) | offset_lo) as usize;
             *ip += 2;
             let catch_ip = *ip + catch_offset;
@@ -34,14 +34,14 @@ pub(crate) fn exec_misc_op(
             vn_vm::exec::exceptions::pop_try(&mut cx.try_handlers);
         }
         OpCode::GetEnumTag => {
-            let src = hi(unsafe { *code.get_unchecked(*ip) });
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
             let tag = (exec_get_enum_tag(cx, v))?;
             (cx.stack.unbox_into_reg(base, first_reg, tag))?;
         }
         OpCode::Spawn => {
-            let w1 = unsafe { *code.get_unchecked(*ip) };
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
             let (dest, src) = (first_reg, hi(w1));
 
@@ -50,7 +50,7 @@ pub(crate) fn exec_misc_op(
             (cx.stack.unbox_into_reg(base, dest, spawned))?;
         }
         OpCode::LoadStaticFn => {
-            let proto_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let proto_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let val = (cx.make_closure(closure, proto_idx, base, std::iter::empty()))?;
             (cx.stack.unbox_into_reg(base, first_reg, val))?;

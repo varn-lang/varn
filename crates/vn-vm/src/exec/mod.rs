@@ -25,6 +25,7 @@ pub mod engine;
 pub(crate) mod enum_values;
 pub(crate) mod enum_variants;
 pub mod exceptions;
+pub mod fetch;
 pub mod frame_ctrl;
 pub(crate) mod host;
 pub(crate) mod host_tasks;

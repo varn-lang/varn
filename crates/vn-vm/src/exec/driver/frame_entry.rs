@@ -11,18 +11,11 @@ pub enum Entry {
 }
 
 #[inline(always)]
-#[allow(dangerous_implicit_autorefs)]
-pub unsafe fn enter(
-    ctx: *mut ExecCtx,
-    closure_ptr: *const VmClosure,
-    closure: &VmClosure,
-    frame_idx: usize,
-    depth: usize,
-) -> Entry {
-    let is_first_entry = unsafe { (*ctx).frames[frame_idx].ip == 0 };
+pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: usize) -> Entry {
+    let is_first_entry = ctx.frames[frame_idx].ip == 0;
 
-    let pending_osr = unsafe { (*ctx).osr_request.take() }.or_else(|| {
-        let ip = unsafe { (*ctx).frames[frame_idx].ip };
+    let pending_osr = ctx.osr_request.take().or_else(|| {
+        let ip = ctx.frames[frame_idx].ip;
         let proto = &closure.proto;
         (!is_first_entry
             && (proto.is_async || proto.is_generator)
@@ -33,18 +26,17 @@ pub unsafe fn enter(
         })
     });
     let osr_fn = match pending_osr {
-        Some(req) if unsafe { req.ip == (*ctx).frames[frame_idx].ip } => {
-            let jit_on = unsafe { (*ctx).engine.tiering.tiers() };
+        Some(req) if req.ip == ctx.frames[frame_idx].ip => {
+            let jit_on = ctx.engine.tiering.tiers();
             let f = jit_on
-                .then(|| unsafe { closure.osr_jit_fn(req, (*ctx).engine, &(*ctx).settings) })
+                .then(|| closure.osr_jit_fn(req, ctx.engine, &ctx.settings))
                 .flatten();
             match (f, req.mode) {
                 (Some(f), _) => Some(f),
-                (None, vn_types::ssa::OsrMode::Resume) => unsafe {
-                    let ctxm = &mut *ctx;
-                    if ctxm.jit_error_flag != 0 {
-                        ctxm.jit_error_flag = 0;
-                        let thrown = ctxm.jit_native_result;
+                (None, vn_types::ssa::OsrMode::Resume) => {
+                    if ctx.jit_error_flag != 0 {
+                        ctx.jit_error_flag = 0;
+                        let thrown = ctx.jit_native_result;
                         match crate::exec::exceptions::raise(ctx, thrown, depth) {
                             Ok(()) => return Entry::NextFrame,
                             Err(err) => return Entry::Done(Err(err)),
@@ -52,7 +44,7 @@ pub unsafe fn enter(
                     } else {
                         None
                     }
-                },
+                }
             }
         }
         Some(_) | None => None,
@@ -61,15 +53,17 @@ pub unsafe fn enter(
 
     let hot_fn = match osr_fn {
         Some(f) => Some(f),
-        None if unsafe { (*ctx).engine.tiering.tiers() } && is_first_entry => unsafe {
-            closure.hot_jit_fn((*ctx).engine, &(*ctx).settings)
-        },
+        None if ctx.engine.tiering.tiers() && is_first_entry => {
+            closure.hot_jit_fn(ctx.engine, &ctx.settings)
+        }
         None => None,
     };
     if let Some(jit_fn) = hot_fn {
+        let ctx_ptr = ctx as *mut ExecCtx;
+        let closure_ptr = closure as *const VmClosure;
         let outcome = unsafe {
             jit_frame::run_compiled_frame(
-                ctx,
+                ctx_ptr,
                 jit_fn,
                 closure_ptr,
                 closure,

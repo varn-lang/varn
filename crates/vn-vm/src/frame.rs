@@ -46,18 +46,6 @@ impl CallFrame {
 
     pub const NO_ACTIVATION: usize = usize::MAX;
 
-    pub fn new(closure: &VmClosure, base: usize) -> Self {
-        Self {
-            closure_ptr: closure as *const VmClosure,
-            _owned_closure: None,
-            ip: 0,
-            base,
-            current_class: None,
-            return_reg: Self::NO_RETURN_REG,
-            awaited: false,
-        }
-    }
-
     pub fn new_owned(closure: Rc<VmClosure>, base: usize) -> Self {
         Self {
             closure_ptr: Rc::as_ptr(&closure),
@@ -71,8 +59,17 @@ impl CallFrame {
     }
 
     #[inline(always)]
-    pub(crate) fn closure(&self) -> &VmClosure {
+    pub fn closure(&self) -> &VmClosure {
         unsafe { &*self.closure_ptr }
+    }
+
+    #[inline(always)]
+    pub fn clone_closure(&self) -> Rc<VmClosure> {
+        Rc::clone(
+            self._owned_closure
+                .as_ref()
+                .expect("frame without owned closure"),
+        )
     }
 }
 

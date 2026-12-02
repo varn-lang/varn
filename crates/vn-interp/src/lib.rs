@@ -40,42 +40,36 @@ pub struct OpcodeDriver;
 pub static OPCODE_DRIVER: OpcodeDriver = OpcodeDriver;
 
 impl vn_vm::exec::driver::FrameDriver for OpcodeDriver {
-    unsafe fn run_frames(&self, ctx: *mut ExecCtx, depth: usize) -> VmResult<VmValue> {
-        unsafe { run_until_inner_raw(ctx, depth) }
+    fn run_frames(&self, ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
+        run_until_inner(ctx, depth)
     }
 }
 
 #[inline(never)]
-#[allow(dangerous_implicit_autorefs)]
-unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmValue> {
-    'frame_loop: while unsafe { (*ctx).frames.len() } > depth {
-        let frame_idx = unsafe { (*ctx).frames.len() } - 1;
+fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
+    'frame_loop: while ctx.frames.len() > depth {
+        let frame_idx = ctx.frames.len() - 1;
 
-        let closure_ptr: *const vn_vm::closure::VmClosure =
-            unsafe { (*ctx).frames[frame_idx].closure_ptr };
-        let closure = unsafe { &*closure_ptr };
+        let closure_rc = ctx.frames[frame_idx].clone_closure();
+        let closure = &closure_rc;
 
-        match unsafe {
-            vn_vm::exec::driver::frame_entry::enter(ctx, closure_ptr, closure, frame_idx, depth)
-        } {
+        match vn_vm::exec::driver::frame_entry::enter(ctx, closure, frame_idx, depth) {
             vn_vm::exec::driver::frame_entry::Entry::Interpret => {}
             vn_vm::exec::driver::frame_entry::Entry::NextFrame => continue 'frame_loop,
             vn_vm::exec::driver::frame_entry::Entry::Done(result) => return result,
         }
 
-        let base = unsafe { (*ctx).frames[frame_idx].base };
-        let mut ip = unsafe { (*ctx).frames[frame_idx].ip };
-        let debugging = unsafe { (*ctx).debug.is_some() };
+        let base = ctx.frames[frame_idx].base;
+        let mut ip = ctx.frames[frame_idx].ip;
+        let debugging = ctx.debug.is_some();
 
         macro_rules! tryv {
             ($e:expr) => {
                 match $e {
                     Ok(v) => v,
                     Err(err) => {
-                        unsafe { (*ctx).frames[frame_idx].ip = ip };
-                        match unsafe {
-                            vn_vm::exec::exceptions::handle_runtime_error(ctx, err, depth)
-                        } {
+                        ctx.frames[frame_idx].ip = ip;
+                        match vn_vm::exec::exceptions::handle_runtime_error(ctx, err, depth) {
                             Ok(()) => continue 'frame_loop,
                             Err(err) => return Err(err),
                         }
@@ -91,50 +85,50 @@ unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmVal
         // by decoded lengths or verified jumps, so every read below is in
         // bounds and every opcode word is valid.
         loop {
-            if debugging && crate::debug::check_break(ctx, closure_ptr, frame_idx, ip) {
+            if debugging && crate::debug::check_break(ctx, closure, frame_idx, ip) {
                 return Ok(VmValue::null());
             }
 
             let code = &closure.proto.chunk.code;
-            let raw_op = unsafe { *code.get_unchecked(ip) };
+            let raw_op = vn_vm::exec::fetch::peek_word(code, ip);
             ip += 1;
             let first_reg = (raw_op >> 8) as usize;
 
-            let op = unsafe { OpCode::from_u8_unchecked(raw_op as u8) };
+            let op = vn_vm::exec::fetch::decode_op(raw_op);
 
             std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
 
             #[cfg(feature = "profiling")]
-            if let Some(counts) = unsafe { (*ctx).opcode_counts.as_ref() } {
+            if let Some(counts) = ctx.opcode_counts.as_ref() {
                 counts[(raw_op as u8) as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
 
             macro_rules! reg_box {
                 ($r:expr) => {
-                    unsafe { (*ctx).stack.box_reg(base, $r) }
+                    ctx.stack.box_reg(base, $r)
                 };
             }
 
             match op {
                 OpCode::LoadGlobalIdx => {
-                    let gidx =
-                        closure.module_base as usize + unsafe { *code.get_unchecked(ip) } as usize;
+                    let gidx = closure.module_base as usize
+                        + vn_vm::exec::fetch::peek_word(code, ip) as usize;
                     ip += 1;
 
-                    let nv = unsafe { (*ctx).globals_ref().get_by_index_unchecked(gidx) };
-                    tryv!(unsafe { (*ctx).stack.unbox_into_reg(base, first_reg, nv) });
-                    unsafe { (*ctx).record_hotspot_global(gidx) };
+                    let nv = ctx.globals_ref().get_by_index_unchecked(gidx);
+                    tryv!(ctx.stack.unbox_into_reg(base, first_reg, nv));
+                    ctx.record_hotspot_global(gidx);
                 }
                 OpCode::LoadNativeGlobalIdx => {
-                    let gidx = unsafe { *code.get_unchecked(ip) } as usize;
+                    let gidx = vn_vm::exec::fetch::peek_word(code, ip) as usize;
                     ip += 1;
 
-                    let nv = unsafe { (*ctx).globals_ref().get_by_index_unchecked(gidx) };
-                    tryv!(unsafe { (*ctx).stack.unbox_into_reg(base, first_reg, nv) });
-                    unsafe { (*ctx).record_hotspot_global(gidx) };
+                    let nv = ctx.globals_ref().get_by_index_unchecked(gidx);
+                    tryv!(ctx.stack.unbox_into_reg(base, first_reg, nv));
+                    ctx.record_hotspot_global(gidx);
                 }
                 OpCode::LoadConst => {
-                    let cidx = unsafe { *code.get_unchecked(ip) } as usize;
+                    let cidx = vn_vm::exec::fetch::peek_word(code, ip) as usize;
                     ip += 1;
 
                     debug_assert!(
@@ -142,78 +136,65 @@ unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmVal
                         "const index OOB: {cidx} >= {}",
                         closure.constants.len()
                     );
-                    let nv = unsafe { *closure.constants.get_unchecked(cidx) };
-                    tryv!(unsafe { (*ctx).stack.unbox_into_reg(base, first_reg, nv) });
+                    let nv = vn_vm::exec::fetch::const_at(&closure.constants, cidx);
+                    tryv!(ctx.stack.unbox_into_reg(base, first_reg, nv));
                 }
                 OpCode::LoadNull => {
-                    tryv!(unsafe {
-                        (*ctx)
-                            .stack
-                            .unbox_into_reg(base, first_reg, vn_vm::value::VmValue::null())
-                    });
+                    tryv!(ctx
+                        .stack
+                        .unbox_into_reg(base, first_reg, vn_vm::value::VmValue::null()));
                 }
                 OpCode::DefineGlobalIdx | OpCode::StoreGlobalIdx => {
-                    let src = hi(unsafe { *code.get_unchecked(ip) });
+                    let src = hi(vn_vm::exec::fetch::peek_word(code, ip));
                     let gidx = closure.module_base as usize
-                        + unsafe { *code.get_unchecked(ip + 1) } as usize;
+                        + vn_vm::exec::fetch::peek_word_at(code, ip, 1) as usize;
                     ip += 2;
                     let val = reg_box!(src);
-                    unsafe { (*ctx).globals_mut().set_by_index_unchecked(gidx, val) };
+                    ctx.globals_mut().set_by_index_unchecked(gidx, val);
                 }
                 OpCode::LoadInt => {
-                    let val = unsafe { *code.get_unchecked(ip) } as i16;
+                    let val = vn_vm::exec::fetch::peek_word(code, ip) as i16;
                     ip += 1;
-                    tryv!(unsafe {
-                        (*ctx).stack.unbox_into_reg(
-                            base,
-                            first_reg,
-                            vn_vm::value::VmValue::from_int(val as i64),
-                        )
-                    });
+                    tryv!(ctx.stack.unbox_into_reg(
+                        base,
+                        first_reg,
+                        vn_vm::value::VmValue::from_int(val as i64),
+                    ));
                 }
                 OpCode::Move => {
-                    let w1 = unsafe { *code.get_unchecked(ip) };
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
                     ip += 1;
-                    tryv!(unsafe { (*ctx).stack.mov(base, first_reg, hi(w1)) });
+                    tryv!(ctx.stack.mov(base, first_reg, hi(w1)));
                 }
                 OpCode::Convert => {
-                    let w1 = unsafe { *code.get_unchecked(ip) };
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
                     ip += 1;
-                    let v = unsafe { (*ctx).stack.box_reg(base, hi(w1)) };
+                    let v = ctx.stack.box_reg(base, hi(w1));
                     let r = match vn_core::ValueConv::from_u8(lo(w1) as u8) {
-                        Some(conv) => {
-                            vn_vm::exec::convert::convert(conv, v, unsafe { &mut (*ctx).heap })
-                        }
+                        Some(conv) => vn_vm::exec::convert::convert(conv, v, &mut ctx.heap),
                         None => Err(vn_vm::error::RuntimeError::new("convert: bad operand")),
                     };
                     let r = tryv!(r);
-                    tryv!(unsafe { (*ctx).stack.unbox_into_reg(base, first_reg, r) });
+                    tryv!(ctx.stack.unbox_into_reg(base, first_reg, r));
                 }
                 literals_vars_ops!() => {
-                    let handled = tryv!(unsafe {
-                        exec_literals_vars_op(
-                            &mut *ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
-                        )
-                    });
+                    let handled = tryv!(exec_literals_vars_op(
+                        ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
+                    ));
                     debug_assert!(handled, "exec_literals_vars_op must handle grouped opcodes");
                 }
 
                 math_cmp_ops!() => {
-                    let handled = tryv!(unsafe {
-                        exec_math_cmp_op(
-                            &mut *ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
-                        )
-                    });
+                    let handled = tryv!(exec_math_cmp_op(
+                        ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
+                    ));
                     debug_assert!(handled, "exec_math_cmp_op must handle grouped opcodes");
                 }
 
                 control_call_ops!() => {
-                    if let Some(flow) = tryv!(unsafe {
-                        exec_control_calls_op(
-                            &mut *ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
-                            depth,
-                        )
-                    }) {
+                    if let Some(flow) = tryv!(exec_control_calls_op(
+                        ctx, op, code, &mut ip, base, frame_idx, closure, first_reg, depth,
+                    )) {
                         match flow {
                             crate::ops_control_calls::ControlCallFlow::ContinueInstruction => {}
                             crate::ops_control_calls::ControlCallFlow::ContinueFrame => {
@@ -227,11 +208,9 @@ unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmVal
                 }
 
                 object_ops!() => {
-                    if let Some(flow) = tryv!(unsafe {
-                        exec_objects_collections_op(
-                            &mut *ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
-                        )
-                    }) {
+                    if let Some(flow) = tryv!(exec_objects_collections_op(
+                        ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
+                    )) {
                         match flow {
                             crate::ops_objects_collections::ObjectFlow::ContinueInstruction => {}
                             crate::ops_objects_collections::ObjectFlow::ContinueFrame => {
@@ -242,104 +221,92 @@ unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmVal
                 }
 
                 class_ops!() => {
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    tryv!(unsafe {
-                        exec_class_op(
-                            &mut *ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
-                        )
-                    });
-                    let frame_idx2 = unsafe { (*ctx).frames.len() } - 1;
-                    ip = unsafe { (*ctx).frames[frame_idx2].ip };
+                    ctx.frames[frame_idx].ip = ip;
+                    tryv!(exec_class_op(
+                        ctx, op, code, &mut ip, base, frame_idx, closure, first_reg,
+                    ));
+                    let frame_idx2 = ctx.frames.len() - 1;
+                    ip = ctx.frames[frame_idx2].ip;
                 }
                 OpCode::MakeEnumVariant => {
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    tryv!(unsafe {
-                        exec_make_enum_variant_reg(
-                            &mut *ctx, code, &mut ip, base, frame_idx, closure,
-                        )
-                    });
-                    let frame_idx2 = unsafe { (*ctx).frames.len() } - 1;
-                    ip = unsafe { (*ctx).frames[frame_idx2].ip };
+                    ctx.frames[frame_idx].ip = ip;
+                    tryv!(exec_make_enum_variant_reg(
+                        ctx, code, &mut ip, base, frame_idx, closure,
+                    ));
+                    let frame_idx2 = ctx.frames.len() - 1;
+                    ip = ctx.frames[frame_idx2].ip;
                 }
 
                 OpCode::Throw => {
-                    let w1 = unsafe { *code.get_unchecked(ip) };
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
                     let src = hi(w1);
                     let val = reg_box!(src);
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    match unsafe { vn_vm::exec::exceptions::raise(ctx, val, depth) } {
+                    ctx.frames[frame_idx].ip = ip;
+                    match vn_vm::exec::exceptions::raise(ctx, val, depth) {
                         Ok(()) => continue 'frame_loop,
                         Err(err) => return Err(err),
                     }
                 }
 
                 OpCode::Yield => {
-                    let w1 = unsafe { *code.get_unchecked(ip) };
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
                     ip += 1;
                     let dest = hi(w1) as u8;
                     let src = lo(w1);
                     let val = reg_box!(src);
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    unsafe {
-                        (*ctx).vm_suspend = Some(vn_vm::exec::VmSuspend::Yield {
-                            value: val,
-                            dest_reg: dest,
-                        })
-                    };
+                    ctx.frames[frame_idx].ip = ip;
+                    ctx.vm_suspend = Some(vn_vm::exec::VmSuspend::Yield {
+                        value: val,
+                        dest_reg: dest,
+                    });
                     return Ok(VmValue::null());
                 }
                 OpCode::Await => {
-                    let src = hi(unsafe { *code.get_unchecked(ip) });
+                    let src = hi(vn_vm::exec::fetch::peek_word(code, ip));
                     ip += 1;
                     let fut = reg_box!(src);
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    match tryv!(unsafe { (*ctx).begin_await(fut, first_reg as u16) }) {
+                    ctx.frames[frame_idx].ip = ip;
+                    match tryv!(ctx.begin_await(fut, first_reg as u16)) {
                         vn_vm::exec::ctx_tasks::AwaitStep::Ready(v) => {
-                            tryv!(unsafe { (*ctx).stack.unbox_into_reg(base, first_reg, v) });
+                            tryv!(ctx.stack.unbox_into_reg(base, first_reg, v));
                         }
                         vn_vm::exec::ctx_tasks::AwaitStep::Thrown(val) => {
-                            match unsafe { vn_vm::exec::exceptions::raise(ctx, val, depth) } {
+                            match vn_vm::exec::exceptions::raise(ctx, val, depth) {
                                 Ok(()) => continue 'frame_loop,
                                 Err(err) => return Err(err),
                             }
                         }
                         vn_vm::exec::ctx_tasks::AwaitStep::Entered => continue 'frame_loop,
                         vn_vm::exec::ctx_tasks::AwaitStep::Pending(cell) => {
-                            unsafe {
-                                (*ctx).vm_suspend = Some(vn_vm::exec::VmSuspend::Await {
-                                    cell,
-                                    dest_reg: first_reg as u16,
-                                })
-                            };
+                            ctx.vm_suspend = Some(vn_vm::exec::VmSuspend::Await {
+                                cell,
+                                dest_reg: first_reg as u16,
+                            });
                             return Ok(VmValue::null());
                         }
                     }
                 }
 
                 OpCode::LoadModule | OpCode::LoadModuleSlot | OpCode::StoreModuleSlot => {
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    tryv!(unsafe {
-                        exec_module_op_reg(
-                            &mut *ctx, op, code, &mut ip, frame_idx, closure, first_reg,
-                        )
-                    });
-                    ip = unsafe { (*ctx).frames[frame_idx].ip };
+                    ctx.frames[frame_idx].ip = ip;
+                    tryv!(exec_module_op_reg(
+                        ctx, op, code, &mut ip, frame_idx, closure, first_reg,
+                    ));
+                    ip = ctx.frames[frame_idx].ip;
                 }
 
                 OpCode::InvokeRuntimeStatic => {
-                    unsafe { (*ctx).frames[frame_idx].ip = ip };
-                    tryv!(unsafe {
-                        exec_invoke_runtime_static_reg(
-                            &mut *ctx, code, &mut ip, base, frame_idx, closure,
-                        )
-                    });
-                    let frame_idx2 = unsafe { (*ctx).frames.len() } - 1;
-                    ip = unsafe { (*ctx).frames[frame_idx2].ip };
+                    ctx.frames[frame_idx].ip = ip;
+                    tryv!(exec_invoke_runtime_static_reg(
+                        ctx, code, &mut ip, base, frame_idx, closure,
+                    ));
+                    let frame_idx2 = ctx.frames.len() - 1;
+                    ip = ctx.frames[frame_idx2].ip;
                 }
                 OpCode::Intrinsic | OpCode::IntrinsicDirect | OpCode::CallNativeOp => {
-                    tryv!(unsafe {
-                        exec_native_op(&mut *ctx, op, code, &mut ip, frame_idx, first_reg, closure)
-                    });
+                    tryv!(exec_native_op(
+                        ctx, op, code, &mut ip, frame_idx, first_reg, closure
+                    ));
                 }
 
                 OpCode::Try
@@ -347,15 +314,15 @@ unsafe fn run_until_inner_raw(ctx: *mut ExecCtx, depth: usize) -> VmResult<VmVal
                 | OpCode::GetEnumTag
                 | OpCode::Spawn
                 | OpCode::LoadStaticFn => {
-                    tryv!(unsafe {
-                        exec_misc_op(&mut *ctx, op, code, &mut ip, base, first_reg, closure)
-                    });
+                    tryv!(exec_misc_op(
+                        ctx, op, code, &mut ip, base, first_reg, closure
+                    ));
                 }
                 OpCode::Nop => {}
             }
 
-            if unsafe { (*ctx).vm_suspend.is_some() } {
-                unsafe { (*ctx).frames[frame_idx].ip = ip };
+            if ctx.vm_suspend.is_some() {
+                ctx.frames[frame_idx].ip = ip;
                 return Ok(VmValue::null());
             }
         }

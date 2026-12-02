@@ -24,7 +24,7 @@ pub(crate) fn exec_variable_op(
 ) -> VmResult<()> {
     match op {
         OpCode::LoadGlobal => {
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let name_nv = closure.constants[name_idx];
             let name = cx
@@ -38,9 +38,9 @@ pub(crate) fn exec_variable_op(
             cx.stack.unbox_into_reg(base, first_reg, val)?;
         }
         OpCode::StoreGlobal => {
-            let src = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
+            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
             *ip += 1;
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let name_nv = closure.constants[name_idx];
             let name = cx
@@ -51,9 +51,9 @@ pub(crate) fn exec_variable_op(
             cx.globals_mut().set_by_name(&name, val);
         }
         OpCode::DefineGlobal => {
-            let src = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
+            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
             *ip += 1;
-            let name_idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let name_nv = closure.constants[name_idx];
             let name = cx
@@ -64,7 +64,7 @@ pub(crate) fn exec_variable_op(
             cx.globals_mut().define(&name, val);
         }
         OpCode::LoadGlobalIdx => {
-            let idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let val = cx
                 .globals_ref()
@@ -74,17 +74,17 @@ pub(crate) fn exec_variable_op(
             cx.record_hotspot_global(idx);
         }
         OpCode::StoreGlobalIdx => {
-            let src = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
+            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
             *ip += 1;
-            let idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let val = cx.stack.box_reg(base, src);
             cx.globals_mut().set_by_index(idx, val);
         }
         OpCode::DefineGlobalIdx => {
-            let src = (unsafe { *code.get_unchecked(*ip) } >> 8) as usize;
+            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
             *ip += 1;
-            let idx = unsafe { *code.get_unchecked(*ip) } as usize;
+            let idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             *ip += 1;
             let val = cx.stack.box_reg(base, src);
             cx.globals_mut().set_by_index(idx, val);
