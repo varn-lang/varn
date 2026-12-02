@@ -30,9 +30,7 @@ fn anchor_of(cmd: &Commands) -> Option<Anchor<'_>> {
         Commands::Inspect(InspectCommands::Machine(args) | InspectCommands::Clif(args)) => {
             Some(path_anchor(Some(&args.file)))
         }
-        Commands::Inspect(InspectCommands::List | InspectCommands::Natives) => {
-            Some(Anchor::Cwd)
-        }
+        Commands::Inspect(InspectCommands::List | InspectCommands::Natives) => Some(Anchor::Cwd),
         Commands::CompareTiers(args) => Some(path_anchor(Some(&args.file))),
         Commands::Build(args) => Some(path_anchor(Some(&args.file))),
         Commands::Check(args) => Some(path_anchor(args.files.first().map(String::as_str))),

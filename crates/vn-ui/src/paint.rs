@@ -96,13 +96,7 @@ fn paint_box(
     } else {
         Stroke::NONE
     };
-    painter.rect(
-        rect,
-        corner(radius),
-        fill,
-        stroke,
-        StrokeKind::Inside,
-    );
+    painter.rect(rect, corner(radius), fill, stroke, StrokeKind::Inside);
 }
 
 fn paint_rects(ui: &Ui, rects: &[Rect]) {
