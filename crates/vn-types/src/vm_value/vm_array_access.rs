@@ -181,7 +181,6 @@ impl VmArray {
     }
 
     #[cold]
-    #[allow(clippy::mut_from_ref)]
     fn migrate_to_boxed(&self) -> &mut CellVec<VmValue> {
         {
             let repr = self.repr_mut();

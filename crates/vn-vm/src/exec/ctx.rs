@@ -343,17 +343,14 @@ impl ExecCtx {
         }
     }
 
-    #[allow(clippy::mut_from_ref)]
     pub fn globals_ref(&self) -> &GlobalStore {
         unsafe { &*self.globals.get() }
     }
 
-    #[allow(clippy::mut_from_ref)]
     pub fn globals_mut(&mut self) -> &mut GlobalStore {
         unsafe { &mut *self.globals.get() }
     }
 
-    #[allow(clippy::mut_from_ref)]
     pub(crate) fn modules_ref(&self) -> &FxHashMap<ModuleId, VmValue> {
         unsafe { &*self.modules.table.get() }
     }

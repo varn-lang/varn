@@ -310,7 +310,6 @@ impl NativeCtx for ExecCtx {
         self.host_task_cancel(task)
     }
 
-    #[allow(clippy::mut_from_ref)]
     fn resources(&mut self) -> &mut ResourceStore {
         unsafe { &mut *self.resources.get() }
     }
