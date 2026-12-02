@@ -131,7 +131,7 @@ impl CellSpace {
                 let ptr = NonNull::new(ptr)
                     .unwrap_or_else(|| std::alloc::handle_alloc_error(large_layout(bytes)));
                 let r = unsafe { HeapRef::from_addr_unchecked(ptr.as_ptr() as u64) };
-                self.large.push((r, bytes));
+                self.large.insert(r.addr(), bytes);
                 (r, CELL_CLASS_LARGE, bytes as u32)
             }
         };
@@ -171,12 +171,7 @@ impl CellSpace {
         }
         h.state = SlotState::Free as u8;
         if class == CELL_CLASS_LARGE {
-            let at = self
-                .large
-                .iter()
-                .position(|&(l, _)| l == r)
-                .expect("a large cell");
-            let (_, bytes) = self.large.swap_remove(at);
+            let bytes = self.large.remove(&r.addr()).expect("a large cell");
             unsafe { dealloc(r.as_ptr::<u8>(), large_layout(bytes)) };
         } else {
             let check = self.check_allocs;

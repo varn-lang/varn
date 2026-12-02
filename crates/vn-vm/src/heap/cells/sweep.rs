@@ -84,7 +84,11 @@ impl CellSpace {
 
     pub(in crate::heap) fn begin_major(&mut self) -> usize {
         let mut freed = 0;
-        let large: Vec<HeapRef> = self.large.iter().map(|&(r, _)| r).collect();
+        let large: Vec<HeapRef> = self
+            .large
+            .keys()
+            .map(|&addr| unsafe { HeapRef::from_addr_unchecked(addr) })
+            .collect();
         for r in large {
             let h = header(r);
             if h.state & MAJOR_MARK != 0 {

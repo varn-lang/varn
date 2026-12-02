@@ -57,7 +57,11 @@ impl CellSpace {
                 })
             })
             .filter(|&r| header(r).state & STATE_MASK != SlotState::Free as u8)
-            .chain(self.large.iter().map(|&(r, _)| r))
+            .chain(
+                self.large
+                    .keys()
+                    .map(|&addr| unsafe { HeapRef::from_addr_unchecked(addr) }),
+            )
     }
 
     pub(in crate::heap) fn block_bytes(&self) -> u64 {
@@ -66,11 +70,7 @@ impl CellSpace {
             .map(|class| class.blocks.len())
             .sum::<usize>() as u64
             * vn_types::cell::BLOCK_BYTES as u64
-            + self
-                .large
-                .iter()
-                .map(|&(_, bytes)| bytes as u64)
-                .sum::<u64>()
+            + self.large.values().map(|&bytes| bytes as u64).sum::<u64>()
     }
 
     pub(crate) fn dirty_blocks(&self) -> usize {
@@ -156,8 +156,8 @@ impl Drop for CellSpace {
                 Block::free(block);
             }
         }
-        for &(r, bytes) in &self.large {
-            unsafe { dealloc(r.as_ptr::<u8>(), large_layout(bytes)) };
+        for (&addr, &bytes) in &self.large {
+            unsafe { dealloc(addr as *mut u8, large_layout(bytes)) };
         }
     }
 }

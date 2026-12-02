@@ -108,7 +108,7 @@ fn block_ref_mut(block: NonNull<Block>) -> &'static mut Block {
 
 pub(crate) struct CellSpace {
     pub(crate) classes: Vec<SizeClass>,
-    large: Vec<(HeapRef, usize)>,
+    large: std::collections::BTreeMap<u64, usize>,
     pub(crate) native: bool,
     pub(in crate::heap) native_roots: Vec<HeapRef>,
     pub(crate) old_births: u64,
@@ -125,7 +125,7 @@ impl Default for CellSpace {
     fn default() -> Self {
         Self {
             classes: CELL_CLASSES.iter().map(|_| SizeClass::new()).collect(),
-            large: Vec::new(),
+            large: std::collections::BTreeMap::new(),
             native: false,
             native_roots: Vec::new(),
             old_births: 0,
