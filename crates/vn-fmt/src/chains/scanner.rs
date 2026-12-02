@@ -1,5 +1,7 @@
-use super::predicates::{wraps_after_arrow, wraps_after_assign};
-use super::{chainable, class_of, descend, left_of, Chain, ChainKind, Shapes};
+use super::{
+    chainable, class_of, descend, left_of, wraps_after_arrow, wraps_after_assign, Chain, ChainKind,
+    Shapes,
+};
 use crate::tokens::{is_open, TokenStream};
 use std::collections::{HashMap, HashSet};
 use vn_core::ast::arena::ExprNode;

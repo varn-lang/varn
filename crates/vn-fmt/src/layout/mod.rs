@@ -3,7 +3,6 @@ mod groups;
 mod token_doc;
 
 use self::token_doc::comment_doc;
-use crate::chains::Chain;
 use crate::doc::Doc;
 use crate::facts::Facts;
 use crate::tokens::{is_open, TokenStream};
