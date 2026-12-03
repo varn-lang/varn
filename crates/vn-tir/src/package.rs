@@ -1,4 +1,4 @@
-use crate::inlinable::body_inlinable;
+use crate::inlinable::{body_inlinable, node_count, PACKAGE_NODE_BUDGET};
 use crate::walk::stmts_mut;
 use crate::{
     BackendTy, FnId, PortableTable, Resolution, Span, TirExpr, TirExprKind, TirFunction, TirModule,
@@ -10,6 +10,7 @@ use std::sync::Arc;
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct InlinePackage {
     pub functions: Vec<TirFunction>,
+    pub identities: Vec<u64>,
     pub entry: u32,
     pub types: PortableTable,
 }
@@ -148,6 +149,8 @@ pub fn extract(module: &TirModule) -> ModuleTemplates {
             module,
             types: TyTable::default(),
             functions: Vec::new(),
+            identities: Vec::new(),
+            nodes: 0,
             done: FxHashMap::default(),
             active: Vec::new(),
             constants: &constants,
@@ -157,6 +160,7 @@ pub fn extract(module: &TirModule) -> ModuleTemplates {
                 export.exported.clone(),
                 Arc::new(InlinePackage {
                     functions: extractor.functions,
+                    identities: extractor.identities,
                     entry,
                     types: extractor.types.to_portable(),
                 }),
@@ -199,6 +203,8 @@ struct Extractor<'m> {
     module: &'m TirModule,
     types: TyTable,
     functions: Vec<TirFunction>,
+    identities: Vec<u64>,
+    nodes: usize,
     done: FxHashMap<FnId, u32>,
     active: Vec<FnId>,
     constants: &'m FxHashMap<u32, TirExpr>,
@@ -220,6 +226,10 @@ impl Extractor<'_> {
         {
             return None;
         }
+        self.nodes += node_count(source);
+        if self.nodes > PACKAGE_NODE_BUDGET {
+            return None;
+        }
         let mut function = source.clone();
         self.active.push(id);
         let portable = self.portable(&mut function);
@@ -227,10 +237,45 @@ impl Extractor<'_> {
         if !portable {
             return None;
         }
+        let identity = self.identity(&function)?;
         let index = self.functions.len() as u32;
+        self.identities.push(identity);
         self.functions.push(function);
         self.done.insert(id, index);
         Some(index)
+    }
+
+    fn identity(&self, portable: &TirFunction) -> Option<u64> {
+        let mut function = portable.clone();
+        function.name = Arc::from(base_name(&portable.name));
+        let mut types = TyTable::default();
+        let mut callees = Vec::new();
+        let mut ok = true;
+        let mut canonical = |ty: &mut BackendTy| match types.import_ty(&self.types, *ty) {
+            Some(imported) => *ty = imported,
+            None => ok = false,
+        };
+        for ty in function.params.iter_mut().chain(function.locals.iter_mut()) {
+            canonical(ty);
+        }
+        canonical(&mut function.return_ty);
+        stmt_types(&mut function.body, &mut canonical);
+        stmts_mut(&mut function.body, &mut |expr| {
+            canonical(&mut expr.ty);
+            if let TirExprKind::Seq { stmts, .. } = &mut expr.kind {
+                stmt_types(stmts, &mut canonical);
+            }
+            if let Resolution::DirectFn(target) = expr.res {
+                callees.push(self.identities.get(target.0 as usize).copied());
+                expr.res = Resolution::DirectFn(FnId(0));
+            }
+        });
+        if !ok {
+            return None;
+        }
+        let callees: Vec<u64> = callees.into_iter().collect::<Option<_>>()?;
+        let bytes = postcard::to_allocvec(&(function, types.to_portable(), callees)).ok()?;
+        Some(vn_core::fingerprint::fingerprint(&bytes))
     }
 
     fn ty(&mut self, ty: &mut BackendTy) -> bool {
@@ -365,6 +410,21 @@ impl Extractor<'_> {
             | Resolution::ByName { .. } => false,
         }
     }
+}
+
+const INLINE_PREFIX: &str = "__inl";
+
+pub(crate) fn inlined_name(identity: u64, original: &str) -> Arc<str> {
+    Arc::from(format!(
+        "{INLINE_PREFIX}{identity:016x}::{}",
+        base_name(original)
+    ))
+}
+
+fn base_name(name: &str) -> &str {
+    name.strip_prefix(INLINE_PREFIX)
+        .and_then(|rest| rest.split_once("::"))
+        .map_or(name, |(_, base)| base)
 }
 
 fn placeholder(res: Resolution) -> TirExpr {

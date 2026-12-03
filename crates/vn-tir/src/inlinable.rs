@@ -3,6 +3,8 @@ use crate::{Resolution, TirExpr, TirExprKind, TirFunction, TirStmt, TirUnOp};
 
 pub const NODE_BUDGET: usize = 96;
 
+pub const PACKAGE_NODE_BUDGET: usize = 4 * NODE_BUDGET;
+
 pub fn absent_param(cond: &TirExpr) -> Option<u32> {
     let TirExprKind::Unary {
         op: TirUnOp::IsNull,
@@ -109,6 +111,15 @@ impl Census {
             self.expr(child);
         }
     }
+}
+
+pub fn node_count(tf: &TirFunction) -> usize {
+    let mut census = Census {
+        nodes: 0,
+        inlinable: true,
+    };
+    census.stmts(&tf.body);
+    census.nodes
 }
 
 pub fn body_inlinable(tf: &TirFunction, force: bool) -> bool {

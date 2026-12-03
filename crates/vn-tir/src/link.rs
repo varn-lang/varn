@@ -1,4 +1,4 @@
-use crate::package::{stmt_types, InlinePackage, ModuleTemplates};
+use crate::package::{inlined_name, stmt_types, InlinePackage, ModuleTemplates};
 use crate::walk::stmts_mut;
 use crate::{
     BackendTy, FnId, Resolution, SigId, Signature, Span, TirExpr, TirExprKind, TirFunction,
@@ -21,22 +21,19 @@ struct Installed {
 struct Linker {
     base: u32,
     appended: Vec<TirFunction>,
-    installed: FxHashMap<(Arc<str>, Arc<str>), Installed>,
+    installed: FxHashMap<u64, Installed>,
 }
 
 impl Linker {
     fn install(
         &mut self,
         module: &mut TirModule,
-        source: &Arc<str>,
         package: &InlinePackage,
         span: Span,
     ) -> Option<Installed> {
         let from = TyTable::from_portable(package.types.clone());
-        let tag = vn_core::fingerprint::fingerprint(source.as_bytes()) & 0xff_ffff;
         let mut local: Vec<Installed> = Vec::with_capacity(package.functions.len());
-        for original in &package.functions {
-            let key = (source.clone(), original.name.clone());
+        for (original, &key) in package.functions.iter().zip(&package.identities) {
             if let Some(done) = self.installed.get(&key) {
                 local.push(done.clone());
                 continue;
@@ -80,7 +77,7 @@ impl Linker {
             if !ok {
                 return None;
             }
-            let name: Arc<str> = Arc::from(format!("__inl{tag:06x}::{}", original.name));
+            let name = inlined_name(key, &original.name);
             module.signatures.push(Signature {
                 params: function.params.clone(),
                 return_ty: function.return_ty,
@@ -113,7 +110,7 @@ fn remap(to: &mut TyTable, from: &TyTable, ty: &mut BackendTy) -> bool {
 }
 
 pub fn link(module: &mut TirModule, source: &dyn TemplateSource) {
-    let mut linked: FxHashMap<u32, (Arc<str>, Arc<InlinePackage>)> = FxHashMap::default();
+    let mut linked: FxHashMap<u32, Arc<InlinePackage>> = FxHashMap::default();
     let mut constants: FxHashMap<u32, TirExpr> = FxHashMap::default();
     let mut inert_imports: Vec<usize> = Vec::new();
     for (index, import) in module.imports.iter().enumerate() {
@@ -132,7 +129,7 @@ pub fn link(module: &mut TirModule, source: &dyn TemplateSource) {
             let slot = module.global_names.iter().position(|n| *n == spec.local);
             match (package, constant, slot) {
                 (Some(package), _, Some(slot)) => {
-                    linked.insert(slot as u32, (import.source.clone(), package.clone()));
+                    linked.insert(slot as u32, package.clone());
                 }
                 (None, Some(literal), Some(slot)) => {
                     constants.insert(slot as u32, literal.clone());
@@ -182,10 +179,10 @@ pub fn link(module: &mut TirModule, source: &dyn TemplateSource) {
             if !matches!(expr.res, Resolution::None) {
                 return;
             }
-            let Some((import_source, package)) = linked.get(&slot) else {
+            let Some(package) = linked.get(&slot) else {
                 return;
             };
-            if let Some(done) = linker.install(module, import_source, package, span) {
+            if let Some(done) = linker.install(module, package, span) {
                 expr.res = Resolution::DirectFn(done.id);
                 **callee = TirExpr {
                     kind: TirExprKind::Var,
