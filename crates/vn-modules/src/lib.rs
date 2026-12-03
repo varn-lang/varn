@@ -11,6 +11,7 @@ pub mod resolver;
 pub mod spec;
 pub mod std_image;
 pub mod std_root;
+pub mod store;
 pub mod uri;
 
 pub use ids::{DEFAULT_PACKAGE_VERSION, PKG_PREFIX, RELATIVE_EXPORT_PREFIX, VN_FILE_EXTENSION};
