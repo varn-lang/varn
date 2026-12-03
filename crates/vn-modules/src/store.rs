@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
-use crate::artifact::{self, ArtifactClass, ArtifactKind};
+use crate::artifact::{self, ArtifactClass, ArtifactError, ArtifactKind};
 
 const SHARDS: u64 = 64;
 const GENERATIONS_KEPT: usize = 4;
@@ -13,18 +13,21 @@ const ENTRY_EXTENSION: &str = "vna";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Area {
     Jit,
+    Bytecode,
 }
 
 impl Area {
     fn dir_name(self) -> &'static str {
         match self {
             Self::Jit => "jit",
+            Self::Bytecode => "bytecode",
         }
     }
 
     fn generation_limit(self) -> u64 {
         match self {
             Self::Jit => 32 << 20,
+            Self::Bytecode => 256 << 20,
         }
     }
 }
@@ -51,12 +54,14 @@ impl ArtifactStore {
             .join(format!("{}_{key:016x}.{ENTRY_EXTENSION}", kind as u16))
     }
 
-    pub fn read(&self, kind: ArtifactKind, key: u64) -> Option<Vec<u8>> {
+    pub fn read(&self, kind: ArtifactKind, key: u64) -> Result<Option<Vec<u8>>, ArtifactError> {
         let path = self.entry_path(kind, key);
-        let bytes = std::fs::read(&path).ok()?;
-        let payload = artifact::read_artifact(kind, &bytes).ok()?.to_vec();
+        let Ok(bytes) = std::fs::read(&path) else {
+            return Ok(None);
+        };
+        let payload = artifact::read_artifact(kind, &bytes)?.to_vec();
         mark_used(&path);
-        Some(payload)
+        Ok(Some(payload))
     }
 
     pub fn write(

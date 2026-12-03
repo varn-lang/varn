@@ -87,10 +87,10 @@ impl Compilation {
         let cacheable = request.goal == Goal::Executable
             && request.cache == CachePolicy::Use
             && matches!(self.source, Source::File { .. });
-        let cache_path = cacheable.then(|| crate::cache::compile_cache_path(self.source.path()));
+        let cache_key = cacheable.then(|| crate::cache::compile_cache_key(self.source.path()));
 
-        if let Some(path) = &cache_path {
-            match crate::cache::load_cached_graph(path, self.source.text()) {
+        if let Some(key) = cache_key {
+            match crate::cache::load_cached_graph(key, self.source.text()) {
                 Ok(CacheLookup::Hit(graph)) => {
                     self.cache = CacheStatus::Hit;
                     self.warnings = crate::stages::check::reports_of(&graph.warnings)?;
@@ -210,8 +210,8 @@ impl Compilation {
         self.warnings
             .extend(crate::stages::check::reports_of(dependency_warnings)?);
 
-        if let Some(path) = &cache_path
-            && let Err(e) = crate::cache::store_cached_graph(path, &executable.graph_artifact)
+        if let Some(key) = cache_key
+            && let Err(e) = crate::cache::store_cached_graph(key, &executable.graph_artifact)
         {
             self.cache = CacheStatus::WriteFailed(e.to_string());
         }

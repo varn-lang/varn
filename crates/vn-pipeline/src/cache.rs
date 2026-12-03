@@ -1,24 +1,24 @@
 use crate::PipelineError;
 use std::path::Path;
+use vn_modules::artifact::{ArtifactClass, ArtifactKind};
+use vn_modules::store::{Area, ArtifactStore};
 use vn_types::ModuleGraphArtifact;
 
 type PipelineResult<T> = Result<T, PipelineError>;
 
-pub fn compile_cache_path(file_path: &str) -> std::path::PathBuf {
-    let path = Path::new(file_path);
+fn bytecode_store() -> ArtifactStore {
+    ArtifactStore::open(
+        Area::Bytecode,
+        u64::from(vn_modules::artifact::compiler_identity()),
+    )
+}
 
-    let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    let path_hash = vn_core::fingerprint::fingerprint(canonical.to_string_lossy().as_bytes());
-
-    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-
+pub fn compile_cache_key(file_path: &str) -> u64 {
+    let canonical = vn_modules::canonical_or_original(Path::new(file_path));
     let std_identity = vn_modules::provider::get().map_or(0, |p| p.image_identity());
-    vn_modules::artifact::get_bytecode_cache_dir().join(format!(
-        "{}.{:x}.{:016x}.vncache",
-        stem,
-        path_hash as u32,
-        u64::from(vn_modules::artifact::compiler_identity()) ^ std_identity
-    ))
+    let mut stamp = std_identity.to_le_bytes().to_vec();
+    stamp.extend_from_slice(canonical.as_bytes());
+    vn_core::fingerprint::fingerprint(&stamp)
 }
 
 pub enum CacheLookup {
@@ -27,18 +27,15 @@ pub enum CacheLookup {
     Stale(String),
 }
 
-pub fn load_cached_graph(cache_path: &Path, entry_source: &str) -> Result<CacheLookup, String> {
-    if !cache_path.exists() {
+pub fn load_cached_graph(key: u64, entry_source: &str) -> Result<CacheLookup, String> {
+    let Some(payload) = bytecode_store()
+        .read(ArtifactKind::ModuleGraph, key)
+        .map_err(|e| e.to_string())?
+    else {
         return Ok(CacheLookup::Absent);
-    }
-    let bytes = std::fs::read(cache_path).map_err(|e| e.to_string())?;
-    let payload = vn_modules::artifact::read_artifact(
-        vn_modules::artifact::ArtifactKind::ModuleGraph,
-        &bytes,
-    )
-    .map_err(|e| e.to_string())?;
+    };
 
-    let graph: ModuleGraphArtifact = postcard::from_bytes(payload).map_err(|e| e.to_string())?;
+    let graph: ModuleGraphArtifact = postcard::from_bytes(&payload).map_err(|e| e.to_string())?;
 
     match graph.source_hashes.get(&graph.entry_path) {
         Some(&cached_hash) => {
@@ -90,41 +87,15 @@ pub fn load_cached_graph(cache_path: &Path, entry_source: &str) -> Result<CacheL
     Ok(CacheLookup::Hit(graph))
 }
 
-pub fn store_cached_graph(cache_path: &Path, graph: &ModuleGraphArtifact) -> PipelineResult<()> {
-    if let Some(parent) = cache_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            PipelineError::internal(format!(
-                "{}{}error[cache]{}: cannot create cache dir: {}",
-                vn_core::term::colors::BOLD,
-                vn_core::term::colors::C_ERRORS,
-                vn_core::term::colors::R,
-                e
-            ))
-        })?;
-    }
-    let payload = postcard::to_allocvec(graph).map_err(|e| {
-        PipelineError::internal(format!(
-            "{}{}error[cache]{}: serialize failed: {}",
-            vn_core::term::colors::BOLD,
-            vn_core::term::colors::C_ERRORS,
-            vn_core::term::colors::R,
-            e
-        ))
-    })?;
-    let bytes = vn_modules::artifact::write_artifact(
-        vn_modules::artifact::ArtifactKind::ModuleGraph,
-        vn_modules::artifact::ArtifactClass::Portable,
-        &payload,
-    );
-    vn_modules::artifact::write_artifact_file(cache_path, &bytes).map_err(|e| {
-        PipelineError::internal(format!(
-            "{}{}error[cache]{}: write failed: {}",
-            vn_core::term::colors::BOLD,
-            vn_core::term::colors::C_ERRORS,
-            vn_core::term::colors::R,
-            e
-        ))
-    })?;
-    vn_modules::artifact::prune_superseded(cache_path);
-    Ok(())
+pub fn store_cached_graph(key: u64, graph: &ModuleGraphArtifact) -> PipelineResult<()> {
+    let payload = postcard::to_allocvec(graph)
+        .map_err(|e| PipelineError::internal(format!("cannot serialize the module graph: {e}")))?;
+    bytecode_store()
+        .write(
+            ArtifactKind::ModuleGraph,
+            ArtifactClass::Portable,
+            key,
+            &payload,
+        )
+        .map_err(|e| PipelineError::internal(format!("cannot write the compile cache: {e}")))
 }

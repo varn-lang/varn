@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use vn_core::fingerprint::fingerprint;
 use vn_core::ModuleId;
 
-pub const BYTECODE_DIR_NAME: &str = "bytecode";
 pub const TYPES_DIR_NAME: &str = "types";
 
 include!(concat!(env!("OUT_DIR"), "/build_fingerprint.rs"));
@@ -195,10 +194,6 @@ impl std::fmt::Display for ArtifactError {
 
 pub fn get_cache_dir() -> PathBuf {
     vn_core::paths::vn_cache_dir()
-}
-
-pub fn get_bytecode_cache_dir() -> PathBuf {
-    get_cache_dir().join(BYTECODE_DIR_NAME)
 }
 
 pub fn get_types_cache_dir() -> PathBuf {
