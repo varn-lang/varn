@@ -54,7 +54,10 @@ pub fn specifier_from_path(path: &str) -> Option<String> {
 
     if let Some(rest) = strip_root(&normalized, &root()) {
         let (kind, file) = rest.split_once('/')?;
-        return Some(format!("{kind}:{}", file.strip_suffix(".vn")?));
+        return Some(format!(
+            "{kind}:{}",
+            file.strip_suffix(vn_core::file_ext::SOURCE_SUFFIX)?
+        ));
     }
 
     if let (vn_modules::std_root::StdSource::SourceTree(tree), _) = vn_modules::std_root::resolve()
@@ -64,7 +67,7 @@ pub fn specifier_from_path(path: &str) -> Option<String> {
         return Some(format!(
             "{}{}",
             vn_core::ModuleKind::Stdlib.prefix(),
-            rest.strip_suffix(".vn")?
+            rest.strip_suffix(vn_core::file_ext::SOURCE_SUFFIX)?
         ));
     }
 

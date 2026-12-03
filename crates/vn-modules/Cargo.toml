@@ -10,5 +10,8 @@ serde      = { workspace = true }
 toml       = { workspace = true }
 rustc-hash = { workspace = true }
 
+[build-dependencies]
+vn-core  = { path = "../vn-core" }
+
 [lints]
 workspace = true

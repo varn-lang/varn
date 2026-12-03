@@ -86,8 +86,8 @@ pub fn relative_import_path(from_file: &str, to_file: &str) -> String {
 
     if common == 0 && to_parts.first().is_some_and(|s| is_drive_segment(s)) {
         let mut absolute = to;
-        if absolute.ends_with(".vn") {
-            absolute.truncate(absolute.len() - 3);
+        if absolute.ends_with(vn_core::file_ext::SOURCE_SUFFIX) {
+            absolute.truncate(absolute.len() - vn_core::file_ext::SOURCE_SUFFIX.len());
         }
         return absolute;
     }
@@ -105,8 +105,8 @@ pub fn relative_import_path(from_file: &str, to_file: &str) -> String {
     }
     result.push_str(&downs.join("/"));
 
-    if result.ends_with(".vn") {
-        result.truncate(result.len() - 3);
+    if result.ends_with(vn_core::file_ext::SOURCE_SUFFIX) {
+        result.truncate(result.len() - vn_core::file_ext::SOURCE_SUFFIX.len());
     }
 
     result
@@ -134,5 +134,5 @@ pub fn forge_tags_api_url(host: &str, user: &str, repo: &str) -> String {
 }
 
 pub fn is_vn_file(path: &str) -> bool {
-    path.ends_with(".vn")
+    path.ends_with(vn_core::file_ext::SOURCE_SUFFIX)
 }

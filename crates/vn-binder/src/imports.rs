@@ -119,7 +119,7 @@ impl<'r> super::Binder<'r> {
                 };
                 let mut diagnostic =
                     Diagnostic::error(ErrorCode::InvalidImportPath, message).with_range(i.range);
-                let with_extension = format!("{source_str}.vn");
+                let with_extension = format!("{source_str}{}", vn_core::file_ext::SOURCE_SUFFIX);
                 if is_relative
                     && self
                         .resolver

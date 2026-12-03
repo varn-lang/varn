@@ -118,7 +118,7 @@ pub fn tree_modules(root: &Path) -> Vec<TreeModule> {
                 walk(base, &p, out);
                 continue;
             }
-            if p.extension().is_none_or(|e| e != "vn") {
+            if p.extension().is_none_or(|e| e != vn_core::file_ext::SOURCE) {
                 continue;
             }
             let Ok(rel) = p.strip_prefix(base) else {
@@ -126,8 +126,8 @@ pub fn tree_modules(root: &Path) -> Vec<TreeModule> {
             };
             let rel = rel.to_string_lossy().replace('\\', "/");
             let stem = rel
-                .strip_suffix("/mod.vn")
-                .or_else(|| rel.strip_suffix(".vn"))
+                .strip_suffix(vn_core::file_ext::SOURCE_SUFFIX)
+                .map(|stem| stem.strip_suffix("/mod").unwrap_or(stem))
                 .unwrap_or(&rel);
             out.push(TreeModule {
                 id: format!("{}{stem}", vn_core::ModuleKind::Stdlib.prefix()),

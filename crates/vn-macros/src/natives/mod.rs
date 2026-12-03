@@ -123,7 +123,7 @@ fn sole_contract(dir: &Path) -> Result<PathBuf, String> {
         .filter(|p| {
             matches!(
                 p.extension().and_then(|e| e.to_str()),
-                Some("vn") | Some(vn_contract::template::EXTENSION)
+                Some(vn_core::file_ext::SOURCE) | Some(vn_contract::template::EXTENSION)
             )
         })
         .collect();

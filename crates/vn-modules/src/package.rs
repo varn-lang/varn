@@ -150,10 +150,10 @@ fn resolve_export_target(
             }
         }
     } else {
-        let sub_with_ext = if sub.ends_with(".vn") {
+        let sub_with_ext = if sub.ends_with(vn_core::file_ext::SOURCE_SUFFIX) {
             sub.to_owned()
         } else {
-            format!("{sub}.vn")
+            format!("{sub}{}", vn_core::file_ext::SOURCE_SUFFIX)
         };
         for candidate_rel in &[
             sub,

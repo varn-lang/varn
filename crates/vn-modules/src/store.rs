@@ -7,7 +7,6 @@ use crate::artifact::{self, ArtifactClass, ArtifactError, ArtifactKind};
 const GENERATIONS_KEPT: usize = 4;
 const GENERATION_NAME_LEN: usize = 16;
 const USE_GRANULARITY: Duration = Duration::from_secs(24 * 60 * 60);
-const ENTRY_EXTENSION: &str = "vna";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Area {
@@ -69,7 +68,11 @@ impl ArtifactStore {
     pub fn entry_path(&self, kind: ArtifactKind, key: u64) -> PathBuf {
         self.generation_root
             .join(format!("{:02x}", key % self.shards))
-            .join(format!("{}_{key:016x}.{ENTRY_EXTENSION}", kind as u16))
+            .join(format!(
+                "{}_{key:016x}.{}",
+                kind as u16,
+                vn_core::file_ext::CACHE_ENTRY
+            ))
     }
 
     pub fn read(&self, kind: ArtifactKind, key: u64) -> Result<Option<Vec<u8>>, ArtifactError> {

@@ -85,8 +85,7 @@ fn relative_vn_completions(prefix: &str, doc_uri: &str) -> Vec<CompletionItem> {
                     ..Default::default()
                 });
             }
-        } else if file_name.ends_with(".vn") {
-            let stem = &file_name[..file_name.len() - ".vn".len()];
+        } else if let Some(stem) = file_name.strip_suffix(vn_core::file_ext::SOURCE_SUFFIX) {
             if doc_file.file_stem().and_then(|s| s.to_str()) == Some(stem) {
                 continue;
             }
@@ -157,7 +156,7 @@ fn build_relative_export_completions(
 
     let joined = doc_dir.join(module_path);
     let with_ext = if joined.extension().is_none() {
-        joined.with_extension("vn")
+        joined.with_extension(vn_core::file_ext::SOURCE)
     } else {
         joined.clone()
     };
@@ -197,7 +196,7 @@ pub fn resolve_relative_module_debug(module_path: &str, doc_uri: &str) -> Option
 
     let joined = doc_dir.join(module_path);
     let with_ext = if joined.extension().is_none() {
-        joined.with_extension("vn")
+        joined.with_extension(vn_core::file_ext::SOURCE)
     } else {
         joined.clone()
     };

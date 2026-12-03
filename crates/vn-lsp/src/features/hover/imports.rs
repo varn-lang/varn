@@ -30,7 +30,7 @@ fn resolve_import_module_path(specifier: &str, doc_uri: &str) -> String {
 
     let joined = doc_dir.join(specifier);
     let with_ext = if joined.extension().is_none() {
-        joined.with_extension("vn")
+        joined.with_extension(vn_core::file_ext::SOURCE)
     } else {
         joined
     };

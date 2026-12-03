@@ -26,5 +26,5 @@ pub fn read_portable(path: &str) -> Result<ModuleGraphArtifact, PipelineError> {
 }
 
 pub fn is_portable(path: &str) -> bool {
-    path.ends_with(".vnc")
+    path.ends_with(vn_core::file_ext::COMPILED_SUFFIX)
 }

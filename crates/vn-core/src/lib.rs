@@ -11,6 +11,7 @@ pub mod env;
 pub mod errors;
 pub mod extension_names;
 pub mod ffi_kind;
+pub mod file_ext;
 pub mod fingerprint;
 pub mod foreign_forms;
 pub mod intrinsic_ops;

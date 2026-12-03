@@ -20,7 +20,7 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         .as_deref()
         .map_or_else(vn_aot_rt::Platform::host, vn_aot_rt::Platform::parse);
     let extension = match args.emit {
-        Emit::Bytecode => "vnc".to_owned(),
+        Emit::Bytecode => vn_core::file_ext::COMPILED.to_owned(),
         Emit::Program => platform.program_suffix().trim_start_matches('.').to_owned(),
     };
     let out_path = resolve_output_path(&args.file, args.output.as_deref(), &extension);

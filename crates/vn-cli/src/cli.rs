@@ -33,7 +33,7 @@ pub fn with_implicit_run(mut args: Vec<String>) -> Vec<String> {
 /// subcommand. Anything else is left to clap, which suggests the closest
 /// subcommand (`vn tset` -> "a similar subcommand exists: 'test'").
 fn looks_like_script(arg: &str) -> bool {
-    arg.ends_with(".vn") || std::path::Path::new(arg).is_file()
+    arg.ends_with(vn_core::file_ext::SOURCE_SUFFIX) || std::path::Path::new(arg).is_file()
 }
 
 #[derive(Subcommand)]

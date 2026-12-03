@@ -88,7 +88,9 @@ fn collect_modules(
 
     let contracts: Vec<&Path> = paths
         .iter()
-        .filter(|p| p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("vn"))
+        .filter(|p| {
+            p.is_file() && p.extension().and_then(|e| e.to_str()) == Some(vn_core::file_ext::SOURCE)
+        })
         .map(|p| p.as_path())
         .collect();
     let templates: Vec<&Path> = paths

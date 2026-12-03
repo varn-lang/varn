@@ -173,7 +173,9 @@ fn walk_dir(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
                         continue;
                     }
                     walk_dir(&path, files);
-                } else if ft.is_file() && path.extension().and_then(|e| e.to_str()) == Some("vn") {
+                } else if ft.is_file()
+                    && path.extension().and_then(|e| e.to_str()) == Some(vn_core::file_ext::SOURCE)
+                {
                     files.push(path);
                 }
             }

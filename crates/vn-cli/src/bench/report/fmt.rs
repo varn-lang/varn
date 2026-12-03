@@ -113,7 +113,7 @@ pub fn short_global(name: &str) -> String {
         .rsplit(['/', '\\'])
         .next()
         .unwrap_or(module)
-        .trim_end_matches(".vn");
+        .trim_end_matches(vn_core::file_ext::SOURCE_SUFFIX);
     format!("{file}::{symbol}")
 }
 
