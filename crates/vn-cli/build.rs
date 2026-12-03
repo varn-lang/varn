@@ -7,6 +7,15 @@ const DELAY_LOADED_DLLS: &[&str] = &[
     "dwmapi.dll",
     "uxtheme.dll",
     "POWRPROF.dll",
+    "gdi32.dll",
+    "dxgi.dll",
+    "setupapi.dll",
+    "imm32.dll",
+    "ole32.dll",
+    "oleaut32.dll",
+    "shell32.dll",
+    "ws2_32.dll",
+    "dbghelp.dll",
 ];
 
 fn main() {
