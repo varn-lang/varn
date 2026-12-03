@@ -114,13 +114,13 @@ fi
 VN_BIN="./target/release/vn"
 
 header "4c/6: Bundle std para cuadrantes @embedded (vn std-bundle)"
-if $VN_BIN std-bundle --std-dir "std" --out "dist/std.vnc"; then
+if $VN_BIN std-bundle --std-dir "std" --out "dist/std.vna"; then
     pass "Bundle std listo."
 else
     fail "No se pudo compilar el bundle std."
     FAILED_STEPS+=("vn std-bundle")
 fi
-STD_BUNDLE="$PWD/dist/std.vnc"
+STD_BUNDLE="$PWD/dist/std.vna"
 
 header "4d/6: Corpus de errores (tests/errors)"
 if pwsh -NoProfile -File scripts/error-corpus.ps1 -VnBin "$VN_BIN"; then

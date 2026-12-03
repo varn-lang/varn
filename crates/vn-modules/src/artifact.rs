@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use vn_core::fingerprint::fingerprint;
 
@@ -41,8 +41,6 @@ const ENVELOPE_VERSION: u16 = 3;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u16)]
 pub enum ArtifactKind {
-    Program = 1,
-
     CheckerInterface = 2,
 
     StdBundle = 3,
@@ -61,7 +59,6 @@ pub enum ArtifactKind {
 impl ArtifactKind {
     fn from_u16(v: u16) -> Option<Self> {
         match v {
-            1 => Some(Self::Program),
             2 => Some(Self::CheckerInterface),
             3 => Some(Self::StdBundle),
             4 => Some(Self::JitCode),
@@ -75,7 +72,6 @@ impl ArtifactKind {
 
     fn name(self) -> &'static str {
         match self {
-            Self::Program => "programa compilado",
             Self::CheckerInterface => "interfaz de checker",
             Self::StdBundle => "bundle de stdlib",
             Self::JitCode => "codigo JIT",
@@ -228,29 +224,4 @@ pub fn artifact_identity(bytes: &[u8]) -> u64 {
         .get(17..HEADER_LEN)
         .and_then(|b| b.try_into().ok())
         .map_or(0, u64::from_le_bytes)
-}
-
-pub fn write_artifact_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
-    let seq = WRITE_SEQ.fetch_add(1, Ordering::Relaxed);
-    let tmp = path.with_extension(format!("tmp{}_{}", std::process::id(), seq));
-    std::fs::write(&tmp, bytes)?;
-    if let Ok(f) = std::fs::File::open(&tmp) {
-        let _ = f.sync_all();
-    }
-    match std::fs::rename(&tmp, path) {
-        Ok(()) => {
-            if let Some(dir) = path.parent()
-                && let Ok(dir_f) = std::fs::File::open(dir)
-            {
-                let _ = dir_f.sync_all();
-            }
-            Ok(())
-        }
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(e)
-        }
-    }
 }

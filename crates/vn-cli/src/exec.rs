@@ -1,9 +1,7 @@
 use crate::cli::PermissionArgs;
 use crate::debug_print;
 use crate::error::CliError;
-use vn_pipeline::{
-    portable, CachePolicy, DebugFlags, Executable, Request, Session, Source, TestEntry,
-};
+use vn_pipeline::{CachePolicy, DebugFlags, Executable, Request, Session, Source, TestEntry};
 use vn_runtime::{Policy, Unit};
 
 pub fn cache_policy(debug: &DebugFlags) -> CachePolicy {
@@ -32,10 +30,6 @@ pub fn load(
     debug: &DebugFlags,
     verbose: bool,
 ) -> Result<Executable, CliError> {
-    if portable::is_portable(file_path) {
-        let program = portable::read_portable(file_path)?;
-        return Executable::from_program(program).map_err(CliError::from);
-    }
     let source = Source::file(file_path)?;
     compile(session, source, cache_policy(debug), debug, verbose)
 }

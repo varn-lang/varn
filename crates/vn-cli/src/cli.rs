@@ -57,7 +57,7 @@ pub enum Commands {
     #[command(subcommand)]
     Inspect(InspectCommands),
 
-    /// Compila a bytecode o a un programa autonomo
+    /// Compila a un programa autonomo
     Build(BuildArgs),
 
     /// Ejecuta las pruebas
@@ -350,30 +350,12 @@ pub struct LspArgs {
     pub stdio: bool,
 }
 
-#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Emit {
-    Bytecode,
-    Program,
-}
-
-impl Emit {
-    pub fn label(self) -> &'static str {
-        match self {
-            Emit::Bytecode => "bytecode",
-            Emit::Program => "self-contained program",
-        }
-    }
-}
-
 #[derive(Args)]
 pub struct BuildArgs {
     pub file: String,
 
     #[arg(short, long, value_name = "PATH")]
     pub output: Option<String>,
-
-    #[arg(long, value_enum, default_value_t = Emit::Bytecode)]
-    pub emit: Emit,
 
     #[arg(long, value_name = "TRIPLE")]
     pub platform: Option<String>,
@@ -498,6 +480,6 @@ pub struct StdBundleArgs {
     #[arg(long, default_value = "std")]
     pub std_dir: String,
 
-    #[arg(long, default_value = "dist/std.vnc")]
+    #[arg(long, default_value = "dist/std.vna")]
     pub out: String,
 }

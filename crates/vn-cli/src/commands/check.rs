@@ -77,9 +77,6 @@ fn targets(session: &vn_pipeline::Session, requested: &[String]) -> Result<Vec<P
 
 fn check_file(session: &vn_pipeline::Session, file: &Path, verbose: bool) -> Result<(), CliError> {
     let name = file.to_string_lossy();
-    if vn_pipeline::portable::is_portable(&name) {
-        return crate::exec::load(session, &name, &Default::default(), verbose).map(|_| ());
-    }
     let source = vn_pipeline::Source::file(&name)?;
     let compilation = session.compile(source, vn_pipeline::Request::checked());
     debug_print::report(&compilation, &Default::default(), verbose);

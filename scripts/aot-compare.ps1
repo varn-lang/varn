@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Para cada archivo de tests/examples construye un ejecutable con
-  `vn build --emit program` con todos los permisos, lo ejecuta y compara su
+  `vn build` con todos los permisos, lo ejecuta y compara su
   salida y su codigo de salida con los de `vn run -A`. Los ejemplos listados
   en aot-compare.allow se saltan porque su salida depende del instante, del
   proceso o de la red.
@@ -64,7 +64,7 @@ try {
             continue
         }
         $built = Join-Path $work ($file.BaseName + $(if ($IsWindows -or $env:OS -eq 'Windows_NT') { '.exe' } else { '' }))
-        $build = Invoke-Captured $VnBin @('build', $file.FullName, '--format', 'program', '-A', '-o', $built)
+        $build = Invoke-Captured $VnBin @('build', $file.FullName, '-A', '-o', $built)
         if ($build.Code -ne 0) {
             $failures += "$($file.Name): build failed: $($build.Text.Trim().Split("`n")[0])"
             continue

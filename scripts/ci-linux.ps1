@@ -45,11 +45,11 @@ $PWSH -NoProfile -File scripts/examples-check.ps1 -VnBin $BIN
 $BIN fmt --check
 $PWSH -NoProfile -File scripts/jit-bails.ps1 -VnBin $BIN
 $PWSH -NoProfile -File scripts/layers.ps1
-$BIN std-bundle --std-dir std --out /tmp/std.vnc
+$BIN std-bundle --std-dir std --out /tmp/std.vna
 echo "== Quadrant 1 (dev-checkout + JIT)";    timeout 900 $BIN test "tests/*.test.vn"
 echo "== Quadrant 2 (dev-checkout + No-JIT)"; VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
-echo "== Quadrant 3 (@embedded + JIT)";       VN_STD=@embedded VN_STD_BUNDLE=/tmp/std.vnc timeout 900 $BIN test "tests/*.test.vn"
-echo "== Quadrant 4 (@embedded + No-JIT)";    VN_STD=@embedded VN_STD_BUNDLE=/tmp/std.vnc VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
+echo "== Quadrant 3 (@embedded + JIT)";       VN_STD=@embedded VN_STD_BUNDLE=/tmp/std.vna timeout 900 $BIN test "tests/*.test.vn"
+echo "== Quadrant 4 (@embedded + No-JIT)";    VN_STD=@embedded VN_STD_BUNDLE=/tmp/std.vna VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
 echo "== Quadrant 5 (JIT cache verify)";    VN_JIT_CACHE=verify timeout 900 $BIN test "tests/*.test.vn"
 echo "== GC (stress 256 + verifier)"; VN_GC_STRESS=256 VN_GC_VERIFY=1 timeout 1800 $BIN test "tests/*.test.vn"
 echo CI_LINUX_OK

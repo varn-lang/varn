@@ -1,4 +1,4 @@
-use crate::cli::{BuildArgs, Emit};
+use crate::cli::BuildArgs;
 use crate::error::CliError;
 use vn_core::term::terminal;
 
@@ -19,32 +19,25 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         .platform
         .as_deref()
         .map_or_else(vn_aot_rt::Platform::host, vn_aot_rt::Platform::parse);
-    let extension = match args.emit {
-        Emit::Bytecode => vn_core::file_ext::COMPILED.to_owned(),
-        Emit::Program => platform.program_suffix().trim_start_matches('.').to_owned(),
-    };
-    let out_path = resolve_output_path(&args.file, args.output.as_deref(), &extension);
+    let extension = platform.program_suffix().trim_start_matches('.');
+    let out_path = resolve_output_path(&args.file, args.output.as_deref(), extension);
 
-    match args.emit {
-        Emit::Bytecode => vn_pipeline::portable::write_portable(&out_path, &compiled.program)?,
-        Emit::Program => build_program(
-            session,
-            &compiled,
-            &args.permissions,
-            args.platform.as_deref(),
-            &out_path,
-            args.verbose,
-        )?,
-    }
+    build_program(
+        session,
+        &compiled,
+        &args.permissions,
+        args.platform.as_deref(),
+        &out_path,
+        args.verbose,
+    )?;
 
     let size = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
 
     terminal::log(format!(
-        "Built '{}' → '{}' ({} KB, target: {})",
+        "Built '{}' → '{}' ({} KB)",
         args.file,
         out_path,
-        size / 1024,
-        args.emit.label()
+        size / 1024
     ));
     if !compiled.program.required_capabilities.is_empty() {
         terminal::tagged(

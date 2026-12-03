@@ -71,7 +71,7 @@ impl ArtifactStore {
             .join(format!(
                 "{}_{key:016x}.{}",
                 kind as u16,
-                vn_core::file_ext::CACHE_ENTRY
+                vn_core::file_ext::ARTIFACT
             ))
     }
 
