@@ -498,6 +498,6 @@ pub struct StdBundleArgs {
     #[arg(long, default_value = "std")]
     pub std_dir: String,
 
-    #[arg(long, default_value = "dist/std.vnb")]
+    #[arg(long, default_value = "dist/std.vnc")]
     pub out: String,
 }

@@ -49,7 +49,7 @@ fn select(building_image: bool) -> Option<StdInput> {
 fn carried_image() -> Option<&'static [u8]> {
     #[cfg(feature = "embed-std")]
     {
-        Some(include_bytes!("../../../dist/std.vnb"))
+        Some(include_bytes!("../../../dist/std.vnc"))
     }
     #[cfg(not(feature = "embed-std"))]
     {

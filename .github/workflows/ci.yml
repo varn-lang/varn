@@ -96,7 +96,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core fontconfig && fc-cache -f
 
       - name: Bundle std for @embedded quadrants
-        run: ${{ matrix.bin_path }} std-bundle --std-dir "std" --out dist/std.vnb
+        run: ${{ matrix.bin_path }} std-bundle --std-dir "std" --out dist/std.vnc
 
       - name: Error corpus (tests/errors)
         shell: pwsh
@@ -128,13 +128,13 @@ jobs:
       - name: Quadrant 3 (@embedded + JIT)
         env:
           VN_STD: "@embedded"
-          VN_STD_BUNDLE: "dist/std.vnb"
+          VN_STD_BUNDLE: "dist/std.vnc"
         run: ${{ matrix.bin_path }} test "tests/*.test.vn"
 
       - name: Quadrant 4 (@embedded + No-JIT)
         env:
           VN_STD: "@embedded"
-          VN_STD_BUNDLE: "dist/std.vnb"
+          VN_STD_BUNDLE: "dist/std.vnc"
           VN_NO_JIT: "1"
         run: ${{ matrix.bin_path }} test "tests/*.test.vn"
 

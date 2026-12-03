@@ -116,7 +116,7 @@ if (-not $env:RUSTC_WRAPPER) {
     }
 }
 
-$stdBundle = Join-Path $RootDir "dist\std.vnb"
+$stdBundle = Join-Path $RootDir "dist\std.vnc"
 $VnTestCmd = "test"
 $VnTestPattern = Join-Path $RootDir "tests\*.test.vn"
 $script:vnBin = $null

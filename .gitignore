@@ -9,7 +9,7 @@ coverage/
 
 # std bundle: lo produce crates/vn-cli/build.rs dentro de OUT_DIR y se
 # embebe en `vn`. Esta entrada evita commitear copias sueltas.
-std.vnb
+std.vnc
 
 # Varn caches y lockfiles
 **/.vn/
