@@ -17,15 +17,14 @@ fn root_cache() -> &'static std::sync::Mutex<FxHashMap<PathBuf, (PathBuf, bool)>
 }
 
 pub fn project_root_cached(base_dir: &Path) -> (PathBuf, bool) {
-    let base_canon = canonicalize(base_dir);
     if let Ok(cache) = root_cache().lock()
-        && let Some(hit) = cache.get(&base_canon)
+        && let Some(hit) = cache.get(base_dir)
     {
         return hit.clone();
     }
-    let found = find_root_from(&base_canon);
+    let found = find_root_from(&canonicalize(base_dir));
     if let Ok(mut cache) = root_cache().lock() {
-        cache.insert(base_canon, found.clone());
+        cache.insert(base_dir.to_path_buf(), found.clone());
     }
     found
 }
