@@ -64,12 +64,6 @@ pub fn run_tests(session: Arc<vn_pipeline::Session>, args: TestArgs) -> Result<(
         &session.project().manifest.test,
         &session.project().root,
     )?;
-    if test_files.is_empty() {
-        return Err(CliError::usage(
-            "No test files (.vn) found matching the specified path",
-        ));
-    }
-
     let test_files: Vec<PathBuf> = if root.is_file() {
         test_files
     } else {
@@ -78,6 +72,13 @@ pub fn run_tests(session: Arc<vn_pipeline::Session>, args: TestArgs) -> Result<(
             .filter(|p| p.to_string_lossy().ends_with(TEST_SUFFIX))
             .collect()
     };
+
+    if test_files.is_empty() {
+        return Err(CliError::usage(format!(
+            "No test files found in '{}': a directory or glob runs only '*{TEST_SUFFIX}' files",
+            root.display()
+        )));
+    }
 
     let filtered_files: Vec<PathBuf> = if let Some(ref filter) = args.filter {
         let filter_lc = filter.to_lowercase();
