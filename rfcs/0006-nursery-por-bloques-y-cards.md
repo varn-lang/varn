@@ -45,10 +45,22 @@ El sweep es el 77-85 % del minor GC y cuesta unos 8 ns por celda muerta. El mark
 
 ## Ganancia y verificación
 
-- Objetivo del sweep: pasar de ~8 ns a menos de 2 ns por celda muerta sin drop. Se mide con `VN_GC_TRACE=1` en `w3` y `w5` (columna `sweep`), contra un worktree base con el `vn.exe` copiado junto a `std`.
+- Objetivo del sweep: menos de 2 ns por celda muerta sin drop. Se mide con `VN_GC_TRACE=1` en `w3` y `w5` (columna `young_sweep`), contra un worktree base con el `vn.exe` copiado junto a `std`.
 - Objetivo de cards: un benchmark nuevo con un array viejo de 4M referencias y una escritura joven por minor. El tiempo de minor debe dejar de crecer con el tamaño del array. Hoy es O(n).
 - Sin regresión fuera del ruido (Ley 22) en `compare.ps1` y `http_routing`, con mediana de 15 corridas intercaladas.
 - Corrección: `verify.ps1` completo, con el cuadrante GC de estrés 256 y el verificador de invariantes. `verify.rs` gana comprobaciones de bitmaps y cards.
+
+### Perfil de `sweep_young`
+
+Perfil quick, 5 ejecuciones. La traza ya separa las fases: `young_sweep` domina el minor (w3 29.6 de 47.0 ms; w5 22.9 de 30.0 ms) y `old_sweep` es despreciable (0.01 ms). Con una sonda temporal (no commiteada) que recorre `born` leyendo solo cabeceras antes del sweep:
+
+| ns por celda nacida | w3 | w5 |
+|---|---|---|
+| lectura de cabeceras, primera pasada | 1.6-1.8 | 1.7-2.1 |
+| lectura de cabeceras, segunda pasada | 1.6-1.8 | 1.7-2.1 |
+| sweep real a continuación | 3.9-4.4 | 3.9-5.0 |
+
+Recorrer las celdas cuesta unos 1.7 ns y la segunda pasada no es más barata que la primera, así que ese recorrido es un suelo para cualquier sweep por celda. El resto, unos 2.5 ns, es la lógica de `release`. Bajar claramente de 2 ns exige no visitar las celdas muertas: el reset de bloque del diseño A. `w5` promueve 2 celdas en su segundo minor, el caso en el que casi todos los bloques de nursery quedarían enteramente muertos. Falta medir qué fracción de bloques queda así en cargas con supervivientes dispersos.
 
 ## Qué se borra
 
@@ -62,7 +74,6 @@ El sweep es el 77-85 % del minor GC y cuesta unos 8 ns por celda muerta. El mark
 
 ## Preguntas abiertas
 
-- La columna `sweep` de `VN_GC_TRACE` incluye también `settle_sweeps` y la verificación, no solo `sweep_young`. Antes de implementar A hay que separar esas fases en la traza y perfilar `sweep_young`, para confirmar que el objetivo de 2 ns es alcanzable.
 - ¿El JIT puede hacer el bump inline sobre la lane joven sin la rama de "bloque lleno" actual, o conviene mantener la llamada al helper al agotar el bloque?
 - Tamaño de card: 512 elementos es un punto de partida, hay que medir 128/256/512 en el benchmark nuevo.
 - Los bloques de nursery con supervivientes quedan mezclados con celdas ya viejas: ¿se re-clasifican como bloques viejos tras dos minors, o se mantienen en la lane joven hasta que se vacíen?
