@@ -200,9 +200,6 @@ pub fn emit_module(
     for import in imports.iter_mut() {
         let binds_values = !import.is_type_only;
         for spec in import.specs.iter_mut() {
-            spec.slot = global_slots
-                .get(spec.local.as_ref())
-                .and_then(|slot| u16::try_from(*slot).ok());
             let binds_enum = match spec.kind {
                 vn_tir::TirImportKind::Named(_) => binds_values,
                 vn_tir::TirImportKind::Namespace => false,

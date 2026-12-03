@@ -75,21 +75,15 @@ pub(crate) fn resolve_import_slots(
     module_path: &str,
 ) {
     use vn_core::ImportSpecifier as IS;
+    let base = std::path::Path::new(module_path)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."));
     for imp in tir.imports.iter_mut().filter(|i| !i.is_type_only) {
         let exports = match IS::parse(imp.source.as_ref()) {
-            IS::Relative(_) => {
-                let base = std::path::Path::new(module_path)
-                    .parent()
-                    .unwrap_or_else(|| std::path::Path::new("."));
-                let resolved = resolver
-                    .resolve_specifier(base, imp.source.as_ref())
-                    .unwrap_or_default();
-                if resolved.is_empty() {
-                    continue;
-                }
+            IS::Relative(_) | IS::Package(_) => {
+                let resolved = vn_binder::paths::resolve_relative(resolver, base, &imp.source);
                 resolver.module_exports(&resolved, &mut vec![])
             }
-            IS::Package(_) => continue,
             IS::Stdlib(_) | IS::Core(_) | IS::Runtime(_) => {
                 resolver.stdlib_exports(imp.source.as_ref())
             }
