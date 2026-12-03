@@ -31,7 +31,7 @@ Importante: partir `vn-vm` por sí solo no reduce casi nada los 34 MB. El peso n
 
 - El arranque ya está cerca del suelo del sistema operativo. Una caché de código embebida no mejora el arranque: con `VN_JIT_CACHE=on` en caliente, desactivada y `VN_NO_JIT=1` el tiempo es el mismo (~125 ms en una carga pequeña medida desde bash, que añade ~70 ms propios y no es comparable con la tabla anterior).
 - La ganancia de un binario nativo es **el tamaño**: distribución, primera ejecución y memoria. No el arranque ni la velocidad pico (el AOT comparte lowering e ICs con el JIT).
-- `vn.exe` pesa 32,7 MB. `dist/std.vnb` pesa 2,4 MB.
+- `vn.exe` pesa 32,7 MB. `dist/std.vnc` pesa 2,4 MB.
 - Atribución de tamaño: **sin medir**. Los rlibs más grandes en `target/release/deps` son `ash`, `cranelift_codegen`, `windows`, `naga`, `vn_lsp` y `gen_lsp_types`, lo que apunta a UI/GPU (wgpu), Cranelift y el LSP. El paso A0 la mide de verdad. El intento de instalar `cargo-bloat` fue bloqueado por el clasificador de permisos; usar un mapa del linker (`/MAP`) o pedir permiso para instalarlo.
 
 ## Estado actual (verificado en el código)
