@@ -114,7 +114,7 @@ pub(crate) fn build_executable(
         graph_hash,
         source_hashes: graph_build.source_hashes,
         modules: graph_build.modules,
-        package_nodes: graph_build.package_nodes,
+        resolutions: graph_build.resolutions,
         tests,
         required_native_modules,
         required_capabilities,

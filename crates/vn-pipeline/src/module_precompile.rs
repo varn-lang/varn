@@ -6,15 +6,15 @@ use vn_core::fingerprint::fingerprint;
 
 use vn_compiler::FunctionProto;
 use vn_core::ast::{AstArena, Program};
-use vn_types::PackageNode;
+use vn_types::ImportResolution;
 
-const UNKNOWN_INTEGRITY_HASH: &str = "0000000000000000";
+type Resolutions = BTreeMap<(String, String), Option<String>>;
 
 pub struct ModuleGraphBuild {
     pub entry_path: String,
     pub modules: BTreeMap<String, FunctionProto>,
     pub source_hashes: BTreeMap<String, u64>,
-    pub package_nodes: Vec<vn_types::PackageNode>,
+    pub resolutions: Vec<ImportResolution>,
 
     pub deps: HashMap<String, Vec<String>>,
     pub class_tables: HashMap<String, crate::link::class::ModuleClasses>,
@@ -27,7 +27,7 @@ pub(crate) struct Discovered {
     graph: HashMap<String, Vec<String>>,
     source_hashes: BTreeMap<String, u64>,
     node_sources: HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)>,
-    package_nodes: BTreeMap<String, PackageNode>,
+    resolutions: Resolutions,
     sorted: Vec<String>,
 }
 
@@ -49,7 +49,7 @@ pub(crate) fn discover(
 
     let mut node_sources: HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)> =
         HashMap::default();
-    let mut package_nodes: BTreeMap<String, PackageNode> = BTreeMap::new();
+    let mut resolutions = Resolutions::new();
 
     let entry_dir = Path::new(&canonical_entry)
         .parent()
@@ -58,7 +58,7 @@ pub(crate) fn discover(
     let mut entry_deps = Vec::new();
     for spec in crate::stages::imports::collect_imports(entry_program, entry_arena, entry_interner)
     {
-        if let Some(dep_path) = resolve_import_specifier(&spec, entry_dir, &mut package_nodes)
+        if let Some(dep_path) = record_resolution(&spec, entry_dir, &mut resolutions)
             .map_err(|e| format!("{e}\n  imported from: {entry_path}"))?
         {
             entry_deps.push(dep_path);
@@ -96,9 +96,8 @@ pub(crate) fn discover(
 
         let mut deps = Vec::new();
         for child_spec in crate::stages::imports::collect_imports(&program, &arena, &interner) {
-            if let Some(child_path) =
-                resolve_import_specifier(&child_spec, module_dir, &mut package_nodes)
-                    .map_err(|e| format!("{e}\n  imported from: {module_path}"))?
+            if let Some(child_path) = record_resolution(&child_spec, module_dir, &mut resolutions)
+                .map_err(|e| format!("{e}\n  imported from: {module_path}"))?
             {
                 deps.push(child_path.clone());
                 if !enqueued.contains(&child_path) {
@@ -204,7 +203,7 @@ pub(crate) fn discover(
         graph,
         source_hashes,
         node_sources,
-        package_nodes,
+        resolutions,
         sorted,
     })
 }
@@ -350,7 +349,15 @@ pub(crate) fn assemble_graph(
         entry_path: found.canonical_entry,
         modules,
         source_hashes: found.source_hashes,
-        package_nodes: found.package_nodes.into_values().collect(),
+        resolutions: found
+            .resolutions
+            .into_iter()
+            .map(|((from_dir, specifier), target)| ImportResolution {
+                from_dir,
+                specifier,
+                target,
+            })
+            .collect(),
         deps: found.graph,
         class_tables,
         warnings,
@@ -364,10 +371,25 @@ fn read_module_source(module_path: &str) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
-pub fn resolve_import_specifier(
+fn record_resolution(
     specifier: &str,
     module_dir: &Path,
-    package_nodes: &mut BTreeMap<String, PackageNode>,
+    resolutions: &mut Resolutions,
+) -> Result<Option<String>, String> {
+    let target = resolve_import_specifier(specifier, module_dir)?;
+    resolutions.insert(
+        (
+            module_dir.to_string_lossy().into_owned(),
+            specifier.to_owned(),
+        ),
+        target.clone(),
+    );
+    Ok(target)
+}
+
+pub(crate) fn resolve_import_specifier(
+    specifier: &str,
+    module_dir: &Path,
 ) -> Result<Option<String>, String> {
     use vn_core::ImportSpecifier;
 
@@ -393,21 +415,7 @@ pub fn resolve_import_specifier(
             }
         }
         ImportSpecifier::Package(_) => {
-            let resolved = vn_modules::resolve_pkg_specifier_detailed(module_dir, specifier)?;
-            let integrity = std::fs::read(&resolved.resolved_path)
-                .map(|bytes| format!("{:016x}", fingerprint(&bytes)))
-                .unwrap_or_else(|_| UNKNOWN_INTEGRITY_HASH.to_owned());
-            package_nodes
-                .entry(specifier.to_owned())
-                .or_insert(PackageNode {
-                    specifier: resolved.specifier.clone(),
-                    package: resolved.package.clone(),
-                    version: resolved.version.clone(),
-                    subpath: resolved.subpath.clone(),
-                    resolved_path: resolved.resolved_path.clone(),
-                    integrity,
-                });
-            Ok(Some(resolved.resolved_path))
+            vn_modules::resolve_pkg_specifier(module_dir, specifier).map(Some)
         }
     }
 }

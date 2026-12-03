@@ -54,6 +54,19 @@ pub fn load_cached_graph(cache_path: &Path, entry_source: &str) -> Result<CacheL
         }
     }
 
+    for resolution in &graph.resolutions {
+        let current = crate::module_precompile::resolve_import_specifier(
+            &resolution.specifier,
+            Path::new(&resolution.from_dir),
+        );
+        if current.as_ref() != Ok(&resolution.target) {
+            return Ok(CacheLookup::Stale(format!(
+                "el import {} ya no resuelve igual",
+                resolution.specifier
+            )));
+        }
+    }
+
     for (path, &cached_hash) in &graph.source_hashes {
         if path == &graph.entry_path {
             continue;

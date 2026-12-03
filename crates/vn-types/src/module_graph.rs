@@ -3,13 +3,10 @@ use std::collections::BTreeMap;
 use crate::chunk::FunctionProto;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct PackageNode {
+pub struct ImportResolution {
+    pub from_dir: String,
     pub specifier: String,
-    pub package: String,
-    pub version: String,
-    pub subpath: String,
-    pub resolved_path: String,
-    pub integrity: String,
+    pub target: Option<String>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -31,8 +28,7 @@ pub struct ModuleGraphArtifact {
     pub graph_hash: u64,
     pub source_hashes: BTreeMap<String, u64>,
     pub modules: BTreeMap<String, FunctionProto>,
-    #[serde(default)]
-    pub package_nodes: Vec<PackageNode>,
+    pub resolutions: Vec<ImportResolution>,
     #[serde(default)]
     pub tests: Vec<TestEntry>,
     #[serde(default)]
