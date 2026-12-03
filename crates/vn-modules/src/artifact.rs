@@ -1,9 +1,6 @@
 use std::path::{Path, PathBuf};
 
 use vn_core::fingerprint::fingerprint;
-use vn_core::ModuleId;
-
-pub const TYPES_DIR_NAME: &str = "types";
 
 include!(concat!(env!("OUT_DIR"), "/build_fingerprint.rs"));
 
@@ -194,59 +191,6 @@ impl std::fmt::Display for ArtifactError {
 
 pub fn get_cache_dir() -> PathBuf {
     vn_core::paths::vn_cache_dir()
-}
-
-pub fn get_types_cache_dir() -> PathBuf {
-    get_cache_dir().join(TYPES_DIR_NAME)
-}
-
-pub fn module_key(id: &ModuleId, fingerprint_of_source: u64) -> String {
-    format!(
-        "{:016x}_{:016x}",
-        fingerprint(id.as_str().as_bytes()),
-        fingerprint_of_source
-    )
-}
-
-pub fn module_artifact_path(
-    dir: &Path,
-    kind: ArtifactKind,
-    id: &ModuleId,
-    fingerprint: u64,
-) -> PathBuf {
-    dir.join(format!(
-        "{}_{}.vnm",
-        kind as u16,
-        module_key(id, fingerprint)
-    ))
-}
-
-pub fn write_module_artifact(
-    dir: &Path,
-    kind: ArtifactKind,
-    id: &ModuleId,
-    fingerprint: u64,
-    payload: &[u8],
-) {
-    let path = module_artifact_path(dir, kind, id, fingerprint);
-    if std::fs::create_dir_all(dir).is_err() {
-        return;
-    }
-    let bytes = write_artifact(kind, ArtifactClass::Portable, payload);
-    if write_artifact_file(&path, &bytes).is_ok() {
-        prune_superseded(&path);
-    }
-}
-
-pub fn read_module_artifact(
-    dir: &Path,
-    kind: ArtifactKind,
-    id: &ModuleId,
-    fingerprint: u64,
-) -> Option<Vec<u8>> {
-    let path = module_artifact_path(dir, kind, id, fingerprint);
-    let bytes = std::fs::read(path).ok()?;
-    read_artifact(kind, &bytes).ok().map(|p| p.to_vec())
 }
 
 const HEADER_LEN: usize = 25;

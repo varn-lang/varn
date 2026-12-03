@@ -56,8 +56,4 @@ impl ModuleResolver {
         *self.core_exports.lock() = None;
         *self.core_members.lock() = None;
     }
-
-    pub fn types_cache_dir(&self) -> std::path::PathBuf {
-        vn_modules::artifact::get_types_cache_dir()
-    }
 }

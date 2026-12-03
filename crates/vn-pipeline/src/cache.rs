@@ -7,10 +7,7 @@ use vn_types::ModuleGraphArtifact;
 type PipelineResult<T> = Result<T, PipelineError>;
 
 fn bytecode_store() -> ArtifactStore {
-    ArtifactStore::open(
-        Area::Bytecode,
-        u64::from(vn_modules::artifact::compiler_identity()),
-    )
+    ArtifactStore::portable(Area::Bytecode)
 }
 
 pub fn compile_cache_key(file_path: &str) -> u64 {

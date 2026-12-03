@@ -74,7 +74,7 @@ impl ModuleLoader for PipelineLoader {
         }
         let text = source.text;
         let fingerprint = vn_core::fingerprint::fingerprint(text.as_bytes());
-        let key = vn_modules::artifact::module_key(id, fingerprint);
+        let key = id.as_str();
         if let Some(hit) = self.cached_proto(&key, fingerprint) {
             return Ok(Some(hit));
         }

@@ -14,6 +14,7 @@ const ENTRY_EXTENSION: &str = "vna";
 pub enum Area {
     Jit,
     Bytecode,
+    Types,
 }
 
 impl Area {
@@ -21,6 +22,7 @@ impl Area {
         match self {
             Self::Jit => "jit",
             Self::Bytecode => "bytecode",
+            Self::Types => "types",
         }
     }
 
@@ -28,6 +30,7 @@ impl Area {
         match self {
             Self::Jit => 32 << 20,
             Self::Bytecode => 256 << 20,
+            Self::Types => 128 << 20,
         }
     }
 }
@@ -46,6 +49,10 @@ impl ArtifactStore {
             area_root,
             shard_limit: area.generation_limit() / SHARDS,
         }
+    }
+
+    pub fn portable(area: Area) -> Self {
+        Self::open(area, u64::from(artifact::compiler_identity()))
     }
 
     fn entry_path(&self, kind: ArtifactKind, key: u64) -> PathBuf {

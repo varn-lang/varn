@@ -1,5 +1,6 @@
-use std::path::PathBuf;
 use std::sync::Arc;
+use vn_modules::artifact::{ArtifactClass, ArtifactKind};
+use vn_modules::store::{Area, ArtifactStore};
 use vn_sem::bind::BindResult;
 use vn_sem::codec::{
     deserialize_module_interface, has_portable_interface, serialize_module_interface,
@@ -9,10 +10,6 @@ use vn_sem::exports::ExportMap;
 pub(crate) struct CachedModule {
     pub(crate) exports: ExportMap,
     pub(crate) bind: BindResult,
-}
-
-pub(super) fn get_cache_dir(resolver: &super::super::module_resolver::ModuleResolver) -> PathBuf {
-    resolver.types_cache_dir()
 }
 
 pub(super) fn cache_module_id(virtual_id: &str) -> vn_core::ModuleId {
@@ -27,46 +24,45 @@ pub(super) fn cache_fingerprint(source: &str) -> u64 {
     vn_core::fingerprint::fingerprint(source.as_bytes())
 }
 
-fn cache_dir_of(resolver: &super::super::module_resolver::ModuleResolver) -> PathBuf {
-    get_cache_dir(resolver)
+fn entry_key(virtual_id: &str, fingerprint: u64) -> u64 {
+    let mut stamp = fingerprint.to_le_bytes().to_vec();
+    stamp.extend_from_slice(cache_module_id(virtual_id).as_str().as_bytes());
+    vn_core::fingerprint::fingerprint(&stamp)
 }
 
-fn read_manifest(
-    resolver: &super::super::module_resolver::ModuleResolver,
-    virtual_id: &str,
-    source_digest: u64,
-) -> Option<Vec<String>> {
-    let payload = vn_modules::artifact::read_module_artifact(
-        &cache_dir_of(resolver),
-        vn_modules::artifact::ArtifactKind::ImportManifest,
-        &cache_module_id(virtual_id),
-        source_digest,
-    )?;
+fn load_entry(kind: ArtifactKind, virtual_id: &str, fingerprint: u64) -> Option<Vec<u8>> {
+    ArtifactStore::portable(Area::Types)
+        .read(kind, entry_key(virtual_id, fingerprint))
+        .ok()
+        .flatten()
+}
+
+fn store_entry(kind: ArtifactKind, virtual_id: &str, fingerprint: u64, payload: &[u8]) {
+    let _ = ArtifactStore::portable(Area::Types).write(
+        kind,
+        ArtifactClass::Portable,
+        entry_key(virtual_id, fingerprint),
+        payload,
+    );
+}
+
+fn read_manifest(virtual_id: &str, source_digest: u64) -> Option<Vec<String>> {
+    let payload = load_entry(ArtifactKind::ImportManifest, virtual_id, source_digest)?;
     postcard::from_bytes(&payload).ok()
 }
 
-fn write_manifest(
-    resolver: &super::super::module_resolver::ModuleResolver,
-    virtual_id: &str,
-    source_digest: u64,
-    deps: &[String],
-) {
+fn write_manifest(virtual_id: &str, source_digest: u64, deps: &[String]) {
     if let Ok(payload) = postcard::to_allocvec(deps) {
-        vn_modules::artifact::write_module_artifact(
-            &cache_dir_of(resolver),
-            vn_modules::artifact::ArtifactKind::ImportManifest,
-            &cache_module_id(virtual_id),
+        store_entry(
+            ArtifactKind::ImportManifest,
+            virtual_id,
             source_digest,
             &payload,
         );
     }
 }
 
-fn dependency_digest(
-    resolver: &super::super::module_resolver::ModuleResolver,
-    dep: &str,
-    visiting: &mut Vec<String>,
-) -> Option<u64> {
+fn dependency_digest(dep: &str, visiting: &mut Vec<String>) -> Option<u64> {
     if vn_core::ModuleKind::Core.owns(dep) || vn_core::ModuleKind::Runtime.owns(dep) {
         return Some(0);
     }
@@ -79,25 +75,20 @@ fn dependency_digest(
     }
     let text = vn_modules::loader::read_module_text(dep).ok()?;
     let digest = cache_fingerprint(&text);
-    let deps = read_manifest(resolver, dep, digest)?;
+    let deps = read_manifest(dep, digest)?;
     visiting.push(dep.to_owned());
-    let key = interface_key(resolver, digest, &deps, visiting);
+    let key = interface_key(digest, &deps, visiting);
     visiting.pop();
     key
 }
 
-fn interface_key(
-    resolver: &super::super::module_resolver::ModuleResolver,
-    source_digest: u64,
-    deps: &[String],
-    visiting: &mut Vec<String>,
-) -> Option<u64> {
+fn interface_key(source_digest: u64, deps: &[String], visiting: &mut Vec<String>) -> Option<u64> {
     let mut sorted = deps.to_vec();
     sorted.sort();
     sorted.dedup();
     let mut stamp = source_digest.to_le_bytes().to_vec();
     for dep in sorted {
-        let digest = dependency_digest(resolver, &dep, visiting)?;
+        let digest = dependency_digest(&dep, visiting)?;
         stamp.extend_from_slice(dep.as_bytes());
         stamp.extend_from_slice(&digest.to_le_bytes());
     }
@@ -113,14 +104,9 @@ pub(crate) fn try_load_cache(
         return None;
     }
     let digest = cache_fingerprint(source);
-    let deps = read_manifest(resolver, virtual_id, digest)?;
-    let key = interface_key(resolver, digest, &deps, &mut vec![virtual_id.to_owned()])?;
-    let interface = vn_modules::artifact::read_module_artifact(
-        &cache_dir_of(resolver),
-        vn_modules::artifact::ArtifactKind::CheckerInterface,
-        &cache_module_id(virtual_id),
-        key,
-    )?;
+    let deps = read_manifest(virtual_id, digest)?;
+    let key = interface_key(digest, &deps, &mut vec![virtual_id.to_owned()])?;
+    let interface = load_entry(ArtifactKind::CheckerInterface, virtual_id, key)?;
     adopt_interface(resolver, virtual_id, &interface)
 }
 pub(crate) fn adopt_interface(
@@ -188,17 +174,11 @@ pub(crate) fn save_to_cache(
             let _ = resolver.stdlib_bind(dep);
         }
     }
-    write_manifest(resolver, virtual_id, digest, &deps);
-    let Some(key) = interface_key(resolver, digest, &deps, &mut vec![virtual_id.to_owned()]) else {
+    write_manifest(virtual_id, digest, &deps);
+    let Some(key) = interface_key(digest, &deps, &mut vec![virtual_id.to_owned()]) else {
         return;
     };
     if let Ok(interface) = serialize_module_interface(exports, bind) {
-        vn_modules::artifact::write_module_artifact(
-            &cache_dir_of(resolver),
-            vn_modules::artifact::ArtifactKind::CheckerInterface,
-            &cache_module_id(virtual_id),
-            key,
-            &interface,
-        );
+        store_entry(ArtifactKind::CheckerInterface, virtual_id, key, &interface);
     }
 }
