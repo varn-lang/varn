@@ -12,6 +12,12 @@ pub fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
 }
 
+pub struct MinorPhases {
+    pub mark: std::time::Duration,
+    pub young_sweep: std::time::Duration,
+    pub old_sweep: std::time::Duration,
+}
+
 pub struct Before {
     t0: Instant,
     objects_before: usize,
@@ -34,7 +40,7 @@ pub fn note_end(
     promoted_after: u64,
     cells_bytes: u64,
     external_bytes: u64,
-    phases: (std::time::Duration, std::time::Duration),
+    phases: MinorPhases,
 ) {
     if !enabled() {
         return;
@@ -43,10 +49,11 @@ pub fn note_end(
     let promoted_this = promoted_after - before.promoted_before;
     let reclaimed = before.objects_before.saturating_sub(promoted_this as usize);
     eprintln!(
-        "[gc] minor #{collection_no}: in={} cells={cells_bytes}B external={external_bytes}B promoted={promoted_this} reclaimed={reclaimed} mark={:.3}ms sweep={:.3}ms took={:.3}ms",
+        "[gc] minor #{collection_no}: in={} cells={cells_bytes}B external={external_bytes}B promoted={promoted_this} reclaimed={reclaimed} mark={:.3}ms young_sweep={:.3}ms old_sweep={:.3}ms took={:.3}ms",
         before.objects_before,
-        phases.0.as_secs_f64() * 1000.0,
-        phases.1.as_secs_f64() * 1000.0,
+        phases.mark.as_secs_f64() * 1000.0,
+        phases.young_sweep.as_secs_f64() * 1000.0,
+        phases.old_sweep.as_secs_f64() * 1000.0,
         elapsed.as_secs_f64() * 1000.0,
     );
 }

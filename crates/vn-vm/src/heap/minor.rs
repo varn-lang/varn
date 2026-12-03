@@ -63,6 +63,7 @@ impl HeapInner {
         let marked = mark_started.elapsed();
         let sweep_started = std::time::Instant::now();
         let (born, survived) = self.sweep_young();
+        let young_swept = sweep_started.elapsed();
         self.adapt_nursery(born, survived);
 
         self.young_cells = cells
@@ -98,7 +99,9 @@ impl HeapInner {
         vn_types::memory::ExternalLedger::reset();
         self.recompute_young_limit();
         let sweep_budget = (self.nursery_bytes / vn_types::cell::BLOCK_BYTES as u64).max(16);
+        let settle_started = std::time::Instant::now();
         self.settle_sweeps(sweep_budget as usize);
+        let settled = settle_started.elapsed();
         self.verify_heap(super::verify::Phase::Minor, roots);
         crate::gc_trace::note_end(
             trace,
@@ -106,7 +109,11 @@ impl HeapInner {
             self.young.minor_gc_promoted,
             self.young.bytes,
             grown,
-            (marked, sweep_started.elapsed()),
+            crate::gc_trace::MinorPhases {
+                mark: marked,
+                young_sweep: young_swept,
+                old_sweep: settled,
+            },
         );
     }
 
