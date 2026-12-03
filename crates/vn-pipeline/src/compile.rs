@@ -7,7 +7,6 @@ use vn_types::{ModuleGraphArtifact, TestEntry};
 
 pub(crate) struct Built {
     pub executable: Executable,
-    pub warnings: Vec<crate::DiagnosticReport>,
     pub lower: Duration,
     pub optimize: Duration,
     pub link: Duration,
@@ -105,6 +104,11 @@ pub(crate) fn build_executable(
     let mut required_capabilities = graph_build.required_capabilities;
     required_capabilities.extend(check.required_capabilities.iter().cloned());
     let required_capabilities = required_capabilities.into_iter().collect();
+    let mut warnings: Vec<_> =
+        crate::stages::check::module_diagnostics(&check.diagnostics, &program.filename)
+            .into_iter()
+            .collect();
+    warnings.extend(graph_build.warnings);
     let graph_artifact = ModuleGraphArtifact {
         entry_path: graph_build.entry_path.clone(),
         graph_hash,
@@ -114,6 +118,7 @@ pub(crate) fn build_executable(
         tests,
         required_native_modules,
         required_capabilities,
+        warnings,
     };
 
     Ok(Built {
@@ -124,7 +129,6 @@ pub(crate) fn build_executable(
             graph_artifact,
             deps: graph_build.deps,
         },
-        warnings: graph_build.warnings,
         lower,
         optimize,
         link: linking.elapsed(),

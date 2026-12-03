@@ -34,7 +34,7 @@ pub struct Compilation {
     pub checked: Option<vn_sem::output::CheckResult>,
     pub executable: Option<Executable>,
     pub failure: Option<PipelineError>,
-    pub dependency_warnings: Vec<crate::DiagnosticReport>,
+    pub warnings: Vec<crate::DiagnosticReport>,
     pub required_capabilities: Vec<String>,
     pub timings: Vec<(Stage, Duration)>,
     pub cache: CacheStatus,
@@ -49,23 +49,11 @@ impl Compilation {
             checked: None,
             executable: None,
             failure: None,
-            dependency_warnings: Vec::new(),
+            warnings: Vec::new(),
             required_capabilities: Vec::new(),
             timings: Vec::new(),
             cache: CacheStatus::Bypassed,
         }
-    }
-
-    pub fn warning_report(&self) -> Option<crate::DiagnosticReport> {
-        let checked = self.checked.as_ref()?;
-        if checked.diagnostics.is_empty() {
-            return None;
-        }
-        Some(crate::DiagnosticReport::new(
-            self.source.path(),
-            self.source.text(),
-            checked.diagnostics.clone(),
-        ))
     }
 
     pub fn interner(&self) -> Option<&AtomInterner> {
@@ -105,6 +93,7 @@ impl Compilation {
             match crate::cache::load_cached_graph(path, self.source.text()) {
                 Ok(CacheLookup::Hit(graph)) => {
                     self.cache = CacheStatus::Hit;
+                    self.warnings = crate::stages::check::reports_of(&graph.warnings)?;
                     self.executable = Some(Executable::from_graph(graph)?);
                     return Ok(());
                 }
@@ -162,7 +151,12 @@ impl Compilation {
             )
         });
         self.parsed = Some(parsed);
-        self.checked = Some(checked?);
+        let checked = checked?;
+        let entry_report = (!checked.diagnostics.is_empty()).then(|| {
+            crate::DiagnosticReport::new(source.path(), source.text(), checked.diagnostics.clone())
+        });
+        self.warnings = entry_report.into_iter().collect();
+        self.checked = Some(checked);
         if request.goal == Goal::Checked {
             let parsed = self
                 .parsed
@@ -184,7 +178,8 @@ impl Compilation {
             required.dedup();
             self.required_capabilities = required;
             self.timings.push((Stage::Check, start.elapsed()));
-            self.dependency_warnings = reports;
+            self.warnings
+                .extend(crate::stages::check::reports_of(&reports)?);
             return Ok(());
         }
 
@@ -204,13 +199,16 @@ impl Compilation {
             resolver,
             request.measure_optimizer,
         )?;
-        self.dependency_warnings = built.warnings;
         self.timings.push((Stage::Lower, built.lower));
         if request.measure_optimizer {
             self.timings.push((Stage::Optimize, built.optimize));
         }
         self.timings.push((Stage::Link, built.link));
         let executable = built.executable;
+        let entry_reports = self.warnings.len();
+        let dependency_warnings = &executable.graph_artifact.warnings[entry_reports..];
+        self.warnings
+            .extend(crate::stages::check::reports_of(dependency_warnings)?);
 
         if let Some(path) = &cache_path
             && let Err(e) = crate::cache::store_cached_graph(path, &executable.graph_artifact)

@@ -1,6 +1,6 @@
 use crate::source::SourceRange;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Suggestion {
     pub message: String,
 

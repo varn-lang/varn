@@ -3,21 +3,21 @@ use super::suggestion::Suggestion;
 use crate::source::SourceRange;
 use std::sync::Arc;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum DiagnosticKind {
     Error,
     Warning,
     Hint,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RelatedInformation {
     pub message: String,
     pub file: Arc<str>,
     pub range: SourceRange,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Diagnostic {
     pub code: ErrorCode,
     pub kind: DiagnosticKind,

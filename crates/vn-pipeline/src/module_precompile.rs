@@ -18,7 +18,7 @@ pub struct ModuleGraphBuild {
 
     pub deps: HashMap<String, Vec<String>>,
     pub class_tables: HashMap<String, crate::link::class::ModuleClasses>,
-    pub warnings: Vec<crate::DiagnosticReport>,
+    pub warnings: Vec<vn_types::ModuleDiagnostics>,
     pub required_capabilities: BTreeSet<String>,
 }
 
@@ -216,7 +216,7 @@ pub fn check_module_graph(
     entry_path: &str,
     entry_interner: &vn_core::AtomInterner,
     session: &crate::ModuleResolver,
-) -> Result<(Vec<crate::DiagnosticReport>, Vec<String>), crate::PipelineError> {
+) -> Result<(Vec<vn_types::ModuleDiagnostics>, Vec<String>), crate::PipelineError> {
     let found = discover(
         entry_program,
         entry_arena,
@@ -224,7 +224,7 @@ pub fn check_module_graph(
         entry_path,
         entry_interner,
     )?;
-    let mut warnings: Vec<crate::DiagnosticReport> = Vec::new();
+    let mut warnings: Vec<vn_types::ModuleDiagnostics> = Vec::new();
     let mut required: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for module_path in found.sorted.iter().rev() {
         if *module_path == found.canonical_entry {
@@ -264,7 +264,7 @@ fn check_node(
 pub(crate) struct Dependencies {
     modules: BTreeMap<String, FunctionProto>,
     class_tables: HashMap<String, crate::link::class::ModuleClasses>,
-    warnings: Vec<crate::DiagnosticReport>,
+    warnings: Vec<vn_types::ModuleDiagnostics>,
     pub(crate) library: crate::stages::lower::TemplateLibrary,
     pub(crate) required_capabilities: std::collections::BTreeSet<String>,
 }

@@ -1,5 +1,5 @@
 crate::named_enum! {
-    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
     #[repr(u32)]
     pub enum ErrorCode {
         UnterminatedString = 1001 => "unterminated-string",

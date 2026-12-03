@@ -20,6 +20,12 @@ pub struct TestEntry {
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct ModuleDiagnostics {
+    pub path: String,
+    pub diagnostics: Vec<vn_core::Diagnostic>,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ModuleGraphArtifact {
     pub entry_path: String,
     pub graph_hash: u64,
@@ -33,6 +39,7 @@ pub struct ModuleGraphArtifact {
     pub required_native_modules: Vec<String>,
     #[serde(default)]
     pub required_capabilities: Vec<String>,
+    pub warnings: Vec<ModuleDiagnostics>,
 }
 
 impl ModuleGraphArtifact {

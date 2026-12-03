@@ -8,6 +8,9 @@ pub fn report(compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
     }
 
     let path = compilation.source.path();
+    for report in &compilation.warnings {
+        print_report(report);
+    }
 
     if let Some(tokens) = &compilation.tokens {
         if verbose {
@@ -43,12 +46,6 @@ pub fn report(compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
         return;
     };
     let source = compilation.source.text();
-    if let Some(report) = compilation.warning_report() {
-        print_report(&report);
-    }
-    for report in &compilation.dependency_warnings {
-        print_report(report);
-    }
     if debug.symbols {
         vn_debug::symbols::debug_symbols(checked, &parsed.program.filename, debug);
     }

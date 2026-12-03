@@ -1,6 +1,7 @@
 use vn_checker::Checker;
 use vn_core::ast::{AstArena, Program};
 use vn_core::{AtomInterner, DiagnosticBag};
+use vn_types::ModuleDiagnostics;
 
 use crate::{DiagnosticReport, PipelineError};
 
@@ -93,14 +94,35 @@ pub(crate) fn warnings_of(
     diagnostics: &DiagnosticBag,
     filename: &str,
     source: &str,
-) -> Result<Option<DiagnosticReport>, PipelineError> {
+) -> Result<Option<ModuleDiagnostics>, PipelineError> {
     reject_errors(diagnostics, filename, source)?;
-    if diagnostics.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(DiagnosticReport::new(
-        filename,
-        source,
-        diagnostics.clone(),
-    )))
+    Ok(module_diagnostics(diagnostics, filename))
+}
+
+pub(crate) fn module_diagnostics(
+    diagnostics: &DiagnosticBag,
+    filename: &str,
+) -> Option<ModuleDiagnostics> {
+    (!diagnostics.is_empty()).then(|| ModuleDiagnostics {
+        path: filename.to_owned(),
+        diagnostics: diagnostics.iter().cloned().collect(),
+    })
+}
+
+pub(crate) fn reports_of(
+    warnings: &[ModuleDiagnostics],
+) -> Result<Vec<DiagnosticReport>, PipelineError> {
+    warnings
+        .iter()
+        .map(|module| {
+            let source = vn_modules::loader::read_module_text(&module.path).map_err(|e| {
+                PipelineError::internal(format!("cannot read '{}': {e}", module.path))
+            })?;
+            let mut bag = DiagnosticBag::new();
+            for diagnostic in &module.diagnostics {
+                bag.push(diagnostic.clone());
+            }
+            Ok(DiagnosticReport::new(&module.path, &source, bag))
+        })
+        .collect()
 }
