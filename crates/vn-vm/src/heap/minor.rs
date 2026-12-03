@@ -131,15 +131,6 @@ impl HeapInner {
         }
     }
 
-    fn forget_identity(&mut self, r: HeapRef) {
-        if self.instance(r).is_some() {
-            return;
-        }
-        if let Some(key) = Self::identity_key(self.cells.get(r)) {
-            self.identity_index.remove(&key);
-        }
-    }
-
     fn mark_children(&self, r: HeapRef, work: &mut Vec<HeapRef>) {
         for_each_child(
             &self.cells,
@@ -195,7 +186,6 @@ impl HeapInner {
                     self.identity_index.insert(key, r);
                 }
             } else {
-                self.forget_identity(r);
                 self.cells.release(r);
             }
         }
@@ -211,7 +201,6 @@ impl HeapInner {
                     self.seed_edges(r);
                 }
             } else {
-                self.forget_identity(r);
                 self.cells.release(r);
             }
         }
