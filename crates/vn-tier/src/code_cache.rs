@@ -4,8 +4,8 @@ use vn_core::env::JitCacheMode;
 use vn_types::{FunctionProto, VmValue};
 
 pub trait CodeStore: Send + Sync {
-    fn load(&self, key: u64) -> Option<Vec<u8>>;
-    fn store(&self, key: u64, bytes: &[u8]);
+    fn load(&self, generation: u64, key: u64) -> Option<Vec<u8>>;
+    fn store(&self, generation: u64, key: u64, bytes: &[u8]);
 }
 
 static STORE: OnceLock<&'static dyn CodeStore> = OnceLock::new();
@@ -31,7 +31,6 @@ fn key(
 ) -> Option<u64> {
     let mut bytes = postcard::to_allocvec(proto).ok()?;
     bytes.extend_from_slice(&helpers.layout_hash().to_le_bytes());
-    bytes.extend_from_slice(&vn_jit::isa_identity().to_le_bytes());
     if let Some(req) = osr {
         bytes.extend_from_slice(&(req.ip as u64).to_le_bytes());
     }
@@ -51,9 +50,10 @@ pub fn compile(
             return vn_jit::compile(proto, constants, helpers, epochs, osr)
         }
     };
+    let generation = vn_jit::isa_identity();
     let key = key(proto, &helpers, osr);
     let cached = key
-        .and_then(|k| store.load(k))
+        .and_then(|k| store.load(generation, k))
         .and_then(|bytes| postcard::from_bytes::<vn_jit_image::CodeImage>(&bytes).ok());
     if let Some(image) = cached {
         if mode() == JitCacheMode::Verify {
@@ -68,7 +68,7 @@ pub fn compile(
         && image.persistable()
         && let Ok(bytes) = postcard::to_allocvec(&image)
     {
-        store.store(k, &bytes);
+        store.store(generation, k, &bytes);
     }
     vn_jit_image::install(&image, proto, constants, helpers, epochs)
 }
