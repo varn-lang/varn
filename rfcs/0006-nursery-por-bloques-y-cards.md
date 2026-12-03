@@ -19,7 +19,7 @@ Medido con `VN_GC_TRACE=1` sobre `tests/benchmarks/gc` (perfil release, 2026-12-
 
 El sweep es el 77-85 % del minor GC y cuesta unos 8 ns por celda muerta. El mark es casi irrelevante. Auditado sobre el código:
 
-1. `heap/minor.rs: sweep_young` recorre `born` y por cada celda muerta ejecuta `forget_identity` (consulta `instance()` y `identity_key`) y `CellSpace::release` (clase, `old_bytes`, `record_dead`, `drop_object`, free-list, cola de reutilizables). `release` ya conoce el flag `SIDE_TABLE` de la cabecera, así que `forget_identity` es un segundo camino para el mismo hecho (Ley 8).
+1. `heap/minor.rs: sweep_young` recorre `born` y por cada celda muerta ejecuta `CellSpace::release` (clase, estado, `old_bytes`, flags, free-list, cola de reutilizables): lee y escribe cada celda muerta.
 2. El JIT empuja a `born` leyendo el layout interno de `Vec<HeapRef>` (`VEC_PTR_OFF`, `VEC_LEN_OFF`, `VEC_CAP_OFF` en `vn-jit/.../alloc_instance.rs` y `build_object.rs`). `Vec` no garantiza ese layout; `YoungGen::probe_born_layout` lo comprueba en runtime. Es una dependencia de representación (Ley 2 en espíritu, Ley 14).
 3. `heap/young.rs: remembers_whole` es verdadero para todo salvo `Map` y `Set`. Un `Node[]` viejo de 4M elementos con una sola escritura joven se reescanea entero en cada minor y sigue recordado mientras apunte a algo joven. `w5` (ventana de 500k) es ese patrón.
 4. `edges` no deduplica: escrituras repetidas al mismo par llenan `EDGE_CAP` (65 536) y degradan a "remembered whole". Hay dos mecanismos (`edges` y `remembered`) para un solo hecho: qué viejos apuntan a jóvenes.
@@ -35,7 +35,6 @@ El sweep es el 77-85 % del minor GC y cuesta unos 8 ns por celda muerta. El mark
   - uno con supervivientes se recorre solo por los bits muertos; las celdas muertas sin drop pasan a la free-list sin pasar por `release`, y el bloque se une a la cola de reutilizables ya existente;
   - las celdas con `SIDE_TABLE` o `NEEDS_DROP` siguen el camino de `release`.
 - `born: Vec<HeapRef>` desaparece. El conteo para `limit_cells` pasa a un contador de bytes de la lane joven. `probe_born_layout` y `VEC_*_OFF` se borran si ya no tienen otro uso.
-- `forget_identity` se elimina: `record_dead` + `forget_swept` cubren el mismo hecho.
 
 ### B. Cards para contenedores viejos
 
@@ -53,16 +52,17 @@ El sweep es el 77-85 % del minor GC y cuesta unos 8 ns por celda muerta. El mark
 
 ## Qué se borra
 
-`born`, `probe_born_layout`, `born_len_byte_offset`, `VEC_PTR_OFF`/`VEC_LEN_OFF`/`VEC_CAP_OFF` (si nadie más los usa), `forget_identity`, `edges`, `EDGE_CAP`, `seed_edges`, `remembers_whole`, y el `MINOR_MARK` en la cabecera.
+`born`, `probe_born_layout`, `born_len_byte_offset`, `VEC_PTR_OFF`/`VEC_LEN_OFF`/`VEC_CAP_OFF` (si nadie más los usa), `edges`, `EDGE_CAP`, `seed_edges`, `remembers_whole`, y el `MINOR_MARK` en la cabecera.
 
 ## Alternativas
 
 - **Nursery copiante:** descartado, `MapKey` hashea por dirección y mover objetos obligaría a rehashear.
-- **Solo acelerar `release` (etapa 0):** quitar `forget_identity` y agrupar el trabajo por bloque sin cambiar el layout. Es barato y se hace primero como medición: si el sweep ya baja de forma visible, se decide cuánto del diseño A hace falta. No se acepta como sustituto si deja `born` y la lectura de `Vec` del JIT (Ley 22).
+- **Solo acelerar `release` sin cambiar el layout:** no basta. La etapa 0 quitó `forget_identity`, un segundo camino redundante con `record_dead` + `forget_swept`, y el sweep no cambió (perfil quick, 15 corridas intercaladas, mediana de la suma por ejecución: `w5` 23.4 ms antes y después; `w3` 29.0 y 30.4 ms, dentro del ruido). La inferencia, aún sin perfilar, es que el coste es tocar cada celda muerta; para evitarlo hace falta el reset por bloque del diseño A.
 - **Marcado incremental o concurrente del major:** otro proyecto; no resuelve el coste medido en el minor.
 
 ## Preguntas abiertas
 
+- La columna `sweep` de `VN_GC_TRACE` incluye también `settle_sweeps` y la verificación, no solo `sweep_young`. Antes de implementar A hay que separar esas fases en la traza y perfilar `sweep_young`, para confirmar que el objetivo de 2 ns es alcanzable.
 - ¿El JIT puede hacer el bump inline sobre la lane joven sin la rama de "bloque lleno" actual, o conviene mantener la llamada al helper al agotar el bloque?
 - Tamaño de card: 512 elementos es un punto de partida, hay que medir 128/256/512 en el benchmark nuevo.
 - Los bloques de nursery con supervivientes quedan mezclados con celdas ya viejas: ¿se re-clasifican como bloques viejos tras dos minors, o se mantienen en la lane joven hasta que se vacíen?
