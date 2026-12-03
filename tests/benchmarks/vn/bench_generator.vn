@@ -71,7 +71,7 @@ let t1 = monoNanos();
 print(`pingpong checksum=${last} ms=${((t1 - t0) / 1000000)}`);
 
 const MAP_N = 100000;
-t0 = now();
+t0 = monoNanos();
 let mapSum = 0;
 let filtSum = 0;
 const rg = rangeGen(0, MAP_N);
@@ -80,37 +80,37 @@ while(const v = rg.next()) {
         filtSum = filtSum + v;
     }
 }
-t1 = now();
+t1 = monoNanos();
 print(`mapfilter map_sum=${mapSum} filt_sum=${filtSum} ms=${((t1 - t0) / 1000000)}`);
 
 const FIB_N = 80;
-t0 = now();
+t0 = monoNanos();
 let fibCarry = 0;
 const fg = fibGen();
 for(let i = 0; i < FIB_N; i = i + 1) {
     fibCarry = fg.next()!;
 }
-t1 = now();
+t1 = monoNanos();
 print(`fibcarry checksum=${fibCarry} ms=${((t1 - t0) / 1000000)}`);
 
-t0 = now();
+t0 = monoNanos();
 let nestSum = 0;
 const no = nestedOuter();
 while(const item = no.next()) {
     nestSum = nestSum + item;
 }
-t1 = now();
+t1 = monoNanos();
 print(`nested checksum=${nestSum} ms=${((t1 - t0) / 1000000)}`);
 
-t0 = now();
+t0 = monoNanos();
 const counter = makeCounter(3);
 const c1 = counter();
 const c2 = counter();
 const capSum = c1.next()! + c1.next()! + c2.next()!;
-t1 = now();
+t1 = monoNanos();
 print(`upvalue checksum=${capSum} ms=${((t1 - t0) / 1000000)}`);
 
-t0 = now();
+t0 = monoNanos();
 let trySum = 0;
 try {
     const gg = guarded();
@@ -119,5 +119,5 @@ try {
 } catch {
     trySum = -1;
 }
-t1 = now();
+t1 = monoNanos();
 print(`tryoutside checksum=${trySum} ms=${((t1 - t0) / 1000000)}`);

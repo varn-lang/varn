@@ -2,7 +2,7 @@ import { monoNanos } from "std:time";
 
 // String operations micro-benchmark. Paired with bench_str_ops.ts (Bun).
 // Each section prints: name, checksum, time (ms). Checksums must match the TS side.
-function report(name: str, checksum: int, ms: float) {
+function report(name: str, checksum: int, ms: int) {
     print(name + " | checksum=" + checksum.toString() + " | ms=" + ms.toString());
 }
 
