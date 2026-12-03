@@ -170,7 +170,7 @@ import { spawnIsolate, channel, Sender } from "std:task"
 export async function sendInt(out: Sender<int>): Task<void> { await out.send(7) }
 print("entry-ran")
 const ch = channel<int>(1)
-await spawnIsolate(sendInt, (ch.tx,))
+await spawnIsolate(sendInt, #[ch.tx])
 print(await ch.rx.receive())
 '@
     $f = Write-Vn "isolate\entry.vn" $src
@@ -200,8 +200,8 @@ Check "exe-corrupt-trailer-is-an-error" {
     $exe = Join-Path $work "exe\hello.exe"
     $bad = Join-Path $work "exe\corrupt.exe"
     $bytes = [IO.File]::ReadAllBytes($exe)
-    $payload = [BitConverter]::ToUInt64($bytes, $bytes.Length - 20)
-    $start = [int]($bytes.Length - 20 - $payload)
+    $payload = [BitConverter]::ToUInt64($bytes, $bytes.Length - 12)
+    $start = [int]($bytes.Length - 12 - $payload)
     $bytes[$start + 40] = $bytes[$start + 40] -bxor 0xFF
     [IO.File]::WriteAllBytes($bad, $bytes)
     $out = & $bad 2>&1 | Out-String
@@ -267,8 +267,8 @@ Check "package-manifest-metadata-is-accepted" {
 
 Check "exe-absurd-trailer-length-is-an-error" {
     $bad = Join-Path $work "exe/absurd.exe"
-    Copy-Item $vn $bad
-    $tail = [byte[]](0xFE,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0,0,0,0,0,0,0,0) + [Text.Encoding]::ASCII.GetBytes("VEXE")
+    Copy-Item (Join-Path $work "exe\hello.exe") $bad
+    $tail = [byte[]](0xFE,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF) + [Text.Encoding]::ASCII.GetBytes("VEXE")
     $stream = [IO.File]::Open($bad, [IO.FileMode]::Append)
     $stream.Write($tail, 0, $tail.Length)
     $stream.Close()
@@ -284,7 +284,7 @@ function passes(): void {
 }
 
 @test
-async function async_passes(): void {
+async function async_passes(): Task<void> {
     print("async-ran")
 }
 
@@ -294,7 +294,7 @@ function fails_sync(): void {
 }
 
 @test
-async function fails_async(): void {
+async function fails_async(): Task<void> {
     throw new Error("boom-async")
 }
 '@
@@ -305,17 +305,17 @@ async function fails_async(): void {
 Check "manifest-filters-limit-fmt-and-test" {
     $dir = Join-Path $work "filters"
     New-Item -ItemType Directory -Force (Join-Path $dir "gen"), (Join-Path $dir "src"), (Join-Path $dir "tests") | Out-Null
-    Set-Content (Join-Path $dir "gen/g.vn") 'let x = 1' -Encoding utf8
-    Set-Content (Join-Path $dir "src/s.vn") 'let x = 1' -Encoding utf8
-    Set-Content (Join-Path $dir "tests/a1.vn") 'print("t")' -Encoding utf8
-    Set-Content (Join-Path $dir "tests/b1.vn") 'print("t")' -Encoding utf8
-    Set-Content (Join-Path $dir "vn.toml") "[fmt]`nexclude = [`"gen/**`"]`n`n[test]`ninclude = [`"tests/a*.vn`"]" -Encoding utf8
+    Set-Content (Join-Path $dir "gen/g.vn") 'let   x=1' -Encoding utf8
+    Set-Content (Join-Path $dir "src/s.vn") 'let   x=1' -Encoding utf8
+    Set-Content (Join-Path $dir "tests/a1.test.vn") 'print("t")' -Encoding utf8
+    Set-Content (Join-Path $dir "tests/b1.test.vn") 'print("t")' -Encoding utf8
+    Set-Content (Join-Path $dir "vn.toml") "[fmt]`nexclude = [`"gen/**`"]`n`n[test]`ninclude = [`"tests/a*.test.vn`"]" -Encoding utf8
     Push-Location $dir
     try {
         $fmt = Vn fmt --check .
         $test = Vn test
     } finally { Pop-Location }
-    $fmt.Out -match "s.vn" -and $fmt.Out -notmatch "g.vn" -and $test.Code -eq 0 -and $test.Out -match "a1.vn" -and $test.Out -notmatch "b1.vn"
+    $fmt.Out -match "s.vn" -and $fmt.Out -notmatch "g.vn" -and $test.Code -eq 0 -and $test.Out -match "a1.test.vn" -and $test.Out -notmatch "b1.test.vn"
 }
 
 Check "bench-honors-permissions" {
