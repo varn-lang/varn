@@ -23,22 +23,15 @@ pub struct ModuleDiagnostics {
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct ModuleGraphArtifact {
+pub struct CompiledProgram {
     pub entry_path: String,
-    pub graph_hash: u64,
-    pub source_hashes: BTreeMap<String, u64>,
     pub modules: BTreeMap<String, FunctionProto>,
-    pub resolutions: Vec<ImportResolution>,
-    #[serde(default)]
     pub tests: Vec<TestEntry>,
-    #[serde(default)]
     pub required_native_modules: Vec<String>,
-    #[serde(default)]
     pub required_capabilities: Vec<String>,
-    pub warnings: Vec<ModuleDiagnostics>,
 }
 
-impl ModuleGraphArtifact {
+impl CompiledProgram {
     pub fn entry_proto(&self) -> Option<&FunctionProto> {
         self.modules.get(&self.entry_path)
     }

@@ -4164,6 +4164,7 @@ dependencies = [
  "parking_lot",
  "postcard",
  "rustc-hash 1.1.0",
+ "serde",
  "vn-binder",
  "vn-checker",
  "vn-compiler",

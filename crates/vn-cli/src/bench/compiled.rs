@@ -12,7 +12,7 @@ use crate::error::CliError;
 pub fn run(session: &vn_pipeline::Session, path: &str, opts: &BenchOpts) -> Result<(), CliError> {
     let runs = opts.runs;
     let compiled = vn_pipeline::portable::read_portable(path)?;
-    let compile_output = vn_pipeline::Executable::from_graph(compiled)?;
+    let compile_output = vn_pipeline::Executable::from_program(compiled)?;
 
     let file_size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
 

@@ -3,13 +3,16 @@ use crate::stages::lower::{lower_module, LowerInput, Lowered};
 use crate::{Executable, PipelineError};
 use std::time::{Duration, Instant};
 use vn_core::ast::{AstArena, Program};
-use vn_types::{ModuleGraphArtifact, TestEntry};
+use vn_types::{CompiledProgram, TestEntry};
 
 pub(crate) struct Built {
     pub executable: Executable,
     pub lower: Duration,
     pub optimize: Duration,
     pub link: Duration,
+    pub(crate) source_hashes: std::collections::BTreeMap<String, u64>,
+    pub(crate) resolutions: Vec<vn_types::ImportResolution>,
+    pub(crate) warnings: Vec<vn_types::ModuleDiagnostics>,
 }
 
 fn test_entries(
@@ -90,12 +93,6 @@ pub(crate) fn build_executable(
     );
     crate::link::class::verify_foreign_layouts(&class_tables).map_err(PipelineError::internal)?;
 
-    let mut hash_keys: Vec<&String> = graph_build.source_hashes.keys().collect();
-    hash_keys.sort();
-    let graph_hash = hash_keys.iter().fold(0u64, |acc, k| {
-        let h = graph_build.source_hashes[*k];
-        acc.wrapping_mul(0x9e3779b97f4a7c15).wrapping_add(h)
-    });
     let tests = test_entries(check, &tir)?;
     let required_native_modules = crate::native_requirements::required_native_modules(
         &graph_build.modules,
@@ -109,26 +106,25 @@ pub(crate) fn build_executable(
             .into_iter()
             .collect();
     warnings.extend(graph_build.warnings);
-    let graph_artifact = ModuleGraphArtifact {
-        entry_path: graph_build.entry_path.clone(),
-        graph_hash,
-        source_hashes: graph_build.source_hashes,
+    let compiled = CompiledProgram {
+        entry_path: graph_build.entry_path,
         modules: graph_build.modules,
-        resolutions: graph_build.resolutions,
         tests,
         required_native_modules,
         required_capabilities,
-        warnings,
     };
 
     Ok(Built {
         executable: Executable {
             entry_proto: proto,
-            precompiled: precompiled_modules(&graph_artifact),
-            tests: graph_artifact.tests.clone(),
-            graph_artifact,
+            precompiled: precompiled_modules(&compiled),
+            tests: compiled.tests.clone(),
+            program: compiled,
             deps: graph_build.deps,
         },
+        source_hashes: graph_build.source_hashes,
+        resolutions: graph_build.resolutions,
+        warnings,
         lower,
         optimize,
         link: linking.elapsed(),

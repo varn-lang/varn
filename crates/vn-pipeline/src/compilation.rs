@@ -90,11 +90,11 @@ impl Compilation {
         let cache_key = cacheable.then(|| crate::cache::compile_cache_key(self.source.path()));
 
         if let Some(key) = cache_key {
-            match crate::cache::load_cached_graph(key, self.source.text()) {
-                Ok(CacheLookup::Hit(graph)) => {
+            match crate::cache::load_cached_program(key, self.source.text()) {
+                Ok(CacheLookup::Hit(entry)) => {
                     self.cache = CacheStatus::Hit;
-                    self.warnings = crate::stages::check::reports_of(&graph.warnings)?;
-                    self.executable = Some(Executable::from_graph(graph)?);
+                    self.warnings = crate::stages::check::reports_of(&entry.warnings)?;
+                    self.executable = Some(Executable::from_program(entry.program)?);
                     return Ok(());
                 }
                 Ok(CacheLookup::Absent) => self.cache = CacheStatus::Absent,
@@ -206,15 +206,28 @@ impl Compilation {
         self.timings.push((Stage::Link, built.link));
         let executable = built.executable;
         let entry_reports = self.warnings.len();
-        let dependency_warnings = &executable.graph_artifact.warnings[entry_reports..];
+        let dependency_warnings = &built.warnings[entry_reports..];
         self.warnings
             .extend(crate::stages::check::reports_of(dependency_warnings)?);
 
-        if let Some(key) = cache_key
-            && let Err(e) = crate::cache::store_cached_graph(key, &executable.graph_artifact)
-        {
-            self.cache = CacheStatus::WriteFailed(e.to_string());
-        }
+        let executable = match cache_key {
+            Some(key) => {
+                let entry = crate::cache::CacheEntry {
+                    source_hashes: built.source_hashes,
+                    resolutions: built.resolutions,
+                    warnings: built.warnings,
+                    program: executable.program,
+                };
+                if let Err(e) = crate::cache::store_cached_program(key, &entry) {
+                    self.cache = CacheStatus::WriteFailed(e.to_string());
+                }
+                crate::Executable {
+                    program: entry.program,
+                    ..executable
+                }
+            }
+            None => executable,
+        };
         self.executable = Some(executable);
         Ok(())
     }

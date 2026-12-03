@@ -105,7 +105,7 @@ fn compiled(
     let program = &parsed.program;
     let arena = &parsed.arena;
     let proto = &executable.entry_proto;
-    let graph = &executable.graph_artifact;
+    let graph = &executable.program;
 
     if debug.bytecode {
         vn_debug::bytecode::debug_bytecode(proto, debug);

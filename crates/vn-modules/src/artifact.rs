@@ -41,7 +41,7 @@ const ENVELOPE_VERSION: u16 = 3;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u16)]
 pub enum ArtifactKind {
-    ModuleGraph = 1,
+    Program = 1,
 
     CheckerInterface = 2,
 
@@ -54,31 +54,35 @@ pub enum ArtifactKind {
     AotBundle = 6,
 
     SourceStamps = 7,
+
+    CachedProgram = 8,
 }
 
 impl ArtifactKind {
     fn from_u16(v: u16) -> Option<Self> {
         match v {
-            1 => Some(Self::ModuleGraph),
+            1 => Some(Self::Program),
             2 => Some(Self::CheckerInterface),
             3 => Some(Self::StdBundle),
             4 => Some(Self::JitCode),
             5 => Some(Self::ImportManifest),
             6 => Some(Self::AotBundle),
             7 => Some(Self::SourceStamps),
+            8 => Some(Self::CachedProgram),
             _ => None,
         }
     }
 
     fn name(self) -> &'static str {
         match self {
-            Self::ModuleGraph => "grafo de modulos",
+            Self::Program => "programa compilado",
             Self::CheckerInterface => "interfaz de checker",
             Self::StdBundle => "bundle de stdlib",
             Self::JitCode => "codigo JIT",
             Self::ImportManifest => "manifiesto de imports",
             Self::AotBundle => "programa AOT",
             Self::SourceStamps => "huellas de fuentes",
+            Self::CachedProgram => "programa en cache",
         }
     }
 }

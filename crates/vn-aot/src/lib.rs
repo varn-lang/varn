@@ -6,7 +6,7 @@ use vn_jit_image::image_key;
 use vn_types::capabilities::CapabilitySet;
 use vn_types::chunk::{Literal, PoolEntry};
 use vn_types::ssa::{OsrMode, OsrRequest, SsaEntryKind};
-use vn_types::{FunctionProto, ModuleGraphArtifact};
+use vn_types::{CompiledProgram, FunctionProto};
 use vn_vm::loader::ModuleLoader;
 use vn_vm::LoweringEnv;
 
@@ -20,7 +20,7 @@ pub struct ImageStat {
 }
 
 pub fn build_bundle(
-    graph: &ModuleGraphArtifact,
+    graph: &CompiledProgram,
     loader: &dyn ModuleLoader,
     capabilities: CapabilitySet,
     triple: Option<&str>,

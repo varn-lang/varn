@@ -1,8 +1,9 @@
 use crate::PipelineError;
+use std::collections::BTreeMap;
 use std::path::Path;
 use vn_modules::artifact::{ArtifactClass, ArtifactKind};
 use vn_modules::store::{Area, ArtifactStore};
-use vn_types::ModuleGraphArtifact;
+use vn_types::{CompiledProgram, ImportResolution, ModuleDiagnostics};
 
 type PipelineResult<T> = Result<T, PipelineError>;
 
@@ -18,23 +19,31 @@ pub fn compile_cache_key(file_path: &str) -> u64 {
     vn_core::fingerprint::fingerprint(&stamp)
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct CacheEntry {
+    pub source_hashes: BTreeMap<String, u64>,
+    pub resolutions: Vec<ImportResolution>,
+    pub warnings: Vec<ModuleDiagnostics>,
+    pub program: CompiledProgram,
+}
+
 pub enum CacheLookup {
-    Hit(ModuleGraphArtifact),
+    Hit(CacheEntry),
     Absent,
     Stale(String),
 }
 
-pub fn load_cached_graph(key: u64, entry_source: &str) -> Result<CacheLookup, String> {
+pub fn load_cached_program(key: u64, entry_source: &str) -> Result<CacheLookup, String> {
     let Some(payload) = bytecode_store()
-        .read(ArtifactKind::ModuleGraph, key)
+        .read(ArtifactKind::CachedProgram, key)
         .map_err(|e| e.to_string())?
     else {
         return Ok(CacheLookup::Absent);
     };
 
-    let graph: ModuleGraphArtifact = postcard::from_bytes(&payload).map_err(|e| e.to_string())?;
+    let entry: CacheEntry = postcard::from_bytes(&payload).map_err(|e| e.to_string())?;
 
-    match graph.source_hashes.get(&graph.entry_path) {
+    match entry.source_hashes.get(&entry.program.entry_path) {
         Some(&cached_hash) => {
             let current_hash = vn_core::fingerprint::fingerprint(entry_source.as_bytes());
             if cached_hash != current_hash {
@@ -48,7 +57,7 @@ pub fn load_cached_graph(key: u64, entry_source: &str) -> Result<CacheLookup, St
         }
     }
 
-    for resolution in &graph.resolutions {
+    for resolution in &entry.resolutions {
         let current = crate::module_precompile::resolve_import_specifier(
             &resolution.specifier,
             Path::new(&resolution.from_dir),
@@ -61,8 +70,8 @@ pub fn load_cached_graph(key: u64, entry_source: &str) -> Result<CacheLookup, St
         }
     }
 
-    for (path, &cached_hash) in &graph.source_hashes {
-        if path == &graph.entry_path {
+    for (path, &cached_hash) in &entry.source_hashes {
+        if path == &entry.program.entry_path {
             continue;
         }
 
@@ -81,15 +90,16 @@ pub fn load_cached_graph(key: u64, entry_source: &str) -> Result<CacheLookup, St
         }
     }
 
-    Ok(CacheLookup::Hit(graph))
+    Ok(CacheLookup::Hit(entry))
 }
 
-pub fn store_cached_graph(key: u64, graph: &ModuleGraphArtifact) -> PipelineResult<()> {
-    let payload = postcard::to_allocvec(graph)
-        .map_err(|e| PipelineError::internal(format!("cannot serialize the module graph: {e}")))?;
+pub fn store_cached_program(key: u64, entry: &CacheEntry) -> PipelineResult<()> {
+    let payload = postcard::to_allocvec(entry).map_err(|e| {
+        PipelineError::internal(format!("cannot serialize the compiled program: {e}"))
+    })?;
     bytecode_store()
         .write(
-            ArtifactKind::ModuleGraph,
+            ArtifactKind::CachedProgram,
             ArtifactClass::Portable,
             key,
             &payload,

@@ -26,9 +26,7 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
     let out_path = resolve_output_path(&args.file, args.output.as_deref(), &extension);
 
     match args.emit {
-        Emit::Bytecode => {
-            vn_pipeline::portable::write_portable(&out_path, &compiled.graph_artifact)?
-        }
+        Emit::Bytecode => vn_pipeline::portable::write_portable(&out_path, &compiled.program)?,
         Emit::Program => build_program(
             session,
             &compiled,
@@ -48,12 +46,12 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         size / 1024,
         args.emit.label()
     ));
-    if !compiled.graph_artifact.required_capabilities.is_empty() {
+    if !compiled.program.required_capabilities.is_empty() {
         terminal::tagged(
             "Varn",
             format_args!(
                 "requires {}",
-                compiled.graph_artifact.required_capabilities.join(", ")
+                compiled.program.required_capabilities.join(", ")
             ),
         );
     }
@@ -76,7 +74,7 @@ fn build_program(
         );
     }
     let (bundle, stats) = vn_aot::build_bundle(
-        &compiled.graph_artifact,
+        &compiled.program,
         &loader,
         crate::policy::embedded_capabilities(permissions),
         triple,

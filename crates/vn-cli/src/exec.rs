@@ -33,8 +33,8 @@ pub fn load(
     verbose: bool,
 ) -> Result<Executable, CliError> {
     if portable::is_portable(file_path) {
-        let graph = portable::read_portable(file_path)?;
-        return Executable::from_graph(graph).map_err(CliError::from);
+        let program = portable::read_portable(file_path)?;
+        return Executable::from_program(program).map_err(CliError::from);
     }
     let source = Source::file(file_path)?;
     compile(session, source, cache_policy(debug), debug, verbose)
