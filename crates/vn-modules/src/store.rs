@@ -4,7 +4,6 @@ use std::time::{Duration, SystemTime};
 
 use crate::artifact::{self, ArtifactClass, ArtifactError, ArtifactKind};
 
-const SHARDS: u64 = 64;
 const GENERATIONS_KEPT: usize = 4;
 const GENERATION_NAME_LEN: usize = 16;
 const USE_GRANULARITY: Duration = Duration::from_secs(24 * 60 * 60);
@@ -15,6 +14,7 @@ pub enum Area {
     Jit,
     Bytecode,
     Types,
+    Std,
 }
 
 impl Area {
@@ -23,6 +23,7 @@ impl Area {
             Self::Jit => "jit",
             Self::Bytecode => "bytecode",
             Self::Types => "types",
+            Self::Std => "std",
         }
     }
 
@@ -31,6 +32,14 @@ impl Area {
             Self::Jit => 32 << 20,
             Self::Bytecode => 256 << 20,
             Self::Types => 128 << 20,
+            Self::Std => 16 << 20,
+        }
+    }
+
+    fn shards(self) -> u64 {
+        match self {
+            Self::Jit | Self::Bytecode | Self::Types => 64,
+            Self::Std => 1,
         }
     }
 }
@@ -38,6 +47,7 @@ impl Area {
 pub struct ArtifactStore {
     area_root: PathBuf,
     generation_root: PathBuf,
+    shards: u64,
     shard_limit: u64,
 }
 
@@ -47,7 +57,8 @@ impl ArtifactStore {
         Self {
             generation_root: area_root.join(format!("{generation:016x}")),
             area_root,
-            shard_limit: area.generation_limit() / SHARDS,
+            shards: area.shards(),
+            shard_limit: area.generation_limit() / area.shards(),
         }
     }
 
@@ -55,9 +66,9 @@ impl ArtifactStore {
         Self::open(area, u64::from(artifact::compiler_identity()))
     }
 
-    fn entry_path(&self, kind: ArtifactKind, key: u64) -> PathBuf {
+    pub fn entry_path(&self, kind: ArtifactKind, key: u64) -> PathBuf {
         self.generation_root
-            .join(format!("{:02x}", key % SHARDS))
+            .join(format!("{:02x}", key % self.shards))
             .join(format!("{}_{key:016x}.{ENTRY_EXTENSION}", kind as u16))
     }
 
@@ -78,7 +89,13 @@ impl ArtifactStore {
         key: u64,
         payload: &[u8],
     ) -> std::io::Result<()> {
-        static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+        let staged = self.stage(kind, key)?;
+        std::fs::write(&staged, artifact::write_artifact(kind, class, payload))?;
+        self.commit(&staged, kind, key)
+    }
+
+    pub fn stage(&self, kind: ArtifactKind, key: u64) -> std::io::Result<PathBuf> {
+        static STAGE_SEQ: AtomicU64 = AtomicU64::new(0);
         let path = self.entry_path(kind, key);
         let Some(shard) = path.parent() else {
             return Err(std::io::ErrorKind::InvalidInput.into());
@@ -88,17 +105,22 @@ impl ArtifactStore {
         if opens_generation {
             self.retire_generations();
         }
-        let tmp = path.with_extension(format!(
+        Ok(path.with_extension(format!(
             "tmp{}_{}",
             std::process::id(),
-            WRITE_SEQ.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::write(&tmp, artifact::write_artifact(kind, class, payload))?;
-        if let Err(e) = std::fs::rename(&tmp, &path) {
-            let _ = std::fs::remove_file(&tmp);
+            STAGE_SEQ.fetch_add(1, Ordering::Relaxed)
+        )))
+    }
+
+    pub fn commit(&self, staged: &Path, kind: ArtifactKind, key: u64) -> std::io::Result<()> {
+        let path = self.entry_path(kind, key);
+        if let Err(e) = std::fs::rename(staged, &path) {
+            let _ = std::fs::remove_file(staged);
             return Err(e);
         }
-        self.evict(shard, &path);
+        if let Some(shard) = path.parent() {
+            self.evict(shard, &path);
+        }
         Ok(())
     }
 
@@ -152,7 +174,7 @@ impl ArtifactStore {
     }
 }
 
-fn mark_used(path: &Path) {
+pub fn mark_used(path: &Path) {
     let now = SystemTime::now();
     let stale = std::fs::metadata(path)
         .and_then(|meta| meta.modified())

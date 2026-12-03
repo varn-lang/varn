@@ -1,7 +1,10 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use vn_builtins::StdInput;
+use vn_modules::artifact::ArtifactKind;
+use vn_modules::std_image::StdImage;
 use vn_modules::std_root::{self, StdProvenance, StdSource};
+use vn_modules::store::{Area, ArtifactStore};
 
 const IMAGE_BUILD_COMMAND: &str = "std-bundle";
 
@@ -16,10 +19,13 @@ fn select(building_image: bool) -> Option<StdInput> {
     let (source, provenance) = std_root::resolve();
     Some(match source {
         StdSource::Embedded => match carried_image() {
-            Some(bytes) => StdInput::Image {
-                bytes,
-                tree_root: None,
-                provenance,
+            Some(bytes) => match StdImage::parse(bytes) {
+                Ok(image) => StdInput::Image {
+                    image,
+                    tree_root: None,
+                    provenance,
+                },
+                Err(reason) => StdInput::Unavailable(format!("stdlib image corrupt: {reason}")),
             },
             None if provenance == StdProvenance::Env => StdInput::Unavailable(format!(
                 "{}={} was requested but this binary has no stdlib compiled into it",
@@ -30,8 +36,8 @@ fn select(building_image: bool) -> Option<StdInput> {
         },
         StdSource::SourceTree(root) if building_image => StdInput::Tree { root, provenance },
         StdSource::SourceTree(root) => match image_for_tree(&root) {
-            Ok(bytes) => StdInput::Image {
-                bytes,
+            Ok(image) => StdInput::Image {
+                image,
                 tree_root: Some(root),
                 provenance,
             },
@@ -52,51 +58,48 @@ fn carried_image() -> Option<&'static [u8]> {
     }
 }
 
-fn image_for_tree(root: &Path) -> Result<&'static [u8], String> {
-    let dir = vn_modules::artifact::get_cache_dir().join("std");
-    let path = dir.join(format!(
-        "std.{:016x}.vnb",
-        crate::std_stamp::tree_stamp(root, &dir)
-    ));
-    if let Some(bytes) = read_valid_image(&path) {
-        return Ok(bytes);
+fn image_for_tree(root: &Path) -> Result<StdImage, String> {
+    let store = ArtifactStore::portable(Area::Std);
+    let key = crate::std_stamp::tree_stamp(root, &store);
+    let path = store.entry_path(ArtifactKind::StdBundle, key);
+    if let Ok(image) = read_image(&path) {
+        vn_modules::store::mark_used(&path);
+        return Ok(image);
     }
-    build_image(root, &dir, &path)?;
-    vn_modules::artifact::prune_superseded(&path);
-    read_valid_image(&path)
-        .ok_or_else(|| format!("std image built from {} is unreadable", root.display()))
+    let staged = store
+        .stage(ArtifactKind::StdBundle, key)
+        .map_err(|e| format!("cannot prepare the std image cache: {e}"))?;
+    build_image(root, &staged)?;
+    store
+        .commit(&staged, ArtifactKind::StdBundle, key)
+        .map_err(|e| format!("cannot store the std image at {}: {e}", path.display()))?;
+    read_image(&path)
 }
 
-fn read_valid_image(path: &Path) -> Option<&'static [u8]> {
-    let bytes: &'static [u8] = Box::leak(std::fs::read(path).ok()?.into_boxed_slice());
-    vn_modules::std_image::StdImage::parse(bytes)
-        .is_ok()
-        .then_some(bytes)
+fn read_image(path: &Path) -> Result<StdImage, String> {
+    let bytes = std::fs::read(path)
+        .map_err(|e| format!("cannot read the std image {}: {e}", path.display()))?;
+    StdImage::parse(Box::leak(bytes.into_boxed_slice()))
 }
 
-fn build_image(root: &Path, dir: &Path, path: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    let tmp: PathBuf = path.with_extension(format!("tmp{}", std::process::id()));
+fn build_image(root: &Path, out: &Path) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("cannot locate vn: {e}"))?;
     let output = std::process::Command::new(exe)
         .arg(IMAGE_BUILD_COMMAND)
         .arg("--std-dir")
         .arg(root)
         .arg("--out")
-        .arg(&tmp)
+        .arg(out)
         .env(vn_core::env::EnvVar::Std.name(), root)
         .output()
         .map_err(|e| format!("cannot run vn {IMAGE_BUILD_COMMAND}: {e}"))?;
     if !output.status.success() {
-        let _ = std::fs::remove_file(&tmp);
+        let _ = std::fs::remove_file(out);
         return Err(format!(
             "cannot build the std image from {}:\n{}",
             root.display(),
             String::from_utf8_lossy(&output.stderr)
         ));
     }
-    std::fs::rename(&tmp, path).map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        format!("cannot store the std image at {}: {e}", path.display())
-    })
+    Ok(())
 }

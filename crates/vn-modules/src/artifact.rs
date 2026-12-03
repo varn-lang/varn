@@ -32,50 +32,6 @@ pub fn compiler_identity() -> u32 {
     BUILD_FINGERPRINT
 }
 
-pub fn prune_superseded(current: &Path) {
-    let (Some(dir), Some(name), Some(ext)) = (
-        current.parent(),
-        current.file_name().and_then(|n| n.to_str()),
-        current.extension().and_then(|e| e.to_str()),
-    ) else {
-        return;
-    };
-
-    let suffix = format!(".{ext}");
-    let Some(without_ext) = name.strip_suffix(&suffix) else {
-        return;
-    };
-    let Some(dot) = without_ext.rfind('.') else {
-        return;
-    };
-    let prefix = without_ext[..=dot].to_owned();
-
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut siblings: Vec<(std::time::SystemTime, PathBuf)> = entries
-        .flatten()
-        .filter_map(|entry| {
-            let path = entry.path();
-            let other = path.file_name()?.to_str()?;
-            if !other.starts_with(&prefix) || !other.ends_with(&suffix) {
-                return None;
-            }
-            let modified = entry.metadata().ok()?.modified().ok()?;
-            Some((modified, path))
-        })
-        .collect();
-    if siblings.len() <= ARTIFACT_GENERATIONS {
-        return;
-    }
-    siblings.sort_by_key(|b| std::cmp::Reverse(b.0));
-    for (_, path) in siblings.drain(ARTIFACT_GENERATIONS..) {
-        let _ = std::fs::remove_file(path);
-    }
-}
-
-pub const ARTIFACT_GENERATIONS: usize = 3;
-
 pub const MAGIC: &[u8; 4] = b"VARN";
 
 pub const MAGIC_VEXE: &[u8; 4] = b"VEXE";
@@ -96,6 +52,8 @@ pub enum ArtifactKind {
     ImportManifest = 5,
 
     AotBundle = 6,
+
+    SourceStamps = 7,
 }
 
 impl ArtifactKind {
@@ -107,6 +65,7 @@ impl ArtifactKind {
             4 => Some(Self::JitCode),
             5 => Some(Self::ImportManifest),
             6 => Some(Self::AotBundle),
+            7 => Some(Self::SourceStamps),
             _ => None,
         }
     }
@@ -119,6 +78,7 @@ impl ArtifactKind {
             Self::JitCode => "codigo JIT",
             Self::ImportManifest => "manifiesto de imports",
             Self::AotBundle => "programa AOT",
+            Self::SourceStamps => "huellas de fuentes",
         }
     }
 }

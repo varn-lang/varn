@@ -2,10 +2,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use vn_modules::artifact::{ArtifactClass, ArtifactKind};
 use vn_modules::std_root::{self, TreeModule};
+use vn_modules::store::ArtifactStore;
 
 const MTIME_RACY_WINDOW: Duration = Duration::from_secs(2);
-const MANIFEST_EXTENSION: &str = "stamps";
 
 struct Entry {
     len: u64,
@@ -20,19 +21,18 @@ struct Manifest {
 }
 
 impl Manifest {
-    fn read(path: &Path) -> Self {
-        std::fs::read_to_string(path)
+    fn read(store: &ArtifactStore, key: u64) -> Self {
+        store
+            .read(ArtifactKind::SourceStamps, key)
             .ok()
-            .and_then(|text| Self::parse(&text))
+            .flatten()
+            .and_then(|bytes| Self::parse(std::str::from_utf8(&bytes).ok()?))
             .unwrap_or_default()
     }
 
     fn parse(text: &str) -> Option<Self> {
         let mut lines = text.lines();
-        let (compiler, written) = lines.next()?.split_once(' ')?;
-        if compiler.parse::<u32>().ok()? != vn_modules::artifact::compiler_identity() {
-            return None;
-        }
+        let written = lines.next()?;
         let mut entries = BTreeMap::new();
         for line in lines {
             let mut fields = line.split('\t');
@@ -51,11 +51,7 @@ impl Manifest {
     }
 
     fn render(&self) -> String {
-        let mut text = format!(
-            "{} {}\n",
-            vn_modules::artifact::compiler_identity(),
-            self.written_ns
-        );
+        let mut text = format!("{}\n", self.written_ns);
         for (path, e) in &self.entries {
             text.push_str(&format!(
                 "{path}\t{}\t{}\t{}\n",
@@ -84,10 +80,9 @@ fn now_ns() -> u64 {
         .map_or(0, |d| d.as_nanos() as u64)
 }
 
-pub fn tree_stamp(root: &Path, cache_dir: &Path) -> u64 {
+pub fn tree_stamp(root: &Path, store: &ArtifactStore) -> u64 {
     let root_key = vn_core::fingerprint::fingerprint(root.to_string_lossy().as_bytes());
-    let manifest_path = cache_dir.join(format!("std.{root_key:016x}.{MANIFEST_EXTENSION}"));
-    let known = Manifest::read(&manifest_path);
+    let known = Manifest::read(store, root_key);
     let mut next = Manifest {
         written_ns: now_ns(),
         entries: BTreeMap::new(),
@@ -118,14 +113,14 @@ pub fn tree_stamp(root: &Path, cache_dir: &Path) -> u64 {
         next.entries.insert(module.path, entry);
     }
     if (rehashed || next.entries.len() != known.entries.len())
-        && std::fs::create_dir_all(cache_dir).is_ok()
-        && let Err(e) =
-            vn_modules::artifact::write_artifact_file(&manifest_path, next.render().as_bytes())
+        && let Err(e) = store.write(
+            ArtifactKind::SourceStamps,
+            ArtifactClass::Portable,
+            root_key,
+            next.render().as_bytes(),
+        )
     {
-        vn_core::term::terminal::error(format!(
-            "cannot store the std stamp manifest at {}: {e}",
-            manifest_path.display()
-        ));
+        vn_core::term::terminal::error(format!("cannot store the std stamp manifest: {e}"));
     }
     vn_core::fingerprint::fingerprint(&stamp)
 }

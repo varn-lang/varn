@@ -10,7 +10,7 @@ use crate::registry::{spec_for, MODULE_REGISTRY};
 
 pub enum StdInput {
     Image {
-        bytes: &'static [u8],
+        image: StdImage,
         tree_root: Option<PathBuf>,
         provenance: StdProvenance,
     },
@@ -24,7 +24,7 @@ pub enum StdInput {
 struct ActiveStd {
     specs: &'static [ModuleSpec],
 
-    image: Option<StdImage>,
+    image: Option<&'static StdImage>,
 
     tree_root: Option<PathBuf>,
     description: String,
@@ -42,10 +42,10 @@ fn active_std_result() -> &'static Result<Option<ActiveStd>, String> {
     ACTIVE_STD.get_or_init(|| match STD_INPUT.get() {
         None => Ok(None),
         Some(StdInput::Image {
-            bytes,
+            image,
             tree_root,
             provenance,
-        }) => load_image(bytes, tree_root.clone(), *provenance).map(Some),
+        }) => load_image(image, tree_root.clone(), *provenance).map(Some),
         Some(StdInput::Tree { root, provenance }) => Ok(Some(load_tree(root, *provenance))),
         Some(StdInput::Unavailable(reason)) => Err(reason.clone()),
     })
@@ -60,11 +60,10 @@ pub fn std_load_error() -> Option<&'static str> {
 }
 
 fn load_image(
-    bytes: &'static [u8],
+    image: &'static StdImage,
     tree_root: Option<PathBuf>,
     provenance: StdProvenance,
 ) -> Result<ActiveStd, String> {
-    let image = StdImage::parse(bytes).map_err(|e| format!("stdlib image corrupt: {e}"))?;
     if image.host_api_version != vn_core::HOST_API_VERSION {
         return Err(format!(
             "stdlib image incompatible: it requires host API v{} but this vn provides v{}",
