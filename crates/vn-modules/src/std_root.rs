@@ -101,7 +101,7 @@ pub struct TreeModule {
     pub id: String,
     pub path: String,
     pub len: u64,
-    pub content: u64,
+    pub modified_ns: u64,
 }
 
 pub fn tree_modules(root: &Path) -> Vec<TreeModule> {
@@ -129,14 +129,15 @@ pub fn tree_modules(root: &Path) -> Vec<TreeModule> {
                 .strip_suffix("/mod.vn")
                 .or_else(|| rel.strip_suffix(".vn"))
                 .unwrap_or(&rel);
-            let Ok(bytes) = std::fs::read(&p) else {
-                continue;
-            };
             out.push(TreeModule {
                 id: format!("{}{stem}", vn_core::ModuleKind::Stdlib.prefix()),
                 path: rel.clone(),
                 len: meta.len(),
-                content: vn_core::fingerprint::fingerprint(&bytes),
+                modified_ns: meta
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(u64::MAX, |d| d.as_nanos() as u64),
             });
         }
     }

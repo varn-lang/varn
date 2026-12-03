@@ -27,6 +27,7 @@ mod pm;
 mod policy;
 mod source_name;
 mod std_source;
+mod std_stamp;
 mod tester;
 
 use clap::Parser;

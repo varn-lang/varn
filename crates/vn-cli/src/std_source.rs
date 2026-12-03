@@ -52,21 +52,12 @@ fn carried_image() -> Option<&'static [u8]> {
     }
 }
 
-fn tree_stamp(root: &Path) -> u64 {
-    let mut stamp = vn_modules::artifact::compiler_identity()
-        .to_le_bytes()
-        .to_vec();
-    for m in std_root::tree_modules(root) {
-        stamp.extend_from_slice(m.path.as_bytes());
-        stamp.extend_from_slice(&m.len.to_le_bytes());
-        stamp.extend_from_slice(&m.content.to_le_bytes());
-    }
-    vn_core::fingerprint::fingerprint(&stamp)
-}
-
 fn image_for_tree(root: &Path) -> Result<&'static [u8], String> {
     let dir = vn_modules::artifact::get_cache_dir().join("std");
-    let path = dir.join(format!("std.{:016x}.vnb", tree_stamp(root)));
+    let path = dir.join(format!(
+        "std.{:016x}.vnb",
+        crate::std_stamp::tree_stamp(root, &dir)
+    ));
     if let Some(bytes) = read_valid_image(&path) {
         return Ok(bytes);
     }
