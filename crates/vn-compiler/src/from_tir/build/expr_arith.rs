@@ -2,7 +2,7 @@ use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
 use vn_core::BinOp;
 use vn_tir::{BackendTy, DynReason};
-use vn_tir::{TirExpr, TirUnOp};
+use vn_tir::{TirExpr, TirExprKind, TirUnOp};
 use vn_types::ssa::SsaOp;
 
 impl<'m> Builder<'m> {
@@ -13,6 +13,9 @@ impl<'m> Builder<'m> {
         rhs: &TirExpr,
         ty: BackendTy,
     ) -> Result<Value> {
+        if op == BinOp::Add && ty == BackendTy::Str {
+            return self.lower_str_chain(lhs, rhs);
+        }
         let mut l = self.lower_expr(lhs)?;
         let mut r = self.lower_expr(rhs)?;
         let is_cmp = op.is_comparison();
@@ -57,6 +60,32 @@ impl<'m> Builder<'m> {
             result
         } else {
             self.narrow_to(result, result_ty)
+        })
+    }
+
+    fn lower_str_chain(&mut self, lhs: &TirExpr, rhs: &TirExpr) -> Result<Value> {
+        let mut parts = Vec::new();
+        for operand in str_chain_operands(lhs, rhs) {
+            let v = self.lower_expr(operand)?;
+            parts.push(self.coerce(v, BackendTy::Str));
+        }
+        while parts.len() > MAX_BUILD_STR_PARTS {
+            let rest = parts.split_off(MAX_BUILD_STR_PARTS);
+            let head = self.emit(SsaOp::BuildStr { parts }, BackendTy::Str);
+            parts = std::iter::once(head).chain(rest).collect();
+        }
+        Ok(match parts[..] {
+            [] => self.emit(SsaOp::ConstStr("".into()), BackendTy::Str),
+            [only] => only,
+            [l, r] => self.emit(
+                SsaOp::Binary {
+                    op: vn_types::ssa::SsaBinOp::StrConcat,
+                    lhs: l,
+                    rhs: r,
+                },
+                BackendTy::Str,
+            ),
+            _ => self.emit(SsaOp::BuildStr { parts }, BackendTy::Str),
         })
     }
 
@@ -396,4 +425,26 @@ impl<'m> Builder<'m> {
         }
         Ok(self.emit(SsaOp::Cast { operand: v }, ty))
     }
+}
+
+const MAX_BUILD_STR_PARTS: usize = u8::MAX as usize;
+
+fn str_chain_operands<'e>(lhs: &'e TirExpr, rhs: &'e TirExpr) -> Vec<&'e TirExpr> {
+    let mut pending = vec![rhs, lhs];
+    let mut operands = Vec::new();
+    while let Some(e) = pending.pop() {
+        if let TirExprKind::Binary {
+            op: BinOp::Add,
+            lhs,
+            rhs,
+        } = &e.kind
+            && e.ty == BackendTy::Str
+        {
+            pending.push(rhs);
+            pending.push(lhs);
+        } else if !matches!(&e.kind, TirExprKind::StrLit(s) if s.is_empty()) {
+            operands.push(e);
+        }
+    }
+    operands
 }
