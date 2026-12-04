@@ -30,8 +30,6 @@ pub struct Event {
     pub body: Option<Value>,
 }
 
-impl Response {}
-
 impl Event {
     pub fn new(seq: i64, event: &'static str, body: Option<Value>) -> Self {
         Self {

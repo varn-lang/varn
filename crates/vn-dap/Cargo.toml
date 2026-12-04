@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-vn-core     = { path = "../vn-core" }
 vn-types    = { path = "../vn-types" }
 vn-pipeline = { path = "../vn-pipeline" }
 vn-runtime  = { path = "../vn-runtime" }

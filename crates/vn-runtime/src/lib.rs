@@ -13,9 +13,11 @@ pub use vn_vm::VM_STACK_BYTES as STACK_BYTES;
 
 pub mod debug {
     pub use vn_vm::debug::{
-        build_break_table, pcs_for_line, snapshot_frames, snapshot_vars, StepKind, StepState,
+        build_break_table, pcs_for_line, snapshot_frames, snapshot_vars, Debugger, SharedDebug,
+        StepKind, StepState, StopReason,
     };
-    pub use vn_vm::{BreakAction, DriveResult, FrameInfo, Vm};
+    pub use vn_vm::exec::ExecCtx;
+    pub use vn_vm::{FrameInfo, Vm};
 }
 
 pub fn configure_process(settings: &vn_core::env::Settings) {

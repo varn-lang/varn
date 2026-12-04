@@ -85,8 +85,8 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
         // by decoded lengths or verified jumps, so every read below is in
         // bounds and every opcode word is valid.
         loop {
-            if debugging && crate::debug::check_break(ctx, closure, frame_idx, ip) {
-                return Ok(VmValue::null());
+            if debugging {
+                crate::debug::check_break(ctx, closure, frame_idx, ip);
             }
 
             let code = &closure.proto.chunk.code;

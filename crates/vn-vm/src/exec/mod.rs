@@ -54,5 +54,4 @@ pub enum VmSuspend {
         cell: std::rc::Rc<crate::task::TaskCell>,
         dest_reg: u16,
     },
-    DebugBreak,
 }

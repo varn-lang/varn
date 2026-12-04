@@ -190,29 +190,26 @@ impl ExecCtx {
         depth: usize,
     ) -> VmResult<VmValue> {
         crate::exec::scheduler::request_osr(self, vn_types::ssa::OsrMode::Resume);
-        loop {
-            let outer = std::mem::replace(&mut self.jit.suspend_buf, std::ptr::null_mut());
-            let ran = self.run_until(depth);
-            self.jit.suspend_buf = outer;
-            if let Err(e) = ran {
-                self.abandon_generator(generator, depth);
-                return Err(e);
+        let outer = std::mem::replace(&mut self.jit.suspend_buf, std::ptr::null_mut());
+        let ran = self.run_until(depth);
+        self.jit.suspend_buf = outer;
+        if let Err(e) = ran {
+            self.abandon_generator(generator, depth);
+            return Err(e);
+        }
+        match self.vm_suspend.take() {
+            Some(VmSuspend::Yield { value, dest_reg }) => {
+                self.park_generator(generator, depth, value, dest_reg)
             }
-            match self.vm_suspend.take() {
-                Some(VmSuspend::Yield { value, dest_reg }) => {
-                    return self.park_generator(generator, depth, value, dest_reg);
-                }
-                Some(VmSuspend::Await { .. }) => {
-                    self.abandon_generator(generator, depth);
-                    return Err(RuntimeError::new(
-                        "cannot use `await` inside a sync generator — declare it `async function*`",
-                    ));
-                }
-                Some(VmSuspend::DebugBreak) => {}
-                None => {
-                    generator.finish();
-                    return Ok(VmValue::null());
-                }
+            Some(VmSuspend::Await { .. }) => {
+                self.abandon_generator(generator, depth);
+                Err(RuntimeError::new(
+                    "cannot use `await` inside a sync generator — declare it `async function*`",
+                ))
+            }
+            None => {
+                generator.finish();
+                Ok(VmValue::null())
             }
         }
     }
@@ -250,7 +247,7 @@ impl ExecCtx {
             Some(VmSuspend::Yield { value, dest_reg }) => {
                 self.park_generator(generator, 0, value, dest_reg)
             }
-            Some(VmSuspend::Await { .. }) | Some(VmSuspend::DebugBreak) | None => {
+            Some(VmSuspend::Await { .. }) | None => {
                 generator.close();
                 Ok(VmValue::null())
             }
@@ -289,7 +286,7 @@ impl ExecCtx {
             Some(VmSuspend::Yield { value, dest_reg }) => {
                 self.park_generator(generator, depth, value, dest_reg)
             }
-            Some(VmSuspend::Await { .. }) | Some(VmSuspend::DebugBreak) | None => {
+            Some(VmSuspend::Await { .. }) | None => {
                 self.abandon_generator(generator, depth);
                 Ok(VmValue::null())
             }

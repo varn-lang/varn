@@ -53,11 +53,7 @@ pub fn enter_main(machine: &mut Vm, main_proto: Rc<FunctionProto>) -> Rc<Functio
 }
 
 pub fn drive_entry(machine: &mut Vm, main_proto: &Rc<FunctionProto>) -> Result<(), ExecError> {
-    let mut resume = |_: &mut Vm| vn_vm::BreakAction::Resume;
-    match machine.drive(main_proto, &mut resume) {
-        vn_vm::DriveResult::Done(_) | vn_vm::DriveResult::Stopped => Ok(()),
-        vn_vm::DriveResult::Failed(e) => Err(ExecError::from(e)),
-    }
+    machine.drive(main_proto).map(drop).map_err(ExecError::from)
 }
 
 pub fn run_unit(

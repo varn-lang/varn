@@ -126,7 +126,7 @@ impl ExecCtx {
         match &self.vm_suspend {
             Some(VmSuspend::Yield { value: v, .. }) => value(*v),
             Some(VmSuspend::Await { cell, .. }) => cell.trace_cells(&mut |c| value(c.get())),
-            Some(VmSuspend::DebugBreak) | None => {}
+            None => {}
         }
         self.for_each_jit_slot(|slot| value(unsafe { *slot }));
         for frame in &self.frames {

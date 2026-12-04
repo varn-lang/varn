@@ -178,7 +178,7 @@ pub struct ExecCtx {
 
     pub(crate) task_queue: std::cell::OnceCell<super::scheduler::TaskQueue>,
 
-    pub debug: Option<Box<crate::debug::DebugSession>>,
+    pub debug: Option<crate::debug::SharedDebug>,
 }
 
 impl ExecCtx {
@@ -359,8 +359,8 @@ impl ExecCtx {
         unsafe { &mut *self.modules.table.get() }.insert(id, val);
     }
 
-    pub fn debug_session(&mut self) -> &mut crate::debug::DebugSession {
-        self.debug.get_or_insert_with(Default::default)
+    pub fn debug_session(&mut self) -> crate::debug::SharedDebug {
+        Rc::clone(self.debug.get_or_insert_with(Default::default))
     }
 
     pub(crate) fn fork_for_task(&self) -> Self {
@@ -392,7 +392,7 @@ impl ExecCtx {
             hashable_keys: Rc::clone(&self.hashable_keys),
             stage: Vec::new(),
             task_queue: std::cell::OnceCell::new(),
-            debug: None,
+            debug: self.debug.clone(),
         }
     }
 }

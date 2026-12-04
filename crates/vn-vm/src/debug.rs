@@ -29,12 +29,25 @@ impl StepState {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StopReason {
+    Breakpoint,
+    Step,
+}
+
+pub trait Debugger {
+    fn paused(&mut self, ctx: &mut crate::exec::ExecCtx, reason: StopReason);
+    fn output(&mut self, text: &str);
+}
+
 #[derive(Default)]
 pub struct DebugSession {
     pub breaks: Option<Rc<BreakTable>>,
     pub step: Option<StepState>,
-    pub skip: Option<(usize, usize)>,
+    pub debugger: Option<Box<dyn Debugger>>,
 }
+
+pub type SharedDebug = Rc<std::cell::RefCell<DebugSession>>;
 
 pub fn build_break_table(entries: &[(usize, usize)]) -> Rc<BreakTable> {
     let mut table = BreakTable::default();

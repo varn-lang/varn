@@ -1,327 +1,253 @@
-use std::io::{BufRead, Write};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use serde_json::{json, Value};
+use vn_runtime::debug::{
+    snapshot_frames, snapshot_vars, Debugger, ExecCtx, SharedDebug, StepKind, StepState, StopReason,
+};
 
-use crate::driver::{Driver, ResumeOutcome};
-use crate::protocol::{Event, LaunchArgs, Request, Response, SetBreakpointsArgs};
+use crate::breakpoints::Breakpoints;
+use crate::channel::Channel;
+use crate::driver::Debuggee;
+use crate::protocol::{LaunchArgs, Request, SetBreakpointsArgs};
 
-pub fn run_stdio() {
-    let stdin = std::io::stdin();
-    let mut adapter = Adapter::new();
-    let mut handle = stdin.lock();
-    while let Some(msg) = read_message(&mut handle) {
-        if !adapter.handle(&msg) {
-            break;
-        }
-    }
-}
+const FRAME_SCOPE_BASE: i64 = 1000;
 
+#[derive(Default)]
 struct Adapter {
-    seq: i64,
-    driver: Driver,
+    channel: Channel,
+    breakpoints: Breakpoints,
     entry_pending: bool,
-    launched: bool,
 }
 
 impl Adapter {
-    fn new() -> Self {
-        Self {
-            seq: 0,
-            driver: Driver::new(),
-            entry_pending: false,
-            launched: false,
-        }
+    fn set_breakpoints(&mut self, request: &Request) -> Result<Option<Value>, String> {
+        let args: SetBreakpointsArgs = request
+            .arguments
+            .clone()
+            .and_then(|v| serde_json::from_value(v).ok())
+            .ok_or_else(|| "bad setBreakpoints arguments".to_string())?;
+        let path = args.source.path.or(args.source.name).unwrap_or_default();
+        let lines: Vec<u32> = args
+            .breakpoints
+            .unwrap_or_default()
+            .iter()
+            .map(|b| b.line)
+            .collect();
+        let verified = self.breakpoints.set(&path, &lines);
+        let body: Vec<Value> = lines
+            .iter()
+            .zip(verified)
+            .map(|(line, verified)| json!({"verified": verified, "line": line}))
+            .collect();
+        Ok(Some(json!({"breakpoints": body})))
     }
 
-    fn next_seq(&mut self) -> i64 {
-        self.seq += 1;
-        self.seq
+    fn disconnect(&mut self, request: &Request) -> ! {
+        self.channel.respond(request, Ok(None));
+        self.channel.event("terminated", None);
+        std::process::exit(0)
     }
 
-    fn respond(
-        &mut self,
-        req: &Request,
-        success: bool,
-        message: Option<String>,
-        body: Option<Value>,
-    ) {
-        let seq = self.next_seq();
-        let resp = Response {
-            seq,
-            r#type: "response",
-            request_seq: req.seq,
-            success,
-            command: req.command.clone(),
-            message,
-            body,
-        };
-        write_message(&serde_json::to_string(&resp).unwrap_or_default());
-    }
-
-    fn ok(&mut self, req: &Request, body: Option<Value>) {
-        self.respond(req, true, None, body);
-    }
-
-    fn fail(&mut self, req: &Request, message: String) {
-        self.respond(req, false, Some(message), None);
-    }
-
-    fn event(&mut self, event: &'static str, body: Option<Value>) {
-        let seq = self.next_seq();
-        let ev = Event::new(seq, event, body);
-        write_message(&serde_json::to_string(&ev).unwrap_or_default());
-    }
-
-    fn stopped(&mut self, reason: &'static str) {
-        self.event("stopped", Some(json!({"reason": reason, "threadId": 1})));
-    }
-
-    fn handle(&mut self, raw: &str) -> bool {
-        let req: Request = match serde_json::from_str(raw) {
-            Ok(r) => r,
-            Err(_) => return true,
-        };
-        match req.command.as_str() {
-            "initialize" => {
-                self.ok(
-                    &req,
-                    Some(json!({
-                        "supportsConfigurationDoneRequest": true,
-                        "supportsTerminateDebuggee": true,
-                        "supportsRestartRequest": false,
-                    })),
-                );
-                self.event("initialized", None);
-            }
-            "launch" => {
-                let args: LaunchArgs = req
-                    .arguments
-                    .clone()
-                    .and_then(|v| serde_json::from_value(v).ok())
-                    .unwrap_or_default();
-                match args.program {
-                    Some(program) => match self.driver.launch(&program, args.stop_on_entry) {
-                        Ok(entry) => {
-                            self.entry_pending = entry;
-                            self.launched = true;
-                            self.ok(&req, None);
-                        }
-                        Err(e) => self.fail(&req, e),
-                    },
-                    None => self.fail(&req, "launch requires a program path".to_string()),
+    fn serve_pause(&mut self, ctx: &mut ExecCtx, session: &SharedDebug) {
+        while let Some(request) = self.channel.read() {
+            let step = match request.command.as_str() {
+                "continue" => None,
+                "next" => Some(StepKind::Over),
+                "stepIn" => Some(StepKind::In),
+                "stepOut" => Some(StepKind::Out),
+                "disconnect" | "terminate" => self.disconnect(&request),
+                _ => {
+                    let result = self.inspect(ctx, &request);
+                    self.channel.respond(&request, result);
+                    continue;
                 }
+            };
+            if let Some(kind) = step {
+                session.borrow_mut().step = Some(StepState {
+                    kind,
+                    depth: ctx.frames.len(),
+                    line: snapshot_frames(ctx).first().map_or(0, |frame| frame.line),
+                });
             }
-            "setBreakpoints" => {
-                let args: SetBreakpointsArgs = match req
-                    .arguments
-                    .clone()
-                    .and_then(|v| serde_json::from_value(v).ok())
-                {
-                    Some(a) => a,
-                    None => {
-                        self.fail(&req, "bad setBreakpoints arguments".to_string());
-                        return true;
-                    }
-                };
-                let path = args.source.path.or(args.source.name).unwrap_or_default();
-                let lines: Vec<u32> = args
-                    .breakpoints
-                    .unwrap_or_default()
-                    .iter()
-                    .map(|b| b.line)
-                    .collect();
-                let verified = self.driver.set_breakpoints(&path, &lines);
-                let body: Vec<Value> = lines
-                    .iter()
-                    .zip(verified)
-                    .map(|(line, v)| json!({"verified": v, "line": line}))
-                    .collect();
-                self.ok(&req, Some(json!({"breakpoints": body})));
-            }
-            "configurationDone" => {
-                self.ok(&req, None);
-                self.resume_with_reason();
-            }
-            "threads" => {
-                self.ok(&req, Some(json!({"threads": [{"id": 1, "name": "main"}]})));
-            }
+            self.channel
+                .respond(&request, Ok(Some(json!({"allThreadsContinued": true}))));
+            return;
+        }
+        std::process::exit(0)
+    }
+
+    fn inspect(&mut self, ctx: &ExecCtx, request: &Request) -> Result<Option<Value>, String> {
+        let argument = |name: &str| {
+            request
+                .arguments
+                .as_ref()
+                .and_then(|v| v.get(name))
+                .and_then(Value::as_i64)
+                .unwrap_or(0)
+        };
+        match request.command.as_str() {
+            "setBreakpoints" => self.set_breakpoints(request),
+            "threads" => Ok(Some(threads())),
             "stackTrace" => {
-                let frames = match self.driver.machine() {
-                    Some(m) => vn_runtime::debug::snapshot_frames(&m.ctx),
-                    None => {
-                        self.fail(&req, "not launched".to_string());
-                        return true;
-                    }
-                };
-                let list: Vec<Value> = frames
+                let frames: Vec<Value> = snapshot_frames(ctx)
                     .iter()
                     .enumerate()
-                    .map(|(i, f)| {
+                    .map(|(id, frame)| {
                         json!({
-                            "id": i,
-                            "name": f.fn_name,
-                            "source": {"name": short_name(&f.file), "path": f.file},
-                            "line": f.line,
+                            "id": id,
+                            "name": frame.fn_name,
+                            "source": {"name": short_name(&frame.file), "path": frame.file},
+                            "line": frame.line,
                             "column": 1,
                         })
                     })
                     .collect();
-                let total = list.len();
-                self.ok(
-                    &req,
-                    Some(json!({"stackFrames": list, "totalFrames": total})),
-                );
+                let total = frames.len();
+                Ok(Some(json!({"stackFrames": frames, "totalFrames": total})))
             }
-            "scopes" => {
-                let frame: i64 = req
-                    .arguments
-                    .clone()
-                    .and_then(|v| v.get("frameId").and_then(|f| f.as_i64()))
-                    .unwrap_or(0);
-                self.ok(
-                    &req,
-                    Some(json!({"scopes": [{
-                        "name": "Locals",
-                        "variablesReference": 1000 + frame,
-                        "expensive": false,
-                    }]})),
-                );
-            }
+            "scopes" => Ok(Some(json!({"scopes": [{
+                "name": "Locals",
+                "variablesReference": FRAME_SCOPE_BASE + argument("frameId"),
+                "expensive": false,
+            }]}))),
             "variables" => {
-                let var_ref: i64 = req
-                    .arguments
-                    .clone()
-                    .and_then(|v| v.get("variablesReference").and_then(|f| f.as_i64()))
-                    .unwrap_or(0);
-                let frame = var_ref - 1000;
-                let vars = match self.driver.machine() {
-                    Some(m) if frame >= 0 => {
-                        vn_runtime::debug::snapshot_vars(&m.ctx, frame as usize)
-                    }
-                    None | Some(_) => {
-                        self.fail(&req, "bad variablesReference".to_string());
-                        return true;
-                    }
-                };
-                let list: Vec<Value> = vars
+                let frame = usize::try_from(argument("variablesReference") - FRAME_SCOPE_BASE)
+                    .map_err(|_| "bad variablesReference".to_string())?;
+                let variables: Vec<Value> = snapshot_vars(ctx, frame)
                     .iter()
-                    .map(|v| {
-                        json!({
-                            "name": v.name,
-                            "value": v.value,
-                            "variablesReference": 0,
-                        })
-                    })
+                    .map(|v| json!({"name": v.name, "value": v.value, "variablesReference": 0}))
                     .collect();
-                self.ok(&req, Some(json!({"variables": list})));
+                Ok(Some(json!({"variables": variables})))
             }
-            "continue" => {
-                self.ok(&req, Some(json!({"allThreadsContinued": true})));
-                self.entry_pending = false;
-                self.resume_with_reason();
-            }
-            "next" => {
-                self.ok(&req, None);
-                self.entry_pending = false;
-                self.step_with(vn_runtime::debug::StepKind::Over, "step");
-            }
-            "stepIn" => {
-                self.ok(&req, None);
-                self.entry_pending = false;
-                self.step_with(vn_runtime::debug::StepKind::In, "step");
-            }
-            "stepOut" => {
-                self.ok(&req, None);
-                self.entry_pending = false;
-                self.step_with(vn_runtime::debug::StepKind::Out, "step");
-            }
-            "pause" => {
-                self.fail(&req, "pause is not supported".to_string());
-            }
-            "disconnect" => {
-                self.ok(&req, None);
-                self.driver.disconnect();
-                self.event("terminated", None);
-                return false;
-            }
-            "terminate" => {
-                self.ok(&req, None);
-                self.driver.disconnect();
-                self.event("terminated", None);
-                return false;
-            }
-            _ => self.fail(&req, format!("unsupported command: {}", req.command)),
+            other => Err(format!("unsupported command: {other}")),
         }
-        true
     }
+}
 
-    fn resume_with_reason(&mut self) {
-        if !self.launched || self.driver.is_finished() {
-            return;
-        }
-        let reason: &'static str = if self.entry_pending {
-            self.entry_pending = false;
+struct Frontend {
+    adapter: Rc<RefCell<Adapter>>,
+    session: SharedDebug,
+}
+
+impl Debugger for Frontend {
+    fn paused(&mut self, ctx: &mut ExecCtx, reason: StopReason) {
+        let mut adapter = self.adapter.borrow_mut();
+        let reason = if std::mem::take(&mut adapter.entry_pending) {
             "entry"
         } else {
-            "breakpoint"
-        };
-        match self.driver.resume() {
-            ResumeOutcome::Stopped => self.stopped(reason),
-            ResumeOutcome::Terminated => self.event("terminated", None),
-            ResumeOutcome::RuntimeError(msg) => {
-                self.event("output", Some(json!({"category": "stderr", "output": msg})));
-                self.event("terminated", None);
+            match reason {
+                StopReason::Breakpoint => "breakpoint",
+                StopReason::Step => "step",
             }
-            ResumeOutcome::NotLaunched => {}
-        }
+        };
+        adapter
+            .channel
+            .event("stopped", Some(json!({"reason": reason, "threadId": 1})));
+        adapter.serve_pause(ctx, &self.session);
     }
 
-    fn step_with(&mut self, kind: vn_runtime::debug::StepKind, reason: &'static str) {
-        if !self.launched || self.driver.is_finished() {
-            return;
-        }
-        match self.driver.step(kind) {
-            ResumeOutcome::Stopped => self.stopped(reason),
-            ResumeOutcome::Terminated => self.event("terminated", None),
-            ResumeOutcome::RuntimeError(msg) => {
-                self.event("output", Some(json!({"category": "stderr", "output": msg})));
-                self.event("terminated", None);
-            }
-            ResumeOutcome::NotLaunched => {}
+    fn output(&mut self, text: &str) {
+        if !text.is_empty() {
+            self.adapter.borrow_mut().channel.event(
+                "output",
+                Some(json!({"category": "stdout", "output": text})),
+            );
         }
     }
+}
+
+pub fn run_stdio() {
+    let adapter = Rc::new(RefCell::new(Adapter::default()));
+    let mut debuggee: Option<Debuggee> = None;
+    loop {
+        let Some(request) = adapter.borrow_mut().channel.read() else {
+            return;
+        };
+        match request.command.as_str() {
+            "initialize" => {
+                let mut adapter = adapter.borrow_mut();
+                adapter.channel.respond(
+                    &request,
+                    Ok(Some(json!({
+                        "supportsConfigurationDoneRequest": true,
+                        "supportsTerminateDebuggee": true,
+                        "supportsRestartRequest": false,
+                    }))),
+                );
+                adapter.channel.event("initialized", None);
+            }
+            "launch" => {
+                let result = launch(&adapter, &request).map(|loaded| {
+                    debuggee = Some(loaded);
+                    None
+                });
+                adapter.borrow_mut().channel.respond(&request, result);
+            }
+            "configurationDone" => {
+                adapter.borrow_mut().channel.respond(&request, Ok(None));
+                if let Some(debuggee) = debuggee.take() {
+                    let outcome = debuggee.run();
+                    let mut adapter = adapter.borrow_mut();
+                    if let Err(message) = outcome {
+                        adapter.channel.event(
+                            "output",
+                            Some(json!({"category": "stderr", "output": message})),
+                        );
+                    }
+                    adapter.channel.event("terminated", None);
+                }
+            }
+            "setBreakpoints" => {
+                let mut adapter = adapter.borrow_mut();
+                let result = adapter.set_breakpoints(&request);
+                adapter.channel.respond(&request, result);
+            }
+            "threads" => adapter
+                .borrow_mut()
+                .channel
+                .respond(&request, Ok(Some(threads()))),
+            "disconnect" | "terminate" => adapter.borrow_mut().disconnect(&request),
+            other => {
+                let message = format!("unsupported command: {other}");
+                adapter.borrow_mut().channel.respond(&request, Err(message));
+            }
+        }
+    }
+}
+
+fn launch(adapter: &Rc<RefCell<Adapter>>, request: &Request) -> Result<Debuggee, String> {
+    let args: LaunchArgs = request
+        .arguments
+        .clone()
+        .and_then(|v| serde_json::from_value(v).ok())
+        .unwrap_or_default();
+    let program = args
+        .program
+        .ok_or_else(|| "launch requires a program path".to_string())?;
+    let mut debuggee = Debuggee::load(&program)?;
+    let session = debuggee.machine_mut().ctx.debug_session();
+    if args.stop_on_entry {
+        session.borrow_mut().step = Some(StepState {
+            kind: StepKind::In,
+            depth: usize::MAX,
+            line: u32::MAX,
+        });
+    }
+    session.borrow_mut().debugger = Some(Box::new(Frontend {
+        adapter: Rc::clone(adapter),
+        session: Rc::clone(&session),
+    }));
+    let mut adapter = adapter.borrow_mut();
+    adapter.entry_pending = args.stop_on_entry;
+    adapter.breakpoints.bind(debuggee.protos(), session);
+    Ok(debuggee)
+}
+
+fn threads() -> Value {
+    json!({"threads": [{"id": 1, "name": "main"}]})
 }
 
 fn short_name(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
-}
-
-fn read_message(input: &mut impl BufRead) -> Option<String> {
-    let mut len: usize = 0;
-    loop {
-        let mut line = String::new();
-        if input.read_line(&mut line).ok()? == 0 {
-            return None;
-        }
-        let line = line.trim_end_matches(['\r', '\n']);
-        if line.is_empty() {
-            break;
-        }
-        if let Some(rest) = line.strip_prefix("Content-Length:") {
-            len = rest.trim().parse().ok()?;
-        }
-    }
-    if len == 0 {
-        return None;
-    }
-    let mut buf = vec![0u8; len];
-    input.read_exact(&mut buf).ok()?;
-    String::from_utf8(buf).ok()
-}
-
-fn write_message(text: &str) {
-    let out = std::io::stdout();
-    let mut handle = out.lock();
-    let _ = write!(handle, "Content-Length: {}\r\n\r\n{text}", text.len());
-    let _ = handle.flush();
 }

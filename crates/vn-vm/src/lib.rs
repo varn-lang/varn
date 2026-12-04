@@ -7,7 +7,6 @@ pub mod closure;
 pub mod cpu_profile;
 pub mod debug;
 mod drive;
-pub use drive::{BreakAction, DriveResult};
 pub mod error;
 pub mod exec;
 pub mod frame;
