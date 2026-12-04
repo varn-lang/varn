@@ -11,6 +11,13 @@ impl<'a> FnEmitter<'a> {
         span: Span,
     ) -> TirExpr {
         let inner = self.lower_expr(expression);
+        let inner = if matches!(inner.ty, BackendTy::Nullable(_))
+            && !matches!(ty, BackendTy::Nullable(_) | BackendTy::Dynamic(_))
+        {
+            self.require_present(inner, span)
+        } else {
+            inner
+        };
         if matches!(inner.ty, BackendTy::Enum(_)) && matches!(ty, BackendTy::INT) {
             return self.field_access(
                 inner,
@@ -23,6 +30,31 @@ impl<'a> FnEmitter<'a> {
             return self.check_structure(inner, ty);
         }
         self.assert_type(inner, ty)
+    }
+
+    pub(super) fn require_present(&mut self, inner: TirExpr, span: Span) -> TirExpr {
+        let ty = inner.ty.non_nullable(self.tt);
+        if inner.ty == ty {
+            return inner;
+        }
+        let inner = self.pin(inner);
+        self.pending.push(TirStmt::Expr(TirExpr {
+            kind: TirExprKind::Unary {
+                op: vn_tir::TirUnOp::Present,
+                operand: Box::new(inner.clone()),
+            },
+            ty: inner.ty,
+            res: Resolution::None,
+            span,
+        }));
+        TirExpr {
+            kind: TirExprKind::Cast {
+                operand: Box::new(inner),
+            },
+            ty,
+            res: Resolution::None,
+            span,
+        }
     }
 
     fn checks_structure(&self, from: BackendTy, to: BackendTy) -> bool {

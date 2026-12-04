@@ -1,6 +1,6 @@
 use super::super::context::FnEmitter;
 use vn_core::ast::{ExprId, ExprKind};
-use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind};
+use vn_tir::{BackendTy, Span, TirExpr};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_expr_cast(
@@ -12,28 +12,7 @@ impl<'a> FnEmitter<'a> {
         match &self.ast_arena.expr(e).kind {
             ExprKind::NonNull { expression } => {
                 let inner = self.lower_expr(*expression);
-                let nn = inner.ty.non_nullable(self.tt);
-                if inner.ty == nn {
-                    return Some(inner);
-                }
-                let inner = self.pin(inner);
-                self.pending.push(vn_tir::TirStmt::Expr(TirExpr {
-                    kind: TirExprKind::Unary {
-                        op: vn_tir::TirUnOp::Present,
-                        operand: Box::new(inner.clone()),
-                    },
-                    ty: inner.ty,
-                    res: Resolution::None,
-                    span,
-                }));
-                Some(TirExpr {
-                    kind: TirExprKind::Cast {
-                        operand: Box::new(inner),
-                    },
-                    ty: nn,
-                    res: Resolution::None,
-                    span,
-                })
+                Some(self.require_present(inner, span))
             }
 
             ExprKind::As { expression, .. } => Some(self.lower_as_cast(*expression, ty, span)),

@@ -89,6 +89,18 @@ impl<'m> Builder<'m> {
         })
     }
 
+    fn unwrap_proven(&mut self, v: Value, target: BackendTy) -> Value {
+        let from = self.value_ty(v);
+        if !matches!(from, BackendTy::Nullable(_)) || matches!(target, BackendTy::Nullable(_)) {
+            return v;
+        }
+        let present = from.non_nullable(&self.tir.types);
+        if super::ops::numeric_domain(present).is_none() {
+            return v;
+        }
+        self.emit(SsaOp::Cast { operand: v }, present)
+    }
+
     fn u64_convert(&mut self, v: Value, conv: vn_core::ValueConv) -> Value {
         let ty = crate::ssa::verify::convert_result_ty(conv);
         self.emit(SsaOp::Convert { operand: v, conv }, ty)
@@ -369,6 +381,7 @@ impl<'m> Builder<'m> {
                 BackendTy::Bool,
             ));
         }
+        let v = self.unwrap_proven(v, node_ty);
         let unsigned_64 = BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64));
         if node_ty == unsigned_64 {
             let whole = match super::ops::numeric_domain(self.value_ty(v).representation()) {
