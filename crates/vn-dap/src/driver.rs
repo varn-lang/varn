@@ -39,7 +39,10 @@ impl Driver {
             vn_pipeline::Session::open(vn_pipeline::Anchor::File(std::path::Path::new(&canonical)))
                 .map_err(|e| format!("cannot open project: {e}"))?;
         let compiled = session
-            .compile(source, Request::executable(CachePolicy::Bypass).debuggable())
+            .compile(
+                source,
+                Request::executable(CachePolicy::Bypass).debuggable(),
+            )
             .into_executable()
             .map_err(|e| format!("compile failed: {e}"))?;
         let mut machine = boot_machine(
@@ -66,10 +69,7 @@ impl Driver {
     }
 
     pub fn set_breakpoints(&mut self, path: &str, lines: &[u32]) -> Vec<bool> {
-        let canonical = std::path::Path::new(path)
-            .canonicalize()
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_else(|_| path.to_owned());
+        let canonical = canonical_path(path);
         if lines.is_empty() {
             self.wanted.remove(&canonical);
         } else {
@@ -84,7 +84,7 @@ impl Driver {
 
     fn line_resolved(&self, path: &str, line: u32) -> bool {
         self.protos.iter().any(|p| {
-            p.chunk.source_file.as_ref() == path && !debug::pcs_for_line(p, line).is_empty()
+            canonical_path(&p.chunk.source_file) == path && !debug::pcs_for_line(p, line).is_empty()
         })
     }
 
@@ -92,7 +92,7 @@ impl Driver {
         let mut entries = Vec::new();
         for (path, lines) in &self.wanted {
             for proto in &self.protos {
-                if proto.chunk.source_file.as_ref() != path {
+                if canonical_path(&proto.chunk.source_file) != *path {
                     continue;
                 }
                 let ptr = Rc::as_ptr(proto) as usize;
@@ -180,6 +180,13 @@ impl Default for Driver {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn canonical_path(path: &str) -> String {
+    std::path::Path::new(path)
+        .canonicalize()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| path.to_owned())
 }
 
 fn arm_skip(machine: &mut Vm) {
