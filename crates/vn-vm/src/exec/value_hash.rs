@@ -87,7 +87,7 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
             14u8.hash(h);
             names.len().hash(h);
             let mut fields: u64 = 0;
-            for (slot, name) in names.iter().enumerate() {
+            for (name, slot) in obj.shape().fields() {
                 let mut field = rustc_hash::FxHasher::default();
                 name.as_ref().hash(&mut field);
                 if let Some(value) = obj.field_at(slot) {

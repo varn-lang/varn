@@ -12,17 +12,10 @@ pub(crate) fn object_entries(
         return None;
     };
     let obj = obj.borrow();
-    let mut named: Vec<(usize, String)> = obj
-        .shape()
-        .property_names
-        .iter()
-        .map(|(name, slot)| (*slot, name.to_string()))
-        .collect();
-    named.sort_by_key(|(slot, _)| *slot);
     Some(
-        named
-            .into_iter()
-            .filter_map(|(slot, name)| Some((name, obj.field_at(slot)?)))
+        obj.shape()
+            .fields()
+            .filter_map(|(name, slot)| Some((name.to_string(), obj.field_at(slot)?)))
             .collect(),
     )
 }
@@ -50,8 +43,9 @@ pub(crate) fn object_layout(
     };
     let obj = obj.borrow();
     let shape = std::rc::Rc::clone(obj.shape());
-    let values = (0..shape.ordered_names().len())
-        .map(|slot| obj.field_at(slot))
+    let values = shape
+        .fields()
+        .map(|(_, slot)| obj.field_at(slot))
         .collect::<Option<Vec<_>>>()?;
     Some(ObjectLayout { shape, values })
 }

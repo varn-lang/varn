@@ -5,5 +5,5 @@ pub(crate) fn build_with_shape_slice(
     vals: &[VmValue],
     heap: &mut Heap,
 ) -> VmValue {
-    heap.alloc_object_cell(shape, vals.len(), vals)
+    heap.alloc_object_with_shape_slice(&shape, vals)
 }

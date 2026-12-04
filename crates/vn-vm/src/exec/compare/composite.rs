@@ -82,7 +82,7 @@ fn expand(
             if names.len() != y.shape().ordered_names().len() {
                 return Some(false);
             }
-            for (slot, name) in names.iter().enumerate() {
+            for (name, slot) in x.shape().fields() {
                 let (Some(mine), Some(theirs)) = (x.field_at(slot), y.get(name)) else {
                     return Some(false);
                 };

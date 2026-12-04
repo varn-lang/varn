@@ -13,6 +13,8 @@ pub struct Shape {
     pub property_names: HashMap<RuntimeString, usize>,
 
     ordered: Vec<RuntimeString>,
+    slots: Vec<usize>,
+    positional: bool,
 
     json_prefixes: OnceCell<Vec<String>>,
     transitions: RefCell<HashMap<RuntimeString, Rc<Shape>>>,
@@ -31,24 +33,74 @@ impl std::fmt::Debug for Shape {
 }
 
 impl Shape {
-    pub fn create(
+    fn build(
         class: Option<Rc<crate::value::ClassObj>>,
+        ordered: Vec<RuntimeString>,
         property_names: HashMap<RuntimeString, usize>,
     ) -> Rc<Self> {
-        let mut by_slot: Vec<(usize, RuntimeString)> = property_names
-            .iter()
-            .map(|(k, &slot)| (slot, Arc::clone(k)))
-            .collect();
-        by_slot.sort_unstable_by_key(|(slot, _)| *slot);
-        let ordered: Vec<RuntimeString> = by_slot.into_iter().map(|(_, k)| k).collect();
+        let slots: Vec<usize> = ordered.iter().map(|name| property_names[name]).collect();
+        let positional = slots.iter().enumerate().all(|(position, &slot)| position == slot);
         Rc::new(Shape {
             id: NEXT_SHAPE_ID.fetch_add(1, Ordering::Relaxed),
             class,
             property_names,
             ordered,
+            slots,
+            positional,
             json_prefixes: OnceCell::new(),
             transitions: RefCell::new(HashMap::default()),
         })
+    }
+
+    fn extended(&self, key: RuntimeString) -> Rc<Self> {
+        let mut ordered = self.ordered.clone();
+        ordered.push(Arc::clone(&key));
+        let property_names = if self.class.is_none() {
+            ordered
+                .iter()
+                .map(|name| {
+                    let slot = vn_core::record_layout::record_slot(
+                        name,
+                        ordered.iter().map(AsRef::as_ref),
+                    );
+                    (Arc::clone(name), slot)
+                })
+                .collect()
+        } else {
+            let mut appended = self.property_names.clone();
+            appended.insert(key, self.ordered.len());
+            appended
+        };
+        Shape::build(self.class.clone(), ordered, property_names)
+    }
+
+    pub fn with_class(&self, class: Rc<crate::value::ClassObj>) -> Rc<Self> {
+        Shape::build(Some(class), self.ordered.clone(), self.property_names.clone())
+    }
+
+    pub fn class_root(class: Option<Rc<crate::value::ClassObj>>) -> Rc<Self> {
+        Shape::build(class, Vec::new(), HashMap::default())
+    }
+
+    #[inline]
+    pub fn slot_at(&self, position: usize) -> usize {
+        self.slots[position]
+    }
+
+    pub fn fields(&self) -> impl Iterator<Item = (&RuntimeString, usize)> + '_ {
+        self.ordered.iter().zip(self.slots.iter().copied())
+    }
+
+    #[inline]
+    pub fn slot_order<'v, V: Copy>(&self, values: &'v [V]) -> std::borrow::Cow<'v, [V]> {
+        if self.positional {
+            return std::borrow::Cow::Borrowed(values);
+        }
+        let mut placed = values.to_vec();
+        for (position, &value) in values.iter().enumerate() {
+            placed[self.slots[position]] = value;
+        }
+        std::borrow::Cow::Owned(placed)
     }
 
     #[inline]
@@ -74,7 +126,7 @@ impl Shape {
     }
 
     pub fn create_root() -> Rc<Self> {
-        Shape::create(None, HashMap::default())
+        Shape::class_root(None)
     }
 
     pub fn transition(&self, key: RuntimeString) -> Rc<Shape> {
@@ -82,27 +134,17 @@ impl Shape {
         if let Some(child) = trans.get(&key) {
             return Rc::clone(child);
         }
-        let mut new_props = self.property_names.clone();
-        let slot = new_props.len();
-        new_props.insert(Arc::clone(&key), slot);
-        let child = Shape::create(self.class.clone(), new_props);
+        let child = self.extended(Arc::clone(&key));
         trans.insert(key, Rc::clone(&child));
         child
     }
 
     #[inline]
     pub fn transition_str(&self, key: &str) -> Rc<Shape> {
-        let mut trans = self.transitions.borrow_mut();
-        if let Some(child) = trans.get(key) {
+        if let Some(child) = self.transitions.borrow().get(key) {
             return Rc::clone(child);
         }
-        let rc_key: RuntimeString = Arc::from(key);
-        let mut new_props = self.property_names.clone();
-        let slot = new_props.len();
-        new_props.insert(Arc::clone(&rc_key), slot);
-        let child = Shape::create(self.class.clone(), new_props);
-        trans.insert(rc_key, Rc::clone(&child));
-        child
+        self.transition(Arc::from(key))
     }
 }
 

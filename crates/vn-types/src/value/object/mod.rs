@@ -69,16 +69,21 @@ impl ObjData {
         I: IntoIterator<Item = (RuntimeString, VmValue)>,
     {
         let mut shape = root_shape();
-        let mut values: Vec<VmValue> = Vec::new();
+        let mut ordered: Vec<VmValue> = Vec::new();
         for (k, v) in pairs {
-            match shape.property_names.get(&k) {
-                Some(&slot) => values[slot] = v,
+            match shape
+                .ordered_names()
+                .iter()
+                .position(|known| *known == k)
+            {
+                Some(position) => ordered[position] = v,
                 None => {
                     shape = shape.transition(k);
-                    values.push(v);
+                    ordered.push(v);
                 }
             }
         }
+        let values = shape.slot_order(&ordered).into_owned();
         (shape, values)
     }
 }

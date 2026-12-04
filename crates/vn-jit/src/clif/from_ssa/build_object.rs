@@ -157,7 +157,12 @@ fn emit_build_object_inline(
 
     b.switch_to_block(header_blk);
     let r = b.block_params(header_blk)[0];
-    emit_build_object_body(b, ctx, &vals, shape_idx, count, class_idx, r);
+    let shape = ctx
+        .proto
+        .resolved_shape(shape_idx)
+        .ok_or("from_ssa: unresolved object shape")?;
+    let slots: Vec<usize> = (0..count).map(|position| shape.slot_at(position)).collect();
+    emit_build_object_body(b, ctx, &vals, &slots, shape_idx, count, class_idx, r);
     b.ins().jump(born_ok_blk, &[]);
 
     b.switch_to_block(born_ok_blk);
@@ -182,6 +187,7 @@ fn emit_build_object_body(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     vals: &[Value],
+    slots: &[usize],
     shape_idx: usize,
     count: usize,
     class_idx: usize,
@@ -248,9 +254,9 @@ fn emit_build_object_body(
     let zero64 = b.ins().iconst(types::I64, 0);
     b.ins()
         .store(flags, zero64, data, (olay.values_off - 8) as i32);
-    for (i, v) in vals.iter().enumerate() {
+    for (v, slot) in vals.iter().zip(slots) {
         b.ins()
-            .store(flags, *v, data, (olay.values_off + i * 16) as i32);
+            .store(flags, *v, data, (olay.values_off + slot * 16) as i32);
     }
 }
 

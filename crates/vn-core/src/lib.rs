@@ -31,6 +31,7 @@ pub mod op_id;
 pub mod opcode;
 pub mod ops;
 pub mod paths;
+pub mod record_layout;
 pub mod regex_pattern;
 pub mod runtime_kind;
 pub mod runtime_ops;

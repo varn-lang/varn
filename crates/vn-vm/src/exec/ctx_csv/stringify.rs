@@ -30,15 +30,8 @@ pub(crate) fn stringify_csv(
             match ctx.heap.get(first.as_heap()) {
                 Some(HeapObj::Object(first_obj)) => {
                     let shape = first_obj.borrow().shape().clone();
-                    let prop_names: Vec<String> = {
-                        let mut names_with_slots: Vec<(String, usize)> = shape
-                            .property_names
-                            .iter()
-                            .map(|(k, &slot)| (k.to_string(), slot))
-                            .collect();
-                        names_with_slots.sort_by_key(|(_, slot)| *slot);
-                        names_with_slots.into_iter().map(|(k, _)| k).collect()
-                    };
+                    let prop_names: Vec<String> =
+                        shape.ordered_names().iter().map(|k| k.to_string()).collect();
 
                     for (i, name) in prop_names.iter().enumerate() {
                         if i > 0 {
@@ -55,10 +48,11 @@ pub(crate) fn stringify_csv(
                         if let Some(HeapObj::Object(obj)) = ctx.heap.get(item.as_heap()) {
                             let o = obj.borrow();
                             let inline = o.inline_slice();
-                            for (slot, _) in prop_names.iter().enumerate() {
-                                if slot > 0 {
+                            for position in 0..prop_names.len() {
+                                if position > 0 {
                                     out.push(delim_char);
                                 }
+                                let slot = shape.slot_at(position);
                                 let val = if slot < inline.len() {
                                     inline[slot].get()
                                 } else {

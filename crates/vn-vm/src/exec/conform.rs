@@ -316,7 +316,8 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                 fields,
                 desc as *const TypeDesc as usize,
             ) {
-                for (slot, field) in fields.iter().enumerate() {
+                for (position, field) in fields.iter().enumerate() {
+                    let slot = obj.shape().slot_at(position);
                     let Some(x) = obj.field_at(slot).filter(|x| !x.is_null()) else {
                         if field.optional
                             || matches!(field.ty, TypeDesc::Nullable(_) | TypeDesc::Any)

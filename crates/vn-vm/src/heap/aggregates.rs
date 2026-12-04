@@ -75,7 +75,8 @@ impl HeapInner {
         shape: &Rc<vn_types::Shape>,
         values: &[VmValue],
     ) -> VmValue {
-        self.alloc_object_cell(Rc::clone(shape), values.len(), values)
+        let placed = shape.slot_order(values);
+        self.alloc_object_cell(Rc::clone(shape), placed.len(), &placed)
     }
 
     pub fn alloc_map_sized(&mut self, hint: usize) -> VmValue {

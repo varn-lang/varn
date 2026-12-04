@@ -104,12 +104,15 @@ pub(super) fn project_aligned_fields(
         desc,
         parent: scope,
     };
-    for (slot, field) in fields.iter().enumerate() {
+    for (position, field) in fields.iter().enumerate() {
         if !inner_changes(&field.ty) {
             continue;
         }
         let x = match heap.get(v.as_heap()) {
-            Some(HeapObj::Object(obj)) => obj.borrow().field_at(slot)?,
+            Some(HeapObj::Object(obj)) => {
+                let obj = obj.borrow();
+                obj.field_at(obj.shape().slot_at(position))?
+            }
             _ => return None,
         };
         let projected = walk(heap, stack_floor, x, &field.ty, Some(&inner), visiting);

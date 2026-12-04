@@ -9,7 +9,7 @@ impl Heap {
         const SENTINEL_FIELD: u64 = 0xFEED_BEEF_CAFE_1234;
         const TAIL: usize = 3;
 
-        let shape = vn_types::Shape::create(None, rustc_hash::FxHashMap::default());
+        let shape = vn_types::Shape::create_root();
         let shape_id = shape.id;
 
         let mut probe = vec![0u64; vn_types::ObjData::bytes_for(TAIL) / 8];

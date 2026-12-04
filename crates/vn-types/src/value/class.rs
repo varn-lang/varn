@@ -96,7 +96,7 @@ impl ClassObj {
     pub fn init_root_shape(self: &Rc<Self>) {
         let mut root = self.root_shape.borrow_mut();
         if root.class.is_none() {
-            *root = super::shape::Shape::create(Some(self.clone()), HashMap::default());
+            *root = super::shape::Shape::class_root(Some(self.clone()));
         }
     }
 
@@ -126,13 +126,11 @@ impl ClassObj {
             return false;
         }
         super::instance::invalidate_layout_cache();
-        let properties: HashMap<RuntimeString, usize> = layout
-            .fields
-            .iter()
-            .enumerate()
-            .map(|(slot, f)| (f.name.clone(), slot))
-            .collect();
-        *self.root_shape.borrow_mut() = super::shape::Shape::create(Some(self.clone()), properties);
+        let root = layout.fields.iter().fold(
+            super::shape::Shape::class_root(Some(self.clone())),
+            |shape, field| shape.transition(field.name.clone()),
+        );
+        *self.root_shape.borrow_mut() = root;
         *self.instance_shape_cache.borrow_mut() = None;
         *self.layout.borrow_mut() = layout;
         true

@@ -211,21 +211,14 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 let shape = obj.shape();
                 let prefixes = shape.json_prefixes();
                 let inline = obj.inline_slice();
-                if inline.len() >= prefixes.len() {
-                    for (slot, prefix) in prefixes.iter().enumerate() {
-                        out.push_str(prefix);
-                        write_json_vm(ctx, inline[slot].get(), out, depth + 1);
-                    }
-                } else {
-                    for (slot, prefix) in prefixes.iter().enumerate() {
-                        out.push_str(prefix);
-                        write_json_vm(
-                            ctx,
-                            obj.field_at(slot).unwrap_or_else(VmValue::null),
-                            out,
-                            depth + 1,
-                        );
-                    }
+                for (position, prefix) in prefixes.iter().enumerate() {
+                    let slot = shape.slot_at(position);
+                    let value = match inline.get(slot) {
+                        Some(cell) => cell.get(),
+                        None => obj.field_at(slot).unwrap_or_else(VmValue::null),
+                    };
+                    out.push_str(prefix);
+                    write_json_vm(ctx, value, out, depth + 1);
                 }
                 out.push('}');
                 return;
