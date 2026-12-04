@@ -1,6 +1,4 @@
-#[cfg(target_arch = "x86_64")]
-use iced_x86::{Decoder, DecoderOptions, Formatter, Instruction, IntelFormatter};
-use vn_jit::clif::debug::{inspect, ClifInspection, CodeBytes};
+use vn_jit::clif::debug::{inspect, ClifInspection};
 use vn_jit::clif::lower::gate_reason;
 use vn_jit_image::JitHelpers;
 use vn_types::{FunctionProto, PoolEntry};
@@ -23,14 +21,14 @@ pub struct CompiledFunction {
 }
 
 impl CompiledFunction {
-    fn source_line(&self, ip: u32) -> Option<u32> {
+    pub(crate) fn source_line(&self, ip: u32) -> Option<u32> {
         self.lines
             .get(ip as usize)
             .copied()
             .filter(|line| *line > 0)
     }
 
-    fn describe(&self) -> String {
+    pub(crate) fn describe(&self) -> String {
         match (&self.tier, &self.inspection) {
             (Tier::Clif, Some(inspection)) => {
                 let activation = if inspection.framed {
@@ -121,7 +119,7 @@ fn walk(
     }
 }
 
-fn header(title: &str, functions: &[CompiledFunction]) -> String {
+pub(crate) fn header(title: &str, functions: &[CompiledFunction]) -> String {
     let native = functions
         .iter()
         .filter(|function| function.tier == Tier::Clif)
@@ -131,77 +129,6 @@ fn header(title: &str, functions: &[CompiledFunction]) -> String {
         functions.len(),
         functions.len() - native
     )
-}
-
-pub fn render_machine_code(functions: &[CompiledFunction], with_wrapper: bool) -> String {
-    let mut out = header(
-        &format!("Varn machine code made by Cranelift for {}", host()),
-        functions,
-    );
-    for function in functions {
-        out.push_str(&format!(
-            "\nfn {} [{}]\n",
-            function.name,
-            function.describe()
-        ));
-        out.push_str(&format!("  ; at run time: {}\n", function.runtime));
-        let Some(inspection) = &function.inspection else {
-            continue;
-        };
-        if let Some(code) = &inspection.code {
-            render_code(function, inspection, code, with_wrapper, &mut out);
-        }
-    }
-    out
-}
-
-fn render_code(
-    function: &CompiledFunction,
-    inspection: &ClifInspection,
-    code: &CodeBytes,
-    with_wrapper: bool,
-    out: &mut String,
-) {
-    for reason in &inspection.fa_reasons {
-        out.push_str(&format!("  ; frame aware: {reason}\n"));
-    }
-    let length = code.bytes.len();
-    let raw_end = (code.raw_off + code.raw_len).min(length);
-    let entry = code.entry_off.min(length);
-    out.push_str("  ; function body\n");
-    push_instructions(
-        function,
-        &code.locations,
-        &code.bytes[code.raw_off.min(length)..raw_end],
-        code.raw_off as u64,
-        out,
-    );
-    if with_wrapper {
-        out.push_str("  ; entry wrapper, called by the VM\n");
-        push_instructions(function, &[], &code.bytes[entry..], entry as u64, out);
-    }
-}
-
-fn push_instructions(
-    function: &CompiledFunction,
-    locations: &[(u32, u32)],
-    bytes: &[u8],
-    base: u64,
-    out: &mut String,
-) {
-    for (offset, text) in disassemble(bytes, base) {
-        let line = location_at(locations, offset).and_then(|ip| function.source_line(ip));
-        let line = line.map_or_else(|| "-".to_owned(), |line| line.to_string());
-        out.push_str(&format!("    {offset:04x}  {line:>4}  {text}\n"));
-    }
-}
-
-fn location_at(locations: &[(u32, u32)], offset: u64) -> Option<u32> {
-    locations
-        .iter()
-        .take_while(|(start, _)| u64::from(*start) <= offset)
-        .last()
-        .map(|(_, ip)| *ip)
 }
 
 pub fn render_clif(functions: &[CompiledFunction]) -> String {
@@ -242,45 +169,4 @@ fn annotated(function: &CompiledFunction, text: &str) -> String {
         Some(line) => format!("  {text}  ; line {line}"),
         None => format!("  {text}"),
     }
-}
-
-fn host() -> &'static str {
-    if cfg!(target_arch = "x86_64") {
-        "x86-64, Intel syntax"
-    } else {
-        "this host, as raw bytes"
-    }
-}
-
-#[cfg(target_arch = "x86_64")]
-fn disassemble(bytes: &[u8], base: u64) -> Vec<(u64, String)> {
-    let mut decoder = Decoder::with_ip(64, bytes, base, DecoderOptions::NONE);
-    let mut formatter = IntelFormatter::new();
-    let options = formatter.options_mut();
-    options.set_hex_prefix("0x");
-    options.set_hex_suffix("");
-    options.set_uppercase_hex(false);
-    options.set_branch_leading_zeros(false);
-    options.set_small_hex_numbers_in_decimal(true);
-    let mut instruction = Instruction::default();
-    let mut lines = Vec::new();
-    while decoder.can_decode() {
-        decoder.decode_out(&mut instruction);
-        let mut text = String::new();
-        formatter.format(&instruction, &mut text);
-        lines.push((instruction.ip(), text));
-    }
-    lines
-}
-
-#[cfg(not(target_arch = "x86_64"))]
-fn disassemble(bytes: &[u8], base: u64) -> Vec<(u64, String)> {
-    bytes
-        .chunks(16)
-        .enumerate()
-        .map(|(index, chunk)| {
-            let hex: Vec<String> = chunk.iter().map(|byte| format!("{byte:02x}")).collect();
-            (base + (index * 16) as u64, hex.join(" "))
-        })
-        .collect()
 }

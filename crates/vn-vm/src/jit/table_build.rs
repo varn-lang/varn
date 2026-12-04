@@ -46,6 +46,7 @@ macro_rules! fill_tail {
             call_layout: super::call_layout::probe(),
             str_layout: crate::heap::Heap::jit_str_layout(),
             call_targets: Box::leak(Box::new([ $( $path as *const () as usize, )* ])),
+            call_target_names: &[ $( stringify!($field), )* ],
         }
     }};
 }

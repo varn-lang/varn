@@ -289,6 +289,7 @@ pub struct JitHelpers {
     pub call_layout: JitCallLayout,
     pub str_layout: JitStrLayout,
     pub call_targets: &'static [usize],
+    pub call_target_names: &'static [&'static str],
 }
 
 impl JitHelpers {

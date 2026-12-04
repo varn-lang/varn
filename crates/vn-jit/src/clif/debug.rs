@@ -11,6 +11,8 @@ pub struct CodeBytes {
     pub raw_len: usize,
     pub entry_off: usize,
     pub locations: Vec<(u32, u32)>,
+    pub abs_relocs: Vec<(u32, AbsSym)>,
+    pub call_relocs: Vec<(u32, u32)>,
 }
 
 #[derive(Debug, Default)]
@@ -20,6 +22,7 @@ pub struct ClifDebugSink {
     pub code: Option<CodeBytes>,
 }
 
+use vn_jit_image::{AbsSym, CodeImage};
 use vn_types::ssa::{SsaProto, ValueId};
 
 use cranelift_codegen::ir::Function;
@@ -57,20 +60,17 @@ fn val_class(ssa: &SsaProto, v: ValueId) -> String {
     format!("v{v}:{:?}", ssa.value_ty(v))
 }
 
-pub(super) fn capture_code(
-    debug: &mut Option<&mut ClifDebugSink>,
-    code: &[u8],
-    raw_len: usize,
-    wrapper_off: usize,
-    locations: &[(u32, u32)],
-) {
+pub(super) fn capture_code(debug: &mut Option<&mut ClifDebugSink>, image: &CodeImage) {
     if let Some(sink) = debug.as_deref_mut() {
+        let end = image.host_off.map_or(image.code.len(), |off| off as usize);
         sink.code = Some(CodeBytes {
-            bytes: code.to_vec(),
+            bytes: image.code[..end].to_vec(),
             raw_off: 0,
-            raw_len,
-            entry_off: wrapper_off,
-            locations: locations.to_vec(),
+            raw_len: image.raw_len(),
+            entry_off: image.wrapper_off as usize,
+            locations: image.locations.clone(),
+            abs_relocs: image.abs_relocs.clone(),
+            call_relocs: image.call_relocs.clone(),
         });
     }
 }

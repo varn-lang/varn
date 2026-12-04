@@ -169,13 +169,7 @@ fn lower_proto(
                 .then(|| build_host_thunk(proto, isa))
                 .transpose()?;
             let image = assemble_image(lowered, wrapper, host, activation);
-            super::debug::capture_code(
-                &mut debug,
-                &image.code[..image.host_off.map_or(image.code.len(), |off| off as usize)],
-                image.raw_len(),
-                image.wrapper_off as usize,
-                &image.locations,
-            );
+            super::debug::capture_code(&mut debug, &image);
             Ok(image)
         }
         Err(reason) => {
