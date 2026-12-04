@@ -66,7 +66,8 @@ impl<'a> FnEmitter<'a> {
             Err(unchanged) => unchanged,
         };
         let numeric = matches!(ty.non_nullable(self.tt), BackendTy::Num(_));
-        if numeric && matches!(ty, BackendTy::Nullable(_)) && matches!(e.ty, BackendTy::Dynamic(_)) {
+        if numeric && matches!(ty, BackendTy::Nullable(_)) && matches!(e.ty, BackendTy::Dynamic(_))
+        {
             return self.assert_nullable_number(e, ty);
         }
         if !numeric && self.crosses_dynamic_boundary(&e, ty) {

@@ -39,7 +39,10 @@ impl Shape {
         property_names: HashMap<RuntimeString, usize>,
     ) -> Rc<Self> {
         let slots: Vec<usize> = ordered.iter().map(|name| property_names[name]).collect();
-        let positional = slots.iter().enumerate().all(|(position, &slot)| position == slot);
+        let positional = slots
+            .iter()
+            .enumerate()
+            .all(|(position, &slot)| position == slot);
         Rc::new(Shape {
             id: NEXT_SHAPE_ID.fetch_add(1, Ordering::Relaxed),
             class,
@@ -75,7 +78,11 @@ impl Shape {
     }
 
     pub fn with_class(&self, class: Rc<crate::value::ClassObj>) -> Rc<Self> {
-        Shape::build(Some(class), self.ordered.clone(), self.property_names.clone())
+        Shape::build(
+            Some(class),
+            self.ordered.clone(),
+            self.property_names.clone(),
+        )
     }
 
     pub fn class_root(class: Option<Rc<crate::value::ClassObj>>) -> Rc<Self> {

@@ -167,6 +167,7 @@ impl Coverage {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::DirectFn(_)
             | Resolution::Intrinsic(_)

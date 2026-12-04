@@ -71,11 +71,7 @@ impl ObjData {
         let mut shape = root_shape();
         let mut ordered: Vec<VmValue> = Vec::new();
         for (k, v) in pairs {
-            match shape
-                .ordered_names()
-                .iter()
-                .position(|known| *known == k)
-            {
+            match shape.ordered_names().iter().position(|known| *known == k) {
                 Some(position) => ordered[position] = v,
                 None => {
                     shape = shape.transition(k);

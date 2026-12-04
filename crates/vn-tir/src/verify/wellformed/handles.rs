@@ -247,6 +247,7 @@ pub(super) fn check_res(
             }
         }
         Resolution::StaticField(_)
+        | Resolution::RecordSlot(_)
         | Resolution::ModuleSlot { .. }
         | Resolution::Intrinsic(_)
         | Resolution::NativeOp(_)

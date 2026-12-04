@@ -59,9 +59,14 @@ impl Checker<'_> {
             if parents.len() >= 64 || !parents.insert(ty.0) {
                 return None;
             }
-            let mut shape = match self.ty_table.get(target.0) {
+            let aliased = self.ty_table.get(target.0);
+            let mut shape = match aliased {
                 TypeKind::Record(id) | TypeKind::Interface(id) => {
-                    let kind = ShapeKind::Object;
+                    let kind = if matches!(aliased, TypeKind::Record(_)) {
+                        ShapeKind::Record
+                    } else {
+                        ShapeKind::Interface
+                    };
                     let mut fields = Vec::new();
                     for member in self.ty_table.get_object_members(id).to_vec() {
                         let field = match member {

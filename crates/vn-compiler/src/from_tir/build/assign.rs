@@ -72,6 +72,7 @@ impl<'m> Builder<'m> {
                 | Resolution::ModuleSlot { .. }
                 | Resolution::FieldSlot(_)
                 | Resolution::StaticField(_)
+                | Resolution::RecordSlot(_)
                 | Resolution::VtableSlot(_)
                 | Resolution::DirectFn(_)
                 | Resolution::Intrinsic(_)
@@ -98,13 +99,15 @@ impl<'m> Builder<'m> {
                             value,
                         },
                     },
-                    Resolution::StaticField(slot) => SsaOp::SetFixedField {
-                        object: obj,
-                        value,
-                        slot: *slot,
-                        offset: 0,
-                        kind: None,
-                    },
+                    Resolution::StaticField(slot) | Resolution::RecordSlot(slot) => {
+                        SsaOp::SetFixedField {
+                            object: obj,
+                            value,
+                            slot: *slot,
+                            offset: 0,
+                            kind: None,
+                        }
+                    }
                     Resolution::None
                     | Resolution::Local(_)
                     | Resolution::Param(_)
@@ -268,6 +271,7 @@ impl<'m> Builder<'m> {
             },
             Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::Intrinsic(_)
             | Resolution::NativeOp(_)

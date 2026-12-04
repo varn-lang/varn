@@ -42,7 +42,7 @@ fn lower_nominal_shape(
 ) -> BackendTy {
     let shape_kind: fn(vn_tir::ShapeId) -> DynReason = match shape.kind {
         vn_sem::output::ShapeKind::Interface => DynReason::Interface,
-        vn_sem::output::ShapeKind::Object => DynReason::Shape,
+        vn_sem::output::ShapeKind::Record => DynReason::Shape,
     };
     if let Some(id) = tt.named_shape(index) {
         return BackendTy::Dynamic(shape_kind(id));
@@ -186,9 +186,13 @@ fn lower_kind(
 
         TypeKind::Union(members) => lower_union(members, table, interner, tt, names),
 
-        TypeKind::Record(members) | TypeKind::Interface(members) => {
+        TypeKind::Record(members) => {
             let members = table.get_object_members(members);
             lower_shape(members, table, interner, tt, names, DynReason::Shape)
+        }
+        TypeKind::Interface(members) => {
+            let members = table.get_object_members(members);
+            lower_shape(members, table, interner, tt, names, DynReason::Interface)
         }
         TypeKind::Fn(_) => BackendTy::Dynamic(DynReason::Callable),
 

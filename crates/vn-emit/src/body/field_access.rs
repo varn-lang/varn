@@ -61,6 +61,31 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
+    fn record_slot(&self, receiver: BackendTy, name: &str) -> Option<u16> {
+        let BackendTy::Dynamic(DynReason::Shape(shape)) = receiver else {
+            return None;
+        };
+        let fields = self.tt.get_shape(shape);
+        let always_present = fields.iter().all(|field| {
+            !field.optional
+                && !matches!(
+                    field.ty,
+                    BackendTy::Nullable(_)
+                        | BackendTy::Dynamic(
+                            DynReason::Declared | DynReason::Union(_) | DynReason::Generic
+                        )
+                )
+        });
+        if !always_present || !fields.iter().any(|field| field.name.as_ref() == name) {
+            return None;
+        }
+        let slot = vn_core::record_layout::record_slot(
+            name,
+            fields.iter().map(|field| field.name.as_ref()),
+        );
+        u16::try_from(slot).ok()
+    }
+
     fn member_access(
         &mut self,
         obj: TirExpr,
@@ -225,13 +250,17 @@ impl<'a> FnEmitter<'a> {
                 };
             }
         }
+        let res = match self.record_slot(recv_ty, &name) {
+            Some(slot) => Resolution::RecordSlot(slot),
+            None => self.by_name(name.clone(), recv_ty),
+        };
         TirExpr {
             kind: TirExprKind::Field {
                 object: Box::new(obj),
-                name: name.clone(),
+                name,
             },
             ty,
-            res: self.by_name(name, recv_ty),
+            res,
             span,
         }
     }

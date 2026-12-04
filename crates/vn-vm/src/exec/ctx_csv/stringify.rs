@@ -30,8 +30,11 @@ pub(crate) fn stringify_csv(
             match ctx.heap.get(first.as_heap()) {
                 Some(HeapObj::Object(first_obj)) => {
                     let shape = first_obj.borrow().shape().clone();
-                    let prop_names: Vec<String> =
-                        shape.ordered_names().iter().map(|k| k.to_string()).collect();
+                    let prop_names: Vec<String> = shape
+                        .ordered_names()
+                        .iter()
+                        .map(|k| k.to_string())
+                        .collect();
 
                     for (i, name) in prop_names.iter().enumerate() {
                         if i > 0 {

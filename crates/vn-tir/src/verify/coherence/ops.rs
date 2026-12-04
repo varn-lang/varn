@@ -92,6 +92,22 @@ pub(super) fn check_field(
                 ));
             }
         }
+        Resolution::RecordSlot(slot) => {
+            let BackendTy::Dynamic(DynReason::Shape(shape)) = object.ty.non_nullable(&m.types)
+            else {
+                errors.push(VerifyError::new(
+                    format!("record slot {slot} on a receiver that is not a record"),
+                    e.span,
+                ));
+                return;
+            };
+            if usize::from(*slot) >= m.types.get_shape(shape).len() {
+                errors.push(VerifyError::new(
+                    format!("record slot {slot} is out of range"),
+                    e.span,
+                ));
+            }
+        }
         Resolution::StaticField(slot) => {
             let BackendTy::Dynamic(DynReason::ClassObject(instance)) =
                 object.ty.non_nullable(&m.types)

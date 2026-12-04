@@ -363,6 +363,7 @@ impl Extractor<'_> {
                 | Resolution::ModuleSlot { .. }
                 | Resolution::FieldSlot(_)
                 | Resolution::StaticField(_)
+                | Resolution::RecordSlot(_)
                 | Resolution::VtableSlot(_)
                 | Resolution::EnumVariant { .. }
                 | Resolution::ByName { .. } => {}
@@ -405,6 +406,7 @@ impl Extractor<'_> {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::EnumVariant { .. }
             | Resolution::ByName { .. } => false,

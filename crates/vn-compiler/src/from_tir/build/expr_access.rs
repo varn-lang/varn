@@ -36,6 +36,12 @@ impl<'m> Builder<'m> {
                 offset: 0,
                 access: vn_core::FieldAccess::Slot,
             },
+            Resolution::RecordSlot(slot) => SsaOp::GetFixedField {
+                object: obj,
+                slot: *slot,
+                offset: 0,
+                access: vn_core::FieldAccess::Record,
+            },
             Resolution::None
             | Resolution::Local(_)
             | Resolution::Param(_)

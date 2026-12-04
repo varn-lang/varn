@@ -15,6 +15,7 @@ pub enum Resolution {
     ModuleSlot { module: ModuleId, slot: u32 },
 
     FieldSlot(u16),
+    RecordSlot(u16),
     StaticField(u16),
 
     VtableSlot(u16),
@@ -46,6 +47,7 @@ impl Resolution {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::DirectFn(_)
             | Resolution::Intrinsic(_)

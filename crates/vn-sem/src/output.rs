@@ -121,7 +121,7 @@ pub struct Desugarings {
 #[derive(Clone, Copy, Debug)]
 pub enum ShapeKind {
     Interface,
-    Object,
+    Record,
 }
 
 #[derive(Clone, Debug)]

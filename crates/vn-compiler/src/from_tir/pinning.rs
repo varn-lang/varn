@@ -90,6 +90,7 @@ pub(super) fn try_pinned_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
                 | Resolution::ModuleSlot { .. }
                 | Resolution::FieldSlot(_)
                 | Resolution::StaticField(_)
+                | Resolution::RecordSlot(_)
                 | Resolution::VtableSlot(_)
                 | Resolution::DirectFn(_)
                 | Resolution::Intrinsic(_)

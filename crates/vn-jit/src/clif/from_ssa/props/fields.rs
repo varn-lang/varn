@@ -107,6 +107,18 @@ pub(crate) fn emit_get_fixed_field(
             Out::Boxed(loaded)
         });
     }
+    if access == vn_core::FieldAccess::Record {
+        return Ok(Out::Boxed(emit_get_record_slot(b, ctx, obj, slot)?));
+    }
+    Ok(Out::Boxed(emit_get_slot_call(b, ctx, obj, slot)?))
+}
+
+fn emit_get_slot_call(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    obj: Value,
+    slot: u16,
+) -> Result<Value, String> {
     let (ot, op) = b.ins().isplit(obj);
     let ectx = exec_ctx(ctx);
     let slot_v = b.ins().iconst(types::I64, slot as i64);
@@ -116,11 +128,44 @@ pub(crate) fn emit_get_fixed_field(
         ctx.helpers.get_fixed_field,
         &[ectx, ot, op, slot_v],
     )?;
-    Ok(Out::Boxed(crate::clif::emit::load_native_result(
-        b,
-        ctx.helpers,
-        ectx,
-    )))
+    Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx))
+}
+
+fn emit_get_record_slot(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    obj: Value,
+    slot: u16,
+) -> Result<Value, String> {
+    use cranelift_codegen::ir::condcodes::IntCC;
+    let (_, address) = b.ins().isplit(obj);
+    let layout = &ctx.helpers.object_layout;
+    let flags = cranelift_codegen::ir::MemFlagsData::trusted();
+    let data = b
+        .ins()
+        .load(types::I64, flags, address, layout.payload_off as i32);
+    let inline_len = b.ins().load(types::I32, flags, data, layout.len_off as i32);
+    let inline = b
+        .ins()
+        .icmp_imm_u(IntCC::UnsignedGreaterThan, inline_len, i64::from(slot));
+    let direct = b.create_block();
+    let spilled = b.create_block();
+    b.set_cold_block(spilled);
+    let merge = b.create_block();
+    b.append_block_param(merge, types::I128);
+    b.ins().brif(inline, direct, &[], spilled, &[]);
+
+    b.switch_to_block(direct);
+    let at = layout.values_off + usize::from(slot) * 16;
+    let value = b.ins().load(types::I128, flags, data, at as i32);
+    b.ins().jump(merge, &[value.into()]);
+
+    b.switch_to_block(spilled);
+    let called = emit_get_slot_call(b, ctx, obj, slot)?;
+    b.ins().jump(merge, &[called.into()]);
+
+    b.switch_to_block(merge);
+    Ok(b.block_params(merge)[0])
 }
 
 fn emit_get_fixed_field_native(

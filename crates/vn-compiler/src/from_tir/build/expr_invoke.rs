@@ -99,6 +99,7 @@ impl<'m> Builder<'m> {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::Intrinsic(_)
             | Resolution::NativeOp(_)
@@ -206,6 +207,7 @@ impl<'m> Builder<'m> {
                 | Resolution::ModuleSlot { .. }
                 | Resolution::FieldSlot(_)
                 | Resolution::StaticField(_)
+                | Resolution::RecordSlot(_)
                 | Resolution::DirectFn(_)
                 | Resolution::Intrinsic(_)
                 | Resolution::NativeOp(_)
@@ -284,6 +286,7 @@ impl<'m> Builder<'m> {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::DirectFn(_)
             | Resolution::Intrinsic(_)
