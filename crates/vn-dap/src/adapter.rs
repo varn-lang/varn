@@ -3,21 +3,30 @@ use std::rc::Rc;
 
 use serde_json::{json, Value};
 use vn_runtime::debug::{
-    snapshot_frames, snapshot_vars, Debugger, ExecCtx, SharedDebug, StepKind, StepState, StopReason,
+    snapshot_children, snapshot_frames, snapshot_globals, snapshot_vars, DebugVar, Debugger,
+    ExecCtx, SharedDebug, StepKind, StepState, StopReason,
 };
+use vn_types::{FunctionProto, VmValue};
 
 use crate::breakpoints::Breakpoints;
 use crate::channel::Channel;
 use crate::driver::Debuggee;
 use crate::protocol::{LaunchArgs, Request, SetBreakpointsArgs};
 
-const FRAME_SCOPE_BASE: i64 = 1000;
+#[derive(Clone, Copy)]
+enum Reference {
+    Locals(usize),
+    Globals(usize),
+    Value(VmValue),
+}
 
 #[derive(Default)]
 struct Adapter {
     channel: Channel,
     breakpoints: Breakpoints,
     entry_pending: bool,
+    modules: Vec<Rc<FunctionProto>>,
+    references: Vec<Reference>,
 }
 
 impl Adapter {
@@ -43,6 +52,33 @@ impl Adapter {
         Ok(Some(json!({"breakpoints": body})))
     }
 
+    fn reference(&mut self, reference: Reference) -> usize {
+        self.references.push(reference);
+        self.references.len()
+    }
+
+    fn variables(&mut self, ctx: &ExecCtx, reference: i64) -> Result<Option<Value>, String> {
+        let reference = usize::try_from(reference - 1)
+            .ok()
+            .and_then(|index| self.references.get(index).copied())
+            .ok_or_else(|| "bad variablesReference".to_string())?;
+        let found: Vec<DebugVar> = match reference {
+            Reference::Locals(frame) => snapshot_vars(ctx, frame),
+            Reference::Globals(frame) => snapshot_globals(ctx, frame, &self.modules),
+            Reference::Value(value) => snapshot_children(ctx, value),
+        };
+        let variables: Vec<Value> = found
+            .into_iter()
+            .map(|v| {
+                let child = v
+                    .expandable
+                    .map_or(0, |value| self.reference(Reference::Value(value)));
+                json!({"name": v.name, "value": v.value, "variablesReference": child})
+            })
+            .collect();
+        Ok(Some(json!({"variables": variables})))
+    }
+
     fn disconnect(&mut self, request: &Request) -> ! {
         self.channel.respond(request, Ok(None));
         self.channel.event("terminated", None);
@@ -50,6 +86,7 @@ impl Adapter {
     }
 
     fn serve_pause(&mut self, ctx: &mut ExecCtx, session: &SharedDebug) {
+        self.references.clear();
         while let Some(request) = self.channel.read() {
             let step = match request.command.as_str() {
                 "continue" => None,
@@ -106,20 +143,17 @@ impl Adapter {
                 let total = frames.len();
                 Ok(Some(json!({"stackFrames": frames, "totalFrames": total})))
             }
-            "scopes" => Ok(Some(json!({"scopes": [{
-                "name": "Locals",
-                "variablesReference": FRAME_SCOPE_BASE + argument("frameId"),
-                "expensive": false,
-            }]}))),
-            "variables" => {
-                let frame = usize::try_from(argument("variablesReference") - FRAME_SCOPE_BASE)
-                    .map_err(|_| "bad variablesReference".to_string())?;
-                let variables: Vec<Value> = snapshot_vars(ctx, frame)
-                    .iter()
-                    .map(|v| json!({"name": v.name, "value": v.value, "variablesReference": 0}))
-                    .collect();
-                Ok(Some(json!({"variables": variables})))
+            "scopes" => {
+                let frame =
+                    usize::try_from(argument("frameId")).map_err(|_| "bad frameId".to_string())?;
+                let locals = self.reference(Reference::Locals(frame));
+                let globals = self.reference(Reference::Globals(frame));
+                Ok(Some(json!({"scopes": [
+                    {"name": "Locals", "variablesReference": locals, "expensive": false},
+                    {"name": "Globals", "variablesReference": globals, "expensive": false},
+                ]})))
             }
+            "variables" => self.variables(ctx, argument("variablesReference")),
             other => Err(format!("unsupported command: {other}")),
         }
     }
@@ -240,7 +274,9 @@ fn launch(adapter: &Rc<RefCell<Adapter>>, request: &Request) -> Result<Debuggee,
     }));
     let mut adapter = adapter.borrow_mut();
     adapter.entry_pending = args.stop_on_entry;
-    adapter.breakpoints.bind(debuggee.protos(), session);
+    adapter.modules = debuggee.protos();
+    let modules = adapter.modules.clone();
+    adapter.breakpoints.bind(modules, session);
     Ok(debuggee)
 }
 

@@ -40,6 +40,9 @@ pub struct FunctionProto {
     pub locals: Vec<super::records::LocalDebug>,
 
     #[serde(default)]
+    pub debug_globals: Vec<std::sync::Arc<str>>,
+
+    #[serde(default)]
     pub required_caps: Vec<std::sync::Arc<str>>,
 
     #[serde(default)]

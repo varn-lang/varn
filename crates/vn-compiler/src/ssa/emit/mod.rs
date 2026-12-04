@@ -217,6 +217,7 @@ pub(crate) fn emit_function_meta(
         direct_count: direct.count() as usize,
         chunk,
         locals: Vec::new(),
+        debug_globals: Vec::new(),
         required_caps: f
             .required_caps
             .iter()

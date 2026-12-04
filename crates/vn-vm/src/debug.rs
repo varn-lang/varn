@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 use std::rc::Rc;
 
 use crate::value::VmValue;
+use vn_types::NativeCtx;
 
 pub type BreakTable = FxHashMap<(usize, usize), ()>;
 
@@ -81,6 +82,98 @@ pub struct DebugFrame {
 pub struct DebugVar {
     pub name: String,
     pub value: String,
+    pub expandable: Option<VmValue>,
+}
+
+fn instance_fields(ctx: &crate::exec::ExecCtx, value: VmValue) -> Option<Vec<(String, VmValue)>> {
+    if !value.is_heap() {
+        return None;
+    }
+    let instance = ctx.heap.instance(value.as_heap())?;
+    let class = vn_types::ClassObj::find_by_id(instance.class_id)?;
+    Some(
+        class
+            .layout()
+            .fields
+            .iter()
+            .filter_map(|field| {
+                instance
+                    .read_field(field)
+                    .map(|v| (field.name.to_string(), v))
+            })
+            .collect(),
+    )
+}
+
+fn describe(ctx: &crate::exec::ExecCtx, name: String, value: VmValue) -> DebugVar {
+    let composite = ctx.is_array(value)
+        || ctx.is_object(value)
+        || ctx.as_map(value).is_some()
+        || ctx.as_set(value).is_some()
+        || instance_fields(ctx, value).is_some();
+    DebugVar {
+        name,
+        value: ctx.heap.str_repr(value),
+        expandable: composite.then_some(value),
+    }
+}
+
+pub fn snapshot_children(ctx: &crate::exec::ExecCtx, value: VmValue) -> Vec<DebugVar> {
+    let mut entries: Vec<(String, VmValue)> = Vec::new();
+    if let Some(fields) = instance_fields(ctx, value) {
+        entries = fields;
+    } else if ctx.is_array(value) {
+        for index in 0..ctx.array_len(value) {
+            if let Some(item) = ctx.array_get(value, index) {
+                entries.push((index.to_string(), item));
+            }
+        }
+    } else if let Some(map) = ctx.as_map(value) {
+        for (key, item) in map.read().iter() {
+            entries.push((ctx.heap.str_repr(key.0), *item));
+        }
+    } else if let Some(set) = ctx.as_set(value) {
+        for (index, key) in set.read().iter().enumerate() {
+            entries.push((index.to_string(), key.0));
+        }
+    } else {
+        ctx.object_for_each(value, &mut |name, item| {
+            entries.push((name.to_owned(), item))
+        });
+    }
+    entries
+        .into_iter()
+        .map(|(name, item)| describe(ctx, name, item))
+        .collect()
+}
+
+pub fn snapshot_globals(
+    ctx: &crate::exec::ExecCtx,
+    frame_index: usize,
+    modules: &[Rc<vn_types::FunctionProto>],
+) -> Vec<DebugVar> {
+    let Some(frame) = ctx.frames.iter().rev().nth(frame_index) else {
+        return Vec::new();
+    };
+    let closure = frame.closure();
+    let Some(module) = modules.iter().find(|module| {
+        !module.debug_globals.is_empty()
+            && module.chunk.source_file == closure.proto.chunk.source_file
+    }) else {
+        return Vec::new();
+    };
+    module
+        .debug_globals
+        .iter()
+        .enumerate()
+        .filter(|(slot, _)| *slot != vn_core::well_known::MAIN_SLOT as usize)
+        .filter_map(|(slot, name)| {
+            let value = ctx
+                .globals_ref()
+                .get_by_index(closure.module_base as usize + slot)?;
+            (!value.is_null()).then(|| describe(ctx, name.to_string(), value))
+        })
+        .collect()
 }
 
 pub fn snapshot_frames(ctx: &crate::exec::ExecCtx) -> Vec<DebugFrame> {
@@ -136,10 +229,7 @@ pub fn snapshot_vars(ctx: &crate::exec::ExecCtx, frame_index: usize) -> Vec<Debu
         .into_iter()
         .map(|(name, register)| {
             let val: VmValue = ctx.stack.box_reg(frame.base, usize::from(register));
-            DebugVar {
-                name: name.to_owned(),
-                value: ctx.heap.str_repr(val),
-            }
+            describe(ctx, name.to_owned(), val)
         })
         .collect()
 }

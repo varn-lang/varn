@@ -146,6 +146,9 @@ fn compile_one(
     }
     if is_top_level {
         proto.global_count = tir.global_names.len() as u32;
+        if scope.mode == CompileMode::Debuggable {
+            proto.debug_globals = tir.global_names.clone();
+        }
     }
     Ok(proto)
 }

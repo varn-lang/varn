@@ -13,8 +13,8 @@ pub use vn_vm::VM_STACK_BYTES as STACK_BYTES;
 
 pub mod debug {
     pub use vn_vm::debug::{
-        build_break_table, pcs_for_line, snapshot_frames, snapshot_vars, Debugger, SharedDebug,
-        StepKind, StepState, StopReason,
+        build_break_table, pcs_for_line, snapshot_children, snapshot_frames, snapshot_globals,
+        snapshot_vars, DebugVar, Debugger, SharedDebug, StepKind, StepState, StopReason,
     };
     pub use vn_vm::exec::ExecCtx;
     pub use vn_vm::{FrameInfo, Vm};
