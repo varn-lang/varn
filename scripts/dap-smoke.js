@@ -1,5 +1,6 @@
 const { spawn } = require("child_process");
 const fs = require("fs");
+const net = require("net");
 const os = require("os");
 const path = require("path");
 
@@ -44,6 +45,8 @@ for (const n in numbers()) {
 }
 spawn(background(5))
 print(work())
+const name = input("name? ")
+print("hello " + name)
 `,
 };
 
@@ -63,13 +66,25 @@ print(1 % zero)
 const MAIN_BREAKS = [13, 18, 24];
 const LIB_BREAKS = [3];
 
-function connect(cwd) {
-    const child = spawn(VN, ["dap"], { cwd, stdio: ["pipe", "pipe", "inherit"] });
+async function connect(cwd) {
+    const server = net.createServer();
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const accepted = new Promise((resolve, reject) => {
+        server.once("connection", resolve);
+        setTimeout(() => reject(new Error("the adapter never connected")), TIMEOUT_MS).unref();
+    });
+    const address = `127.0.0.1:${server.address().port}`;
+    const child = spawn(VN, ["dap", "--connect", address], { cwd, stdio: ["pipe", "pipe", "pipe"] });
+    const streams = { stdout: "", stderr: "" };
+    for (const name of Object.keys(streams)) child[name].on("data", (chunk) => (streams[name] += chunk));
+    const exited = new Promise((resolve) => child.once("close", resolve));
+    const socket = await accepted;
+    server.close();
     const inbox = [];
     let buffer = Buffer.alloc(0);
     let seq = 0;
     let wake = () => {};
-    child.stdout.on("data", (chunk) => {
+    socket.on("data", (chunk) => {
         buffer = Buffer.concat([buffer, chunk]);
         for (;;) {
             const split = buffer.indexOf("\r\n\r\n");
@@ -100,13 +115,19 @@ function connect(cwd) {
     async function request(command, args) {
         const id = ++seq;
         const body = JSON.stringify({ seq: id, type: "request", command, arguments: args });
-        child.stdin.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
+        socket.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
         const reply = await until((m) => m.type === "response" && m.request_seq === id, command);
         if (!reply.success) throw new Error(`${command} failed: ${reply.message}`);
         return reply.body;
     }
 
-    return { child, inbox, request, until };
+    async function close() {
+        child.kill();
+        socket.destroy();
+        await exited;
+    }
+
+    return { child, streams, inbox, request, until, close };
 }
 
 const failures = [];
@@ -122,7 +143,7 @@ function expect(label, actual, wanted) {
 }
 
 async function thrownErrors(work) {
-    const dap = connect(work);
+    const dap = await connect(work);
     const { request, until } = dap;
     await request("initialize", {});
     await request("launch", { program: path.join(work, "throws.vn") });
@@ -139,15 +160,14 @@ async function thrownErrors(work) {
         await request("continue", { threadId: 1 });
     }
     await until((m) => m.event === "terminated", "terminated");
-    const exited = new Promise((resolve) => dap.child.once("exit", resolve));
-    dap.child.kill();
-    await exited;
+    await dap.close();
+    expect("runtime-error-on-stderr", dap.streams.stderr.trim().length > 0, true);
 }
 
 async function main() {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), "vn-dap-smoke-"));
     for (const [name, text] of Object.entries(FILES)) fs.writeFileSync(path.join(work, name), text);
-    const dap = connect(work);
+    const dap = await connect(work);
     const { request, until } = dap;
 
     const variables = async (reference) => (await request("variables", { variablesReference: reference })).variables;
@@ -200,23 +220,18 @@ async function main() {
     paused = await stop();
     expect("step-over", paused.at, "main.vn:25");
     expect("step-effect", names(await paused.globals()).counter, "41");
+    dap.child.stdin.end("ada\n");
     await resume();
 
     paused = await stop();
     expect("task-stops", paused.at, "main.vn:18");
     expect("task-locals", names(paused.locals), { inside: "6", seed: "5" });
+    dap.child.stdin.end("ada\n");
     await resume();
 
     await until((m) => m.event === "terminated", "terminated");
-    const output = dap.inbox
-        .filter((m) => m.event === "output")
-        .map((m) => m.body.output)
-        .join("");
-    expect("output-events", output.split("\n").filter(Boolean).sort(), ["1", "6", "80"]);
-
-    const exited = new Promise((resolve) => dap.child.once("exit", resolve));
-    dap.child.kill();
-    await exited;
+    await dap.close();
+    expect("program-stdio", dap.streams.stdout.split(/\r?\n/).filter(Boolean), ["1", "80", "name? hello ada", "6"]);
     await thrownErrors(work);
     fs.rmSync(work, { recursive: true, force: true });
 }

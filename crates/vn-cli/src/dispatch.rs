@@ -46,7 +46,7 @@ fn anchor_of(cmd: &Commands) -> Option<Anchor<'_>> {
         | Commands::Pkg(_)
         | Commands::Doctor
         | Commands::Lsp(_)
-        | Commands::Dap
+        | Commands::Dap(_)
         | Commands::StdBundle(_) => Some(Anchor::Cwd),
         Commands::Init(_)
         | Commands::Cache(_)
@@ -84,7 +84,7 @@ pub fn run(cmd: Commands, session: &Arc<Session>) -> Result<(), CliError> {
         Commands::Init(args) => commands::init::execute(args),
         Commands::Completions(args) => commands::completions::execute(args),
         Commands::Explain(args) => commands::explain::execute(args),
-        Commands::Dap => commands::dap::execute(),
+        Commands::Dap(args) => commands::dap::execute(args),
         Commands::Pkg(sub) => {
             let project = vn_modules::project::Project::owning(vn_modules::project::Anchor::Cwd)?;
             commands::pkg::execute(&project, sub)

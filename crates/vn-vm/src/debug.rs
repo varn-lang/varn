@@ -39,7 +39,6 @@ pub enum StopReason {
 
 pub trait Debugger {
     fn paused(&mut self, ctx: &mut crate::exec::ExecCtx, reason: StopReason);
-    fn output(&mut self, text: &str);
 }
 
 #[derive(Default)]

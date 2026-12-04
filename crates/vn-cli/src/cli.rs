@@ -90,7 +90,7 @@ pub enum Commands {
     Lsp(LspArgs),
 
     /// Adaptador de depuracion (DAP)
-    Dap,
+    Dap(DapArgs),
 
     /// Genera completado para la shell
     Completions(CompletionsArgs),
@@ -330,6 +330,13 @@ pub struct ExplainArgs {
 #[derive(Args)]
 pub struct CompletionsArgs {
     pub shell: Shell,
+}
+
+#[derive(Args)]
+pub struct DapArgs {
+    /// Direccion host:puerto donde escucha el cliente de depuracion
+    #[arg(long)]
+    pub connect: String,
 }
 
 #[derive(Args, Default)]

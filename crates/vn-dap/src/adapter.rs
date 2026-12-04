@@ -22,7 +22,6 @@ enum Reference {
     Value(VmValue),
 }
 
-#[derive(Default)]
 struct Adapter {
     channel: Channel,
     breakpoints: Breakpoints,
@@ -34,6 +33,18 @@ struct Adapter {
 }
 
 impl Adapter {
+    fn new(channel: Channel) -> Self {
+        Self {
+            channel,
+            breakpoints: Breakpoints::default(),
+            entry_pending: false,
+            break_on_throw: false,
+            session: None,
+            modules: Vec::new(),
+            references: Vec::new(),
+        }
+    }
+
     fn set_breakpoints(&mut self, request: &Request) -> Result<Option<Value>, String> {
         let args: SetBreakpointsArgs = request
             .arguments
@@ -202,23 +213,14 @@ impl Debugger for Frontend {
         );
         adapter.serve_pause(ctx, &self.session);
     }
-
-    fn output(&mut self, text: &str) {
-        if !text.is_empty() {
-            self.adapter.borrow_mut().channel.event(
-                "output",
-                Some(json!({"category": "stdout", "output": text})),
-            );
-        }
-    }
 }
 
-pub fn run_stdio() {
-    let adapter = Rc::new(RefCell::new(Adapter::default()));
+pub fn run(address: &str) -> std::io::Result<()> {
+    let adapter = Rc::new(RefCell::new(Adapter::new(Channel::connect(address)?)));
     let mut debuggee: Option<Debuggee> = None;
     loop {
         let Some(request) = adapter.borrow_mut().channel.read() else {
-            return;
+            return Ok(());
         };
         match request.command.as_str() {
             "initialize" => {
@@ -247,14 +249,10 @@ pub fn run_stdio() {
                 adapter.borrow_mut().channel.respond(&request, Ok(None));
                 if let Some(debuggee) = debuggee.take() {
                     let outcome = debuggee.run();
-                    let mut adapter = adapter.borrow_mut();
                     if let Err(message) = outcome {
-                        adapter.channel.event(
-                            "output",
-                            Some(json!({"category": "stderr", "output": message})),
-                        );
+                        eprintln!("{message}");
                     }
-                    adapter.channel.event("terminated", None);
+                    adapter.borrow_mut().channel.event("terminated", None);
                 }
             }
             "setBreakpoints" => {
