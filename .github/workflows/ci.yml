@@ -113,6 +113,9 @@ jobs:
         shell: pwsh
         run: ./scripts/jit-bails.ps1 -VnBin "${{ matrix.bin_path }}"
 
+      - name: Debug adapter session
+        run: node scripts/dap-smoke.js "${{ matrix.bin_path }}"
+
       - name: Workspace layers
         shell: pwsh
         run: ./scripts/layers.ps1
