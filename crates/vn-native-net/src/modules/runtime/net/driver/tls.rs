@@ -103,6 +103,7 @@ pub fn server_config(
 pub struct Tls {
     conn: Connection,
     peer_closed: bool,
+    failure: Option<rustls::Error>,
 }
 
 impl Tls {
@@ -119,19 +120,21 @@ impl Tls {
         };
         let conn = ClientConnection::new(config, name)
             .map_err(|e| format!("cannot start the TLS session: {e}"))?;
-        Ok(Self {
-            conn: conn.into(),
+        Ok(Self::over(conn.into()))
+    }
+
+    fn over(conn: Connection) -> Self {
+        Self {
+            conn,
             peer_closed: false,
-        })
+            failure: None,
+        }
     }
 
     pub fn server(config: &Arc<ServerConfig>) -> Result<Self, String> {
         let conn = ServerConnection::new(Arc::clone(config))
             .map_err(|e| format!("cannot start the TLS session: {e}"))?;
-        Ok(Self {
-            conn: conn.into(),
-            peer_closed: false,
-        })
+        Ok(Self::over(conn.into()))
     }
 
     pub fn is_handshaking(&self) -> bool {
@@ -139,6 +142,9 @@ impl Tls {
     }
 
     pub fn pump(&mut self, stream: &mut TcpStream) -> io::Result<()> {
+        if let Some(cause) = &self.failure {
+            return Err(io::Error::new(ErrorKind::InvalidData, cause.clone()));
+        }
         loop {
             let mut progressed = false;
             while self.conn.wants_write() {
@@ -155,6 +161,7 @@ impl Tls {
                     Ok(_) => {
                         if let Err(e) = self.conn.process_new_packets() {
                             let _ = self.conn.write_tls(stream);
+                            self.failure = Some(e.clone());
                             return Err(io::Error::new(ErrorKind::InvalidData, e));
                         }
                         progressed = true;
