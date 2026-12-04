@@ -66,10 +66,44 @@ impl<'a> FnEmitter<'a> {
             Err(unchanged) => unchanged,
         };
         let numeric = matches!(ty.non_nullable(self.tt), BackendTy::Num(_));
+        if numeric && matches!(ty, BackendTy::Nullable(_)) && matches!(e.ty, BackendTy::Dynamic(_)) {
+            return self.assert_nullable_number(e, ty);
+        }
         if !numeric && self.crosses_dynamic_boundary(&e, ty) {
             self.guard_dynamic(e, ty)
         } else {
             self.cast_to(e, ty)
+        }
+    }
+
+    fn assert_nullable_number(&mut self, e: TirExpr, ty: BackendTy) -> TirExpr {
+        let span = e.span;
+        let source = self.pin(e);
+        let number = self.cast_to(source.clone(), ty.non_nullable(self.tt));
+        let absent = TirExpr {
+            kind: TirExprKind::Unary {
+                op: vn_tir::TirUnOp::IsNull,
+                operand: Box::new(source),
+            },
+            ty: BackendTy::Bool,
+            res: vn_tir::Resolution::None,
+            span,
+        };
+        let null = TirExpr {
+            kind: TirExprKind::NullLit,
+            ty,
+            res: vn_tir::Resolution::None,
+            span,
+        };
+        TirExpr {
+            kind: TirExprKind::Select {
+                cond: Box::new(absent),
+                then_val: Box::new(null),
+                else_val: Box::new(self.cast_to(number, ty)),
+            },
+            ty,
+            res: vn_tir::Resolution::None,
+            span,
         }
     }
 

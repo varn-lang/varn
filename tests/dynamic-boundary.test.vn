@@ -177,6 +177,9 @@ function optFloat(d: dynamic): float {
     const f: float? = d as float?
     return f ?? -1.0
 }
+function keepInt(d: dynamic): int? {
+    return d as int?
+}
 function retInt(d: dynamic): int {
     return d as int
 }
@@ -367,6 +370,11 @@ await describe("162 dynamic boundary", async () => {
         expect(fieldInt(4)).toBe(4)
         expect(optInt(null)).toBe(-1)
         expect(optInt(5)).toBe(5)
+        expect(keepInt(null) == null).toBe(true)
+        expect(keepInt(3.7)).toBe(3)
+        expect(failed(() => {
+            keepInt("x")
+        })).toBe(true)
         expect(declInt(3.7)).toBe(4)
         expect(failed(() => {
             declInt("7")
