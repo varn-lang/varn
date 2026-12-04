@@ -16,6 +16,19 @@ use crate::value::VmValue;
 use vn_types::{ClassObj, NativeCtx, NativeFn, ResourceStore};
 
 impl NativeCtx for ExecCtx {
+    fn write_stdout(&mut self, text: &str) -> std::io::Result<()> {
+        if let Some(shared) = &self.debug
+            && let Some(debugger) = shared.borrow_mut().debugger.as_mut()
+        {
+            debugger.output(text);
+            return Ok(());
+        }
+        use std::io::Write;
+        let mut out = std::io::stdout().lock();
+        out.write_all(text.as_bytes())?;
+        out.flush()
+    }
+
     fn fs_root(&self) -> Option<&std::path::Path> {
         self.fs_root.as_deref()
     }

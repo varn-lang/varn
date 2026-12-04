@@ -30,6 +30,13 @@ pub trait NativeCtx: crate::Buffers {
         v.widened_f64()
     }
 
+    fn write_stdout(&mut self, text: &str) -> std::io::Result<()> {
+        use std::io::Write;
+        let mut out = std::io::stdout().lock();
+        out.write_all(text.as_bytes())?;
+        out.flush()
+    }
+
     fn alloc_str(&mut self, s: &str) -> VmValue;
     fn alloc_str_owned(&mut self, s: String) -> VmValue;
     fn alloc_array(&mut self, storage: vn_core::ArrayStorage, items: Vec<VmValue>) -> VmValue;

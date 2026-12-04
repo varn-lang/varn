@@ -1,22 +1,17 @@
 use vn_macros::natives;
 use vn_types::NativeError;
 
-
 natives! {
     sameValue(ctx, left, right) => ctx.values_equal(left, right),
     print(ctx, args) => {
         if !ctx.print_silent() {
-            use std::io::Write;
-            let stdout = std::io::stdout();
-            let mut out = stdout.lock();
-            for (i, &v) in args.iter().enumerate() {
-                if i > 0 {
-                    let _ = write!(out, " ");
-                }
-                let _ = write!(out, "{}", ctx.str_repr_borrowed(v));
-            }
-            let _ = writeln!(out);
-            let _ = out.flush();
+            let mut line = args
+                .iter()
+                .map(|&v| ctx.str_repr_borrowed(v).to_string())
+                .collect::<Vec<_>>()
+                .join(" ");
+            line.push('\n');
+            let _ = ctx.write_stdout(&line);
         }
         Ok(())
     },
@@ -34,11 +29,9 @@ natives! {
         Ok(())
     },
     input(ctx, prompt) => {
-        use std::io::Write;
         if let Some(p) = prompt
             && !ctx.print_silent() {
-                print!("{p}");
-                let _ = std::io::stdout().flush();
+                let _ = ctx.write_stdout(&p.to_string());
             }
         let mut line = String::new();
         std::io::stdin()

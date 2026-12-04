@@ -2,8 +2,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use vn_macros::natives;
 use vn_types::{NativeCtx, VmValue};
 
-
-
 static PASSED: AtomicU64 = AtomicU64::new(0);
 static FAILED: AtomicU64 = AtomicU64::new(0);
 
@@ -12,17 +10,16 @@ pub fn reset_testing_counters() {
     FAILED.store(0, Ordering::Relaxed);
 }
 
-pub fn print_summary() {
+fn summary_text() -> String {
     let passed = PASSED.load(Ordering::Relaxed);
     let failed = FAILED.load(Ordering::Relaxed);
-    println!("\n════════════════════════════════════════");
-    println!("PASSED: {passed}");
-    println!("FAILED: {failed}");
-    if failed == 0 {
-        println!("ALL TESTS PASSED");
+    let verdict = if failed == 0 {
+        "ALL TESTS PASSED"
     } else {
-        println!("SOME TESTS FAILED");
-    }
+        "SOME TESTS FAILED"
+    };
+    let rule = "═".repeat(40);
+    format!("\n{rule}\nPASSED: {passed}\nFAILED: {failed}\n{verdict}\n")
 }
 
 pub fn summary(
@@ -30,7 +27,8 @@ pub fn summary(
     _args: &[vn_types::VmValue],
 ) -> Result<vn_types::VmValue, String> {
     if !ctx.print_silent() {
-        print_summary();
+        let text = summary_text();
+        ctx.write_stdout(&text).map_err(|e| e.to_string())?;
     }
     Ok(vn_types::VmValue::null())
 }
@@ -73,7 +71,8 @@ fn deep_equal(ctx: &dyn NativeCtx, a: VmValue, b: VmValue) -> bool {
     if let (Some(x), Some(y)) = (ctx.as_set(a), ctx.as_set(b)) {
         let (x, y) = (x.read(), y.read());
         return x.len() == y.len()
-            && x.iter().all(|k| y.iter().any(|k2| deep_equal(ctx, k.0, k2.0)));
+            && x.iter()
+                .all(|k| y.iter().any(|k2| deep_equal(ctx, k.0, k2.0)));
     }
     if ctx.is_object(a) && ctx.is_object(b) {
         let mut left = Vec::new();
