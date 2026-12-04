@@ -114,6 +114,14 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn bind_local(&mut self, name: Arc<str>, ty: BackendTy) -> LocalId {
         let id = LocalId(self.locals.len() as u32);
         self.locals.push(ty);
+        self.bindings.push(vn_tir::TirBinding {
+            name: name.clone(),
+            slot: vn_tir::TirSlot::Local(id.0),
+            visible: vn_tir::Span {
+                start: self.cursor,
+                end: u32::MAX,
+            },
+        });
         self.scopes.last_mut().unwrap().insert(name, id);
         id
     }

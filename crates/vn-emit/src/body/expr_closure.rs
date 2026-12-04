@@ -36,6 +36,7 @@ impl<'a> FnEmitter<'a> {
             params: vec![],
             return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
             locals: vec![],
+            bindings: vec![],
             body: vec![],
             has_this: false,
             this_class: None,
@@ -89,7 +90,7 @@ impl<'a> FnEmitter<'a> {
                 b
             }
         });
-        let locals = sub.locals;
+        let (locals, bindings) = sub.take_frame();
         let captures = std::mem::take(&mut sub.captures);
 
         self.out_closures[slot] = TirFunction {
@@ -98,6 +99,7 @@ impl<'a> FnEmitter<'a> {
             params: param_tys,
             return_ty,
             locals,
+            bindings,
             body: stmts,
             has_this: false,
             this_class: None,

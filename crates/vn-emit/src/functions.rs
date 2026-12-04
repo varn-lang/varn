@@ -34,7 +34,7 @@ pub(super) fn emit_member_fn(
     let fn_id = vn_tir::FnId(out.len() as u32);
     let base = out.len() as u32 + 1;
     let mut mcls: Vec<TirFunction> = Vec::new();
-    let (body_stmts, locals) = {
+    let (body_stmts, (locals, bindings)) = {
         let mut em = FnEmitter::new(
             ast_arena,
             expr_table,
@@ -87,7 +87,7 @@ pub(super) fn emit_member_fn(
             },
             None => em.lower_block(&[]),
         });
-        (b, std::mem::take(&mut em.locals))
+        (b, em.take_frame())
     };
     out.push(TirFunction {
         name: display_name,
@@ -95,6 +95,7 @@ pub(super) fn emit_member_fn(
         params: sig_snapshot.params,
         return_ty: sig_snapshot.return_ty,
         locals,
+        bindings,
         body: body_stmts,
         has_this: this_class.is_some() || this_enum.is_some(),
         this_class,
@@ -282,7 +283,7 @@ pub(super) fn emit_function(
         .iter()
         .map(|p| param_name(p, ctx.interner))
         .collect();
-    let (body, locals) = {
+    let (body, (locals, bindings)) = {
         let mut em = FnEmitter::new(
             ast_arena,
             expr_table,
@@ -316,7 +317,7 @@ pub(super) fn emit_function(
             | StmtKind::Labeled { .. }
             | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&f.body)),
         });
-        (b, std::mem::take(&mut em.locals))
+        (b, em.take_frame())
     };
 
     TirFunction {
@@ -325,6 +326,7 @@ pub(super) fn emit_function(
         params: param_tys,
         return_ty,
         locals,
+        bindings,
         body,
         has_this: false,
         this_class: None,

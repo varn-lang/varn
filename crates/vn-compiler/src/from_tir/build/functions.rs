@@ -1,4 +1,5 @@
 use super::context::{Builder, Result};
+use crate::from_tir::CompileMode;
 use crate::ssa::ir::{SsaFunc, SsaVar, Terminator};
 use std::sync::Arc;
 use vn_tir::DynReason;
@@ -23,16 +24,18 @@ pub fn build_function(
     func: &TirFunction,
     self_fn: Option<vn_tir::FnId>,
     lines: &[u32],
+    mode: CompileMode,
 ) -> Result<SsaFunc> {
-    build_inner(tir, func, false, &[], self_fn, lines)
+    build_inner(tir, func, false, &[], self_fn, lines, mode)
 }
 
 pub fn build_top_level(
     tir: &TirModule,
     export_slots: &[Arc<str>],
     lines: &[u32],
+    mode: CompileMode,
 ) -> Result<SsaFunc> {
-    build_inner(tir, &tir.top_level, true, export_slots, None, lines)
+    build_inner(tir, &tir.top_level, true, export_slots, None, lines, mode)
 }
 
 fn build_inner(
@@ -42,10 +45,19 @@ fn build_inner(
     export_slots: &[Arc<str>],
     self_fn: Option<vn_tir::FnId>,
     lines: &[u32],
+    mode: CompileMode,
 ) -> Result<SsaFunc> {
     let mut pinned = super::super::pinning::captured_vars(func);
     pinned.extend(super::super::pinning::try_pinned_vars(func));
-    let mut b = Builder::with_pinned(tir, pinned.clone(), lines);
+    if mode == CompileMode::Debuggable {
+        pinned.extend(
+            func.bindings
+                .iter()
+                .map(|binding| super::super::pinning::ssa_var(binding.slot)),
+        );
+    }
+    let mut b = Builder::with_pinned(tir, pinned, lines);
+    b.mode = mode;
     b.self_fn = self_fn;
     b.next_synthetic = func.locals.len() as u32;
     let entry = b.current;
@@ -109,9 +121,16 @@ fn build_inner(
 
 pub fn build_module(tir: &TirModule, lines: &[u32]) -> Result<Vec<SsaFunc>> {
     let mut out = Vec::with_capacity(tir.functions.len() + 1);
-    out.push(build_function(tir, &tir.top_level, None, lines)?);
+    out.push(build_function(
+        tir,
+        &tir.top_level,
+        None,
+        lines,
+        CompileMode::Optimized,
+    )?);
     for (i, f) in tir.functions.iter().enumerate() {
-        out.push(build_function(tir, f, Some(vn_tir::FnId(i as u32)), lines)?);
+        let id = Some(vn_tir::FnId(i as u32));
+        out.push(build_function(tir, f, id, lines, CompileMode::Optimized)?);
     }
     Ok(out)
 }

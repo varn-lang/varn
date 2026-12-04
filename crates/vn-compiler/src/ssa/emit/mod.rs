@@ -16,7 +16,7 @@ mod register_meta;
 mod regs;
 use register_meta::derive_register_meta;
 pub(crate) use register_meta::slot_kind_of;
-pub(crate) use regs::var_reg;
+pub(crate) use regs::{debug_register, var_reg};
 mod terminator;
 mod values;
 
@@ -216,6 +216,7 @@ pub(crate) fn emit_function_meta(
         cache_count: ic.count() as usize,
         direct_count: direct.count() as usize,
         chunk,
+        locals: Vec::new(),
         required_caps: f
             .required_caps
             .iter()

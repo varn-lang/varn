@@ -37,6 +37,9 @@ pub struct FunctionProto {
     pub chunk: Chunk,
 
     #[serde(default)]
+    pub locals: Vec<super::records::LocalDebug>,
+
+    #[serde(default)]
     pub required_caps: Vec<std::sync::Arc<str>>,
 
     #[serde(default)]

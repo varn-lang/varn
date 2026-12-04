@@ -271,6 +271,20 @@ fn coalesce_window_args(ssa: &SsaFunc, reg: &mut [u8], call_base: u8) {
     }
 }
 
+pub(crate) fn debug_register(var: SsaVar, nparams: usize) -> Result<u16> {
+    let index = match var {
+        SsaVar::Param(i) => 1 + i as usize,
+        SsaVar::Local(id) => 1 + nparams + id as usize,
+    };
+    if index >= crate::MAX_REGISTERS {
+        return Err(OptError::OutOfRegisters {
+            function: String::new(),
+            needed: index + 1,
+        });
+    }
+    Ok(index as u16)
+}
+
 pub(crate) fn var_reg(var: SsaVar, nparams: usize) -> u8 {
     match var {
         SsaVar::Param(i) => (1 + i) as u8,

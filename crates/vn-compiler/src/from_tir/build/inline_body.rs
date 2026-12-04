@@ -35,6 +35,9 @@ impl<'m> Builder<'m> {
         force: bool,
         this: Option<Value>,
     ) -> Result<Option<Value>> {
+        if self.mode == crate::from_tir::CompileMode::Debuggable {
+            return Ok(None);
+        }
         let tir = self.tir;
         let Some(tf) = tir.function(f) else {
             return Ok(None);

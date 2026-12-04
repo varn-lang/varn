@@ -256,7 +256,7 @@ pub(super) fn emit_extensions(
             let sig = fresh_sig(signatures, arity);
             let base = out.len() as u32 + 1;
             let mut mcls: Vec<TirFunction> = Vec::new();
-            let (body_stmts, locals) = {
+            let (body_stmts, (locals, bindings)) = {
                 let mut em = FnEmitter::new(
                     ast_arena, expr_table, types, *ctx, signatures, &mut mcls, base, params,
                 );
@@ -285,7 +285,7 @@ pub(super) fn emit_extensions(
                     | StmtKind::Labeled { .. }
                     | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&body)),
                 };
-                (b, std::mem::take(&mut em.locals))
+                (b, em.take_frame())
             };
             out.push(TirFunction {
                 name: mangled,
@@ -293,6 +293,7 @@ pub(super) fn emit_extensions(
                 params: vec![BackendTy::Dynamic(DynReason::Unrecorded); arity],
                 return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
                 locals,
+                bindings,
                 body: body_stmts,
                 has_this: true,
                 this_class: this_cid,

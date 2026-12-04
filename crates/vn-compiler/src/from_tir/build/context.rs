@@ -18,6 +18,7 @@ pub(crate) struct Builder<'m> {
     pub(super) defaulted: Vec<Option<vn_tir::BackendTy>>,
     pub(super) line_starts: Vec<u32>,
     pub(super) cur_line: u32,
+    pub(super) mode: crate::from_tir::CompileMode,
 
     pub(super) blocks: Vec<Block>,
     pub(super) values: Vec<ValueDef>,
@@ -65,6 +66,7 @@ impl<'m> Builder<'m> {
             defaulted: Vec::new(),
             line_starts: lines.to_vec(),
             cur_line: 1,
+            mode: crate::from_tir::CompileMode::Optimized,
             blocks: Vec::new(),
             values: Vec::new(),
             sealed: Vec::new(),

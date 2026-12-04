@@ -17,8 +17,8 @@ pub use node::{
 
 mod module;
 pub use module::{
-    TirClassAccessor, TirClassDef, TirClassMember, TirExport, TirFunction, TirImport,
-    TirImportKind, TirImportSpec, TirImportedVariant, TirModule, TirPropertyDecorator,
+    TirBinding, TirClassAccessor, TirClassDef, TirClassMember, TirExport, TirFunction, TirImport,
+    TirImportKind, TirImportSpec, TirImportedVariant, TirModule, TirPropertyDecorator, TirSlot,
     TirVariantDef,
 };
 

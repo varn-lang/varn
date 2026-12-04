@@ -59,7 +59,14 @@ pub fn debug_tir(
         }
 
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            vn_compiler::compile_module(&module, vec![], source, false).0
+            vn_compiler::compile_module(
+                &module,
+                vec![],
+                source,
+                vn_compiler::CompileMode::Optimized,
+                false,
+            )
+            .0
         })) {
             Ok(Ok(_)) => terminal::info("from_tir(proto): OK"),
             Ok(Err(e)) => terminal::warn(format!("from_tir(proto): {e:?}")),

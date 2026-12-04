@@ -68,7 +68,6 @@ pub struct DebugFrame {
 pub struct DebugVar {
     pub name: String,
     pub value: String,
-    pub reg: usize,
 }
 
 pub fn snapshot_frames(ctx: &crate::exec::ExecCtx) -> Vec<DebugFrame> {
@@ -108,15 +107,26 @@ pub fn snapshot_vars(ctx: &crate::exec::ExecCtx, frame_index: usize) -> Vec<Debu
     }
     let frame = &ctx.frames[depth - 1 - frame_index];
     let proto = frame.closure().proto.clone();
-    let nregs = proto.register_count as usize;
-    let mut out = Vec::with_capacity(nregs);
-    for r in 0..nregs {
-        let val: VmValue = ctx.stack.box_reg(frame.base, r);
-        out.push(DebugVar {
-            name: format!("r{r}"),
-            value: ctx.heap.str_repr(val),
-            reg: r,
-        });
-    }
-    out
+    let ip = if frame_index == 0 {
+        frame.ip
+    } else {
+        frame.ip.saturating_sub(1)
+    };
+    let line = proto.chunk.lines.get_line(ip);
+    let visible: std::collections::BTreeMap<&str, u16> = proto
+        .locals
+        .iter()
+        .filter(|local| line > local.after_line && line <= local.through_line)
+        .map(|local| (local.name.as_ref(), local.register))
+        .collect();
+    visible
+        .into_iter()
+        .map(|(name, register)| {
+            let val: VmValue = ctx.stack.box_reg(frame.base, usize::from(register));
+            DebugVar {
+                name: name.to_owned(),
+                value: ctx.heap.str_repr(val),
+            }
+        })
+        .collect()
 }

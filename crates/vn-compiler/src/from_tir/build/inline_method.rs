@@ -14,7 +14,7 @@ impl<'m> Builder<'m> {
         let BackendTy::Class(class) = recv.ty else {
             return Ok(None);
         };
-        if self.inlining.len() >= 4 {
+        if self.mode == crate::from_tir::CompileMode::Debuggable || self.inlining.len() >= 4 {
             return Ok(None);
         }
         let Some(func) = self.devirtualized_method(class, name) else {

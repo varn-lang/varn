@@ -271,6 +271,7 @@ pub(crate) struct Dependencies {
 pub(crate) fn lower_dependencies(
     found: &Discovered,
     session: &crate::ModuleResolver,
+    mode: vn_compiler::CompileMode,
 ) -> Result<Dependencies, crate::PipelineError> {
     let mut dependencies = Dependencies {
         modules: BTreeMap::new(),
@@ -307,6 +308,7 @@ pub(crate) fn lower_dependencies(
             source: module_source,
             library: &dependencies.library,
             measure: false,
+            mode,
         })
         .map_err(|e| {
             crate::PipelineError::internal(format!("compile error in '{module_path}': {e}"))

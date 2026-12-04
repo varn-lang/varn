@@ -1,6 +1,19 @@
-use crate::node::{TirExpr, TirStmt};
+use crate::node::{Span, TirExpr, TirStmt};
 use crate::ty::{BackendTy, ClassId, EnumId, FnId, SigId, TyTable};
 use std::sync::Arc;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum TirSlot {
+    Param(u32),
+    Local(u32),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct TirBinding {
+    pub name: Arc<str>,
+    pub slot: TirSlot,
+    pub visible: Span,
+}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TirFunction {
@@ -9,6 +22,7 @@ pub struct TirFunction {
     pub params: Vec<BackendTy>,
     pub return_ty: BackendTy,
     pub locals: Vec<BackendTy>,
+    pub bindings: Vec<TirBinding>,
     pub body: Vec<TirStmt>,
     pub has_this: bool,
     pub this_class: Option<ClassId>,

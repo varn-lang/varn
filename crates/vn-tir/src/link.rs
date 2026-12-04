@@ -247,6 +247,7 @@ fn empty_function() -> TirFunction {
         params: Vec::new(),
         return_ty: BackendTy::Void,
         locals: Vec::new(),
+        bindings: Vec::new(),
         body: Vec::new(),
         has_this: false,
         this_class: None,

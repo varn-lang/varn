@@ -178,7 +178,10 @@ impl<'m> Builder<'m> {
     }
 
     fn inlinable_constructor(&self, def: &TirClassDef, args: &[TirArg]) -> Option<FnId> {
-        if def.parent.is_some() || self.inlining.len() >= 4 {
+        if self.mode == crate::from_tir::CompileMode::Debuggable
+            || def.parent.is_some()
+            || self.inlining.len() >= 4
+        {
             return None;
         }
         let member = def

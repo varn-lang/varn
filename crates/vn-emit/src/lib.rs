@@ -139,7 +139,7 @@ pub fn emit_module(
     }
 
     let tl_base = n_free;
-    let (top_locals, top_has_await, top_body) = module_top::lower_top_level(
+    let ((top_locals, top_bindings), top_has_await, top_body) = module_top::lower_top_level(
         program,
         ast_arena,
         &ctx,
@@ -158,6 +158,7 @@ pub fn emit_module(
         params: vec![],
         return_ty: BackendTy::Void,
         locals: top_locals,
+        bindings: top_bindings,
         body: top_body,
         has_this: false,
         this_class: None,

@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use vn_tir::{TirFunction, TirModule};
-use vn_types::chunk::FunctionProto;
+use vn_types::chunk::{FunctionProto, LocalDebug};
 
 use crate::ssa::emit::{emit_function_meta, slot_kind_of, FnMeta};
 use crate::OptError;
@@ -11,9 +11,16 @@ use super::build::{build_function, build_top_level};
 
 type Result<T> = std::result::Result<T, OptError>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompileMode {
+    Optimized,
+    Debuggable,
+}
+
 pub(crate) struct ModuleScope<'m> {
     pub tir: &'m TirModule,
     pub lines: &'m [u32],
+    pub mode: CompileMode,
 }
 
 pub fn line_starts_of(source: &str) -> Vec<u32> {
@@ -69,6 +76,41 @@ fn fn_meta(f: &TirFunction) -> FnMeta {
     }
 }
 
+fn local_debug(f: &TirFunction, lines: &[u32]) -> Result<Vec<LocalDebug>> {
+    let line_of = |offset: u32| lines.partition_point(|&start| start <= offset) as u32;
+    let this = f.has_this.then(|| {
+        Ok(LocalDebug {
+            name: Arc::from(vn_core::TokenKind::This.as_str()),
+            register: 0,
+            after_line: 0,
+            through_line: u32::MAX,
+        })
+    });
+    let declared = f
+        .bindings
+        .iter()
+        .filter(|binding| !binding.name.starts_with('<'))
+        .map(|binding| {
+            let var = super::pinning::ssa_var(binding.slot);
+            let register = crate::ssa::emit::debug_register(var, f.params.len())?;
+            Ok(LocalDebug {
+                name: binding.name.clone(),
+                register,
+                after_line: match binding.slot {
+                    vn_tir::TirSlot::Param(_) => 0,
+                    vn_tir::TirSlot::Local(_) if binding.visible.start == 0 => 0,
+                    vn_tir::TirSlot::Local(_) => line_of(binding.visible.start),
+                },
+                through_line: if binding.visible.end == u32::MAX {
+                    u32::MAX
+                } else {
+                    line_of(binding.visible.end)
+                },
+            })
+        });
+    this.into_iter().chain(declared).collect()
+}
+
 fn compile_one(
     scope: &ModuleScope,
     f: &TirFunction,
@@ -79,9 +121,9 @@ fn compile_one(
 ) -> Result<FunctionProto> {
     let tir = scope.tir;
     let mut ssa = if is_top_level {
-        build_top_level(tir, export_slots, scope.lines)?
+        build_top_level(tir, export_slots, scope.lines, scope.mode)?
     } else {
-        build_function(tir, f, self_fn, scope.lines)?
+        build_function(tir, f, self_fn, scope.lines, scope.mode)?
     };
     crate::ssa::verify::recompute_preds(&mut ssa);
     crate::passes::optimize(&mut ssa)?;
@@ -95,6 +137,9 @@ fn compile_one(
     }
     let mut proto = emit_function_meta(ssa, &fn_meta(f), source_file, scope)?;
     proto.state_size = state_size;
+    if scope.mode == CompileMode::Debuggable {
+        proto.locals = local_debug(f, scope.lines)?;
+    }
     if !is_top_level {
         proto.param_contract = super::describe::param_contract(tir, f)?;
         proto.checks_params = proto.param_contract.is_some();
@@ -109,6 +154,7 @@ pub fn compile_module(
     tir: &TirModule,
     export_names: Vec<Arc<str>>,
     source: &str,
+    mode: CompileMode,
     measure: bool,
 ) -> (std::result::Result<FunctionProto, OptError>, Duration) {
     if let Err(errors) = vn_tir::verify_module(tir) {
@@ -128,7 +174,11 @@ pub fn compile_module(
         );
     }
     let lines = line_starts_of(source);
-    let scope = ModuleScope { tir, lines: &lines };
+    let scope = ModuleScope {
+        tir,
+        lines: &lines,
+        mode,
+    };
     let source_file = tir.source_file.clone();
     let mut proto = match compile_one(
         &scope,
@@ -166,7 +216,10 @@ pub fn compile_module(
         .map(|s| Arc::from(s.as_ref()))
         .collect();
 
-    let opt_time = crate::regalloc::run_post_passes(&mut proto, measure);
+    let opt_time = match mode {
+        CompileMode::Optimized => crate::regalloc::run_post_passes(&mut proto, measure),
+        CompileMode::Debuggable => Duration::ZERO,
+    };
     if let Err(why) = verify_module_protos(&proto) {
         return (Err(why), Duration::ZERO);
     }

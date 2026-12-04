@@ -5,7 +5,7 @@ mod passes;
 mod regalloc;
 mod ssa;
 
-pub use from_tir::{build_module, compile_module, line_starts_of};
+pub use from_tir::{build_module, compile_module, line_starts_of, CompileMode};
 pub use ssa::dump;
 pub use ssa::ir;
 

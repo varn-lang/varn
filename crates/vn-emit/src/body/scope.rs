@@ -5,8 +5,8 @@ use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId, ExprId, ExprKind};
 use vn_sem::output::TypeEntry;
 use vn_tir::{
-    BackendTy, ClassId, DynReason, EnumId, LocalId, Resolution, Signature, Span, TirExpr,
-    TirExprKind, TirFunction, TirStmt, TyTable,
+    BackendTy, ClassId, DynReason, EnumId, LocalId, Resolution, Signature, Span, TirBinding,
+    TirExpr, TirExprKind, TirFunction, TirSlot, TirStmt, TyTable,
 };
 
 impl<'a> FnEmitter<'a> {
@@ -29,6 +29,9 @@ impl<'a> FnEmitter<'a> {
             out_closures,
             closure_base,
             locals: Vec::new(),
+            bindings: Vec::new(),
+            scope_marks: Vec::new(),
+            cursor: 0,
             scopes: vec![FxHashMap::default()],
             params,
             this_class: None,
@@ -103,6 +106,39 @@ impl<'a> FnEmitter<'a> {
         } else {
             self.return_ty = declared;
         }
+    }
+
+    pub(super) fn open_scope(&mut self) {
+        self.scopes.push(FxHashMap::default());
+        self.scope_marks.push(self.bindings.len());
+    }
+
+    pub(super) fn close_scope(&mut self, end: u32) {
+        self.scopes.pop();
+        let mark = self.scope_marks.pop().unwrap_or(0);
+        for binding in &mut self.bindings[mark..] {
+            if binding.visible.end == u32::MAX {
+                binding.visible.end = end;
+            }
+        }
+    }
+
+    pub(crate) fn take_frame(&mut self) -> (Vec<BackendTy>, Vec<TirBinding>) {
+        let params = self
+            .params
+            .iter()
+            .enumerate()
+            .map(|(index, name)| TirBinding {
+                name: name.clone(),
+                slot: TirSlot::Param(index as u32),
+                visible: Span {
+                    start: 0,
+                    end: u32::MAX,
+                },
+            });
+        let mut bindings: Vec<TirBinding> = params.collect();
+        bindings.append(&mut self.bindings);
+        (std::mem::take(&mut self.locals), bindings)
     }
 
     pub(super) fn fresh_local(&mut self, ty: BackendTy) -> LocalId {

@@ -1,14 +1,13 @@
 use super::context::{FnEmitter, PendingDispose};
 use super::match_pattern::MatchDest;
 use super::small_utils::{bool_lit, placeholder};
-use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{ExprKind, Pattern, StmtId, StmtKind};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
     pub fn lower_block(&mut self, stmts: &[StmtId]) -> Vec<TirStmt> {
-        self.scopes.push(FxHashMap::default());
+        self.open_scope();
         self.push_dispose_frame();
         let mut out = Vec::new();
         for &s in stmts {
@@ -16,7 +15,10 @@ impl<'a> FnEmitter<'a> {
         }
 
         out.extend(self.drain_dispose_frame());
-        self.scopes.pop();
+        let end = stmts
+            .last()
+            .map_or(self.cursor, |&s| self.ast_arena.stmt(s).range.end.offset);
+        self.close_scope(end);
         out
     }
 
@@ -206,7 +208,10 @@ impl<'a> FnEmitter<'a> {
                 body,
             } => {
                 let (test, update, body) = (*test, *update, *body);
-                self.lower_for(init.as_deref(), test, update, body)
+                self.open_scope();
+                let lowered = self.lower_for(init.as_deref(), test, update, body);
+                self.close_scope(self.ast_arena.stmt(body).range.end.offset);
+                lowered
             }
 
             StmtKind::DoWhile { body, test } => {
@@ -231,7 +236,13 @@ impl<'a> FnEmitter<'a> {
                 body,
                 is_await,
                 ..
-            } => self.lower_for_in(left, *right, *body, *is_await),
+            } => {
+                let (right, body, is_await) = (*right, *body, *is_await);
+                self.open_scope();
+                let lowered = self.lower_for_in(left, right, body, is_await);
+                self.close_scope(self.ast_arena.stmt(body).range.end.offset);
+                lowered
+            }
 
             StmtKind::Try {
                 block,

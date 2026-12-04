@@ -198,6 +198,7 @@ impl Compilation {
             checked,
             resolver,
             request.measure_optimizer,
+            request.mode,
         )?;
         self.timings.push((Stage::Lower, built.lower));
         if request.measure_optimizer {

@@ -1,7 +1,6 @@
 use super::context::FnEmitter;
 use super::finally_splice;
 use super::small_utils::bool_lit;
-use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{Pattern, StmtId};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt};
@@ -68,7 +67,10 @@ impl<'a> FnEmitter<'a> {
         let body = self.lower_stmt_as_block(block);
         let dyn_ty = BackendTy::Dynamic(DynReason::Runtime);
 
-        self.scopes.push(FxHashMap::default());
+        let handlers_end = catches.last().map_or(self.cursor, |c| {
+            self.ast_arena.stmt(c.body).range.end.offset
+        });
+        self.open_scope();
         let catch_local = self.bind_local(Arc::from("<catch>"), dyn_ty);
         let e_var = |span: Span| TirExpr {
             kind: TirExprKind::Var,
@@ -77,7 +79,9 @@ impl<'a> FnEmitter<'a> {
             span,
         };
         let lower_clause = |this: &mut Self, c: &vn_core::ast::CatchClause| -> Vec<TirStmt> {
-            this.scopes.push(FxHashMap::default());
+            let end = this.ast_arena.stmt(c.body).range.end.offset;
+            this.cursor = this.ast_arena.stmt(c.body).range.start.offset;
+            this.open_scope();
             let mut out = Vec::new();
             if let Some(Pattern::Identifier { name, range, .. }) = &c.param
                 && this.m.interner.resolve(*name) != "<catch>"
@@ -91,7 +95,7 @@ impl<'a> FnEmitter<'a> {
                 });
             }
             out.extend(this.lower_stmt_as_block(c.body));
-            this.scopes.pop();
+            this.close_scope(end);
             out
         };
         let typed: Vec<&vn_core::ast::CatchClause> =
@@ -124,7 +128,7 @@ impl<'a> FnEmitter<'a> {
                 else_body: std::mem::take(&mut chain),
             }];
         }
-        self.scopes.pop();
+        self.close_scope(handlers_end);
         let catch_body = chain;
 
         let fin: Vec<TirStmt> = finally

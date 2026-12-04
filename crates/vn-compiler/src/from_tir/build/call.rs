@@ -214,6 +214,9 @@ impl<'m> Builder<'m> {
         args: &[vn_tir::TirArg],
         call_ty: BackendTy,
     ) -> Result<Option<Value>> {
+        if self.mode == crate::from_tir::CompileMode::Debuggable {
+            return Ok(None);
+        }
         let force = self
             .tir
             .function(f)

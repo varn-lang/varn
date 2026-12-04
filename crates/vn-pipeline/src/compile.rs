@@ -49,6 +49,7 @@ pub(crate) fn build_executable(
     check: &vn_sem::output::CheckResult,
     resolver: &crate::ModuleResolver,
     measure: bool,
+    mode: vn_compiler::CompileMode,
 ) -> Result<Built, PipelineError> {
     let lowering = Instant::now();
     let found = crate::module_precompile::discover(
@@ -58,7 +59,7 @@ pub(crate) fn build_executable(
         &program.filename,
         &check.bind.interner,
     )?;
-    let dependencies = crate::module_precompile::lower_dependencies(&found, resolver)?;
+    let dependencies = crate::module_precompile::lower_dependencies(&found, resolver, mode)?;
     let Lowered {
         tir,
         proto,
@@ -72,6 +73,7 @@ pub(crate) fn build_executable(
         source,
         library: &dependencies.library,
         measure,
+        mode,
     })?;
     let lower = lowering.elapsed().saturating_sub(optimize);
 

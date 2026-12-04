@@ -2,7 +2,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 use vn_core::ast::{AstArena, Decl, ExprKind, Pattern, Program, StmtKind};
 use vn_core::AtomInterner;
-use vn_tir::{walk, LocalId, Resolution, TirModule};
+use vn_tir::{walk, LocalId, Resolution, Span, TirBinding, TirModule, TirSlot};
 
 fn top_level_variables(
     program: &Program,
@@ -75,7 +75,16 @@ pub(super) fn promote(
     let top = &mut tir.top_level;
     let mut promoted: FxHashMap<u32, LocalId> = FxHashMap::default();
     for slot in candidates.into_iter().filter(|s| !escaping.contains(s)) {
-        promoted.insert(slot, LocalId(top.locals.len() as u32));
+        let local = LocalId(top.locals.len() as u32);
+        promoted.insert(slot, local);
+        top.bindings.push(TirBinding {
+            name: tir.global_names[slot as usize].clone(),
+            slot: TirSlot::Local(local.0),
+            visible: Span {
+                start: 0,
+                end: u32::MAX,
+            },
+        });
         top.locals.push(tir.globals[slot as usize]);
     }
     walk::function_exprs_mut(top, &mut |e| {

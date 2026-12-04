@@ -4,6 +4,13 @@ use vn_tir::{Resolution, TirExpr, TirExprKind, TirStmt};
 use crate::ssa::ir::SsaVar;
 use vn_tir::children::{child_exprs, seq_bodies};
 
+pub(super) fn ssa_var(slot: vn_tir::TirSlot) -> SsaVar {
+    match slot {
+        vn_tir::TirSlot::Param(i) => SsaVar::Param(i),
+        vn_tir::TirSlot::Local(i) => SsaVar::Local(i),
+    }
+}
+
 pub(super) fn captured_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
     use vn_tir::TirUpvalue;
     let mut out = FxHashSet::default();

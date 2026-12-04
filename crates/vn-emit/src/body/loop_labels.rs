@@ -51,6 +51,7 @@ fn flag_is(flag: LocalId, op: BinOp, value: i64) -> TirExpr {
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_stmt(&mut self, s: StmtId) -> Vec<TirStmt> {
+        self.cursor = self.ast_arena.stmt(s).range.start.offset;
         match &self.ast_arena.stmt(s).kind {
             StmtKind::Labeled { label, body } => {
                 self.pending_label = Some(*label);

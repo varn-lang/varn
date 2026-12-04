@@ -1,7 +1,6 @@
 use super::context::FnEmitter;
 use super::match_pattern::MatchDest;
 use crate::ty::lower_type;
-use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{ExprId, MatchBody, MatchCase};
 use vn_tir::{BackendTy, DynReason, Resolution, TirArg, TirExpr, TirExprKind, TirStmt};
@@ -68,7 +67,7 @@ impl<'a> FnEmitter<'a> {
             };
         };
 
-        self.scopes.push(FxHashMap::default());
+        self.open_scope();
         let arm_subject = self.arm_subject(s, subject, i);
         let (cond, bindings) = self.match_pattern(&arm_subject, &case.pattern);
 
@@ -110,7 +109,7 @@ impl<'a> FnEmitter<'a> {
                 span: s.span,
             })),
         }
-        self.scopes.pop();
+        self.close_scope(s.span.end);
 
         let else_body = self.match_cases(s, subject, cases, i + 1, dest);
         match guard {

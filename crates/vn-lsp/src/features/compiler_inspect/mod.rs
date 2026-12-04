@@ -167,7 +167,9 @@ fn build_ssa(state: &DocumentState) -> Result<Vec<vn_compiler::ir::SsaFunc>, Str
 }
 
 pub fn compile_and_disassemble(state: &DocumentState) -> Result<String, String> {
-    let proto = vn_compiler::compile_module(&emit_tir(state)?, Vec::new(), &state.source, false)
+    let mode = vn_compiler::CompileMode::Optimized;
+    let tir = emit_tir(state)?;
+    let proto = vn_compiler::compile_module(&tir, Vec::new(), &state.source, mode, false)
         .0
         .map_err(|e| format!("Compilation failed: {e:?}"))?;
     Ok(vn_types::bytecode::disasm::render(&proto))

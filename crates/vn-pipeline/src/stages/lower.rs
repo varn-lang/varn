@@ -139,9 +139,10 @@ pub(crate) fn compile_tir(
     tir: &vn_tir::TirModule,
     export_names: Vec<std::sync::Arc<str>>,
     source: &str,
+    mode: vn_compiler::CompileMode,
     measure: bool,
 ) -> (Result<FunctionProto, String>, std::time::Duration) {
-    let (result, opt_time) = vn_compiler::compile_module(tir, export_names, source, measure);
+    let (result, opt_time) = vn_compiler::compile_module(tir, export_names, source, mode, measure);
     (result.map_err(|e| e.to_string()), opt_time)
 }
 
@@ -210,6 +211,7 @@ pub(crate) struct LowerInput<'a> {
     pub(crate) source: &'a str,
     pub(crate) library: &'a TemplateLibrary,
     pub(crate) measure: bool,
+    pub(crate) mode: vn_compiler::CompileMode,
 }
 
 pub(crate) struct Lowered {
@@ -248,6 +250,7 @@ pub(crate) fn lower_module(input: LowerInput<'_>) -> Result<Lowered, PipelineErr
         source,
         library,
         measure,
+        mode,
     } = input;
     let path = program.filename.as_ref();
 
@@ -275,7 +278,7 @@ pub(crate) fn lower_module(input: LowerInput<'_>) -> Result<Lowered, PipelineErr
         },
     );
     let templates = vn_tir::package::extract(&tir);
-    let (proto, optimize) = compile_tir(&tir, export_names, source, measure);
+    let (proto, optimize) = compile_tir(&tir, export_names, source, mode, measure);
     let proto = proto.map_err(|e| {
         PipelineError::internal(format!(
             "{}: {e}",

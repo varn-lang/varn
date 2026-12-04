@@ -44,6 +44,7 @@ fn compile_source_inner(
         source,
         library: &crate::stages::lower::TemplateLibrary::default(),
         measure: false,
+        mode: vn_compiler::CompileMode::Optimized,
     })
     .map(|lowered| (lowered.proto, lowered.templates))
     .map_err(|e| e.to_string())

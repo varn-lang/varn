@@ -4,6 +4,14 @@ pub struct SuspendLive {
     pub regs: Vec<u16>,
 }
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct LocalDebug {
+    pub name: std::sync::Arc<str>,
+    pub register: u16,
+    pub after_line: u32,
+    pub through_line: u32,
+}
+
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct ExceptionRange {
     pub try_start_ip: u32,

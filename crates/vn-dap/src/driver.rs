@@ -39,7 +39,7 @@ impl Driver {
             vn_pipeline::Session::open(vn_pipeline::Anchor::File(std::path::Path::new(&canonical)))
                 .map_err(|e| format!("cannot open project: {e}"))?;
         let compiled = session
-            .compile(source, Request::executable(CachePolicy::Bypass))
+            .compile(source, Request::executable(CachePolicy::Bypass).debuggable())
             .into_executable()
             .map_err(|e| format!("compile failed: {e}"))?;
         let mut machine = boot_machine(
