@@ -53,7 +53,7 @@ fn build_inner(
         pinned.extend(
             func.bindings
                 .iter()
-                .map(|binding| super::super::pinning::ssa_var(binding.slot)),
+                .filter_map(|binding| super::super::pinning::register_var(binding.slot)),
         );
     }
     let mut b = Builder::with_pinned(tir, pinned, lines);

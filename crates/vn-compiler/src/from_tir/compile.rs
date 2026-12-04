@@ -2,12 +2,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use vn_tir::{TirFunction, TirModule};
-use vn_types::chunk::{FunctionProto, LocalDebug};
+use vn_types::chunk::{FunctionProto, LocalDebug, LocalPlace};
 
 use crate::ssa::emit::{emit_function_meta, slot_kind_of, FnMeta};
 use crate::OptError;
 
 use super::build::{build_function, build_top_level};
+use crate::ssa::ir::SsaVar;
 
 type Result<T> = std::result::Result<T, OptError>;
 
@@ -81,7 +82,7 @@ fn local_debug(f: &TirFunction, lines: &[u32]) -> Result<Vec<LocalDebug>> {
     let this = f.has_this.then(|| {
         Ok(LocalDebug {
             name: Arc::from(vn_core::TokenKind::This.as_str()),
-            register: 0,
+            place: LocalPlace::Register(0),
             after_line: 0,
             through_line: u32::MAX,
         })
@@ -91,13 +92,19 @@ fn local_debug(f: &TirFunction, lines: &[u32]) -> Result<Vec<LocalDebug>> {
         .iter()
         .filter(|binding| !binding.name.starts_with('<'))
         .map(|binding| {
-            let var = super::pinning::ssa_var(binding.slot);
-            let register = crate::ssa::emit::debug_register(var, f.params.len())?;
+            let register = |var| {
+                crate::ssa::emit::debug_register(var, f.params.len()).map(LocalPlace::Register)
+            };
+            let place = match binding.slot {
+                vn_tir::TirSlot::Param(i) => register(SsaVar::Param(i))?,
+                vn_tir::TirSlot::Local(i) => register(SsaVar::Local(i))?,
+                vn_tir::TirSlot::Capture(i) => LocalPlace::Capture(i as u16),
+            };
             Ok(LocalDebug {
                 name: binding.name.clone(),
-                register,
+                place,
                 after_line: match binding.slot {
-                    vn_tir::TirSlot::Param(_) => 0,
+                    vn_tir::TirSlot::Param(_) | vn_tir::TirSlot::Capture(_) => 0,
                     vn_tir::TirSlot::Local(_) if binding.visible.start == 0 => 0,
                     vn_tir::TirSlot::Local(_) => line_of(binding.visible.start),
                 },

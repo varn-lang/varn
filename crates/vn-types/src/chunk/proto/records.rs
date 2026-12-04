@@ -4,10 +4,16 @@ pub struct SuspendLive {
     pub regs: Vec<u16>,
 }
 
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+pub enum LocalPlace {
+    Register(u16),
+    Capture(u16),
+}
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct LocalDebug {
     pub name: std::sync::Arc<str>,
-    pub register: u16,
+    pub place: LocalPlace,
     pub after_line: u32,
     pub through_line: u32,
 }

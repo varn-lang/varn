@@ -4,10 +4,11 @@ use vn_tir::{Resolution, TirExpr, TirExprKind, TirStmt};
 use crate::ssa::ir::SsaVar;
 use vn_tir::children::{child_exprs, seq_bodies};
 
-pub(super) fn ssa_var(slot: vn_tir::TirSlot) -> SsaVar {
+pub(super) fn register_var(slot: vn_tir::TirSlot) -> Option<SsaVar> {
     match slot {
-        vn_tir::TirSlot::Param(i) => SsaVar::Param(i),
-        vn_tir::TirSlot::Local(i) => SsaVar::Local(i),
+        vn_tir::TirSlot::Param(i) => Some(SsaVar::Param(i)),
+        vn_tir::TirSlot::Local(i) => Some(SsaVar::Local(i)),
+        vn_tir::TirSlot::Capture(_) => None,
     }
 }
 

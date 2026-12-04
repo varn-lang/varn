@@ -14,8 +14,8 @@ pub use lines::{LineEntry, LineMapping};
 pub use literal::Literal;
 pub use pool::PoolEntry;
 pub use proto::{
-    ContractWitness, ExceptionRange, FunctionProto, ImportLayout, LocalDebug, ParamContract,
-    SuspendLive, FIRST_RESUME, STATE_DONE, STATE_YIELDED,
+    ContractWitness, ExceptionRange, FunctionProto, ImportLayout, LocalDebug, LocalPlace,
+    ParamContract, SuspendLive, FIRST_RESUME, STATE_DONE, STATE_YIELDED,
 };
 
 use literal::rc_str_serde;

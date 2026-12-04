@@ -6,6 +6,7 @@ use std::sync::Arc;
 pub enum TirSlot {
     Param(u32),
     Local(u32),
+    Capture(u32),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

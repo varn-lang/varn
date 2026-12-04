@@ -2,6 +2,7 @@ use rustc_hash::FxHashMap;
 use std::rc::Rc;
 
 use crate::value::VmValue;
+use vn_types::chunk::LocalPlace;
 use vn_types::NativeCtx;
 
 pub type BreakTable = FxHashMap<(usize, usize), ()>;
@@ -240,16 +241,23 @@ pub fn snapshot_vars(ctx: &crate::exec::ExecCtx, frame_index: usize) -> Vec<Debu
         frame.ip.saturating_sub(1)
     };
     let line = proto.chunk.lines.get_line(ip);
-    let visible: std::collections::BTreeMap<&str, u16> = proto
+    let visible: std::collections::BTreeMap<&str, LocalPlace> = proto
         .locals
         .iter()
         .filter(|local| line > local.after_line && line <= local.through_line)
-        .map(|local| (local.name.as_ref(), local.register))
+        .map(|local| (local.name.as_ref(), local.place))
         .collect();
     visible
         .into_iter()
-        .map(|(name, register)| {
-            let val: VmValue = ctx.stack.box_reg(frame.base, usize::from(register));
+        .map(|(name, place)| {
+            let val: VmValue = match place {
+                LocalPlace::Register(register) => {
+                    ctx.stack.box_reg(frame.base, usize::from(register))
+                }
+                LocalPlace::Capture(index) => {
+                    frame.closure().upvalues[usize::from(index)].read(&ctx.stack)
+                }
+            };
             describe(ctx, name.to_owned(), val)
         })
         .collect()

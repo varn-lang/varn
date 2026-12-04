@@ -33,6 +33,18 @@ async function background(seed: int): Task<void> {
     print(inside)
 }
 
+function outer(): int {
+    const seen = 5
+    const middle = (): int => {
+        const inner = (n: int): int => {
+            const r = n + seen
+            return r
+        }
+        return inner(1)
+    }
+    return middle()
+}
+
 function work(): int {
     const list = [new Point(7)]
     const total = double(counter)
@@ -45,6 +57,7 @@ for (const n in numbers()) {
 }
 spawn(background(5))
 print(work())
+print(outer())
 const name = input("name? ")
 print("hello " + name)
 `,
@@ -63,7 +76,7 @@ let zero = 0
 print(1 % zero)
 `;
 
-const MAIN_BREAKS = [13, 18, 24];
+const MAIN_BREAKS = [13, 18, 26, 36];
 const LIB_BREAKS = [3];
 
 async function connect(cwd) {
@@ -194,7 +207,7 @@ async function main() {
     await request("initialize", {});
     await request("launch", { program: path.join(work, "main.vn") });
     const bound = [...(await breakAt("main.vn", MAIN_BREAKS)).breakpoints, ...(await breakAt("lib.vn", LIB_BREAKS)).breakpoints];
-    expect("breakpoints-verified", bound.map((b) => b.verified), [true, true, true, true]);
+    expect("breakpoints-verified", bound.map((b) => b.verified), [true, true, true, true, true]);
     await request("configurationDone");
 
     let paused = await stop();
@@ -208,7 +221,7 @@ async function main() {
     await resume();
 
     paused = await stop();
-    expect("locals-by-name", paused.at, "main.vn:24");
+    expect("locals-by-name", paused.at, "main.vn:36");
     expect("locals-values", names(paused.locals), { list: "[Point { x: 7 }]", total: "80" });
     const list = paused.locals.find((v) => v.name === "list");
     const [point] = await variables(list.variablesReference);
@@ -218,9 +231,14 @@ async function main() {
 
     await request("next", { threadId: 1 });
     paused = await stop();
-    expect("step-over", paused.at, "main.vn:25");
+    expect("step-over", paused.at, "main.vn:37");
     expect("step-effect", names(await paused.globals()).counter, "41");
     dap.child.stdin.end("ada\n");
+    await resume();
+
+    paused = await stop();
+    expect("closure-stops", paused.at, "main.vn:26");
+    expect("captured-locals", names(paused.locals), { n: "1", r: "6", seen: "5" });
     await resume();
 
     paused = await stop();
@@ -231,7 +249,7 @@ async function main() {
 
     await until((m) => m.event === "terminated", "terminated");
     await dap.close();
-    expect("program-stdio", dap.streams.stdout.split(/\r?\n/).filter(Boolean), ["1", "80", "name? hello ada", "6"]);
+    expect("program-stdio", dap.streams.stdout.split(/\r?\n/).filter(Boolean), ["1", "80", "6", "name? hello ada", "6"]);
     await thrownErrors(work);
     fs.rmSync(work, { recursive: true, force: true });
 }

@@ -124,6 +124,18 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(crate) fn take_frame(&mut self) -> (Vec<BackendTy>, Vec<TirBinding>) {
+        let captures = self
+            .captures
+            .iter()
+            .enumerate()
+            .map(|(index, name)| TirBinding {
+                name: name.clone(),
+                slot: TirSlot::Capture(index as u32),
+                visible: Span {
+                    start: 0,
+                    end: u32::MAX,
+                },
+            });
         let params = self
             .params
             .iter()
@@ -136,7 +148,7 @@ impl<'a> FnEmitter<'a> {
                     end: u32::MAX,
                 },
             });
-        let mut bindings: Vec<TirBinding> = params.collect();
+        let mut bindings: Vec<TirBinding> = captures.chain(params).collect();
         bindings.append(&mut self.bindings);
         (std::mem::take(&mut self.locals), bindings)
     }
