@@ -269,14 +269,17 @@ pub(crate) fn lower_module(input: LowerInput<'_>) -> Result<Lowered, PipelineErr
     .map_err(PipelineError::internal)?;
     inject_star_reexports(&mut tir, &exports);
     resolve_import_slots(&mut tir, resolver, path);
-    vn_tir::link::link(
-        &mut tir,
-        &LibraryView {
-            library,
-            resolver,
-            module_path: path,
-        },
-    );
+    match mode {
+        vn_compiler::CompileMode::Optimized => vn_tir::link::link(
+            &mut tir,
+            &LibraryView {
+                library,
+                resolver,
+                module_path: path,
+            },
+        ),
+        vn_compiler::CompileMode::Debuggable => {}
+    }
     let templates = vn_tir::package::extract(&tir);
     let (proto, optimize) = compile_tir(&tir, export_names, source, mode, measure);
     let proto = proto.map_err(|e| {
