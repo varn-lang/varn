@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
 use super::mount::mount;
-use super::pumps::{drain_hosts, host_generation, host_wait, PumpGuard};
+use super::pumps::{drain_hosts, has_pending_hosts, host_generation, host_wait, PumpGuard};
 use super::queue::{Delivery, ReadyTask, Start, TaskQueue};
 use super::suspend::{freeze, thaw};
 use crate::exec::ctx::ExecCtx;
@@ -168,6 +168,38 @@ impl ExecCtx {
         self.reattach_upvalues(detached);
     }
 
+    pub(crate) fn drain_tasks(&mut self) {
+        let detached = self.detach_upvalues();
+        let idle = TaskCell::pending();
+        let _guard = PumpGuard::enter(self, &idle);
+        let queue: *const TaskQueue = self.queue();
+        let queue = unsafe { &*queue };
+        loop {
+            let entered = host_generation();
+            if self.run_next_ready(queue) {
+                continue;
+            }
+            if !(queue.has_live_parked() && has_pending_hosts()) {
+                break;
+            }
+            host_wait(entered, || queue.has_inbox());
+        }
+        drop(_guard);
+        self.reattach_upvalues(detached);
+    }
+
+    fn run_next_ready(&mut self, queue: &TaskQueue) -> bool {
+        for cell in drain_hosts() {
+            crate::exec::host_tasks::complete_host(self, &cell);
+        }
+        queue.collect_resumes();
+        let Some(ready) = queue.pop_ready() else {
+            return false;
+        };
+        run_task(self, queue, ready);
+        true
+    }
+
     fn pump_detached(&mut self, target: &Rc<TaskCell>) {
         let _guard = PumpGuard::enter(self, target);
         let queue: *const TaskQueue = self.queue();
@@ -177,13 +209,8 @@ impl ExecCtx {
                 return;
             }
             let entered = host_generation();
-            for cell in drain_hosts() {
-                crate::exec::host_tasks::complete_host(self, &cell);
-            }
-            queue.collect_resumes();
-            match queue.pop_ready() {
-                Some(ready) => run_task(self, queue, ready),
-                None => host_wait(entered, || !target.is_pending() || queue.has_inbox()),
+            if !self.run_next_ready(queue) {
+                host_wait(entered, || !target.is_pending() || queue.has_inbox());
             }
         }
     }

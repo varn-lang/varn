@@ -159,6 +159,14 @@ impl TaskQueue {
         }
     }
 
+    pub(crate) fn has_live_parked(&self) -> bool {
+        self.local.borrow().parked.cells.iter().any(|cell| {
+            cell.task
+                .as_ref()
+                .is_some_and(|parked| parked.output.is_pending())
+        })
+    }
+
     pub(crate) fn has_inbox(&self) -> bool {
         !self.inbox.borrow().is_empty()
     }

@@ -57,7 +57,11 @@ impl Vm {
             self.ctx.push_frame(Rc::new(entry))?;
         }
 
-        let returned = self.ctx.run()?;
+        self.ctx.run()
+    }
+
+    pub fn finish_tasks(&mut self) -> Result<(), crate::error::RuntimeError> {
+        self.ctx.drain_tasks();
         let rejected = self
             .ctx
             .heap
@@ -69,7 +73,7 @@ impl Vm {
             Some(text) => Err(crate::error::RuntimeError::new(format!(
                 "unhandled task rejection: {text}"
             ))),
-            None => Ok(returned),
+            None => Ok(()),
         }
     }
 
@@ -104,10 +108,10 @@ impl Vm {
             None => self.ctx.task_cell(returned),
         };
         let Some(cell) = cell else {
-            return Ok(());
+            return self.finish_tasks();
         };
         match self.ctx.settle_awaited(&cell) {
-            Ok(_) => Ok(()),
+            Ok(_) => self.finish_tasks(),
             Err(thrown) => Err(exec::exceptions::build_thrown_error(
                 thrown,
                 &self.ctx.heap,

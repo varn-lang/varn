@@ -9,7 +9,10 @@ impl Vm {
         loop {
             let value = self.run(main.clone())?;
             match self.ctx.vm_suspend.take() {
-                None => return Ok(value),
+                None => {
+                    self.finish_tasks()?;
+                    return Ok(value);
+                }
                 Some(VmSuspend::Await { cell, dest_reg }) => match self.ctx.settle_awaited(&cell) {
                     Ok(resolved) => self.ctx.resolve_awaiter(dest_reg, resolved),
                     Err(thrown) => self.ctx.reject_awaiter(thrown),

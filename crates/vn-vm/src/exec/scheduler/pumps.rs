@@ -80,6 +80,10 @@ pub(crate) fn drain_hosts() -> Vec<Rc<TaskCell>> {
     })
 }
 
+pub(super) fn has_pending_hosts() -> bool {
+    with_hosts(|hosts| hosts.cells.iter().any(Option::is_some))
+}
+
 pub(super) struct PumpGuard;
 
 impl PumpGuard {

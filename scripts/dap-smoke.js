@@ -12,7 +12,7 @@ const FILES = {
     return out
 }
 `,
-    "main.vn": `import { sleep, spawn } from "std:task"
+    "main.vn": `import { spawn } from "std:task"
 import { double } from "./lib.vn"
 
 class Point {
@@ -43,7 +43,6 @@ for (const n in numbers()) {
     print(n)
 }
 spawn(background(5))
-await sleep(20)
 print(work())
 `,
 };
@@ -184,11 +183,6 @@ async function main() {
     await resume();
 
     paused = await stop();
-    expect("task-stops", paused.at, "main.vn:18");
-    expect("task-locals", names(paused.locals), { inside: "6", seed: "5" });
-    await resume();
-
-    paused = await stop();
     expect("import-stops", paused.at, "lib.vn:3");
     expect("import-locals", names(paused.locals), { out: "80", value: "40" });
     await resume();
@@ -206,6 +200,11 @@ async function main() {
     paused = await stop();
     expect("step-over", paused.at, "main.vn:25");
     expect("step-effect", names(await paused.globals()).counter, "41");
+    await resume();
+
+    paused = await stop();
+    expect("task-stops", paused.at, "main.vn:18");
+    expect("task-locals", names(paused.locals), { inside: "6", seed: "5" });
     await resume();
 
     await until((m) => m.event === "terminated", "terminated");

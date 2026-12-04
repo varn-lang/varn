@@ -1,0 +1,8 @@
+// expect: error[unhandled task rejection]
+import { spawn } from "std:task"
+
+async function fail(): Task<void> {
+    throw new Error("never awaited")
+}
+
+spawn(fail())

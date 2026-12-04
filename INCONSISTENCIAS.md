@@ -22,4 +22,3 @@ Estado tras la tanda de reparación del AST, parser, formateador, linter, LSP y 
 ## Depurador
 
 9. `input()` y `readLine` del programa depurado leen del mismo stdin que el protocolo DAP: hay que pedir la entrada al cliente (`runInTerminal`) o abrir un canal aparte.
-10. `spawn(task)` de `std:task` no ejecuta nada si el módulo principal termina sin `await`. Repro: `async function f(): Task<void> { print("ran") }` + `spawn(f())` + `print("end")` imprime solo `end`. Falta decidir si el programa espera a las tareas lanzadas o si `spawn` debe avisar.
