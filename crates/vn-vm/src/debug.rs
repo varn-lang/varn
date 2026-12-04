@@ -30,10 +30,11 @@ impl StepState {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum StopReason {
     Breakpoint,
     Step,
+    Exception(String),
 }
 
 pub trait Debugger {
@@ -45,6 +46,7 @@ pub trait Debugger {
 pub struct DebugSession {
     pub breaks: Option<Rc<BreakTable>>,
     pub step: Option<StepState>,
+    pub break_on_throw: bool,
     pub debugger: Option<Box<dyn Debugger>>,
 }
 
@@ -69,6 +71,26 @@ pub fn pcs_for_line(proto: &vn_types::FunctionProto, line: u32) -> Vec<usize> {
         base += entry.count as usize;
     }
     out
+}
+
+impl crate::exec::ExecCtx {
+    pub fn pause_debugger(&mut self, reason: StopReason) {
+        let Some(shared) = self.debug.clone() else {
+            return;
+        };
+        let taken = {
+            let mut session = shared.borrow_mut();
+            let taken = session.debugger.take();
+            if taken.is_some() {
+                session.step = None;
+            }
+            taken
+        };
+        if let Some(mut debugger) = taken {
+            debugger.paused(self, reason);
+            shared.borrow_mut().debugger = Some(debugger);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

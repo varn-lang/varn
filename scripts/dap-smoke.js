@@ -48,6 +48,19 @@ print(work())
 `,
 };
 
+FILES["throws.vn"] = `function fail(code: int): void {
+    throw new Error("boom")
+}
+
+try {
+    fail(3)
+} catch (e) {
+    print("caught")
+}
+let zero = 0
+print(1 % zero)
+`;
+
 const MAIN_BREAKS = [13, 18, 24];
 const LIB_BREAKS = [3];
 
@@ -107,6 +120,29 @@ function expect(label, actual, wanted) {
         console.log(`FAIL ${label}\n  expected ${w}\n  got      ${a}`);
         failures.push(label);
     }
+}
+
+async function thrownErrors(work) {
+    const dap = connect(work);
+    const { request, until } = dap;
+    await request("initialize", {});
+    await request("launch", { program: path.join(work, "throws.vn") });
+    await request("setExceptionBreakpoints", { filters: ["thrown"] });
+    await request("configurationDone");
+    for (const [label, wanted] of [
+        ["throw-stops", ["exception", "Error: boom", 2]],
+        ["runtime-error-stops", ["exception", true, 11]],
+    ]) {
+        const { body } = await until((m) => m.event === "stopped", label);
+        const [top] = (await request("stackTrace", { threadId: 1 })).stackFrames;
+        const text = label === "throw-stops" ? body.text : body.text.length > 0;
+        expect(label, [body.reason, text, top.line], wanted);
+        await request("continue", { threadId: 1 });
+    }
+    await until((m) => m.event === "terminated", "terminated");
+    const exited = new Promise((resolve) => dap.child.once("exit", resolve));
+    dap.child.kill();
+    await exited;
 }
 
 async function main() {
@@ -182,6 +218,7 @@ async function main() {
     const exited = new Promise((resolve) => dap.child.once("exit", resolve));
     dap.child.kill();
     await exited;
+    await thrownErrors(work);
     fs.rmSync(work, { recursive: true, force: true });
 }
 

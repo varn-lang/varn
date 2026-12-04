@@ -13,6 +13,8 @@ use crate::channel::Channel;
 use crate::driver::Debuggee;
 use crate::protocol::{LaunchArgs, Request, SetBreakpointsArgs};
 
+const THROWN_FILTER: &str = "thrown";
+
 #[derive(Clone, Copy)]
 enum Reference {
     Locals(usize),
@@ -25,6 +27,8 @@ struct Adapter {
     channel: Channel,
     breakpoints: Breakpoints,
     entry_pending: bool,
+    break_on_throw: bool,
+    session: Option<SharedDebug>,
     modules: Vec<Rc<FunctionProto>>,
     references: Vec<Reference>,
 }
@@ -50,6 +54,18 @@ impl Adapter {
             .map(|(line, verified)| json!({"verified": verified, "line": line}))
             .collect();
         Ok(Some(json!({"breakpoints": body})))
+    }
+
+    fn set_exception_breakpoints(&mut self, request: &Request) {
+        self.break_on_throw = request
+            .arguments
+            .as_ref()
+            .and_then(|v| v.get("filters"))
+            .and_then(Value::as_array)
+            .is_some_and(|filters| filters.iter().any(|f| f.as_str() == Some(THROWN_FILTER)));
+        if let Some(session) = &self.session {
+            session.borrow_mut().break_on_throw = self.break_on_throw;
+        }
     }
 
     fn reference(&mut self, reference: Reference) -> usize {
@@ -125,6 +141,10 @@ impl Adapter {
         };
         match request.command.as_str() {
             "setBreakpoints" => self.set_breakpoints(request),
+            "setExceptionBreakpoints" => {
+                self.set_exception_breakpoints(request);
+                Ok(None)
+            }
             "threads" => Ok(Some(threads())),
             "stackTrace" => {
                 let frames: Vec<Value> = snapshot_frames(ctx)
@@ -167,17 +187,19 @@ struct Frontend {
 impl Debugger for Frontend {
     fn paused(&mut self, ctx: &mut ExecCtx, reason: StopReason) {
         let mut adapter = self.adapter.borrow_mut();
-        let reason = if std::mem::take(&mut adapter.entry_pending) {
-            "entry"
+        let (reason, text) = if std::mem::take(&mut adapter.entry_pending) {
+            ("entry", None)
         } else {
             match reason {
-                StopReason::Breakpoint => "breakpoint",
-                StopReason::Step => "step",
+                StopReason::Breakpoint => ("breakpoint", None),
+                StopReason::Step => ("step", None),
+                StopReason::Exception(description) => ("exception", Some(description)),
             }
         };
-        adapter
-            .channel
-            .event("stopped", Some(json!({"reason": reason, "threadId": 1})));
+        adapter.channel.event(
+            "stopped",
+            Some(json!({"reason": reason, "threadId": 1, "text": text})),
+        );
         adapter.serve_pause(ctx, &self.session);
     }
 
@@ -207,6 +229,9 @@ pub fn run_stdio() {
                         "supportsConfigurationDoneRequest": true,
                         "supportsTerminateDebuggee": true,
                         "supportsRestartRequest": false,
+                        "exceptionBreakpointFilters": [
+                            {"filter": THROWN_FILTER, "label": "Thrown errors", "default": false},
+                        ],
                     }))),
                 );
                 adapter.channel.event("initialized", None);
@@ -236,6 +261,11 @@ pub fn run_stdio() {
                 let mut adapter = adapter.borrow_mut();
                 let result = adapter.set_breakpoints(&request);
                 adapter.channel.respond(&request, result);
+            }
+            "setExceptionBreakpoints" => {
+                let mut adapter = adapter.borrow_mut();
+                adapter.set_exception_breakpoints(&request);
+                adapter.channel.respond(&request, Ok(None));
             }
             "threads" => adapter
                 .borrow_mut()
@@ -275,6 +305,8 @@ fn launch(adapter: &Rc<RefCell<Adapter>>, request: &Request) -> Result<Debuggee,
     let mut adapter = adapter.borrow_mut();
     adapter.entry_pending = args.stop_on_entry;
     adapter.modules = debuggee.protos();
+    session.borrow_mut().break_on_throw = adapter.break_on_throw;
+    adapter.session = Some(Rc::clone(&session));
     let modules = adapter.modules.clone();
     adapter.breakpoints.bind(modules, session);
     Ok(debuggee)

@@ -304,6 +304,17 @@ pub(crate) fn dispatch_to_handler(
     false
 }
 
+fn announce_throw(ctx: &mut crate::exec::ExecCtx, err: &RuntimeError) {
+    let wanted = ctx
+        .debug
+        .as_ref()
+        .is_some_and(|shared| shared.borrow().break_on_throw);
+    if wanted {
+        let description = format!("{}: {}", err.class, err.message);
+        ctx.pause_debugger(crate::debug::StopReason::Exception(description));
+    }
+}
+
 pub fn raise(
     ctx: &mut crate::exec::ExecCtx,
     val: VmValue,
@@ -313,6 +324,7 @@ pub fn raise(
     stamp_stack(&mut ctx.heap, val, &frames);
     let err = build_thrown_chain(val, &ctx.heap, frames, MAX_CAUSE_DEPTH);
     let thrown = err.thrown.unwrap_or(VmValue::null());
+    announce_throw(ctx, &err);
     if dispatch_to_handler(ctx, thrown, depth) {
         Ok(())
     } else {
@@ -325,10 +337,14 @@ pub fn handle_runtime_error(
     mut err: RuntimeError,
     depth: usize,
 ) -> crate::error::VmResult<()> {
-    if err.frames.is_empty() {
+    let first_sight = err.frames.is_empty();
+    if first_sight {
         err.frames = collect_frames(&ctx.frames);
     }
     let thrown = thrown_value_for(&err, &mut ctx.heap);
+    if first_sight {
+        announce_throw(ctx, &err);
+    }
     if dispatch_to_handler(ctx, thrown, depth) {
         Ok(())
     } else {
