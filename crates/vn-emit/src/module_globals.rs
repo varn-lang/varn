@@ -166,7 +166,7 @@ pub(super) fn assign_global_slots(
     names: &NameIndex,
     declared: &FxHashSet<Arc<str>>,
     enums: &[EnumInfo],
-    imported_members: &[(Arc<str>, Option<vn_sem::types::Type>)],
+    member_types_in: &[(Arc<str>, Option<vn_sem::types::Type>)],
 ) -> GlobalSlots {
     let interner = &bind.interner;
     let mut global_slots: FxHashMap<Arc<str>, u32> = FxHashMap::default();
@@ -206,7 +206,7 @@ pub(super) fn assign_global_slots(
             .cloned()
             .collect();
         extra.sort();
-        let member_types: FxHashMap<&str, vn_sem::types::Type> = imported_members
+        let member_types: FxHashMap<&str, vn_sem::types::Type> = member_types_in
             .iter()
             .filter_map(|(name, ty)| Some((name.as_ref(), (*ty)?)))
             .collect();

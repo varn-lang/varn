@@ -56,8 +56,19 @@ pub fn emit_module(
         declared.extend(import.specs.iter().map(|spec| spec.local.clone()));
     }
 
-    let imported_members = namespace_scope::imported_globals(&bind.namespace_imports);
-    declared.extend(imported_members.iter().map(|(name, _)| name.clone()));
+    let mut member_types = namespace_scope::imported_globals(&bind.namespace_imports);
+    declared.extend(member_types.iter().map(|(name, _)| name.clone()));
+    let symbol_types: rustc_hash::FxHashMap<u32, vn_sem::types::Type> = bind
+        .arena
+        .all()
+        .iter()
+        .filter_map(|symbol| symbol.ty.map(|ty| (symbol.offset, ty)))
+        .collect();
+    member_types.extend(
+        namespaces::member_declarations(program, ast_arena, interner)
+            .into_iter()
+            .map(|(name, offset)| (name, symbol_types.get(&offset).copied())),
+    );
 
     let module_globals::GlobalSlots {
         slots: global_slots,
@@ -73,7 +84,7 @@ pub fn emit_module(
         &names,
         &declared,
         &enums,
-        &imported_members,
+        &member_types,
     );
 
     let core_ops = module_globals::core_method_ops(bind);
@@ -92,13 +103,6 @@ pub fn emit_module(
     let (mut namespace_scope, namespace_exports) =
         namespace_scope::declared_scope(program, ast_arena, interner);
     namespace_scope::add_imported_paths(&bind.namespace_imports, &mut namespace_scope);
-
-    let declared_types: rustc_hash::FxHashMap<u32, vn_sem::types::Type> = bind
-        .arena
-        .all()
-        .iter()
-        .filter_map(|symbol| symbol.ty.map(|ty| (symbol.offset, ty)))
-        .collect();
 
     let source_dir = module_dir(program.filename.as_ref());
     let ctx = ModuleCtx {
@@ -121,7 +125,7 @@ pub fn emit_module(
         annotation_types: &bind.annotation_types,
         type_names: &bind.declared_type_names,
         nested_types: &nested,
-        declared_types: &declared_types,
+        declared_types: &symbol_types,
         source_dir: &source_dir,
     };
 

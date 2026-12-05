@@ -280,3 +280,60 @@ fn collect_scoped_names(
         Decl::Interface(_) | Decl::TypeAlias(_) | Decl::Export(_) | Decl::Extension(_) => {}
     }
 }
+
+pub(super) fn member_declarations(
+    program: &vn_core::ast::Program,
+    ast_arena: &AstArena,
+    interner: &AtomInterner,
+) -> Vec<(Arc<str>, u32)> {
+    fn walk(
+        ns: &NamespaceDecl,
+        outer: Option<&str>,
+        interner: &AtomInterner,
+        out: &mut Vec<(Arc<str>, u32)>,
+    ) {
+        let path = scoped_name(outer, interner.resolve(ns.id));
+        for member in &ns.body {
+            let inner = if let Decl::Export(ExportDecl::Decl { declaration, .. }) = member {
+                declaration.as_ref()
+            } else {
+                member
+            };
+            match inner {
+                Decl::Function(f) => {
+                    out.push((
+                        scoped_name(Some(&path), interner.resolve(f.id)),
+                        f.id_offset,
+                    ));
+                }
+                Decl::Variable(v) => {
+                    for d in &v.declarators {
+                        if let vn_core::ast::Pattern::Identifier { name, range, .. } = &d.id {
+                            out.push((
+                                scoped_name(Some(&path), interner.resolve(*name)),
+                                range.start.offset,
+                            ));
+                        }
+                    }
+                }
+                Decl::Namespace(nested) => walk(nested, Some(&path), interner, out),
+                Decl::Class(_)
+                | Decl::Interface(_)
+                | Decl::TypeAlias(_)
+                | Decl::Enum(_)
+                | Decl::Import(_)
+                | Decl::Export(_)
+                | Decl::Extension(_) => {}
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for &stmt in &program.body {
+        if let vn_core::ast::StmtKind::Decl(decl) = &ast_arena.stmt(stmt).kind
+            && let Some(ns) = super::decl_classify::namespace_decl(decl)
+        {
+            walk(ns, None, interner, &mut out);
+        }
+    }
+    out
+}
