@@ -19,6 +19,7 @@ mod expr_arith;
 mod expr_collect;
 mod expr_invoke;
 mod expr_lit;
+mod expr_unary;
 mod functions;
 mod globals;
 mod infra;
