@@ -184,10 +184,11 @@ La vtable de una clase importada se sigue derivando aparte en
 Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
-Quedan 833 declaraciones. Los closures `async` y generadores ya conservan su
-retorno (eran 1181). Lo que falta son slots globales de `module_globals.rs`:
-miembros de namespace, que no se buscan entre los miembros del binder, y nombres
-que solo son tipos y no deberían ocupar un slot.
+Quedan 38 declaraciones. Los closures `async` y generadores conservan su
+retorno, los miembros de namespace (importados o locales) llevan su tipo en el
+slot global y los nombres que solo son tipos ya no ocupan slot. Lo que falta son
+parámetros y retornos de funciones dentro de namespaces y algunos globales
+sueltos; después, borrar la variante.
 
 #### 2.2 Interfaz
 
