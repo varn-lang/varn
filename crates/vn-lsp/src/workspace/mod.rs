@@ -180,11 +180,30 @@ impl Workspace {
             source,
             uri.clone(),
             self.session(),
-            Depth::Checked,
+            Depth::Outline,
             &Interrupt::default(),
         );
         let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
         idx.update_file(&uri, &state);
+    }
+
+    pub fn export_type(&self, uri: &str, name: &str) -> Option<String> {
+        let source = match self.source_of(uri) {
+            Some(open) => open.as_ref().to_owned(),
+            None => std::fs::read_to_string(crate::document::uri_to_path(uri)).ok()?,
+        };
+        let state = run_pipeline(
+            source,
+            uri.to_owned(),
+            self.session(),
+            Depth::Checked,
+            &Interrupt::default(),
+        );
+        state
+            .symbols()
+            .find(|s| s.name() == name && s.origin().is_none())
+            .map(|s| s.type_str())
+            .filter(|ty| !ty.is_empty())
     }
 
     pub fn close_file(&self, uri: &str) {

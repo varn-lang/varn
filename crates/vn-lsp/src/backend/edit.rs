@@ -1,3 +1,4 @@
+use crate::features::completion::autoimport::PendingImport;
 use std::time::Instant;
 
 use tower_lsp_f::jsonrpc::Result as LspResult;
@@ -216,9 +217,25 @@ pub(crate) async fn execute_command(
 }
 
 pub(crate) async fn completion_resolve(
-    _backend: &Backend,
-    item: CompletionItem,
+    backend: &Backend,
+    mut item: CompletionItem,
 ) -> LspResult<CompletionItem> {
+    let Some(pending) = item
+        .data
+        .clone()
+        .and_then(|data| serde_json::from_value::<PendingImport>(data).ok())
+    else {
+        return Ok(item);
+    };
+    let detail = backend
+        .query("completion_resolve", move |an| {
+            let ty = an.workspace.export_type(&pending.uri, &pending.name)?;
+            Some(pending.detail(Some(&ty)))
+        })
+        .await;
+    if detail.is_some() {
+        item.detail = detail;
+    }
     Ok(item)
 }
 

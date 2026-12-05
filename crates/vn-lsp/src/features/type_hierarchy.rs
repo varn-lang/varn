@@ -102,11 +102,7 @@ fn entry_to_item(e: &crate::index::ExportEntry) -> TypeHierarchyItem {
         name: e.name.clone(),
         kind: to_lsp_symbol_kind(e.kind),
         tags: None,
-        detail: if e.type_str.is_empty() {
-            None
-        } else {
-            Some(e.type_str.clone())
-        },
+        detail: None,
         uri,
         range,
         selection_range: range,

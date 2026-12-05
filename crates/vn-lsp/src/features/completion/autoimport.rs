@@ -1,4 +1,5 @@
 use rustc_hash::FxHashSet;
+use serde::{Deserialize, Serialize};
 
 use tower_lsp_f::lsp_types::{CompletionItem, Position, Range, TextEdit};
 
@@ -8,6 +9,20 @@ use crate::constants::SORT_AUTOIMPORT;
 use crate::document::import::uri_to_path;
 use crate::index::ProjectIndex;
 use crate::util::kinds::to_completion_kind;
+
+#[derive(Serialize, Deserialize)]
+pub struct PendingImport {
+    pub uri: String,
+    pub name: String,
+    pub specifier: String,
+}
+
+impl PendingImport {
+    pub fn detail(&self, ty: Option<&str>) -> String {
+        let hint = ty.map(|ty| format!(": {ty}")).unwrap_or_default();
+        format!("{}{hint}  \u{21b3} \"{}\"", self.name, self.specifier)
+    }
+}
 
 pub fn build_autoimport_completions(
     source: &str,
@@ -64,13 +79,12 @@ pub fn build_autoimport_completions(
 
         let kind = Some(to_completion_kind(entry.kind));
 
-        let type_hint = if entry.type_str.is_empty() {
-            String::new()
-        } else {
-            format!(": {}", entry.type_str)
+        let pending = PendingImport {
+            uri: entry.uri.to_string(),
+            name: name.clone(),
+            specifier,
         };
-        let detail = format!("{name}{type_hint}  ↳ \"{specifier}\"");
-
+        let detail = pending.detail(None);
         ranked.push((
             rank,
             name.clone(),
@@ -87,6 +101,7 @@ pub fn build_autoimport_completions(
                 }]),
                 sort_text: Some(format!("{SORT_AUTOIMPORT}{rank}_{name}")),
                 filter_text: Some(name.clone()),
+                data: serde_json::to_value(&pending).ok(),
                 ..Default::default()
             },
         ));

@@ -15,7 +15,6 @@ pub struct ExportEntry {
     pub parent: Option<Arc<str>>,
     pub line: u32,
     pub col: u32,
-    pub type_str: String,
     pub doc: Option<String>,
 }
 

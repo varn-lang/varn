@@ -1,4 +1,4 @@
-mod autoimport;
+pub mod autoimport;
 mod calls;
 mod columns;
 mod helpers;

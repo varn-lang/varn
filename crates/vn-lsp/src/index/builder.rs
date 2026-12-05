@@ -49,7 +49,6 @@ pub fn index_file(index: &mut ProjectIndex, uri: &str, state: &DocumentState) {
                 parent,
                 line: s.line(),
                 col: s.col(),
-                type_str: s.type_str(),
                 doc: s.doc().map(str::to_owned),
             })
         })
@@ -124,7 +123,6 @@ fn collect_member_exports(
             parent: Some(Arc::clone(parent)),
             line: line.saturating_sub(1),
             col: m.def_col,
-            type_str: state.ty_text(&m.ty),
             doc: None,
         }));
     }
