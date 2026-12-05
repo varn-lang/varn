@@ -1,0 +1,3 @@
+// expect: error[VN3001]
+function g(x: int[]): void {}
+const f: (...x: int[]) => void = g;

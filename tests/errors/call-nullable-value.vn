@@ -1,0 +1,4 @@
+// expect: error[VN3301]
+function f(g: (() => void)?): void {
+    g();
+}

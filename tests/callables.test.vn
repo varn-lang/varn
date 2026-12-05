@@ -1,0 +1,266 @@
+import { describe, it, expect } from "std:test";
+import { labelled } from "./helpers/callables-lib.vn";
+import * as lib from "./helpers/callables-lib.vn";
+
+function show(a: int, b: str = "d", c: bool = false): str {
+    return `${a}|${b}|${c}`;
+}
+type Three = (int, int, int) => str;
+
+function gather(a: int, ...r: int[]): str {
+    return `${a}:${r.join(",")}`;
+}
+
+class Shapes {
+    show(a: int, b: str = "d", c: bool = false): str {
+        return show(a, b, c);
+    }
+    static make(a: int, b: str = "d", c: bool = false): str {
+        return show(a, b, c);
+    }
+    gather(a: int, ...r: int[]): str {
+        return gather(a, ...r);
+    }
+}
+class Built {
+    out: str;
+    constructor(a: int, b: str = "d", c: bool = false) {
+        this.out = show(a, b, c);
+    }
+}
+class Forwarded extends Built {
+    constructor() {
+        super(c: true, a: 7);
+    }
+}
+class FromTuple extends Built {
+    constructor() {
+        super(...#[7, "t"]);
+    }
+}
+
+extension on int {
+    tagged(a: int, b: str = "d"): str {
+        return `${this}:${a}${b}`;
+    }
+    patterned(#{ a }: #{ a: int }): int {
+        return this + a;
+    }
+}
+
+enum Pick {
+    One;
+    show(a: int, b: str = "d"): str {
+        return `${a}${b}`;
+    }
+}
+enum Boxed {
+    Pair(x: int, y: str),
+    Empty,
+}
+
+namespace Spaced {
+    export function show(a: int, b: str = "d"): str {
+        return `${a}${b}`;
+    }
+}
+
+function read(value: Boxed): str {
+    return match (value) {
+        Boxed.Pair(x, y) => `${x}${y}`,
+        Boxed.Empty => "",
+    };
+}
+
+await describe("callables: argument shapes", async () => {
+    await it("function, arrow, function expression", () => {
+        const arrow = (a: int, b: str = "d", c: bool = false): str => show(a, b, c);
+        const expression = function (a: int, b: str = "d", c: bool = false): str {
+            return show(a, b, c);
+        };
+        expect(show(1)).toBe("1|d|false");
+        expect(arrow(c: true, a: 1)).toBe("1|d|true");
+        expect(expression(1, c: true)).toBe("1|d|true");
+        expect(show(...#[1, "t"], c: true)).toBe("1|t|true");
+        expect(show(1, ...#["s", true])).toBe("1|s|true");
+        expect(show(1, null)).toBe("1|d|false");
+    });
+
+    await it("methods, statics, constructors and super", () => {
+        expect(new Shapes().show(b: "y", a: 2)).toBe("2|y|false");
+        expect(Shapes.make(...#[1], c: true)).toBe("1|d|true");
+        expect(new Built(c: true, a: 2).out).toBe("2|d|true");
+        expect(new Forwarded().out).toBe("7|d|true");
+        expect(new FromTuple().out).toBe("7|t|false");
+    });
+
+    await it("extension, enum method, namespace, imports", () => {
+        expect(3.tagged(b: "z", a: 1)).toBe("3:1z");
+        expect(3.tagged(...#[1])).toBe("3:1d");
+        expect(1.patterned(#{ a: 4 })).toBe(5);
+        expect(Pick.One.show(b: "z", a: 1)).toBe("1z");
+        expect(Spaced.show(1)).toBe("1d");
+        expect(labelled(c: true, a: 1)).toBe("1|d|true");
+        expect(lib.labelled(...#[1, "t"])).toBe("1|t|false");
+    });
+
+    await it("bound methods and function values", () => {
+        const bound = new Shapes().gather;
+        expect(bound(1)).toBe("1:");
+        expect(bound(1, 2)).toBe("1:2");
+        expect(bound(1, ...[2, 3], 4)).toBe("1:2,3,4");
+        const record = #{ run: show };
+        expect(record.run(b: "r", a: 1)).toBe("1|r|false");
+        expect([show][0](1)).toBe("1|d|false");
+    });
+
+    await it("rest and spread", () => {
+        expect(gather(1, ...[])).toBe("1:");
+        expect(gather(...#[1, 2])).toBe("1:2");
+        expect(gather(a: 1, ...[2])).toBe("1:2");
+        expect(gather(1, ...[2], ...[3])).toBe("1:2,3");
+        const source = [1];
+        const grow = (...items: int[]): int => {
+            items.push(9);
+            return items.length;
+        };
+        expect(grow(...source)).toBe(2);
+        expect(source.length).toBe(1);
+    });
+
+    await it("enum variants take every argument shape", () => {
+        expect(read(Boxed.Pair(1, "a"))).toBe("1a");
+        expect(read(Boxed.Pair(y: "a", x: 1))).toBe("1a");
+        expect(read(Boxed.Pair(...#[1, "a"]))).toBe("1a");
+    });
+});
+
+await describe("callables: evaluation order", async () => {
+    const seen: str[] = [];
+    const note = (name: str, value: int): int => {
+        seen.push(name);
+        return value;
+    };
+    const trace = (): str => {
+        const joined = seen.join("");
+        seen.splice(0, seen.length);
+        return joined;
+    };
+    const three = (a: int = 0, b: int = 0, c: int = 0): str => `${a},${b},${c}`;
+
+    await it("follows the source, not the parameters", () => {
+        expect(three(c: note("c", 3), a: note("a", 1), b: note("b", 2))).toBe("1,2,3");
+        expect(trace()).toBe("cab");
+        expect(three(note("a", 1), c: note("c", 3), b: note("b", 2))).toBe("1,2,3");
+        expect(trace()).toBe("acb");
+    });
+
+    await it("evaluates the callee before the arguments", () => {
+        const pick = (): Three => {
+            seen.push("p");
+            return three;
+        };
+        expect(pick()(note("a", 1), 2, 3)).toBe("1,2,3");
+        expect(trace()).toBe("pa");
+    });
+
+    await it("evaluates a spread once and in place", () => {
+        const pair = (): #[int, int] => {
+            seen.push("t");
+            return #[1, 2];
+        };
+        expect(three(note("a", 0), ...pair())).toBe("0,1,2");
+        expect(trace()).toBe("at");
+        expect(three(...pair(), c: note("c", 3))).toBe("1,2,3");
+        expect(trace()).toBe("tc");
+    });
+});
+
+await describe("callables: defaults and function types", async () => {
+    await it("a default reads earlier parameters and runs per call", () => {
+        const next = (a: int, b: int = a + 1): int => b;
+        expect(next(4)).toBe(5);
+        const fresh = (items: int[] = []): int => {
+            items.push(1);
+            return items.length;
+        };
+        fresh();
+        expect(fresh()).toBe(1);
+        const leading = (a: int = 1, b: int): str => `${a},${b}`;
+        expect(leading(b: 2)).toBe("1,2");
+    });
+
+    await it("optional parameters in a function type", () => {
+        type Join = (a: int, b?: str) => str;
+        const written: Join = (a: int, b?: str): str => `${a}:${b}`;
+        const defaulted: Join = show;
+        const inferred: Join = (a, b) => `${a}:${b}`;
+        const nullable: Join = (a: int, b: str?): str => `${a}:${b}`;
+        expect(written(1)).toBe("1:null");
+        expect(defaulted(1)).toBe("1|d|false");
+        expect(defaulted(1, "x")).toBe("1|x|false");
+        expect(inferred(1)).toBe("1:null");
+        expect(nullable(1)).toBe("1:null");
+    });
+
+    await it("a defaulted function stands in where fewer are passed", () => {
+        const exact: (x: int) => str = show;
+        expect(exact(3)).toBe("3|d|false");
+    });
+
+    await it("names come from the static type", () => {
+        const minus = (p: int, q: int): int => p - q;
+        const renamed: (x: int, y: int) => int = minus;
+        expect(renamed(y: 1, x: 10)).toBe(9);
+    });
+
+    await it("an override may add an optional parameter", () => {
+        class Base {
+            f(a: int): int {
+                return a;
+            }
+        }
+        class Wider extends Base {
+            override f(a: int, b: int = 5): int {
+                return a + b;
+            }
+        }
+        const value: Base = new Wider();
+        expect(value.f(1)).toBe(6);
+    });
+
+    await it("optional call guards the arguments", () => {
+        let calls = 0;
+        const count = (): int => {
+            calls += 1;
+            return 1;
+        };
+        const absent: ((a: int) => int)? = null;
+        expect(absent?.(count())).toBe(null);
+        expect(calls).toBe(0);
+    });
+
+    await it("generics infer from named, spread and rest arguments", () => {
+        expect(second(b: "x", a: 1).length).toBe(1);
+        expect(second(...#[1, "xy"]).length).toBe(2);
+        expect(first(1, 2) + 1).toBe(2);
+        expect(first(...[3]) + 1).toBe(4);
+        expect(padded(1, ...[])).toBe(0);
+    });
+
+    await it("pipeline passes into any position", () => {
+        const add = (a: int, by: int = 1): int => a + by;
+        expect(1 |> add(_)).toBe(2);
+        expect(1 |> add(_, by: 10)).toBe(11);
+    });
+});
+
+function first<T>(...items: T[]): T {
+    return items[0];
+}
+function second<T, U>(a: T, b: U): U {
+    return b;
+}
+function padded<T>(a: T, ...more: int[]): int {
+    return more.length;
+}

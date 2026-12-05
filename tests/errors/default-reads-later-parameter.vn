@@ -1,0 +1,4 @@
+// expect: error[VN4003]
+function f(a: int = b, b: int = 1): int {
+    return a;
+}

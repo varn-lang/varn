@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+function g(a: int, b: str): str {
+    return b;
+}
+const f: (a: int, b?: str) => str = g;

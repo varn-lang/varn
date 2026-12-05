@@ -1,0 +1,11 @@
+// expect: error[VN4116]
+class A {
+    f(a: int = 1): int {
+        return a;
+    }
+}
+class B extends A {
+    override f(a: int): int {
+        return a;
+    }
+}

@@ -220,6 +220,11 @@ tests/call-shape-and-optional-parameters.test.vn|declared|7|0|2
 tests/call-shape-and-optional-parameters.test.vn|object type|1|0|0
 tests/call-shape-and-optional-parameters.test.vn|runtime|3|0|1
 tests/call-shape-and-optional-parameters.test.vn|type parameter|3|0|4
+tests/callables.test.vn|declared|5|1|2
+tests/callables.test.vn|object type|4|1|2
+tests/callables.test.vn|runtime|2|0|0
+tests/callables.test.vn|type parameter|2|0|6
+tests/callables.test.vn|unrecorded|0|1|0
 tests/callback-exceptions.test.vn|declared|0|0|1
 tests/callback-exceptions.test.vn|object type|2|0|0
 tests/callback-exceptions.test.vn|runtime|1|0|2
