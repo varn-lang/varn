@@ -5,7 +5,8 @@
 .DESCRIPTION
     Cada modo es un plan sobre el mismo catálogo de pasos: formateo (cargo fmt),
     clippy, auditoría de tamaño, compilación de `vn`, bundle std, corpus de
-    errores, ejemplos, lint y formato del código Varn, bails del JIT, capas del
+    errores, ejemplos, lint y formato del código Varn, bails del JIT, trinquete
+    del tipado dinámico, capas del
     workspace, runtime enlazable sin intérprete, suite de integración
     (`vn test "tests/*.test.vn"` por cuadrantes) y benchmark. El plan se imprime
     al inicio (qué corre, qué se omite y por qué) y al final un resumen con el
@@ -167,7 +168,7 @@ $Reach = @{
     GcFiles           = '^crates/vn-vm/src/(heap/|gc_|frame_store_roots\.rs$|home_trace\.rs$)'
     WorkspaceFiles    = '^(Cargo\.(toml|lock)|rust-toolchain(\.toml)?|rustfmt\.toml|clippy\.toml|\.cargo/)'
 }
-$GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1")
+$GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "dyn-ratchet.ps1", "dyn-ratchet.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1")
 
 function Write-StepHeader($title) {
     Write-Host ""
@@ -355,6 +356,7 @@ function Get-Titles {
         "vn-lint"    = "Lint del codigo Varn (vn lint)"
         "vn-fmt"     = "Formato del codigo Varn (vn fmt --check)"
         "jit-bails"  = "Bails del JIT (funciones que el JIT deja al interprete)"
+        "dyn-ratchet" = "Tipado dinamico en el TIR (trinquete)"
         "dap"        = "Depurador (sesion DAP contra vn dap)"
         "layers"     = "Capas del workspace (dependencias entre crates)"
         "rt-link"    = "Runtime enlazable sin interprete (vn-vm + NativeDriver)"
@@ -387,6 +389,7 @@ function Get-StaticPlan {
         New-PlanStep "vn-lint" $t["vn-lint"] $true "siempre"
         New-PlanStep "vn-fmt" $t["vn-fmt"] $true "siempre"
         New-PlanStep "jit-bails" $t["jit-bails"] (-not $Quick) $(if ($Quick) { $quickReason } else { "suite y benchmarks" })
+        New-PlanStep "dyn-ratchet" $t["dyn-ratchet"] (-not $Quick) $(if ($Quick) { $quickReason } else { "suite y std" })
         New-PlanStep "dap" $t["dap"] (-not $Quick) $(if ($Quick) { $quickReason } else { "sesion de depuracion completa" })
         New-PlanStep "layers" $t["layers"] (-not $Quick) $(if ($Quick) { $quickReason } else { "todos los crates" })
         New-PlanStep "rt-link" $t["rt-link"] (-not $Quick) $(if ($Quick) { $quickReason } else { "vn-vm y vn-aot-min" })
@@ -449,6 +452,12 @@ function Get-AffectedPlan($graph, $facts) {
         $(if ($facts.Benches) { "toca benchmarks" })
         $(if ($scripts | Where-Object { $_ -like "jit-bails.*" }) { "toca jit-bails" })
     )
+    $dynWhy = Reason-Of @(
+        (Crates-Reason (Get-Hits $changed $bailsReach) "frontend o TIR")
+        $stdWhy
+        $(if ($facts.TestFiles.Count) { "toca tests/*.test.vn" })
+        $(if ($scripts | Where-Object { $_ -like "dyn-ratchet.*" }) { "toca dyn-ratchet" })
+    )
     $layersWhy = Reason-Of @($(if ($facts.Manifests) { "cambia un Cargo.toml o Cargo.lock" }), $(if ($scripts | Where-Object { $_ -like "layers.*" }) { "toca layers" }))
     $rtWhy = Reason-Of @((Crates-Reason (Get-Hits $changed $rtReach) "cierre de vn-vm/vn-aot-min"), $(if ($scripts -contains "rt-link.ps1") { "toca rt-link.ps1" }))
 
@@ -486,7 +495,7 @@ function Get-AffectedPlan($graph, $facts) {
 
     $needsBundle = @($picked | Where-Object { $Quadrants[$_].Env.ContainsKey("VN_STD") }).Count -gt 0
     $dapWhy = Reason-Of @($execWhy, $stdWhy, $(if ($scripts -contains "dap-smoke.js") { "toca dap-smoke.js" }))
-    $binarySteps = @($dapWhy, $corpusWhy, $examplesWhy, $vnLintWhy, $vnFmtWhy, $bailsWhy) | Where-Object { $_ }
+    $binarySteps = @($dapWhy, $corpusWhy, $examplesWhy, $vnLintWhy, $vnFmtWhy, $bailsWhy, $dynWhy) | Where-Object { $_ }
     $needsBinary = ($binarySteps.Count -gt 0) -or ($picked.Count -gt 0)
 
     $steps += New-PlanStep "build" $t["build"] $needsBinary $(if ($needsBinary) { "perfil quick: lo necesitan los pasos sobre vn" } else { "ningun paso necesita el binario" })
@@ -496,6 +505,7 @@ function Get-AffectedPlan($graph, $facts) {
     $steps += New-PlanStep "vn-lint" $t["vn-lint"] ([bool]$vnLintWhy) $(if ($vnLintWhy) { $vnLintWhy } else { "sin cambios en el cierre de ejecucion ni en codigo .vn" })
     $steps += New-PlanStep "vn-fmt" $t["vn-fmt"] ([bool]$vnFmtWhy) $(if ($vnFmtWhy) { $vnFmtWhy } else { "sin cambios en vn-fmt ni en codigo .vn" })
     $steps += New-PlanStep "jit-bails" $t["jit-bails"] ([bool]$bailsWhy) $(if ($bailsWhy) { $bailsWhy } else { "sin cambios en el JIT, el compilador SSA, std ni la suite" })
+    $steps += New-PlanStep "dyn-ratchet" $t["dyn-ratchet"] ([bool]$dynWhy) $(if ($dynWhy) { $dynWhy } else { "sin cambios en el frontend, std ni la suite" })
     $steps += New-PlanStep "dap" $t["dap"] ([bool]$dapWhy) $(if ($dapWhy) { $dapWhy } else { "sin cambios en el cierre de ejecucion ni en std" })
     $steps += New-PlanStep "layers" $t["layers"] ([bool]$layersWhy) $(if ($layersWhy) { $layersWhy } else { "ningun Cargo.toml ni Cargo.lock cambia" })
     $steps += New-PlanStep "rt-link" $t["rt-link"] ([bool]$rtWhy) $(if ($rtWhy) { $rtWhy } else { "sin cambios en el cierre de vn-vm ni de vn-aot-min" })
@@ -759,6 +769,10 @@ function Invoke-JitBails {
     Complete-Gate (Invoke-Script "jit-bails" "jit-bails.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "El JIT rechazo funciones que debia compilar." "Bails del JIT" "Bails del JIT: solo los previstos (scripts/jit-bails.allow)."
 }
 
+function Invoke-DynRatchet {
+    Complete-Gate (Invoke-Script "dyn-ratchet" "dyn-ratchet.ps1" @("-VnBin", $script:vnBin) $Timeouts.Gate) "El tipado dinamico del TIR cambio respecto a la linea base." "Tipado dinamico" "Tipado dinamico: igual a la linea base (scripts/dyn-ratchet.allow)."
+}
+
 function Invoke-Dap {
     Complete-Gate (Invoke-Watched "dap" "node" @((Join-Path $RootDir "scripts/dap-smoke.js"), $script:vnBin) $Timeouts.Gate) "El depurador no se comporta como se espera." "Depurador" "Depurador: la sesion DAP completa responde."
 }
@@ -879,6 +893,7 @@ $StepActions = @{
     "vn-lint"    = { param($d) Invoke-VnLint }
     "vn-fmt"     = { param($d) Invoke-VnFmt }
     "jit-bails"  = { param($d) Invoke-JitBails }
+    "dyn-ratchet" = { param($d) Invoke-DynRatchet }
     "dap"        = { param($d) Invoke-Dap }
     "layers"     = { param($d) Invoke-Layers }
     "rt-link"    = { param($d) Invoke-RtLink }

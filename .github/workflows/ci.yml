@@ -113,6 +113,10 @@ jobs:
         shell: pwsh
         run: ./scripts/jit-bails.ps1 -VnBin "${{ matrix.bin_path }}"
 
+      - name: Dynamic typing ratchet
+        shell: pwsh
+        run: ./scripts/dyn-ratchet.ps1 -VnBin "${{ matrix.bin_path }}"
+
       - name: Debug adapter session
         run: node scripts/dap-smoke.js "${{ matrix.bin_path }}"
 
