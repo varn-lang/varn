@@ -93,8 +93,25 @@ Por cada uno: variante nueva en `vn-tir/src/ty`, bajada en `vn-emit/src/ty/lower
 forma portable, verificador, `from_tir` (`describe.rs`, `checked_values.rs`),
 `register_meta.rs` y borrado de la razón.
 
-Antes de empezar función: averiguar por qué un tipo función acaba en
-`Dynamic(Callable)` existiendo `Fn(SigId)`.
+#### 1.1 Función
+
+Causa: `vn-emit/src/ty/lower.rs` baja `TypeKind::Fn` a `Dynamic(Callable)` y
+descarta la firma. `Fn(SigId)` solo aparece en funciones enlazadas y de
+namespaces, porque las firmas viven en `TirModule::signatures`, fuera de
+`TyTable`, y `lower_type` no puede crearlas. `portable.rs` además trata `Fn` como
+no portable.
+
+Pasos, un commit cada uno:
+
+1. Las firmas pasan a `TyTable`, deduplicadas como los demás tipos (un solo dueño,
+   Ley 3). `TirModule::signatures` se borra.
+2. `Fn` gana forma portable entre módulos.
+3. `lower_type` baja `TypeKind::Fn` a `Fn(SigId)`; los métodos de las formas
+   estructurales llevan su firma.
+4. Las funciones nativas y las operaciones del runtime declaran su firma en la
+   tabla canónica de `vn-core`.
+5. Se borra `DynReason::Callable`. Si queda algún valor invocable sin firma
+   conocida, es un hueco del checker y se corrige allí.
 
 Hecho cuando: esas razones no existen en `DynReason`.
 
