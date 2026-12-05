@@ -25,6 +25,7 @@ pub(super) fn collect_extension_members(
             is_arrow: ft.is_arrow,
             type_params: ft.type_params.clone(),
             type_param_defaults: ft.type_param_defaults.clone(),
+            type_param_constraints: ft.type_param_constraints.clone(),
         }
     };
 

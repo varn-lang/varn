@@ -72,6 +72,14 @@ pub struct FunctionType {
     pub is_arrow: bool,
     pub type_params: Vec<Arc<str>>,
     pub type_param_defaults: Vec<Option<CheckerTyId>>,
+    pub type_param_constraints: Vec<Option<CheckerTyId>>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct TypeParamSignature {
+    pub names: Vec<Arc<str>>,
+    pub defaults: Vec<Option<CheckerTyId>>,
+    pub constraints: Vec<Option<CheckerTyId>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]

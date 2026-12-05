@@ -104,6 +104,7 @@ pub fn get_members_of_type(
                                 is_arrow,
                                 type_params: type_params.clone(),
                                 type_param_defaults: Vec::new(),
+                                type_param_constraints: Vec::new(),
                             },
                             ctx.table,
                         );

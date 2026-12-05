@@ -15,6 +15,7 @@ impl Type {
                 ids.extend(f.params.iter().map(|p| p.ty));
                 ids.push(f.return_type);
                 ids.extend(f.type_param_defaults.iter().flatten().copied());
+                ids.extend(f.type_param_constraints.iter().flatten().copied());
             }
             TypeKind::Record(id) | TypeKind::Interface(id) => {
                 for member in table.get_object_members(id) {

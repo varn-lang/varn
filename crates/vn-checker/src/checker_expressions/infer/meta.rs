@@ -63,6 +63,7 @@ impl<'r> Checker<'r> {
                         is_arrow: true,
                         type_params: vec![],
                         type_param_defaults: Vec::new(),
+                        type_param_constraints: Vec::new(),
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 )
@@ -77,6 +78,7 @@ impl<'r> Checker<'r> {
                         is_arrow: true,
                         type_params: vec![],
                         type_param_defaults: Vec::new(),
+                        type_param_constraints: Vec::new(),
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 )
@@ -97,6 +99,7 @@ impl<'r> Checker<'r> {
                         is_arrow: true,
                         type_params: vec![],
                         type_param_defaults: Vec::new(),
+                        type_param_constraints: Vec::new(),
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 )
@@ -113,6 +116,7 @@ impl<'r> Checker<'r> {
                     is_arrow: true,
                     type_params: vec![],
                     type_param_defaults: Vec::new(),
+                    type_param_constraints: Vec::new(),
                 },
                 &mut *std::sync::Arc::make_mut(&mut self.ty_table),
             ),

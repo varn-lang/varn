@@ -215,24 +215,25 @@ pub(super) fn extension_signature(
         &mapping,
     )
     .0;
-    let (type_params, type_param_defaults) = ft
-        .type_params
+    let open: Vec<usize> = (0..ft.type_params.len())
+        .filter(|at| !mapping.contains_key(&ft.type_params[*at]))
+        .collect();
+    let type_params = open.iter().map(|at| ft.type_params[*at].clone()).collect();
+    let type_param_defaults = open
         .iter()
-        .zip(
-            ft.type_param_defaults
-                .iter()
-                .copied()
-                .chain(std::iter::repeat(None)),
-        )
-        .filter(|(name, _)| !mapping.contains_key(*name))
-        .map(|(name, default)| (name.clone(), default))
-        .unzip();
+        .map(|at| ft.type_param_defaults.get(*at).copied().flatten())
+        .collect();
+    let type_param_constraints = open
+        .iter()
+        .map(|at| ft.type_param_constraints.get(*at).copied().flatten())
+        .collect();
     Some(vn_sem::types::FunctionType {
         params,
         return_type,
         is_arrow: ft.is_arrow,
         type_params,
         type_param_defaults,
+        type_param_constraints,
     })
 }
 

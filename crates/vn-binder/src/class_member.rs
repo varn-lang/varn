@@ -47,6 +47,7 @@ impl<'r> Binder<'r> {
                 is_arrow: false,
                 type_params: vec![],
                 type_param_defaults: Vec::new(),
+                type_param_constraints: Vec::new(),
             },
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );
@@ -224,22 +225,16 @@ impl<'r> Binder<'r> {
                     .map(|p| self.function_param(p, super::binding_types::ParamSite::Declared))
                     .collect();
 
-                let fn_tps: Vec<Arc<str>> = type_params
-                    .iter()
-                    .map(|tp| Arc::from(self.interner.resolve(tp.name)))
-                    .collect();
-                let fn_defaults: Vec<Option<vn_sem::types::CheckerTyId>> = type_params
-                    .iter()
-                    .map(|tp| tp.default.as_ref().map(|d| self.resolve_type(d).0))
-                    .collect();
+                let generics = self.type_param_signature(type_params);
 
                 let fn_ty = Type::fn_(
                     FunctionType {
                         params: ps,
                         return_type: ret.0,
                         is_arrow: false,
-                        type_params: fn_tps,
-                        type_param_defaults: fn_defaults,
+                        type_params: generics.names,
+                        type_param_defaults: generics.defaults,
+                        type_param_constraints: generics.constraints,
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 );

@@ -165,6 +165,7 @@ impl<'r> super::Binder<'r> {
                         is_arrow: false,
                         type_params: fn_tps,
                         type_param_defaults: Vec::new(),
+                        type_param_constraints: Vec::new(),
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 );
@@ -222,6 +223,7 @@ impl<'r> super::Binder<'r> {
                         is_arrow: false,
                         type_params: vec![],
                         type_param_defaults: Vec::new(),
+                        type_param_constraints: Vec::new(),
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 );

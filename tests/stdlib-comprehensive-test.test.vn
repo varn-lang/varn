@@ -124,7 +124,7 @@ async function runComprehensiveTest(): Task<void> {
     expect(getMetadata<str, str, List<str>>("my_key", list)).toBe("my_val");
     expect(hasMetadata("my_key", list)).toBeTruthy();
 
-    const _mkey = MetaKey.create<int[], str>();
+    const _mkey = MetaKey.create<#[int, int], str>();
     expect(getMetadata<str, str, List<str>>("my_key", list)).toBe("my_val");
     expect(hasMetadata("my_key", list)).toBeTruthy();
 

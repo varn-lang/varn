@@ -91,6 +91,7 @@ impl<'r> super::super::Binder<'r> {
                                         is_arrow: *is_arrow,
                                         type_params: type_params.clone(),
                                         type_param_defaults: Vec::new(),
+                                        type_param_constraints: Vec::new(),
                                     },
                                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                                 )),

@@ -1,0 +1,13 @@
+// expect: error[VN3202]
+interface N {
+    n: int;
+}
+function g<T extends N>(a: T): int {
+    return a.n;
+}
+class K {
+    m<T extends N>(a: T): int {
+        return a.n;
+    }
+}
+new K().m(1);

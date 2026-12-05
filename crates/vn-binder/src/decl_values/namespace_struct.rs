@@ -65,21 +65,15 @@ impl<'r> super::super::Binder<'r> {
                         .iter()
                         .map(|p| self.function_param(p, crate::ParamSite::Declared))
                         .collect::<Vec<_>>();
+                    let generics = self.type_param_signature(&f.type_params);
                     let fn_type = Type::fn_(
                         vn_sem::types::FunctionType {
                             params: params_list,
                             return_type: ret.0,
                             is_arrow: false,
-                            type_params: f
-                                .type_params
-                                .iter()
-                                .map(|t| Arc::from(self.interner.resolve(t.name)))
-                                .collect(),
-                            type_param_defaults: f
-                                .type_params
-                                .iter()
-                                .map(|t| t.default.as_ref().map(|d| self.resolve_type(d).0))
-                                .collect(),
+                            type_params: generics.names,
+                            type_param_defaults: generics.defaults,
+                            type_param_constraints: generics.constraints,
                         },
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     );

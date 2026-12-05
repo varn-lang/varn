@@ -44,6 +44,8 @@ impl Reach {
         self.pending.push(f.return_type);
         self.pending
             .extend(f.type_param_defaults.iter().flatten().copied());
+        self.pending
+            .extend(f.type_param_constraints.iter().flatten().copied());
         self.functions.insert(id, f);
     }
 

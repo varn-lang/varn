@@ -207,6 +207,7 @@ pub(crate) fn infer_member(
                             is_arrow: false,
                             type_params: vec![],
                             type_param_defaults: Vec::new(),
+                            type_param_constraints: Vec::new(),
                         },
                         table,
                     );

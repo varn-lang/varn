@@ -177,9 +177,7 @@ impl<'r> Checker<'r> {
                 }
                 rec.desugar.decoded_calls.insert(call_id);
             }
-            if type_args.is_empty() {
-                self.check_inferred_constraints(callee, &mapping, range, bind);
-            }
+            self.check_type_param_constraints(&ft, &mapping, range, bind);
             map_generics_cached(self, &callee_ty, &mapping)
         } else {
             callee_ty
@@ -329,7 +327,6 @@ impl<'r> Checker<'r> {
                 .insert(arena.expr(callee).range.start.offset, call_res);
         }
 
-        self.check_type_arg_constraints(callee, type_args, range, bind);
         self.forget_called_closure(rec, callee, callee_sid, args, bind);
         self.forget_all_members();
     }

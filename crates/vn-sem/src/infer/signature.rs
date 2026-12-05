@@ -25,6 +25,7 @@ pub fn build_fn_type(
             is_arrow,
             type_params: vec![],
             type_param_defaults: Vec::new(),
+            type_param_constraints: Vec::new(),
         },
         table,
     )
@@ -81,6 +82,7 @@ pub fn infer_object_member_type(
                 is_arrow: *is_arrow,
                 type_params: type_params.clone(),
                 type_param_defaults: Vec::new(),
+                type_param_constraints: Vec::new(),
             },
             table,
         )),

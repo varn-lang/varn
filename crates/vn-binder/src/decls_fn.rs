@@ -78,6 +78,25 @@ impl<'r> Binder<'r> {
         }
     }
 
+    pub(super) fn type_param_signature(
+        &mut self,
+        type_params: &[vn_core::ast::TypeParam],
+    ) -> vn_sem::types::TypeParamSignature {
+        let mut signature = vn_sem::types::TypeParamSignature::default();
+        for tp in type_params {
+            signature
+                .names
+                .push(Arc::from(self.interner.resolve(tp.name)));
+            signature
+                .defaults
+                .push(tp.default.as_ref().map(|d| self.resolve_type(d).0));
+            signature
+                .constraints
+                .push(tp.constraint.as_ref().map(|c| self.resolve_type(c).0));
+        }
+        signature
+    }
+
     pub(super) fn bind_type_params(&mut self, type_params: &[vn_core::ast::TypeParam], line: u32) {
         use vn_sem::symbol::{Symbol, SymbolKind};
         use vn_sem::types::Type;

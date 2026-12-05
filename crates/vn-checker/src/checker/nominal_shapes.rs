@@ -98,6 +98,7 @@ impl Checker<'_> {
                                         is_arrow,
                                         type_params,
                                         type_param_defaults: Vec::new(),
+                                        type_param_constraints: Vec::new(),
                                     },
                                     Arc::make_mut(&mut self.ty_table),
                                 );

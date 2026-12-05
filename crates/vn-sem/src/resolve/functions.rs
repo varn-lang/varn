@@ -31,6 +31,7 @@ pub(super) fn resolve_fn_type(
             is_arrow: false,
             type_params: vec![],
             type_param_defaults: Vec::new(),
+            type_param_constraints: Vec::new(),
         },
         table,
     )

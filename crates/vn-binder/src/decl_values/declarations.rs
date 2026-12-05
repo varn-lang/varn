@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use vn_core::ast::{ExprKind, FunctionDecl, Pattern, VarKind, VariableDecl};
 use vn_sem::bind::PendingEnrich;
 use vn_sem::scope::ScopeKind;
@@ -106,21 +105,15 @@ impl<'r> super::super::Binder<'r> {
             f.modifiers.is_generator,
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );
+        let generics = self.type_param_signature(&f.type_params);
         let fn_type = Type::fn_(
             FunctionType {
                 params: params.clone(),
                 return_type: ret.0,
                 is_arrow: false,
-                type_params: f
-                    .type_params
-                    .iter()
-                    .map(|t| Arc::from(self.interner.resolve(t.name)))
-                    .collect(),
-                type_param_defaults: f
-                    .type_params
-                    .iter()
-                    .map(|t| t.default.as_ref().map(|d| self.resolve_type(d).0))
-                    .collect(),
+                type_params: generics.names,
+                type_param_defaults: generics.defaults,
+                type_param_constraints: generics.constraints,
             },
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );

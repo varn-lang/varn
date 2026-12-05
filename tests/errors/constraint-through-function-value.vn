@@ -1,0 +1,9 @@
+// expect: error[VN3202]
+interface N {
+    n: int;
+}
+function g<T extends N>(a: T): int {
+    return a.n;
+}
+const h = g;
+h(1);

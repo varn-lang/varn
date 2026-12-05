@@ -72,6 +72,7 @@ impl Checker<'_> {
                 is_arrow: false,
                 type_params: Vec::new(),
                 type_param_defaults: Vec::new(),
+                type_param_constraints: Vec::new(),
             },
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         )
