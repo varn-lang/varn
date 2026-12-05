@@ -211,8 +211,16 @@ pub fn parse_namespace_decl(s: &mut TokenStream, is_declare: bool) -> PResult<Na
             break;
         }
         let stmt = super::super::stmts::parse_stmt_or_decl_inner(s)?;
-        if let StmtKind::Decl(d) = s.arena.stmt(stmt).kind.clone() {
+        let node = s.arena.stmt(stmt);
+        let stmt_range = node.range;
+        if let StmtKind::Decl(d) = node.kind.clone() {
             body.push(*d);
+        } else {
+            s.push_error(
+                "a namespace holds declarations only: move this statement into a function"
+                    .to_owned(),
+                stmt_range,
+            );
         }
     }
     s.expect(TokenKind::RBrace)?;
