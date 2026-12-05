@@ -75,7 +75,11 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
     drop(owned);
     drop(slot);
 
-    let (vec_ptr_off, vec_len_off, vec_cap_off) = super::frame_layout::probe_vec_words();
+    let crate::vec_words::VecWords {
+        ptr_off: vec_ptr_off,
+        len_off: vec_len_off,
+        cap_off: vec_cap_off,
+    } = super::frame_layout::probe_vec_words();
     let class = vn_types::ClassObj::new_rc("__probe_vtable");
     let class_addr = Rc::as_ptr(&class) as usize;
     let vtable_vec_off = class.vtable.as_ptr() as usize - class_addr;

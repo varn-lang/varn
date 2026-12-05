@@ -37,6 +37,7 @@ pub(crate) mod settings;
 pub(crate) mod strbuf;
 pub(crate) mod task;
 pub mod value;
+pub(crate) mod vec_words;
 pub(crate) mod vm;
 
 pub use cpu_profile::{CpuProfile, CpuProfiler, ProfileFrame};

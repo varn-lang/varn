@@ -65,39 +65,11 @@ impl YoungGen {
             // words below and never dereferenced.
             probe.push(unsafe { HeapRef::from_addr_unchecked(0x1000 + i as u64 * 8) });
         }
+        let words = crate::vec_words::probe(&probe);
         assert_eq!(
-            std::mem::size_of::<Vec<HeapRef>>(),
-            3 * std::mem::size_of::<usize>(),
-            "born layout probe: Vec<HeapRef> is not three words"
-        );
-        let words: [usize; 3] = unsafe { std::mem::transmute_copy(&probe) };
-        let stride = std::mem::size_of::<usize>();
-        let (mut saw_ptr, mut saw_len, mut saw_cap) = (false, false, false);
-        for (i, &word) in words.iter().enumerate() {
-            let off = i * stride;
-            if word == probe.as_ptr() as usize {
-                assert_eq!(
-                    off, VEC_PTR_OFF,
-                    "born layout probe: Vec<HeapRef> pointer is not at VEC_PTR_OFF, which the JIT reads"
-                );
-                saw_ptr = true;
-            } else if word == LEN {
-                assert_eq!(
-                    off, VEC_LEN_OFF,
-                    "born layout probe: Vec<HeapRef> length is not at VEC_LEN_OFF, which the JIT reads"
-                );
-                saw_len = true;
-            } else if word == CAP {
-                assert_eq!(
-                    off, VEC_CAP_OFF,
-                    "born layout probe: Vec<HeapRef> capacity is not at VEC_CAP_OFF, which the JIT reads"
-                );
-                saw_cap = true;
-            }
-        }
-        assert!(
-            saw_ptr && saw_len && saw_cap,
-            "born layout probe: Vec<HeapRef> words were not identified"
+            (words.ptr_off, words.len_off, words.cap_off),
+            (VEC_PTR_OFF, VEC_LEN_OFF, VEC_CAP_OFF),
+            "born layout probe: Vec<HeapRef> words are not where the JIT reads them"
         );
         assert_eq!(
             Self::born_len_byte_offset(),

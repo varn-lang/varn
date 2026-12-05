@@ -4,33 +4,12 @@ use crate::value::VmValue;
 
 impl Heap {
     pub(crate) fn jit_array_layout() -> vn_jit_image::JitArrayLayout {
-        fn vec_word_offsets<T>(v: &Vec<T>) -> (usize, usize) {
-            assert_eq!(v.len(), 3);
-            assert_eq!(v.capacity(), 7);
-            let words: [usize; 3] = unsafe { std::mem::transmute_copy(v) };
-            let ptr = v.as_ptr() as usize;
-            let mut ptr_off = usize::MAX;
-            let mut len_off = usize::MAX;
-            for (i, w) in words.iter().enumerate() {
-                if *w == ptr {
-                    ptr_off = i * 8;
-                } else if *w == 3 {
-                    len_off = i * 8;
-                }
-            }
-            assert!(
-                ptr_off != usize::MAX && len_off != usize::MAX,
-                "Vec layout probe failed"
-            );
-            (ptr_off, len_off)
-        }
-
         let mut slots_probe: Vec<Option<HeapObj>> = Vec::with_capacity(7);
         for _ in 0..3 {
             slots_probe.push(None);
         }
 
-        let (slots_ptr_off, _) = vec_word_offsets(&slots_probe);
+        let slots_ptr_off = crate::vec_words::probe(&slots_probe).ptr_off;
 
         let (disc_off, elems_ptr_off, elems_len_off) = {
             use vn_types::vm_value::{ArrayRepr, CellVec};

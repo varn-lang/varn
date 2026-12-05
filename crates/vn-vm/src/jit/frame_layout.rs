@@ -1,32 +1,14 @@
 use crate::exec::ctx::ExecCtx;
 use crate::frame_store::FrameStore;
 
-pub(super) fn probe_vec_words() -> (usize, usize, usize) {
+pub(super) fn probe_vec_words() -> crate::vec_words::VecWords {
     let mut v: Vec<u64> = Vec::with_capacity(7);
     v.extend([0, 0, 0]);
-    let words: [usize; 3] = unsafe { std::mem::transmute_copy(&v) };
-    let ptr = v.as_ptr() as usize;
-    let mut ptr_off = usize::MAX;
-    let mut len_off = usize::MAX;
-    let mut cap_off = usize::MAX;
-    for (i, w) in words.iter().enumerate() {
-        if *w == ptr {
-            ptr_off = i * 8;
-        } else if *w == 3 {
-            len_off = i * 8;
-        } else if *w == 7 {
-            cap_off = i * 8;
-        }
-    }
-    assert!(
-        ptr_off != usize::MAX && len_off != usize::MAX && cap_off != usize::MAX,
-        "Vec<T> layout probe failed"
-    );
-    (ptr_off, len_off, cap_off)
+    crate::vec_words::probe(&v)
 }
 
 pub(crate) fn probe() -> vn_jit_image::JitFrameLayout {
-    let (vec_ptr_off, _vec_len_off, _vec_cap_off) = probe_vec_words();
+    let vec_ptr_off = probe_vec_words().ptr_off;
 
     let stack_off = std::mem::offset_of!(ExecCtx, stack);
     let gpr_ptr_offset = stack_off + std::mem::offset_of!(FrameStore, gpr) + vec_ptr_off;
