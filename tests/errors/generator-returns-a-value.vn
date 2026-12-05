@@ -1,0 +1,5 @@
+// expect: error[VN3041]
+function* numbers(): Generator<int> {
+    yield 1
+    return 2
+}

@@ -91,11 +91,13 @@ impl<'r> Checker<'r> {
     pub(crate) fn in_function_body<R>(
         &mut self,
         is_async: bool,
+        is_generator: bool,
         f: impl FnOnce(&mut Self) -> R,
     ) -> R {
         let saved_in_function = self.cursor.in_function;
         let saved_in_async = self.cursor.in_async;
         self.cursor.in_async = is_async;
+        let saved_in_generator = std::mem::replace(&mut self.cursor.in_generator, is_generator);
         let saved_loop_depth = self.cursor.loop_depth;
         let saved_switch_depth = self.cursor.switch_depth;
         let saved_labels = std::mem::take(&mut self.cursor.loop_labels);
@@ -109,6 +111,7 @@ impl<'r> Checker<'r> {
 
         self.cursor.in_function = saved_in_function;
         self.cursor.in_async = saved_in_async;
+        self.cursor.in_generator = saved_in_generator;
         self.cursor.loop_depth = saved_loop_depth;
         self.cursor.switch_depth = saved_switch_depth;
         self.cursor.loop_labels = saved_labels;

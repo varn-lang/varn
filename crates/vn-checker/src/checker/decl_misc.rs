@@ -79,9 +79,11 @@ impl<'r> Checker<'r> {
                         self.record_scope(rec, self.ast_arena.stmt(method.body).range.start.offset);
                     }
                     self.check_param_defaults(rec, &method.params, bind);
-                    self.in_function_body(method.modifiers.is_async, |c| {
-                        c.check_stmt(rec, method.body, bind)
-                    });
+                    self.in_function_body(
+                        method.modifiers.is_async,
+                        method.modifiers.is_generator,
+                        |c| c.check_stmt(rec, method.body, bind),
+                    );
                     self.cursor.current_scope = saved_scope;
                 }
                 vn_core::ast::ExtensionMember::Getter {
@@ -96,7 +98,7 @@ impl<'r> Checker<'r> {
                         self.cursor.current_scope = m_scope;
                         self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
                     }
-                    self.in_function_body(false, |c| c.check_stmt(rec, body, bind));
+                    self.in_function_body(false, false, |c| c.check_stmt(rec, body, bind));
                     self.cursor.current_scope = saved_scope;
                 }
                 vn_core::ast::ExtensionMember::Setter { body, .. } => {
@@ -107,7 +109,7 @@ impl<'r> Checker<'r> {
                         self.cursor.current_scope = m_scope;
                         self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
                     }
-                    self.in_function_body(false, |c| c.check_stmt(rec, body, bind));
+                    self.in_function_body(false, false, |c| c.check_stmt(rec, body, bind));
                     self.cursor.current_scope = saved_scope;
                 }
             }

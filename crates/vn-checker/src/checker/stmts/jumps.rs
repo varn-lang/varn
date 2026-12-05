@@ -40,12 +40,23 @@ impl<'r> Checker<'r> {
             Type::Void
         };
 
+        if self.cursor.in_generator {
+            if argument.is_some() {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::GeneratorReturnsValue,
+                        "a generator cannot return a value: use `yield`, or a bare `return` to stop",
+                    )
+                    .with_range(range),
+                );
+            }
+            return;
+        }
+
         if let Some(expected) = self.cursor.expected_return_type {
             let expected_kind = self.ty_table.get(expected.0);
             let check_expected = if matches!(expected_kind, TypeKind::TypePredicate { .. }) {
                 Type::Bool
-            } else if self.cursor.declared_yield.is_some() {
-                vn_sem::types::yielded_by(expected, &self.ty_table)
             } else {
                 expected
             };

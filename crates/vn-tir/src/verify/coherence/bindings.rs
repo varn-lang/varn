@@ -45,9 +45,7 @@ pub(super) fn check_return(
     returned: &TirExpr,
     errors: &mut Vec<VerifyError>,
 ) {
-    let Some(expected) = f.body_return_ty(&m.types) else {
-        return;
-    };
+    let expected = f.body_return_ty(&m.types);
     if !assignable(m, returned.ty, expected) {
         errors.push(VerifyError::new(
             format!(
@@ -60,9 +58,7 @@ pub(super) fn check_return(
 }
 
 pub(super) fn check_return_none(m: &TirModule, f: &TirFunction, errors: &mut Vec<VerifyError>) {
-    let Some(expected) = f.body_return_ty(&m.types) else {
-        return;
-    };
+    let expected = f.body_return_ty(&m.types);
     if matches!(expected, BackendTy::Dynamic(_)) {
         return;
     }

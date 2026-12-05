@@ -59,13 +59,9 @@ function* yieldsAGenerator() {
     yield inner()
 }
 
-// No return annotation on purpose: `Generator<T>` has one parameter, so a
-// generator's `return` value has nowhere to be declared, and annotating the
-// function makes the checker compare `return [9, 9]` against
-// `Generator<int[]>` itself. That is a separate gap.
-function* returnsAHeapValue() {
+function* stopsEarly(): Generator<int[]> {
     yield [1]
-    return [9, 9]
+    return
 }
 await describe("76 generator values", async () => {
     await it("tests", async () => {
@@ -80,9 +76,8 @@ await describe("76 generator values", async () => {
         expect(yieldedObject.a == 1 && yieldedObject.b == 2).toBeTruthy()
         const nested = yieldsAGenerator().next()!
         expect(nested.next()!).toBe(41)
-        const returning = returnsAHeapValue()
-        returning.next()
-        const finalResult = returning.next()
-        expect(finalResult == null).toBeTruthy()
+        const stopping = stopsEarly()
+        stopping.next()
+        expect(stopping.next() == null).toBeTruthy()
     });
 });

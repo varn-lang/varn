@@ -66,7 +66,9 @@ impl<'r> Checker<'r> {
             ArrowBody::Block(stmt) if return_type.is_some() => Some(*stmt),
             ArrowBody::Block(_) | ArrowBody::Expr(_) => None,
         };
-        self.in_function_body(is_async, |c| c.check_arrow_body(rec, body, range, bind));
+        self.in_function_body(is_async, false, |c| {
+            c.check_arrow_body(rec, body, range, bind)
+        });
         if let Some(block) = block {
             self.require_return(rec, block, bind);
         }
@@ -104,7 +106,7 @@ impl<'r> Checker<'r> {
 
         self.check_param_defaults(rec, params, bind);
         let outer_super = std::mem::replace(&mut self.cursor.super_reachable, false);
-        self.in_function_body(is_async, |c| c.check_stmt(rec, body, bind));
+        self.in_function_body(is_async, is_generator, |c| c.check_stmt(rec, body, bind));
         self.cursor.super_reachable = outer_super;
         if return_type.is_some() && !is_generator {
             self.require_return(rec, body, bind);

@@ -140,9 +140,9 @@ Hecho. `BackendTy::Generator` y `BackendTy::AsyncGenerator` sustituyen a
 `Dynamic(Yields)`; "generator" quedó en cero. El cuerpo de un generador no tiene
 tipo de retorno: su `return` se descarta en runtime.
 
-Hueco abierto en el checker: `return <valor>` en un generador se acepta aunque el
-valor se descarte, y con anotación `Generator<T>` lo compara contra el propio
-`Generator<T>` (repro: `returnsAHeapValue` en `tests/generator-values.test.vn`).
+El checker rechaza `return <valor>` dentro de un generador (`VN3041`); `return`
+solo detiene la iteración. Comparación: C#, Dart y Kotlin lo prohíben; Python lo
+entrega en `StopIteration`, que Varn no tiene.
 
 #### 1.6 ClassObject
 

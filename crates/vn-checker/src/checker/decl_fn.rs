@@ -74,7 +74,9 @@ impl<'r> Checker<'r> {
                 entry.members.dedup();
             }
         }
-        self.in_function_body(f.modifiers.is_async, |c| c.check_stmt(rec, f.body, bind));
+        self.in_function_body(f.modifiers.is_async, f.modifiers.is_generator, |c| {
+            c.check_stmt(rec, f.body, bind)
+        });
         let has_body = !f.modifiers.is_declare && !f.modifiers.is_native;
         if f.return_type.is_some() && !is_gen && has_body {
             self.require_return(rec, f.body, bind);
