@@ -21,6 +21,9 @@ impl Checker<'_> {
             | ClassMember::StaticBlock { .. } => None,
         });
         for variant in &e.members {
+            for field in &variant.payload_fields {
+                self.check_type_names(&field.ty, bind);
+            }
             let values = variant
                 .init
                 .into_iter()
