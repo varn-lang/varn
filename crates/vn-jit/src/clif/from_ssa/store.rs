@@ -101,11 +101,14 @@ pub(super) fn drop_home_addrs(ctx: &Ctx<'_>) {
 }
 
 fn home_addr(b: &mut FunctionBuilder, ctx: &Ctx<'_>, reg: u32) -> Result<Value, String> {
-    if let Some(&a) = ctx.home_addrs.borrow().get(&reg) {
+    let block = b
+        .current_block()
+        .ok_or("from_ssa: home access outside a block")?;
+    if let Some(&a) = ctx.home_addrs.borrow().get(&(block, reg)) {
         return Ok(a);
     }
     let a = homes(ctx)?.addr(b, reg as usize);
-    ctx.home_addrs.borrow_mut().insert(reg, a);
+    ctx.home_addrs.borrow_mut().insert((block, reg), a);
     Ok(a)
 }
 

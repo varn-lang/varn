@@ -1,0 +1,157 @@
+import { describe, it, expect } from "std:test"
+
+function* guarded(log: str[]) {
+    try {
+        let i = 0
+        while(i < 3) {
+            i = i + 1
+            yield i
+        }
+    } finally {
+        log.push("closed")
+    }
+}
+
+function* recovers() {
+    let at = 0
+    while(true) {
+        try {
+            at = at + 1
+            yield at
+            if(at % 2 == 0) {
+                throw new Error("even")
+            }
+        } catch {
+            yield 0 - at
+        }
+        if(at >= 4) {
+            return
+        }
+    }
+}
+
+function* captured() {
+    let total = 1
+    const read = () => total
+    total = 10
+    yield read()
+    total = total + 5
+    yield read()
+}
+
+function* inner(base: int) {
+    yield base
+    yield base + 1
+}
+
+function* delegating() {
+    yield* inner(1)
+    for(let k = 0; k < 2; k = k + 1) {
+        yield* inner(10 * (k + 1))
+    }
+}
+
+function* failsAfterResume(): Generator<int> {
+    yield 1
+    throw new Error("late")
+}
+
+async function plusOne(x: int): Task<int> {
+    return x + 1
+}
+
+async function* awaiting(log: str[]) {
+    try {
+        let acc = 0
+        for(let i = 0; i < 4; i = i + 1) {
+            try {
+                acc = acc + (await plusOne(i))
+                yield acc
+            } catch {
+                log.push("caught")
+            }
+        }
+    } finally {
+        log.push("closed")
+    }
+}
+
+function drain(values: Generator<int>): str {
+    let out = ""
+    for(const v in values) {
+        out = out + `${v};`
+    }
+    return out
+}
+
+await describe("generator resumption", async () => {
+    await it("runs finally once after the last value", () => {
+        const log: str[] = []
+        expect(drain(guarded(log))).toBe("1;2;3;")
+        expect(log.join(",")).toBe("closed")
+    })
+
+    await it("runs finally when a loop leaves early", () => {
+        const log: str[] = []
+        for(const v in guarded(log)) {
+            if(v == 2) {
+                break
+            }
+        }
+        expect(log.join(",")).toBe("closed")
+    })
+
+    await it("keeps handlers across a yield inside a loop", () => {
+        expect(drain(recovers())).toBe("1;2;-2;3;4;-4;")
+    })
+
+    await it("sees writes to a captured local between yields", () => {
+        expect(drain(captured())).toBe("10;15;")
+    })
+
+    await it("delegates, also inside a loop", () => {
+        expect(drain(delegating())).toBe("1;2;10;11;20;21;")
+    })
+
+    await it("throws from the resume that fails", () => {
+        const gen = failsAfterResume()
+        expect(gen.next()).toBe(1)
+        expect(() => gen.next()).toThrow()
+        expect(gen.next()).toBe(null)
+    })
+
+    await it("awaits and yields from the same loop", async () => {
+        const log: str[] = []
+        let out = ""
+        for await (const v in awaiting(log)) {
+            out = out + `${v};`
+        }
+        expect(out).toBe("1;3;6;10;")
+        expect(log.join(",")).toBe("closed")
+    })
+
+    await it("closes an async generator left early", async () => {
+        const log: str[] = []
+        for await (const v in awaiting(log)) {
+            if(v == 3) {
+                break
+            }
+        }
+        expect(log.join(",")).toBe("closed")
+    })
+
+    await it("keeps many suspended generators apart", () => {
+        const open: Generator<int>[] = []
+        for(let i = 0; i < 500; i = i + 1) {
+            open.push(inner(i))
+        }
+        let sum = 0
+        for(let i = 0; i < 500; i = i + 1) {
+            sum = sum + open[i].next()!
+        }
+        for(let i = 0; i < 500; i = i + 1) {
+            sum = sum + open[i].next()!
+        }
+        expect(sum).toBe(250000)
+    })
+})

@@ -85,7 +85,7 @@ pub(super) struct Ctx<'a> {
 
     pub pure_try: std::cell::RefCell<PureTryState>,
 
-    pub home_addrs: std::cell::RefCell<FxHashMap<u32, Value>>,
+    pub home_addrs: std::cell::RefCell<FxHashMap<(cranelift_codegen::ir::Block, u32), Value>>,
 
     pub natives: std::cell::RefCell<Vec<u64>>,
 
