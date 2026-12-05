@@ -112,23 +112,21 @@ impl<'r> super::super::Binder<'r> {
                         method.modifiers.is_generator,
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     );
+                    let declared: Vec<vn_core::ast::TypeParam> = e
+                        .type_params
+                        .iter()
+                        .chain(&method.type_params)
+                        .cloned()
+                        .collect();
+                    let generics = self.type_param_signature(&declared);
                     let fn_type = Type::fn_(
                         vn_sem::types::FunctionType {
                             params: param_types,
                             return_type: ret_ty.0,
                             is_arrow: false,
-                            type_params: ext_params
-                                .iter()
-                                .cloned()
-                                .chain(
-                                    method
-                                        .type_params
-                                        .iter()
-                                        .map(|t| Arc::from(self.interner.resolve(t.name))),
-                                )
-                                .collect(),
-                            type_param_defaults: Vec::new(),
-                            type_param_constraints: Vec::new(),
+                            type_params: generics.names,
+                            type_param_defaults: generics.defaults,
+                            type_param_constraints: generics.constraints,
                         },
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     );
@@ -160,6 +158,7 @@ impl<'r> super::super::Binder<'r> {
                     );
                     self.bind_extension_function_scope(
                         line,
+                        &method.type_params,
                         receiver_ty,
                         &method.params,
                         method.body,
@@ -221,7 +220,13 @@ impl<'r> super::super::Binder<'r> {
                         &pattern,
                         *range,
                     );
-                    self.bind_extension_function_scope(range.start.line, receiver_ty, &[], *body);
+                    self.bind_extension_function_scope(
+                        range.start.line,
+                        &[],
+                        receiver_ty,
+                        &[],
+                        *body,
+                    );
                 }
                 ExtensionMember::Setter {
                     key,
@@ -283,6 +288,7 @@ impl<'r> super::super::Binder<'r> {
                     );
                     self.bind_extension_function_scope(
                         range.start.line,
+                        &[],
                         receiver_ty,
                         std::slice::from_ref(param),
                         *body,
@@ -325,6 +331,7 @@ impl<'r> super::super::Binder<'r> {
     fn bind_extension_function_scope(
         &mut self,
         line: u32,
+        type_params: &[vn_core::ast::TypeParam],
         receiver_ty: Type,
         params: &[vn_core::ast::Param],
         body: vn_core::ast::StmtId,
@@ -332,6 +339,7 @@ impl<'r> super::super::Binder<'r> {
         let child = self.scopes.child(ScopeKind::Function, self.current);
         let saved = self.current;
         self.current = child;
+        self.bind_type_params(type_params, line);
 
         let this_atom = self.intern_local(vn_core::TokenKind::This.as_str());
         let this_sym = Symbol::new(SymbolKind::Parameter, this_atom, line).with_type(receiver_ty);

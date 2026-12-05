@@ -1,0 +1,10 @@
+// expect: error[VN3202]
+interface Counted {
+    n: int;
+}
+extension on int {
+    read<T extends Counted>(value: T): int {
+        return value.n + this;
+    }
+}
+1.read(2);

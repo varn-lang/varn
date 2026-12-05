@@ -1,6 +1,6 @@
 import { describe, it, expect } from "std:test";
 
-class Box {
+class Box implements Counted {
     n: int = 7;
 }
 
@@ -22,6 +22,16 @@ extension on Box {
     }
     *each(): int {
         yield this.n;
+    }
+}
+
+interface Counted {
+    n: int;
+}
+
+extension on int {
+    read<T extends Counted>(value: T): int {
+        return value.n + this;
     }
 }
 
@@ -49,6 +59,12 @@ await describe("extension methods read as values", async () => {
         for (const x in each()) {
             expect(x).toBe(7);
         }
+    });
+
+    await it("a bounded type parameter reads its bound", () => {
+        const read = 2.read;
+        expect(1.read(new Box())).toBe(8);
+        expect(read(new Box())).toBe(9);
     });
 
     await it("work when hot", () => {
