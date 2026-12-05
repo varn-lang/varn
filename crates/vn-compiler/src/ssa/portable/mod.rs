@@ -63,7 +63,6 @@ pub(crate) fn project(
     let value_tys: Vec<BackendTy> = ssa.values.iter().map(|v| v.ty).collect();
 
     let lv = emitted.liveness;
-    let handlers = crate::ssa::suspend::try_handlers(ssa);
 
     let mut captured = Captured {
         vars: Vec::new(),
@@ -110,7 +109,10 @@ pub(crate) fn project(
                     &inst.kind,
                     SsaOp::LoadModule { .. } | SsaOp::Await { .. } | SsaOp::Yield { .. }
                 ) {
-                    crate::ssa::suspend::resume_live(ssa, lv, &handlers, b, i)
+                    lv.live_after(ssa, b, i)
+                        .into_iter()
+                        .map(|v| ValueId(v.0))
+                        .collect()
                 } else {
                     Vec::new()
                 },

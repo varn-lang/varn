@@ -28,6 +28,9 @@ impl Liveness {
         let mut defs: Vec<FxHashSet<u32>> = vec![FxHashSet::default(); nblocks];
         let mut uses: Vec<FxHashSet<u32>> = vec![FxHashSet::default(); nblocks];
         let mut succ: Vec<Vec<usize>> = vec![Vec::new(); nblocks];
+        for (b, handlers) in protecting_handlers(ssa).into_iter().enumerate() {
+            succ[b] = handlers;
+        }
         let mut idx = 0u32;
         for &b in order {
             let block = &ssa.blocks[b];
@@ -55,9 +58,6 @@ impl Liveness {
                     }
                     defs[b].insert(d.0);
                     local_defined.insert(d.0);
-                }
-                if let SsaOp::Try { handler } = &inst.kind {
-                    succ[b].push(handler.0 as usize);
                 }
                 idx += 1;
             }
@@ -169,4 +169,37 @@ impl Liveness {
         out.sort_unstable_by_key(|v| v.0);
         out
     }
+}
+
+fn protecting_handlers(ssa: &SsaFunc) -> Vec<Vec<usize>> {
+    let nblocks = ssa.blocks.len();
+    let mut entry: Vec<Option<Vec<usize>>> = vec![None; nblocks];
+    let mut protecting: Vec<Vec<usize>> = vec![Vec::new(); nblocks];
+    let mut work = vec![(ssa.entry.0 as usize, Vec::new())];
+    while let Some((b, stack)) = work.pop() {
+        if entry[b].is_some() {
+            continue;
+        }
+        entry[b] = Some(stack.clone());
+        let block = &ssa.blocks[b];
+        let mut stack = stack;
+        let mut seen = stack.clone();
+        for inst in &block.insts {
+            if let SsaOp::Try { handler } = &inst.kind {
+                let h = handler.0 as usize;
+                work.push((h, stack.clone()));
+                stack.push(h);
+                seen.push(h);
+            } else if matches!(inst.kind, SsaOp::PopTry) {
+                stack.pop();
+            }
+        }
+        seen.sort_unstable();
+        seen.dedup();
+        protecting[b] = seen;
+        for (target, _) in crate::ssa::verify::out_edges(&block.term) {
+            work.push((target.0 as usize, stack.clone()));
+        }
+    }
+    protecting
 }

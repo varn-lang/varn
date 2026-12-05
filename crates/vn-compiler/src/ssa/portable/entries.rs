@@ -60,10 +60,6 @@ fn loop_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry> 
 }
 
 fn resume_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry> {
-    let handlers = crate::ssa::suspend::try_handlers(ssa);
-    let Ok(dom) = crate::ssa::dom::DomTree::compute(ssa) else {
-        return Vec::new();
-    };
     let mut out = Vec::new();
     for (b, block) in ssa.blocks.iter().enumerate() {
         let cont = match &block.term {
@@ -89,17 +85,12 @@ fn resume_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry
             if ip == u32::MAX {
                 continue;
             }
-            let live: Vec<ValueId> = crate::ssa::suspend::resume_live_available(
-                ssa,
-                &emitted.liveness,
-                &handlers,
-                &dom,
-                b,
-                i,
-            )
-            .into_iter()
-            .map(|v| ValueId(v.0))
-            .collect();
+            let live: Vec<ValueId> = emitted
+                .liveness
+                .live_after(ssa, b, i)
+                .into_iter()
+                .map(|v| ValueId(v.0))
+                .collect();
             out.push(SsaSecondaryEntry {
                 block: BlockId(cont),
                 ip,

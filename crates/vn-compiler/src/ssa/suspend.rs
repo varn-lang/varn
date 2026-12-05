@@ -34,7 +34,6 @@ pub fn suspend_live_regs(
     nparams: usize,
 ) -> Vec<(u32, Vec<u16>)> {
     let lv = Liveness::analyze(ssa);
-    let handlers = try_handlers(ssa);
     let homes = captured_home_regs(ssa, nparams);
     let mut table = Vec::new();
     for (b, block) in ssa.blocks.iter().enumerate() {
@@ -42,7 +41,7 @@ pub fn suspend_live_regs(
             if !matches!(&inst.kind, SsaOp::Await { .. } | SsaOp::Yield { .. }) {
                 continue;
             }
-            let live = resume_live(ssa, &lv, &handlers, b, i);
+            let live = lv.live_after(ssa, b, i);
             let mut regs: Vec<u16> = Vec::with_capacity(live.len());
             let mut ok = true;
             for v in &live {
@@ -79,21 +78,6 @@ pub fn suspend_live_regs(
     table
 }
 
-pub fn try_handlers(ssa: &SsaFunc) -> Vec<usize> {
-    let mut handlers: Vec<usize> = Vec::new();
-    for block in &ssa.blocks {
-        for inst in &block.insts {
-            if let SsaOp::Try { handler } = &inst.kind {
-                let h = handler.0 as usize;
-                if !handlers.contains(&h) {
-                    handlers.push(h);
-                }
-            }
-        }
-    }
-    handlers
-}
-
 fn captured_home_regs(ssa: &SsaFunc, nparams: usize) -> Vec<u16> {
     let mut vars: Vec<SsaVar> = Vec::new();
     let mut note = |v: SsaVar| {
@@ -115,68 +99,4 @@ fn captured_home_regs(ssa: &SsaFunc, nparams: usize) -> Vec<u16> {
     vars.into_iter()
         .map(|v| var_reg(v, nparams) as u16)
         .collect()
-}
-
-pub fn resume_live(
-    ssa: &SsaFunc,
-    lv: &Liveness,
-    handlers: &[usize],
-    b: usize,
-    i: usize,
-) -> Vec<Value> {
-    let mut live = lv.live_after(ssa, b, i);
-    for &h in handlers {
-        if let Some(live_in) = lv.live_in.get(h) {
-            for &v in live_in {
-                live.push(Value(v));
-            }
-        }
-    }
-    live.sort_unstable_by_key(|v| v.0);
-    live.dedup();
-    live
-}
-
-pub(crate) fn resume_live_available(
-    ssa: &SsaFunc,
-    lv: &Liveness,
-    handlers: &[usize],
-    dom: &super::dom::DomTree,
-    b: usize,
-    i: usize,
-) -> Vec<Value> {
-    let mut live = lv.live_after(ssa, b, i);
-    for &h in handlers {
-        let Some(live_in) = lv.live_in.get(h) else {
-            continue;
-        };
-        for &v in live_in {
-            if defined_before(ssa, dom, v, b, i) {
-                live.push(Value(v));
-            }
-        }
-    }
-    live.sort_unstable_by_key(|v| v.0);
-    live.dedup();
-    live
-}
-
-fn defined_before(ssa: &SsaFunc, dom: &super::dom::DomTree, v: u32, b: usize, i: usize) -> bool {
-    for (blk, block) in ssa.blocks.iter().enumerate() {
-        if block.params.iter().any(|p| p.0 == v) {
-            return dom.dominates(blk, b);
-        }
-        if let Some(at) = block
-            .insts
-            .iter()
-            .position(|inst| inst.dest.is_some_and(|d| d.0 == v))
-        {
-            return if blk == b {
-                at < i
-            } else {
-                dom.dominates(blk, b)
-            };
-        }
-    }
-    false
 }

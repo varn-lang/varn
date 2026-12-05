@@ -1,0 +1,33 @@
+import { describe, it, expect } from "std:test";
+function boom(n: int): int {
+    if(n > 0) {
+        throw new Error("x")
+    }
+    return n
+}
+
+function keep(seed: int): str {
+    const label = "label-" + seed.toString()
+    try {
+        const a = "a-" + seed.toString()
+        const b = a + "-b"
+        const c = b + "-c"
+        if(seed >= 0) {
+            const d = c + "-d"
+            boom(d.length)
+        }
+        return c
+    } catch(e) {
+        return label
+    }
+}
+
+await describe("catch regions keep their values", async () => {
+    await it("a value only the catch reads survives the try body", () => {
+        let last = ""
+        for(let i = 0; i < 2000; i = i + 1) {
+            last = keep(7)
+        }
+        expect(last).toBe("label-7")
+    })
+})
