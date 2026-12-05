@@ -299,6 +299,7 @@ pub(super) fn parse_function_decl(
             ));
         }
         s.eat_semicolon();
+        super::params::reject_defaults(s, &params, "a declared function");
         s.stmt(s.range(), vn_core::ast::StmtKind::Empty)
     } else if s.check(TokenKind::Semicolon) {
         return Err(ParseError::invalid(

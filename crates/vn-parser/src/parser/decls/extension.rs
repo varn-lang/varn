@@ -169,6 +169,7 @@ fn parse_extension_member(s: &mut TokenStream) -> PResult<ExtensionMember> {
             ));
         }
         s.eat_semicolon();
+        super::super::params::reject_defaults(s, &params, "a declared method");
         s.stmt(s.range(), vn_core::ast::StmtKind::Empty)
     } else {
         super::super::stmts::parse_block(s)?

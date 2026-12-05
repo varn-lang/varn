@@ -178,8 +178,8 @@ pub fn parse_class_member(
         } else {
             s.eat_semicolon();
             require_bodyless(s, &mods, class_is_declare, range);
-            if mods.is_abstract {
-                super::super::params::reject_defaults(s, &params, "an abstract method");
+            if mods.is_abstract || mods.is_declare || class_is_declare {
+                super::super::params::reject_defaults(s, &params, "a method without a body");
             }
             None
         };
