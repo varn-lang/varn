@@ -65,14 +65,9 @@ pub(crate) fn check_tolerant(
     arena: &AstArena,
     interner: AtomInterner,
     resolver: &crate::ModuleResolver,
+    options: vn_sem::output::CheckOptions,
 ) -> vn_sem::output::CheckResult {
-    Checker::check_with(
-        program,
-        arena,
-        interner,
-        resolver,
-        vn_sem::output::CheckOptions::tooling(),
-    )
+    Checker::check_with(program, arena, interner, resolver, options)
 }
 
 pub(crate) fn reject_errors(

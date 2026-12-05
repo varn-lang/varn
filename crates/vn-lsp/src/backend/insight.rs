@@ -44,17 +44,13 @@ pub(crate) async fn semantic_tokens_full(
     params: SemanticTokensParams,
 ) -> LspResult<Option<SemanticTokens>> {
     let uri = params.text_document.uri.to_string();
-    let tokens = backend
-        .query("semantic_tokens_full", move |an| {
-            let doc = an.workspace.current(&uri)?;
-            Some(encode_tokens(
-                &crate::features::semantic_tokens::build_semantic_tokens(&doc),
-            ))
-        })
-        .await;
-    Ok(tokens.map(|data| SemanticTokens {
-        result_id: Some(data_id(&data)),
-        data,
+    let raw = backend.highlighted("semantic_tokens_full", uri).await;
+    Ok(raw.map(|raw| {
+        let data = encode_tokens(&raw);
+        SemanticTokens {
+            result_id: Some(data_id(&data)),
+            data,
+        }
     }))
 }
 
@@ -64,18 +60,10 @@ pub(crate) async fn semantic_tokens_range(
 ) -> LspResult<Option<SemanticTokens>> {
     let uri = params.text_document.uri.to_string();
     let range = params.range;
-    let tokens = backend
-        .query("semantic_tokens_range", move |an| {
-            let doc = an.workspace.current(&uri)?;
-            Some(filter_tokens_to_range(
-                &crate::features::semantic_tokens::build_semantic_tokens(&doc),
-                range,
-            ))
-        })
-        .await;
-    Ok(tokens.map(|data| SemanticTokens {
+    let raw = backend.highlighted("semantic_tokens_range", uri).await;
+    Ok(raw.map(|raw| SemanticTokens {
         result_id: None,
-        data,
+        data: filter_tokens_to_range(&raw, range),
     }))
 }
 
@@ -85,17 +73,10 @@ pub(crate) async fn semantic_tokens_full_delta(
 ) -> LspResult<Option<SemanticTokensDeltaResponse>> {
     let uri = params.text_document.uri.to_string();
     let previous = params.previous_result_id;
-    let tokens = backend
-        .query("semantic_tokens_delta", move |an| {
-            let doc = an.workspace.current(&uri)?;
-            Some(encode_tokens(
-                &crate::features::semantic_tokens::build_semantic_tokens(&doc),
-            ))
-        })
-        .await;
-    let Some(data) = tokens else {
+    let Some(raw) = backend.highlighted("semantic_tokens_delta", uri).await else {
         return Ok(None);
     };
+    let data = encode_tokens(&raw);
     let id = data_id(&data);
     if previous == id {
         return Ok(Some(SemanticTokensDeltaResponse::SemanticTokensDelta(

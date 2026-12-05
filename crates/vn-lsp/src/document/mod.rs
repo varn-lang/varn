@@ -97,6 +97,7 @@ pub enum SymbolTarget {
 }
 
 pub struct DocumentState {
+    pub depth: crate::pipeline::Depth,
     pub source: String,
     pub uri: String,
     pub diagnostics: Vec<LspDiag>,

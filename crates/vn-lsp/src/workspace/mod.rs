@@ -5,7 +5,7 @@ pub mod std_sources;
 use crate::db::{CancellationToken, Database, FileId};
 use crate::document::DocumentState;
 use crate::index::ProjectIndex;
-use crate::pipeline::run_pipeline;
+use crate::pipeline::{run_pipeline, Depth};
 use crate::query::exports::{ExportedSymbol, ModuleExports};
 use dashmap::{DashMap, DashSet};
 use std::sync::{Arc, RwLock};
@@ -17,6 +17,7 @@ pub use revision::{Cached, Revision};
 pub struct Workspace {
     files: DashMap<String, Arc<DocumentState>>,
     stale: DashSet<String>,
+    provisional: DashSet<String>,
     exports: DashMap<FileId, ModuleExports>,
     pub db: Arc<Database>,
     pub index: RwLock<ProjectIndex>,
@@ -29,6 +30,7 @@ impl Workspace {
         Self {
             files: DashMap::new(),
             stale: DashSet::new(),
+            provisional: DashSet::new(),
             exports: DashMap::new(),
             db: Arc::new(Database::new()),
             index: RwLock::new(ProjectIndex::new()),
@@ -93,6 +95,29 @@ impl Workspace {
         self.get(uri)
     }
 
+    pub fn highlight(&self, uri: &str) -> Option<Arc<DocumentState>> {
+        let Some(source) = self.source_of(uri) else {
+            return self.get(uri);
+        };
+        if !self.stale.contains(uri)
+            && let Some(state) = self.get(uri)
+            && state.source == *source
+        {
+            return Some(state);
+        }
+        self.provisional.insert(uri.to_owned());
+        Some(Arc::new(run_pipeline(
+            source.as_ref().to_owned(),
+            uri.to_owned(),
+            self.session(),
+            Depth::Outline,
+        )))
+    }
+
+    pub fn take_provisional(&self, uri: &str) -> bool {
+        self.provisional.remove(uri).is_some()
+    }
+
     pub fn documents(&self) -> Vec<(String, Arc<DocumentState>)> {
         let mut uris: Vec<String> = self.files.iter().map(|e| e.key().clone()).collect();
         uris.sort();
@@ -104,7 +129,12 @@ impl Workspace {
     fn analyze(&self, uri: &str, source: String) {
         self.invalidate(&Self::module_id_of(uri));
         let file_id = self.db.intern(uri);
-        let state = Arc::new(run_pipeline(source, uri.to_owned(), self.session()));
+        let state = Arc::new(run_pipeline(
+            source,
+            uri.to_owned(),
+            self.session(),
+            Depth::Checked,
+        ));
 
         let current_exports = extract_exports(&state);
         let exports_changed = match self.exports.get(&file_id) {
@@ -141,7 +171,7 @@ impl Workspace {
             return;
         }
         self.invalidate(&Self::module_id_of(&uri));
-        let state = run_pipeline(source, uri.clone(), self.session());
+        let state = run_pipeline(source, uri.clone(), self.session(), Depth::Checked);
         let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
         idx.update_file(&uri, &state);
     }
@@ -152,6 +182,7 @@ impl Workspace {
             self.exports.remove(&file_id);
         }
         self.stale.remove(uri);
+        self.provisional.remove(uri);
         self.files.remove(uri);
     }
 

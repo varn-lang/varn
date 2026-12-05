@@ -19,6 +19,8 @@ pub struct Backend {
     pub(crate) progress_supported: std::sync::atomic::AtomicBool,
 
     pub(crate) configuration_supported: std::sync::atomic::AtomicBool,
+
+    pub(crate) token_refresh_supported: std::sync::atomic::AtomicBool,
 }
 
 impl Backend {
@@ -30,6 +32,7 @@ impl Backend {
             settings: super::settings::Settings::new(),
             progress_supported: std::sync::atomic::AtomicBool::new(false),
             configuration_supported: std::sync::atomic::AtomicBool::new(false),
+            token_refresh_supported: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -60,6 +63,23 @@ impl Backend {
         let result = self.analysis.run(f).await.flatten();
         self.log_slow(op, start.elapsed()).await;
         result
+    }
+
+    pub(crate) async fn highlighted(&self, op: &str, uri: String) -> Option<Vec<u32>> {
+        let two_phase = self
+            .token_refresh_supported
+            .load(std::sync::atomic::Ordering::Relaxed);
+        self.query(op, move |an| {
+            let doc = if two_phase {
+                an.workspace.highlight(&uri)
+            } else {
+                an.workspace.current(&uri)
+            }?;
+            Some(crate::features::semantic_tokens::build_semantic_tokens(
+                &doc,
+            ))
+        })
+        .await
     }
 
     pub(crate) async fn log_slow(&self, op: &str, elapsed: std::time::Duration) {

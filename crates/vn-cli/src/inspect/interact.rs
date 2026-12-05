@@ -17,7 +17,12 @@ pub fn debug_interact(
     header(C_TYPES, "lsp editor session", path);
 
     let uri = vn_modules::resolver::path_to_uri(path);
-    let analysis = vn_lsp::pipeline::run_pipeline(source.to_string(), uri.clone(), session);
+    let analysis = vn_lsp::pipeline::run_pipeline(
+        source.to_string(),
+        uri.clone(),
+        session,
+        vn_lsp::pipeline::Depth::Checked,
+    );
     let mut index = vn_lsp::index::ProjectIndex::new();
     index.update_file(&uri, &analysis);
 
@@ -172,7 +177,12 @@ fn build_stale(
 )> {
     let typed = typed?;
     let stale_source = remove_typed(source, line, col, typed)?;
-    let analysis = vn_lsp::pipeline::run_pipeline(stale_source, uri.to_owned(), session);
+    let analysis = vn_lsp::pipeline::run_pipeline(
+        stale_source,
+        uri.to_owned(),
+        session,
+        vn_lsp::pipeline::Depth::Checked,
+    );
     let mut index = vn_lsp::index::ProjectIndex::new();
     index.update_file(uri, &analysis);
     Some((analysis, index))

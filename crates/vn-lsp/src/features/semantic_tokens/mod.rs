@@ -1,6 +1,7 @@
 mod classify;
 mod context;
 mod modifiers;
+mod outline;
 mod roles;
 
 use once_cell::sync::Lazy;
@@ -137,7 +138,10 @@ pub fn build_semantic_tokens(state: &DocumentState) -> Vec<u32> {
             Some(token_type) => token_type,
             None => match declarations.symbol_at(tok.offset) {
                 Some(id) => classify::declared_tt(state, state.db.bind.arena.get(id)),
-                None => continue,
+                None => match outline::guess(state, &declarations, tok, &context) {
+                    Some(token_type) => token_type,
+                    None => continue,
+                },
             },
         };
 

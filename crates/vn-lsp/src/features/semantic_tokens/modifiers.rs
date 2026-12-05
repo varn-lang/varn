@@ -8,6 +8,7 @@ use super::{
     MOD_STATIC,
 };
 use crate::document::{DocumentState, TokenRecord};
+use crate::pipeline::Depth;
 
 const LIBRARY_MODULE_PREFIXES: [&str; 2] = ["std:", "core:"];
 
@@ -17,6 +18,7 @@ pub struct DeclarationIndex {
     enum_members: FxHashSet<u32>,
     imported: FxHashSet<String>,
     roles: super::roles::Roles,
+    by_name: FxHashMap<vn_core::Atom, Vec<(u32, SymbolId)>>,
 }
 
 impl DeclarationIndex {
@@ -33,7 +35,20 @@ impl DeclarationIndex {
                 token_of.entry(id).or_insert(index);
             }
         }
+        let mut by_name: FxHashMap<vn_core::Atom, Vec<(u32, SymbolId)>> = FxHashMap::default();
+        if state.depth == Depth::Outline {
+            for (id, symbol) in state.db.bind.arena.all().iter().enumerate() {
+                by_name
+                    .entry(symbol.name)
+                    .or_default()
+                    .push((symbol.offset, id));
+            }
+            for declared in by_name.values_mut() {
+                declared.sort_unstable();
+            }
+        }
         Self {
+            by_name,
             by_offset,
             token_of,
             enum_members: enum_member_offsets(state),
@@ -56,6 +71,12 @@ impl DeclarationIndex {
 
     pub fn is_enum_member(&self, offset: u32) -> bool {
         self.enum_members.contains(&offset)
+    }
+
+    pub fn nearest_before(&self, name: vn_core::Atom, offset: u32) -> Option<SymbolId> {
+        let declared = self.by_name.get(&name)?;
+        let end = declared.partition_point(|&(at, _)| at <= offset);
+        declared.get(end.saturating_sub(1)).map(|&(_, id)| id)
     }
 
     pub fn symbol_at(&self, offset: u32) -> Option<SymbolId> {
@@ -213,7 +234,13 @@ pub fn modifiers_of(
         .expr_types
         .get(&tok.offset)
         .and_then(|info| info.symbol_id)
-        .filter(|id| *id < state.db.bind.arena.len());
+        .filter(|id| *id < state.db.bind.arena.len())
+        .or_else(|| {
+            let after_dot = index
+                .checked_sub(1)
+                .is_some_and(|i| state.tokens[i].kind == TokenKind::Dot);
+            super::outline::reference(state, declarations, tok, after_dot)
+        });
 
     if declared.is_some() {
         bits |= MOD_DECLARATION;

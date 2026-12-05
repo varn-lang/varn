@@ -9,7 +9,12 @@ pub fn debug_lsp(session: &vn_pipeline::Session, path: &str, source: &str, flags
 
     let uri = vn_modules::resolver::path_to_uri(path);
 
-    let analysis = vn_lsp::pipeline::run_pipeline(source.to_string(), uri, session);
+    let analysis = vn_lsp::pipeline::run_pipeline(
+        source.to_string(),
+        uri,
+        session,
+        vn_lsp::pipeline::Depth::Checked,
+    );
 
     if flags.lsp_symbols {
         terminal::log(format!(

@@ -20,6 +20,11 @@ impl LanguageServer for Backend {
             std::sync::atomic::Ordering::Relaxed,
         );
 
+        self.token_refresh_supported.store(
+            lifecycle::supports_token_refresh(&params.capabilities),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+
         if let Some(root_uri) = params
             .workspace_folders_initialize_params
             .workspace_folders

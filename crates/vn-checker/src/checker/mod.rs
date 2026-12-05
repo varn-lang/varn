@@ -79,7 +79,7 @@ impl<'r> Checker<'r> {
         resolver: &'r dyn vn_sem::resolver::ImportResolver,
         options: CheckOptions,
     ) -> CheckResult {
-        Self::check_internal(program, ast_arena, interner, resolver, options.record_types)
+        Self::check_internal(program, ast_arena, interner, resolver, options)
     }
 
     fn check_internal(
@@ -87,7 +87,7 @@ impl<'r> Checker<'r> {
         ast_arena: &'r AstArena,
         interner: vn_core::AtomInterner,
         resolver: &'r dyn vn_sem::resolver::ImportResolver,
-        record_expr_types: bool,
+        options: CheckOptions,
     ) -> CheckResult {
         let mut profile = CheckProfile::default();
         let (mut bind, source_file) =
@@ -99,8 +99,10 @@ impl<'r> Checker<'r> {
             &bind,
             &mut profile,
         );
-        let mut rec = recorder::Recorder::new(record_expr_types);
-        stages::run_pass(&mut checker, &mut rec, program, &mut bind, &mut profile);
+        let mut rec = recorder::Recorder::new(options.record_types);
+        if !options.declarations_only {
+            stages::run_pass(&mut checker, &mut rec, program, &mut bind, &mut profile);
+        }
         stages::assemble(checker, rec, bind, ast_arena, source_file, &mut profile)
     }
 }

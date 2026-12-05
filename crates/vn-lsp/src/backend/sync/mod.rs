@@ -21,9 +21,20 @@ async fn analyze(backend: &Backend, uri: String) {
     let file_name = uri.rsplit(['/', '\\']).next().unwrap_or(&uri).to_owned();
     let tokens = backend
         .analysis
-        .run(move |a| a.workspace.current(&uri).map(|state| state.tokens.len()))
-        .await
-        .flatten();
+        .run(move |a| {
+            let tokens = a.workspace.current(&uri).map(|state| state.tokens.len());
+            (tokens, a.workspace.take_provisional(&uri))
+        })
+        .await;
+    let Some((tokens, outlined)) = tokens else {
+        return;
+    };
+    if outlined && let Err(error) = backend.client.semantic_tokens_refresh().await {
+        backend
+            .client
+            .log_message(MessageType::Warning, format!("token refresh: {error}"))
+            .await;
+    }
 
     if let Some(tokens) = tokens
         && super::state::verbose()
@@ -43,10 +54,13 @@ async fn analyze(backend: &Backend, uri: String) {
 
 async fn open(backend: &Backend, uri: String, source: String) {
     let opened = uri.clone();
-    backend
+    let token = backend
         .analysis
-        .submit(move |a| drop(a.workspace.open_file(&opened, &source)));
-    analyze(backend, uri).await;
+        .run(move |a| a.workspace.open_file(&opened, &source))
+        .await;
+    if let Some(token) = token {
+        analyze_after_pause(backend, uri, token).await;
+    }
 }
 
 async fn reindex_from_disk(backend: &Backend, uri: Uri) {

@@ -19,6 +19,14 @@ pub fn supports_configuration(caps: &ClientCapabilities) -> bool {
         .unwrap_or(false)
 }
 
+pub fn supports_token_refresh(caps: &ClientCapabilities) -> bool {
+    caps.workspace
+        .as_ref()
+        .and_then(|w| w.semantic_tokens.as_ref())
+        .and_then(|tokens| tokens.refresh_support)
+        .unwrap_or(false)
+}
+
 const INDEX_SIZE_LIMIT_BYTES: u64 = 512 * 1024;
 
 pub async fn index_workspace(client: Client, analysis: AnalysisHandle, progress_supported: bool) {

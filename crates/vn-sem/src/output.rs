@@ -228,6 +228,7 @@ pub struct CheckProfile {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CheckOptions {
     pub record_types: bool,
+    pub declarations_only: bool,
 }
 
 impl CheckOptions {
@@ -236,6 +237,16 @@ impl CheckOptions {
     }
 
     pub fn tooling() -> Self {
-        Self { record_types: true }
+        Self {
+            record_types: true,
+            declarations_only: false,
+        }
+    }
+
+    pub fn outline() -> Self {
+        Self {
+            record_types: false,
+            declarations_only: true,
+        }
     }
 }

@@ -1,4 +1,5 @@
 use vn_core::DiagnosticBag;
+use vn_sem::output::CheckOptions;
 
 use crate::stages::lex::Tokens;
 use crate::stages::parse::Parsed;
@@ -13,6 +14,14 @@ pub struct Analysis {
 
 impl Session {
     pub fn analyze(&self, source: &Source) -> Analysis {
+        self.analyze_with(source, CheckOptions::tooling())
+    }
+
+    pub fn outline(&self, source: &Source) -> Analysis {
+        self.analyze_with(source, CheckOptions::outline())
+    }
+
+    fn analyze_with(&self, source: &Source, options: CheckOptions) -> Analysis {
         let (tokens, mut syntax) = crate::stages::lex::scan_tolerant(source.text(), source.path());
         let (parsed, syntactic) = crate::stages::parse::parse_tolerant(
             tokens.tokens.clone(),
@@ -26,6 +35,7 @@ impl Session {
             &parsed.arena,
             parsed.interner.clone(),
             self.resolver(),
+            options,
         );
         Analysis {
             tokens,

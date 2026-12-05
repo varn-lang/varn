@@ -30,14 +30,31 @@ fn span_of(
     (line, col, end_line, end_col)
 }
 
-pub fn run_pipeline(source: String, uri: String, session: &Session) -> DocumentAnalysis {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Depth {
+    Outline,
+    Checked,
+}
+
+pub fn run_pipeline(
+    source: String,
+    uri: String,
+    session: &Session,
+    depth: Depth,
+) -> DocumentAnalysis {
     vn_builtins::register_provider();
     let path = uri_to_path(&uri);
     let resolver = session.shared_resolver();
 
     let unit = Source::virtual_source(&path, &source);
-    let analysis = session.analyze(&unit);
-    let linted = lint_outcome(session, &unit, &analysis);
+    let (analysis, linted) = match depth {
+        Depth::Outline => (session.outline(&unit), Vec::new()),
+        Depth::Checked => {
+            let analysis = session.analyze(&unit);
+            let linted = lint_outcome(session, &unit, &analysis);
+            (analysis, linted)
+        }
+    };
     let raw_tokens = analysis.tokens.tokens;
     let trivia = analysis.tokens.trivia;
     let program = analysis.parsed.program;
@@ -220,6 +237,7 @@ pub fn run_pipeline(source: String, uri: String, session: &Session) -> DocumentA
     };
 
     DocumentAnalysis {
+        depth,
         source,
         uri,
         diagnostics,

@@ -6,7 +6,12 @@ use vn_sem::symbol::SymbolKind;
 pub fn debug_types(session: &vn_pipeline::Session, path: &str, source: &str, flags: &DebugFlags) {
     let uri = vn_modules::resolver::path_to_uri(path);
 
-    let analysis = vn_lsp::pipeline::run_pipeline(source.to_owned(), uri, session);
+    let analysis = vn_lsp::pipeline::run_pipeline(
+        source.to_owned(),
+        uri,
+        session,
+        vn_lsp::pipeline::Depth::Checked,
+    );
     Section::new("type inference engine")
         .subtitle(path)
         .color(|c| c.blue())
