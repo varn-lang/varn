@@ -4,6 +4,7 @@ use std::sync::Arc;
 use vn_core::ast::{AstArena, Decl, ExportDecl, NamespaceDecl, Pattern, Program, StmtKind};
 use vn_core::AtomInterner;
 use vn_sem::bind::NamespaceImport;
+use vn_sem::types::Type;
 use vn_tir::{TirImport, TirImportKind, TirImportSpec};
 
 pub(super) struct NamespaceScope {
@@ -132,13 +133,13 @@ pub(super) fn declared_scope(
     (scope, exported)
 }
 
-pub(super) fn imported_globals(imports: &[NamespaceImport]) -> Vec<Arc<str>> {
+pub(super) fn imported_globals(imports: &[NamespaceImport]) -> Vec<(Arc<str>, Option<Type>)> {
     imports
         .iter()
         .flat_map(|ns| {
             ns.members
                 .iter()
-                .map(|member| scoped_name(Some(&ns.binding), member))
+                .map(|member| (scoped_name(Some(&ns.binding), &member.name), member.ty))
         })
         .collect()
 }
@@ -148,7 +149,7 @@ pub(super) fn add_imported_paths(imports: &[NamespaceImport], scope: &mut Namesp
         scope.paths.insert(ns.hang.clone());
         scope.paths.insert(ns.binding.clone());
         for member in &ns.members {
-            let mut rest = member.as_ref();
+            let mut rest = member.name.as_ref();
             while let Some((outer, _)) = rest.rsplit_once("::") {
                 scope.paths.insert(scoped_name(Some(&ns.binding), outer));
                 rest = outer;
@@ -168,8 +169,8 @@ pub(super) fn import_members(imports: &mut [TirImport], namespaces: &[NamespaceI
             for ns in &hung {
                 for member in &ns.members {
                     specs.push(TirImportSpec {
-                        local: scoped_name(Some(&ns.binding), member),
-                        kind: TirImportKind::Named(scoped_name(Some(&ns.exported), member)),
+                        local: scoped_name(Some(&ns.binding), &member.name),
+                        kind: TirImportKind::Named(scoped_name(Some(&ns.exported), &member.name)),
                         slot: None,
                         variants: Vec::new(),
                     });

@@ -56,7 +56,8 @@ pub fn emit_module(
         declared.extend(import.specs.iter().map(|spec| spec.local.clone()));
     }
 
-    declared.extend(namespace_scope::imported_globals(&bind.namespace_imports));
+    let imported_members = namespace_scope::imported_globals(&bind.namespace_imports);
+    declared.extend(imported_members.iter().map(|(name, _)| name.clone()));
 
     let module_globals::GlobalSlots {
         slots: global_slots,
@@ -65,7 +66,14 @@ pub fn emit_module(
         nested,
         first_nested_ordinal,
     } = module_globals::assign_global_slots(
-        program, ast_arena, bind, &mut types, &names, &declared, &enums,
+        program,
+        ast_arena,
+        bind,
+        &mut types,
+        &names,
+        &declared,
+        &enums,
+        &imported_members,
     );
 
     let core_ops = module_globals::core_method_ops(bind);

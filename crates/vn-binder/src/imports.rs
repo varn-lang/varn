@@ -181,15 +181,23 @@ impl<'r> super::Binder<'r> {
 
             if let Some(exports) = exports_ref {
                 let hang: Arc<str> = Arc::from(self.interner.resolve(local));
-                let found = imported_namespaces(exports, &hang, &imported);
+                let mut found = imported_namespaces(exports, &hang, &imported);
+                if let Some(origin) = module_path_atom {
+                    let table = &mut *std::sync::Arc::make_mut(&mut self.ty_table);
+                    for member in found.iter_mut().flat_map(|ns| ns.members.iter_mut()) {
+                        member.ty = member.ty.map(|ty| ty.with_origin(origin, table));
+                    }
+                }
                 for ns in &found {
                     for member in &ns.members {
-                        let exported_key = format!("{}::{}", ns.exported, member);
+                        let exported_key = format!("{}::{}", ns.exported, member.name);
                         if let Some(forward) =
                             exports.get(&exported_key).and_then(|s| s.forward.clone())
                         {
-                            self.imported_forwards
-                                .insert(Arc::from(format!("{}::{}", ns.binding, member)), forward);
+                            self.imported_forwards.insert(
+                                Arc::from(format!("{}::{}", ns.binding, member.name)),
+                                forward,
+                            );
                         }
                     }
                 }
@@ -379,13 +387,17 @@ fn imported_namespaces(
         } else {
             hang.clone()
         };
+        let member = vn_sem::bind::NamespaceMember {
+            name: Arc::from(member),
+            ty: exports.get(key.as_str()).and_then(|symbol| symbol.ty),
+        };
         match found.iter_mut().find(|ns| ns.binding == binding) {
-            Some(ns) => ns.members.push(Arc::from(member)),
+            Some(ns) => ns.members.push(member),
             None => found.push(vn_sem::bind::NamespaceImport {
                 binding,
                 hang: hang.clone(),
                 exported: Arc::from(root),
-                members: vec![Arc::from(member)],
+                members: vec![member],
             }),
         }
     }

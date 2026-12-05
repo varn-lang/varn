@@ -167,7 +167,7 @@ pub(super) fn collect_exports(
                                 out,
                             );
                         }
-                        let carried: Vec<(Arc<str>, Vec<Arc<str>>)> = bind
+                        let carried: Vec<(Arc<str>, Vec<vn_sem::bind::NamespaceMember>)> = bind
                             .namespace_imports
                             .iter()
                             .filter(|ns| ns.binding.as_ref() == local_name)

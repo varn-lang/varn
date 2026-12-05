@@ -47,7 +47,7 @@ pub(super) fn carry_imported(
     bind: &BindResult,
     binding: &Symbol,
     root: &str,
-    members: &[Arc<str>],
+    members: &[vn_sem::bind::NamespaceMember],
     exported: &str,
     out: &mut ExportMap,
 ) {
@@ -59,10 +59,11 @@ pub(super) fn carry_imported(
     };
     for member in members {
         let table = Arc::make_mut(&mut out.table);
-        let key = format!("{exported}::{member}");
+        let key = format!("{exported}::{}", member.name);
         let mut sym = Symbol::new(SymbolKind::Const, table.intern_name(&key), 0);
+        sym.ty = member.ty;
         sym.origin_module = Some(table.intern_name(&origin));
-        sym.original_name = Some(table.intern_name(&format!("{root}::{member}")));
+        sym.original_name = Some(table.intern_name(&format!("{root}::{}", member.name)));
         out.insert(key, sym);
     }
 }

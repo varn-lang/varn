@@ -81,7 +81,13 @@ pub struct NamespaceImport {
     pub binding: Arc<str>,
     pub hang: Arc<str>,
     pub exported: Arc<str>,
-    pub members: Vec<Arc<str>>,
+    pub members: Vec<NamespaceMember>,
+}
+
+#[derive(Clone, Debug)]
+pub struct NamespaceMember {
+    pub name: Arc<str>,
+    pub ty: Option<Type>,
 }
 
 impl BindResult {

@@ -17,4 +17,6 @@ mod result;
 pub use extensions::Extensions;
 pub use members::{TypeMembers, VariantFields};
 pub use pending::PendingEnrich;
-pub use result::{BindResult, ClassParent, GenericTypeUse, NamespaceImport, VariantLayout};
+pub use result::{
+    BindResult, ClassParent, GenericTypeUse, NamespaceImport, NamespaceMember, VariantLayout,
+};
