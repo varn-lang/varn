@@ -50,7 +50,7 @@ fn parse_arrow_attempt(s: &mut TokenStream) -> PResult<ExprId> {
     };
 
     let return_type = if s.eat(TokenKind::Colon) {
-        Some(parse_type(s)?)
+        Some(parse_arrow_return_type(s)?)
     } else {
         None
     };
@@ -73,4 +73,32 @@ fn parse_arrow_attempt(s: &mut TokenStream) -> PResult<ExprId> {
             is_async,
         },
     ))
+}
+
+fn parse_arrow_return_type(s: &mut TokenStream) -> PResult<TypeNode> {
+    let start = s.save();
+    if let Some(grouped) = grouped_return_type(s)
+        && matches!(grouped.kind, TypeKind::Fn(_))
+    {
+        return Ok(grouped);
+    }
+    s.restore(start);
+    let written = parse_type(s);
+    if written.is_ok() && s.check(TokenKind::FatArrow) {
+        return written;
+    }
+    s.restore(start);
+    if let Some(grouped) = grouped_return_type(s) {
+        return Ok(grouped);
+    }
+    s.restore(start);
+    parse_type(s)
+}
+
+fn grouped_return_type(s: &mut TokenStream) -> Option<TypeNode> {
+    if !s.eat(TokenKind::LParen) {
+        return None;
+    }
+    let grouped = parse_type(s).ok()?;
+    (s.eat(TokenKind::RParen) && s.check(TokenKind::FatArrow)).then_some(grouped)
 }
