@@ -184,21 +184,12 @@ La vtable de una clase importada se sigue derivando aparte en
 Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
-Queda 1 declaración: el slot global `<anon>`, que comparten todas las
-expresiones `class {}`. Solo se construyen las que inicializan un `const` de
-nivel superior; en cualquier otra posición el valor es `null`. Es anterior a
-este plan (también falla con el binario base):
-
-```ts
-function make(): str {
-    const C = class { who(): str { return "c" } }
-    return new C().who()
-}
-print(make())
-```
-
-La corrección es declarar un tipo por cada expresión de clase y construirlo como
-un tipo local, sin slot compartido. Después se borra la variante.
+El corpus ya no produce ningún `unrecorded`, ni en expresiones ni en
+declaraciones. Falta borrar la variante: `vn-emit` aún la nombra como valor de
+reserva en unos 40 sitios. Cada uno se clasifica antes de tocarlo: marcador que
+se sobrescribe (se construye después y desaparece), búsqueda que no puede fallar
+(error interno) o hueco que el corpus no ejercita (llevar su tipo y añadir el
+caso).
 
 #### 2.2 Interfaz
 
