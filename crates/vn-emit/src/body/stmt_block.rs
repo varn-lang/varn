@@ -3,7 +3,7 @@ use super::match_pattern::MatchDest;
 use super::small_utils::{bool_lit, placeholder};
 use std::sync::Arc;
 use vn_core::ast::{ExprKind, Pattern, StmtId, StmtKind};
-use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt};
+use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
     pub fn lower_block(&mut self, stmts: &[StmtId]) -> Vec<TirStmt> {
@@ -262,13 +262,14 @@ impl<'a> FnEmitter<'a> {
                 is_await,
             } => {
                 let is_async = *is_await;
-                let dyn_ty = BackendTy::Dynamic(DynReason::Unrecorded);
                 let mut out = Vec::new();
                 for d in declarations {
                     let init = d.init.map(|e| self.lower_expr(e));
                     match &d.id {
                         Pattern::Identifier { name, .. } => {
-                            let ty = init.as_ref().map(|e| e.ty).unwrap_or(dyn_ty);
+                            let ty = init.as_ref().map(|e| e.ty).unwrap_or_else(|| {
+                                unreachable!("a `using` declaration has an initializer")
+                            });
                             let name_str = self.m.interner.resolve(*name);
                             let global = match self.m.globals.get(name_str) {
                                 Some(&slot) if self.top_level => Some(slot),

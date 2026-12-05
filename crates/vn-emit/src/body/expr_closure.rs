@@ -2,9 +2,7 @@ use super::context::FnEmitter;
 use super::small_utils::pattern_lead;
 use std::sync::Arc;
 use vn_core::ast::{ExprId, StmtId};
-use vn_tir::{
-    BackendTy, DynReason, Resolution, SigId, Span, TirExpr, TirExprKind, TirFunction, TirStmt,
-};
+use vn_tir::{BackendTy, Resolution, SigId, Span, TirExpr, TirExprKind, TirFunction, TirStmt};
 
 pub(super) enum ClosureBody {
     Expr(ExprId),
@@ -163,7 +161,6 @@ impl FnEmitter<'_> {
         fn_ty: Option<vn_sem::types::Type>,
         arity: usize,
     ) -> (SigId, Vec<BackendTy>, BackendTy) {
-        let dynamic = BackendTy::Dynamic(DynReason::Unrecorded);
         let fn_ty =
             fn_ty.filter(|t| matches!(self.m.checker_table.get(t.0), vn_core::TypeKind::Fn(_)));
         let sig = fn_ty.map(|t| {
@@ -183,7 +180,7 @@ impl FnEmitter<'_> {
         });
         match checked {
             Some((sig, s)) => (sig, s.params.clone(), s.return_ty),
-            None => (SigId(0), vec![dynamic; arity], dynamic),
+            None => unreachable!("the checker types every closure"),
         }
     }
 }

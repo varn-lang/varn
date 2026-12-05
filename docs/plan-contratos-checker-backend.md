@@ -181,9 +181,6 @@ llevaba tipo. La VM reserva ahora la vtable que calcula el TIR.
 La vtable de una clase importada se sigue derivando aparte en
 `foreign_collect.rs`; se unifica en la fase 3.
 
-Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
-`vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
-
 El corpus ya no produce ningún `unrecorded`, la auditoría por posiciones quedó
 sin posiciones silenciosas y el tipo `Error` ya no llega al emisor desde la
 suite ni los ejemplos (venía de un spread que llenaba parámetros fijos y de un
@@ -194,13 +191,9 @@ parecían legítimos (constructor sobre padre nativo, `super` nativo, global
 nativo como valor, desestructuración): el único que producía `unrecorded` era
 la posición sobre `str`, ya corregido.
 
-Falta convertir cada reserva de `vn-emit` en una búsqueda que no puede fallar y
-borrar la variante. Cada sitio necesita su sonda antes de convertirse: que la
-suite no lo alcance no demuestra que sea inalcanzable.
-
-`Array.push` y `unshift` reciben un solo elemento: `a.push(...b)` ya no
-compila (antes añadía solo el primero). Hacerlos variádicos devuelve la forma
-de TypeScript.
+Hecho. `DynReason::Unrecorded` no existe: cada reserva de `vn-emit` es una
+búsqueda que no puede fallar. Las sondas encontraron firmas sin registrar en los
+métodos y accesores `static` de enums y clases.
 
 #### 2.2 Interfaz
 
@@ -272,5 +265,6 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
 - Una función genérica no se puede pasar donde se espera un tipo función
   concreto (`xs.map(id)`, `const f: (a: int) => int = id`): falta instanciarla
   contra el tipo esperado.
-- Leer un método como valor (`const g = new K().f`) se baja por nombre
-  (`DynReason::Unrecorded`).
+- Leer un método de extensión como valor (`const g = 4.twice; g()`) falla en
+  ejecución con `expected 'object', got 'int'`: falta ligar el receptor a la
+  función de extensión.

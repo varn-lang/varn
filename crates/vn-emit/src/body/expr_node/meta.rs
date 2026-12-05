@@ -1,7 +1,7 @@
 use super::super::context::FnEmitter;
 use std::sync::Arc;
 use vn_core::ast::{ExprId, ExprKind};
-use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind};
+use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_expr_meta(
@@ -76,7 +76,7 @@ impl<'a> FnEmitter<'a> {
                 let sty = self
                     .this_class
                     .map(BackendTy::Class)
-                    .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+                    .unwrap_or_else(|| unreachable!("`super` only appears inside a class"));
                 Some(TirExpr {
                     kind: TirExprKind::Var,
                     ty: sty,

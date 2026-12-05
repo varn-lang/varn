@@ -212,7 +212,6 @@ impl Builder<'_> {
                 | vn_tir::DynReason::Declared
                 | vn_tir::DynReason::CoreMember
                 | vn_tir::DynReason::Spread
-                | vn_tir::DynReason::Unrecorded
                 | vn_tir::DynReason::Generic
                 | vn_tir::DynReason::Boxed
                 | vn_tir::DynReason::Runtime,

@@ -2,9 +2,7 @@ use super::context::FnEmitter;
 use super::small_utils::{bool_lit, has_continue};
 use std::sync::Arc;
 use vn_core::ast::{ExprId, Pattern, StmtId};
-use vn_tir::{
-    BackendTy, DynReason, LocalId, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp,
-};
+use vn_tir::{BackendTy, LocalId, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_for(
@@ -26,7 +24,8 @@ impl<'a> FnEmitter<'a> {
                         let ty = iexpr
                             .as_ref()
                             .map(|e| e.ty)
-                            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+                            .or_else(|| self.declared_ty(d.id.range().start.offset))
+                            .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                         let local = self.bind_local(Arc::from(self.m.interner.resolve(*name)), ty);
                         out.extend(std::mem::take(&mut self.pending));
                         declared.push((out.len(), local, ty));

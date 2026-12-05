@@ -187,7 +187,8 @@ impl<'a> FnEmitter<'a> {
                 let slot = parent.method_slot(&key)?;
                 Some(parent.method_at(slot)?.sig)
             })
-            .map_or(BackendTy::Dynamic(DynReason::Unrecorded), BackendTy::Fn)
+            .map(BackendTy::Fn)
+            .unwrap_or_else(|| unreachable!("an inherited member has a vtable signature"))
     }
 
     pub(super) fn fill_omitted(
@@ -228,7 +229,10 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Enum(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Void
-                | BackendTy::Never => BackendTy::Dynamic(DynReason::Unrecorded),
+                | BackendTy::Never => unreachable!(
+                    "an omitted argument fills a nullable parameter, not {:?}",
+                    param
+                ),
             };
             args.push(TirArg::Expr(TirExpr {
                 kind: TirExprKind::NullLit,

@@ -72,15 +72,6 @@ impl FnEmitter<'_> {
         })
     }
 
-    pub(super) fn typed_callee(&self, mut callee: TirExpr, sig: Option<vn_tir::SigId>) -> TirExpr {
-        if let Some(sig) = sig
-            && matches!(callee.ty, BackendTy::Dynamic(vn_tir::DynReason::Unrecorded))
-        {
-            callee.ty = BackendTy::Fn(sig);
-        }
-        callee
-    }
-
     pub(super) fn native_resolution(
         &self,
         key: &str,
@@ -173,7 +164,6 @@ impl FnEmitter<'_> {
             }
             (Some(_) | None, None) => Resolution::None,
         };
-        let c = self.typed_callee(c, callee_sig);
         Some(TirExpr {
             kind: TirExprKind::Call {
                 callee: Box::new(c),

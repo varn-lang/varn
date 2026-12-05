@@ -87,12 +87,8 @@ impl<'a> FnEmitter<'a> {
             {
                 out.push(TirStmt::Expr(src));
             }
-            Pattern::Identifier { name, range, .. } => {
-                let ty = if src.ty == BackendTy::Dynamic(DynReason::Unrecorded) {
-                    self.declared_ty(range.start.offset).unwrap_or(src.ty)
-                } else {
-                    src.ty
-                };
+            Pattern::Identifier { name, .. } => {
+                let ty = src.ty;
                 let local = self.bind_local(Arc::from(self.m.interner.resolve(*name)), ty);
                 out.push(TirStmt::Let {
                     local,
@@ -184,37 +180,39 @@ impl<'a> FnEmitter<'a> {
         } else {
             None
         };
-        let elem_ty = match src.ty.non_nullable(self.tt) {
-            BackendTy::Array(e) => self.tt.get(e),
-            BackendTy::Str => BackendTy::Str,
-            BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
-            | BackendTy::Enum(_)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => BackendTy::Dynamic(DynReason::Unrecorded),
-        };
         let ty = tuple_elems
             .as_ref()
             .and_then(|els| els.get(i).copied())
-            .unwrap_or(elem_ty);
+            .unwrap_or_else(|| match src.ty.non_nullable(self.tt) {
+                BackendTy::Array(e) => self.tt.get(e),
+                BackendTy::Str => BackendTy::Str,
+                BackendTy::Literal(_)
+                | BackendTy::Num(_)
+                | BackendTy::Bool
+                | BackendTy::Char
+                | BackendTy::Bytes
+                | BackendTy::Decimal
+                | BackendTy::BigInt
+                | BackendTy::Map(..)
+                | BackendTy::Set(_)
+                | BackendTy::Range(_)
+                | BackendTy::Task(_)
+                | BackendTy::Generator(_)
+                | BackendTy::AsyncGenerator(_)
+                | BackendTy::ClassObject(_)
+                | BackendTy::TaskHandle(_)
+                | BackendTy::Tuple(_)
+                | BackendTy::Class(_)
+                | BackendTy::Enum(_)
+                | BackendTy::Fn(_)
+                | BackendTy::Nullable(_)
+                | BackendTy::Void
+                | BackendTy::Never => unreachable!(
+                    "the checker only destructures sequences by position, not {:?}",
+                    src.ty
+                ),
+                element @ BackendTy::Dynamic(_) => element,
+            });
         TirExpr {
             kind: TirExprKind::Index {
                 object: Box::new(src.clone()),

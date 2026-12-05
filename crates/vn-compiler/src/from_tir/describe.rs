@@ -211,7 +211,6 @@ impl<'m> Describer<'m> {
                 | DynReason::Declared
                 | DynReason::CoreMember
                 | DynReason::Spread
-                | DynReason::Unrecorded
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime,

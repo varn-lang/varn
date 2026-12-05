@@ -3,6 +3,7 @@ mod class_members;
 mod classes;
 mod decl_classify;
 mod decorators;
+mod enum_sigs;
 mod enums;
 mod extensions;
 mod free_functions;

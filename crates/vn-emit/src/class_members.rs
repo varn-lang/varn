@@ -1,6 +1,6 @@
 use super::body::ModuleCtx;
 use super::decorators::lower_decorator_exprs;
-use super::functions::{emit_member_fn, fresh_sig, lower_outer};
+use super::functions::{emit_member_fn, lower_outer};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId};
@@ -12,8 +12,6 @@ pub(super) fn class_info_sig(
     ctx: &ModuleCtx<'_>,
     class_id: Option<vn_tir::ClassId>,
     key: &str,
-    arity: usize,
-    types: &mut TyTable,
 ) -> SigId {
     class_id
         .and_then(|cid| {
@@ -22,7 +20,7 @@ pub(super) fn class_info_sig(
                 .and_then(|s| info.method_at(s))
                 .map(|e| e.sig)
         })
-        .unwrap_or_else(|| fresh_sig(types, arity))
+        .unwrap_or_else(|| unreachable!("every instance member of a class is in its vtable: {key}"))
 }
 fn emit_constructor(
     params: &[vn_core::ast::Param],
@@ -39,7 +37,7 @@ fn emit_constructor(
 ) {
     let sig = class_id
         .and_then(|cid| ctx.classes[cid.0 as usize].constructor)
-        .unwrap_or_else(|| fresh_sig(types, params.len()));
+        .unwrap_or_else(|| unreachable!("a written constructor has a signature: {class_name}"));
     let id = emit_member_fn(
         Arc::from(format!("{class_name}.constructor")),
         params,
@@ -132,12 +130,15 @@ pub(super) fn emit_class_members(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let sig = if modifiers.is_static {
-                    super::functions::static_method_sig(bind, class_name, key_str, ctx, types)
-                        .unwrap_or_else(|| {
-                            class_info_sig(ctx, class_id, key_str, params.len(), types)
+                    bind.type_members
+                        .classes
+                        .get(class_name)
+                        .and_then(|info| {
+                            super::functions::static_method_sig(&info.members, key_str, ctx, types)
                         })
+                        .unwrap_or_else(|| class_info_sig(ctx, class_id, key_str))
                 } else {
-                    class_info_sig(ctx, class_id, key_str, params.len(), types)
+                    class_info_sig(ctx, class_id, key_str)
                 };
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{key_str}")),
@@ -185,7 +186,26 @@ pub(super) fn emit_class_members(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Get.key(key_str);
-                let sig = class_info_sig(ctx, class_id, &accessor, 0, types);
+                let sig = if modifiers.is_static {
+                    bind.type_members
+                        .classes
+                        .get(class_name)
+                        .map(|info| info.members.as_slice())
+                        .and_then(|members| {
+                            super::functions::static_accessor_sig(
+                                members,
+                                key_str,
+                                vn_core::AccessorKind::Get,
+                                ctx,
+                                types,
+                            )
+                        })
+                        .unwrap_or_else(|| {
+                            unreachable!("the binder records every static accessor: {key_str}")
+                        })
+                } else {
+                    class_info_sig(ctx, class_id, &accessor)
+                };
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{accessor}")),
                     &[],
@@ -230,7 +250,26 @@ pub(super) fn emit_class_members(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Set.key(key_str);
-                let sig = class_info_sig(ctx, class_id, &accessor, 1, types);
+                let sig = if modifiers.is_static {
+                    bind.type_members
+                        .classes
+                        .get(class_name)
+                        .map(|info| info.members.as_slice())
+                        .and_then(|members| {
+                            super::functions::static_accessor_sig(
+                                members,
+                                key_str,
+                                vn_core::AccessorKind::Set,
+                                ctx,
+                                types,
+                            )
+                        })
+                        .unwrap_or_else(|| {
+                            unreachable!("the binder records every static accessor: {key_str}")
+                        })
+                } else {
+                    class_info_sig(ctx, class_id, &accessor)
+                };
                 let ps = std::slice::from_ref(param);
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{accessor}")),
@@ -313,7 +352,11 @@ pub(super) fn emit_class_members(
                 }
             }
             ClassMember::StaticBlock { body, .. } => {
-                let sig = fresh_sig(types, 0);
+                let sig = types.intern_signature(vn_tir::Signature {
+                    params: Vec::new(),
+                    return_ty: vn_tir::BackendTy::Void,
+                    has_rest: false,
+                });
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.<static>")),
                     &[],

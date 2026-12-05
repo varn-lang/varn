@@ -4,7 +4,7 @@ use crate::ty::NameResolver;
 use std::sync::Arc;
 use vn_core::ast::pattern::{MatchField, MatchPattern, SequenceRest, VariantPayload};
 use vn_core::BinOp;
-use vn_tir::{BackendTy, DynReason, LocalId, Resolution, TirExpr, TirExprKind, TirStmt, TirUnOp};
+use vn_tir::{BackendTy, LocalId, Resolution, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 #[derive(Clone, Copy)]
 pub(super) enum MatchDest {
@@ -277,10 +277,9 @@ impl<'a> FnEmitter<'a> {
         let mut cond = self.and_cond(guard, cond);
         let mut binds = Vec::new();
         let read = |at: usize| {
-            let fty = payload
-                .get(at)
-                .copied()
-                .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+            let fty = payload.get(at).copied().unwrap_or_else(|| {
+                unreachable!("a variant pattern binds no more than its payload")
+            });
             TirExpr {
                 kind: TirExprKind::VariantPayload {
                     value: Box::new(s.clone()),

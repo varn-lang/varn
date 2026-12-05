@@ -93,7 +93,6 @@ impl BackendTy {
                 | DynReason::Spread
                 | DynReason::Interface(_)
                 | DynReason::Shape(_)
-                | DynReason::Unrecorded
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime,

@@ -1,5 +1,6 @@
 use super::body::ModuleCtx;
-use super::functions::{emit_member_fn, fresh_sig, lower_outer};
+use super::enum_sigs::{accessor_sig, enum_member_sig, method_sig, EnumScope};
+use super::functions::{emit_member_fn, lower_outer};
 use super::ty::NameResolver;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
@@ -10,6 +11,7 @@ pub(super) fn emit_enum(
     en: &vn_core::ast::EnumDecl,
     ast_arena: &AstArena,
     ctx: &ModuleCtx<'_>,
+    bind: &vn_sem::bind::BindResult,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
     out: &mut Vec<TirFunction>,
@@ -123,7 +125,17 @@ pub(super) fn emit_enum(
                 ..
             } => {
                 let key_str = ctx.interner.resolve(*key);
-                let sig = enum_member_sig(ctx, enum_id, key_str, params.len(), types);
+                let sig = method_sig(
+                    &EnumScope {
+                        ctx,
+                        bind,
+                        name: &name,
+                        enum_id,
+                    },
+                    key_str,
+                    modifiers.is_static,
+                    types,
+                );
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{key_str}")),
                     params,
@@ -163,13 +175,7 @@ pub(super) fn emit_enum(
                 decorators,
                 ..
             } => {
-                let sig = enum_member_sig(
-                    ctx,
-                    enum_id,
-                    vn_core::TokenKind::Constructor.as_str(),
-                    params.len(),
-                    types,
-                );
+                let sig = enum_member_sig(ctx, enum_id, vn_core::TokenKind::Constructor.as_str());
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.constructor")),
                     params,
@@ -212,7 +218,18 @@ pub(super) fn emit_enum(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Get.key(key_str);
-                let sig = enum_member_sig(ctx, enum_id, &accessor, 0, types);
+                let sig = accessor_sig(
+                    &EnumScope {
+                        ctx,
+                        bind,
+                        name: &name,
+                        enum_id,
+                    },
+                    key_str,
+                    vn_core::AccessorKind::Get,
+                    modifiers.is_static,
+                    types,
+                );
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{accessor}")),
                     &[],
@@ -256,7 +273,18 @@ pub(super) fn emit_enum(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Set.key(key_str);
-                let sig = enum_member_sig(ctx, enum_id, &accessor, 1, types);
+                let sig = accessor_sig(
+                    &EnumScope {
+                        ctx,
+                        bind,
+                        name: &name,
+                        enum_id,
+                    },
+                    key_str,
+                    vn_core::AccessorKind::Set,
+                    modifiers.is_static,
+                    types,
+                );
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{accessor}")),
                     std::slice::from_ref(param),
@@ -367,20 +395,4 @@ pub(super) fn emit_enum(
         }
     }
     def
-}
-
-fn enum_member_sig(
-    ctx: &ModuleCtx<'_>,
-    enum_id: Option<vn_tir::EnumId>,
-    key: &str,
-    arity: usize,
-    types: &mut TyTable,
-) -> vn_tir::SigId {
-    enum_id
-        .and_then(|id| ctx.enums.get(id.0 as usize))
-        .and_then(|info| {
-            let slot = info.member_slot(key)?;
-            Some(info.member_at(slot)?.sig)
-        })
-        .unwrap_or_else(|| fresh_sig(types, arity))
 }

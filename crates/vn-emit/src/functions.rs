@@ -6,9 +6,8 @@ use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId, ExprId, FunctionDecl, Param, Pattern, StmtId, StmtKind};
 use vn_core::TypeKind;
-use vn_sem::bind::BindResult;
 use vn_sem::output::TypeEntry;
-use vn_tir::{BackendTy, DynReason, SigId, Signature, TirExpr, TirFunction, TirStmt, TyTable};
+use vn_tir::{BackendTy, SigId, Signature, TirExpr, TirFunction, TirStmt, TyTable};
 
 use super::free_functions::param_name;
 
@@ -117,14 +116,6 @@ pub(super) fn emit_member_fn(
     fn_id
 }
 
-pub(super) fn fresh_sig(types: &mut TyTable, arity: usize) -> SigId {
-    types.intern_signature(Signature {
-        params: vec![BackendTy::Dynamic(DynReason::Unrecorded); arity],
-        return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
-        has_rest: false,
-    })
-}
-
 pub(super) fn lower_outer(
     e: ExprId,
     ast_arena: &AstArena,
@@ -146,13 +137,11 @@ pub(super) fn lower_outer(
     em.lower_outer_expr(e)
 }
 pub(super) fn static_method_sig(
-    bind: &BindResult,
-    class_name: &str,
+    members: &[vn_sem::types::ClassMemberInfo],
     key: &str,
     ctx: &ModuleCtx<'_>,
     types: &mut TyTable,
 ) -> Option<SigId> {
-    let members = &bind.type_members.classes.get(class_name)?.members;
     let ty = members
         .iter()
         .filter(|m| {
@@ -167,6 +156,36 @@ pub(super) fn static_method_sig(
         .find_map(|m| matches!(m.ty.kind(ctx.checker_table), TypeKind::Fn(_)).then(|| m.ty))?;
     Some(tables::intern_signature(
         &ty,
+        ctx.checker_table,
+        ctx.interner,
+        types,
+        ctx.names,
+    ))
+}
+pub(super) fn static_accessor_sig(
+    members: &[vn_sem::types::ClassMemberInfo],
+    key: &str,
+    accessor: vn_core::AccessorKind,
+    ctx: &ModuleCtx<'_>,
+    types: &mut TyTable,
+) -> Option<SigId> {
+    let member = members.iter().find(|m| {
+        m.is_static
+            && m.name.as_ref() == key
+            && match m.kind {
+                vn_sem::types::ClassMemberKind::Getter => accessor == vn_core::AccessorKind::Get,
+                vn_sem::types::ClassMemberKind::Setter => accessor == vn_core::AccessorKind::Set,
+                vn_sem::types::ClassMemberKind::Method
+                | vn_sem::types::ClassMemberKind::Function
+                | vn_sem::types::ClassMemberKind::Constructor
+                | vn_sem::types::ClassMemberKind::Property
+                | vn_sem::types::ClassMemberKind::Variable
+                | vn_sem::types::ClassMemberKind::Type(_) => false,
+            }
+    })?;
+    Some(tables::accessor_signature(
+        accessor,
+        &member.ty,
         ctx.checker_table,
         ctx.interner,
         types,
@@ -189,11 +208,13 @@ pub(super) fn emit_function(
         .copied()
         .filter(|t| matches!(t.kind(ctx.checker_table), TypeKind::Fn(_)));
     let arity = f.params.len();
-    let mut param_tys = vec![BackendTy::Dynamic(DynReason::Unrecorded); arity];
-    let mut return_ty = BackendTy::Dynamic(DynReason::Unrecorded);
-    if let Some(TypeKind::Fn(fn_id)) = fn_ty.as_ref().map(|t| t.kind(ctx.checker_table)) {
+    let Some(TypeKind::Fn(fn_id)) = fn_ty.as_ref().map(|t| t.kind(ctx.checker_table)) else {
+        unreachable!("the checker types every function declaration")
+    };
+    let mut param_tys = Vec::with_capacity(arity);
+    let (param_tys, return_ty) = {
         let ft = ctx.checker_table.get_function(fn_id);
-        for (i, p) in ft.params.iter().take(arity).enumerate() {
+        for p in ft.params.iter().take(arity) {
             let inner = lower_type(
                 &vn_sem::types::Type::resolved(p.ty),
                 ctx.checker_table,
@@ -201,7 +222,7 @@ pub(super) fn emit_function(
                 types,
                 ctx.names,
             );
-            param_tys[i] = match inner {
+            param_tys.push(match inner {
                 BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
                 _ if p.optional => BackendTy::Nullable(types.intern(inner)),
                 BackendTy::Literal(_)
@@ -227,16 +248,22 @@ pub(super) fn emit_function(
                 | BackendTy::Fn(_)
                 | BackendTy::Void
                 | BackendTy::Never => inner,
-            };
+            });
         }
-        return_ty = lower_type(
+        assert_eq!(
+            param_tys.len(),
+            arity,
+            "a function type lists every declared parameter"
+        );
+        let return_ty = lower_type(
             &vn_sem::types::Type::resolved(ft.return_type),
             ctx.checker_table,
             ctx.interner,
             types,
             ctx.names,
         );
-    }
+        (param_tys, return_ty)
+    };
 
     let sig = types.intern_signature(Signature {
         params: param_tys.clone(),

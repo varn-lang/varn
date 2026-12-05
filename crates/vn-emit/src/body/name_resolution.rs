@@ -68,7 +68,9 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never => DynReason::CoreMember,
-            BackendTy::Class(_) => DynReason::Unrecorded,
+            BackendTy::Class(_) => {
+                unreachable!("every member of a class has a field or vtable slot")
+            }
         }
     }
 

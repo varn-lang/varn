@@ -65,8 +65,6 @@ pub enum DynReason {
 
     Shape(ShapeId),
 
-    Unrecorded,
-
     Generic,
 
     Boxed,

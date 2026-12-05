@@ -1,14 +1,13 @@
 use super::body::FnEmitter;
 use super::body::ModuleCtx;
 use super::free_functions::param_name;
-use super::functions::fresh_sig;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId, Decl, Program, StmtId, StmtKind};
 use vn_core::extension_names::ExtensionKind;
 use vn_core::AtomInterner;
 use vn_sem::output::TypeEntry;
-use vn_tir::{BackendTy, DynReason, TirFunction, TyTable};
+use vn_tir::{BackendTy, TirFunction, TyTable};
 
 pub(super) fn top_level_extensions<'a>(
     program: &'a Program,
@@ -195,7 +194,7 @@ pub(super) fn emit_extensions(
             .map(|target| {
                 super::ty::lower_type(target, ctx.checker_table, ctx.interner, types, ctx.names)
             })
-            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+            .unwrap_or_else(|| unreachable!("the checker resolves every extension target"));
         let this_cid = match recv_ty {
             BackendTy::Class(cid) => Some(cid),
             BackendTy::Literal(_)
@@ -257,7 +256,6 @@ pub(super) fn emit_extensions(
                     &[],
                 ),
             };
-            let arity = params.len();
             let (is_async, is_generator, offset) = match member {
                 ExtensionMember::Method(f) => (
                     f.modifiers.is_async,
@@ -268,8 +266,8 @@ pub(super) fn emit_extensions(
                     (false, false, range.start.offset)
                 }
             };
-            let sig =
-                member_signature(offset, ctx, types).unwrap_or_else(|| fresh_sig(types, arity));
+            let sig = member_signature(offset, ctx, types)
+                .unwrap_or_else(|| unreachable!("the checker types every extension member"));
             let signature = types
                 .signature(sig)
                 .expect("the member signature was interned")

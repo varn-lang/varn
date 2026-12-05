@@ -35,11 +35,7 @@ pub(crate) fn intern_signature(
         | TypeKind::Record(_)
         | TypeKind::Interface(_)
         | TypeKind::EnumVariant { .. }
-        | TypeKind::TypePredicate { .. } => tt.intern_signature(Signature {
-            params: vec![],
-            return_ty: BackendTy::Dynamic(vn_tir::DynReason::Unrecorded),
-            has_rest: false,
-        }),
+        | TypeKind::TypePredicate { .. } => unreachable!("only a function type has a signature"),
     }
 }
 

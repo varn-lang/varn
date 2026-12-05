@@ -5,9 +5,7 @@ use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::FunctionDecl;
 use vn_core::AtomInterner;
-use vn_tir::{
-    BackendTy, DynReason, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt, TirUnOp,
-};
+use vn_tir::{BackendTy, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt, TirUnOp};
 use vn_tir::{TirFunction, TyTable};
 
 pub(super) fn apply_one_decorator(top: &mut FnEmitter, prev: TirExpr, deco: TirExpr) -> TirExpr {
@@ -58,7 +56,7 @@ pub(super) fn emit_fn_decorator_app(
     };
     let declared = top
         .declared_ty(f.id_offset)
-        .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+        .unwrap_or_else(|| unreachable!("the checker types every decorated function"));
     let global_ref = || TirExpr {
         kind: TirExprKind::Var,
         ty: declared,

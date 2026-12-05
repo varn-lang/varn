@@ -101,7 +101,6 @@ impl TyTable {
                 | DynReason::Declared
                 | DynReason::CoreMember
                 | DynReason::Spread
-                | DynReason::Unrecorded
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime => Some(ty),

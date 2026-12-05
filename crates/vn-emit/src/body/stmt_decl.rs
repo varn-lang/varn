@@ -27,7 +27,7 @@ impl<'a> FnEmitter<'a> {
         if let Decl::Function(f) = unwrapped {
             let dyn_ty = self
                 .declared_ty(f.id_offset)
-                .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+                .unwrap_or_else(|| unreachable!("the checker types every declaration"));
             let local = self.bind_local(Arc::from(self.m.interner.resolve(f.id)), dyn_ty);
             let closure = self.lower_closure(
                 &f.params,
@@ -86,7 +86,7 @@ impl<'a> FnEmitter<'a> {
                 if let Decl::Function(f) = declaration.as_ref() {
                     let declared = self
                         .declared_ty(f.id_offset)
-                        .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+                        .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                     let closure = self.lower_closure(
                         &f.params,
                         ClosureBody::Stmt(f.body),
@@ -165,7 +165,7 @@ impl<'a> FnEmitter<'a> {
                                 let interner = self.m.interner;
                                 lower_type(&e.ty, table, interner, self.tt, names)
                             })
-                            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+                            .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                         let local = self.bind_local(Arc::from(name_str), ty);
                         out.push(TirStmt::Let {
                             local,
@@ -221,7 +221,6 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::Interface(_)
                                 | DynReason::CoreMember
                                 | DynReason::Spread
-                                | DynReason::Unrecorded
                                 | DynReason::Generic
                                 | DynReason::Boxed
                                 | DynReason::Runtime,
@@ -251,37 +250,7 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Never => true,
                         })
                         .or_else(|| init.as_ref().map(|e| e.ty))
-                        .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
-                    let ty = match ty {
-                        BackendTy::Dynamic(DynReason::Unrecorded) => {
-                            self.declared_ty(d.id.range().start.offset).unwrap_or(ty)
-                        }
-                        BackendTy::Literal(_)
-                        | BackendTy::Num(_)
-                        | BackendTy::Bool
-                        | BackendTy::Char
-                        | BackendTy::Str
-                        | BackendTy::Bytes
-                        | BackendTy::Decimal
-                        | BackendTy::BigInt
-                        | BackendTy::Array(_)
-                        | BackendTy::Map(..)
-                        | BackendTy::Set(_)
-                        | BackendTy::Range(_)
-                        | BackendTy::Task(_)
-                        | BackendTy::Generator(_)
-                        | BackendTy::AsyncGenerator(_)
-                        | BackendTy::ClassObject(_)
-                        | BackendTy::TaskHandle(_)
-                        | BackendTy::Tuple(_)
-                        | BackendTy::Class(_)
-                        | BackendTy::Enum(_)
-                        | BackendTy::Fn(_)
-                        | BackendTy::Nullable(_)
-                        | BackendTy::Void
-                        | BackendTy::Never
-                        | BackendTy::Dynamic(_) => ty,
-                    };
+                        .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                     let init = init.map(|e| self.guard_dynamic(e, ty));
                     out.extend(std::mem::take(&mut self.pending));
 

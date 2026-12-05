@@ -11,7 +11,7 @@ use std::sync::Arc;
 use vn_core::ast::{AstArena, MetaProperty, Pattern, Program, StmtKind};
 use vn_core::AtomInterner;
 use vn_sem::bind::BindResult;
-use vn_tir::{BackendTy, DynReason, EnumId, EnumInfo, TyTable};
+use vn_tir::{BackendTy, EnumId, EnumInfo, TyTable};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CoreStaticKind {
@@ -203,7 +203,7 @@ pub(super) fn assign_global_slots(
             .ty
             .as_ref()
             .map(|t| lower_type(t, &bind.ty_table, interner, types, names))
-            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+            .unwrap_or_else(|| unreachable!("the binder types every module global"));
         globals.push(if declares_type_object(sym.kind) {
             BackendTy::ClassObject(types.intern(lowered))
         } else {
@@ -234,7 +234,7 @@ pub(super) fn assign_global_slots(
                 None => member_types
                     .get(name.as_ref())
                     .map(|ty| lower_type(ty, &bind.ty_table, interner, types, names))
-                    .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded)),
+                    .unwrap_or_else(|| unreachable!("the binder types every module global")),
             };
             globals.push(held);
             global_slots.insert(name, slot);
@@ -256,8 +256,8 @@ pub(super) fn assign_global_slots(
     );
     for (name, slot) in nested.new_globals(&global_slots) {
         debug_assert_eq!(slot as usize, globals.len());
-        let declared =
-            declared_type(names, &name).unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+        let declared = declared_type(names, &name)
+            .unwrap_or_else(|| unreachable!("the binder types every module global"));
         globals.push(BackendTy::ClassObject(types.intern(declared)));
         global_slots.insert(name, slot);
     }

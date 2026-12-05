@@ -47,7 +47,9 @@ pub(super) fn build_class_defs(
             class, ast_arena, bind, ctx, expr_table, types, functions,
         )),
         TypeBody::Enum(en) => {
-            class_defs.push(emit_enum(en, ast_arena, ctx, expr_table, types, functions));
+            class_defs.push(emit_enum(
+                en, ast_arena, ctx, bind, expr_table, types, functions,
+            ));
         }
     };
     for &stmt in &program.body {
@@ -198,14 +200,16 @@ pub(super) fn emit_class(
         }
     } else if !field_defaults.is_empty() {
         let forwards = class.super_class.is_some();
-        let rest_ty = BackendTy::Array(types.intern(BackendTy::Dynamic(DynReason::Unrecorded)));
         let inherited = def
             .parent
             .and_then(|parent| crate::tables::inherited_constructor(ctx.classes, parent))
             .and_then(|parent_sig| types.signature(parent_sig).cloned());
         let (forward_tys, forward_rest) = match &inherited {
             Some(parent_sig) => (parent_sig.params.clone(), parent_sig.has_rest),
-            None => (vec![rest_ty], true),
+            None => {
+                let host = types.intern(BackendTy::Dynamic(DynReason::HostBoundary));
+                (vec![BackendTy::Array(host)], true)
+            }
         };
         let sig = types.intern_signature(Signature {
             params: if forwards {

@@ -5,8 +5,8 @@ use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId, ExprId, ExprKind};
 use vn_sem::output::TypeEntry;
 use vn_tir::{
-    BackendTy, ClassId, DynReason, EnumId, LocalId, Resolution, Span, TirBinding, TirExpr,
-    TirExprKind, TirFunction, TirSlot, TirStmt, TyTable,
+    BackendTy, ClassId, EnumId, LocalId, Resolution, Span, TirBinding, TirExpr, TirExprKind,
+    TirFunction, TirSlot, TirStmt, TyTable,
 };
 
 impl<'a> FnEmitter<'a> {
@@ -196,7 +196,7 @@ impl<'a> FnEmitter<'a> {
             .map(BackendTy::Enum)
             .or_else(|| self.this_class.map(BackendTy::Class))
             .or(self.this_value)
-            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+            .unwrap_or_else(|| unreachable!("the checker types every expression"));
         let res = if self.lexical_this {
             self.resolve_name(vn_core::TokenKind::This.as_str())
         } else {
@@ -260,7 +260,7 @@ impl<'a> FnEmitter<'a> {
         match self.expr_table.get(&e.index()) {
             Some(entry) => lower_type(&entry.ty, table, interner, self.tt, names),
             None => literal_ty(&self.ast_arena.expr(e).kind)
-                .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded)),
+                .unwrap_or_else(|| unreachable!("the checker types every expression")),
         }
     }
 }
