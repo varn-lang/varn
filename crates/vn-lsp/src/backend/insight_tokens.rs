@@ -17,11 +17,12 @@ pub(super) fn data_id(data: &[SemanticToken]) -> String {
     use std::hash::{Hash, Hasher};
     let mut h = FxHasher::default();
     h.write_usize(data.len());
-    for t in data.iter().take(64) {
+    for t in data {
         t.delta_line.hash(&mut h);
         t.delta_start.hash(&mut h);
         t.length.hash(&mut h);
         t.token_type.hash(&mut h);
+        t.token_modifiers_bitset.hash(&mut h);
     }
     format!("{:x}", h.finish())
 }
