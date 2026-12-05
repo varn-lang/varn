@@ -20,6 +20,9 @@ impl<'r> Checker<'r> {
             let declared = self.declared_type_name(bind, *id, c.ast_id);
             self.generics.abstract_classes.insert(declared);
         }
+        if let Some(parent) = c.super_class {
+            self.check_expr(rec, parent, bind);
+        }
         let name =
             c.id.map(|id| self.declared_type_name(bind, id, c.ast_id))
                 .unwrap_or_else(|| Arc::from("<anon>"));
