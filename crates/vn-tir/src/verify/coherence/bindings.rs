@@ -45,27 +45,29 @@ pub(super) fn check_return(
     returned: &TirExpr,
     errors: &mut Vec<VerifyError>,
 ) {
-    if !assignable(m, returned.ty, f.return_ty) {
+    let expected = f.body_return_ty(&m.types);
+    if !assignable(m, returned.ty, expected) {
         errors.push(VerifyError::new(
             format!(
                 "function `{}` declares return type {:?}, returned {:?}",
-                f.name, f.return_ty, returned.ty
+                f.name, expected, returned.ty
             ),
             returned.span,
         ));
     }
 }
 
-pub(super) fn check_return_none(_m: &TirModule, f: &TirFunction, errors: &mut Vec<VerifyError>) {
-    if matches!(f.return_ty, BackendTy::Dynamic(_)) {
+pub(super) fn check_return_none(m: &TirModule, f: &TirFunction, errors: &mut Vec<VerifyError>) {
+    let expected = f.body_return_ty(&m.types);
+    if matches!(expected, BackendTy::Dynamic(_)) {
         return;
     }
 
-    if f.return_ty != BackendTy::Void {
+    if expected != BackendTy::Void {
         errors.push(VerifyError::new(
             format!(
                 "function `{}` declares return type {:?}, bare return is Void",
-                f.name, f.return_ty
+                f.name, expected
             ),
             Span::EMPTY,
         ));

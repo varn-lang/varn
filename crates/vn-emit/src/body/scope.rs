@@ -70,6 +70,7 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::Map(..)
                 | other @ BackendTy::Set(_)
                 | other @ BackendTy::Range(_)
+                | other @ BackendTy::Task(_)
                 | other @ BackendTy::TaskHandle(_)
                 | other @ BackendTy::Tuple(_)
                 | other @ BackendTy::Class(_)
@@ -82,7 +83,7 @@ impl<'a> FnEmitter<'a> {
             };
         } else if is_async {
             self.return_ty = match declared {
-                BackendTy::Dynamic(DynReason::Awaitable(result)) => self.tt.get(result),
+                BackendTy::Task(result) => self.tt.get(result),
                 other @ BackendTy::Literal(_)
                 | other @ BackendTy::Num(_)
                 | other @ BackendTy::Bool

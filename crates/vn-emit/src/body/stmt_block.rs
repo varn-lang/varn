@@ -35,13 +35,18 @@ impl<'a> FnEmitter<'a> {
                 vn_core::well_known::DISPOSE_METHOD
             });
             let res = self.method_resolution(pending.resource.ty, &name, 0, true, false);
+            let result = if pending.is_async {
+                BackendTy::Task(self.tt.intern(BackendTy::Void))
+            } else {
+                BackendTy::Void
+            };
             let call = TirExpr {
                 kind: TirExprKind::MethodCall {
                     recv: Box::new(pending.resource),
                     name,
                     args: vec![],
                 },
-                ty: BackendTy::Void,
+                ty: result,
                 res,
                 span: Span::EMPTY,
             };

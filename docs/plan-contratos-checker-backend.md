@@ -125,6 +125,16 @@ nodos a cero.
 Hecho. `BackendTy::TaskHandle(TyId)` sustituye a `Dynamic(TaskHandle)`; "task
 handle" pasó de 233 nodos a cero.
 
+#### 1.4 Task
+
+Hecho. `BackendTy::Task(TyId)` sustituye a `Dynamic(Awaitable)`; "task" pasó de
+2502 nodos a cero. `TirFunction::body_return_ty` es la única definición de lo que
+retorna el cuerpo de una función `async`. Al tipar la tarea salió que los métodos
+de extensión perdían `async` y `*` (corregido aparte).
+
+Pendiente de esta fase: generador, async generator y class object. Los métodos
+`get` y `set` de extensión siguen sin firma (fase 2, `unrecorded`).
+
 ### Fase 2. Clasificar las razones restantes
 
 Para `declared`, `object type`, `union`, `runtime`, `type parameter`, `interface`,

@@ -40,7 +40,8 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
     if let (BackendTy::Array(a), BackendTy::Array(b))
     | (BackendTy::Set(a), BackendTy::Set(b))
     | (BackendTy::Range(a), BackendTy::Range(b))
-    | (BackendTy::TaskHandle(a), BackendTy::TaskHandle(b)) = (from, to)
+    | (BackendTy::TaskHandle(a), BackendTy::TaskHandle(b))
+    | (BackendTy::Task(a), BackendTy::Task(b)) = (from, to)
         && m.types.contains(a)
         && m.types.contains(b)
     {

@@ -39,6 +39,17 @@ pub struct TirFunction {
     pub required_caps: Vec<Arc<str>>,
 }
 
+impl TirFunction {
+    pub fn body_return_ty(&self, types: &TyTable) -> BackendTy {
+        if self.is_async
+            && let BackendTy::Task(result) = self.return_ty
+        {
+            return types.get(result);
+        }
+        self.return_ty
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct TirClassDef {
     pub name: Arc<str>,

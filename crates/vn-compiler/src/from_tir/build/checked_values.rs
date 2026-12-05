@@ -201,12 +201,12 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Void
             | vn_tir::BackendTy::Never
             | vn_tir::BackendTy::Range(_)
+            | vn_tir::BackendTy::Task(_)
             | vn_tir::BackendTy::TaskHandle(_)
             | vn_tir::BackendTy::Dynamic(
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
-                | vn_tir::DynReason::Awaitable(_)
                 | vn_tir::DynReason::Yields(_)
                 | vn_tir::DynReason::ClassObject(_)
                 | vn_tir::DynReason::CoreMember
@@ -249,6 +249,7 @@ impl Builder<'_> {
                     | BackendTy::Map(..)
                     | BackendTy::Set(_)
                     | BackendTy::Range(_)
+                    | BackendTy::Task(_)
                     | BackendTy::TaskHandle(_)
                     | BackendTy::Tuple(_)
                     | BackendTy::Class(_)
@@ -277,6 +278,7 @@ impl Builder<'_> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_) => {

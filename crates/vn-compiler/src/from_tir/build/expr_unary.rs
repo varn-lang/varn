@@ -32,6 +32,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
+                | BackendTy::Task(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
@@ -117,6 +118,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_) => Some(self.emit(SsaOp::ConstBool(true), BackendTy::Bool)),
@@ -128,6 +130,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
+                | BackendTy::Task(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_) => {
@@ -239,6 +242,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)

@@ -49,7 +49,7 @@ pub(crate) fn compile_closure(
     compile_one(scope, f, false, source_file, &[], Some(vn_tir::FnId(idx)))
 }
 
-fn fn_meta(f: &TirFunction) -> FnMeta {
+fn fn_meta(f: &TirFunction, types: &vn_tir::TyTable) -> FnMeta {
     let defaulted = super::build::defaulted_param_mask(&f.body, f.params.len());
     FnMeta {
         name: f.name.clone(),
@@ -67,7 +67,7 @@ fn fn_meta(f: &TirFunction) -> FnMeta {
                 }
             })
             .collect(),
-        return_kind: slot_kind_of(f.return_ty),
+        return_kind: slot_kind_of(f.body_return_ty(types)),
         has_rest: f.has_rest,
         is_async: f.is_async,
         is_generator: f.is_generator,
@@ -142,7 +142,7 @@ fn compile_one(
             f.name, why
         )));
     }
-    let mut proto = emit_function_meta(ssa, &fn_meta(f), source_file, scope)?;
+    let mut proto = emit_function_meta(ssa, &fn_meta(f, &scope.tir.types), source_file, scope)?;
     proto.state_size = state_size;
     if scope.mode == CompileMode::Debuggable {
         proto.locals = local_debug(f, scope.lines)?;

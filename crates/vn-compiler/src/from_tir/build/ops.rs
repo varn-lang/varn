@@ -24,6 +24,7 @@ pub(super) fn numeric_domain(bt: BackendTy) -> Option<vn_core::NumericDomain> {
         | BackendTy::Map(..)
         | BackendTy::Set(_)
         | BackendTy::Range(_)
+        | BackendTy::Task(_)
         | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
         | BackendTy::Class(_)

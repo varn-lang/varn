@@ -149,11 +149,8 @@ impl FnEmitter<'_> {
             out.push(walk);
             return out;
         }
-        let awaited_close = matches!(
-            next_ty,
-            BackendTy::Dynamic(DynReason::Awaitable(_)) | BackendTy::TaskHandle(_)
-        )
-        .then_some(next_ty);
+        let awaited_close =
+            matches!(next_ty, BackendTy::Task(_) | BackendTy::TaskHandle(_)).then_some(next_ty);
         out.extend(self.closing_on_exit(it, it_ty, walk, awaited_close));
         out
     }

@@ -57,8 +57,6 @@ pub enum DynReason {
 
     Declared,
 
-    Awaitable(TyId),
-
     Yields(TyId),
 
     ClassObject(TyId),
@@ -95,6 +93,7 @@ pub enum BackendTy {
     Map(TyId, TyId),
     Set(TyId),
     Range(TyId),
+    Task(TyId),
     TaskHandle(TyId),
     Tuple(TyListId),
     Class(ClassId),
