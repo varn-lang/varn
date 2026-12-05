@@ -167,21 +167,23 @@ impl<'r> Checker<'r> {
             return;
         };
         let kind = &self.ast_arena.expr(init).kind;
-        let (params, return_type, is_arrow) = if let ExprKind::Arrow {
+        let (type_params, params, return_type, is_arrow) = if let ExprKind::Arrow {
+            type_params,
             params,
             return_type: Some(ret),
             ..
         } = kind
         {
-            (params, ret, true)
+            (type_params, params, ret, true)
         } else if let ExprKind::Function {
+            type_params,
             params,
             return_type: Some(ret),
             is_generator: false,
             ..
         } = kind
         {
-            (params, ret, false)
+            (type_params, params, ret, false)
         } else {
             return;
         };
@@ -197,6 +199,7 @@ impl<'r> Checker<'r> {
         };
         let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.cursor.current_scope);
         let ty = vn_sem::infer::build_fn_type(
+            type_params,
             params,
             &Some(return_type.clone()),
             is_arrow,

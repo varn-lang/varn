@@ -328,6 +328,7 @@ fn infer_arrow_with_context(
     bind: &BindResult,
 ) -> Option<Type> {
     let ExprKind::Arrow {
+        type_params: _,
         params,
         return_type,
         body,

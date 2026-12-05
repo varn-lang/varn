@@ -195,6 +195,51 @@ impl<'r> Checker<'r> {
         )
     }
 
+    pub(super) fn closure_generics(
+        &mut self,
+        type_params: &[vn_core::ast::TypeParam],
+        bind: &BindResult,
+    ) -> vn_sem::types::TypeParamSignature {
+        let mut signature = vn_sem::types::TypeParamSignature::default();
+        for tp in type_params {
+            signature
+                .names
+                .push(std::sync::Arc::from(bind.interner.resolve(tp.name)));
+            signature.defaults.push(
+                tp.default
+                    .as_ref()
+                    .map(|d| self.resolve_type_node_cached(d, bind).0),
+            );
+            signature.constraints.push(
+                tp.constraint
+                    .as_ref()
+                    .map(|c| self.resolve_type_node_cached(c, bind).0),
+            );
+        }
+        signature
+    }
+
+    pub(super) fn with_generics(
+        &mut self,
+        closure: Type,
+        generics: vn_sem::types::TypeParamSignature,
+    ) -> Type {
+        if generics.names.is_empty() {
+            return closure;
+        }
+        let vn_core::TypeKind::Fn(id) = self.ty_table.get(closure.0) else {
+            return closure;
+        };
+        let mut signature = self.ty_table.get_function(id).clone();
+        signature.type_params = generics.names;
+        signature.type_param_defaults = generics.defaults;
+        signature.type_param_constraints = generics.constraints;
+        Type::fn_(
+            signature,
+            &mut *std::sync::Arc::make_mut(&mut self.ty_table),
+        )
+    }
+
     pub(super) fn signature_params(
         &mut self,
         params: &[vn_core::ast::Param],

@@ -158,6 +158,7 @@ pub fn infer_expr_type(
             .and_then(|c| c.resolve_symbol(vn_core::TokenKind::This.as_str()))
             .unwrap_or(Type::This),
         ExprKind::Arrow {
+            type_params,
             params,
             return_type,
             body,
@@ -167,9 +168,18 @@ pub fn infer_expr_type(
             if let ArrowBody::Expr(e) = body.as_ref() {
                 inferred_ret = infer_expr_type(*e, arena, ctx, table);
             }
-            build_fn_type(params, return_type, true, ctx, table, inferred_ret)
+            build_fn_type(
+                type_params,
+                params,
+                return_type,
+                true,
+                ctx,
+                table,
+                inferred_ret,
+            )
         }
         ExprKind::Function {
+            type_params,
             params,
             return_type,
             is_generator,
@@ -180,7 +190,7 @@ pub fn infer_expr_type(
             } else {
                 Type::Dynamic
             };
-            build_fn_type(params, return_type, false, ctx, table, ret)
+            build_fn_type(type_params, params, return_type, false, ctx, table, ret)
         }
         ExprKind::Match { cases, .. } => {
             let mut expr_arm_ty = None;

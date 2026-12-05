@@ -94,16 +94,24 @@ impl<'a> CallTypeCtx<'a> {
                 ..
             } => infer_conditional(self, consequent, alternate),
             ExprKind::Function {
+                type_params,
                 params,
                 return_type,
                 ..
-            } => infer_closure(self, &params, &return_type, None),
+            } => infer_closure(self, &type_params, &params, &return_type, None),
             ExprKind::Arrow {
+                type_params,
                 params,
                 return_type,
                 body,
                 ..
-            } => infer_closure(self, &params, &return_type, Some(body.as_ref())),
+            } => infer_closure(
+                self,
+                &type_params,
+                &params,
+                &return_type,
+                Some(body.as_ref()),
+            ),
             ExprKind::Match { cases, .. } => infer_match(self, &cases),
             ExprKind::Pipeline { right, .. } => self.infer(right),
             ExprKind::BigIntLiteral { .. }

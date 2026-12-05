@@ -104,6 +104,7 @@ pub enum ExprKind {
     },
     Function {
         fn_id: Option<Atom>,
+        type_params: Vec<super::types::TypeParam>,
         params: Vec<super::pattern::Param>,
         return_type: Option<super::types::TypeNode>,
         body: StmtId,
@@ -111,6 +112,7 @@ pub enum ExprKind {
         is_generator: bool,
     },
     Arrow {
+        type_params: Vec<super::types::TypeParam>,
         params: Vec<super::pattern::Param>,
         body: Box<ArrowBody>,
         is_async: bool,

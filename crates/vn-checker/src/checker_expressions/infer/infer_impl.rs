@@ -132,35 +132,45 @@ impl<'r> Checker<'r> {
                 }
             }
             ExprKind::Arrow {
+                type_params,
                 params,
                 return_type,
                 body,
                 is_async,
             } => {
+                let type_params = type_params.clone();
                 let (params, return_type, body, is_async) = (
                     params.clone(),
                     return_type.clone(),
                     (**body).clone(),
                     *is_async,
                 );
-                self.infer_arrow_type(rec, expr, &params, &return_type, body, is_async, bind)
+                let generics = self.closure_generics(&type_params, bind);
+                let inferred =
+                    self.infer_arrow_type(rec, expr, &params, &return_type, body, is_async, bind);
+                self.with_generics(inferred, generics)
             }
             ExprKind::Function {
+                type_params,
                 params,
                 return_type,
                 is_async,
                 is_generator,
                 body,
                 ..
-            } => self.infer_function_expr_type(
-                rec,
-                params,
-                return_type,
-                *body,
-                *is_async,
-                *is_generator,
-                bind,
-            ),
+            } => {
+                let generics = self.closure_generics(type_params, bind);
+                let inferred = self.infer_function_expr_type(
+                    rec,
+                    params,
+                    return_type,
+                    *body,
+                    *is_async,
+                    *is_generator,
+                    bind,
+                );
+                self.with_generics(inferred, generics)
+            }
             ExprKind::Object { properties, .. } => {
                 let properties = properties.clone();
                 self.infer_object_type(rec, &properties, bind, expr)

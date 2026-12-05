@@ -3,8 +3,9 @@ use crate::error::PResult;
 use crate::stream::TokenStream;
 use crate::types::parse_type;
 use vn_core::ast::expr::ArrowBody;
-use vn_core::ast::{ExprId, ExprKind, Param, Pattern};
+use vn_core::ast::{ExprId, ExprKind, Param, Pattern, TypeNode};
 use vn_core::TokenKind;
+use vn_core::TypeKind;
 
 pub(super) fn try_parse_arrow(s: &mut TokenStream) -> PResult<Option<ExprId>> {
     let save = s.save();
@@ -21,7 +22,12 @@ fn parse_arrow_attempt(s: &mut TokenStream) -> PResult<ExprId> {
     let start_range = s.range();
     let is_async = s.eat(TokenKind::Async);
 
-    let params = if s.check(TokenKind::LParen) {
+    let type_params = if s.check(TokenKind::LAngle) {
+        crate::types::parse_type_params(s)?
+    } else {
+        Vec::new()
+    };
+    let params = if !type_params.is_empty() || s.check(TokenKind::LParen) {
         crate::parser::parse_params(s)?
     } else {
         let param_text = s.lexeme().to_owned();
@@ -60,6 +66,7 @@ fn parse_arrow_attempt(s: &mut TokenStream) -> PResult<ExprId> {
     Ok(s.expr(
         full_range,
         ExprKind::Arrow {
+            type_params,
             params,
             return_type,
             body: Box::new(body),

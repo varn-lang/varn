@@ -20,6 +20,11 @@ pub(super) fn parse_function_expr_inner_with_start(
     } else {
         None
     };
+    let type_params = if s.check(TokenKind::LAngle) {
+        crate::types::parse_type_params(s)?
+    } else {
+        Vec::new()
+    };
     let params = crate::parser::parse_params(s)?;
     let return_type = if s.eat(TokenKind::Colon) {
         Some(crate::types::parse_type(s)?)
@@ -32,6 +37,7 @@ pub(super) fn parse_function_expr_inner_with_start(
         full_range,
         ExprKind::Function {
             fn_id: id,
+            type_params,
             params,
             return_type,
             body,

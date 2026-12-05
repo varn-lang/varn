@@ -135,6 +135,7 @@ impl<'r> super::Binder<'r> {
         match &arena.expr(id).kind {
             ExprKind::Missing => {}
             ExprKind::Arrow {
+                type_params,
                 params,
                 return_type,
                 body,
@@ -143,21 +144,28 @@ impl<'r> super::Binder<'r> {
                 let range = arena.expr(id).range;
                 match body.as_ref() {
                     ArrowBody::Block(stmt) => {
-                        self.bind_inline_function(&[], params, return_type.as_ref(), *stmt, &range);
+                        self.bind_inline_function(
+                            type_params,
+                            params,
+                            return_type.as_ref(),
+                            *stmt,
+                            &range,
+                        );
                     }
                     ArrowBody::Expr(e) => {
-                        self.bind_inline_function_expr(params, *e, &range);
+                        self.bind_inline_function_expr(type_params, params, *e, &range);
                     }
                 }
             }
             ExprKind::Function {
+                type_params,
                 params,
                 return_type,
                 body,
                 ..
             } => {
                 let range = arena.expr(id).range;
-                self.bind_inline_function(&[], params, return_type.as_ref(), *body, &range);
+                self.bind_inline_function(type_params, params, return_type.as_ref(), *body, &range);
             }
             ExprKind::Is {
                 expression,

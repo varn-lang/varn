@@ -6,12 +6,18 @@ pub(super) fn could_be_arrow(s: &TokenStream) -> bool {
     if k == TokenKind::LParen {
         return paren_leads_to_arrow(s);
     }
+    if k == TokenKind::LAngle {
+        return s.peek_kind(1) == TokenKind::Identifier;
+    }
     if k == TokenKind::Identifier && s.peek_kind(1) == TokenKind::FatArrow {
         return true;
     }
     if k == TokenKind::Async {
         let k2 = s.peek_kind(1);
-        if k2 == TokenKind::Identifier || k2 == TokenKind::LParen {
+        if matches!(
+            k2,
+            TokenKind::Identifier | TokenKind::LParen | TokenKind::LAngle
+        ) {
             return true;
         }
     }

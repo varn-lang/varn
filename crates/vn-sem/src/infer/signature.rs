@@ -1,11 +1,14 @@
 use std::sync::Arc;
-use vn_core::ast::{Param, Pattern, TypeNode};
+use vn_core::ast::{Param, Pattern, TypeNode, TypeParam};
 
 use crate::resolve::resolve_type_node;
-use crate::types::{CheckerTyTable, FunctionParam, FunctionType, ObjectTypeMember, Type};
+use crate::types::{
+    CheckerTyTable, FunctionParam, FunctionType, ObjectTypeMember, Type, TypeParamSignature,
+};
 use vn_core::TypeKind;
 
 pub fn build_fn_type(
+    type_params: &[TypeParam],
     params: &[Param],
     return_type: &Option<TypeNode>,
     is_arrow: bool,
@@ -18,17 +21,43 @@ pub fn build_fn_type(
         .as_ref()
         .map(|m| resolve_type_node(m, ctx, table))
         .unwrap_or(inferred_ret);
+    let generics = type_param_signature(type_params, ctx, table);
     Type::fn_(
         FunctionType {
             params: ps,
             return_type: ret.0,
             is_arrow,
-            type_params: vec![],
-            type_param_defaults: Vec::new(),
-            type_param_constraints: Vec::new(),
+            type_params: generics.names,
+            type_param_defaults: generics.defaults,
+            type_param_constraints: generics.constraints,
         },
         table,
     )
+}
+
+fn type_param_signature(
+    type_params: &[TypeParam],
+    ctx: Option<&dyn crate::types::TypeContext>,
+    table: &mut CheckerTyTable,
+) -> TypeParamSignature {
+    let interner = ctx.and_then(|c| c.interner());
+    let mut signature = TypeParamSignature::default();
+    for tp in type_params {
+        signature
+            .names
+            .push(interner.map_or_else(|| Arc::from(""), |i| Arc::from(i.resolve(tp.name))));
+        signature.defaults.push(
+            tp.default
+                .as_ref()
+                .map(|d| resolve_type_node(d, ctx, table).0),
+        );
+        signature.constraints.push(
+            tp.constraint
+                .as_ref()
+                .map(|c| resolve_type_node(c, ctx, table).0),
+        );
+    }
+    signature
 }
 
 pub fn build_method_params(

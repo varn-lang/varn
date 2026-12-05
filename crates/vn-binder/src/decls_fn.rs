@@ -43,6 +43,7 @@ impl<'r> Binder<'r> {
 
     pub(super) fn bind_inline_function_expr(
         &mut self,
+        type_params: &[vn_core::ast::TypeParam],
         params: &[Param],
         body: ExprId,
         range: &vn_core::SourceRange,
@@ -52,6 +53,7 @@ impl<'r> Binder<'r> {
         let child = self.scopes.child(ScopeKind::Function, self.current);
         let saved = self.current;
         self.current = child;
+        self.bind_type_params(type_params, range.start.line);
         self.bind_function_params(params, range.start.line);
         self.bind_expr(body);
         self.current = saved;

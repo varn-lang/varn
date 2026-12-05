@@ -10,6 +10,7 @@ impl<'r> Checker<'r> {
     pub(super) fn check_arrow(
         &mut self,
         rec: &mut Recorder,
+        type_params: &[vn_core::ast::TypeParam],
         params: &[vn_core::ast::Param],
         return_type: &Option<vn_core::ast::TypeNode>,
         body: &ArrowBody,
@@ -17,6 +18,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
+        let declared_tps = self.enter_type_params(type_params, bind);
         let params = params.to_vec();
         let return_type = return_type.clone();
         let body = body.clone();
@@ -75,7 +77,7 @@ impl<'r> Checker<'r> {
 
         self.cursor.current_scope = saved_scope;
         self.cursor.expected_return_type = saved_expected;
-        for tp in &injected_type_params {
+        for tp in injected_type_params.iter().chain(&declared_tps) {
             self.generics.active_type_params.remove(tp.as_ref());
         }
         self.mark_infer_env_dirty();
@@ -84,6 +86,7 @@ impl<'r> Checker<'r> {
     pub(super) fn check_function_expr(
         &mut self,
         rec: &mut Recorder,
+        type_params: &[vn_core::ast::TypeParam],
         params: &[vn_core::ast::Param],
         return_type: &Option<vn_core::ast::TypeNode>,
         body: vn_core::ast::StmtId,
@@ -92,6 +95,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
+        let declared_tps = self.enter_type_params(type_params, bind);
         let return_type = return_type.clone();
         let saved_expected = self.cursor.expected_return_type.take();
         self.cursor.expected_return_type = return_type
@@ -114,6 +118,24 @@ impl<'r> Checker<'r> {
 
         self.cursor.current_scope = saved_scope;
         self.cursor.expected_return_type = saved_expected;
+        for tp in &declared_tps {
+            self.generics.active_type_params.remove(tp.as_ref());
+        }
+    }
+
+    fn enter_type_params(
+        &mut self,
+        type_params: &[vn_core::ast::TypeParam],
+        bind: &BindResult,
+    ) -> Vec<Arc<str>> {
+        let mut entered = Vec::new();
+        for tp in type_params {
+            let name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
+            if self.generics.active_type_params.insert(name.clone()) {
+                entered.push(name);
+            }
+        }
+        entered
     }
 
     fn is_enum_type_of(&self, t: &Type, bind: &BindResult) -> bool {

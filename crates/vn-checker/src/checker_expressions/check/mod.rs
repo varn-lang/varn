@@ -86,13 +86,23 @@ impl<'r> Checker<'r> {
         match &arena.expr(expr).kind {
             ExprKind::Missing => {}
             ExprKind::Arrow {
+                type_params,
                 params,
                 return_type,
                 body,
                 is_async,
-                ..
-            } => self.check_arrow(rec, params, return_type, body, *is_async, range, bind),
+            } => self.check_arrow(
+                rec,
+                type_params,
+                params,
+                return_type,
+                body,
+                *is_async,
+                range,
+                bind,
+            ),
             ExprKind::Function {
+                type_params,
                 params,
                 return_type,
                 body,
@@ -101,6 +111,7 @@ impl<'r> Checker<'r> {
                 ..
             } => self.check_function_expr(
                 rec,
+                type_params,
                 params,
                 return_type,
                 *body,
