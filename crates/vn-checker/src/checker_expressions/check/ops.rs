@@ -198,6 +198,19 @@ impl<'r> Checker<'r> {
         }
         self.check_new_field_visibility(cls_name, args, bind);
         self.check_expr(rec, callee, bind);
+        let constructed = self.infer_type(rec, callee, bind);
+        if matches!(self.ty_table.get(constructed.0), vn_core::TypeKind::Fn(_)) {
+            self.emit(
+                vn_core::Diagnostic::error(
+                    vn_core::ErrorCode::NotCallable,
+                    format!(
+                        "type '{}' is not a class: 'new' only constructs a class",
+                        constructed.display(&self.ty_table, &bind.interner)
+                    ),
+                )
+                .with_range(range),
+            );
+        }
         let instance = self.infer_type(rec, expr, bind);
         if let Some((_, auth)) =
             self.find_member_info(&instance, vn_core::TokenKind::Constructor.as_str(), bind)
