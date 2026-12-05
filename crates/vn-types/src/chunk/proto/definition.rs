@@ -68,7 +68,7 @@ pub struct FunctionProto {
 
     #[serde(skip)]
     #[serde(default)]
-    pub jit_entry: std::cell::Cell<usize>,
+    pub jit_entry: std::cell::Cell<Option<crate::JitFn>>,
 
     #[serde(skip)]
     #[serde(default)]
@@ -150,7 +150,7 @@ pub struct OsrCacheEntry {
     pub ip: usize,
     pub mode: crate::ssa::OsrMode,
     pub epoch: u64,
-    pub entry: Option<usize>,
+    pub entry: Option<crate::JitFn>,
     pub code: Option<Rc<dyn std::any::Any>>,
 }
 

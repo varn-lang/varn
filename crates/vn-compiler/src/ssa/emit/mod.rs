@@ -231,7 +231,7 @@ pub(crate) fn emit_function_meta(
         param_kinds,
         return_kind,
         resolved_shapes: RefCell::new(Vec::new()),
-        jit_entry: Cell::new(0),
+        jit_entry: Cell::new(None),
         jit_native: Cell::new(0),
         jit_native_sig: Cell::new(0),
         jit_host: Cell::new(0),

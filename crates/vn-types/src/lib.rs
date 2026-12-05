@@ -4,6 +4,7 @@ pub mod bytecode;
 pub mod capabilities;
 pub mod cell;
 pub mod chunk;
+mod jit_fn;
 pub mod loop_analysis;
 pub mod marshal;
 pub mod memory;
@@ -26,6 +27,7 @@ pub use buffers::Buffers;
 pub use chunk::{
     Chunk, FunctionProto, Literal, PoolEntry, FIRST_RESUME, STATE_DONE, STATE_YIELDED,
 };
+pub use jit_fn::JitFn;
 pub use marshal::{FromVm, IntoVm, VnArray, VnStr};
 pub use module_graph::{CompiledProgram, ImportResolution, ModuleDiagnostics, TestEntry};
 pub use native::{

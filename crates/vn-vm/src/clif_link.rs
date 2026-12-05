@@ -71,7 +71,7 @@ pub(crate) fn invalidate_epoch(epoch: u64) {
         if proto.jit_epoch.get() != epoch {
             continue;
         }
-        proto.jit_entry.set(0);
+        proto.jit_entry.set(None);
         proto.jit_native.set(0);
         proto.jit_native_sig.set(0);
         proto.jit_host.set(0);

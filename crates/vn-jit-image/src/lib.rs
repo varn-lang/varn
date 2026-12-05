@@ -27,13 +27,7 @@ pub use loop_hoist::{
     diagnose_loops, is_alloc_free_op, CacheSource, HoistCandidate, LoopDiagnostic,
 };
 pub use stats::{CompileOutcome, CompileRecord, JitStats, JitStatsSnapshot, JIT_STATS};
-
-pub type JitFn = unsafe extern "C" fn(
-    ctx: *mut std::ffi::c_void,
-    closure: *const std::ffi::c_void,
-    base: usize,
-    exec_ctx: *mut std::ffi::c_void,
-) -> VmValue;
+pub use vn_types::JitFn;
 
 pub const SIZE_GATE_WORDS: usize = 8192;
 

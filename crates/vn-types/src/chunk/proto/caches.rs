@@ -11,7 +11,7 @@ impl FunctionProto {
         ip: usize,
         mode: crate::ssa::OsrMode,
         epoch: u64,
-    ) -> Option<Option<usize>> {
+    ) -> Option<Option<crate::JitFn>> {
         self.jit_osr_entries
             .borrow()
             .iter()
@@ -27,7 +27,7 @@ impl FunctionProto {
         ip: usize,
         mode: crate::ssa::OsrMode,
         epoch: u64,
-        entry: Option<(usize, Rc<dyn std::any::Any>)>,
+        entry: Option<(crate::JitFn, Rc<dyn std::any::Any>)>,
     ) {
         let mut entries = self.jit_osr_entries.borrow_mut();
         entries.retain(|e| !(e.ip == ip && e.mode == mode));

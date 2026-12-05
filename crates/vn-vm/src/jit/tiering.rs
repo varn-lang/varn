@@ -17,11 +17,7 @@ impl VmClosure {
         if self.proto.jit_epoch.get() != crate::clif_link::current_epoch() {
             return None;
         }
-        let e = self.proto.jit_entry.get();
-        if e == 0 {
-            return None;
-        }
-        Some(unsafe { std::mem::transmute::<usize, vn_jit_image::JitFn>(e) })
+        self.proto.jit_entry.get()
     }
 
     pub(crate) fn hot_jit_fn(
@@ -53,7 +49,7 @@ impl VmClosure {
             return;
         }
 
-        let previous = if self.proto.jit_entry.get() != 0 {
+        let previous = if self.proto.jit_entry.get().is_some() {
             if self.proto.jit_epoch.get() == epoch {
                 return;
             }
@@ -74,9 +70,8 @@ impl VmClosure {
             .compile(&self.proto, &self.constants, helpers, &linker, None)
         {
             Ok(compiled) => {
-                let entry_usize: usize = compiled.entry as usize;
                 self.proto.jit_epoch.set(epoch);
-                self.proto.jit_entry.set(entry_usize);
+                self.proto.jit_entry.set(Some(compiled.entry));
                 *self.proto.jit_code.borrow_mut() = Some(compiled.code);
 
                 self.proto.jit_native_sig.set(compiled.native_sig);
@@ -93,7 +88,7 @@ impl VmClosure {
                         let _ = writeln!(
                             file,
                             "{:x} {:x} {:x} {}",
-                            entry_usize,
+                            compiled.entry as usize,
                             compiled.native,
                             compiled.host,
                             self.proto.name.as_deref().unwrap_or("<main>")
@@ -103,7 +98,7 @@ impl VmClosure {
             }
             Err(_) => {
                 self.proto.jit_failed.set(true);
-                self.proto.jit_entry.set(0);
+                self.proto.jit_entry.set(None);
                 self.proto.jit_native.set(0);
                 self.proto.jit_native_sig.set(0);
                 self.proto.jit_host.set(0);
@@ -127,8 +122,7 @@ impl VmClosure {
             return None;
         }
         if let Some(hit) = proto.osr_lookup(req.ip, req.mode, epoch) {
-            return hit
-                .map(|entry| unsafe { std::mem::transmute::<usize, vn_jit_image::JitFn>(entry) });
+            return hit;
         }
 
         let allowed = match req.mode {
@@ -156,15 +150,15 @@ impl VmClosure {
             .compile(proto, &self.constants, helpers, &linker, Some(req))
         {
             Ok(compiled) => {
-                let entry_usize: usize = compiled.entry as usize;
+                let entry = compiled.entry;
                 debug_assert_eq!(
                     compiled.native, 0,
                     "osr lowering must not publish a native entry"
                 );
-                proto.osr_remember(req.ip, req.mode, epoch, Some((entry_usize, compiled.code)));
+                proto.osr_remember(req.ip, req.mode, epoch, Some((entry, compiled.code)));
 
                 crate::clif_link::register_compiled(proto, None);
-                Some(unsafe { std::mem::transmute::<usize, vn_jit_image::JitFn>(entry_usize) })
+                Some(entry)
             }
             Err(_) => {
                 proto.osr_remember(req.ip, req.mode, epoch, None);
