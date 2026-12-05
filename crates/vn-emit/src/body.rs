@@ -32,6 +32,7 @@ mod name_resolution;
 mod namespace_access;
 mod nullable_access;
 mod pattern_bind;
+mod pinning;
 mod receiver_types;
 mod scope;
 mod small_utils;
