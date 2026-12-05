@@ -1,0 +1,4 @@
+// expect: error[VN2002]
+interface I {
+    m(a: int = 1): void
+}

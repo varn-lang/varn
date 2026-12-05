@@ -128,6 +128,7 @@ pub fn parse_class_member(
         s.expect(TokenKind::LParen)?;
         let param = super::super::params::parse_single_param(s)?;
         s.expect(TokenKind::RParen)?;
+        super::super::params::reject_defaults(s, std::slice::from_ref(&param), "a setter");
         let body = if s.check(TokenKind::LBrace) {
             if class_is_declare {
                 return Err(ParseError::invalid(
@@ -174,6 +175,9 @@ pub fn parse_class_member(
             Some(super::super::stmts::parse_block(s)?)
         } else {
             s.eat_semicolon();
+            if mods.is_abstract {
+                super::super::params::reject_defaults(s, &params, "an abstract method");
+            }
             None
         };
         let full_range = s.span_from(range);

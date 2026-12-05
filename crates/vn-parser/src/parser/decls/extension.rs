@@ -136,6 +136,7 @@ fn parse_extension_member(s: &mut TokenStream) -> PResult<ExtensionMember> {
         s.expect(TokenKind::LParen)?;
         let param = super::super::params::parse_single_param(s)?;
         s.expect(TokenKind::RParen)?;
+        super::super::params::reject_defaults(s, std::slice::from_ref(&param), "a setter");
         let body = super::super::stmts::parse_block(s)?;
         let full_range = s.span_from(range);
         return Ok(ExtensionMember::Setter {

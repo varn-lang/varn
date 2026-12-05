@@ -223,3 +223,14 @@ fn parse_param(s: &mut TokenStream) -> PResult<Param> {
         range: full_range,
     })
 }
+
+pub(super) fn reject_defaults(s: &mut TokenStream, params: &[Param], owner: &str) {
+    for param in params {
+        if param.default.is_some() {
+            s.push_error(
+                format!("{owner} cannot give a parameter a default value: it is never evaluated"),
+                param.range,
+            );
+        }
+    }
+}

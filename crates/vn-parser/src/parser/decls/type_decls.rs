@@ -134,6 +134,7 @@ pub fn parse_interface_member(
             vec![]
         };
         let params = super::super::params::parse_params(s)?;
+        super::super::params::reject_defaults(s, &params, "an interface method");
         let return_type = if s.eat(TokenKind::Colon) {
             Some(parse_type(s)?)
         } else {
