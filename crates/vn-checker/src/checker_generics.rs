@@ -120,6 +120,9 @@ pub(crate) fn build_call_mapping(
                 &bind.interner,
             );
             for (name, ty) in from_return {
+                if ty.is_unresolved() {
+                    continue;
+                }
                 mapping.entry(name).or_insert(ty);
             }
         }

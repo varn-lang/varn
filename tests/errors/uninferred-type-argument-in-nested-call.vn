@@ -1,0 +1,8 @@
+// expect: error[VN3011]
+function empty<T>(): T[] {
+    return []
+}
+function id<U>(x: U): U {
+    return x
+}
+const a = id(empty())
