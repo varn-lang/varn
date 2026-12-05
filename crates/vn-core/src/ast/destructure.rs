@@ -1,5 +1,5 @@
 use super::operators::AssignOp;
-use super::{ArrayEl, AstArena, ExprId, ExprKind, ObjectProp, PropKey};
+use super::{ArrayEl, AstArena, ExprId, ExprKind, ObjectProp};
 
 pub fn is_destructure_target(arena: &AstArena, target: ExprId) -> bool {
     match &arena.expr(target).kind {
@@ -83,10 +83,7 @@ fn collect_parts(arena: &AstArena, target: ExprId, out: &mut DestructureParts) {
         ExprKind::Object { properties, .. } => {
             for property in properties {
                 match property {
-                    ObjectProp::Property { key, value, .. } => {
-                        if let PropKey::Computed(k) = key {
-                            out.reads.push(*k);
-                        }
+                    ObjectProp::Property { value, .. } => {
                         collect_parts(arena, *value, out);
                     }
                     ObjectProp::Spread { argument, .. } => collect_parts(arena, *argument, out),

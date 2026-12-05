@@ -121,12 +121,9 @@ pub(crate) fn infer_object_members(
         match p {
             ObjectProp::Property { key, value, .. } => {
                 let value = *value;
-                if matches!(key, PropKey::Computed(_)) {
-                    continue;
-                }
                 let name = match key {
                     PropKey::Identifier(n) | PropKey::Str(n) => Arc::from(n.as_str()),
-                    PropKey::Int(_) | PropKey::Computed(_) => continue,
+                    PropKey::Int(_) => continue,
                 };
                 let ty = infer_expr_type(value, arena, ctx, table);
                 if let TypeKind::Fn(fid) = table.get(ty.0) {

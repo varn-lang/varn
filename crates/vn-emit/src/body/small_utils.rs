@@ -36,7 +36,6 @@ pub(super) fn prop_key_name(key: &PropKey) -> Option<Arc<str>> {
     match key {
         PropKey::Identifier(s) | PropKey::Str(s) => Some(Arc::from(s.as_str())),
         PropKey::Int(n) => Some(Arc::from(n.to_string())),
-        PropKey::Computed(_) => None,
     }
 }
 

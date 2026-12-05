@@ -108,7 +108,6 @@ pub(super) fn prop_key_name(key: &vn_core::ast::expr::PropKey) -> Option<Arc<str
             Some(Arc::from(n.as_str()))
         }
         vn_core::ast::expr::PropKey::Int(n) => Some(Arc::from(n.to_string())),
-        vn_core::ast::expr::PropKey::Computed(_) => None,
     }
 }
 

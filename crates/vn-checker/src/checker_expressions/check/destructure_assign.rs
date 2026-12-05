@@ -153,11 +153,11 @@ impl Checker<'_> {
             } => {
                 let member = match key {
                     PropKey::Identifier(name) | PropKey::Str(name) => name.clone(),
-                    PropKey::Int(_) | PropKey::Computed(_) => {
+                    PropKey::Int(_) => {
                         self.emit(
                             Diagnostic::error(
                                 ErrorCode::NotAssignable,
-                                "a destructuring target names its fields: a computed or numeric key is not statically known",
+                                "a destructuring target names its fields: a numeric key names no field",
                             )
                             .with_range(*range),
                         );

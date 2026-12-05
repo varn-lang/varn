@@ -106,11 +106,11 @@ impl<'r> Checker<'r> {
                     let member = match key {
                         vn_core::ast::PropKey::Identifier(name)
                         | vn_core::ast::PropKey::Str(name) => Some(name.clone()),
-                        vn_core::ast::PropKey::Int(_) | vn_core::ast::PropKey::Computed(_) => {
+                        vn_core::ast::PropKey::Int(_) => {
                             self.emit(
                                 Diagnostic::error(
                                     ErrorCode::InvalidWithEntry,
-                                    "`with` replaces fields by name: a computed or numeric key is not statically known",
+                                    "`with` replaces fields by name: a numeric key names no field",
                                 )
                                 .with_range(*prop_range),
                             );

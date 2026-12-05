@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use vn_core::ast::{
     Arg, ArrayEl, ArrowBody, ClassDecl, ClassMember, Decl, EnumDecl, ExportDecl, ExprKind,
     ExtensionDecl, ExtensionMember, FunctionDecl, ImportSpecifier, InterfaceDecl, InterfaceMember,
-    MatchBody, MatchPattern, ObjectProp, Param, Pattern, PropKey, StmtKind, TemplatePart,
-    TypeAliasDecl, VarKind, VariantPayload,
+    MatchBody, MatchPattern, ObjectProp, Param, Pattern, StmtKind, TemplatePart, TypeAliasDecl,
+    VarKind, VariantPayload,
 };
 use vn_core::ast::{AstArena, ExprId, StmtId};
 use vn_core::ast::{Decorator, TypeNode, TypeParam};

@@ -88,7 +88,7 @@ pub(crate) fn parse_object_body(s: &mut TokenStream) -> PResult<Vec<ObjectProp>>
         } else {
             let name = match &key {
                 PropKey::Identifier(n) => s.interner.intern(n),
-                PropKey::Str(_) | PropKey::Int(_) | PropKey::Computed(_) => {
+                PropKey::Str(_) | PropKey::Int(_) => {
                     return Err(ParseError::invalid(String::from(
                         "shorthand property must be an identifier",
                     )))
@@ -97,13 +97,11 @@ pub(crate) fn parse_object_body(s: &mut TokenStream) -> PResult<Vec<ObjectProp>>
             s.expr(prop_range, vn_core::ast::ExprKind::Identifier { name })
         };
 
-        let computed = matches!(&key, PropKey::Computed(_));
         let full_prop_range = s.span_from(prop_range);
         properties.push(ObjectProp::Property {
             key,
             value,
             shorthand,
-            computed,
             range: full_prop_range,
         });
         s.eat(TokenKind::Comma);
@@ -142,12 +140,9 @@ fn parse_prop_key(s: &mut TokenStream) -> PResult<PropKey> {
             };
             Ok(PropKey::Int(v))
         }
-        TokenKind::LBracket => {
-            s.advance();
-            let expr = super::super::parse_assign_expr(s)?;
-            s.expect(TokenKind::RBracket)?;
-            Ok(PropKey::Computed(expr))
-        }
+        TokenKind::LBracket => Err(ParseError::invalid(String::from(
+            "a computed key is not statically known: build a Map with `new Map([#[key, value]])`",
+        ))),
         _ if s.kind().can_be_identifier() || s.kind().is_keyword() => {
             let atom = s.consume_name();
             Ok(PropKey::Identifier(s.interner.resolve(atom).to_string()))

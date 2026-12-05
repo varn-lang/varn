@@ -188,7 +188,6 @@ pub enum ObjectProp {
         key: PropKey,
         value: ExprId,
         shorthand: bool,
-        computed: bool,
         range: SourceRange,
     },
     Spread {
@@ -211,7 +210,6 @@ pub enum PropKey {
     Identifier(String),
     Str(String),
     Int(i64),
-    Computed(ExprId),
 }
 
 #[derive(Clone, Debug)]

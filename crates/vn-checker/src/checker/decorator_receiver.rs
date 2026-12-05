@@ -1,6 +1,6 @@
 use vn_core::ast::arena::{AstArena, ExprId, StmtId};
 use vn_core::ast::expr::{
-    Arg, ArrayEl, ArrowBody, ExprKind, MatchBody, MatchCase, ObjectProp, PropKey, TemplatePart,
+    Arg, ArrayEl, ArrowBody, ExprKind, MatchBody, MatchCase, ObjectProp, TemplatePart,
 };
 use vn_core::ast::pattern::{MatchPattern, Param, Pattern, VariantPayload};
 use vn_core::ast::stmt::{ForInit, StmtKind};
@@ -205,17 +205,8 @@ fn expr_uses_receiver(arena: &AstArena, id: ExprId) -> bool {
 
 fn prop_uses_receiver(arena: &AstArena, p: &ObjectProp) -> bool {
     match p {
-        ObjectProp::Property { key, value, .. } => {
-            key_uses_receiver(arena, key) || expr_uses_receiver(arena, *value)
-        }
+        ObjectProp::Property { value, .. } => expr_uses_receiver(arena, *value),
         ObjectProp::Spread { argument, .. } => expr_uses_receiver(arena, *argument),
-    }
-}
-
-fn key_uses_receiver(arena: &AstArena, k: &PropKey) -> bool {
-    match k {
-        PropKey::Computed(e) => expr_uses_receiver(arena, *e),
-        PropKey::Identifier(_) | PropKey::Str(_) | PropKey::Int(_) => false,
     }
 }
 

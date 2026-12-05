@@ -68,7 +68,7 @@ pub(super) fn try_print(
                         shorthand,
                         ..
                     } => {
-                        let k = format_prop_key(key, arena, interner);
+                        let k = format_prop_key(key);
                         if *shorthand {
                             terminal::log(format!(
                                 "{child_indent}{m}{} {}",
@@ -169,10 +169,9 @@ fn format_array_el_short(el: &ArrayEl, arena: &AstArena, interner: &AtomInterner
     }
 }
 
-fn format_prop_key(key: &PropKey, arena: &AstArena, interner: &AtomInterner) -> String {
+fn format_prop_key(key: &PropKey) -> String {
     match key {
         PropKey::Identifier(s) | PropKey::Str(s) => s.clone(),
         PropKey::Int(i) => i.to_string(),
-        PropKey::Computed(e) => format!("[{}]", format_expr_short(*e, arena, interner)),
     }
 }

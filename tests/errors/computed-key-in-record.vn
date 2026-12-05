@@ -1,0 +1,3 @@
+// expect: error[VN2007]
+const k = "a"
+const o = #{ [k]: 1 }

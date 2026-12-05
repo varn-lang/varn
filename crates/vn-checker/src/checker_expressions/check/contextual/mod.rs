@@ -113,6 +113,6 @@ impl<'r> Checker<'r> {
 pub(super) fn prop_key_str(key: &PropKey) -> Option<&str> {
     match key {
         PropKey::Identifier(s) | PropKey::Str(s) => Some(s.as_str()),
-        PropKey::Int(_) | PropKey::Computed(_) => None,
+        PropKey::Int(_) => None,
     }
 }

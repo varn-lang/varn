@@ -108,10 +108,7 @@ impl<'a> Scopes<'a> {
     pub(super) fn properties(&mut self, properties: &[ObjectProp]) {
         for property in properties {
             match property {
-                ObjectProp::Property { key, value, .. } => {
-                    if let PropKey::Computed(key) = key {
-                        self.expr(*key);
-                    }
+                ObjectProp::Property { value, .. } => {
                     self.expr(*value);
                 }
                 ObjectProp::Spread { argument, .. } => self.expr(*argument),

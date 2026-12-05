@@ -1,7 +1,7 @@
 use super::index::SpatialEntry;
 use super::stmts::{collect_class_decl, collect_stmt};
 use vn_core::ast::{
-    Arg, ArrayEl, ArrowBody, AstArena, ExprId, ExprKind, MatchBody, MatchCase, ObjectProp, PropKey,
+    Arg, ArrayEl, ArrowBody, AstArena, ExprId, ExprKind, MatchBody, MatchCase, ObjectProp,
     TemplatePart,
 };
 
@@ -176,10 +176,7 @@ pub(super) fn collect_expr(a: &AstArena, id: &ExprId, out: &mut Vec<SpatialEntry
 
 pub(super) fn collect_object_prop(a: &AstArena, prop: &ObjectProp, out: &mut Vec<SpatialEntry>) {
     match prop {
-        ObjectProp::Property { key, value, .. } => {
-            if let PropKey::Computed(e) = key {
-                collect_expr(a, e, out);
-            }
+        ObjectProp::Property { value, .. } => {
             collect_expr(a, value, out);
         }
         ObjectProp::Spread { argument, .. } => {

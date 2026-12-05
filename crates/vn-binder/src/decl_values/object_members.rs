@@ -15,7 +15,7 @@ impl<'r> super::super::Binder<'r> {
                     let value = *value;
                     let name = match key {
                         PropKey::Identifier(s) | PropKey::Str(s) => Arc::from(s.as_str()),
-                        PropKey::Int(_) | PropKey::Computed(_) => continue,
+                        PropKey::Int(_) => continue,
                     };
                     let ty = self.infer_expr_type_self(value);
                     let nested_members = if let ExprKind::Object { properties, .. } =
