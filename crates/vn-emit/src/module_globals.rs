@@ -1,10 +1,11 @@
 use super::classes::top_level_type_builds;
-use super::decl_classify::{is_type_symbol, is_value_symbol};
+use super::decl_classify::{declares_type_object, is_type_symbol, is_value_symbol};
 use super::extensions::collect_extension_names;
 use super::namespaces::collect_decl_names;
 use super::nested_types::NestedTypes;
 use super::tables::NameIndex;
 use super::ty::lower_type;
+use crate::NameResolver;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 use vn_core::ast::{AstArena, MetaProperty, Pattern, Program, StmtKind};
@@ -191,12 +192,16 @@ pub(super) fn assign_global_slots(
             continue;
         }
         let slot = globals.len() as u32;
-        globals.push(
-            sym.ty
-                .as_ref()
-                .map(|t| lower_type(t, &bind.ty_table, interner, types, names))
-                .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded)),
-        );
+        let lowered = sym
+            .ty
+            .as_ref()
+            .map(|t| lower_type(t, &bind.ty_table, interner, types, names))
+            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+        globals.push(if declares_type_object(sym.kind) {
+            BackendTy::ClassObject(types.intern(lowered))
+        } else {
+            lowered
+        });
         global_slots.insert(sym_name, slot);
     }
     {
@@ -242,7 +247,12 @@ pub(super) fn assign_global_slots(
     );
     for (name, slot) in nested.new_globals(&global_slots) {
         debug_assert_eq!(slot as usize, globals.len());
-        globals.push(BackendTy::Dynamic(DynReason::Unrecorded));
+        let declared = names
+            .class_id(&name)
+            .map(BackendTy::Class)
+            .or_else(|| names.enum_id(&name).map(BackendTy::Enum))
+            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+        globals.push(BackendTy::ClassObject(types.intern(declared)));
         global_slots.insert(name, slot);
     }
     for (id, info) in enums.iter().enumerate() {

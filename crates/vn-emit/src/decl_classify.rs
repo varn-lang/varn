@@ -5,6 +5,11 @@ pub(super) fn is_type_symbol(kind: vn_sem::symbol::SymbolKind) -> bool {
     matches!(kind, K::Interface | K::TypeAlias)
 }
 
+pub(super) fn declares_type_object(kind: vn_sem::symbol::SymbolKind) -> bool {
+    use vn_sem::symbol::SymbolKind as K;
+    matches!(kind, K::Class | K::Enum)
+}
+
 pub(super) fn is_value_symbol(kind: vn_sem::symbol::SymbolKind) -> bool {
     use vn_sem::symbol::SymbolKind as K;
     matches!(
