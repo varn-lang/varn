@@ -49,6 +49,11 @@ impl<'r> Checker<'r> {
                         );
                     }
                     if let Some(init_expr) = *init
+                        && type_ann.is_none()
+                    {
+                        self.check_expr(rec, init_expr, bind);
+                    }
+                    if let Some(init_expr) = *init
                         && let Some(ann) = type_ann
                     {
                         let prop_ty = self.resolve_type_node_cached(ann, bind);

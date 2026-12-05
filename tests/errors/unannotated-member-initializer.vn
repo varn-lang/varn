@@ -1,0 +1,4 @@
+// expect: error[VN3002]
+class C {
+    y = nowhere()
+}
