@@ -122,6 +122,9 @@ fn nominal_is_hashable(
     visiting: &mut FxHashSet<(usize, Type)>,
     table: &CheckerTyTable,
 ) -> bool {
+    if vn_core::IdentityType::identify(name, origin).is_some() {
+        return true;
+    }
     if vn_core::BuiltinType::identify(name, origin).is_some()
         || LangConstraint::identify(name, origin).is_some()
     {

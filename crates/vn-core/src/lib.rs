@@ -15,6 +15,7 @@ pub mod file_ext;
 pub mod fingerprint;
 pub mod foreign_forms;
 pub mod intrinsic_ops;
+mod identity_type;
 pub mod intrinsics;
 pub mod kinds;
 pub mod lang_type;
@@ -57,10 +58,12 @@ pub use std_errors::{ErrorField, StdErrorClass};
 pub use diagnostics::{
     Diagnostic, DiagnosticBag, DiagnosticKind, ErrorCode, RelatedInformation, Suggestion,
 };
+pub use identity_type::IdentityType;
 pub use kinds::TypeKind;
 pub use kinds::TypeLiteral;
 pub use lang_type::{
-    is_lang_type, BuiltinType, CoreSum, LangConstraint, LangPrimitive, TYPE_ALIASES_MODULE,
+    is_lang_type, BuiltinType, CoreSum, LangConstraint, LangPrimitive,
+    TYPE_ALIASES_MODULE,
 };
 pub use opcode::OpCode;
 pub use ops::{BinOp, UnOp};

@@ -10,7 +10,15 @@ use super::alias::{alias_side, named_alias, named_fallback};
 use crate::bind::BindView;
 use crate::types::{CheckerTyTable, InternedTypeKind, Type};
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_core::{BuiltinType, MemberKey, TypeKind};
+use vn_core::{BuiltinType, IdentityType, MemberKey, TypeKind};
+
+fn names_identity_type(kind: InternedTypeKind) -> bool {
+    if let TypeKind::Named(name, origin) = kind {
+        IdentityType::identify(name, origin).is_some()
+    } else {
+        false
+    }
+}
 
 pub fn class_value_arm(
     declared: &Type,
@@ -21,6 +29,9 @@ pub fn class_value_arm(
     in_progress: &mut FxHashSet<(Type, Type, usize)>,
     table: &CheckerTyTable,
 ) -> Option<bool> {
+    if names_identity_type(d) && inferred.builtin_of(table) != Some(BuiltinType::Class) {
+        return Some(names_identity_type(table.get(inferred.0)));
+    }
     if inferred.builtin_of(table) == Some(BuiltinType::Class)
         && declared.builtin_of(table) != Some(BuiltinType::Class)
         && let TypeKind::Named(dn, origin_d) | TypeKind::Generic(dn, _, origin_d) = d

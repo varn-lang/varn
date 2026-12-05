@@ -1,0 +1,7 @@
+// expect: error[VN3001]
+import { ClassRef } from "std:reflect";
+struct Named {
+    name: str;
+}
+const value: Named = { name: "x" };
+const r: ClassRef = value;

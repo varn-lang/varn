@@ -77,6 +77,7 @@ pub(super) fn fn_signature_compatible_type(
                     is_arrow,
                     type_params: vec![],
                     type_param_defaults: Vec::new(),
+                    type_param_constraints: Vec::new(),
                 },
                 &mut owned_table,
             );
@@ -127,6 +128,7 @@ pub(super) fn types_compatible_with_fn_signature(
                     is_arrow,
                     type_params: vec![],
                     type_param_defaults: Vec::new(),
+                    type_param_constraints: Vec::new(),
                 },
                 &mut owned_table,
             );
