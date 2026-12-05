@@ -177,6 +177,8 @@ tests/array-regex-and-never-union.test.vn|declared|0|0|1
 tests/array-regex-and-never-union.test.vn|runtime|3|0|1
 tests/array-remembered-prefix.test.vn|declared|0|0|1
 tests/array-search-equality.test.vn|declared|0|0|1
+tests/array-splice.test.vn|core member|0|1|0
+tests/array-splice.test.vn|declared|0|0|1
 tests/arrays.test.vn|declared|0|0|1
 tests/async-fs.test.vn|declared|0|0|1
 tests/async-fs.test.vn|runtime|2|0|1
@@ -305,6 +307,8 @@ tests/deep-structures.test.vn|object type|3|0|0
 tests/deep-structures.test.vn|runtime|0|0|1
 tests/default-union-param.test.vn|type parameter|3|0|3
 tests/default-union-param.test.vn|union|15|0|4
+tests/destructure-by-position.test.vn|core member|0|2|0
+tests/destructure-by-position.test.vn|declared|0|0|1
 tests/destructuring-assignment.test.vn|core member|0|1|0
 tests/destructuring-assignment.test.vn|declared|0|0|1
 tests/destructuring-assignment.test.vn|object type|5|0|1
@@ -345,6 +349,8 @@ tests/enum-identity.test.vn|runtime|6|0|0
 tests/enum-identity.test.vn|type parameter|1|0|2
 tests/enum-is.test.vn|declared|10|0|3
 tests/enum-is.test.vn|runtime|5|0|1
+tests/enum-variant-arguments.test.vn|core member|0|4|0
+tests/enum-variant-arguments.test.vn|declared|0|0|1
 tests/enum-variant-slots.test.vn|declared|1|0|1
 tests/enum-variant-slots.test.vn|runtime|4|0|0
 tests/enums.test.vn|declared|0|0|1
