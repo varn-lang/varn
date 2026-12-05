@@ -1,0 +1,35 @@
+import { describe, it, expect } from "std:test";
+
+await describe("Array push and unshift are variadic", async () => {
+    await it("takes any number of items, tuple and array spreads included", () => {
+        const items: int[] = [];
+        items.push();
+        items.push(1);
+        items.push(2, 3);
+        items.push(...[4, 5]);
+        items.push(...#[6, 7]);
+        items.unshift(-1, 0);
+        items.unshift();
+        items.unshift(...[-3, -2]);
+        expect(items.join(",")).toBe("-3,-2,-1,0,1,2,3,4,5,6,7");
+    });
+
+    await it("widens every item and works as a bound value", () => {
+        const wide: float[] = [];
+        wide.push(1, 2);
+        wide.unshift(0);
+        expect(wide[0] + wide[2] + 0.5).toBe(2.5);
+        const words: str[] = [];
+        const add = words.push;
+        add("a", "b");
+        expect(words.join("")).toBe("ab");
+    });
+
+    await it("a tuple element is one item, not a parameter pack", () => {
+        const pairs: #[str, int][] = [];
+        pairs.push(#["a", 1]);
+        pairs.push(#["b", 2], #["c", 3]);
+        pairs.splice(0, 0, #["z", 0]);
+        expect(pairs.length).toBe(4);
+    });
+});

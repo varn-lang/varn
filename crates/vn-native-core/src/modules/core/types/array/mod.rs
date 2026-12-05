@@ -38,9 +38,11 @@ natives! {
             Ok(vec![value; len])
         },
         length(ctx, this) => this.len(ctx) as i64,
-        push(ctx, this, item) => {
-            room_for(ctx, &this, 1)?;
-            this.push(ctx, item);
+        push(ctx, this, items) => {
+            room_for(ctx, &this, items.len())?;
+            for &item in items {
+                this.push(ctx, item);
+            }
             Ok(())
         },
         pop(ctx, this) => this.pop(ctx),
@@ -57,16 +59,18 @@ natives! {
             this.pop(ctx);
             Some(first)
         },
-        unshift(ctx, this, item) => {
-            room_for(ctx, &this, 1)?;
+        unshift(ctx, this, items) => {
+            room_for(ctx, &this, items.len())?;
             let len = this.len(ctx);
-            let mut items = Vec::with_capacity(len + 1);
-            items.push(item);
+            let mut shifted = items.to_vec();
+            shifted.reserve(len);
             for i in 0..len {
-                items.push(this.get(ctx, i).unwrap_or_else(VmValue::null));
+                shifted.push(this.get(ctx, i).unwrap_or_else(VmValue::null));
             }
-            this.push(ctx, VmValue::null());
-            for (i, v) in items.into_iter().enumerate() {
+            for _ in 0..items.len() {
+                this.push(ctx, VmValue::null());
+            }
+            for (i, v) in shifted.into_iter().enumerate() {
                 this.set(ctx, i, v);
             }
             Ok(())

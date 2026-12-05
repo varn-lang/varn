@@ -179,6 +179,8 @@ tests/array-remembered-prefix.test.vn|declared|0|0|1
 tests/array-search-equality.test.vn|declared|0|0|1
 tests/array-splice.test.vn|core member|0|1|0
 tests/array-splice.test.vn|declared|0|0|1
+tests/array-variadic-push.test.vn|core member|0|3|0
+tests/array-variadic-push.test.vn|declared|0|0|1
 tests/arrays.test.vn|declared|0|0|1
 tests/async-fs.test.vn|declared|0|0|1
 tests/async-fs.test.vn|runtime|2|0|1
