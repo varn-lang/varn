@@ -178,7 +178,6 @@ tests/capabilities.test.vn|interface|11|10
 tests/capabilities.test.vn|type parameter|2|0
 tests/captures-are-shared-not-copied.test.vn|declared|1|0
 tests/captures-are-shared-not-copied.test.vn|runtime|1|0
-tests/catch-values-survive-the-try.test.vn|runtime|1|0
 tests/channel-endpoints-nested.test.vn|object type|2|0
 tests/channels.test.vn|runtime|8|0
 tests/char-type.test.vn|declared|3|0
