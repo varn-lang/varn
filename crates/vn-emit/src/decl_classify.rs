@@ -1,5 +1,10 @@
 use vn_core::ast::{AstArena, Decl, ExportDecl, FunctionDecl};
 
+pub(super) fn is_type_symbol(kind: vn_sem::symbol::SymbolKind) -> bool {
+    use vn_sem::symbol::SymbolKind as K;
+    matches!(kind, K::Interface | K::TypeAlias)
+}
+
 pub(super) fn is_value_symbol(kind: vn_sem::symbol::SymbolKind) -> bool {
     use vn_sem::symbol::SymbolKind as K;
     matches!(

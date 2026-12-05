@@ -1,5 +1,5 @@
 use super::classes::top_level_type_builds;
-use super::decl_classify::is_value_symbol;
+use super::decl_classify::{is_type_symbol, is_value_symbol};
 use super::extensions::collect_extension_names;
 use super::namespaces::collect_decl_names;
 use super::nested_types::NestedTypes;
@@ -200,9 +200,14 @@ pub(super) fn assign_global_slots(
         global_slots.insert(sym_name, slot);
     }
     {
+        let type_names: FxHashSet<Arc<str>> = bind
+            .global_symbols()
+            .filter(|symbol| is_type_symbol(symbol.kind))
+            .map(|symbol| Arc::from(interner.resolve(symbol.name)))
+            .collect();
         let mut extra: Vec<Arc<str>> = declared
             .iter()
-            .filter(|n| !global_slots.contains_key(n.as_ref()))
+            .filter(|n| !global_slots.contains_key(n.as_ref()) && !type_names.contains(n.as_ref()))
             .cloned()
             .collect();
         extra.sort();
