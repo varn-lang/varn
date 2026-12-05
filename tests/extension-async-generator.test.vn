@@ -12,6 +12,12 @@ extension on Reading {
         yield this.value;
         yield this.value + 1.0;
     }
+    get half(): float {
+        return this.value / 2.0;
+    }
+    set doubled(next: float) {
+        this.value = next * 2.0;
+    }
 }
 
 await describe("extension methods keep their modifiers", async () => {
@@ -27,5 +33,12 @@ await describe("extension methods keep their modifiers", async () => {
             total += x;
         }
         expect(total).toBe(5.0);
+    });
+
+    await it("accessor extensions convert to their declared types", () => {
+        const reading = new Reading();
+        expect(reading.half).toBe(1.0);
+        reading.doubled = 3;
+        expect(reading.value).toBe(6.0);
     });
 });

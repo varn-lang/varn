@@ -258,17 +258,18 @@ pub(super) fn emit_extensions(
                 ),
             };
             let arity = params.len();
-            let (is_async, is_generator, sig) = match member {
+            let (is_async, is_generator, offset) = match member {
                 ExtensionMember::Method(f) => (
                     f.modifiers.is_async,
                     f.modifiers.is_generator,
-                    method_signature(f.range.start.offset, ctx, types)
-                        .unwrap_or_else(|| fresh_sig(types, arity)),
+                    f.range.start.offset,
                 ),
-                ExtensionMember::Getter { .. } | ExtensionMember::Setter { .. } => {
-                    (false, false, fresh_sig(types, arity))
+                ExtensionMember::Getter { range, .. } | ExtensionMember::Setter { range, .. } => {
+                    (false, false, range.start.offset)
                 }
             };
+            let sig =
+                member_signature(offset, ctx, types).unwrap_or_else(|| fresh_sig(types, arity));
             let signature = types
                 .signature(sig)
                 .expect("the member signature was interned")
@@ -334,7 +335,7 @@ pub(super) fn emit_extensions(
     }
 }
 
-fn method_signature(
+fn member_signature(
     offset: u32,
     ctx: &ModuleCtx<'_>,
     types: &mut TyTable,
