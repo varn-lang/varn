@@ -3,35 +3,39 @@ pub mod edits;
 use std::time::Instant;
 
 use tower_lsp_f::lsp_types::*;
+use tower_lsp_f::Client;
 use vn_sem::output::Interrupt;
 
+use crate::analysis::AnalysisHandle;
 use crate::backend::Backend;
 
 const DEBOUNCE_MS: u64 = 150;
 
-async fn analyze_after_pause(backend: &Backend, uri: String, token: Interrupt) {
-    tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
-    if !token.is_requested() {
-        analyze(backend, uri).await;
-    }
+fn analyze_after_pause(backend: &Backend, uri: String, token: Interrupt) {
+    let client = backend.client.clone();
+    let analysis = backend.analysis.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
+        if !token.is_requested() {
+            analyze(client, analysis, uri).await;
+        }
+    });
 }
 
-async fn analyze(backend: &Backend, uri: String) {
+async fn analyze(client: Client, analysis: AnalysisHandle, uri: String) {
     let start = Instant::now();
     let file_name = uri.rsplit(['/', '\\']).next().unwrap_or(&uri).to_owned();
-    let tokens = backend
-        .analysis
+    let outcome = analysis
         .run(move |a| {
             let tokens = a.workspace.current(&uri).map(|state| state.tokens.len());
             (tokens, a.workspace.take_provisional(&uri))
         })
         .await;
-    let Some((tokens, outlined)) = tokens else {
+    let Some((tokens, outlined)) = outcome else {
         return;
     };
-    if outlined && let Err(error) = backend.client.semantic_tokens_refresh().await {
-        backend
-            .client
+    if outlined && let Err(error) = client.semantic_tokens_refresh().await {
+        client
             .log_message(MessageType::Warning, format!("token refresh: {error}"))
             .await;
     }
@@ -39,8 +43,7 @@ async fn analyze(backend: &Backend, uri: String) {
     if let Some(tokens) = tokens
         && super::state::verbose()
     {
-        backend
-            .client
+        client
             .log_message(
                 MessageType::Log,
                 format!(
@@ -59,7 +62,7 @@ async fn open(backend: &Backend, uri: String, source: String) {
         .run(move |a| a.workspace.open_file(&opened, &source))
         .await;
     if let Some(token) = token {
-        analyze_after_pause(backend, uri, token).await;
+        analyze_after_pause(backend, uri, token);
     }
 }
 
@@ -104,7 +107,7 @@ pub async fn did_change(backend: &Backend, params: DidChangeTextDocumentParams) 
         .flatten();
 
     if let Some(token) = token {
-        analyze_after_pause(backend, uri, token).await;
+        analyze_after_pause(backend, uri, token);
     }
 }
 
