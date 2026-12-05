@@ -23,6 +23,9 @@ impl<'r> Binder<'r> {
             },
         };
         if p.is_rest && !matches!(self.ty_table.get(ty.0), vn_core::TypeKind::Array(_)) {
+            if p.type_ann.is_some() && !ty.is_unresolved() {
+                self.report_rest_param_not_array(p);
+            }
             Type::array(ty, &mut *Arc::make_mut(&mut self.ty_table))
         } else {
             ty
@@ -49,6 +52,22 @@ impl<'r> Binder<'r> {
             optional: p.is_optional || p.default.is_some(),
             is_rest: p.is_rest,
         }
+    }
+
+    fn report_rest_param_not_array(&mut self, p: &Param) {
+        if !self.reported_params.insert(p.range.start.offset) {
+            return;
+        }
+        let name = vn_sem::infer::pattern_lead_name(&p.pattern, &self.interner).to_owned();
+        self.emit(
+            vn_core::Diagnostic::error(
+                vn_core::ErrorCode::TypeMismatch,
+                format!(
+                    "a rest parameter collects an array: annotate '...{name}' with an array type"
+                ),
+            )
+            .with_range(p.range),
+        );
     }
 
     fn report_missing_param_annotation(&mut self, p: &Param) {

@@ -11,9 +11,16 @@ pub fn parse_params(s: &mut TokenStream) -> PResult<Vec<Param>> {
     s.expect(TokenKind::LParen)?;
     let mut params = vec![];
     while !s.check(TokenKind::RParen) && !s.is_eof() {
-        params.push(parse_param(s)?);
+        let param = parse_param(s)?;
+        let rest = param.is_rest.then_some(param.range);
+        params.push(param);
         if !s.eat(TokenKind::Comma) {
             break;
+        }
+        if let Some(range) = rest
+            && !s.check(TokenKind::RParen)
+        {
+            s.push_error("a rest parameter must be the last one".to_owned(), range);
         }
     }
     s.expect(TokenKind::RParen)?;
@@ -213,6 +220,13 @@ fn parse_param(s: &mut TokenStream) -> PResult<Param> {
     };
 
     let full_range = s.span_from(range);
+    if is_rest && (default.is_some() || is_optional) {
+        s.push_error(
+            "a rest parameter is empty when nothing is given: it takes no default and no '?'"
+                .to_owned(),
+            full_range,
+        );
+    }
     Ok(Param {
         pattern,
         type_ann,
