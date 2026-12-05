@@ -39,6 +39,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
         BackendTy::Task(_) => "task",
         BackendTy::Generator(_) => "generator",
         BackendTy::AsyncGenerator(_) => "async generator",
+        BackendTy::ClassObject(_) => "class object",
         BackendTy::TaskHandle(_) => "task handle",
         BackendTy::Tuple(_) => "tuple",
         BackendTy::Class(_) => "class",

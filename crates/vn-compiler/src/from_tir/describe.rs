@@ -126,6 +126,7 @@ impl<'m> Describer<'m> {
             | BackendTy::Task(_)
             | BackendTy::Generator(_)
             | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_) => TypeDesc::Any,
             BackendTy::Tuple(list) => {
                 if !self.tir.types.contains_list(list) {
@@ -208,7 +209,6 @@ impl<'m> Describer<'m> {
                 DynReason::HostBoundary
                 | DynReason::IndexSignature
                 | DynReason::Declared
-                | DynReason::ClassObject(_)
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Unrecorded

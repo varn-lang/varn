@@ -109,9 +109,7 @@ pub(super) fn check_field(
             }
         }
         Resolution::StaticField(slot) => {
-            let BackendTy::Dynamic(DynReason::ClassObject(instance)) =
-                object.ty.non_nullable(&m.types)
-            else {
+            let BackendTy::ClassObject(instance) = object.ty.non_nullable(&m.types) else {
                 errors.push(VerifyError::new(
                     format!("static field slot {slot} on non-class-object receiver"),
                     e.span,

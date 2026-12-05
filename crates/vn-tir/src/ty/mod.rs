@@ -57,8 +57,6 @@ pub enum DynReason {
 
     Declared,
 
-    ClassObject(TyId),
-
     CoreMember,
 
     Spread,
@@ -91,6 +89,7 @@ pub enum BackendTy {
     Map(TyId, TyId),
     Set(TyId),
     Range(TyId),
+    ClassObject(TyId),
     Generator(TyId),
     AsyncGenerator(TyId),
     Task(TyId),

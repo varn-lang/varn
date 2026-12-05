@@ -34,9 +34,7 @@ impl<'a> FnEmitter<'a> {
         let declared = self
             .class_ref_of(&obj)
             .or_else(|| {
-                if let BackendTy::Dynamic(DynReason::ClassObject(instance)) =
-                    obj.ty.non_nullable(self.tt)
-                {
+                if let BackendTy::ClassObject(instance) = obj.ty.non_nullable(self.tt) {
                     self.class_of(self.tt.get(instance))
                 } else {
                     None
@@ -213,7 +211,7 @@ impl<'a> FnEmitter<'a> {
         {
             return self.static_field(obj, name, ty, span, slot);
         }
-        if let BackendTy::Dynamic(DynReason::ClassObject(instance)) = obj.ty.non_nullable(self.tt)
+        if let BackendTy::ClassObject(instance) = obj.ty.non_nullable(self.tt)
             && let Some(ci) = self.class_of(self.tt.get(instance))
             && let Some(slot) = ci.static_slot(&name)
         {

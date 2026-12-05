@@ -94,6 +94,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Task(_)
             | BackendTy::Generator(_)
             | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Fn(_)
@@ -135,9 +136,7 @@ impl<'a> FnEmitter<'a> {
         span: Span,
     ) -> TirExpr {
         let ci = self.class_ref_of(&recv).or_else(|| {
-            if let BackendTy::Dynamic(DynReason::ClassObject(instance)) =
-                recv.ty.non_nullable(self.tt)
-            {
+            if let BackendTy::ClassObject(instance) = recv.ty.non_nullable(self.tt) {
                 self.class_of(self.tt.get(instance))
             } else {
                 None
@@ -183,7 +182,7 @@ impl<'a> FnEmitter<'a> {
         {
             return self.static_call(recv, name, targs, ty, checked, slot, span);
         }
-        if let BackendTy::Dynamic(DynReason::ClassObject(instance)) = recv.ty.non_nullable(self.tt)
+        if let BackendTy::ClassObject(instance) = recv.ty.non_nullable(self.tt)
             && let Some(ci) = self.class_of(self.tt.get(instance))
             && let Some(slot) = ci.static_slot(&name)
         {

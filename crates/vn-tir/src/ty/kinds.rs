@@ -26,6 +26,7 @@ impl BackendTy {
             | other @ BackendTy::Task(_)
             | other @ BackendTy::Generator(_)
             | other @ BackendTy::AsyncGenerator(_)
+            | other @ BackendTy::ClassObject(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Class(_)
@@ -88,7 +89,6 @@ impl BackendTy {
                 | DynReason::Union(_)
                 | DynReason::IndexSignature
                 | DynReason::Declared
-                | DynReason::ClassObject(_)
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Interface(_)
@@ -98,6 +98,7 @@ impl BackendTy {
                 | DynReason::Boxed
                 | DynReason::Runtime,
             )
+            | BackendTy::ClassObject(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never => None,
@@ -129,6 +130,7 @@ impl BackendTy {
             | other @ BackendTy::Task(_)
             | other @ BackendTy::Generator(_)
             | other @ BackendTy::AsyncGenerator(_)
+            | other @ BackendTy::ClassObject(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Class(_)

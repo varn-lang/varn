@@ -27,11 +27,10 @@ fn reason_index(r: DynReason) -> usize {
         DynReason::Interface(_) => 9,
         DynReason::CoreMember => 10,
         DynReason::Spread => 11,
-        DynReason::ClassObject(_) => 13,
     }
 }
 
-const REASON_COUNT: usize = 14;
+const REASON_COUNT: usize = 13;
 
 const REASON_LABELS: [&str; REASON_COUNT] = [
     "host boundary",
@@ -47,7 +46,6 @@ const REASON_LABELS: [&str; REASON_COUNT] = [
     "core member",
     "spread",
     "record type",
-    "class object",
 ];
 
 impl Coverage {

@@ -27,6 +27,7 @@ pub(super) fn numeric_domain(bt: BackendTy) -> Option<vn_core::NumericDomain> {
         | BackendTy::Task(_)
         | BackendTy::Generator(_)
         | BackendTy::AsyncGenerator(_)
+        | BackendTy::ClassObject(_)
         | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
         | BackendTy::Class(_)

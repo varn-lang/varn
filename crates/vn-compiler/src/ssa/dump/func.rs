@@ -56,6 +56,7 @@ fn dump_block(out: &mut String, func: &SsaFunc, id: u32, block: &Block) {
                 | BackendTy::Task(_)
                 | BackendTy::Generator(_)
                 | BackendTy::AsyncGenerator(_)
+                | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)

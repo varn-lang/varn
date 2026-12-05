@@ -20,6 +20,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Task(_)
             | BackendTy::Generator(_)
             | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
@@ -37,8 +38,7 @@ impl<'a> FnEmitter<'a> {
         {
             return None;
         }
-        let BackendTy::Dynamic(DynReason::ClassObject(instance)) = obj.ty.non_nullable(self.tt)
-        else {
+        let BackendTy::ClassObject(instance) = obj.ty.non_nullable(self.tt) else {
             return None;
         };
         self.core_class_name(self.tt.get(instance))
@@ -94,14 +94,14 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never
+            | BackendTy::ClassObject(_)
             | BackendTy::Dynamic(_) => return None,
         };
         Some(kind.name().to_owned())
     }
 
     pub(super) fn class_ref_of(&self, obj: &vn_tir::TirExpr) -> Option<&'a ClassInfo> {
-        let BackendTy::Dynamic(DynReason::ClassObject(instance)) = obj.ty.non_nullable(self.tt)
-        else {
+        let BackendTy::ClassObject(instance) = obj.ty.non_nullable(self.tt) else {
             return None;
         };
         let ci = self.class_of(self.tt.get(instance))?;
@@ -133,6 +133,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Class(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
+            | BackendTy::ClassObject(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never

@@ -69,8 +69,10 @@ pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
         | BackendTy::AsyncGenerator(_)
         | BackendTy::TaskHandle(_) => SlotKind::Ref,
 
-        BackendTy::Nullable(_) | BackendTy::Void | BackendTy::Never | BackendTy::Dynamic(_) => {
-            SlotKind::Dynamic
-        }
+        BackendTy::Nullable(_)
+        | BackendTy::Void
+        | BackendTy::Never
+        | BackendTy::ClassObject(_)
+        | BackendTy::Dynamic(_) => SlotKind::Dynamic,
     }
 }

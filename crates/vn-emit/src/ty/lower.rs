@@ -349,9 +349,7 @@ fn lower_builtin(
         (BuiltinType::AsyncGenerator, [yielded]) => BackendTy::AsyncGenerator(lower(yielded, tt)),
         (BuiltinType::TaskHandle, [result]) => BackendTy::TaskHandle(lower(result, tt)),
         (BuiltinType::Range, [bound]) => BackendTy::Range(lower(bound, tt)),
-        (BuiltinType::Class, [instance]) => {
-            BackendTy::Dynamic(DynReason::ClassObject(lower(instance, tt)))
-        }
+        (BuiltinType::Class, [instance]) => BackendTy::ClassObject(lower(instance, tt)),
         (BuiltinType::Bytes, _) => BackendTy::Bytes,
         (
             BuiltinType::Array

@@ -72,6 +72,9 @@ impl TyTable {
             BackendTy::AsyncGenerator(yielded) => {
                 Some(BackendTy::AsyncGenerator(self.import_id(from, yielded)?))
             }
+            BackendTy::ClassObject(instance) => {
+                Some(BackendTy::ClassObject(self.import_id(from, instance)?))
+            }
             BackendTy::TaskHandle(result) => {
                 Some(BackendTy::TaskHandle(self.import_id(from, result)?))
             }
@@ -102,10 +105,7 @@ impl TyTable {
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime => Some(ty),
-                DynReason::ClassObject(_)
-                | DynReason::Interface(_)
-                | DynReason::Shape(_)
-                | DynReason::Union(_) => None,
+                DynReason::Interface(_) | DynReason::Shape(_) | DynReason::Union(_) => None,
             },
             BackendTy::Fn(signature) => {
                 Some(BackendTy::Fn(self.import_signature(from, signature)?))

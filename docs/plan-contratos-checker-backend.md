@@ -132,8 +132,7 @@ Hecho. `BackendTy::Task(TyId)` sustituye a `Dynamic(Awaitable)`; "task" pasó de
 retorna el cuerpo de una función `async`. Al tipar la tarea salió que los métodos
 de extensión perdían `async` y `*` (corregido aparte).
 
-Pendiente de esta fase: class object. Los métodos
-`get` y `set` de extensión siguen sin firma (fase 2, `unrecorded`).
+Los métodos `get` y `set` de extensión siguen sin firma (fase 2, `unrecorded`).
 
 #### 1.5 Generator y AsyncGenerator
 
@@ -144,6 +143,14 @@ tipo de retorno: su `return` se descarta en runtime.
 Hueco abierto en el checker: `return <valor>` en un generador se acepta aunque el
 valor se descarte, y con anotación `Generator<T>` lo compara contra el propio
 `Generator<T>` (repro: `returnsAHeapValue` en `tests/generator-values.test.vn`).
+
+#### 1.6 ClassObject
+
+Hecho. `BackendTy::ClassObject(TyId)` sustituye a `Dynamic(ClassObject)`. Sigue en
+la clase de registro dinámica: un valor de clase no siempre es un objeto del heap,
+y tratarlo como referencia provoca un fallo de segmentación.
+
+La fase 1 está completa.
 
 ### Fase 2. Clasificar las razones restantes
 

@@ -45,6 +45,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Task(_)
             | BackendTy::Generator(_)
             | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void

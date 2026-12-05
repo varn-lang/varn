@@ -102,6 +102,7 @@ impl<'m> Builder<'m> {
                         | BackendTy::Task(_)
                         | BackendTy::Generator(_)
                         | BackendTy::AsyncGenerator(_)
+                        | BackendTy::ClassObject(_)
                         | BackendTy::TaskHandle(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)

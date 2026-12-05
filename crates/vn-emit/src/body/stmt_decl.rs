@@ -219,7 +219,6 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::Union(_)
                                 | DynReason::IndexSignature
                                 | DynReason::Interface(_)
-                                | DynReason::ClassObject(_)
                                 | DynReason::CoreMember
                                 | DynReason::Spread
                                 | DynReason::Unrecorded
@@ -242,6 +241,7 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Task(_)
                             | BackendTy::Generator(_)
                             | BackendTy::AsyncGenerator(_)
+                            | BackendTy::ClassObject(_)
                             | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
@@ -271,6 +271,7 @@ impl<'a> FnEmitter<'a> {
                         | BackendTy::Task(_)
                         | BackendTy::Generator(_)
                         | BackendTy::AsyncGenerator(_)
+                        | BackendTy::ClassObject(_)
                         | BackendTy::TaskHandle(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)

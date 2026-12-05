@@ -33,6 +33,7 @@ pub fn lower_signature(
                 | BackendTy::Task(_)
                 | BackendTy::Generator(_)
                 | BackendTy::AsyncGenerator(_)
+                | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
