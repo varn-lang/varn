@@ -184,11 +184,21 @@ La vtable de una clase importada se sigue derivando aparte en
 Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
-Quedan 38 declaraciones. Los closures `async` y generadores conservan su
-retorno, los miembros de namespace (importados o locales) llevan su tipo en el
-slot global y los nombres que solo son tipos ya no ocupan slot. Lo que falta son
-parámetros y retornos de funciones dentro de namespaces y algunos globales
-sueltos; después, borrar la variante.
+Queda 1 declaración: el slot global `<anon>`, que comparten todas las
+expresiones `class {}`. Solo se construyen las que inicializan un `const` de
+nivel superior; en cualquier otra posición el valor es `null`. Es anterior a
+este plan (también falla con el binario base):
+
+```ts
+function make(): str {
+    const C = class { who(): str { return "c" } }
+    return new C().who()
+}
+print(make())
+```
+
+La corrección es declarar un tipo por cada expresión de clase y construirlo como
+un tipo local, sin slot compartido. Después se borra la variante.
 
 #### 2.2 Interfaz
 
