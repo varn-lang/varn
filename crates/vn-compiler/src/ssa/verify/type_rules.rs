@@ -198,6 +198,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::SelfCall { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::MapGetIndex { .. }

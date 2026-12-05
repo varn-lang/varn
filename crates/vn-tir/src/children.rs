@@ -28,6 +28,7 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
             out.push(end);
         }
         ObjectRest { object, .. } => out.push(object),
+        BindExtension { recv, .. } => out.push(recv),
         ExtensionCall { recv, args, .. } => {
             out.push(recv);
             out.extend(arg_exprs(args));

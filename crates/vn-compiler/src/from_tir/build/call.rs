@@ -327,7 +327,8 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::BigIntLit(_)
             | vn_tir::TirExprKind::RangeLit { .. }
             | vn_tir::TirExprKind::ObjectRest { .. }
-            | vn_tir::TirExprKind::ExtensionCall { .. } => arg,
+            | vn_tir::TirExprKind::ExtensionCall { .. }
+            | vn_tir::TirExprKind::BindExtension { .. } => arg,
         };
         self.lower_expr(precise)
     }

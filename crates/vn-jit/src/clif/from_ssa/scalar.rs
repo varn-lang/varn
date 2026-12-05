@@ -274,6 +274,7 @@ pub(super) fn emit_inst(
         | SsaOp::MapGetIndex { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::ArrayLength { .. }
         | SsaOp::BytesLength { .. }

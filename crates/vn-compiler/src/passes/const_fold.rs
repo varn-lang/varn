@@ -106,6 +106,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::SelfCall { .. }
                 | SsaOp::GetProperty { .. }
                 | SsaOp::GetSlotMethod { .. }
+                | SsaOp::BindReceiver { .. }
                 | SsaOp::GetFixedField { .. }
                 | SsaOp::GetIndex { .. }
                 | SsaOp::ArrayGetIndex { .. }
@@ -193,6 +194,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::SelfCall { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::ArrayGetIndex { .. }

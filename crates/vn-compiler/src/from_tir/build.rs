@@ -64,6 +64,7 @@ impl<'m> Builder<'m> {
             TirExprKind::ObjectRest { object, skip_keys } => {
                 self.lower_object_rest(object, skip_keys)
             }
+            TirExprKind::BindExtension { func, recv } => self.lower_bind_extension(func, recv, ty),
             TirExprKind::ExtensionCall { func, recv, args } => {
                 self.lower_extension_call(func, recv, args, ty)
             }

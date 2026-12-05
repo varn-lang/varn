@@ -2,7 +2,6 @@ use vn_core::OpCode;
 use vn_vm::closure::VmClosure;
 use vn_vm::error::{RuntimeError, VmResult};
 use vn_vm::exec::ctx::ExecCtx;
-use vn_vm::value::VmValue;
 
 pub(crate) fn exec_class_op(
     cx: &mut ExecCtx,
@@ -65,36 +64,12 @@ pub(crate) fn exec_class_op(
         OpCode::BindMethod => {
             let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
-            let name_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
-            *ip += 1;
-            let (dest, obj_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
-            let obj_nv = cx.stack.box_reg(base, obj_reg);
-            let key_nv = closure.constants[name_idx];
-            let key = cx
-                .heap
-                .str_val(key_nv)
-                .ok_or_else(|| RuntimeError::new("BindMethod: non-string const"))?;
-            let method = vn_vm::exec::props::get_property(obj_nv, &key, &mut cx.heap)?;
-
-            let target = if let Some((func, name, mask)) = cx.heap.native_of(method) {
-                vn_types::value::BoundMethodTarget::Native { func, name, mask }
-            } else if cx.heap.closure_of(method).is_some() {
-                vn_types::value::BoundMethodTarget::Vm {
-                    closure: method,
-                    owner_class: None,
-                }
-            } else {
-                return Err(RuntimeError::new("BindMethod: method is not callable"));
-            };
-            let bound = vn_types::value::BoundMethod {
-                receiver: obj_nv,
-                target,
-            };
-            let bound_nv = VmValue::from_heap(
-                cx.heap
-                    .alloc(vn_vm::heap::HeapObj::BoundMethod(Box::new(bound))),
-            );
-            cx.stack.unbox_into_reg(base, dest, bound_nv)?;
+            let (receiver_reg, function_reg) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
+            let receiver = cx.stack.box_reg(base, receiver_reg);
+            let function = cx.stack.box_reg(base, function_reg);
+            let bound =
+                vn_vm::exec::props::bind_method_to_receiver(&mut cx.heap, receiver, function, None);
+            cx.stack.unbox_into_reg(base, first_reg, bound)?;
         }
         OpCode::LoadConst
         | OpCode::LoadNull

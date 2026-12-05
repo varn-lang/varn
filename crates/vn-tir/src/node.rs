@@ -223,6 +223,11 @@ pub enum TirExprKind {
         recv: Box<TirExpr>,
         args: Vec<TirArg>,
     },
+
+    BindExtension {
+        func: Arc<str>,
+        recv: Box<TirExpr>,
+    },
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

@@ -61,6 +61,23 @@ pub(super) fn emit_get_slot_method(
     chunk.emit_rrc(OpCode::GetSlotMethod, d, reg[object.0 as usize], slot, line);
 }
 
+pub(super) fn emit_bind_receiver(
+    chunk: &mut Chunk,
+    d: u8,
+    receiver: Value,
+    function: Value,
+    reg: &[u8],
+    line: u32,
+) {
+    chunk.emit_rrr(
+        OpCode::BindMethod,
+        d,
+        reg[receiver.0 as usize],
+        reg[function.0 as usize],
+        line,
+    );
+}
+
 pub(super) fn emit_get_super_slot(chunk: &mut Chunk, d: u8, slot: u16, line: u32) {
     chunk.emit_rc(OpCode::GetSuperSlot, d, slot, line);
 }

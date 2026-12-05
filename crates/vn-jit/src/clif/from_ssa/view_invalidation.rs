@@ -117,6 +117,7 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::BuildObject { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::SetIndex { .. }

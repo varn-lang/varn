@@ -97,6 +97,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
 
         GetProperty { .. }
         | GetSlotMethod { .. }
+        | BindReceiver { .. }
         | GetPropertyMaybe { .. }
         | GetIndex { .. }
         | GetSuper { .. }

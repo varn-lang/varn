@@ -38,6 +38,21 @@ impl<'m> Builder<'m> {
         ))
     }
 
+    pub(super) fn lower_bind_extension(
+        &mut self,
+        func: &std::sync::Arc<str>,
+        recv: &TirExpr,
+        ty: BackendTy,
+    ) -> Result<Value> {
+        let receiver = self.lower_expr(recv)?;
+        let target = match self.gslot(func) {
+            Some(slot) => SsaOp::LoadGlobalIdx(slot),
+            None => SsaOp::LoadGlobal(func.clone()),
+        };
+        let function = self.emit(target, BackendTy::Dynamic(DynReason::Runtime));
+        Ok(self.emit(SsaOp::BindReceiver { receiver, function }, ty))
+    }
+
     pub(super) fn lower_extension_call(
         &mut self,
         func: &std::sync::Arc<str>,

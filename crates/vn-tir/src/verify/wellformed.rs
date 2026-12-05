@@ -294,6 +294,7 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
         }
         TirExprKind::DecimalLit(_) | TirExprKind::BigIntLit(_) => {}
         TirExprKind::ObjectRest { object, .. } => check_expr(m, f, object, errors),
+        TirExprKind::BindExtension { recv, .. } => check_expr(m, f, recv, errors),
         TirExprKind::ExtensionCall { recv, args, .. } => {
             check_expr(m, f, recv, errors);
             for a in args {

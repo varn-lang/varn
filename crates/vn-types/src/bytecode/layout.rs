@@ -313,7 +313,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
                 imm_word(1, I::Count),
             ],
         ),
-        O::BindMethod => (3, vec![w(hi(1)), r(lo(1)), k(2, K::Name)]),
+        O::BindMethod => (2, vec![w(hi(0)), r(hi(1)), r(lo(1))]),
 
         O::MakeClass => (3, vec![w(hi(0)), k(2, K::Name), r(hi(1))]),
 

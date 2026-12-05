@@ -51,6 +51,9 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::GetSlotMethod { object, slot } => {
             format!("getslotmethod {}.#{slot}", val(*object))
         }
+        SsaOp::BindReceiver { receiver, function } => {
+            format!("bind {} to {}", val(*function), val(*receiver))
+        }
         SsaOp::GetFixedField { object, slot, .. } => {
             format!("getfixed {}[{slot}]", val(*object))
         }

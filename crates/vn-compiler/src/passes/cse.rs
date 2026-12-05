@@ -189,6 +189,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::SelfCall { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::SetFixedField { .. }

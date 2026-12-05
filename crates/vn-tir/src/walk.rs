@@ -117,6 +117,7 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
             expr_mut(callee, f);
             args_mut(args, f);
         }
+        TirExprKind::BindExtension { recv, .. } => expr_mut(recv, f),
         TirExprKind::MethodCall { recv, args, .. }
         | TirExprKind::ExtensionCall { recv, args, .. } => {
             expr_mut(recv, f);

@@ -218,6 +218,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
         }
         TirExprKind::DecimalLit(_) | TirExprKind::BigIntLit(_) => {}
         TirExprKind::ObjectRest { object, .. } => walk_expr(m, f, object, errors),
+        TirExprKind::BindExtension { recv, .. } => walk_expr(m, f, recv, errors),
         TirExprKind::ExtensionCall { recv, args, .. } => {
             walk_expr(m, f, recv, errors);
             for a in args {

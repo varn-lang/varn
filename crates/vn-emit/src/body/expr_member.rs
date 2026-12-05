@@ -99,7 +99,10 @@ impl<'a> FnEmitter<'a> {
                 res: Resolution::None,
                 span,
             };
-            let access = self.field_access(recv, name, ty, span);
+            let access = match self.extension_read(property, recv.clone(), ty, span) {
+                Some(access) => access,
+                None => self.field_access(recv, name, ty, span),
+            };
             return self.null_or(is_null, access, span);
         }
 
@@ -207,23 +210,8 @@ impl<'a> FnEmitter<'a> {
         let name = Self::member_name(self.ast_arena, property, self.m.interner)
             .unwrap_or_else(|| Arc::from("<member>"));
 
-        if let Some(mangled) = self
-            .m
-            .desugar
-            .extension_members
-            .get(&self.ast_arena.expr(property).range.start.offset)
-            .cloned()
-        {
-            return TirExpr {
-                kind: TirExprKind::ExtensionCall {
-                    func: mangled,
-                    recv: Box::new(obj),
-                    args: vec![],
-                },
-                ty,
-                res: Resolution::None,
-                span,
-            };
+        if let Some(read) = self.extension_read(property, obj.clone(), ty, span) {
+            return read;
         }
 
         if let Some((enum_id, tag)) = self.enum_variant(object, &name) {
@@ -239,6 +227,35 @@ impl<'a> FnEmitter<'a> {
             return self.field_place(obj, name, ty, span);
         }
         self.field_access(obj, name, ty, span)
+    }
+
+    fn extension_read(
+        &mut self,
+        property: ExprId,
+        recv: TirExpr,
+        ty: BackendTy,
+        span: Span,
+    ) -> Option<TirExpr> {
+        let at = self.ast_arena.expr(property).range.start.offset;
+        let desugar = self.m.desugar;
+        let kind = if let Some(func) = desugar.extension_members.get(&at) {
+            TirExprKind::ExtensionCall {
+                func: func.clone(),
+                recv: Box::new(recv),
+                args: vec![],
+            }
+        } else {
+            TirExprKind::BindExtension {
+                func: desugar.extension_bound.get(&at)?.clone(),
+                recv: Box::new(recv),
+            }
+        };
+        Some(TirExpr {
+            kind,
+            ty,
+            res: Resolution::None,
+            span,
+        })
     }
 
     fn guard_optional(

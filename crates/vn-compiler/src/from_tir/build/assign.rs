@@ -197,7 +197,8 @@ impl<'m> Builder<'m> {
             | TirExprKind::BigIntLit(_)
             | TirExprKind::RangeLit { .. }
             | TirExprKind::ObjectRest { .. }
-            | TirExprKind::ExtensionCall { .. } => {
+            | TirExprKind::ExtensionCall { .. }
+            | TirExprKind::BindExtension { .. } => {
                 return Err(OptError::Unsupported("from_tir: assign target"))
             }
         }

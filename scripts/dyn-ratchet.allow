@@ -378,6 +378,8 @@ tests/expr-sequencing.test.vn|declared|0|0|1
 tests/extension-async-generator.test.vn|declared|2|0|1
 tests/extension-async-generator.test.vn|runtime|1|0|1
 tests/extension-constraints.test.vn|type parameter|5|3|3
+tests/extension-method-values.test.vn|declared|1|0|1
+tests/extension-method-values.test.vn|runtime|1|0|1
 tests/extension-receiver-patterns.test.vn|declared|0|0|1
 tests/extension-receiver-patterns.test.vn|type parameter|2|0|1
 tests/extension-targets.test.vn|declared|0|0|1

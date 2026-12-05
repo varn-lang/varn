@@ -390,7 +390,8 @@ impl Extractor<'_> {
             | TirExprKind::SuperMethodCall { .. }
             | TirExprKind::SuperField { .. }
             | TirExprKind::ObjectRest { .. }
-            | TirExprKind::ExtensionCall { .. } => return false,
+            | TirExprKind::ExtensionCall { .. }
+            | TirExprKind::BindExtension { .. } => return false,
         }
         match &expr.res {
             Resolution::None

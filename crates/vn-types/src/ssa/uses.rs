@@ -112,6 +112,10 @@ impl SsaOp {
             | SsaOp::ObjectRest { object, .. }
             | SsaOp::GetPropertyMaybe { object, .. }
             | SsaOp::ModuleSlot { object, .. } => f(*object),
+            SsaOp::BindReceiver { receiver, function } => {
+                f(*receiver);
+                f(*function);
+            }
             SsaOp::SetProperty { object, value, .. }
             | SsaOp::SetFixedField { object, value, .. } => {
                 f(*object);
@@ -274,6 +278,10 @@ impl SsaOp {
             | SsaOp::ObjectRest { object, .. }
             | SsaOp::GetPropertyMaybe { object, .. }
             | SsaOp::ModuleSlot { object, .. } => f(object),
+            SsaOp::BindReceiver { receiver, function } => {
+                f(receiver);
+                f(function);
+            }
             SsaOp::SetProperty { object, value, .. }
             | SsaOp::SetFixedField { object, value, .. } => {
                 f(object);

@@ -203,3 +203,24 @@ pub(crate) extern "C" fn jit_bind_slot_method(
         }
     }
 }
+
+#[vn_macros::jit_slow(field = "bind_receiver")]
+pub(crate) extern "C" fn jit_bind_receiver(
+    ctx: *mut ExecCtx,
+    receiver_tag: u64,
+    receiver_payload: u64,
+    function_tag: u64,
+    function_payload: u64,
+) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let receiver = VmValue::from_raw_parts(receiver_tag, receiver_payload);
+        let function = VmValue::from_raw_parts(function_tag, function_payload);
+        ctx_ref.jit.native_result = crate::exec::props::bind_method_to_receiver(
+            &mut ctx_ref.heap,
+            receiver,
+            function,
+            None,
+        );
+    }
+}

@@ -130,7 +130,7 @@ impl<'r> Checker<'r> {
             && !bind.extensions.forwarded.contains(&mangled)
         {
             rec.desugar
-                .extension_members
+                .extension_bound
                 .insert(property_range.start.offset, mangled);
         }
 
@@ -229,6 +229,10 @@ impl<'r> Checker<'r> {
                 .desugar
                 .extension_members
                 .contains_key(&property_range.start.offset)
+                || rec
+                    .desugar
+                    .extension_bound
+                    .contains_key(&property_range.start.offset)
             {
                 if matches!(final_mem_kind, TypeKind::Fn(_)) {
                     vn_sem::semantic_info::ResolvedMemberKind::ExtensionMethod

@@ -36,6 +36,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::SelfCall { .. }
         | other @ SsaOp::GetProperty { .. }
         | other @ SsaOp::GetSlotMethod { .. }
+        | other @ SsaOp::BindReceiver { .. }
         | other @ SsaOp::GetFixedField { .. }
         | other @ SsaOp::GetIndex { .. }
         | other @ SsaOp::ArrayGetIndex { .. }

@@ -29,6 +29,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::SelfCall { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::MapGetIndex { .. }

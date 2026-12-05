@@ -77,6 +77,9 @@ pub(super) fn emit_value(
         SsaOp::GetSlotMethod { object, slot } => {
             access::emit_get_slot_method(chunk, d, *object, *slot, reg, line);
         }
+        SsaOp::BindReceiver { receiver, function } => {
+            access::emit_bind_receiver(chunk, d, *receiver, *function, reg, line);
+        }
         SsaOp::GetFixedField {
             object,
             slot,

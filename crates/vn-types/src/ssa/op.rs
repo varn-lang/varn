@@ -203,6 +203,11 @@ pub enum SsaOp {
         slot: u16,
     },
 
+    BindReceiver {
+        receiver: ValueId,
+        function: ValueId,
+    },
+
     SetProperty {
         object: ValueId,
         value: ValueId,

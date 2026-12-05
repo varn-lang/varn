@@ -182,6 +182,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         | SsaOp::BuildMap { .. }
         | SsaOp::BuildObject { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::MapGetIndex { .. }
         | SsaOp::SetIndex { .. }

@@ -265,6 +265,3 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
 - Una función genérica no se puede pasar donde se espera un tipo función
   concreto (`xs.map(id)`, `const f: (a: int) => int = id`): falta instanciarla
   contra el tipo esperado.
-- Leer un método de extensión como valor (`const g = 4.twice; g()`) falla en
-  ejecución con `expected 'object', got 'int'`: falta ligar el receptor a la
-  función de extensión.

@@ -178,6 +178,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::StoreUpvalue { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::BindReceiver { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }
         | SsaOp::ArrayGetIndex { .. }

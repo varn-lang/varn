@@ -59,6 +59,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     | SsaOp::SelfCall { .. }
                     | SsaOp::GetProperty { .. }
                     | SsaOp::GetSlotMethod { .. }
+                    | SsaOp::BindReceiver { .. }
                     | SsaOp::GetFixedField { .. }
                     | SsaOp::GetIndex { .. }
                     | SsaOp::ArrayGetIndex { .. }

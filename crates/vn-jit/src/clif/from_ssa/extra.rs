@@ -40,6 +40,8 @@ pub(super) fn try_emit(
         props::assert_not_null(b, ctx, values, *operand)
     } else if let SsaOp::GetSlotMethod { object, slot } = op {
         props::slot_method(b, ctx, values, *object, *slot)
+    } else if let SsaOp::BindReceiver { receiver, function } = op {
+        props::bind_receiver(b, ctx, values, *receiver, *function)
     } else if let SsaOp::GetSuperSlot { slot } = op {
         props::super_slot(b, ctx, *slot)
     } else if let SsaOp::Range {

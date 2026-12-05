@@ -64,6 +64,28 @@ pub(super) fn slot_method(
     Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
 }
 
+pub(super) fn bind_receiver(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &mut [Option<Value>],
+    receiver: ValueId,
+    function: ValueId,
+) -> Result<Option<Option<Out>>, String> {
+    let ectx = exec_ctx(ctx);
+    let h = ctx.helpers;
+    let r = boxed_value(b, ctx, values, receiver)?;
+    let (rt, rp) = b.ins().isplit(r);
+    let f = boxed_value(b, ctx, values, function)?;
+    let (ft, fp) = b.ins().isplit(f);
+    crate::clif::from_ssa::exceptions::call_checked(
+        b,
+        ctx,
+        h.bind_receiver,
+        &[ectx, rt, rp, ft, fp],
+    )?;
+    Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
+}
+
 pub(super) fn super_slot(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

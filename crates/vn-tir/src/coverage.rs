@@ -286,6 +286,7 @@ impl Coverage {
             }
             TirExprKind::DecimalLit(_) | TirExprKind::BigIntLit(_) => {}
             TirExprKind::ObjectRest { object, .. } => self.walk_expr(object),
+            TirExprKind::BindExtension { recv, .. } => self.walk_expr(recv),
             TirExprKind::ExtensionCall { recv, args, .. } => {
                 self.walk_expr(recv);
                 for a in args {
