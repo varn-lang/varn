@@ -90,6 +90,7 @@ pub(super) fn push_frame(
     let no_return = b.ins().iconst(types::I64, lay.no_return_reg as i64);
     b.ins()
         .istore16(m, no_return, slot, lay.frame_return_reg_off as i32);
+    b.ins().istore8(m, zero, slot, lay.frame_awaited_off as i32);
     let len = b.ins().iadd_imm_u(len, 1);
     b.ins().store(m, len, ectx, lay.frames_len_off as i32);
     b.ins().jump(done, &[]);

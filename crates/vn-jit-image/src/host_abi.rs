@@ -116,6 +116,7 @@ pub struct JitCallLayout {
     pub frame_base_off: usize,
     pub frame_class_off: usize,
     pub frame_return_reg_off: usize,
+    pub frame_awaited_off: usize,
 
     pub class_vtable_ptr_off: usize,
     pub class_vtable_len_off: usize,

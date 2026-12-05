@@ -64,6 +64,15 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         0,
         "Option<Rc<ClassObj>>::None is not a null word"
     );
+    let CallFrame {
+        closure_ptr: _,
+        _owned_closure: _,
+        ip: _,
+        base: _,
+        current_class: _,
+        return_reg: _,
+        awaited: _,
+    } = &owned;
     drop(owned);
     drop(slot);
 
@@ -101,6 +110,7 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         frame_base_off: std::mem::offset_of!(CallFrame, base),
         frame_class_off,
         frame_return_reg_off: std::mem::offset_of!(CallFrame, return_reg),
+        frame_awaited_off: std::mem::offset_of!(CallFrame, awaited),
         class_vtable_ptr_off: vtable_vec_off + vec_ptr_off,
         class_vtable_len_off: vtable_vec_off + vec_len_off,
         class_vtable_version_off: std::mem::offset_of!(vn_types::ClassObj, vtable_version),
