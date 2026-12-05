@@ -16,7 +16,15 @@ impl Checker<'_> {
     ) -> Vec<ForeignClass> {
         let mut found: BTreeMap<(Arc<str>, Arc<str>), ForeignClass> = BTreeMap::new();
         let mut seeds: Vec<Type> = types.copied().collect();
-        let mut keys: Vec<(Arc<str>, Arc<str>)> = Vec::new();
+        let mut keys: Vec<(Arc<str>, Arc<str>)> = bind
+            .class_parents
+            .values()
+            .filter_map(|parent| {
+                let origin = parent.origin.clone()?;
+                (origin.as_ref() != bind.source_file.as_ref())
+                    .then(|| (parent.name.clone(), origin))
+            })
+            .collect();
         loop {
             while let Some(ty) = seeds.pop() {
                 keys.extend(self.foreign_refs_in(bind, ty));
