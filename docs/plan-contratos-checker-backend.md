@@ -189,15 +189,14 @@ sin posiciones silenciosas y el tipo `Error` ya no llega al emisor desde la
 suite ni los ejemplos (venía de un spread que llenaba parámetros fijos y de un
 parámetro de tipo rellenado con el `Error` de su llamador).
 
-Falta, antes de borrar la variante:
+El LSP ya solo baja a TIR un documento sin errores. Se sondearon los casos que
+parecían legítimos (constructor sobre padre nativo, `super` nativo, global
+nativo como valor, desestructuración): el único que producía `unrecorded` era
+la posición sobre `str`, ya corregido.
 
-1. `vn-lsp` (`compiler_inspect::emit_tir`) y `vn-debug` (`debug_tir`) bajan a
-   TIR sin que esas funciones exijan un programa sin errores.
-2. Dar su tipo real a cada reserva de `vn-emit` que no sea un marcador muerto:
-   global nativo función (`expr_ident`), reenvío de constructor sin firma
-   heredada (`classes`), `this` sin tipo (`scope`), elementos de un patrón
-   (`pattern_bind`), firma de un callee que no es `Fn` (`tables/signatures`).
-3. Convertir el resto en búsquedas que no pueden fallar y borrar la variante.
+Falta convertir cada reserva de `vn-emit` en una búsqueda que no puede fallar y
+borrar la variante. Cada sitio necesita su sonda antes de convertirse: que la
+suite no lo alcance no demuestra que sea inalcanzable.
 
 `Array.push` y `unshift` reciben un solo elemento: `a.push(...b)` ya no
 compila (antes añadía solo el primero). Hacerlos variádicos devuelve la forma
