@@ -89,9 +89,6 @@ pub(super) fn emit_namespace_object(
         }
     }
 
-    if !global_slots.contains_key(&path) {
-        return;
-    }
     let outer_scope = top.namespace.replace(path.clone());
     let mut pending: Vec<Arc<str>> = Vec::new();
     for m in &ns.body {
@@ -265,7 +262,6 @@ fn collect_scoped_names(
             for m in &ns.body {
                 collect_scoped_names(m, Some(&path), ast_arena, out, interner);
             }
-            out.insert(path);
         }
         Decl::Import(i) => {
             for spec in &i.specifiers {

@@ -18,8 +18,26 @@ impl FnEmitter<'_> {
             let path = candidates
                 .into_iter()
                 .find(|key| self.m.namespaces.paths.contains(key))?;
-            let slot = *self.m.globals.get(&path)?;
-            return (self.resolve_name(bare) == Resolution::GlobalSlot(slot)).then_some(path);
+            return match self.resolve_name(bare) {
+                Resolution::None | Resolution::ByName { .. } => Some(path),
+                Resolution::GlobalSlot(slot) => {
+                    (self.m.globals.get(&path) == Some(&slot)).then_some(path)
+                }
+                Resolution::Local(_)
+                | Resolution::Param(_)
+                | Resolution::Upvalue(_)
+                | Resolution::NativeGlobal(_)
+                | Resolution::ModuleSlot { .. }
+                | Resolution::FieldSlot(_)
+                | Resolution::StaticField(_)
+                | Resolution::RecordSlot(_)
+                | Resolution::VtableSlot(_)
+                | Resolution::DirectFn(_)
+                | Resolution::Intrinsic(_)
+                | Resolution::NativeOp(_)
+                | Resolution::NativeDecode { .. }
+                | Resolution::EnumVariant { .. } => None,
+            };
         }
         let ExprKind::Member {
             object,

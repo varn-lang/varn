@@ -9,7 +9,7 @@ pub(super) fn is_value_symbol(kind: vn_sem::symbol::SymbolKind) -> bool {
     use vn_sem::symbol::SymbolKind as K;
     matches!(
         kind,
-        K::Var | K::Let | K::Const | K::Function | K::Class | K::Enum | K::Namespace
+        K::Var | K::Let | K::Const | K::Function | K::Class | K::Enum
     )
 }
 
