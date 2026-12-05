@@ -285,7 +285,13 @@ pub(super) fn emit_extensions(
                 } else {
                     em = em.with_this_value(recv_ty);
                 }
-                let b = match &ast_arena.stmt(body).kind {
+                let mut b = match member {
+                    ExtensionMember::Method(f) => {
+                        em.destructure_params(&f.params, &signature.params)
+                    }
+                    ExtensionMember::Getter { .. } | ExtensionMember::Setter { .. } => Vec::new(),
+                };
+                b.extend(match &ast_arena.stmt(body).kind {
                     StmtKind::Block { stmts } => em.lower_block(stmts),
                     StmtKind::Empty
                     | StmtKind::Expr { .. }
@@ -304,7 +310,7 @@ pub(super) fn emit_extensions(
                     | StmtKind::Using { .. }
                     | StmtKind::Labeled { .. }
                     | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&body)),
-                };
+                });
                 (b, em.take_frame())
             };
             out.push(TirFunction {
