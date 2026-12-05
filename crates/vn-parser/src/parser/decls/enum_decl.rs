@@ -30,6 +30,7 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
     s.expect(TokenKind::LBrace)?;
     let mut members = vec![];
     let mut body = vec![];
+    let constructed = declares_constructor(s);
 
     while !s.check(TokenKind::RBrace) && !s.is_eof() {
         if s.eat(TokenKind::Semicolon) {
@@ -44,7 +45,16 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
         let name = s.expect_id()?;
 
         let mut payload_fields: Vec<EnumField> = Vec::new();
-        if s.check(TokenKind::LParen) {
+        let mut args = Vec::new();
+        if constructed && s.eat(TokenKind::LParen) {
+            while !s.check(TokenKind::RParen) && !s.is_eof() {
+                args.push(crate::expressions::parse_assign_expr(s)?);
+                if !s.eat(TokenKind::Comma) {
+                    break;
+                }
+            }
+            s.expect(TokenKind::RParen)?;
+        } else if s.check(TokenKind::LParen) {
             s.advance();
             let mut idx = 0;
             while !s.check(TokenKind::RParen) && !s.is_eof() {
@@ -281,6 +291,7 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
             id_range: name_range,
             init,
             payload_fields,
+            args,
             range: full_mem_range,
         });
 
@@ -319,4 +330,31 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
         is_declare: false,
         range: full_range,
     })
+}
+
+fn declares_constructor(s: &TokenStream) -> bool {
+    let mut depth = 0usize;
+    for offset in 0.. {
+        let kind = s.peek_kind(offset);
+        if kind == TokenKind::EOF || (kind == TokenKind::RBrace && depth == 0) {
+            return false;
+        }
+        if matches!(
+            kind,
+            TokenKind::LBrace | TokenKind::LParen | TokenKind::LBracket
+        ) {
+            depth += 1;
+        } else if matches!(
+            kind,
+            TokenKind::RBrace | TokenKind::RParen | TokenKind::RBracket
+        ) {
+            depth = depth.saturating_sub(1);
+        } else if kind == TokenKind::Constructor
+            && depth == 0
+            && s.peek_kind(offset + 1) == TokenKind::LParen
+        {
+            return true;
+        }
+    }
+    false
 }

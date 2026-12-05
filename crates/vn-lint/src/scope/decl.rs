@@ -250,6 +250,9 @@ impl<'a> Scopes<'a> {
             if let Some(init) = member.init {
                 self.expr(init);
             }
+            for &argument in &member.args {
+                self.expr(argument);
+            }
             for field in &member.payload_fields {
                 self.ty(&field.ty);
                 if let Some(init) = field.init {

@@ -1,0 +1,24 @@
+import { describe, it, expect } from "std:test";
+
+const base = 40
+
+enum Level {
+    Zero,
+    Low(-1),
+    High(base + 2);
+
+    v: int
+    constructor(v: int = 7) {
+        this.v = v
+    }
+}
+
+await describe("enum variant arguments", async () => {
+    await it("are expressions handed to the constructor", () => {
+        expect(Level.Low.v).toBe(-1)
+        expect(Level.High.v).toBe(42)
+    })
+    await it("take the constructor default when omitted", () => {
+        expect(Level.Zero.v).toBe(7)
+    })
+})

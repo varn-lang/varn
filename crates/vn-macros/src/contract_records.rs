@@ -137,7 +137,7 @@ pub(crate) fn declared_enum_variants(
         let mut variants = Vec::new();
         let mut tag = 0i64;
         for member in &e.members {
-            if !member.payload_fields.is_empty() {
+            if !member.payload_fields.is_empty() || !member.args.is_empty() {
                 return Err(format!("native enum `{name}` only supports unit variants"));
             }
             if let Some(init) = member.init

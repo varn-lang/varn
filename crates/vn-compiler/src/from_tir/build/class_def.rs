@@ -110,9 +110,9 @@ impl<'m> Builder<'m> {
         }
 
         for v in &def.variants {
-            if v.const_args.is_empty() {
+            let Some(const_args) = &v.const_args else {
                 continue;
-            }
+            };
             let recv = self.emit(
                 SsaOp::GetProperty {
                     object: class_v,
@@ -120,8 +120,8 @@ impl<'m> Builder<'m> {
                 },
                 BackendTy::Dynamic(DynReason::Runtime),
             );
-            let mut args = Vec::with_capacity(v.const_args.len());
-            for a in &v.const_args {
+            let mut args = Vec::with_capacity(const_args.len());
+            for a in const_args {
                 args.push(self.lower_expr(a)?);
             }
             self.emit(

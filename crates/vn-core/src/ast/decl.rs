@@ -290,6 +290,7 @@ pub struct EnumMember {
     pub init: Option<ExprId>,
 
     pub payload_fields: Vec<EnumField>,
+    pub args: Vec<ExprId>,
     pub range: SourceRange,
 }
 

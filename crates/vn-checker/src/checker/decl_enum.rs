@@ -20,15 +20,7 @@ impl<'r> Checker<'r> {
             self.cursor.current_scope = enum_scope;
         }
 
-        for variant in &e.members {
-            let inits = variant
-                .init
-                .into_iter()
-                .chain(variant.payload_fields.iter().filter_map(|field| field.init));
-            for init in inits {
-                self.check_expr(rec, init, bind);
-            }
-        }
+        self.check_enum_variants(rec, e, bind);
 
         for member in &e.body {
             match member {

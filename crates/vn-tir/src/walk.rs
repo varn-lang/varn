@@ -26,7 +26,10 @@ pub fn class_def_exprs_mut(def: &mut TirClassDef, f: &mut impl FnMut(&mut TirExp
         p.decorators.iter_mut().for_each(|e| expr_mut(e, f));
     }
     for v in &mut def.variants {
-        v.const_args.iter_mut().for_each(|e| expr_mut(e, f));
+        v.const_args
+            .iter_mut()
+            .flatten()
+            .for_each(|e| expr_mut(e, f));
     }
 }
 

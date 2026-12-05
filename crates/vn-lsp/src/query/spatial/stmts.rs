@@ -201,6 +201,9 @@ pub(super) fn collect_enum_decl(a: &AstArena, e: &EnumDecl, out: &mut Vec<Spatia
         if let Some(init) = &m.init {
             collect_expr(a, init, out);
         }
+        for argument in &m.args {
+            collect_expr(a, argument, out);
+        }
         for f in &m.payload_fields {
             if let Some(init) = &f.init {
                 collect_expr(a, init, out);

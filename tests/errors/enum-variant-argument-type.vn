@@ -1,0 +1,8 @@
+// expect: error[VN3001]
+enum E {
+    A("x");
+    v: int
+    constructor(v: int) {
+        this.v = v
+    }
+}

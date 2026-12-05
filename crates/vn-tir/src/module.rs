@@ -113,7 +113,7 @@ pub struct TirVariantDef {
     pub name: Arc<str>,
     pub tag: i64,
     pub fields: Vec<Arc<str>>,
-    pub const_args: Vec<TirExpr>,
+    pub const_args: Option<Vec<TirExpr>>,
 }
 
 #[derive(Debug, Clone)]

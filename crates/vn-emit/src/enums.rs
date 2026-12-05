@@ -60,24 +60,49 @@ pub(super) fn emit_enum(
             .chain(shared_fields.iter().copied())
             .map(Arc::from)
             .collect();
+        let arity = en.body.iter().find_map(|member| match member {
+            ClassMember::Constructor { params, .. } => Some(params.len()),
+            ClassMember::Method { .. }
+            | ClassMember::Property { .. }
+            | ClassMember::Field { .. }
+            | ClassMember::Getter { .. }
+            | ClassMember::Setter { .. }
+            | ClassMember::StaticBlock { .. } => None,
+        });
         let mut const_args = Vec::new();
-        for f in &m.payload_fields {
-            if let Some(init) = f.init {
-                let (pre, x) = lower_outer(
-                    init,
-                    ast_arena,
-                    ctx,
-                    expr_table,
-                    types,
-                    out,
-                    out.len() as u32,
-                    None,
-                    name.rsplit_once("::").map(|(outer, _)| outer),
-                );
-                def.prelude.extend(pre);
-                const_args.push(x);
-            }
+        let values = m
+            .args
+            .iter()
+            .copied()
+            .chain(m.payload_fields.iter().filter_map(|f| f.init));
+        for init in values {
+            let (pre, x) = lower_outer(
+                init,
+                ast_arena,
+                ctx,
+                expr_table,
+                types,
+                out,
+                out.len() as u32,
+                None,
+                name.rsplit_once("::").map(|(outer, _)| outer),
+            );
+            def.prelude.extend(pre);
+            const_args.push(x);
         }
+        let const_args = match arity {
+            Some(arity) => {
+                let omitted = BackendTy::Dynamic(vn_tir::DynReason::Boxed);
+                const_args.resize_with(arity.max(const_args.len()), || vn_tir::TirExpr {
+                    kind: vn_tir::TirExprKind::NullLit,
+                    ty: omitted,
+                    res: vn_tir::Resolution::None,
+                    span: vn_tir::Span::EMPTY,
+                });
+                Some(const_args)
+            }
+            None => (!const_args.is_empty()).then_some(const_args),
+        };
         def.variants.push(vn_tir::TirVariantDef {
             name: Arc::from(member_name),
             tag,
