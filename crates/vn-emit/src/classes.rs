@@ -1,8 +1,9 @@
 use super::body::ModuleCtx;
 use super::class_members::emit_class_members;
-use super::decl_classify::{anon_class_of, class_decl, enum_decl, namespace_decl};
+use super::decl_classify::{class_decl, enum_decl, namespace_decl};
 use super::functions::{emit_member_fn, lower_outer};
 use super::namespaces::ns_nested_types;
+use super::nested_types::TypeBody;
 use super::ty::NameResolver;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
@@ -17,10 +18,7 @@ pub(super) fn top_level_type_builds(program: &Program, ast_arena: &AstArena) -> 
         let StmtKind::Decl(d) = &ast_arena.stmt(stmt).kind else {
             continue;
         };
-        if class_decl(d).is_some()
-            || enum_decl(d).is_some()
-            || anon_class_of(d, ast_arena).is_some()
-        {
+        if class_decl(d).is_some() || enum_decl(d).is_some() {
             n += 1;
         } else if let Some(ns) = namespace_decl(d) {
             n += ns_nested_types(ns).len() as u32;
@@ -41,15 +39,14 @@ pub(super) fn build_class_defs(
 ) -> Vec<vn_tir::TirClassDef> {
     use super::enums::emit_enum;
     let mut class_defs: Vec<vn_tir::TirClassDef> = Vec::new();
-    let emit_type = |decl: &vn_core::ast::Decl,
+    let emit_type = |body: TypeBody<'_>,
                      class_defs: &mut Vec<vn_tir::TirClassDef>,
                      functions: &mut Vec<TirFunction>,
-                     types: &mut TyTable| {
-        if let Some(class) = class_decl(decl).or_else(|| anon_class_of(decl, ast_arena)) {
-            class_defs.push(emit_class(
-                class, ast_arena, bind, ctx, expr_table, types, functions,
-            ));
-        } else if let Some(en) = enum_decl(decl) {
+                     types: &mut TyTable| match body {
+        TypeBody::Class(class) => class_defs.push(emit_class(
+            class, ast_arena, bind, ctx, expr_table, types, functions,
+        )),
+        TypeBody::Enum(en) => {
             class_defs.push(emit_enum(en, ast_arena, ctx, expr_table, types, functions));
         }
     };
@@ -57,14 +54,11 @@ pub(super) fn build_class_defs(
         let StmtKind::Decl(decl) = &ast_arena.stmt(stmt).kind else {
             continue;
         };
-        if class_decl(decl).is_some()
-            || enum_decl(decl).is_some()
-            || anon_class_of(decl, ast_arena).is_some()
-        {
-            emit_type(decl, &mut class_defs, functions, types);
+        if let Some(body) = TypeBody::of(decl) {
+            emit_type(body, &mut class_defs, functions, types);
         } else if let Some(ns) = namespace_decl(decl) {
-            for nested in ns_nested_types(ns) {
-                emit_type(nested, &mut class_defs, functions, types);
+            for body in ns_nested_types(ns).into_iter().filter_map(TypeBody::of) {
+                emit_type(body, &mut class_defs, functions, types);
             }
         }
     }
@@ -75,10 +69,11 @@ pub(super) fn build_class_defs(
         if emitted == met.len() {
             break;
         }
-        for decl in &met[emitted..] {
-            emit_type(decl, &mut class_defs, functions, types);
+        let total = met.len();
+        for body in met.into_iter().skip(emitted) {
+            emit_type(body, &mut class_defs, functions, types);
         }
-        emitted = met.len();
+        emitted = total;
     }
     class_defs
 }
@@ -91,16 +86,7 @@ pub(super) fn emit_class(
     types: &mut TyTable,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::TirClassDef {
-    let class_name: Arc<str> = class
-        .id
-        .map(|a| {
-            crate::namespace_scope::declared_name(
-                ctx.type_names,
-                class.ast_id,
-                ctx.interner.resolve(a),
-            )
-        })
-        .unwrap_or_else(|| Arc::from("<anon>"));
+    let class_name = ctx.class_name(class);
     let class_id = ctx.names.class_id(&class_name);
 
     let mut def = vn_tir::TirClassDef {

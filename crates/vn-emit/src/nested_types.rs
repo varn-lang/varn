@@ -2,7 +2,9 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_core::ast::{AstArena, Decl, Program, StmtId, StmtKind};
+use vn_core::ast::{
+    AstArena, ClassDecl, Decl, EnumDecl, ExprId, ExprKind, Program, StmtId, StmtKind,
+};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 use vn_sem::bind::BindResult;
@@ -12,7 +14,26 @@ pub(super) struct NestedTypes {
 
     first_ordinal: u32,
 
-    met: RefCell<Vec<(Arc<str>, StmtId)>>,
+    met: RefCell<Vec<(Arc<str>, TypeSource)>>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum TypeSource {
+    Stmt(StmtId),
+    Expr(ExprId),
+}
+
+pub(super) enum TypeBody<'a> {
+    Class(&'a ClassDecl),
+    Enum(&'a EnumDecl),
+}
+
+impl<'a> TypeBody<'a> {
+    pub(super) fn of(decl: &'a Decl) -> Option<Self> {
+        super::decl_classify::class_decl(decl)
+            .map(TypeBody::Class)
+            .or_else(|| super::decl_classify::enum_decl(decl).map(TypeBody::Enum))
+    }
 }
 
 impl NestedTypes {
@@ -64,13 +85,17 @@ impl NestedTypes {
         out
     }
 
-    pub(super) fn declare(&self, name: &str, stmt: StmtId) -> Option<TirStmt> {
+    pub(super) fn slot(&self, name: &str) -> Option<u32> {
+        self.slots.get(name).copied()
+    }
+
+    pub(super) fn declare(&self, name: &str, source: TypeSource) -> Option<TirStmt> {
         let slot = *self.slots.get(name)?;
         let mut met = self.met.borrow_mut();
         let ordinal = match met.iter().position(|(n, _)| n.as_ref() == name) {
             Some(i) => i,
             None => {
-                met.push((Arc::from(name), stmt));
+                met.push((Arc::from(name), source));
                 met.len() - 1
             }
         };
@@ -96,31 +121,42 @@ impl NestedTypes {
         })
     }
 
-    pub(super) fn met<'a>(&self, arena: &'a AstArena) -> Vec<&'a Decl> {
+    pub(super) fn met<'a>(&self, arena: &'a AstArena) -> Vec<TypeBody<'a>> {
         self.met
             .borrow()
             .iter()
-            .filter_map(|(_, s)| match &arena.stmt(*s).kind {
-                StmtKind::Decl(d) => Some(d.as_ref()),
-                StmtKind::Block { .. }
-                | StmtKind::Empty
-                | StmtKind::Expr { .. }
-                | StmtKind::Error
-                | StmtKind::If { .. }
-                | StmtKind::While { .. }
-                | StmtKind::DoWhile { .. }
-                | StmtKind::For { .. }
-                | StmtKind::ForIn { .. }
-                | StmtKind::Return { .. }
-                | StmtKind::Break { .. }
-                | StmtKind::Continue { .. }
-                | StmtKind::Throw { .. }
-                | StmtKind::Try { .. }
-                | StmtKind::Using { .. }
-                | StmtKind::Labeled { .. }
-                | StmtKind::Debugger => None,
+            .filter_map(|(_, source)| match *source {
+                TypeSource::Stmt(s) => match &arena.stmt(s).kind {
+                    StmtKind::Decl(d) => TypeBody::of(d),
+                    StmtKind::Block { .. }
+                    | StmtKind::Empty
+                    | StmtKind::Expr { .. }
+                    | StmtKind::Error
+                    | StmtKind::If { .. }
+                    | StmtKind::While { .. }
+                    | StmtKind::DoWhile { .. }
+                    | StmtKind::For { .. }
+                    | StmtKind::ForIn { .. }
+                    | StmtKind::Return { .. }
+                    | StmtKind::Break { .. }
+                    | StmtKind::Continue { .. }
+                    | StmtKind::Throw { .. }
+                    | StmtKind::Try { .. }
+                    | StmtKind::Using { .. }
+                    | StmtKind::Labeled { .. }
+                    | StmtKind::Debugger => None,
+                },
+                TypeSource::Expr(e) => class_expression(arena, e).map(TypeBody::Class),
             })
             .collect()
+    }
+}
+
+pub(super) fn class_expression(arena: &AstArena, e: ExprId) -> Option<&ClassDecl> {
+    if let ExprKind::ClassExpr { declaration } = &arena.expr(e).kind {
+        Some(declaration)
+    } else {
+        None
     }
 }
 
@@ -134,9 +170,6 @@ pub(super) fn top_level_types(
         super::decl_classify::class_decl(d)
             .and_then(|c| Some((c.id?, c.ast_id)))
             .or_else(|| super::decl_classify::enum_decl(d).map(|e| (e.id, e.ast_id)))
-            .or_else(|| {
-                super::decl_classify::anon_class_of(d, arena).and_then(|c| Some((c.id?, c.ast_id)))
-            })
     };
     let mut out = FxHashSet::default();
     for &stmt in &program.body {

@@ -9,6 +9,7 @@ mod expr_assign;
 mod expr_async;
 mod expr_binary;
 mod expr_call;
+mod expr_class;
 mod expr_closure;
 mod expr_collection;
 mod expr_convert;

@@ -33,7 +33,7 @@ pub(super) fn collect_exports(
                     continue;
                 }
                 let mut names = FxHashSet::default();
-                collect_decl_names(declaration, ast_arena, &mut names, interner);
+                collect_decl_names(declaration, &mut names, interner);
                 for n in names {
                     push(n.clone(), n, None, false);
                 }

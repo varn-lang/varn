@@ -185,17 +185,15 @@ pub(super) fn emit_namespace_object(
 
 pub(super) fn collect_decl_names(
     decl: &Decl,
-    ast_arena: &AstArena,
     out: &mut FxHashSet<Arc<str>>,
     interner: &AtomInterner,
 ) {
-    collect_scoped_names(decl, None, ast_arena, out, interner)
+    collect_scoped_names(decl, None, out, interner)
 }
 
 fn collect_scoped_names(
     decl: &Decl,
     scope: Option<&str>,
-    ast_arena: &AstArena,
     out: &mut FxHashSet<Arc<str>>,
     interner: &AtomInterner,
 ) {
@@ -247,20 +245,12 @@ fn collect_scoped_names(
         Decl::Variable(v) => {
             for d in &v.declarators {
                 pat_names(&d.id, scope, out, interner);
-                if d.init.is_some_and(|e| {
-                    matches!(
-                        ast_arena.expr(e).kind,
-                        vn_core::ast::ExprKind::ClassExpr { .. }
-                    )
-                }) {
-                    out.insert(Arc::from("<anon>"));
-                }
             }
         }
         Decl::Namespace(ns) => {
             let path = scoped_name(scope, interner.resolve(ns.id));
             for m in &ns.body {
-                collect_scoped_names(m, Some(&path), ast_arena, out, interner);
+                collect_scoped_names(m, Some(&path), out, interner);
             }
         }
         Decl::Import(i) => {
@@ -271,7 +261,7 @@ fn collect_scoped_names(
             }
         }
         Decl::Export(ExportDecl::Decl { declaration, .. }) => {
-            collect_scoped_names(declaration, scope, ast_arena, out, interner)
+            collect_scoped_names(declaration, scope, out, interner)
         }
         Decl::Interface(_) | Decl::TypeAlias(_) | Decl::Export(_) | Decl::Extension(_) => {}
     }

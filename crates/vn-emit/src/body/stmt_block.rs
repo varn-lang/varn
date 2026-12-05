@@ -134,7 +134,9 @@ impl<'a> FnEmitter<'a> {
                             ast_id,
                             self.m.interner.resolve(id),
                         );
-                        self.m.nested_types.declare(&name, s)
+                        self.m
+                            .nested_types
+                            .declare(&name, crate::nested_types::TypeSource::Stmt(s))
                     });
                 let built = match nested {
                     Some(stmt) => vec![stmt],

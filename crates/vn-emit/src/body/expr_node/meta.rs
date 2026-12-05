@@ -85,12 +85,9 @@ impl<'a> FnEmitter<'a> {
                 })
             }
 
-            ExprKind::ClassExpr { .. } => Some(TirExpr {
-                kind: TirExprKind::Var,
-                ty,
-                res: self.resolve_name("<anon>"),
-                span,
-            }),
+            ExprKind::ClassExpr { declaration } => {
+                Some(self.lower_class_expression(declaration, e, span))
+            }
 
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }

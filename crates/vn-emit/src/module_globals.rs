@@ -107,7 +107,7 @@ pub(super) fn collect_declared(
     for &stmt in &program.body {
         let kind = &ast_arena.stmt(stmt).kind;
         if let StmtKind::Decl(d) = kind {
-            collect_decl_names(d, ast_arena, &mut declared, interner);
+            collect_decl_names(d, &mut declared, interner);
         }
         if let StmtKind::Using { declarations, .. } = kind {
             for d in declarations {

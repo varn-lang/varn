@@ -1,0 +1,5 @@
+export const Shout = class {
+    say(word: str): str {
+        return `${word}!`
+    }
+};

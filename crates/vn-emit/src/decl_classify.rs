@@ -1,4 +1,4 @@
-use vn_core::ast::{AstArena, Decl, ExportDecl, FunctionDecl};
+use vn_core::ast::{Decl, ExportDecl, FunctionDecl};
 
 pub(super) fn is_type_symbol(kind: vn_sem::symbol::SymbolKind) -> bool {
     use vn_sem::symbol::SymbolKind as K;
@@ -151,19 +151,4 @@ pub(super) fn enum_decl(decl: &Decl) -> Option<&vn_core::ast::EnumDecl> {
         | Decl::Export(_)
         | Decl::Extension(_) => None,
     }
-}
-
-pub(super) fn anon_class_of<'a>(
-    decl: &'a Decl,
-    ast_arena: &'a AstArena,
-) -> Option<&'a vn_core::ast::ClassDecl> {
-    let v = variable_decl(decl)?;
-    for d in &v.declarators {
-        if let Some(init) = d.init
-            && let vn_core::ast::ExprKind::ClassExpr { declaration } = &ast_arena.expr(init).kind
-        {
-            return Some(declaration);
-        }
-    }
-    None
 }

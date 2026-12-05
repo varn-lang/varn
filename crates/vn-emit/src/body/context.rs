@@ -105,3 +105,12 @@ pub(crate) struct FnEmitter<'a> {
 
     pub(super) place_target: bool,
 }
+
+impl ModuleCtx<'_> {
+    pub(crate) fn class_name(&self, class: &vn_core::ast::ClassDecl) -> Arc<str> {
+        match self.type_names.get(&class.ast_id) {
+            Some(name) => name.clone(),
+            None => unreachable!("the binder names every class it binds"),
+        }
+    }
+}

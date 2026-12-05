@@ -1,8 +1,6 @@
 use super::body::FnEmitter;
 use super::body::ModuleCtx;
-use super::decl_classify::{
-    anon_class_of, class_decl, enum_decl, free_function, namespace_decl, variable_decl,
-};
+use super::decl_classify::{class_decl, enum_decl, free_function, namespace_decl, variable_decl};
 use super::decorators::emit_fn_decorator_app;
 use super::namespaces::{emit_namespace_object, ns_nested_types};
 use rustc_hash::FxHashMap;
@@ -50,11 +48,6 @@ pub(super) fn lower_top_level(
                     &mut top,
                     &mut top_body,
                 );
-            }
-            StmtKind::Decl(d) if anon_class_of(d, ast_arena).is_some() => {
-                top_body.push(TirStmt::BuildClass(class_ord));
-                class_ord += 1;
-                top_body.extend(top.lower_stmt_as_block(stmt));
             }
             StmtKind::Decl(d)
                 if free_function(d).is_some_and(|f| {
