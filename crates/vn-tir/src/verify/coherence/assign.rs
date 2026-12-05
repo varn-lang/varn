@@ -117,7 +117,12 @@ fn function_assignable(
     depth: usize,
 ) -> bool {
     let fixed = |signature: &Signature| signature.params.len() - usize::from(signature.has_rest);
-    if !source.has_rest && !target.has_rest && source.params.len() > target.params.len() {
+    let omissible = |ty: &BackendTy| matches!(ty, BackendTy::Nullable(_) | BackendTy::Dynamic(_));
+    if !target.has_rest
+        && !source.params[target.params.len().min(fixed(source))..fixed(source)]
+            .iter()
+            .all(omissible)
+    {
         return false;
     }
     let shared = fixed(source).min(fixed(target));

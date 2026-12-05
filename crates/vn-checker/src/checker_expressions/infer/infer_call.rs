@@ -200,10 +200,19 @@ impl<'r> Checker<'r> {
                     .as_ref()
                     .map(|m| self.resolve_type_node_cached(m, bind))
                     .or_else(|| {
-                        expected_params
-                            .get(i)
-                            .map(|ep| Type::resolved(ep.ty))
-                            .filter(|t| !t.is_unresolved())
+                        let ep = expected_params.get(i)?;
+                        let given = Type::resolved(ep.ty);
+                        if given.is_unresolved() {
+                            return None;
+                        }
+                        Some(if ep.optional && p.default.is_none() {
+                            Type::make_nullable(
+                                given,
+                                &mut *std::sync::Arc::make_mut(&mut self.ty_table),
+                            )
+                        } else {
+                            given
+                        })
                     })
                     .or_else(|| {
                         p.default.map(|d| self.infer_type(rec, d, bind))

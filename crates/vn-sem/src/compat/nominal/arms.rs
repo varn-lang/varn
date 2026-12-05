@@ -1,3 +1,4 @@
+use super::super::compat_fn_sig::params_accept;
 use super::super::compat_lookup::{
     class_members_match_object, class_value_satisfies, compatible_named, is_known_named,
     named_members, object_matches_class_members,
@@ -310,19 +311,8 @@ pub fn nominal_arms(
                     table,
                 );
             Some(
-                ft2.params.len() <= ft1.params.len()
-                    && return_ok
-                    && ft1.params.iter().zip(ft2.params.iter()).all(|(t1, t2)| {
-                        t(t2.ty).is_unresolved()
-                            || (types_compatible_impl(
-                                &t(t2.ty),
-                                &t(t1.ty),
-                                bind,
-                                cache,
-                                in_progress,
-                                table,
-                            ) && t1.optional == t2.optional)
-                    }),
+                return_ok
+                    && params_accept(&ft1.params, &ft2.params, bind, cache, in_progress, table),
             )
         }
         _ => None,

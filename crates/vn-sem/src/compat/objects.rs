@@ -1,3 +1,4 @@
+use super::compat_fn_sig::params_accept;
 use super::core::types_compatible_impl;
 use super::scalar::t;
 use crate::bind::BindView;
@@ -103,17 +104,7 @@ pub(super) fn object_arm(
                                 in_progress,
                                 table,
                             )
-                            || p1.len() != p2.len()
-                            || p1.iter().zip(p2.iter()).any(|(t1, t2)| {
-                                !types_compatible_impl(
-                                    &t(t1.ty),
-                                    &t(t2.ty),
-                                    bind,
-                                    cache,
-                                    in_progress,
-                                    table,
-                                ) || t1.optional != t2.optional
-                            })
+                            || !params_accept(p1, &p2, bind, cache, in_progress, table)
                         {
                             ok = false;
                             break 'outer;

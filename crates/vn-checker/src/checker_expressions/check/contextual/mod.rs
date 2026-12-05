@@ -23,6 +23,11 @@ impl<'r> Checker<'r> {
             if has_ann || ep_ty.is_unresolved() {
                 continue;
             }
+            let ep_ty = if ep.optional && ap.default.is_none() {
+                Type::make_nullable(ep_ty, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
+            } else {
+                ep_ty
+            };
             if !matches!(ap.pattern, vn_core::ast::Pattern::Identifier { .. }) {
                 self.check_pattern(rec, &ap.pattern, &ep_ty, bind);
                 continue;
