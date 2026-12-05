@@ -117,6 +117,10 @@ impl<'a> FnEmitter<'a> {
         }
         if let ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind {
             let c = self.lower_expr(callee);
+            let shadowed = matches!(
+                c.res,
+                Resolution::Local(_) | Resolution::Param(_) | Resolution::Upvalue(_)
+            );
             let c = self.held_before_args(call_id, args, c);
             let targs = self.lower_call_args(call_id, args);
             let callee_sig = self.callee_signature(callee);
@@ -132,10 +136,8 @@ impl<'a> FnEmitter<'a> {
                 .and_then(|sig| self.tt.signature(sig))
                 .is_none_or(|sig| sig.has_rest);
             let mut targs = targs;
-            if let Some((_, arity)) = self
-                .known_fn(*name)
-                .filter(|_| all_positional && !takes_rest)
-            {
+            let known = self.known_fn(*name).filter(|_| !shadowed);
+            if let Some((_, arity)) = known.filter(|_| all_positional && !takes_rest) {
                 targs = self.fill_omitted(targs, Some(call_id), callee_sig);
                 while targs.len() < arity as usize {
                     targs.push(TirArg::Expr(TirExpr {
@@ -146,7 +148,7 @@ impl<'a> FnEmitter<'a> {
                     }));
                 }
             }
-            let res = match self.known_fn(*name) {
+            let res = match known {
                 Some((fn_id, arity))
                     if all_positional
                         && arity as usize == targs.len()
@@ -154,10 +156,11 @@ impl<'a> FnEmitter<'a> {
                 {
                     Resolution::DirectFn(vn_tir::FnId(fn_id))
                 }
-                _ if all_positional && self.m.math_intrinsics.contains_key(name) => {
+                _ if all_positional && !shadowed && self.m.math_intrinsics.contains_key(name) => {
                     Resolution::Intrinsic(self.m.math_intrinsics[name] as u16)
                 }
                 _ if all_positional
+                    && !shadowed
                     && let Some(resolved) = self.native_resolution(
                         self.m.interner.resolve(*name),
                         &targs,
