@@ -269,9 +269,8 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
   mismo patrón está en `ObjData::shape`/`set_shape` y conviene auditar
   `ExecCtx::globals_mut`.
 - Reducción de `unsafe` en `jit_frame.rs` y en los helpers del JIT.
-- No existe el arrow genérico: `const f = <T>(a: T): T => a` da VN2002.
-- Un arrow no puede declarar como retorno un tipo función entre paréntesis:
-  `(): ((int) => str) => f` consume el `=>` del cuerpo y da VN2007. Con un alias
-  de tipo sí compila.
+- Una función genérica no se puede pasar donde se espera un tipo función
+  concreto (`xs.map(id)`, `const f: (a: int) => int = id`): falta instanciarla
+  contra el tipo esperado.
 - Leer un método como valor (`const g = new K().f`) se baja por nombre
   (`DynReason::Unrecorded`).

@@ -264,3 +264,50 @@ function second<T, U>(a: T, b: U): U {
 function padded<T>(a: T, ...more: int[]): int {
     return more.length;
 }
+
+interface Counted {
+    n: int;
+}
+class Seven implements Counted {
+    n: int = 7;
+}
+
+await describe("callables: generic expressions and returned functions", async () => {
+    await it("arrows and function expressions declare type parameters", async () => {
+        const same = <T>(value: T): T => value;
+        const last = function <A, B>(a: A, b: B): B {
+            return b;
+        };
+        const later = async <T>(value: T): Task<T> => value;
+        expect(same(1) + 1).toBe(2);
+        expect(same("abc").length).toBe(3);
+        expect(same<float>(1) + 0.5).toBe(1.5);
+        expect(last(1, "xy").length).toBe(2);
+        expect(await later(2)).toBe(2);
+    });
+
+    await it("a type parameter is bounded", () => {
+        const read = <T extends Counted>(value: T): int => value.n;
+        expect(read(new Seven())).toBe(7);
+    });
+
+    await it("an arrow returns a parenthesized function type", () => {
+        const plain = (): ((int, int, int) => str) => show3;
+        const block = (): ((int, int, int) => str) => {
+            return show3;
+        };
+        expect(plain()(1, 2, 3)).toBe("1,2,3");
+        expect(block()(1, 2, 3)).toBe("1,2,3");
+    });
+});
+
+function show3(a: int, b: int, c: int): str {
+    return `${a},${b},${c}`;
+}
+
+await describe("callables: a local hides a module function", async () => {
+    await it("calls the local one", () => {
+        const show3 = (value: int): int => value + 1;
+        expect(show3(1)).toBe(2);
+    });
+});

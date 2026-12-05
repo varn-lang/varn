@@ -1,0 +1,6 @@
+// expect: error[VN3202]
+interface Counted {
+    n: int;
+}
+const read = <T extends Counted>(value: T): int => value.n;
+read(1);
