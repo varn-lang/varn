@@ -369,12 +369,7 @@ fn rest_pack_slots(
     mapping: &FxHashMap<vn_core::Atom, Type>,
     table: &CheckerTyTable,
 ) -> Option<Vec<CheckerTyId>> {
-    let element = if let TypeKind::Array(inner) = table.get(rest_ty) {
-        inner
-    } else {
-        rest_ty
-    };
-    let TypeKind::Named(name, _) = table.get(element) else {
+    let TypeKind::Named(name, _) = table.get(rest_ty) else {
         return None;
     };
     let packed = mapping.get(&name)?;
