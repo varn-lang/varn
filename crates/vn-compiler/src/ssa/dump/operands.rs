@@ -35,6 +35,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
         BackendTy::Array(_) => "array",
         BackendTy::Map(..) => "map",
         BackendTy::Set(_) => "set",
+        BackendTy::Range(_) => "range",
         BackendTy::Tuple(_) => "tuple",
         BackendTy::Class(_) => "class",
         BackendTy::Nullable(_) => "nullable",

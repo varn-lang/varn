@@ -37,8 +37,9 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
         return true;
     }
 
-    if let (BackendTy::Array(a), BackendTy::Array(b)) | (BackendTy::Set(a), BackendTy::Set(b)) =
-        (from, to)
+    if let (BackendTy::Array(a), BackendTy::Array(b))
+    | (BackendTy::Set(a), BackendTy::Set(b))
+    | (BackendTy::Range(a), BackendTy::Range(b)) = (from, to)
         && m.types.contains(a)
         && m.types.contains(b)
     {

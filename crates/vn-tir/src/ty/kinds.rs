@@ -22,6 +22,7 @@ impl BackendTy {
             | other @ BackendTy::Array(_)
             | other @ BackendTy::Map(..)
             | other @ BackendTy::Set(_)
+            | other @ BackendTy::Range(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Class(_)
             | other @ BackendTy::Enum(_)
@@ -73,7 +74,7 @@ impl BackendTy {
             BackendTy::Tuple(_) => Some(T::Tuple),
             BackendTy::Enum(_) => Some(T::Enum),
             BackendTy::Fn(_) => Some(T::Function),
-            BackendTy::Dynamic(DynReason::Range(_)) => Some(T::Range),
+            BackendTy::Range(_) => Some(T::Range),
             BackendTy::Dynamic(DynReason::TaskHandle(_)) => Some(T::TaskHandle),
             BackendTy::Dynamic(
                 DynReason::HostBoundary
@@ -119,6 +120,7 @@ impl BackendTy {
             | other @ BackendTy::Array(_)
             | other @ BackendTy::Map(..)
             | other @ BackendTy::Set(_)
+            | other @ BackendTy::Range(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Class(_)
             | other @ BackendTy::Enum(_)

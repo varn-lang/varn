@@ -200,13 +200,13 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Nullable(_)
             | vn_tir::BackendTy::Void
             | vn_tir::BackendTy::Never
+            | vn_tir::BackendTy::Range(_)
             | vn_tir::BackendTy::Dynamic(
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
                 | vn_tir::DynReason::Awaitable(_)
                 | vn_tir::DynReason::Yields(_)
-                | vn_tir::DynReason::Range(_)
                 | vn_tir::DynReason::TaskHandle(_)
                 | vn_tir::DynReason::ClassObject(_)
                 | vn_tir::DynReason::CoreMember
@@ -248,6 +248,7 @@ impl Builder<'_> {
                     | BackendTy::Array(_)
                     | BackendTy::Map(..)
                     | BackendTy::Set(_)
+                    | BackendTy::Range(_)
                     | BackendTy::Tuple(_)
                     | BackendTy::Class(_)
                     | BackendTy::Nullable(_) => {
@@ -274,6 +275,7 @@ impl Builder<'_> {
             | BackendTy::Array(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_) => {
                 return Err(crate::OptError::Unsupported(

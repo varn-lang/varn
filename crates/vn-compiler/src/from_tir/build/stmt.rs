@@ -98,6 +98,7 @@ impl<'m> Builder<'m> {
                         | BackendTy::Array(_)
                         | BackendTy::Map(..)
                         | BackendTy::Set(_)
+                        | BackendTy::Range(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)
                         | BackendTy::Nullable(_) => self.emit(SsaOp::ConstNull, declared),

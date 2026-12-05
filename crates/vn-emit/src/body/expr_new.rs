@@ -81,6 +81,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Array(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)

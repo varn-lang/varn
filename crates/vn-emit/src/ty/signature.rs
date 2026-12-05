@@ -29,6 +29,7 @@ pub fn lower_signature(
                 | BackendTy::Array(_)
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
+                | BackendTy::Range(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
                 | BackendTy::Enum(_)

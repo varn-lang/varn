@@ -126,6 +126,7 @@ fn check_args(
         | Some(BackendTy::Array(_))
         | Some(BackendTy::Map(..))
         | Some(BackendTy::Set(_))
+        | Some(BackendTy::Range(_))
         | Some(BackendTy::Tuple(_))
         | Some(BackendTy::Class(_))
         | Some(BackendTy::Enum(_))

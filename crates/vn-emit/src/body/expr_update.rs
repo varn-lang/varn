@@ -29,6 +29,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Decimal
             | BackendTy::BigInt
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
             | BackendTy::Enum(_)

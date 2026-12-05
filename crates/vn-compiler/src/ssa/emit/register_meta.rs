@@ -62,9 +62,8 @@ pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
         | BackendTy::Tuple(_)
         | BackendTy::Decimal
         | BackendTy::BigInt
-        | BackendTy::Dynamic(DynReason::Runtime | DynReason::Range(_) | DynReason::TaskHandle(_)) => {
-            SlotKind::Ref
-        }
+        | BackendTy::Dynamic(DynReason::Runtime | DynReason::TaskHandle(_))
+        | BackendTy::Range(_) => SlotKind::Ref,
 
         BackendTy::Nullable(_) | BackendTy::Void | BackendTy::Never | BackendTy::Dynamic(_) => {
             SlotKind::Dynamic

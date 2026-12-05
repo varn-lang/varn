@@ -115,6 +115,11 @@ Pasos, un commit cada uno:
    `Unrecorded` y se elimina en la fase 2.
 5. Hecho. `DynReason::Callable` no existe y `unrecorded` no subió.
 
+#### 1.2 Range
+
+Hecho. `BackendTy::Range(TyId)` sustituye a `Dynamic(Range)`; "range" pasó de 144
+nodos a cero.
+
 ### Fase 2. Clasificar las razones restantes
 
 Para `declared`, `object type`, `union`, `runtime`, `type parameter`, `interface`,

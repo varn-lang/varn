@@ -220,7 +220,6 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::IndexSignature
                                 | DynReason::Awaitable(_)
                                 | DynReason::Yields(_)
-                                | DynReason::Range(_)
                                 | DynReason::Interface(_)
                                 | DynReason::TaskHandle(_)
                                 | DynReason::ClassObject(_)
@@ -242,6 +241,7 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Array(_)
                             | BackendTy::Map(..)
                             | BackendTy::Set(_)
+                            | BackendTy::Range(_)
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
                             | BackendTy::Enum(_)
@@ -266,6 +266,7 @@ impl<'a> FnEmitter<'a> {
                         | BackendTy::Array(_)
                         | BackendTy::Map(..)
                         | BackendTy::Set(_)
+                        | BackendTy::Range(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)
                         | BackendTy::Enum(_)

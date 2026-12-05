@@ -196,6 +196,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::BigInt
             | BackendTy::Map(..)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
             | BackendTy::Enum(_)
@@ -274,6 +275,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Array(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
@@ -299,6 +301,7 @@ impl<'a> FnEmitter<'a> {
             | t @ BackendTy::Array(_)
             | t @ BackendTy::Map(..)
             | t @ BackendTy::Set(_)
+            | t @ BackendTy::Range(_)
             | t @ BackendTy::Tuple(_)
             | t @ BackendTy::Class(_)
             | t @ BackendTy::Enum(_)

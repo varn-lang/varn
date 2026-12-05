@@ -353,7 +353,7 @@ fn lower_builtin(
         (BuiltinType::TaskHandle, [result]) => {
             BackendTy::Dynamic(DynReason::TaskHandle(lower(result, tt)))
         }
-        (BuiltinType::Range, [bound]) => BackendTy::Dynamic(DynReason::Range(lower(bound, tt))),
+        (BuiltinType::Range, [bound]) => BackendTy::Range(lower(bound, tt)),
         (BuiltinType::Class, [instance]) => {
             BackendTy::Dynamic(DynReason::ClassObject(lower(instance, tt)))
         }

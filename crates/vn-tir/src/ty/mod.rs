@@ -61,8 +61,6 @@ pub enum DynReason {
 
     Yields(TyId),
 
-    Range(TyId),
-
     TaskHandle(TyId),
 
     ClassObject(TyId),
@@ -98,6 +96,7 @@ pub enum BackendTy {
     Array(TyId),
     Map(TyId, TyId),
     Set(TyId),
+    Range(TyId),
     Tuple(TyListId),
     Class(ClassId),
     Enum(EnumId),

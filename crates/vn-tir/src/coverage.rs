@@ -26,16 +26,15 @@ fn reason_index(r: DynReason) -> usize {
         DynReason::Boxed => 8,
         DynReason::Runtime => 9,
         DynReason::Generic => 10,
-        DynReason::Range(_) => 11,
-        DynReason::Interface(_) => 12,
-        DynReason::TaskHandle(_) => 13,
-        DynReason::CoreMember => 14,
-        DynReason::Spread => 15,
-        DynReason::ClassObject(_) => 17,
+        DynReason::Interface(_) => 11,
+        DynReason::TaskHandle(_) => 12,
+        DynReason::CoreMember => 13,
+        DynReason::Spread => 14,
+        DynReason::ClassObject(_) => 16,
     }
 }
 
-const REASON_COUNT: usize = 18;
+const REASON_COUNT: usize = 17;
 
 const REASON_LABELS: [&str; REASON_COUNT] = [
     "host boundary",
@@ -49,7 +48,6 @@ const REASON_LABELS: [&str; REASON_COUNT] = [
     "boxed",
     "runtime",
     "type parameter",
-    "range",
     "interface",
     "task handle",
     "core member",

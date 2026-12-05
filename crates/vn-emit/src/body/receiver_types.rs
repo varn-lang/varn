@@ -16,6 +16,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Array(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
@@ -68,6 +69,7 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Array(_) => K::Array,
             BackendTy::Map(..) => K::Map,
             BackendTy::Set(_) => K::Set,
+            BackendTy::Range(_) => K::Range,
             BackendTy::Tuple(_) => K::Tuple,
             BackendTy::Fn(_) => K::Function,
             BackendTy::Enum(id) => {
@@ -115,7 +117,7 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Decimal => T::Decimal,
             BackendTy::BigInt => T::BigInt,
             BackendTy::Dynamic(DynReason::Yields(_)) => T::Generator,
-            BackendTy::Dynamic(DynReason::Range(_)) => T::Range,
+            BackendTy::Range(_) => T::Range,
             BackendTy::Tuple(_)
             | BackendTy::Class(_)
             | BackendTy::Enum(_)

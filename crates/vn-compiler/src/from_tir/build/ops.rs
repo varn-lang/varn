@@ -23,6 +23,7 @@ pub(super) fn numeric_domain(bt: BackendTy) -> Option<vn_core::NumericDomain> {
         | BackendTy::Array(_)
         | BackendTy::Map(..)
         | BackendTy::Set(_)
+        | BackendTy::Range(_)
         | BackendTy::Tuple(_)
         | BackendTy::Class(_)
         | BackendTy::Enum(_)

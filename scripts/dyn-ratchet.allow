@@ -269,13 +269,11 @@ tests/bigint-arbitrary.test.vn|runtime|2|0
 tests/bigint-arbitrary.test.vn|task|4|0
 tests/binding-conditions-entries-and-optional-calls.test.vn|class object|1|0
 tests/binding-conditions-entries-and-optional-calls.test.vn|object type|9|2
-tests/binding-conditions-entries-and-optional-calls.test.vn|range|2|0
 tests/binding-conditions-entries-and-optional-calls.test.vn|task|7|0
 tests/bool-and-reference-arrays.test.vn|task|4|0
 tests/bool-and-reference-arrays.test.vn|union|2|0
 tests/boolean.test.vn|task|3|0
 tests/boxed-int-range.test.vn|task|3|0
-tests/builtin-names-shadowed.test.vn|range|2|0
 tests/builtin-names-shadowed.test.vn|task|3|0
 tests/bytes-and-string-limits.test.vn|runtime|3|0
 tests/bytes-and-string-limits.test.vn|task|8|0
@@ -298,7 +296,6 @@ tests/call-shape-and-optional-parameters.test.vn|task|13|0
 tests/call-shape-and-optional-parameters.test.vn|type parameter|3|0
 tests/callback-exceptions.test.vn|class object|2|0
 tests/callback-exceptions.test.vn|object type|2|0
-tests/callback-exceptions.test.vn|range|1|0
 tests/callback-exceptions.test.vn|runtime|1|0
 tests/callback-exceptions.test.vn|task|4|0
 tests/canonical-bytes-and-streams.test.vn|class object|2|0
@@ -346,7 +343,6 @@ tests/classes.test.vn|declared|6|0
 tests/classes.test.vn|task|6|0
 tests/classes.test.vn|unrecorded|0|1
 tests/clif-negative-int.test.vn|task|2|0
-tests/clif-range.test.vn|range|17|0
 tests/clif-range.test.vn|task|2|0
 tests/closure-in-object-literal.test.vn|object type|12|5
 tests/closure-in-object-literal.test.vn|task|4|0
@@ -617,7 +613,6 @@ tests/gpu-compute.test.vn|task|9|0
 tests/handled-task-rejections.test.vn|class object|1|0
 tests/handled-task-rejections.test.vn|task handle|6|0
 tests/handled-task-rejections.test.vn|task|7|0
-tests/heap-values-are-references.test.vn|range|10|0
 tests/heap-values-are-references.test.vn|task|3|0
 tests/homonymous-variants.test.vn|runtime|4|0
 tests/homonymous-variants.test.vn|task|2|0
@@ -653,7 +648,6 @@ tests/import-meta-main.test.vn|task|3|0
 tests/imported-class-without-constructor.test.vn|runtime|1|0
 tests/imported-class-without-constructor.test.vn|task|4|0
 tests/index-by-name.test.vn|class object|2|0
-tests/index-by-name.test.vn|range|1|0
 tests/index-by-name.test.vn|task|5|0
 tests/index-of-is-optional.test.vn|task|4|0
 tests/initialization-order.test.vn|task|3|0
@@ -925,7 +919,6 @@ tests/postfix-update-stays-on-its-line.test.vn|object type|2|0
 tests/postfix-update-stays-on-its-line.test.vn|task|3|0
 tests/power-shift-and-float-extremes.test.vn|runtime|19|0
 tests/power-shift-and-float-extremes.test.vn|task|10|0
-tests/premium-apis-test.test.vn|range|4|0
 tests/premium-apis-test.test.vn|task|2|0
 tests/primary-constructors-nullish-assign.test.vn|declared|21|0
 tests/primary-constructors-nullish-assign.test.vn|task|4|0
@@ -935,14 +928,11 @@ tests/qualified-variants-on-open-subjects.test.vn|declared|11|0
 tests/qualified-variants-on-open-subjects.test.vn|runtime|8|0
 tests/qualified-variants-on-open-subjects.test.vn|task|3|0
 tests/qualified-variants-on-open-subjects.test.vn|union|9|0
-tests/range-generic.test.vn|range|29|0
 tests/range-generic.test.vn|task|3|0
 tests/range-indexing.test.vn|task|6|0
-tests/range-limits.test.vn|range|34|0
 tests/range-limits.test.vn|runtime|3|0
 tests/range-limits.test.vn|task|6|0
 tests/ranges.test.vn|class object|1|1
-tests/ranges.test.vn|range|18|0
 tests/ranges.test.vn|task|4|0
 tests/raw-strings-and-with-expressions.test.vn|interface|7|3
 tests/raw-strings-and-with-expressions.test.vn|object type|12|0
@@ -1006,7 +996,6 @@ tests/runtime-error-across-await.test.vn|declared|3|0
 tests/runtime-error-across-await.test.vn|runtime|4|0
 tests/runtime-error-across-await.test.vn|task|12|0
 tests/safepoint-roots.test.vn|class object|1|0
-tests/safepoint-roots.test.vn|range|3|0
 tests/safepoint-roots.test.vn|runtime|2|0
 tests/safepoint-roots.test.vn|task|2|0
 tests/self-recursion-return-kind.test.vn|task|3|0
@@ -1026,7 +1015,6 @@ tests/simple-file-test.test.vn|declared|2|0
 tests/simple-file-test.test.vn|task|2|0
 tests/spread-sources.test.vn|class object|3|0
 tests/spread-sources.test.vn|declared|1|0
-tests/spread-sources.test.vn|range|3|0
 tests/spread-sources.test.vn|task|4|0
 tests/sqlite-contract.test.vn|runtime|35|0
 tests/sqlite-contract.test.vn|task|17|0
@@ -1049,7 +1037,6 @@ tests/stdlib-comprehensive-test.test.vn|class object|7|1
 tests/stdlib-comprehensive-test.test.vn|core member|0|1
 tests/stdlib-comprehensive-test.test.vn|declared|4|0
 tests/stdlib-comprehensive-test.test.vn|object type|10|1
-tests/stdlib-comprehensive-test.test.vn|range|3|0
 tests/stdlib-comprehensive-test.test.vn|task handle|3|0
 tests/stdlib-comprehensive-test.test.vn|task|13|0
 tests/stdlib-comprehensive-test.test.vn|type parameter|4|0
@@ -1069,7 +1056,6 @@ tests/stdlib-math-advanced.test.vn|task|4|0
 tests/stdlib-migration-test.test.vn|class object|9|3
 tests/stdlib-migration-test.test.vn|declared|5|0
 tests/stdlib-migration-test.test.vn|object type|2|0
-tests/stdlib-migration-test.test.vn|range|14|0
 tests/stdlib-migration-test.test.vn|task|2|0
 tests/stdlib-migration-test.test.vn|type parameter|1|0
 tests/stdlib-migration-test.test.vn|union|4|0
@@ -1096,7 +1082,6 @@ tests/str-concat-typed.test.vn|task|2|0
 tests/str-split-empty-separator.test.vn|task|4|0
 tests/str-strict-ranges.test.vn|task|5|0
 tests/string-index.test.vn|declared|1|0
-tests/string-index.test.vn|range|2|0
 tests/string-index.test.vn|runtime|1|0
 tests/string-index.test.vn|task|9|0
 tests/string-length-chars.test.vn|task|4|0
@@ -1259,7 +1244,6 @@ tests/url-parsing-and-resolution.test.vn|union|1|0
 tests/using-top-level-loops.test.vn|task|3|0
 tests/value-display.test.vn|class object|2|0
 tests/value-display.test.vn|object type|2|0
-tests/value-display.test.vn|range|1|0
 tests/value-display.test.vn|task|5|0
 tests/websocket-framing.test.vn|class object|10|0
 tests/websocket-framing.test.vn|declared|10|0

@@ -115,6 +115,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Dynamic(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Class(_)
             | BackendTy::Nullable(_) => SsaOp::GetProperty {
                 object: obj,

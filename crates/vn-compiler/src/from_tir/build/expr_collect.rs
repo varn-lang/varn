@@ -99,6 +99,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Array(_)
             | BackendTy::Map(_, _)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
                 if exact =>
             {
@@ -116,6 +117,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Array(_)
             | BackendTy::Map(_, _)
             | BackendTy::Set(_)
+            | BackendTy::Range(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)

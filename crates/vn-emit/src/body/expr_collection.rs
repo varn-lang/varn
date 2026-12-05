@@ -3,8 +3,7 @@ use super::small_utils::prop_key_name;
 use std::sync::Arc;
 use vn_core::ast::{ArrayEl, ExprId, ObjectProp};
 use vn_tir::{
-    BackendTy, DynReason, Resolution, Span, TirArg, TirArrayEl, TirExpr, TirExprKind,
-    TirObjectEntry, TirStmt,
+    BackendTy, Resolution, Span, TirArg, TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt,
 };
 
 impl<'a> FnEmitter<'a> {
@@ -30,7 +29,7 @@ impl<'a> FnEmitter<'a> {
             }
             BackendTy::Set(inner) => self.tt.get(inner),
             BackendTy::Str => BackendTy::Char,
-            BackendTy::Dynamic(DynReason::Range(inner)) => self.tt.get(inner),
+            BackendTy::Range(inner) => self.tt.get(inner),
             BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
