@@ -103,8 +103,8 @@ no portable.
 
 Pasos, un commit cada uno:
 
-1. Las firmas pasan a `TyTable`, deduplicadas como los demás tipos (un solo dueño,
-   Ley 3). `TirModule::signatures` se borra.
+1. Hecho. Las firmas viven en `TyTable`, deduplicadas e inmutables, y
+   `TirModule::signatures` no existe.
 2. `Fn` gana forma portable entre módulos.
 3. `lower_type` baja `TypeKind::Fn` a `Fn(SigId)`; los métodos de las formas
    estructurales llevan su firma.
