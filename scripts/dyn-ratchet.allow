@@ -96,7 +96,7 @@ std/http/server.vn|declared|0|0|1
 std/http/server.vn|interface|2|1|1
 std/http/server.vn|runtime|6|0|4
 std/http/server.vn|union|4|0|0
-std/http/server.vn|unrecorded|0|0|11
+std/http/server.vn|unrecorded|0|0|8
 std/http/status.vn|object type|0|0|14
 std/io/stream.vn|declared|0|0|2
 std/io/stream.vn|interface|3|3|2
@@ -159,7 +159,7 @@ std/task/combinators.vn|declared|0|0|1
 std/task/combinators.vn|runtime|5|0|3
 std/task/combinators.vn|type parameter|7|0|3
 std/task/combinators.vn|union|3|0|0
-std/task/combinators.vn|unrecorded|0|0|6
+std/task/combinators.vn|unrecorded|0|0|5
 std/task/cron.vn|declared|2|0|26
 std/task/cron.vn|unrecorded|0|0|3
 std/task/group.vn|declared|0|0|1
@@ -229,1140 +229,834 @@ tests/advanced-enums.test.vn|core member|0|11|0
 tests/advanced-enums.test.vn|runtime|12|0|0
 tests/advanced-enums.test.vn|type parameter|2|0|3
 tests/advanced-enums.test.vn|union|4|0|1
-tests/advanced-enums.test.vn|unrecorded|0|0|6
+tests/advanced-enums.test.vn|unrecorded|0|0|3
 tests/advanced-generics.test.vn|declared|2|0|2
 tests/advanced-generics.test.vn|type parameter|43|0|20
-tests/advanced-generics.test.vn|unrecorded|0|0|2
 tests/advanced-higher-order.test.vn|declared|1|0|1
 tests/advanced-higher-order.test.vn|type parameter|33|0|18
-tests/advanced-higher-order.test.vn|unrecorded|0|0|2
 tests/algebraic-identities.test.vn|declared|0|0|1
-tests/algebraic-identities.test.vn|unrecorded|0|0|2
 tests/alias-of-imported-class.test.vn|declared|0|0|1
 tests/alias-of-imported-class.test.vn|runtime|1|0|0
-tests/alias-of-imported-class.test.vn|unrecorded|0|0|3
+tests/alias-of-imported-class.test.vn|unrecorded|0|0|2
 tests/arithmetic.test.vn|declared|0|0|1
-tests/arithmetic.test.vn|unrecorded|0|0|1
 tests/array-element-inference.test.vn|declared|0|0|1
 tests/array-element-inference.test.vn|object type|2|0|1
 tests/array-element-inference.test.vn|union|6|0|0
-tests/array-element-inference.test.vn|unrecorded|0|0|2
 tests/array-literal-forwarding.test.vn|declared|0|0|1
 tests/array-literal-forwarding.test.vn|runtime|1|0|1
-tests/array-literal-forwarding.test.vn|unrecorded|0|0|5
 tests/array-pop-shift-nullable.test.vn|declared|0|0|1
-tests/array-pop-shift-nullable.test.vn|unrecorded|0|0|1
 tests/array-regex-and-never-union.test.vn|core member|0|5|0
 tests/array-regex-and-never-union.test.vn|declared|0|0|1
 tests/array-regex-and-never-union.test.vn|runtime|3|0|1
-tests/array-regex-and-never-union.test.vn|unrecorded|0|0|6
 tests/array-remembered-prefix.test.vn|declared|0|0|1
-tests/array-remembered-prefix.test.vn|unrecorded|0|0|5
 tests/array-search-equality.test.vn|declared|0|0|1
-tests/array-search-equality.test.vn|unrecorded|0|0|1
 tests/arrays.test.vn|declared|0|0|1
-tests/arrays.test.vn|unrecorded|0|0|1
 tests/async-fs.test.vn|declared|0|0|2
 tests/async-fs.test.vn|runtime|2|0|1
-tests/async-fs.test.vn|unrecorded|0|0|7
+tests/async-fs.test.vn|unrecorded|0|0|4
 tests/async-generator-next-is-task.test.vn|declared|3|0|1
 tests/async-generator-next-is-task.test.vn|runtime|1|0|1
-tests/async-generator-next-is-task.test.vn|unrecorded|0|0|3
 tests/async-generators.test.vn|declared|10|0|1
 tests/async-generators.test.vn|runtime|1|0|2
-tests/async-generators.test.vn|unrecorded|0|0|3
 tests/async-process.test.vn|declared|0|0|2
 tests/async-process.test.vn|interface|7|4|2
 tests/async-process.test.vn|runtime|0|0|1
-tests/async-process.test.vn|unrecorded|0|0|7
+tests/async-process.test.vn|unrecorded|0|0|4
 tests/async-resume-values.test.vn|declared|0|0|1
-tests/async-resume-values.test.vn|unrecorded|0|0|4
 tests/async-shapes-lib.test.vn|declared|0|0|1
 tests/async-shapes-lib.test.vn|unrecorded|0|0|1
 tests/async-shapes.test.vn|declared|0|0|2
 tests/async-shapes.test.vn|interface|3|3|0
-tests/async-shapes.test.vn|unrecorded|0|0|5
+tests/async-shapes.test.vn|unrecorded|0|0|1
 tests/async.test.vn|declared|0|0|1
 tests/async.test.vn|runtime|1|0|4
-tests/async.test.vn|unrecorded|0|0|3
 tests/bare-generic-takes-defaults.test.vn|interface|1|1|0
 tests/bare-generic-takes-defaults.test.vn|object type|1|0|1
 tests/bare-generic-takes-defaults.test.vn|type parameter|3|0|3
-tests/bare-generic-takes-defaults.test.vn|unrecorded|0|0|1
 tests/bigint-arbitrary.test.vn|declared|0|0|1
 tests/bigint-arbitrary.test.vn|runtime|2|0|1
-tests/bigint-arbitrary.test.vn|unrecorded|0|0|4
 tests/binding-conditions-entries-and-optional-calls.test.vn|declared|0|0|1
 tests/binding-conditions-entries-and-optional-calls.test.vn|object type|9|2|4
-tests/binding-conditions-entries-and-optional-calls.test.vn|unrecorded|0|0|7
 tests/bool-and-reference-arrays.test.vn|declared|0|0|2
 tests/bool-and-reference-arrays.test.vn|union|2|0|0
-tests/bool-and-reference-arrays.test.vn|unrecorded|0|0|7
+tests/bool-and-reference-arrays.test.vn|unrecorded|0|0|3
 tests/boolean.test.vn|declared|0|0|1
-tests/boolean.test.vn|unrecorded|0|0|1
 tests/boxed-int-range.test.vn|declared|0|0|1
-tests/boxed-int-range.test.vn|unrecorded|0|0|3
 tests/builtin-names-shadowed.test.vn|type parameter|0|0|3
-tests/builtin-names-shadowed.test.vn|unrecorded|0|0|3
 tests/bytes-and-string-limits.test.vn|declared|0|0|1
 tests/bytes-and-string-limits.test.vn|runtime|3|0|1
-tests/bytes-and-string-limits.test.vn|unrecorded|0|0|8
 tests/cached-resolution.test.vn|declared|0|0|3
 tests/cached-resolution.test.vn|interface|4|3|1
-tests/cached-resolution.test.vn|unrecorded|0|0|15
+tests/cached-resolution.test.vn|unrecorded|0|0|13
 tests/cached-warnings.test.vn|declared|0|0|3
 tests/cached-warnings.test.vn|interface|3|2|1
-tests/cached-warnings.test.vn|unrecorded|0|0|15
+tests/cached-warnings.test.vn|unrecorded|0|0|13
 tests/calendar-parts-and-large-functions.test.vn|declared|19|0|26
 tests/calendar-parts-and-large-functions.test.vn|object type|34|0|2
-tests/calendar-parts-and-large-functions.test.vn|unrecorded|0|0|6
 tests/call-arity.test.vn|declared|0|0|1
-tests/call-arity.test.vn|unrecorded|0|0|2
 tests/call-params-are-canonical.test.vn|type parameter|7|0|4
-tests/call-params-are-canonical.test.vn|unrecorded|0|0|1
 tests/call-shape-and-optional-parameters.test.vn|declared|7|0|2
 tests/call-shape-and-optional-parameters.test.vn|object type|1|0|0
 tests/call-shape-and-optional-parameters.test.vn|runtime|3|0|1
 tests/call-shape-and-optional-parameters.test.vn|type parameter|3|0|4
-tests/call-shape-and-optional-parameters.test.vn|unrecorded|0|0|1
 tests/callback-exceptions.test.vn|declared|0|0|1
 tests/callback-exceptions.test.vn|object type|2|0|0
 tests/callback-exceptions.test.vn|runtime|1|0|2
-tests/callback-exceptions.test.vn|unrecorded|0|0|4
 tests/canonical-bytes-and-streams.test.vn|declared|2|0|7
 tests/canonical-bytes-and-streams.test.vn|interface|4|1|1
 tests/canonical-bytes-and-streams.test.vn|runtime|1|0|1
 tests/canonical-bytes-and-streams.test.vn|union|1|0|0
-tests/canonical-bytes-and-streams.test.vn|unrecorded|0|0|15
+tests/canonical-bytes-and-streams.test.vn|unrecorded|0|0|11
 tests/canonical-types-regex-uuid-time.test.vn|declared|5|0|26
 tests/canonical-types-regex-uuid-time.test.vn|interface|9|9|0
-tests/canonical-types-regex-uuid-time.test.vn|unrecorded|0|0|8
+tests/canonical-types-regex-uuid-time.test.vn|unrecorded|0|0|4
 tests/capabilities-security.test.vn|declared|0|0|2
-tests/capabilities-security.test.vn|unrecorded|0|0|8
+tests/capabilities-security.test.vn|unrecorded|0|0|6
 tests/capabilities.test.vn|declared|1|0|1
 tests/capabilities.test.vn|interface|11|10|9
 tests/capabilities.test.vn|type parameter|2|0|3
-tests/capabilities.test.vn|unrecorded|0|0|3
 tests/captures-across-await.test.vn|declared|0|0|1
-tests/captures-across-await.test.vn|unrecorded|0|0|3
 tests/captures-are-shared-not-copied.test.vn|declared|1|0|1
 tests/captures-are-shared-not-copied.test.vn|runtime|1|0|1
-tests/captures-are-shared-not-copied.test.vn|unrecorded|0|0|7
 tests/captures-survive-a-pumped-await.test.vn|declared|0|0|1
-tests/captures-survive-a-pumped-await.test.vn|unrecorded|0|0|3
 tests/catch-values-survive-the-try.test.vn|declared|0|0|1
 tests/catch-values-survive-the-try.test.vn|runtime|0|0|1
-tests/catch-values-survive-the-try.test.vn|unrecorded|0|0|1
 tests/channel-endpoints-nested.test.vn|declared|0|0|1
 tests/channel-endpoints-nested.test.vn|object type|2|0|0
-tests/channel-endpoints-nested.test.vn|unrecorded|0|0|3
 tests/channels.test.vn|declared|0|0|1
 tests/channels.test.vn|runtime|8|0|4
-tests/channels.test.vn|unrecorded|0|0|2
 tests/char-literals.test.vn|declared|0|0|1
-tests/char-literals.test.vn|unrecorded|0|0|1
 tests/char-type.test.vn|declared|3|0|5
 tests/char-type.test.vn|interface|4|2|2
 tests/char-type.test.vn|union|8|0|0
-tests/char-type.test.vn|unrecorded|0|0|13
+tests/char-type.test.vn|unrecorded|0|0|5
 tests/class-build-order.test.vn|declared|0|0|1
 tests/class-build-order.test.vn|interface|5|4|1
-tests/class-build-order.test.vn|unrecorded|0|0|7
 tests/class-field-initialization.test.vn|declared|0|0|1
-tests/class-field-initialization.test.vn|unrecorded|0|0|1
 tests/class-keys-by-identity.test.vn|declared|0|0|1
-tests/class-keys-by-identity.test.vn|unrecorded|0|0|1
 tests/classes.test.vn|declared|6|0|4
-tests/classes.test.vn|unrecorded|0|0|1
 tests/clif-negative-int.test.vn|declared|0|0|1
-tests/clif-negative-int.test.vn|unrecorded|0|0|2
 tests/clif-range.test.vn|declared|0|0|1
-tests/clif-range.test.vn|unrecorded|0|0|2
 tests/closure-in-object-literal.test.vn|declared|0|0|1
 tests/closure-in-object-literal.test.vn|object type|12|5|5
-tests/closure-in-object-literal.test.vn|unrecorded|0|0|1
 tests/closure-narrowing-isolation.test.vn|declared|0|0|1
-tests/closure-narrowing-isolation.test.vn|unrecorded|0|0|1
 tests/closures.test.vn|declared|0|0|1
 tests/closures.test.vn|type parameter|3|0|2
-tests/closures.test.vn|unrecorded|0|0|1
 tests/collection-constructors.test.vn|declared|0|0|1
-tests/collection-constructors.test.vn|unrecorded|0|0|1
 tests/compiled-defaults-try-loops.test.vn|declared|2|0|2
 tests/compiled-defaults-try-loops.test.vn|runtime|3|0|5
-tests/compiled-defaults-try-loops.test.vn|unrecorded|0|0|1
 tests/complex-closures.test.vn|declared|0|0|1
 tests/complex-closures.test.vn|object type|16|11|4
 tests/complex-closures.test.vn|type parameter|6|0|6
-tests/complex-closures.test.vn|unrecorded|0|0|2
 tests/consolidated-std.test.vn|declared|4|0|18
-tests/consolidated-std.test.vn|unrecorded|0|0|12
+tests/consolidated-std.test.vn|unrecorded|0|0|11
 tests/constructor-signature.test.vn|declared|0|0|1
-tests/constructor-signature.test.vn|unrecorded|0|0|3
 tests/container-cast-validates.test.vn|declared|0|0|1
 tests/container-cast-validates.test.vn|runtime|0|0|1
-tests/container-cast-validates.test.vn|unrecorded|0|0|1
 tests/containers-are-invariant.test.vn|declared|2|0|1
 tests/containers-are-invariant.test.vn|interface|2|2|0
 tests/containers-are-invariant.test.vn|object type|1|0|1
 tests/containers-are-invariant.test.vn|runtime|1|0|1
 tests/containers-are-invariant.test.vn|union|8|0|1
-tests/containers-are-invariant.test.vn|unrecorded|0|0|2
 tests/control-flow-narrowing.test.vn|declared|4|0|2
-tests/control-flow-narrowing.test.vn|unrecorded|0|0|2
 tests/control-flow.test.vn|declared|0|0|1
 tests/control-flow.test.vn|object type|2|0|1
-tests/control-flow.test.vn|unrecorded|0|0|1
 tests/crypto-kdf-and-msgpack.test.vn|declared|0|0|2
 tests/crypto-kdf-and-msgpack.test.vn|union|71|0|1
-tests/crypto-kdf-and-msgpack.test.vn|unrecorded|0|0|7
+tests/crypto-kdf-and-msgpack.test.vn|unrecorded|0|0|3
 tests/crypto-sizes-and-decoding.test.vn|declared|0|0|3
 tests/crypto-sizes-and-decoding.test.vn|runtime|3|0|1
 tests/crypto-sizes-and-decoding.test.vn|union|1|0|0
-tests/crypto-sizes-and-decoding.test.vn|unrecorded|0|0|17
+tests/crypto-sizes-and-decoding.test.vn|unrecorded|0|0|12
 tests/csv-fidelity.test.vn|declared|0|0|3
 tests/csv-fidelity.test.vn|runtime|2|0|1
 tests/csv-fidelity.test.vn|type parameter|7|0|0
 tests/csv-fidelity.test.vn|union|24|0|0
-tests/csv-fidelity.test.vn|unrecorded|0|0|12
+tests/csv-fidelity.test.vn|unrecorded|0|0|6
 tests/dce-purity.test.vn|declared|0|0|1
 tests/dce-purity.test.vn|object type|1|0|1
-tests/dce-purity.test.vn|unrecorded|0|0|2
 tests/decimal-bigint.test.vn|declared|0|0|1
 tests/decimal-bigint.test.vn|runtime|2|0|1
-tests/decimal-bigint.test.vn|unrecorded|0|0|2
 tests/decimal-scale-rules.test.vn|declared|0|0|1
-tests/decimal-scale-rules.test.vn|unrecorded|0|0|5
 tests/decoding-keeps-the-width.test.vn|declared|0|0|2
 tests/decoding-keeps-the-width.test.vn|object type|2|0|0
 tests/decoding-keeps-the-width.test.vn|runtime|0|0|1
 tests/decoding-keeps-the-width.test.vn|type parameter|15|0|0
-tests/decoding-keeps-the-width.test.vn|unrecorded|0|0|4
+tests/decoding-keeps-the-width.test.vn|unrecorded|0|0|3
 tests/decorator-builtins.test.vn|declared|0|0|2
 tests/decorator-builtins.test.vn|interface|11|7|13
-tests/decorator-builtins.test.vn|unrecorded|0|0|3
+tests/decorator-builtins.test.vn|unrecorded|0|0|1
 tests/decorators.test.vn|declared|5|0|2
 tests/decorators.test.vn|interface|17|5|14
-tests/decorators.test.vn|unrecorded|0|0|4
+tests/decorators.test.vn|unrecorded|0|0|3
 tests/deep-class-hierarchy-across-modules.test.vn|declared|0|0|1
 tests/deep-class-hierarchy-across-modules.test.vn|runtime|4|0|1
-tests/deep-class-hierarchy-across-modules.test.vn|unrecorded|0|0|5
 tests/deep-structures.test.vn|declared|7|0|5
 tests/deep-structures.test.vn|object type|3|0|0
 tests/deep-structures.test.vn|runtime|0|0|1
-tests/deep-structures.test.vn|unrecorded|0|0|4
+tests/deep-structures.test.vn|unrecorded|0|0|3
 tests/default-union-param.test.vn|type parameter|3|0|3
 tests/default-union-param.test.vn|union|15|0|4
-tests/default-union-param.test.vn|unrecorded|0|0|1
 tests/destructuring-assignment.test.vn|core member|0|1|0
 tests/destructuring-assignment.test.vn|declared|0|0|1
 tests/destructuring-assignment.test.vn|object type|5|0|1
-tests/destructuring-assignment.test.vn|unrecorded|0|0|12
 tests/destructuring.test.vn|core member|0|1|0
 tests/destructuring.test.vn|declared|5|0|3
 tests/destructuring.test.vn|object type|34|2|12
-tests/destructuring.test.vn|unrecorded|0|0|1
 tests/discard-in-declarations.test.vn|declared|0|0|1
-tests/discard-in-declarations.test.vn|unrecorded|0|0|1
 tests/duration-components.test.vn|declared|12|0|12
-tests/duration-components.test.vn|unrecorded|0|0|6
 tests/dynamic-boundary-arguments.test.vn|declared|14|0|8
 tests/dynamic-boundary-arguments.test.vn|runtime|2|0|1
-tests/dynamic-boundary-arguments.test.vn|unrecorded|0|0|1
 tests/dynamic-boundary-collections.test.vn|declared|47|0|15
 tests/dynamic-boundary-collections.test.vn|runtime|2|0|1
 tests/dynamic-boundary-collections.test.vn|type parameter|4|0|0
 tests/dynamic-boundary-collections.test.vn|union|2|0|0
-tests/dynamic-boundary-collections.test.vn|unrecorded|0|0|4
+tests/dynamic-boundary-collections.test.vn|unrecorded|0|0|3
 tests/dynamic-boundary-coroutines.test.vn|declared|26|0|10
 tests/dynamic-boundary-coroutines.test.vn|runtime|6|0|5
-tests/dynamic-boundary-coroutines.test.vn|unrecorded|0|0|13
 tests/dynamic-boundary-object-to-map.test.vn|declared|3|0|3
 tests/dynamic-boundary-object-to-map.test.vn|object type|2|0|1
 tests/dynamic-boundary-object-to-map.test.vn|runtime|2|0|1
 tests/dynamic-boundary-object-to-map.test.vn|type parameter|6|0|0
-tests/dynamic-boundary-object-to-map.test.vn|unrecorded|0|0|4
+tests/dynamic-boundary-object-to-map.test.vn|unrecorded|0|0|3
 tests/dynamic-boundary-object-types.test.vn|declared|18|0|8
 tests/dynamic-boundary-object-types.test.vn|object type|20|4|5
 tests/dynamic-boundary-object-types.test.vn|runtime|2|0|1
 tests/dynamic-boundary-object-types.test.vn|type parameter|1|0|0
-tests/dynamic-boundary-object-types.test.vn|unrecorded|0|0|4
+tests/dynamic-boundary-object-types.test.vn|unrecorded|0|0|3
 tests/dynamic-boundary-recursive-types.test.vn|declared|8|0|5
 tests/dynamic-boundary-recursive-types.test.vn|object type|5|1|1
 tests/dynamic-boundary-recursive-types.test.vn|runtime|2|0|1
-tests/dynamic-boundary-recursive-types.test.vn|unrecorded|0|0|4
+tests/dynamic-boundary-recursive-types.test.vn|unrecorded|0|0|3
 tests/dynamic-boundary.test.vn|declared|124|0|34
 tests/dynamic-boundary.test.vn|object type|2|0|0
 tests/dynamic-boundary.test.vn|runtime|3|0|3
 tests/dynamic-boundary.test.vn|type parameter|1|0|3
-tests/dynamic-boundary.test.vn|unrecorded|0|0|1
 tests/ecma-features-and-meta-reflection.test.vn|declared|17|4|9
 tests/ecma-features-and-meta-reflection.test.vn|object type|14|0|2
 tests/ecma-features-and-meta-reflection.test.vn|union|12|0|0
-tests/ecma-features-and-meta-reflection.test.vn|unrecorded|0|0|6
 tests/edge-repairs.test.vn|declared|0|0|3
-tests/edge-repairs.test.vn|unrecorded|0|0|7
 tests/enum-identity.test.vn|declared|2|0|0
 tests/enum-identity.test.vn|runtime|6|0|0
 tests/enum-identity.test.vn|type parameter|1|0|2
-tests/enum-identity.test.vn|unrecorded|0|0|4
 tests/enum-is.test.vn|declared|10|0|3
 tests/enum-is.test.vn|runtime|5|0|1
-tests/enum-is.test.vn|unrecorded|0|0|1
 tests/enum-variant-slots.test.vn|declared|1|0|1
 tests/enum-variant-slots.test.vn|runtime|4|0|0
-tests/enum-variant-slots.test.vn|unrecorded|0|0|2
+tests/enum-variant-slots.test.vn|unrecorded|0|0|1
 tests/enums.test.vn|declared|0|0|1
 tests/enums.test.vn|runtime|2|0|0
-tests/enums.test.vn|unrecorded|0|0|1
 tests/env-distinguishes-unset-from-empty.test.vn|declared|0|0|2
 tests/env-distinguishes-unset-from-empty.test.vn|runtime|0|0|1
-tests/env-distinguishes-unset-from-empty.test.vn|unrecorded|0|0|9
+tests/env-distinguishes-unset-from-empty.test.vn|unrecorded|0|0|6
 tests/error-model.test.vn|declared|1|0|17
 tests/error-model.test.vn|runtime|54|0|8
 tests/error-model.test.vn|type parameter|2|0|0
 tests/error-model.test.vn|union|7|0|0
-tests/error-model.test.vn|unrecorded|0|0|22
+tests/error-model.test.vn|unrecorded|0|0|9
 tests/errors.test.vn|declared|0|0|1
 tests/errors.test.vn|runtime|10|0|11
-tests/errors.test.vn|unrecorded|0|0|1
 tests/escape-analysis.test.vn|declared|0|0|1
-tests/escape-analysis.test.vn|unrecorded|0|0|2
 tests/explicit-discard.test.vn|declared|0|0|1
-tests/explicit-discard.test.vn|unrecorded|0|0|2
 tests/expr-sequencing.test.vn|declared|0|0|1
-tests/expr-sequencing.test.vn|unrecorded|0|0|12
 tests/extension-async-generator.test.vn|declared|2|0|1
 tests/extension-async-generator.test.vn|runtime|1|0|1
-tests/extension-async-generator.test.vn|unrecorded|0|0|2
 tests/extension-constraints.test.vn|type parameter|5|3|3
-tests/extension-constraints.test.vn|unrecorded|0|0|1
 tests/extension-receiver-patterns.test.vn|declared|0|0|1
 tests/extension-receiver-patterns.test.vn|type parameter|2|0|1
-tests/extension-receiver-patterns.test.vn|unrecorded|0|0|1
 tests/extension-targets.test.vn|declared|0|0|1
 tests/extension-targets.test.vn|object type|8|0|2
-tests/extension-targets.test.vn|unrecorded|0|0|1
 tests/extensions-across-modules.test.vn|declared|0|0|1
-tests/extensions-across-modules.test.vn|unrecorded|0|0|1
 tests/extensions-comprehensive.test.vn|declared|0|0|1
-tests/extensions-comprehensive.test.vn|unrecorded|0|0|1
 tests/extensions.test.vn|declared|0|0|1
-tests/extensions.test.vn|unrecorded|0|0|1
 tests/extreme-nullable-edgecases.test.vn|declared|1|0|2
 tests/extreme-nullable-edgecases.test.vn|interface|3|3|0
 tests/extreme-nullable-edgecases.test.vn|object type|3|0|3
-tests/extreme-nullable-edgecases.test.vn|unrecorded|0|0|2
 tests/fetch-follows-redirects.test.vn|declared|1|0|1
 tests/fetch-follows-redirects.test.vn|runtime|1|0|1
-tests/fetch-follows-redirects.test.vn|unrecorded|0|0|21
 tests/ffi-extended.test.vn|declared|5|0|10
 tests/ffi-extended.test.vn|union|2|0|0
-tests/ffi-extended.test.vn|unrecorded|0|0|1
 tests/ffi-typed-calls.test.vn|declared|18|0|10
 tests/ffi-typed-calls.test.vn|runtime|1|0|1
 tests/ffi-typed-calls.test.vn|union|28|0|4
-tests/ffi-typed-calls.test.vn|unrecorded|0|0|1
 tests/fields-of-a-value-are-updated-in-place.test.vn|declared|0|0|1
 tests/fields-of-a-value-are-updated-in-place.test.vn|object type|160|1|35
-tests/fields-of-a-value-are-updated-in-place.test.vn|unrecorded|0|0|1
 tests/filestream-is-asynchronous.test.vn|declared|0|0|3
 tests/filestream-is-asynchronous.test.vn|runtime|4|0|1
-tests/filestream-is-asynchronous.test.vn|unrecorded|0|0|9
+tests/filestream-is-asynchronous.test.vn|unrecorded|0|0|4
 tests/filling-a-member-narrows-it.test.vn|declared|0|0|1
-tests/filling-a-member-narrows-it.test.vn|unrecorded|0|0|1
 tests/fixed-bool-field-store.test.vn|declared|0|0|1
-tests/fixed-bool-field-store.test.vn|unrecorded|0|0|1
 tests/fixed-width-numbers.test.vn|boxed|13|0|0
 tests/fixed-width-numbers.test.vn|declared|0|0|1
 tests/fixed-width-numbers.test.vn|runtime|2|0|1
-tests/fixed-width-numbers.test.vn|unrecorded|0|0|1
 tests/float-ieee.test.vn|declared|0|0|1
-tests/float-ieee.test.vn|unrecorded|0|0|3
 tests/for-in-collections.test.vn|declared|0|0|1
 tests/for-in-collections.test.vn|union|1|0|1
-tests/for-in-collections.test.vn|unrecorded|0|0|1
 tests/foreign-class-chain.test.vn|declared|0|0|1
 tests/foreign-class-chain.test.vn|runtime|1|0|0
-tests/foreign-class-chain.test.vn|unrecorded|0|0|1
 tests/foreign-subclass-and-native-new.test.vn|declared|0|0|1
 tests/foreign-subclass-and-native-new.test.vn|runtime|6|0|2
-tests/foreign-subclass-and-native-new.test.vn|unrecorded|0|0|1
 tests/foreign-variance.test.vn|interface|3|2|2
 tests/foreign-variance.test.vn|type parameter|0|0|1
-tests/foreign-variance.test.vn|unrecorded|0|0|2
+tests/foreign-variance.test.vn|unrecorded|0|0|1
 tests/forwarded-extension-members.test.vn|type parameter|0|0|1
-tests/forwarded-extension-members.test.vn|unrecorded|0|0|1
 tests/fs-compress-binary.test.vn|declared|1|0|6
 tests/fs-compress-binary.test.vn|interface|2|0|0
 tests/fs-compress-binary.test.vn|union|2|0|0
-tests/fs-compress-binary.test.vn|unrecorded|0|0|12
+tests/fs-compress-binary.test.vn|unrecorded|0|0|8
 tests/fs-exists-and-stat-tell-the-truth.test.vn|declared|0|0|1
-tests/fs-exists-and-stat-tell-the-truth.test.vn|unrecorded|0|0|3
 tests/gc-class-vtable.test.vn|declared|0|0|1
-tests/gc-class-vtable.test.vn|unrecorded|0|0|2
 tests/gc-instance-layout.test.vn|declared|4|0|2
-tests/gc-instance-layout.test.vn|unrecorded|0|0|3
 tests/generator-close-runs-finally.test.vn|declared|18|0|1
 tests/generator-close-runs-finally.test.vn|runtime|24|0|26
-tests/generator-close-runs-finally.test.vn|unrecorded|0|0|17
 tests/generator-declared-yield.test.vn|declared|10|0|1
 tests/generator-declared-yield.test.vn|runtime|3|0|3
-tests/generator-declared-yield.test.vn|unrecorded|0|0|1
 tests/generator-resume-state.test.vn|declared|12|0|1
 tests/generator-resume-state.test.vn|runtime|2|0|3
-tests/generator-resume-state.test.vn|unrecorded|0|0|7
 tests/generator-resume.test.vn|declared|11|0|1
 tests/generator-resume.test.vn|runtime|8|0|10
-tests/generator-resume.test.vn|unrecorded|0|0|3
 tests/generator-values.test.vn|declared|9|0|1
 tests/generator-values.test.vn|object type|5|0|1
-tests/generator-values.test.vn|unrecorded|0|0|2
 tests/generators-as-frames.test.vn|declared|13|0|2
 tests/generators-as-frames.test.vn|runtime|5|0|5
 tests/generators-as-frames.test.vn|union|3|0|0
-tests/generators-as-frames.test.vn|unrecorded|0|0|9
 tests/generators.test.vn|declared|2|0|1
-tests/generators.test.vn|unrecorded|0|0|1
 tests/generic-ancestor-contracts.test.vn|type parameter|5|0|9
-tests/generic-ancestor-contracts.test.vn|unrecorded|0|0|1
 tests/generic-close-then-assign.test.vn|declared|0|0|1
-tests/generic-close-then-assign.test.vn|unrecorded|0|0|1
 tests/generic-decoder-in-namespace.test.vn|declared|0|0|2
 tests/generic-decoder-in-namespace.test.vn|object type|4|0|1
 tests/generic-decoder-in-namespace.test.vn|runtime|0|0|1
 tests/generic-decoder-in-namespace.test.vn|type parameter|5|0|2
-tests/generic-decoder-in-namespace.test.vn|unrecorded|0|0|6
+tests/generic-decoder-in-namespace.test.vn|unrecorded|0|0|5
 tests/generic-extensions.test.vn|type parameter|9|0|7
-tests/generic-extensions.test.vn|unrecorded|0|0|1
 tests/generic-heritage.test.vn|declared|0|0|2
 tests/generic-heritage.test.vn|interface|4|2|2
-tests/generic-heritage.test.vn|unrecorded|0|0|3
+tests/generic-heritage.test.vn|unrecorded|0|0|2
 tests/generic-instantiation-from-new.test.vn|type parameter|22|0|15
-tests/generic-instantiation-from-new.test.vn|unrecorded|0|0|1
 tests/generic-interfaces-are-declared.test.vn|interface|4|3|1
 tests/generic-interfaces-are-declared.test.vn|type parameter|1|0|2
-tests/generic-interfaces-are-declared.test.vn|unrecorded|0|0|1
 tests/generic-method-override-across-modules.test.vn|type parameter|3|0|7
-tests/generic-method-override-across-modules.test.vn|unrecorded|0|0|1
 tests/generics-named-edges.test.vn|declared|0|0|1
 tests/generics-named-edges.test.vn|object type|33|2|17
 tests/generics-named-edges.test.vn|type parameter|22|0|19
-tests/generics-named-edges.test.vn|unrecorded|0|0|5
+tests/generics-named-edges.test.vn|unrecorded|0|0|1
 tests/generics.test.vn|type parameter|12|0|12
-tests/generics.test.vn|unrecorded|0|0|1
 tests/globals-async-coherence.test.vn|declared|0|0|1
-tests/globals-async-coherence.test.vn|unrecorded|0|0|2
 tests/gpu-compute.test.vn|declared|12|0|4
 tests/gpu-compute.test.vn|runtime|0|0|4
-tests/gpu-compute.test.vn|unrecorded|0|0|1
 tests/handled-task-rejections.test.vn|declared|0|0|1
 tests/handled-task-rejections.test.vn|runtime|0|0|2
-tests/handled-task-rejections.test.vn|unrecorded|0|0|4
 tests/heap-values-are-references.test.vn|declared|0|0|1
-tests/heap-values-are-references.test.vn|unrecorded|0|0|3
 tests/homonymous-variants.test.vn|declared|0|0|1
 tests/homonymous-variants.test.vn|runtime|4|0|0
-tests/homonymous-variants.test.vn|unrecorded|0|0|1
 tests/http-client-framing.test.vn|declared|6|0|6
 tests/http-client-framing.test.vn|union|16|0|0
-tests/http-client-framing.test.vn|unrecorded|0|0|13
 tests/http-hostile-input.test.vn|declared|3|0|6
 tests/http-hostile-input.test.vn|runtime|0|0|1
 tests/http-hostile-input.test.vn|union|2|0|0
-tests/http-hostile-input.test.vn|unrecorded|0|0|16
 tests/http-server-framing.test.vn|declared|2|0|4
 tests/http-server-framing.test.vn|union|3|0|0
-tests/http-server-framing.test.vn|unrecorded|0|0|8
 tests/http-server-sends-response-headers.test.vn|declared|1|0|4
 tests/http-server-sends-response-headers.test.vn|object type|1|0|0
 tests/http-server-sends-response-headers.test.vn|union|1|0|0
-tests/http-server-sends-response-headers.test.vn|unrecorded|0|0|5
 tests/implicit-constructor-chain.test.vn|core member|0|1|0
 tests/implicit-constructor-chain.test.vn|declared|0|0|1
 tests/implicit-constructor-chain.test.vn|runtime|1|0|0
-tests/implicit-constructor-chain.test.vn|unrecorded|0|0|1
 tests/implicit-extensions-test.test.vn|declared|5|0|3
 tests/implicit-extensions-test.test.vn|interface|4|3|0
-tests/implicit-extensions-test.test.vn|unrecorded|0|0|4
+tests/implicit-extensions-test.test.vn|unrecorded|0|0|2
 tests/import-meta-dirname.test.vn|declared|0|0|1
-tests/import-meta-dirname.test.vn|unrecorded|0|0|1
 tests/import-meta-main.test.vn|declared|0|0|1
-tests/import-meta-main.test.vn|unrecorded|0|0|3
 tests/imported-class-without-constructor.test.vn|declared|0|0|1
 tests/imported-class-without-constructor.test.vn|runtime|1|0|0
-tests/imported-class-without-constructor.test.vn|unrecorded|0|0|1
 tests/imported-parent-nobody-names.test.vn|declared|0|0|1
-tests/imported-parent-nobody-names.test.vn|unrecorded|0|0|1
 tests/index-by-name.test.vn|declared|0|0|1
-tests/index-by-name.test.vn|unrecorded|0|0|1
 tests/index-of-is-optional.test.vn|declared|0|0|1
-tests/index-of-is-optional.test.vn|unrecorded|0|0|1
 tests/initialization-order.test.vn|declared|0|0|1
-tests/initialization-order.test.vn|unrecorded|0|0|1
 tests/inline-callee-locals.test.vn|declared|0|0|1
-tests/inline-callee-locals.test.vn|unrecorded|0|0|1
 tests/inline-strings.test.vn|declared|0|0|1
-tests/inline-strings.test.vn|unrecorded|0|0|2
 tests/int-api.test.vn|declared|2|0|2
 tests/int-api.test.vn|runtime|3|0|1
-tests/int-api.test.vn|unrecorded|0|0|4
 tests/int-division.test.vn|declared|2|0|2
 tests/int-division.test.vn|runtime|4|0|2
-tests/int-division.test.vn|unrecorded|0|0|3
 tests/int-overflow-102.test.vn|declared|0|0|1
 tests/int-overflow-102.test.vn|runtime|0|0|1
-tests/int-overflow-102.test.vn|unrecorded|0|0|3
 tests/int-overflow-53.test.vn|boxed|2|0|0
 tests/int-overflow-53.test.vn|declared|0|0|1
-tests/int-overflow-53.test.vn|unrecorded|0|0|2
 tests/integer-arithmetic-in-hot-code.test.vn|declared|0|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|runtime|1|0|1
-tests/integer-arithmetic-in-hot-code.test.vn|unrecorded|0|0|32
 tests/interfaces.test.vn|declared|0|0|1
 tests/interfaces.test.vn|interface|5|4|2
 tests/interfaces.test.vn|object type|3|0|0
-tests/interfaces.test.vn|unrecorded|0|0|1
 tests/intersections.test.vn|declared|2|0|1
 tests/intersections.test.vn|interface|6|5|3
 tests/intersections.test.vn|object type|4|0|0
-tests/intersections.test.vn|unrecorded|0|0|3
 tests/is-tests-identity.test.vn|declared|10|0|5
 tests/is-tests-identity.test.vn|runtime|3|0|1
-tests/is-tests-identity.test.vn|unrecorded|0|0|1
 tests/is-type-tests.test.vn|runtime|1|0|0
 tests/is-type-tests.test.vn|type parameter|3|0|4
 tests/is-type-tests.test.vn|union|31|0|9
-tests/is-type-tests.test.vn|unrecorded|0|0|1
 tests/isolate-join-rejects-with-error.test.vn|declared|0|0|1
 tests/isolate-join-rejects-with-error.test.vn|runtime|1|0|1
-tests/isolate-join-rejects-with-error.test.vn|unrecorded|0|0|2
 tests/isolates-load-modules-concurrently.test.vn|declared|0|0|1
-tests/isolates-load-modules-concurrently.test.vn|unrecorded|0|0|2
 tests/isolates-multithread.test.vn|declared|0|0|1
 tests/isolates-multithread.test.vn|object type|2|0|0
 tests/isolates-multithread.test.vn|runtime|4|0|3
-tests/isolates-multithread.test.vn|unrecorded|0|0|3
+tests/isolates-multithread.test.vn|unrecorded|0|0|1
 tests/jit-arrays.test.vn|declared|2|0|1
 tests/jit-arrays.test.vn|runtime|0|0|1
-tests/jit-arrays.test.vn|unrecorded|0|0|3
 tests/jit-branch-on-a-dynamic-bool.test.vn|declared|6|0|4
 tests/jit-branch-on-a-dynamic-bool.test.vn|object type|1|0|0
-tests/jit-branch-on-a-dynamic-bool.test.vn|unrecorded|0|0|3
 tests/jit-closures.test.vn|declared|0|0|1
-tests/jit-closures.test.vn|unrecorded|0|0|3
 tests/jit-dynamic-operators.test.vn|declared|4|0|3
 tests/jit-dynamic-operators.test.vn|object type|1|0|0
-tests/jit-dynamic-operators.test.vn|unrecorded|0|0|2
 tests/jit-globals.test.vn|declared|0|0|1
-tests/jit-globals.test.vn|unrecorded|0|0|3
 tests/jit-loop-variant-views.test.vn|declared|0|0|1
-tests/jit-loop-variant-views.test.vn|unrecorded|0|0|1
 tests/jit-method-calls.test.vn|declared|1|0|2
 tests/jit-method-calls.test.vn|object type|4|1|2
 tests/jit-method-calls.test.vn|runtime|4|0|1
 tests/jit-method-calls.test.vn|union|1|0|0
-tests/jit-method-calls.test.vn|unrecorded|0|0|3
 tests/jit-native-ops.test.vn|declared|0|0|1
-tests/jit-native-ops.test.vn|unrecorded|0|0|3
 tests/jit-numeric.test.vn|declared|2|0|2
-tests/jit-numeric.test.vn|unrecorded|0|0|3
 tests/jit-optional-chains.test.vn|declared|0|0|1
-tests/jit-optional-chains.test.vn|unrecorded|0|0|3
 tests/jit-osr-151.test.vn|declared|0|0|1
-tests/jit-osr-151.test.vn|unrecorded|0|0|3
 tests/jit-osr-62.test.vn|declared|0|0|1
-tests/jit-osr-62.test.vn|unrecorded|0|0|2
 tests/jit-ssa-calls.test.vn|declared|2|0|3
-tests/jit-ssa-calls.test.vn|unrecorded|0|0|3
 tests/jit-try-regions.test.vn|declared|0|0|1
 tests/jit-try-regions.test.vn|runtime|2|0|5
-tests/jit-try-regions.test.vn|unrecorded|0|0|4
 tests/jit-try.test.vn|declared|0|0|1
 tests/jit-try.test.vn|runtime|0|0|6
-tests/jit-try.test.vn|unrecorded|0|0|3
 tests/json-decode-interface.test.vn|declared|1|0|2
 tests/json-decode-interface.test.vn|interface|7|4|3
 tests/json-decode-interface.test.vn|runtime|0|0|1
 tests/json-decode-interface.test.vn|type parameter|3|0|0
-tests/json-decode-interface.test.vn|unrecorded|0|0|4
+tests/json-decode-interface.test.vn|unrecorded|0|0|3
 tests/json-decode-validates.test.vn|declared|1|0|2
 tests/json-decode-validates.test.vn|object type|11|0|6
 tests/json-decode-validates.test.vn|runtime|0|0|1
 tests/json-decode-validates.test.vn|type parameter|12|0|0
 tests/json-decode-validates.test.vn|union|3|0|0
-tests/json-decode-validates.test.vn|unrecorded|0|0|4
+tests/json-decode-validates.test.vn|unrecorded|0|0|3
 tests/json-parse-materializes-maps.test.vn|declared|3|0|5
 tests/json-parse-materializes-maps.test.vn|runtime|2|0|1
 tests/json-parse-materializes-maps.test.vn|type parameter|6|0|0
 tests/json-parse-materializes-maps.test.vn|union|28|0|8
-tests/json-parse-materializes-maps.test.vn|unrecorded|0|0|8
+tests/json-parse-materializes-maps.test.vn|unrecorded|0|0|7
 tests/json-stringify-finite.test.vn|declared|0|0|2
 tests/json-stringify-finite.test.vn|runtime|0|0|1
-tests/json-stringify-finite.test.vn|unrecorded|0|0|4
+tests/json-stringify-finite.test.vn|unrecorded|0|0|3
 tests/json-stringify-space.test.vn|declared|0|0|2
-tests/json-stringify-space.test.vn|unrecorded|0|0|4
+tests/json-stringify-space.test.vn|unrecorded|0|0|3
 tests/json-text-fidelity.test.vn|declared|0|0|2
 tests/json-text-fidelity.test.vn|object type|5|0|0
 tests/json-text-fidelity.test.vn|runtime|0|0|1
 tests/json-text-fidelity.test.vn|type parameter|4|0|0
 tests/json-text-fidelity.test.vn|union|4|0|0
-tests/json-text-fidelity.test.vn|unrecorded|0|0|11
+tests/json-text-fidelity.test.vn|unrecorded|0|0|3
 tests/keyed-each.test.vn|declared|1|0|9
 tests/keyed-each.test.vn|union|1|0|0
-tests/keyed-each.test.vn|unrecorded|0|0|1
 tests/keyed-index-and-optional-members.test.vn|declared|0|0|1
 tests/keyed-index-and-optional-members.test.vn|object type|8|1|4
 tests/keyed-index-and-optional-members.test.vn|runtime|1|0|1
 tests/keyed-index-and-optional-members.test.vn|union|6|0|2
-tests/keyed-index-and-optional-members.test.vn|unrecorded|0|0|1
 tests/large-array-literals.test.vn|declared|0|0|1
-tests/large-array-literals.test.vn|unrecorded|0|0|5
 tests/large-module-compiles.test.vn|declared|0|0|1
-tests/large-module-compiles.test.vn|unrecorded|0|0|2
 tests/layout-parity.test.vn|declared|4|0|12
 tests/layout-parity.test.vn|interface|12|11|1
 tests/layout-parity.test.vn|union|6|0|0
-tests/layout-parity.test.vn|unrecorded|0|0|1
 tests/lexical-this.test.vn|runtime|1|0|0
 tests/lexical-this.test.vn|type parameter|4|0|4
-tests/lexical-this.test.vn|unrecorded|0|0|2
 tests/listen-honours-its-address.test.vn|declared|9|0|6
 tests/listen-honours-its-address.test.vn|runtime|5|0|2
-tests/listen-honours-its-address.test.vn|unrecorded|0|0|5
 tests/literal-types.test.vn|declared|0|0|1
-tests/literal-types.test.vn|unrecorded|0|0|3
 tests/local-types.test.vn|declared|6|0|1
 tests/local-types.test.vn|runtime|2|0|0
-tests/local-types.test.vn|unrecorded|0|0|9
+tests/local-types.test.vn|unrecorded|0|0|6
 tests/loop-header-with-redundant-branch.test.vn|declared|0|0|1
 tests/loop-header-with-redundant-branch.test.vn|runtime|0|0|1
-tests/loop-header-with-redundant-branch.test.vn|unrecorded|0|0|3
 tests/loop-labels.test.vn|declared|0|0|1
 tests/loop-labels.test.vn|runtime|1|0|1
-tests/loop-labels.test.vn|unrecorded|0|0|1
 tests/loop-variable-per-iteration.test.vn|declared|0|0|1
-tests/loop-variable-per-iteration.test.vn|unrecorded|0|0|1
 tests/map-and-set-keys.test.vn|core member|0|3|0
 tests/map-and-set-keys.test.vn|type parameter|5|0|4
-tests/map-and-set-keys.test.vn|unrecorded|0|0|1
 tests/map-brace-literals.test.vn|declared|0|0|2
 tests/map-brace-literals.test.vn|object type|3|0|1
 tests/map-brace-literals.test.vn|union|5|0|0
-tests/map-brace-literals.test.vn|unrecorded|0|0|5
+tests/map-brace-literals.test.vn|unrecorded|0|0|4
 tests/map-generic-keys.test.vn|declared|0|0|1
-tests/map-generic-keys.test.vn|unrecorded|0|0|3
 tests/map-literals.test.vn|declared|0|0|1
-tests/map-literals.test.vn|unrecorded|0|0|1
 tests/map-set-representation.test.vn|declared|0|0|1
-tests/map-set-representation.test.vn|unrecorded|0|0|1
 tests/map-set.test.vn|declared|0|0|1
-tests/map-set.test.vn|unrecorded|0|0|1
 tests/match-exhaustiveness.test.vn|declared|0|0|1
 tests/match-exhaustiveness.test.vn|runtime|8|0|0
-tests/match-exhaustiveness.test.vn|unrecorded|0|0|3
 tests/match-guards-spread-predicates.test.vn|declared|9|0|6
 tests/match-guards-spread-predicates.test.vn|object type|21|0|6
 tests/match-guards-spread-predicates.test.vn|runtime|44|0|0
-tests/match-guards-spread-predicates.test.vn|unrecorded|0|0|7
 tests/match-patterns.test.vn|core member|0|2|0
 tests/match-patterns.test.vn|runtime|44|0|0
 tests/match-patterns.test.vn|type parameter|1|0|2
-tests/match-patterns.test.vn|unrecorded|0|0|11
 tests/match-statements.test.vn|declared|0|0|1
-tests/match-statements.test.vn|unrecorded|0|0|1
 tests/match.test.vn|declared|0|0|1
 tests/match.test.vn|runtime|4|0|0
-tests/match.test.vn|unrecorded|0|0|1
 tests/math-intrinsic-fastpath.test.vn|declared|0|0|1
-tests/math-intrinsic-fastpath.test.vn|unrecorded|0|0|2
 tests/math-trig.test.vn|declared|0|0|1
-tests/math-trig.test.vn|unrecorded|0|0|2
 tests/members-through-a-constraint.test.vn|type parameter|5|4|5
-tests/members-through-a-constraint.test.vn|unrecorded|0|0|1
 tests/module-graph-artifact-is-deterministic.test.vn|declared|0|0|3
 tests/module-graph-artifact-is-deterministic.test.vn|interface|1|1|0
-tests/module-graph-artifact-is-deterministic.test.vn|unrecorded|0|0|10
+tests/module-graph-artifact-is-deterministic.test.vn|unrecorded|0|0|8
 tests/module-inline-ladder.test.vn|declared|0|0|3
 tests/module-inline-ladder.test.vn|interface|1|1|0
-tests/module-inline-ladder.test.vn|unrecorded|0|0|15
+tests/module-inline-ladder.test.vn|unrecorded|0|0|13
 tests/module-locals.test.vn|declared|1|0|2
-tests/module-locals.test.vn|unrecorded|0|0|2
 tests/multi-catch.test.vn|declared|0|0|1
 tests/multi-catch.test.vn|runtime|49|0|10
 tests/multi-catch.test.vn|union|1|1|1
-tests/multi-catch.test.vn|unrecorded|0|0|5
 tests/multipart-forms.test.vn|declared|0|0|2
 tests/multipart-forms.test.vn|runtime|2|0|1
 tests/multipart-forms.test.vn|union|5|0|0
-tests/multipart-forms.test.vn|unrecorded|0|0|9
+tests/multipart-forms.test.vn|unrecorded|0|0|2
 tests/named-arguments.test.vn|type parameter|1|0|3
-tests/named-arguments.test.vn|unrecorded|0|0|2
 tests/namespace-members.test.vn|declared|10|0|5
-tests/namespace-members.test.vn|unrecorded|0|0|21
+tests/namespace-members.test.vn|unrecorded|0|0|20
 tests/namespace-types.test.vn|core member|0|2|0
 tests/namespace-types.test.vn|declared|4|0|6
 tests/namespace-types.test.vn|interface|2|2|2
 tests/namespace-types.test.vn|object type|2|0|0
 tests/namespace-types.test.vn|runtime|1|0|0
-tests/namespace-types.test.vn|unrecorded|0|0|32
+tests/namespace-types.test.vn|unrecorded|0|0|31
 tests/namespaces-across-modules.test.vn|core member|0|6|0
 tests/namespaces-across-modules.test.vn|declared|2|0|6
-tests/namespaces-across-modules.test.vn|unrecorded|0|0|25
+tests/namespaces-across-modules.test.vn|unrecorded|0|0|24
 tests/narrowing-after-a-failed-conjunction.test.vn|declared|0|0|1
-tests/narrowing-after-a-failed-conjunction.test.vn|unrecorded|0|0|4
 tests/narrowing-follows-assignment.test.vn|declared|0|0|1
 tests/narrowing-follows-assignment.test.vn|union|9|0|2
-tests/narrowing-follows-assignment.test.vn|unrecorded|0|0|1
 tests/narrowing-in-expressions.test.vn|declared|0|0|1
 tests/narrowing-in-expressions.test.vn|union|5|0|2
-tests/narrowing-in-expressions.test.vn|unrecorded|0|0|1
 tests/native-error-subclasses-inherit-methods.test.vn|declared|3|0|3
 tests/native-error-subclasses-inherit-methods.test.vn|runtime|4|0|2
-tests/native-error-subclasses-inherit-methods.test.vn|unrecorded|0|0|1
 tests/native-lowering-edges.test.vn|declared|0|0|1
-tests/native-lowering-edges.test.vn|unrecorded|0|0|1
 tests/network-apis-overhaul.test.vn|declared|1|0|7
 tests/network-apis-overhaul.test.vn|object type|5|0|0
 tests/network-apis-overhaul.test.vn|runtime|0|0|1
 tests/network-apis-overhaul.test.vn|union|4|0|0
-tests/network-apis-overhaul.test.vn|unrecorded|0|0|17
+tests/network-apis-overhaul.test.vn|unrecorded|0|0|10
 tests/network-failures-carry-their-cause.test.vn|declared|4|0|6
 tests/network-failures-carry-their-cause.test.vn|runtime|9|0|3
-tests/network-failures-carry-their-cause.test.vn|unrecorded|0|0|7
 tests/never-bottom.test.vn|declared|0|0|1
 tests/never-bottom.test.vn|runtime|0|0|1
-tests/never-bottom.test.vn|unrecorded|0|0|3
 tests/never-call-ends-branch.test.vn|declared|1|0|2
-tests/never-call-ends-branch.test.vn|unrecorded|0|0|1
 tests/new-without-written-constructor.test.vn|type parameter|0|0|1
-tests/new-without-written-constructor.test.vn|unrecorded|0|0|1
 tests/null-is-the-only-absence.test.vn|declared|5|0|2
 tests/null-is-the-only-absence.test.vn|runtime|1|0|1
-tests/null-is-the-only-absence.test.vn|unrecorded|0|0|6
 tests/null-safety.test.vn|declared|0|0|1
 tests/null-safety.test.vn|interface|0|8|0
 tests/null-safety.test.vn|object type|4|0|0
-tests/null-safety.test.vn|unrecorded|0|0|1
 tests/nullable-equality.test.vn|declared|0|0|1
-tests/nullable-equality.test.vn|unrecorded|0|0|1
 tests/nullable-ref-fields.test.vn|declared|0|0|1
-tests/nullable-ref-fields.test.vn|unrecorded|0|0|4
 tests/nullable-scalar-fields.test.vn|declared|0|0|1
 tests/nullable-scalar-fields.test.vn|interface|4|2|2
-tests/nullable-scalar-fields.test.vn|unrecorded|0|0|3
 tests/nullable-types.test.vn|declared|0|0|1
-tests/nullable-types.test.vn|unrecorded|0|0|1
 tests/number-conversions-and-formatting.test.vn|boxed|13|0|0
 tests/number-conversions-and-formatting.test.vn|declared|0|0|1
 tests/number-conversions-and-formatting.test.vn|runtime|4|0|1
-tests/number-conversions-and-formatting.test.vn|unrecorded|0|0|9
 tests/numeric-coercion.test.vn|declared|0|0|1
-tests/numeric-coercion.test.vn|unrecorded|0|0|1
 tests/numeric-conversions.test.vn|declared|6|0|4
 tests/numeric-conversions.test.vn|runtime|4|0|2
-tests/numeric-conversions.test.vn|unrecorded|0|0|4
 tests/numeric-errors.test.vn|declared|0|0|1
 tests/numeric-errors.test.vn|runtime|9|0|4
-tests/numeric-errors.test.vn|unrecorded|0|0|3
 tests/object-record-class-equality.test.vn|declared|0|0|1
 tests/object-record-class-equality.test.vn|object type|14|0|2
-tests/object-record-class-equality.test.vn|unrecorded|0|0|4
 tests/object-spread-override.test.vn|declared|0|0|1
 tests/object-spread-override.test.vn|object type|32|0|10
-tests/object-spread-override.test.vn|unrecorded|0|0|1
 tests/objects.test.vn|object type|4|1|1
 tests/objects.test.vn|type parameter|5|0|4
-tests/objects.test.vn|unrecorded|0|0|1
 tests/objetos.test.vn|declared|0|0|1
 tests/objetos.test.vn|interface|3|2|1
 tests/objetos.test.vn|object type|22|0|7
-tests/objetos.test.vn|unrecorded|0|0|1
 tests/operator-capabilities.test.vn|declared|0|0|1
-tests/operator-capabilities.test.vn|unrecorded|0|0|4
 tests/opt-unsupported-phase1.test.vn|declared|15|0|3
-tests/opt-unsupported-phase1.test.vn|unrecorded|0|0|2
 tests/opt-unsupported-phase2.test.vn|declared|0|0|1
 tests/opt-unsupported-phase2.test.vn|object type|54|0|8
-tests/opt-unsupported-phase2.test.vn|unrecorded|0|0|2
 tests/opt-unsupported-phase3.test.vn|declared|3|1|3
 tests/opt-unsupported-phase3.test.vn|runtime|1|0|1
-tests/opt-unsupported-phase3.test.vn|unrecorded|0|0|5
+tests/opt-unsupported-phase3.test.vn|unrecorded|0|0|3
 tests/opt-unsupported-phase4.test.vn|core member|0|3|0
 tests/opt-unsupported-phase4.test.vn|declared|2|0|0
 tests/opt-unsupported-phase4.test.vn|runtime|2|0|0
 tests/opt-unsupported-phase4.test.vn|type parameter|5|0|6
-tests/opt-unsupported-phase4.test.vn|unrecorded|0|0|4
+tests/opt-unsupported-phase4.test.vn|unrecorded|0|0|2
 tests/option-destructuring.test.vn|declared|0|0|1
 tests/option-destructuring.test.vn|runtime|4|0|0
-tests/option-destructuring.test.vn|unrecorded|0|0|1
 tests/optional-method-call.test.vn|declared|0|0|1
-tests/optional-method-call.test.vn|unrecorded|0|0|1
 tests/package-imports.test.vn|declared|0|0|3
 tests/package-imports.test.vn|interface|3|2|1
-tests/package-imports.test.vn|unrecorded|0|0|15
+tests/package-imports.test.vn|unrecorded|0|0|13
 tests/phase2-std-features.test.vn|declared|0|0|1
 tests/phase2-std-features.test.vn|object type|4|0|14
-tests/phase2-std-features.test.vn|unrecorded|0|0|2
 tests/pipeline.test.vn|declared|0|0|1
-tests/pipeline.test.vn|unrecorded|0|0|1
 tests/postfix-update-stays-on-its-line.test.vn|declared|0|0|1
 tests/postfix-update-stays-on-its-line.test.vn|object type|2|0|1
-tests/postfix-update-stays-on-its-line.test.vn|unrecorded|0|0|1
 tests/power-shift-and-float-extremes.test.vn|declared|0|0|1
 tests/power-shift-and-float-extremes.test.vn|runtime|19|0|5
-tests/power-shift-and-float-extremes.test.vn|unrecorded|0|0|10
 tests/premium-apis-test.test.vn|declared|0|0|1
-tests/premium-apis-test.test.vn|unrecorded|0|0|2
 tests/primary-constructors-nullish-assign.test.vn|declared|21|0|1
-tests/primary-constructors-nullish-assign.test.vn|unrecorded|0|0|4
 tests/qualified-variant-patterns.test.vn|declared|0|0|1
 tests/qualified-variant-patterns.test.vn|runtime|6|0|0
-tests/qualified-variant-patterns.test.vn|unrecorded|0|0|1
 tests/qualified-variants-on-open-subjects.test.vn|declared|11|0|3
 tests/qualified-variants-on-open-subjects.test.vn|runtime|8|0|0
 tests/qualified-variants-on-open-subjects.test.vn|union|9|0|2
-tests/qualified-variants-on-open-subjects.test.vn|unrecorded|0|0|1
 tests/range-generic.test.vn|declared|0|0|1
 tests/range-generic.test.vn|runtime|0|0|1
-tests/range-generic.test.vn|unrecorded|0|0|3
 tests/range-indexing.test.vn|declared|0|0|1
-tests/range-indexing.test.vn|unrecorded|0|0|6
 tests/range-limits.test.vn|declared|0|0|1
 tests/range-limits.test.vn|runtime|3|0|1
-tests/range-limits.test.vn|unrecorded|0|0|6
 tests/ranges.test.vn|core member|0|1|0
 tests/ranges.test.vn|declared|0|0|1
-tests/ranges.test.vn|unrecorded|0|0|1
 tests/raw-strings-and-with-expressions.test.vn|declared|0|0|1
 tests/raw-strings-and-with-expressions.test.vn|interface|7|3|2
 tests/raw-strings-and-with-expressions.test.vn|object type|12|0|3
-tests/raw-strings-and-with-expressions.test.vn|unrecorded|0|0|8
 tests/readonly-views.test.vn|declared|0|0|1
-tests/readonly-views.test.vn|unrecorded|0|0|1
 tests/record-and-interface-types.test.vn|core member|0|1|0
 tests/record-and-interface-types.test.vn|interface|12|6|6
 tests/record-and-interface-types.test.vn|object type|17|1|7
 tests/record-and-interface-types.test.vn|type parameter|0|0|1
-tests/record-and-interface-types.test.vn|unrecorded|0|0|4
 tests/record-layout.test.vn|declared|0|0|3
 tests/record-layout.test.vn|object type|39|1|12
 tests/record-layout.test.vn|type parameter|3|0|0
-tests/record-layout.test.vn|unrecorded|0|0|6
+tests/record-layout.test.vn|unrecorded|0|0|5
 tests/record-optional-fields.test.vn|declared|0|0|1
 tests/record-optional-fields.test.vn|object type|14|5|6
-tests/record-optional-fields.test.vn|unrecorded|0|0|1
 tests/record.test.vn|declared|0|0|1
 tests/record.test.vn|object type|3|0|1
-tests/record.test.vn|unrecorded|0|0|1
 tests/records-are-values.test.vn|declared|0|0|1
 tests/records-are-values.test.vn|object type|69|0|11
-tests/records-are-values.test.vn|unrecorded|0|0|1
 tests/recursion-through-callbacks.test.vn|declared|0|0|1
 tests/recursion-through-callbacks.test.vn|runtime|0|0|1
-tests/recursion-through-callbacks.test.vn|unrecorded|0|0|1
 tests/recursion.test.vn|declared|0|0|1
-tests/recursion.test.vn|unrecorded|0|0|1
 tests/recursive-type-alias.test.vn|declared|0|0|1
 tests/recursive-type-alias.test.vn|object type|15|1|4
-tests/recursive-type-alias.test.vn|unrecorded|0|0|1
 tests/regalloc-interference.test.vn|declared|0|0|1
 tests/regalloc-interference.test.vn|interface|3|3|3
 tests/regalloc-interference.test.vn|object type|19|0|7
-tests/regalloc-interference.test.vn|unrecorded|0|0|2
 tests/regex-cache-is-bounded.test.vn|declared|0|0|1
 tests/regex-cache-is-bounded.test.vn|interface|2|1|0
-tests/regex-cache-is-bounded.test.vn|unrecorded|0|0|4
 tests/regex-index-in-code-points.test.vn|declared|0|0|1
 tests/regex-index-in-code-points.test.vn|interface|10|6|0
-tests/regex-index-in-code-points.test.vn|unrecorded|0|0|4
 tests/regex-literal-lexing.test.vn|declared|1|0|1
 tests/regex-literal-lexing.test.vn|interface|30|18|1
 tests/regex-literal-lexing.test.vn|object type|2|0|1
-tests/regex-literal-lexing.test.vn|unrecorded|0|0|20
+tests/regex-literal-lexing.test.vn|unrecorded|0|0|1
 tests/regex-literals.test.vn|declared|0|0|1
 tests/regex-literals.test.vn|interface|6|3|0
-tests/regex-literals.test.vn|unrecorded|0|0|9
 tests/responsive.test.vn|declared|4|0|11
 tests/responsive.test.vn|interface|14|14|6
 tests/responsive.test.vn|runtime|4|0|0
 tests/responsive.test.vn|union|1|0|0
-tests/responsive.test.vn|unrecorded|0|0|2
+tests/responsive.test.vn|unrecorded|0|0|1
 tests/rest-params-in-async-and-generator-methods.test.vn|declared|1|0|1
 tests/rest-params-in-async-and-generator-methods.test.vn|runtime|1|0|1
-tests/rest-params-in-async-and-generator-methods.test.vn|unrecorded|0|0|3
 tests/result-extensions.test.vn|core member|0|1|0
 tests/result-extensions.test.vn|declared|0|0|2
 tests/result-extensions.test.vn|runtime|4|0|1
 tests/result-extensions.test.vn|type parameter|2|0|2
-tests/result-extensions.test.vn|unrecorded|0|0|10
+tests/result-extensions.test.vn|unrecorded|0|0|8
 tests/runtime-error-across-await.test.vn|declared|3|0|2
 tests/runtime-error-across-await.test.vn|runtime|4|0|1
-tests/runtime-error-across-await.test.vn|unrecorded|0|0|4
 tests/safepoint-roots.test.vn|declared|0|0|1
 tests/safepoint-roots.test.vn|runtime|2|0|1
-tests/safepoint-roots.test.vn|unrecorded|0|0|2
 tests/self-recursion-return-kind.test.vn|declared|0|0|1
-tests/self-recursion-return-kind.test.vn|unrecorded|0|0|3
 tests/server-client-http.test.vn|declared|0|0|1
 tests/server-client-http.test.vn|object type|4|0|0
-tests/server-client-http.test.vn|unrecorded|0|0|7
 tests/shift-amount-range.test.vn|declared|0|0|1
 tests/shift-amount-range.test.vn|runtime|0|0|1
-tests/shift-amount-range.test.vn|unrecorded|0|0|1
 tests/signals-tasks.test.vn|declared|0|0|2
-tests/signals-tasks.test.vn|unrecorded|0|0|10
 tests/signals.test.vn|declared|0|0|3
 tests/signals.test.vn|runtime|0|0|3
-tests/signals.test.vn|unrecorded|0|0|1
 tests/simple-file-test.test.vn|declared|2|0|4
-tests/simple-file-test.test.vn|unrecorded|0|0|6
+tests/simple-file-test.test.vn|unrecorded|0|0|4
 tests/spread-sources.test.vn|declared|1|0|2
-tests/spread-sources.test.vn|unrecorded|0|0|1
 tests/sqlite-contract.test.vn|declared|0|0|1
 tests/sqlite-contract.test.vn|runtime|35|0|8
 tests/sqlite-contract.test.vn|union|64|0|1
-tests/sqlite-contract.test.vn|unrecorded|0|0|12
 tests/static-field-slots.test.vn|declared|2|0|2
-tests/static-field-slots.test.vn|unrecorded|0|0|1
 tests/static-initializer-order.test.vn|declared|0|0|1
-tests/static-initializer-order.test.vn|unrecorded|0|0|1
 tests/static-method-dispatch.test.vn|declared|16|0|12
-tests/static-method-dispatch.test.vn|unrecorded|0|0|1
 tests/stats-follow-ieee.test.vn|declared|0|0|2
-tests/stats-follow-ieee.test.vn|unrecorded|0|0|11
+tests/stats-follow-ieee.test.vn|unrecorded|0|0|7
 tests/std-csv.test.vn|declared|0|0|3
 tests/std-csv.test.vn|object type|6|0|1
 tests/std-csv.test.vn|type parameter|9|0|0
 tests/std-csv.test.vn|union|66|0|0
-tests/std-csv.test.vn|unrecorded|0|0|11
+tests/std-csv.test.vn|unrecorded|0|0|7
 tests/std-errors-are-typed.test.vn|declared|0|0|1
-tests/std-errors-are-typed.test.vn|unrecorded|0|0|3
 tests/stdlib-comprehensive-test.test.vn|core member|0|2|0
 tests/stdlib-comprehensive-test.test.vn|declared|4|0|32
 tests/stdlib-comprehensive-test.test.vn|object type|10|1|4
 tests/stdlib-comprehensive-test.test.vn|type parameter|4|0|3
 tests/stdlib-comprehensive-test.test.vn|union|4|0|0
-tests/stdlib-comprehensive-test.test.vn|unrecorded|0|0|21
+tests/stdlib-comprehensive-test.test.vn|unrecorded|0|0|13
 tests/stdlib-consolidation.test.vn|declared|0|0|10
 tests/stdlib-consolidation.test.vn|object type|2|0|0
 tests/stdlib-consolidation.test.vn|type parameter|1|0|0
 tests/stdlib-consolidation.test.vn|union|13|0|0
-tests/stdlib-consolidation.test.vn|unrecorded|0|0|75
+tests/stdlib-consolidation.test.vn|unrecorded|0|0|65
 tests/stdlib-http-enrichments.test.vn|declared|0|0|1
 tests/stdlib-http-enrichments.test.vn|object type|1|0|0
 tests/stdlib-http-enrichments.test.vn|union|5|0|0
-tests/stdlib-http-enrichments.test.vn|unrecorded|0|0|8
+tests/stdlib-http-enrichments.test.vn|unrecorded|0|0|1
 tests/stdlib-markdown.test.vn|declared|0|0|2
-tests/stdlib-markdown.test.vn|unrecorded|0|0|11
+tests/stdlib-markdown.test.vn|unrecorded|0|0|7
 tests/stdlib-math-advanced.test.vn|declared|26|14|2
-tests/stdlib-math-advanced.test.vn|unrecorded|0|0|11
+tests/stdlib-math-advanced.test.vn|unrecorded|0|0|7
 tests/stdlib-migration-test.test.vn|core member|0|3|0
 tests/stdlib-migration-test.test.vn|declared|5|0|26
 tests/stdlib-migration-test.test.vn|object type|2|0|1
 tests/stdlib-migration-test.test.vn|type parameter|1|0|0
 tests/stdlib-migration-test.test.vn|union|4|0|0
-tests/stdlib-migration-test.test.vn|unrecorded|0|0|6
+tests/stdlib-migration-test.test.vn|unrecorded|0|0|4
 tests/stdlib-net-urlsearchparams.test.vn|declared|3|0|5
 tests/stdlib-net-urlsearchparams.test.vn|union|5|0|0
-tests/stdlib-net-urlsearchparams.test.vn|unrecorded|0|0|4
 tests/stdlib-process-compress-cli-env.test.vn|declared|0|0|6
 tests/stdlib-process-compress-cli-env.test.vn|interface|5|3|1
 tests/stdlib-process-compress-cli-env.test.vn|union|2|0|0
-tests/stdlib-process-compress-cli-env.test.vn|unrecorded|0|0|28
+tests/stdlib-process-compress-cli-env.test.vn|unrecorded|0|0|24
 tests/stdlib-sqlite-ws-archive.test.vn|declared|0|0|6
 tests/stdlib-sqlite-ws-archive.test.vn|union|13|0|0
-tests/stdlib-sqlite-ws-archive.test.vn|unrecorded|0|0|21
+tests/stdlib-sqlite-ws-archive.test.vn|unrecorded|0|0|17
 tests/stdlib-task-combinators.test.vn|declared|0|0|2
-tests/stdlib-task-combinators.test.vn|unrecorded|0|0|18
+tests/stdlib-task-combinators.test.vn|unrecorded|0|0|5
 tests/stdlib-test-framework.test.vn|declared|0|0|1
-tests/stdlib-test-framework.test.vn|unrecorded|0|0|1
 tests/str-charcode-json-shape.test.vn|declared|5|0|2
 tests/str-charcode-json-shape.test.vn|object type|5|0|1
 tests/str-charcode-json-shape.test.vn|type parameter|1|0|0
 tests/str-charcode-json-shape.test.vn|union|1|0|0
-tests/str-charcode-json-shape.test.vn|unrecorded|0|0|5
+tests/str-charcode-json-shape.test.vn|unrecorded|0|0|3
 tests/str-concat-typed.test.vn|declared|0|0|1
-tests/str-concat-typed.test.vn|unrecorded|0|0|2
 tests/str-split-empty-separator.test.vn|declared|0|0|1
-tests/str-split-empty-separator.test.vn|unrecorded|0|0|1
 tests/str-strict-ranges.test.vn|declared|0|0|1
 tests/str-strict-ranges.test.vn|runtime|0|0|1
-tests/str-strict-ranges.test.vn|unrecorded|0|0|1
 tests/string-index.test.vn|declared|1|0|1
 tests/string-index.test.vn|runtime|1|0|4
-tests/string-index.test.vn|unrecorded|0|0|1
 tests/string-length-chars.test.vn|declared|0|0|1
-tests/string-length-chars.test.vn|unrecorded|0|0|1
 tests/string-order.test.vn|declared|0|0|1
-tests/string-order.test.vn|unrecorded|0|0|1
 tests/strings.test.vn|boxed|1|0|0
 tests/strings.test.vn|declared|0|0|1
-tests/strings.test.vn|unrecorded|0|0|1
 tests/struct-literals.test.vn|declared|0|0|1
 tests/struct-literals.test.vn|object type|2|0|0
-tests/struct-literals.test.vn|unrecorded|0|0|1
 tests/struct.test.vn|declared|1|0|2
 tests/struct.test.vn|interface|1|1|0
 tests/struct.test.vn|type parameter|4|0|4
-tests/struct.test.vn|unrecorded|0|0|12
 tests/structural-keys.test.vn|declared|0|0|1
-tests/structural-keys.test.vn|unrecorded|0|0|5
 tests/super-method-spread.test.vn|declared|0|0|1
-tests/super-method-spread.test.vn|unrecorded|0|0|1
 tests/super-reaches-the-parent.test.vn|declared|0|0|1
 tests/super-reaches-the-parent.test.vn|runtime|4|0|0
-tests/super-reaches-the-parent.test.vn|unrecorded|0|0|1
 tests/tagged-templates.test.vn|declared|0|0|1
 tests/tagged-templates.test.vn|union|10|0|0
-tests/tagged-templates.test.vn|unrecorded|0|0|4
 tests/task-gc-roots.test.vn|declared|0|0|2
 tests/task-gc-roots.test.vn|runtime|0|0|1
-tests/task-gc-roots.test.vn|unrecorded|0|0|9
+tests/task-gc-roots.test.vn|unrecorded|0|0|5
 tests/task-race-any-result.test.vn|declared|0|0|2
 tests/task-race-any-result.test.vn|runtime|8|0|2
-tests/task-race-any-result.test.vn|unrecorded|0|0|14
+tests/task-race-any-result.test.vn|unrecorded|0|0|5
 tests/task-value-handles.test.vn|declared|0|0|2
-tests/task-value-handles.test.vn|unrecorded|0|0|9
+tests/task-value-handles.test.vn|unrecorded|0|0|5
 tests/template-uses-to-string.test.vn|declared|0|0|1
-tests/template-uses-to-string.test.vn|unrecorded|0|0|1
 tests/templates.test.vn|declared|0|0|1
-tests/templates.test.vn|unrecorded|0|0|1
 tests/text-consistency.test.vn|declared|1|0|2
-tests/text-consistency.test.vn|unrecorded|0|0|1
 tests/text-shaping.test.vn|declared|0|0|1
 tests/text-shaping.test.vn|runtime|0|0|4
-tests/text-shaping.test.vn|unrecorded|0|0|1
 tests/throw-in-catch-after-native-error.test.vn|declared|0|0|1
 tests/throw-in-catch-after-native-error.test.vn|runtime|2|0|4
-tests/throw-in-catch-after-native-error.test.vn|unrecorded|0|0|4
 tests/tier-parity.test.vn|declared|2|0|10
-tests/tier-parity.test.vn|unrecorded|0|0|2
 tests/time-civil-arithmetic.test.vn|declared|26|0|25
 tests/time-civil-arithmetic.test.vn|runtime|0|0|1
-tests/time-civil-arithmetic.test.vn|unrecorded|0|0|6
 tests/time-comparison-at-limits.test.vn|declared|26|0|25
-tests/time-comparison-at-limits.test.vn|unrecorded|0|0|5
 tests/time-parsing-is-strict.test.vn|declared|29|0|25
 tests/time-parsing-is-strict.test.vn|runtime|0|0|1
-tests/time-parsing-is-strict.test.vn|unrecorded|0|0|5
 tests/time-validation.test.vn|declared|29|0|25
 tests/time-validation.test.vn|runtime|3|0|1
-tests/time-validation.test.vn|unrecorded|0|0|4
 tests/time-zoned-daylight.test.vn|declared|25|0|32
 tests/time-zoned-daylight.test.vn|runtime|3|0|1
-tests/time-zoned-daylight.test.vn|unrecorded|0|0|7
 tests/timeouts.test.vn|declared|1|0|5
 tests/timeouts.test.vn|runtime|8|0|2
 tests/timeouts.test.vn|union|1|0|0
-tests/timeouts.test.vn|unrecorded|0|0|13
+tests/timeouts.test.vn|unrecorded|0|0|5
 tests/tls.test.vn|declared|11|0|6
 tests/tls.test.vn|runtime|1|0|4
 tests/tls.test.vn|union|5|0|0
-tests/tls.test.vn|unrecorded|0|0|11
 tests/to-equal-compares-contents.test.vn|declared|5|0|3
 tests/to-equal-compares-contents.test.vn|object type|6|0|0
 tests/to-equal-compares-contents.test.vn|union|2|0|0
-tests/to-equal-compares-contents.test.vn|unrecorded|0|0|1
 tests/top-level-for-await.test.vn|declared|2|0|1
 tests/top-level-for-await.test.vn|runtime|1|0|1
-tests/top-level-for-await.test.vn|unrecorded|0|0|1
 tests/top-level-using.test.vn|declared|0|0|1
-tests/top-level-using.test.vn|unrecorded|0|0|1
 tests/truthiness-and-logical-values.test.vn|declared|3|0|2
-tests/truthiness-and-logical-values.test.vn|unrecorded|0|0|1
 tests/try-early-exit.test.vn|declared|0|0|1
 tests/try-early-exit.test.vn|runtime|1|0|12
-tests/try-early-exit.test.vn|unrecorded|0|0|2
 tests/try-operator.test.vn|core member|0|3|0
 tests/try-operator.test.vn|declared|0|0|1
 tests/try-operator.test.vn|runtime|6|0|0
 tests/try-operator.test.vn|type parameter|5|0|3
-tests/try-operator.test.vn|unrecorded|0|0|4
 tests/tuple-index-typing.test.vn|declared|0|0|1
-tests/tuple-index-typing.test.vn|unrecorded|0|0|1
 tests/tuple-literal-in-compiled-code.test.vn|declared|0|0|1
-tests/tuple-literal-in-compiled-code.test.vn|unrecorded|0|0|1
 tests/tuple-spread-arguments.test.vn|declared|0|0|1
-tests/tuple-spread-arguments.test.vn|unrecorded|0|0|1
 tests/tuple-syntax.test.vn|declared|0|0|1
-tests/tuple-syntax.test.vn|unrecorded|0|0|7
 tests/tuples-structs.test.vn|declared|0|0|1
-tests/tuples-structs.test.vn|unrecorded|0|0|5
 tests/tuples.test.vn|declared|0|0|1
 tests/tuples.test.vn|object type|4|0|1
-tests/tuples.test.vn|unrecorded|0|0|3
 tests/type-member-separators.test.vn|declared|0|0|1
 tests/type-member-separators.test.vn|object type|7|0|4
-tests/type-member-separators.test.vn|unrecorded|0|0|1
 tests/typed-register-guards.test.vn|declared|0|0|1
-tests/typed-register-guards.test.vn|unrecorded|0|0|1
 tests/udp-and-http-streaming.test.vn|declared|2|0|2
 tests/udp-and-http-streaming.test.vn|interface|1|0|0
 tests/udp-and-http-streaming.test.vn|union|2|0|0
-tests/udp-and-http-streaming.test.vn|unrecorded|0|0|6
+tests/udp-and-http-streaming.test.vn|unrecorded|0|0|1
 tests/ui-capabilities.test.vn|declared|0|0|2
 tests/ui-capabilities.test.vn|interface|1|1|0
-tests/ui-capabilities.test.vn|unrecorded|0|0|11
+tests/ui-capabilities.test.vn|unrecorded|0|0|4
 tests/ui-clip.test.vn|declared|1|0|2
 tests/ui-clip.test.vn|interface|12|12|0
-tests/ui-clip.test.vn|unrecorded|0|0|1
 tests/ui-controls.test.vn|declared|6|0|12
 tests/ui-controls.test.vn|interface|7|6|1
 tests/ui-controls.test.vn|runtime|2|0|1
 tests/ui-controls.test.vn|union|10|0|2
-tests/ui-controls.test.vn|unrecorded|0|0|1
 tests/ui-declarative.test.vn|declared|3|0|13
 tests/ui-declarative.test.vn|object type|5|0|3
 tests/ui-declarative.test.vn|runtime|6|0|1
 tests/ui-declarative.test.vn|union|6|0|2
-tests/ui-declarative.test.vn|unrecorded|0|0|1
 tests/ui-headless.test.vn|declared|16|0|12
 tests/ui-headless.test.vn|interface|5|5|0
 tests/ui-headless.test.vn|runtime|0|0|3
 tests/ui-headless.test.vn|union|6|0|0
-tests/ui-headless.test.vn|unrecorded|0|0|1
 tests/ui-layout.test.vn|declared|1|0|11
 tests/ui-layout.test.vn|interface|11|10|1
 tests/ui-layout.test.vn|union|2|0|0
-tests/ui-layout.test.vn|unrecorded|0|0|1
 tests/ui-overlays.test.vn|declared|5|0|12
 tests/ui-overlays.test.vn|interface|4|4|2
-tests/ui-overlays.test.vn|unrecorded|0|0|2
+tests/ui-overlays.test.vn|unrecorded|0|0|1
 tests/ui-reactive.test.vn|declared|2|0|12
 tests/ui-reactive.test.vn|union|0|0|2
-tests/ui-reactive.test.vn|unrecorded|0|0|1
 tests/ui-scroll.test.vn|declared|3|0|12
 tests/ui-scroll.test.vn|interface|6|6|1
 tests/ui-scroll.test.vn|union|3|0|0
-tests/ui-scroll.test.vn|unrecorded|0|0|2
+tests/ui-scroll.test.vn|unrecorded|0|0|1
 tests/ui-wheel.test.vn|declared|1|0|4
-tests/ui-wheel.test.vn|unrecorded|0|0|1
 tests/ui-wrap-bounds.test.vn|declared|8|0|11
 tests/ui-wrap-bounds.test.vn|union|2|0|0
-tests/ui-wrap-bounds.test.vn|unrecorded|0|0|1
 tests/unbounded-recursion.test.vn|declared|0|0|1
 tests/unbounded-recursion.test.vn|runtime|0|0|1
-tests/unbounded-recursion.test.vn|unrecorded|0|0|1
 tests/unions.test.vn|declared|0|0|1
 tests/unions.test.vn|union|5|1|2
-tests/unions.test.vn|unrecorded|0|0|1
 tests/unit.test.vn|declared|0|0|1
-tests/unit.test.vn|unrecorded|0|0|3
 tests/url-parsing-and-resolution.test.vn|declared|12|0|5
 tests/url-parsing-and-resolution.test.vn|runtime|2|0|1
 tests/url-parsing-and-resolution.test.vn|union|1|0|0
-tests/url-parsing-and-resolution.test.vn|unrecorded|0|0|8
 tests/using-top-level-loops.test.vn|declared|0|0|1
-tests/using-top-level-loops.test.vn|unrecorded|0|0|1
 tests/value-display.test.vn|declared|0|0|1
 tests/value-display.test.vn|object type|2|0|1
-tests/value-display.test.vn|unrecorded|0|0|1
 tests/websocket-framing.test.vn|declared|10|0|6
 tests/websocket-framing.test.vn|runtime|4|0|3
 tests/websocket-framing.test.vn|union|12|0|0
-tests/websocket-framing.test.vn|unrecorded|0|0|15
 tests/widgets.test.vn|declared|7|0|12
 tests/widgets.test.vn|interface|1|1|0
 tests/widgets.test.vn|union|4|0|0
-tests/widgets.test.vn|unrecorded|0|0|1

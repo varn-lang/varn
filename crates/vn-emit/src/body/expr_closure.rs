@@ -24,12 +24,6 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let func_id = vn_tir::FnId(self.closure_base + self.out_closures.len() as u32);
         let (sig, param_tys, declared) = self.closure_signature(fn_ty, params.len());
-        let return_ty = if is_async || is_generator {
-            BackendTy::Dynamic(DynReason::Unrecorded)
-        } else {
-            declared
-        };
-
         self.out_closures.push(TirFunction {
             name: Arc::from("<closure>"),
             sig: SigId(0),
@@ -96,7 +90,7 @@ impl<'a> FnEmitter<'a> {
             name: Arc::from("<closure>"),
             sig,
             params: param_tys,
-            return_ty,
+            return_ty: declared,
             locals,
             bindings,
             body: stmts,
