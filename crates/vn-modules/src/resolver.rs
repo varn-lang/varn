@@ -85,11 +85,7 @@ pub fn relative_import_path(from_file: &str, to_file: &str) -> String {
         .count();
 
     if common == 0 && to_parts.first().is_some_and(|s| is_drive_segment(s)) {
-        let mut absolute = to;
-        if absolute.ends_with(vn_core::file_ext::SOURCE_SUFFIX) {
-            absolute.truncate(absolute.len() - vn_core::file_ext::SOURCE_SUFFIX.len());
-        }
-        return absolute;
+        return to;
     }
 
     let ups = from_parts.len() - common;
@@ -104,10 +100,6 @@ pub fn relative_import_path(from_file: &str, to_file: &str) -> String {
         }
     }
     result.push_str(&downs.join("/"));
-
-    if result.ends_with(vn_core::file_ext::SOURCE_SUFFIX) {
-        result.truncate(result.len() - vn_core::file_ext::SOURCE_SUFFIX.len());
-    }
 
     result
 }

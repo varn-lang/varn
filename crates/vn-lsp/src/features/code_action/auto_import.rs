@@ -3,6 +3,7 @@ use tower_lsp_f::lsp_types::{
 };
 
 use crate::document::DocumentState;
+use crate::features::completion::autoimport::uri_to_specifier;
 use crate::index::ProjectIndex;
 use vn_sem::resolver::ImportResolver;
 
@@ -36,11 +37,12 @@ pub fn generate_auto_imports_action(
     if let Some(idx) = index {
         let defs = idx.definitions_of(sym_name);
         for entry in defs {
-            if entry.uri.as_ref() != uri.as_str() {
-                let rel_path = compute_relative_import_path(uri.as_str(), &entry.uri);
-                if let Some(action) = create_import_action(uri, diag, sym_name, &rel_path) {
-                    actions.push(action);
-                }
+            if entry.uri.as_ref() != uri.as_str()
+                && let Some(specifier) = uri_to_specifier(uri.as_str(), &entry.uri)
+                && vn_core::ModuleKind::of(&specifier).is_none()
+                && let Some(action) = create_import_action(uri, diag, sym_name, &specifier)
+            {
+                actions.push(action);
             }
         }
     }
@@ -114,20 +116,4 @@ fn create_import_action(
         tags: None,
         data: None,
     }))
-}
-
-fn compute_relative_import_path(from_uri: &str, to_uri: &str) -> String {
-    let from_path = crate::document::uri_to_path(from_uri);
-    let to_path = crate::document::uri_to_path(to_uri);
-
-    let from_p = std::path::Path::new(&from_path);
-    let to_p = std::path::Path::new(&to_path);
-
-    if let (Some(from_dir), Some(to_file)) = (from_p.parent(), to_p.file_name())
-        && from_dir == to_p.parent().unwrap_or(from_dir)
-    {
-        return format!("./{}", to_file.to_string_lossy());
-    }
-
-    to_uri.to_string()
 }

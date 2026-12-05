@@ -132,7 +132,7 @@ fn is_stdlib_uri(uri: &str) -> bool {
     crate::workspace::std_sources::is_mirrored_uri(uri)
 }
 
-fn uri_to_specifier(from_uri: &str, target_uri: &str) -> Option<String> {
+pub(crate) fn uri_to_specifier(from_uri: &str, target_uri: &str) -> Option<String> {
     let target_path = uri_to_path(target_uri);
     if let Some(spec) = crate::workspace::std_sources::specifier_from_path(&target_path) {
         return Some(spec);
