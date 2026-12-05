@@ -458,6 +458,10 @@ tests/escape-analysis.test.vn|task|2|0
 tests/explicit-discard.test.vn|task|5|0
 tests/expr-sequencing.test.vn|class object|2|0
 tests/expr-sequencing.test.vn|task|12|0
+tests/extension-async-generator.test.vn|declared|2|0
+tests/extension-async-generator.test.vn|generator|4|0
+tests/extension-async-generator.test.vn|runtime|1|0
+tests/extension-async-generator.test.vn|task|6|0
 tests/extension-constraints.test.vn|class object|1|0
 tests/extension-constraints.test.vn|task|3|0
 tests/extension-constraints.test.vn|type parameter|5|3

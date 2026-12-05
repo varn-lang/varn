@@ -254,12 +254,27 @@ pub(super) fn emit_extensions(
                 ),
             };
             let arity = params.len();
-            let sig = fresh_sig(types, arity);
+            let (is_async, is_generator, sig) = match member {
+                ExtensionMember::Method(f) => (
+                    f.modifiers.is_async,
+                    f.modifiers.is_generator,
+                    method_signature(f.range.start.offset, ctx, types)
+                        .unwrap_or_else(|| fresh_sig(types, arity)),
+                ),
+                ExtensionMember::Getter { .. } | ExtensionMember::Setter { .. } => {
+                    (false, false, fresh_sig(types, arity))
+                }
+            };
+            let signature = types
+                .signature(sig)
+                .expect("the member signature was interned")
+                .clone();
             let base = out.len() as u32 + 1;
             let mut mcls: Vec<TirFunction> = Vec::new();
             let (body_stmts, (locals, bindings)) = {
                 let mut em =
                     FnEmitter::new(ast_arena, expr_table, types, *ctx, &mut mcls, base, params);
+                em.expect_results(signature.return_ty, is_async, is_generator);
                 if let Some(cid) = this_cid {
                     em = em.with_this(cid);
                 } else if !matches!(recv_ty, BackendTy::Dynamic(_)) {
@@ -290,15 +305,15 @@ pub(super) fn emit_extensions(
             out.push(TirFunction {
                 name: mangled,
                 sig,
-                params: vec![BackendTy::Dynamic(DynReason::Unrecorded); arity],
-                return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
+                params: signature.params,
+                return_ty: signature.return_ty,
                 locals,
                 bindings,
                 body: body_stmts,
                 has_this: true,
                 this_class: this_cid,
-                is_async: false,
-                is_generator: false,
+                is_async,
+                is_generator,
                 has_rest: matches!(member, ExtensionMember::Method(f) if f.params.last().is_some_and(|p| p.is_rest)),
                 force_inline: false,
                 required_caps: vn_core::ast::decorators::capability_domains(
@@ -313,4 +328,25 @@ pub(super) fn emit_extensions(
             out.extend(mcls);
         }
     }
+}
+
+fn method_signature(
+    offset: u32,
+    ctx: &ModuleCtx<'_>,
+    types: &mut TyTable,
+) -> Option<vn_tir::SigId> {
+    let declared = ctx.declared_types.get(&offset)?;
+    let vn_core::TypeKind::Fn(function) = declared.kind(ctx.checker_table) else {
+        return None;
+    };
+    let function = ctx.checker_table.get_function(function);
+    let (_receiver, params) = function.params.split_first()?;
+    Some(super::ty::lower_signature(
+        params,
+        function.return_type,
+        ctx.checker_table,
+        ctx.interner,
+        types,
+        ctx.names,
+    ))
 }
