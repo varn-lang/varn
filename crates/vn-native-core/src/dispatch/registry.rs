@@ -71,7 +71,7 @@ impl Registry {
         self.ops.push(entry);
         self.by_id[id as usize] = Some(entry);
         self.by_name.insert(key, id);
-        self.by_fn.entry(entry.func() as usize).or_insert(entry);
+        self.by_fn.entry(entry.func as usize).or_insert(entry);
         self.by_module
             .entry(entry.module_id())
             .or_default()

@@ -126,7 +126,7 @@ pub fn native_op(op_id: u64) -> Option<NativeFn> {
     runtime_op(op_id).or_else(|| {
         crate::native_provider::natives()
             .find_entry(op_id)
-            .map(vn_types::NativeOpEntry::func)
+            .map(|entry| entry.func)
     })
 }
 

@@ -61,13 +61,13 @@ pub fn build_module(registry: &Registry, id: &str, ctx: &mut dyn NativeCtx) -> O
         };
 
         let val = match entry.entry_kind {
-            EntryKind::ClassDef => (entry.func())(ctx, &[]).unwrap_or(VmValue::null()),
+            EntryKind::ClassDef => (entry.func)(ctx, &[]).unwrap_or(VmValue::null()),
             EntryKind::InstanceMethod
             | EntryKind::StaticMethod
             | EntryKind::InstanceGetter
             | EntryKind::StaticGetter
             | EntryKind::Constructor => continue,
-            EntryKind::Function => ctx.alloc_fn(entry.func(), symbol, entry.capability_mask),
+            EntryKind::Function => ctx.alloc_fn(entry.func, symbol, entry.capability_mask),
         };
 
         ctx.set_field(target, symbol, val);

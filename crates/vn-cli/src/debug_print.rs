@@ -290,7 +290,7 @@ pub fn natives() {
             entry.namespace_path(),
             entry.symbol_name(),
             entry.capability().unwrap_or("-"),
-            entry.func_ptr
+            entry.func as *const ()
         );
     }
 }

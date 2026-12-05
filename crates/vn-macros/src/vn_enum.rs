@@ -156,7 +156,7 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
             module_id: #name::MODULE,
             namespace_path: "",
             symbol_name: #name::NAME,
-            func_ptr: #builder as *const u8,
+            func: #builder,
             raw_func_ptr: ::core::ptr::null(),
             signature: ::vn_types::SignatureDescriptor::empty(),
             entry_kind: ::vn_types::EntryKind::ClassDef,

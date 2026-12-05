@@ -70,7 +70,7 @@ pub struct NativeOpEntry {
     pub namespace_path: &'static str,
     pub symbol_name: &'static str,
 
-    pub func_ptr: *const u8,
+    pub func: NativeFn,
     pub raw_func_ptr: *const u8,
     pub signature: SignatureDescriptor,
 
@@ -98,10 +98,6 @@ impl NativeOpEntry {
 
     pub fn capability(&self) -> Option<&'static str> {
         (!self.capability.is_empty()).then_some(self.capability)
-    }
-
-    pub fn func(&self) -> NativeFn {
-        unsafe { std::mem::transmute(self.func_ptr) }
     }
 }
 

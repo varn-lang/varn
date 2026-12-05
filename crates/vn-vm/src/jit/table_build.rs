@@ -68,7 +68,7 @@ fn resolve_native_op_target(op_id: u64) -> vn_types::NativeOpTarget {
     crate::native_provider::natives().find_entry(op_id).map_or(
         vn_types::NativeOpTarget::unknown(),
         |e| vn_types::NativeOpTarget {
-            func_ptr: e.func_ptr as usize,
+            func_ptr: e.func as usize,
             raw_func_ptr: e.raw_func_ptr as usize,
             signature: e.signature,
         },

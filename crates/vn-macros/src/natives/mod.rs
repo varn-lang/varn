@@ -330,7 +330,7 @@ fn expand_section(
                 module_id: #module,
                 namespace_path: "",
                 symbol_name: #class,
-                func_ptr: #builder_ident as *const u8,
+                func: #builder_ident,
                 raw_func_ptr: ::core::ptr::null(),
                 signature: ::vn_types::SignatureDescriptor::empty(),
                 entry_kind: ::vn_types::EntryKind::ClassDef,
