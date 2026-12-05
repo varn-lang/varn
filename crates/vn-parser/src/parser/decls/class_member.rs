@@ -3,7 +3,7 @@ use crate::error::{PResult, ParseError};
 use crate::expressions::parse_expr;
 use crate::stream::TokenStream;
 use crate::types::{parse_type, parse_type_params};
-use vn_core::ast::ClassMember;
+use vn_core::ast::{ClassMember, Modifiers};
 use vn_core::TokenKind;
 
 pub fn parse_class_member(
@@ -109,6 +109,7 @@ pub fn parse_class_member(
             Some(s.in_function_body(mods.is_async, super::super::stmts::parse_block)?)
         } else {
             s.eat_semicolon();
+            require_bodyless(s, &mods, class_is_declare, range);
             None
         };
         let full_range = s.span_from(range);
@@ -138,6 +139,7 @@ pub fn parse_class_member(
             Some(super::super::stmts::parse_block(s)?)
         } else {
             s.eat_semicolon();
+            require_bodyless(s, &mods, class_is_declare, range);
             None
         };
         let full_range = s.span_from(range);
@@ -175,6 +177,7 @@ pub fn parse_class_member(
             Some(super::super::stmts::parse_block(s)?)
         } else {
             s.eat_semicolon();
+            require_bodyless(s, &mods, class_is_declare, range);
             if mods.is_abstract {
                 super::super::params::reject_defaults(s, &params, "an abstract method");
             }
@@ -220,4 +223,18 @@ pub fn parse_class_member(
         decorators,
         range: full_range,
     })
+}
+
+fn require_bodyless(
+    s: &mut TokenStream,
+    mods: &Modifiers,
+    class_is_declare: bool,
+    range: vn_core::SourceRange,
+) {
+    if !(mods.is_abstract || mods.is_declare || class_is_declare) {
+        s.push_error(
+            "a member needs a body unless it is `abstract`".to_owned(),
+            range,
+        );
+    }
 }

@@ -1,0 +1,4 @@
+// expect: error[VN2002]
+class C {
+    m(): int
+}
