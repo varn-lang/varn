@@ -1,7 +1,7 @@
 use tower_lsp_f::lsp_types::*;
 use tower_lsp_f::Client;
 
-use crate::analysis::AnalysisHandle;
+use crate::analysis::{AnalysisHandle, Analyzer};
 use crate::backend::progress::Progress;
 use crate::backend::SLOW_REQUEST_MS;
 
@@ -41,55 +41,16 @@ pub async fn index_workspace(client: Client, analysis: AnalysisHandle, progress_
         .await;
 
     let start = std::time::Instant::now();
-    let mut files = tokio::task::spawn_blocking(move || {
+    let files = tokio::task::spawn_blocking(move || {
         let mut files = Vec::new();
         walk_dir(&root, &mut files);
+        files.sort();
         files
     })
     .await
     .unwrap_or_default();
 
-    files.sort();
-
-    let mut read_set = tokio::task::JoinSet::new();
-    for path in files {
-        read_set.spawn_blocking(move || {
-            let abs_path = std::fs::canonicalize(&path).ok()?;
-            let size = std::fs::metadata(&abs_path).ok()?.len();
-            if size > INDEX_SIZE_LIMIT_BYTES {
-                return Some(Err((abs_path, size)));
-            }
-            let uri = Uri::from_file_path(&abs_path).ok()?;
-            let source = std::fs::read_to_string(&abs_path).ok()?;
-            Some(Ok((abs_path, uri, source)))
-        });
-    }
-    let mut skipped: Vec<(std::path::PathBuf, u64)> = Vec::new();
-    let mut ready: Vec<(std::path::PathBuf, Uri, String)> = Vec::new();
-    while let Some(joined) = read_set.join_next().await {
-        match joined.ok().flatten() {
-            Some(Ok(row)) => ready.push(row),
-            Some(Err((abs, size))) => skipped.push((abs, size)),
-            None => {}
-        }
-    }
-    for (abs_path, size) in &skipped {
-        client
-            .log_message(
-                MessageType::Info,
-                format!(
-                    "[index] skipping {} ({} KB > {} KB startup-scan limit)",
-                    abs_path.display(),
-                    size / 1024,
-                    INDEX_SIZE_LIMIT_BYTES / 1024
-                ),
-            )
-            .await;
-    }
-
-    ready.sort_by(|a, b| a.0.cmp(&b.0));
-
-    let total = ready.len() + skipped.len();
+    let total = files.len();
     let progress = Progress::begin(
         &client,
         progress_supported,
@@ -98,31 +59,39 @@ pub async fn index_workspace(client: Client, analysis: AnalysisHandle, progress_
     )
     .await;
 
-    for (idx, (abs_path, uri, source)) in ready.into_iter().enumerate() {
-        let elapsed = analysis
+    for (idx, path) in files.into_iter().enumerate() {
+        let shown = path.display().to_string();
+        let outcome = analysis
             .run_background(move |a| {
                 let file_start = std::time::Instant::now();
-                a.workspace.index_file(uri.to_string(), source);
-                file_start.elapsed()
+                let skipped = index_from_disk(a, &path);
+                (skipped, file_start.elapsed())
             })
             .await;
-        if let Some(elapsed) = elapsed
-            && super::state::verbose()
-            && elapsed.as_millis() >= SLOW_REQUEST_MS
-        {
-            client
-                .log_message(
-                    MessageType::Warning,
-                    format!(
-                        "[perf] slow index {} ({}ms)",
-                        abs_path.display(),
-                        elapsed.as_millis()
-                    ),
-                )
-                .await;
+        if let Some((skipped, elapsed)) = outcome {
+            if let Some(size) = skipped {
+                client
+                    .log_message(
+                        MessageType::Info,
+                        format!(
+                            "[index] skipping {shown} ({} KB > {} KB startup-scan limit)",
+                            size / 1024,
+                            INDEX_SIZE_LIMIT_BYTES / 1024
+                        ),
+                    )
+                    .await;
+            }
+            if super::state::verbose() && elapsed.as_millis() >= SLOW_REQUEST_MS {
+                client
+                    .log_message(
+                        MessageType::Warning,
+                        format!("[perf] slow index {shown} ({}ms)", elapsed.as_millis()),
+                    )
+                    .await;
+            }
         }
 
-        let done = skipped.len() + idx + 1;
+        let done = idx + 1;
         if done.is_multiple_of(25) || done == total {
             progress
                 .report(
@@ -155,6 +124,18 @@ pub async fn index_workspace(client: Client, analysis: AnalysisHandle, progress_
             ),
         )
         .await;
+}
+
+fn index_from_disk(analyzer: &mut Analyzer, path: &std::path::Path) -> Option<u64> {
+    let path = std::fs::canonicalize(path).ok()?;
+    let size = std::fs::metadata(&path).ok()?.len();
+    if size > INDEX_SIZE_LIMIT_BYTES {
+        return Some(size);
+    }
+    let uri = Uri::from_file_path(&path).ok()?;
+    let source = std::fs::read_to_string(&path).ok()?;
+    analyzer.workspace.index_file(uri.to_string(), source);
+    None
 }
 
 fn walk_dir(dir: &std::path::Path, files: &mut Vec<std::path::PathBuf>) {
