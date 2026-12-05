@@ -58,6 +58,8 @@ pub fn index_file(index: &mut ProjectIndex, uri: &str, state: &DocumentState) {
     for sym in state
         .symbols()
         .filter(|s| is_indexable(s.kind(), s.line(), s.is_synthetic()))
+        .filter(|s| declares_members(s.kind()))
+        .filter(|s| s.sym.origin_module.is_none())
     {
         collect_member_exports(state, &uri_shared, sym, &mut exports);
     }
@@ -162,6 +164,26 @@ fn resolve_specifier_to_uri(specifier: &str, doc_dir: Option<&std::path::Path>) 
 
 fn is_stable_specifier(specifier: &str) -> bool {
     vn_core::ModuleKind::of(specifier).is_some()
+}
+
+fn declares_members(kind: SymbolKind) -> bool {
+    match kind {
+        SymbolKind::Class
+        | SymbolKind::Interface
+        | SymbolKind::Enum
+        | SymbolKind::Namespace
+        | SymbolKind::TypeAlias => true,
+        SymbolKind::Var
+        | SymbolKind::Let
+        | SymbolKind::Const
+        | SymbolKind::Function
+        | SymbolKind::Parameter
+        | SymbolKind::Property
+        | SymbolKind::Method
+        | SymbolKind::TypeParameter
+        | SymbolKind::Extension
+        | SymbolKind::EnumMember => false,
+    }
 }
 
 fn is_indexable(kind: SymbolKind, line: u32, synthetic: bool) -> bool {
