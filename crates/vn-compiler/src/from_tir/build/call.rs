@@ -55,27 +55,7 @@ impl<'m> Builder<'m> {
     }
 
     pub(super) fn lower_effects(&mut self, args: &[vn_tir::TirArg]) -> Result<()> {
-        let mut vals: Vec<vn_types::ssa::SsaSpread<Value>> = Vec::with_capacity(args.len());
-        let mut any_spread = false;
-        for a in args {
-            match a {
-                vn_tir::TirArg::Expr(e) => vals.push(vn_types::ssa::SsaSpread {
-                    value: self.lower_expr(e)?,
-                    spread: false,
-                }),
-                vn_tir::TirArg::Spread(e) => {
-                    any_spread = true;
-                    vals.push(vn_types::ssa::SsaSpread {
-                        value: self.lower_expr(e)?,
-                        spread: true,
-                    });
-                }
-                vn_tir::TirArg::Named { value, .. } => vals.push(vn_types::ssa::SsaSpread {
-                    value: self.lower_expr(value)?,
-                    spread: false,
-                }),
-            }
-        }
+        let (vals, any_spread) = self.lower_spreadable(args)?;
         if any_spread {
             self.emit(
                 SsaOp::BuildArraySpread { elements: vals },
@@ -123,7 +103,12 @@ impl<'m> Builder<'m> {
             }
         }
         if any_spread {
-            Ok(self.emit(SsaOp::CallSpread { callee, args: vals }, ty))
+            let spread = SsaOp::CallSpread {
+                callee,
+                receiver: None,
+                args: vals,
+            };
+            Ok(self.emit(spread, ty))
         } else {
             let mut plain: Vec<Value> = vals.into_iter().map(|a| a.value).collect();
             let shape =
@@ -345,6 +330,26 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::ExtensionCall { .. } => arg,
         };
         self.lower_expr(precise)
+    }
+
+    pub(super) fn lower_spreadable(
+        &mut self,
+        args: &[vn_tir::TirArg],
+    ) -> Result<(Vec<vn_types::ssa::SsaSpread<Value>>, bool)> {
+        let mut vals = Vec::with_capacity(args.len());
+        let mut any_spread = false;
+        for a in args {
+            let (expr, spread) = match a {
+                vn_tir::TirArg::Expr(e) | vn_tir::TirArg::Named { value: e, .. } => (e, false),
+                vn_tir::TirArg::Spread(e) => (e, true),
+            };
+            any_spread |= spread;
+            vals.push(vn_types::ssa::SsaSpread {
+                value: self.lower_expr(expr)?,
+                spread,
+            });
+        }
+        Ok((vals, any_spread))
     }
 
     pub(super) fn lower_args(&mut self, args: &[vn_tir::TirArg]) -> Result<Vec<Value>> {

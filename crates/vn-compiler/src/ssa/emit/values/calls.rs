@@ -217,12 +217,16 @@ pub(super) fn emit_call_spread(
     chunk: &mut Chunk,
     d: u8,
     callee: Value,
+    receiver: Option<Value>,
     args: &[vn_types::ssa::SsaSpread<Value>],
     reg: &[u8],
     call_base: u8,
     line: u32,
 ) {
-    chunk.emit_rr(OpCode::LoadNull, call_base, 0, line);
+    match receiver {
+        Some(this) => chunk.emit_rr(OpCode::Move, call_base, reg[this.0 as usize], line),
+        None => chunk.emit_rr(OpCode::LoadNull, call_base, 0, line),
+    }
     for (i, arg) in args.iter().enumerate() {
         let a = arg.value;
         let op = if arg.spread {

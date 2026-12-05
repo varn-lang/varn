@@ -244,8 +244,12 @@ pub(super) fn emit_value(
             calls::emit_extension_call(chunk, d, func, *slot, *recv, args, reg, call_base, line)?;
         }
 
-        SsaOp::CallSpread { callee, args } => {
-            calls::emit_call_spread(chunk, d, *callee, args, reg, call_base, line);
+        SsaOp::CallSpread {
+            callee,
+            receiver,
+            args,
+        } => {
+            calls::emit_call_spread(chunk, d, *callee, *receiver, args, reg, call_base, line);
         }
 
         SsaOp::BuildArraySpread { elements } => {

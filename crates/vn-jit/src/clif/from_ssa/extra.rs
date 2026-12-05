@@ -63,8 +63,13 @@ pub(super) fn try_emit(
     } = op
     {
         invoke::extension_call(b, ctx, values, func, *slot, *recv, args)
-    } else if let SsaOp::CallSpread { callee, args } = op {
-        invoke::call_spread(b, ctx, values, *callee, args)
+    } else if let SsaOp::CallSpread {
+        callee,
+        receiver,
+        args,
+    } = op
+    {
+        invoke::call_spread(b, ctx, values, *callee, *receiver, args)
     } else if let SsaOp::LoadModule { source } = op {
         let resume = inst.resume_point()?;
         modules::load_module(b, ctx, values, source, resume.ip, &resume.live)

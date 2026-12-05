@@ -16,8 +16,7 @@ pub(crate) extern "C" fn jit_call_spread_window(
         let ctx_ref = &mut *ctx;
         let callee = VmValue::from_raw_parts(callee_tag, callee_payload);
         let args = std::slice::from_raw_parts(window, argc);
-        let mut expanded = Vec::with_capacity(argc + 1);
-        expanded.push(callee);
+        let mut expanded = Vec::with_capacity(argc);
         crate::exec::calls::expand_spread_args(
             &mut ctx_ref.heap,
             args.iter().copied(),

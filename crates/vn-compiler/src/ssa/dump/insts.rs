@@ -224,7 +224,11 @@ pub fn inst_kind(kind: &SsaOp) -> String {
                 }
             })
         }
-        SsaOp::CallSpread { callee, args } => {
+        SsaOp::CallSpread {
+            callee,
+            receiver: _,
+            args,
+        } => {
             let a = args
                 .iter()
                 .map(|a| {

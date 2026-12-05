@@ -11,7 +11,6 @@ pub enum SsaOp {
     ConstBool(bool),
     ConstNull,
     ConstStr(std::sync::Arc<str>),
-
     Binary {
         op: SsaBinOp,
         lhs: ValueId,
@@ -369,6 +368,7 @@ pub enum SsaOp {
 
     CallSpread {
         callee: ValueId,
+        receiver: Option<ValueId>,
         args: Vec<SsaSpread>,
     },
 

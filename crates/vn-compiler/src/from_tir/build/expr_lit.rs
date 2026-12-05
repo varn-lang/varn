@@ -46,6 +46,20 @@ impl<'m> Builder<'m> {
         ty: BackendTy,
     ) -> Result<Value> {
         let r = self.lower_expr(recv)?;
+        if args.iter().any(vn_tir::TirArg::is_spread) {
+            let target = match self.gslot(func) {
+                Some(slot) => SsaOp::LoadGlobalIdx(slot),
+                None => SsaOp::LoadGlobal(func.clone()),
+            };
+            let callee = self.emit(target, BackendTy::Dynamic(DynReason::Runtime));
+            let (args, _) = self.lower_spreadable(args)?;
+            let spread = SsaOp::CallSpread {
+                callee,
+                receiver: Some(r),
+                args,
+            };
+            return Ok(self.emit(spread, ty));
+        }
         let argv = self.lower_args(args)?;
         Ok(self.emit(
             SsaOp::ExtensionCall {

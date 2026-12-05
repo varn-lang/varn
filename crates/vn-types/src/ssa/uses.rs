@@ -147,8 +147,13 @@ impl SsaOp {
                 f(*start);
                 f(*end);
             }
-            SsaOp::CallSpread { callee, args } => {
+            SsaOp::CallSpread {
+                callee,
+                receiver,
+                args,
+            } => {
                 f(*callee);
+                receiver.iter().for_each(|v| f(*v));
                 args.iter().for_each(|e| f(e.value));
             }
             SsaOp::LoadModule { .. } => {}
@@ -308,8 +313,13 @@ impl SsaOp {
                 f(start);
                 f(end);
             }
-            SsaOp::CallSpread { callee, args } => {
+            SsaOp::CallSpread {
+                callee,
+                receiver,
+                args,
+            } => {
                 f(callee);
+                receiver.iter_mut().for_each(&mut f);
                 args.iter_mut().for_each(|e| f(&mut e.value));
             }
             SsaOp::LoadModule { .. } => {}

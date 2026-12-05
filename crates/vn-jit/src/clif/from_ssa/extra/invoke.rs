@@ -121,13 +121,18 @@ pub(super) fn call_spread(
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     callee: ValueId,
+    receiver: Option<ValueId>,
     args: &[vn_types::ssa::SsaSpread],
 ) -> Result<Option<Option<Out>>, String> {
     let ectx = exec_ctx(ctx);
     let h = ctx.helpers;
     let c = load_value(b, ctx, values, callee)?;
     let (ct, cp) = b.ins().isplit(c);
-    let mut vals = Vec::with_capacity(args.len());
+    let mut vals = Vec::with_capacity(args.len() + 1);
+    vals.push(match receiver {
+        Some(receiver) => boxed_value(b, ctx, values, receiver)?,
+        None => c,
+    });
     for s in args {
         let v = boxed_value(b, ctx, values, s.value)?;
         if s.spread {

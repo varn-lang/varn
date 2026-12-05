@@ -1,6 +1,6 @@
 use vn_types::{NativeOpTarget, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 22;
+pub const JIT_HELPERS_VERSION: u32 = 23;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
