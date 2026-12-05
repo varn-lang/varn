@@ -42,6 +42,10 @@ impl<'m> Builder<'m> {
                 offset: 0,
                 access: vn_core::FieldAccess::Record,
             },
+            Resolution::VtableSlot(slot) => SsaOp::GetSlotMethod {
+                object: obj,
+                slot: *slot,
+            },
             Resolution::None
             | Resolution::Local(_)
             | Resolution::Param(_)
@@ -49,7 +53,6 @@ impl<'m> Builder<'m> {
             | Resolution::GlobalSlot(_)
             | Resolution::NativeGlobal(_)
             | Resolution::ModuleSlot { .. }
-            | Resolution::VtableSlot(_)
             | Resolution::DirectFn(_)
             | Resolution::Intrinsic(_)
             | Resolution::NativeOp(_)

@@ -248,9 +248,18 @@ impl<'a> FnEmitter<'a> {
                 };
             }
         }
-        let res = match self.record_slot(recv_ty, &name) {
-            Some(slot) => Resolution::RecordSlot(slot),
-            None => self.by_name(name.clone(), recv_ty),
+        let method = if read && let BackendTy::Class(class) = recv_ty.non_nullable(self.tt) {
+            self.m
+                .classes
+                .get(class.0 as usize)
+                .and_then(|info| info.method_slot(&name))
+        } else {
+            None
+        };
+        let res = match (self.record_slot(recv_ty, &name), method) {
+            (Some(slot), _) => Resolution::RecordSlot(slot),
+            (None, Some(slot)) => Resolution::VtableSlot(slot),
+            (None, None) => self.by_name(name.clone(), recv_ty),
         };
         TirExpr {
             kind: TirExprKind::Field {
