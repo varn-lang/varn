@@ -184,12 +184,10 @@ La vtable de una clase importada se sigue derivando aparte en
 Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
-El corpus ya no produce ningún `unrecorded`, y toda expresión que el emisor
-consulta tiene entrada del checker (faltaban las de `extends` y los
-inicializadores de miembros sin anotación, que además no se chequeaban).
-Falta, antes de borrar la variante: (1) explicar el tipo `Error` que baja una
-prueba de tipo en `generics-named-edges`; (2) auditar qué otras posiciones del
-AST no pasan por `check_expr` aunque el corpus no las ejercite; (3) convertir los
+El corpus ya no produce ningún `unrecorded`. La auditoría por posiciones (un
+nombre inexistente en cada lugar del lenguaje) quedó sin posiciones
+silenciosas. Falta, antes de borrar la variante: (1) explicar el tipo `Error`
+que baja una prueba de tipo en `generics-named-edges`; (2) convertir los
 marcadores de `vn-emit` en búsquedas que no pueden fallar.
 
 #### 2.2 Interfaz
