@@ -185,11 +185,13 @@ Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
 El corpus ya no produce ningún `unrecorded`, ni en expresiones ni en
-declaraciones. Falta borrar la variante: `vn-emit` aún la nombra como valor de
-reserva en unos 40 sitios. Cada uno se clasifica antes de tocarlo: marcador que
-se sobrescribe (se construye después y desaparece), búsqueda que no puede fallar
-(error interno) o hueco que el corpus no ejercita (llevar su tipo y añadir el
-caso).
+declaraciones. La variante no se puede borrar todavía porque el checker no
+registra todas las expresiones: 255 identificadores, 28 literales de objeto y 2
+accesos a miembro llegan al emisor sin entrada y su tipo se corrige después con
+el del binding; además, una prueba de tipo sobre genéricos baja el tipo `Error`.
+Orden: (1) el checker registra cada expresión (es el HIR tipado de la fase 3);
+(2) los marcadores restantes de `vn-emit` pasan a búsquedas que no pueden
+fallar; (3) se borra la variante.
 
 #### 2.2 Interfaz
 
