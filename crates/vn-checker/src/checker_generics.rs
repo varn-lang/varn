@@ -154,6 +154,21 @@ pub(crate) fn build_call_mapping(
     }
 }
 
+fn positional_slot(params: &[FunctionParam], at: usize, checker: &Checker) -> Option<Type> {
+    match params.iter().position(|p| p.is_rest) {
+        Some(rest) if at >= rest => rest_element(Type::resolved(params[rest].ty), checker),
+        Some(_) | None => params.get(at).map(|p| Type::resolved(p.ty)),
+    }
+}
+
+fn rest_element(rest: Type, checker: &Checker) -> Option<Type> {
+    if let TypeKind::Array(element) = checker.ty_table.get(rest.0) {
+        Some(Type::resolved(element))
+    } else {
+        None
+    }
+}
+
 pub(crate) fn infer_mapping_from_args(
     type_params: &[Arc<str>],
     param_types: &[FunctionParam],
@@ -174,29 +189,59 @@ pub(crate) fn infer_mapping_from_args(
             taken[idx] = true;
         }
     }
-    let mut aligned: Vec<(&FunctionParam, &Arg)> = Vec::new();
+    let mut aligned: Vec<(Type, &Arg)> = Vec::new();
+    let mut spread: Vec<(Type, Type)> = Vec::new();
     let mut positional_idx = 0usize;
     for arg in args.iter() {
         match arg {
             Arg::Named { label, .. } => {
-                if let Some(idx) = param_types
+                if let Some(param) = param_types
                     .iter()
-                    .position(|p| p.name.as_deref() == Some(label.as_str()))
+                    .find(|p| p.name.as_deref() == Some(label.as_str()))
                 {
-                    aligned.push((&param_types[idx], arg));
+                    aligned.push((Type::resolved(param.ty), arg));
                 }
             }
             Arg::Positional(_) => {
                 while positional_idx < param_types.len() && taken[positional_idx] {
                     positional_idx += 1;
                 }
-                if let Some(param) = param_types.get(positional_idx) {
-                    aligned.push((param, arg));
+                if let Some(slot) = positional_slot(param_types, positional_idx, checker) {
+                    aligned.push((slot, arg));
                 }
                 positional_idx += 1;
             }
-            Arg::Spread(_) => {}
+            Arg::Spread(e) => {
+                if matches!(
+                    &checker.ast_arena.expr(*e).kind,
+                    ExprKind::Array { elements } if elements.is_empty()
+                ) {
+                    continue;
+                }
+                let spread_ty = checker.infer_type(rec, *e, bind);
+                if let TypeKind::Tuple(list) = checker.ty_table.get(spread_ty.0) {
+                    for element in checker.ty_table.get_list(list).to_vec() {
+                        if let Some(slot) = positional_slot(param_types, positional_idx, checker) {
+                            spread.push((slot, Type::resolved(element)));
+                        }
+                        positional_idx += 1;
+                    }
+                } else if let Some(rest) = param_types.iter().find(|p| p.is_rest) {
+                    spread.push((Type::resolved(rest.ty), spread_ty));
+                }
+            }
         }
+    }
+
+    for (param, element) in spread {
+        collect_type_inferences(
+            &param,
+            &element,
+            type_params,
+            &mut mapping,
+            &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
+            &bind.interner,
+        );
     }
 
     for (param, arg) in aligned.iter().copied() {
@@ -215,9 +260,9 @@ pub(crate) fn infer_mapping_from_args(
             Arg::Named { value, .. } => checker.infer_type(rec, *value, bind),
             Arg::Spread(_) => continue,
         };
-        let arg_ty = checker.declared_instance(Type::resolved(param.ty), arg_ty, bind);
+        let arg_ty = checker.declared_instance(param, arg_ty, bind);
         collect_type_inferences(
-            &Type::resolved(param.ty),
+            &param,
             &arg_ty,
             type_params,
             &mut mapping,
@@ -238,7 +283,7 @@ pub(crate) fn infer_mapping_from_args(
             continue;
         }
 
-        let mapped_param_ty = map_generics_cached(checker, &Type::resolved(param.ty), &mapping);
+        let mapped_param_ty = map_generics_cached(checker, &param, &mapping);
         let arg_ty = match arg {
             Arg::Positional(e) | Arg::Named { value: e, .. } => {
                 let mapped_kind = checker.ty_table.get(mapped_param_ty.0);
@@ -248,7 +293,7 @@ pub(crate) fn infer_mapping_from_args(
                         infer_arrow_with_context(*e, &expected_fn, checker, rec, bind)
                     {
                         collect_type_inferences(
-                            &Type::resolved(param.ty),
+                            &param,
                             &concrete,
                             type_params,
                             &mut mapping,
@@ -263,7 +308,7 @@ pub(crate) fn infer_mapping_from_args(
             Arg::Spread(_) => continue,
         };
         collect_type_inferences(
-            &Type::resolved(param.ty),
+            &param,
             &arg_ty,
             type_params,
             &mut mapping,
