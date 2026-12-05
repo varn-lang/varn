@@ -85,7 +85,6 @@ impl TyTable {
                 DynReason::HostBoundary
                 | DynReason::IndexSignature
                 | DynReason::Declared
-                | DynReason::Callable
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Unrecorded

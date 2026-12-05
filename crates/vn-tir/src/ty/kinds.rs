@@ -72,7 +72,7 @@ impl BackendTy {
             BackendTy::Class(_) => Some(T::Class),
             BackendTy::Tuple(_) => Some(T::Tuple),
             BackendTy::Enum(_) => Some(T::Enum),
-            BackendTy::Fn(_) | BackendTy::Dynamic(DynReason::Callable) => Some(T::Function),
+            BackendTy::Fn(_) => Some(T::Function),
             BackendTy::Dynamic(DynReason::Range(_)) => Some(T::Range),
             BackendTy::Dynamic(DynReason::TaskHandle(_)) => Some(T::TaskHandle),
             BackendTy::Dynamic(

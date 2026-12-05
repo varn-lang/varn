@@ -100,7 +100,7 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
-    pub(super) fn declared_ty(&mut self, offset: u32) -> Option<BackendTy> {
+    pub(crate) fn declared_ty(&mut self, offset: u32) -> Option<BackendTy> {
         let resolved = self.m.declared_types.get(&offset)?;
         Some(crate::ty::lower_type(
             resolved,

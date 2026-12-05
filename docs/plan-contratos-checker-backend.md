@@ -109,12 +109,11 @@ Pasos, un commit cada uno:
 3. Hecho. `lower_type` baja `TypeKind::Fn` a `Fn(SigId)`, los métodos de las
    formas llevan su firma y el verificador compara funciones estructuralmente.
    "function type" pasó de 3189 a 128 nodos.
-4. Las funciones nativas y las operaciones del runtime declaran su firma en la
-   tabla canónica de `vn-core`.
-5. Se borra `DynReason::Callable`. Si queda algún valor invocable sin firma
-   conocida, es un hueco del checker y se corrige allí.
-
-Hecho cuando: esas razones no existen en `DynReason`.
+4. Hecho. Declaraciones, decoradores, método heredado y constructor de variante
+   llevan su tipo. Las funciones nativas no necesitaron tabla propia: el checker
+   ya registra su tipo; el respaldo de `native_global_ty` queda como
+   `Unrecorded` y se elimina en la fase 2.
+5. Hecho. `DynReason::Callable` no existe y `unrecorded` no subió.
 
 ### Fase 2. Clasificar las razones restantes
 

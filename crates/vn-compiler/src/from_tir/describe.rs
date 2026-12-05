@@ -153,7 +153,7 @@ impl<'m> Describer<'m> {
                 }
                 None => TypeDesc::Any,
             },
-            BackendTy::Fn(_) | BackendTy::Dynamic(DynReason::Callable) => TypeDesc::Callable,
+            BackendTy::Fn(_) => TypeDesc::Callable,
             BackendTy::Nullable(inner) => {
                 let inner = self.of(inner)?;
                 if inner.is_any() {

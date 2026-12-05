@@ -145,8 +145,8 @@ impl<'a> FnEmitter<'a> {
         accessor: bool,
         span: Span,
     ) -> Option<TirExpr> {
-        let home = self.home_class?;
-        let home_name = self.m.classes.get(home.0 as usize)?.name.clone();
+        let home_id = self.home_class?;
+        let home_name = self.m.classes.get(home_id.0 as usize)?.name.clone();
         let opaque = BackendTy::Dynamic(DynReason::Runtime);
         let home = TirExpr {
             kind: TirExprKind::Var,
@@ -161,14 +161,33 @@ impl<'a> FnEmitter<'a> {
             span,
         };
         let this = self.this_var(span);
+        let inherited = self.inherited_member_ty(home_id, name, accessor);
         let name = literal(TirExprKind::StrLit(Arc::from(name)), BackendTy::Str);
         let accessor = literal(TirExprKind::BoolLit(accessor), BackendTy::Bool);
         self.call_runtime(
             vn_core::runtime_ops::RuntimeOp::Inherited,
             vec![home, this, name, accessor],
-            BackendTy::Dynamic(DynReason::Callable),
+            inherited,
             span,
         )
+    }
+
+    fn inherited_member_ty(&self, home: vn_tir::ClassId, name: &str, accessor: bool) -> BackendTy {
+        let key = if accessor {
+            vn_core::AccessorKind::Get.key(name)
+        } else {
+            name.to_owned()
+        };
+        self.m
+            .classes
+            .get(home.0 as usize)
+            .and_then(|class| class.parent)
+            .and_then(|parent| self.m.classes.get(parent.0 as usize))
+            .and_then(|parent| {
+                let slot = parent.method_slot(&key)?;
+                Some(parent.method_at(slot)?.sig)
+            })
+            .map_or(BackendTy::Dynamic(DynReason::Unrecorded), BackendTy::Fn)
     }
 
     pub(super) fn fill_omitted(

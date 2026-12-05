@@ -20,23 +20,22 @@ fn reason_index(r: DynReason) -> usize {
         DynReason::IndexSignature => 2,
         DynReason::Declared => 3,
         DynReason::Unrecorded => 4,
-        DynReason::Callable => 5,
-        DynReason::Awaitable(_) => 6,
-        DynReason::Yields(_) => 7,
-        DynReason::Shape(_) => 8,
-        DynReason::Boxed => 9,
-        DynReason::Runtime => 10,
-        DynReason::Generic => 11,
-        DynReason::Range(_) => 12,
-        DynReason::Interface(_) => 13,
-        DynReason::TaskHandle(_) => 14,
-        DynReason::CoreMember => 15,
-        DynReason::Spread => 16,
-        DynReason::ClassObject(_) => 18,
+        DynReason::Awaitable(_) => 5,
+        DynReason::Yields(_) => 6,
+        DynReason::Shape(_) => 7,
+        DynReason::Boxed => 8,
+        DynReason::Runtime => 9,
+        DynReason::Generic => 10,
+        DynReason::Range(_) => 11,
+        DynReason::Interface(_) => 12,
+        DynReason::TaskHandle(_) => 13,
+        DynReason::CoreMember => 14,
+        DynReason::Spread => 15,
+        DynReason::ClassObject(_) => 17,
     }
 }
 
-const REASON_COUNT: usize = 19;
+const REASON_COUNT: usize = 18;
 
 const REASON_LABELS: [&str; REASON_COUNT] = [
     "host boundary",
@@ -44,7 +43,6 @@ const REASON_LABELS: [&str; REASON_COUNT] = [
     "index signature",
     "declared",
     "unrecorded",
-    "function type",
     "task",
     "generator",
     "object type",

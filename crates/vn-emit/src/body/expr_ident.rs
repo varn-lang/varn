@@ -36,7 +36,7 @@ impl<'a> FnEmitter<'a> {
 fn native_global_ty(idx: u32) -> BackendTy {
     use vn_core::abi::{NativeValue, NATIVE_GLOBALS};
     match NATIVE_GLOBALS.get(idx as usize).map(|g| g.value) {
-        Some(NativeValue::Function) => BackendTy::Dynamic(DynReason::Callable),
+        Some(NativeValue::Function) => BackendTy::Dynamic(DynReason::Unrecorded),
         Some(NativeValue::Class) => BackendTy::Dynamic(DynReason::Runtime),
         Some(NativeValue::Float) => BackendTy::FLOAT,
         None => BackendTy::Dynamic(DynReason::Unrecorded),

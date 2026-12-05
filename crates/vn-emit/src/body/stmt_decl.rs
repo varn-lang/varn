@@ -25,7 +25,9 @@ impl<'a> FnEmitter<'a> {
         };
 
         if let Decl::Function(f) = unwrapped {
-            let dyn_ty = BackendTy::Dynamic(DynReason::Callable);
+            let dyn_ty = self
+                .declared_ty(f.id_offset)
+                .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
             let local = self.bind_local(Arc::from(self.m.interner.resolve(f.id)), dyn_ty);
             let closure = self.lower_closure(
                 &f.params,
@@ -82,12 +84,15 @@ impl<'a> FnEmitter<'a> {
                     continue;
                 };
                 if let Decl::Function(f) = declaration.as_ref() {
+                    let declared = self
+                        .declared_ty(f.id_offset)
+                        .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
                     let closure = self.lower_closure(
                         &f.params,
                         ClosureBody::Stmt(f.body),
                         f.modifiers.is_async,
                         f.modifiers.is_generator,
-                        BackendTy::Dynamic(DynReason::Callable),
+                        declared,
                         self.m.declared_types.get(&f.id_offset).copied(),
                         Span::EMPTY,
                     );
@@ -206,7 +211,8 @@ impl<'a> FnEmitter<'a> {
                             )
                         })
                         .filter(|t| match t {
-                            BackendTy::Dynamic(DynReason::Callable | DynReason::Shape(_))
+                            BackendTy::Fn(_)
+                            | BackendTy::Dynamic(DynReason::Shape(_))
                             | BackendTy::Dynamic(DynReason::Declared) => true,
                             BackendTy::Dynamic(
                                 DynReason::HostBoundary
@@ -239,7 +245,6 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
                             | BackendTy::Enum(_)
-                            | BackendTy::Fn(_)
                             | BackendTy::Nullable(_)
                             | BackendTy::Void
                             | BackendTy::Never => true,

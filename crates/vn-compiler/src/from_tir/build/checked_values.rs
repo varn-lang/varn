@@ -188,8 +188,7 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Decimal
             | vn_tir::BackendTy::BigInt
             | vn_tir::BackendTy::Dynamic(
-                vn_tir::DynReason::Callable
-                | vn_tir::DynReason::Shape(_)
+                vn_tir::DynReason::Shape(_)
                 | vn_tir::DynReason::Interface(_)
                 | vn_tir::DynReason::Union(_),
             ) => {

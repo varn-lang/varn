@@ -56,7 +56,7 @@ impl FnEmitter<'_> {
 
     pub(super) fn typed_callee(&self, mut callee: TirExpr, sig: Option<vn_tir::SigId>) -> TirExpr {
         if let Some(sig) = sig
-            && matches!(callee.ty, BackendTy::Dynamic(vn_tir::DynReason::Callable))
+            && matches!(callee.ty, BackendTy::Dynamic(vn_tir::DynReason::Unrecorded))
         {
             callee.ty = BackendTy::Fn(sig);
         }

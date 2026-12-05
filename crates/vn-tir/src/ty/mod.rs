@@ -57,8 +57,6 @@ pub enum DynReason {
 
     Declared,
 
-    Callable,
-
     Awaitable(TyId),
 
     Yields(TyId),

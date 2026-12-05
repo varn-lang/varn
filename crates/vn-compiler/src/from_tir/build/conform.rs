@@ -21,8 +21,7 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
             | BackendTy::Decimal
             | BackendTy::BigInt
             | BackendTy::Dynamic(
-                vn_tir::DynReason::Callable
-                    | vn_tir::DynReason::Shape(_)
+                vn_tir::DynReason::Shape(_)
                     | vn_tir::DynReason::Interface(_)
                     | vn_tir::DynReason::Union(_)
             )

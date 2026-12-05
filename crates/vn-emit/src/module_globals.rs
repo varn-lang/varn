@@ -245,7 +245,11 @@ pub(super) fn assign_global_slots(
             let held = if variant.payload.is_empty() {
                 BackendTy::Enum(EnumId(id as u32))
             } else {
-                BackendTy::Dynamic(DynReason::Callable)
+                BackendTy::Fn(types.intern_signature(vn_tir::Signature {
+                    params: variant.payload.clone(),
+                    return_ty: BackendTy::Enum(EnumId(id as u32)),
+                    has_rest: false,
+                }))
             };
             global_slots.insert(global, globals.len() as u32);
             globals.push(held);

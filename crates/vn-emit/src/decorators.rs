@@ -12,13 +12,12 @@ use vn_tir::{TirFunction, TyTable};
 
 pub(super) fn apply_one_decorator(top: &mut FnEmitter, prev: TirExpr, deco: TirExpr) -> TirExpr {
     let ty = prev.ty;
-    let dyno = || ty;
     let applied = TirExpr {
         kind: TirExprKind::Call {
             callee: Box::new(deco),
             args: vec![TirArg::Expr(prev.clone())],
         },
-        ty: dyno(),
+        ty,
         res: Resolution::None,
         span: Span::EMPTY,
     };
@@ -37,7 +36,7 @@ pub(super) fn apply_one_decorator(top: &mut FnEmitter, prev: TirExpr, deco: TirE
             then_val: Box::new(prev),
             else_val: Box::new(tmp),
         },
-        ty: dyno(),
+        ty,
         res: Resolution::None,
         span: Span::EMPTY,
     }
@@ -57,10 +56,12 @@ pub(super) fn emit_fn_decorator_app(
     let Some(&slot) = global_slots.get(name) else {
         return;
     };
-    let dyno = || BackendTy::Dynamic(DynReason::Callable);
+    let declared = top
+        .declared_ty(f.id_offset)
+        .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
     let global_ref = || TirExpr {
         kind: TirExprKind::Var,
-        ty: dyno(),
+        ty: declared,
         res: Resolution::GlobalSlot(slot),
         span: Span::EMPTY,
     };
