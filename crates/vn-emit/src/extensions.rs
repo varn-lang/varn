@@ -282,7 +282,7 @@ pub(super) fn emit_extensions(
                 em.expect_results(signature.return_ty, is_async, is_generator);
                 if let Some(cid) = this_cid {
                     em = em.with_this(cid);
-                } else if !matches!(recv_ty, BackendTy::Dynamic(_)) {
+                } else {
                     em = em.with_this_value(recv_ty);
                 }
                 let b = match &ast_arena.stmt(body).kind {
