@@ -132,7 +132,8 @@ Hecho. `BackendTy::Task(TyId)` sustituye a `Dynamic(Awaitable)`; "task" pasó de
 retorna el cuerpo de una función `async`. Al tipar la tarea salió que los métodos
 de extensión perdían `async` y `*` (corregido aparte).
 
-Los métodos `get` y `set` de extensión siguen sin firma (fase 2, `unrecorded`).
+Los métodos, `get` y `set` de extensión llevan la firma que registra el binder,
+y un setter sin getter se puede asignar.
 
 #### 1.5 Generator y AsyncGenerator
 
