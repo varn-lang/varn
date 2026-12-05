@@ -184,14 +184,13 @@ La vtable de una clase importada se sigue derivando aparte en
 Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
-El corpus ya no produce ningún `unrecorded`, ni en expresiones ni en
-declaraciones. La variante no se puede borrar todavía porque el checker no
-registra todas las expresiones: 255 identificadores, 28 literales de objeto y 2
-accesos a miembro llegan al emisor sin entrada y su tipo se corrige después con
-el del binding; además, una prueba de tipo sobre genéricos baja el tipo `Error`.
-Orden: (1) el checker registra cada expresión (es el HIR tipado de la fase 3);
-(2) los marcadores restantes de `vn-emit` pasan a búsquedas que no pueden
-fallar; (3) se borra la variante.
+El corpus ya no produce ningún `unrecorded`, y toda expresión que el emisor
+consulta tiene entrada del checker (faltaban las de `extends` y los
+inicializadores de miembros sin anotación, que además no se chequeaban).
+Falta, antes de borrar la variante: (1) explicar el tipo `Error` que baja una
+prueba de tipo en `generics-named-edges`; (2) auditar qué otras posiciones del
+AST no pasan por `check_expr` aunque el corpus no las ejercite; (3) convertir los
+marcadores de `vn-emit` en búsquedas que no pueden fallar.
 
 #### 2.2 Interfaz
 
