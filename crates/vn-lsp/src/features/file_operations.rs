@@ -1,3 +1,4 @@
+use crate::db::module_path;
 use crate::document::import::uri_to_path;
 use crate::workspace::Workspace;
 use tower_lsp_f::lsp_types::{Position, Range, TextEdit, Uri, WorkspaceEdit};
@@ -6,7 +7,11 @@ pub fn rename_edits(workspace: &Workspace, renames: &[(String, String)]) -> Opti
     let mut docs: Vec<(Uri, Vec<TextEdit>)> = Vec::new();
     let index = workspace.index.read().ok()?;
     for (old_uri, new_uri) in renames {
-        let dependents: Vec<String> = index.dependents_of(old_uri).map(str::to_owned).collect();
+        let old_module = module_path(old_uri);
+        let dependents: Vec<String> = index
+            .importers_of(&old_module)
+            .filter_map(|module| workspace.open_uri(module))
+            .collect();
         let new_path = uri_to_path(new_uri);
         for dep_uri in dependents {
             let Some(state) = workspace.get(&dep_uri) else {
@@ -19,7 +24,7 @@ pub fn rename_edits(workspace: &Workspace, renames: &[(String, String)]) -> Opti
             };
             for (idx, line) in state.source.lines().enumerate() {
                 for (start, end, spec) in quoted_specs(line) {
-                    if resolves_to(&state.uri, &spec, old_uri) {
+                    if resolves_to(&state.uri, &spec, &old_module) {
                         let edit = TextEdit {
                             range: Range {
                                 start: Position {
@@ -72,7 +77,7 @@ fn quoted_specs(line: &str) -> Vec<(u32, u32, String)> {
     out
 }
 
-fn resolves_to(doc_uri: &str, spec: &str, target_uri: &str) -> bool {
+fn resolves_to(doc_uri: &str, spec: &str, target: &str) -> bool {
     if vn_core::ModuleKind::of(spec).is_some() {
         return false;
     }
@@ -80,13 +85,11 @@ fn resolves_to(doc_uri: &str, spec: &str, target_uri: &str) -> bool {
         return false;
     }
     let base = uri_to_path(doc_uri);
-    let dir = match std::path::Path::new(&base).parent() {
-        Some(d) => d,
-        None => return false,
+    let Some(dir) = std::path::Path::new(&base).parent() else {
+        return false;
     };
-    let joined = dir.join(spec);
-    let joined_str = joined.to_string_lossy().into_owned();
-    let normalized = vn_core::paths::portable_path(&joined_str);
-    let uri = vn_modules::resolver::path_to_uri(&normalized);
-    uri == target_uri
+    matches!(
+        vn_modules::resolver::resolve_in(spec, dir),
+        Ok(vn_core::ModuleId::Local(path)) if path.as_ref() == target
+    )
 }

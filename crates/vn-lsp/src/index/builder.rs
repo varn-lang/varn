@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use crate::document::SymbolView;
-use vn_modules::resolver::path_to_uri;
 use vn_sem::symbol::SymbolKind;
 
+use crate::db::module_path;
 use crate::document::{import::uri_to_path, DocumentState};
 
 use super::{ExportEntry, ProjectIndex};
@@ -73,33 +73,17 @@ pub fn index_file(index: &mut ProjectIndex, uri: &str, state: &DocumentState) {
 
     index.module_exports.insert(uri.to_owned(), exports);
 
+    let importer = module_path(uri);
     let doc_path = uri_to_path(uri);
-    let doc_dir = std::path::Path::new(&doc_path)
-        .parent()
-        .map(|p| p.to_path_buf());
+    let doc_dir = std::path::Path::new(&doc_path).parent();
 
     for specifier in &state.import_paths {
-        if is_stable_specifier(specifier)
-            && let Some(cached) = index.module_cache.get(specifier)
-        {
+        if let Some(target) = resolve_local_module(specifier, doc_dir) {
             index
                 .reverse_deps
-                .entry(cached.clone())
+                .entry(target)
                 .or_default()
-                .insert(uri.to_owned());
-            continue;
-        }
-        let resolved_uri = resolve_specifier_to_uri(specifier, doc_dir.as_deref());
-        if let Some(target_uri) = resolved_uri {
-            index
-                .reverse_deps
-                .entry(target_uri.clone())
-                .or_default()
-                .insert(uri.to_owned());
-            index
-                .module_cache
-                .entry(specifier.clone())
-                .or_insert(target_uri);
+                .insert(importer.clone());
         }
     }
 }
@@ -146,22 +130,17 @@ fn summary_to_symbol_kind(
     }
 }
 
-fn resolve_specifier_to_uri(specifier: &str, doc_dir: Option<&std::path::Path>) -> Option<String> {
+fn resolve_local_module(specifier: &str, doc_dir: Option<&std::path::Path>) -> Option<String> {
     let base = doc_dir.unwrap_or(std::path::Path::new("."));
     match vn_modules::resolver::resolve_in(specifier, base).ok()? {
         vn_core::ModuleId::Local(path) => std::path::Path::new(path.as_ref())
             .exists()
-            .then(|| path_to_uri(path.as_ref())),
-        vn_core::ModuleId::Std(s) | vn_core::ModuleId::Core(s) | vn_core::ModuleId::Runtime(s) => {
-            let path = crate::workspace::std_sources::resolve_module_file(s.as_ref())?;
-            Some(path_to_uri(&path.to_string_lossy()))
-        }
-        vn_core::ModuleId::Package { .. } => None,
+            .then(|| path.to_string()),
+        vn_core::ModuleId::Std(_)
+        | vn_core::ModuleId::Core(_)
+        | vn_core::ModuleId::Runtime(_)
+        | vn_core::ModuleId::Package { .. } => None,
     }
-}
-
-fn is_stable_specifier(specifier: &str) -> bool {
-    vn_core::ModuleKind::of(specifier).is_some()
 }
 
 fn declares_members(kind: SymbolKind) -> bool {

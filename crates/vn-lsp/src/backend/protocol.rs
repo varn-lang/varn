@@ -20,6 +20,11 @@ impl LanguageServer for Backend {
             std::sync::atomic::Ordering::Relaxed,
         );
 
+        self.diagnostic_refresh_supported.store(
+            lifecycle::supports_diagnostic_refresh(&params.capabilities),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+
         self.token_refresh_supported.store(
             lifecycle::supports_token_refresh(&params.capabilities),
             std::sync::atomic::Ordering::Relaxed,

@@ -25,6 +25,8 @@ pub struct Backend {
 
     pub(crate) token_refresh_supported: std::sync::atomic::AtomicBool,
 
+    pub(crate) diagnostic_refresh_supported: std::sync::atomic::AtomicBool,
+
     pub(crate) highlights: Arc<Highlights>,
 }
 
@@ -38,6 +40,7 @@ impl Backend {
             progress_supported: std::sync::atomic::AtomicBool::new(false),
             configuration_supported: std::sync::atomic::AtomicBool::new(false),
             token_refresh_supported: std::sync::atomic::AtomicBool::new(false),
+            diagnostic_refresh_supported: std::sync::atomic::AtomicBool::new(false),
             highlights: Arc::default(),
         }
     }

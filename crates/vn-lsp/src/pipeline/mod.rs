@@ -5,7 +5,7 @@ use vn_pipeline::{Analysis, Session, Source};
 use vn_sem::output::Interrupt;
 
 use crate::document::{uri_to_path, DocumentAnalysis, LspDiag, RelatedLocation, TokenRecord};
-use vn_core::ast::{AstArena, Decl, StmtId, StmtKind};
+use vn_core::ast::{AstArena, Decl, ExportDecl, StmtId, StmtKind};
 use vn_core::{DiagnosticKind, TokenKind};
 use vn_sem::symbol::SymbolKind;
 
@@ -299,13 +299,28 @@ fn collect_import_paths(
     arena: &AstArena,
     interner: &vn_core::AtomInterner,
 ) -> Vec<String> {
-    let mut paths = Vec::new();
-    for &stmt in stmts {
-        if let StmtKind::Decl(decl) = &arena.stmt(stmt).kind
-            && let Decl::Import(i) = decl.as_ref()
-        {
-            paths.push(interner.resolve(i.source).to_owned());
-        }
+    stmts
+        .iter()
+        .filter_map(|&stmt| {
+            let StmtKind::Decl(decl) = &arena.stmt(stmt).kind else {
+                return None;
+            };
+            dependency_of(decl)
+        })
+        .map(|source| interner.resolve(source).to_owned())
+        .collect()
+}
+
+fn dependency_of(decl: &Decl) -> Option<vn_core::Atom> {
+    if let Decl::Import(import) = decl {
+        return Some(import.source);
     }
-    paths
+    let Decl::Export(export) = decl else {
+        return None;
+    };
+    match export {
+        ExportDecl::Named { source, .. } => *source,
+        ExportDecl::All { source, .. } => Some(*source),
+        ExportDecl::Decl { .. } => None,
+    }
 }

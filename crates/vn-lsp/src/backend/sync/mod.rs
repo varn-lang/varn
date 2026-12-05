@@ -14,58 +14,107 @@ use crate::features::semantic_tokens::build_semantic_tokens;
 
 const DEBOUNCE_MS: u64 = 150;
 
-fn analyze_after_pause(backend: &Backend, uri: String, token: Interrupt) {
-    let client = backend.client.clone();
-    let analysis = backend.analysis.clone();
-    let highlights = Arc::clone(&backend.highlights);
-    tokio::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
-        if !token.is_requested() {
-            analyze(client, analysis, highlights, uri).await;
-        }
-    });
-}
-
-async fn analyze(
+#[derive(Clone)]
+struct Editor {
     client: Client,
     analysis: AnalysisHandle,
     highlights: Arc<Highlights>,
-    uri: String,
-) {
-    let start = Instant::now();
-    let file_name = uri.rsplit(['/', '\\']).next().unwrap_or(&uri).to_owned();
-    let target = uri.clone();
-    let painted = analysis
-        .run(move |a| {
-            let state = a.workspace.current(&target)?;
-            Some((state.tokens.len(), build_semantic_tokens(&state)))
-        })
-        .await
-        .flatten();
-    let Some((tokens, painted)) = painted else {
-        return;
-    };
-    let latest = analysis.documents().text(&uri);
-    if latest.is_some_and(|text| text == painted.source)
-        && highlights.settle(&uri, painted)
-        && let Err(error) = client.semantic_tokens_refresh().await
-    {
-        client
-            .log_message(MessageType::Warning, format!("token refresh: {error}"))
-            .await;
+    refreshes_diagnostics: bool,
+}
+
+impl Editor {
+    fn of(backend: &Backend) -> Self {
+        Self {
+            client: backend.client.clone(),
+            analysis: backend.analysis.clone(),
+            highlights: Arc::clone(&backend.highlights),
+            refreshes_diagnostics: backend
+                .diagnostic_refresh_supported
+                .load(std::sync::atomic::Ordering::Relaxed),
+        }
     }
 
-    if super::state::verbose() {
-        client
-            .log_message(
-                MessageType::Log,
-                format!(
-                    "── {file_name}  ({tokens} tokens) [{}ms]",
-                    start.elapsed().as_millis(),
-                ),
-            )
-            .await;
+    async fn repaint(&self, uri: &str) -> Option<(usize, bool)> {
+        let target = uri.to_owned();
+        let (tokens, painted) = self
+            .analysis
+            .run(move |a| {
+                let state = a.workspace.current(&target)?;
+                Some((state.tokens.len(), build_semantic_tokens(&state)))
+            })
+            .await
+            .flatten()?;
+        let latest = self.analysis.documents().text(uri);
+        let recolored = latest.is_some_and(|text| text == painted.source)
+            && self.highlights.settle(uri, painted);
+        Some((tokens, recolored))
     }
+
+    async fn announce_outdated(&self, mut recolored: bool) {
+        let outdated = self
+            .analysis
+            .run(|a| a.workspace.take_outdated())
+            .await
+            .unwrap_or_default();
+        for uri in &outdated {
+            if let Some((_, changed)) = self.repaint(uri).await {
+                recolored |= changed;
+            }
+        }
+        if recolored && let Err(error) = self.client.semantic_tokens_refresh().await {
+            self.warn(format!("token refresh: {error}")).await;
+        }
+        if !outdated.is_empty()
+            && self.refreshes_diagnostics
+            && let Err(error) = self.client.workspace_diagnostic_refresh().await
+        {
+            self.warn(format!("diagnostic refresh: {error}")).await;
+        }
+    }
+
+    async fn warn(&self, message: String) {
+        self.client.log_message(MessageType::Warning, message).await;
+    }
+
+    async fn analyze(&self, uri: &str) {
+        let start = Instant::now();
+        let Some((tokens, recolored)) = self.repaint(uri).await else {
+            return;
+        };
+        self.announce_outdated(recolored).await;
+
+        if super::state::verbose() {
+            let file_name = uri.rsplit(['/', '\\']).next().unwrap_or(uri);
+            self.client
+                .log_message(
+                    MessageType::Log,
+                    format!(
+                        "── {file_name}  ({tokens} tokens) [{}ms]",
+                        start.elapsed().as_millis(),
+                    ),
+                )
+                .await;
+        }
+    }
+}
+
+fn announce_later(backend: &Backend) {
+    let editor = Editor::of(backend);
+    tokio::spawn(async move { editor.announce_outdated(false).await });
+}
+
+fn analyze_after_pause(backend: &Backend, uri: String, token: Interrupt) {
+    let target = uri.clone();
+    backend
+        .analysis
+        .submit(move |a| a.workspace.invalidate(&target));
+    let editor = Editor::of(backend);
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
+        if !token.is_requested() {
+            editor.analyze(&uri).await;
+        }
+    });
 }
 
 fn open(backend: &Backend, uri: String, source: &str) {
@@ -83,7 +132,7 @@ async fn reindex_from_disk(backend: &Backend, uri: Uri) {
     };
     backend
         .analysis
-        .submit(move |a| a.workspace.index_file(uri.to_string(), source));
+        .submit(move |a| a.workspace.reload_file(uri.to_string(), source));
 }
 
 pub async fn did_open(backend: &Backend, params: DidOpenTextDocumentParams) {
@@ -123,6 +172,7 @@ pub async fn did_close(backend: &Backend, params: DidCloseTextDocumentParams) {
     backend
         .analysis
         .submit(move |a| a.workspace.close_file(&uri));
+    announce_later(backend);
 }
 
 pub async fn did_change_watched_files(backend: &Backend, params: DidChangeWatchedFilesParams) {
@@ -136,6 +186,7 @@ pub async fn did_change_watched_files(backend: &Backend, params: DidChangeWatche
         }
         reindex_from_disk(backend, event.uri).await;
     }
+    announce_later(backend);
 }
 
 pub async fn did_create_files(backend: &Backend, params: CreateFilesParams) {
@@ -144,6 +195,7 @@ pub async fn did_create_files(backend: &Backend, params: CreateFilesParams) {
             reindex_from_disk(backend, uri).await;
         }
     }
+    announce_later(backend);
 }
 
 pub async fn did_delete_files(backend: &Backend, params: DeleteFilesParams) {
@@ -153,6 +205,7 @@ pub async fn did_delete_files(backend: &Backend, params: DeleteFilesParams) {
             .analysis
             .submit(move |a| a.workspace.remove_file(&uri_str));
     }
+    announce_later(backend);
 }
 
 pub async fn did_rename_files(backend: &Backend, params: RenameFilesParams) {
@@ -166,6 +219,7 @@ pub async fn did_rename_files(backend: &Backend, params: RenameFilesParams) {
             .submit(move |a| a.workspace.remove_file(&old_str));
         reindex_from_disk(backend, new_uri).await;
     }
+    announce_later(backend);
 }
 
 pub async fn will_rename_files(

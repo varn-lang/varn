@@ -2,11 +2,10 @@
 
 pub mod revision;
 pub mod std_sources;
-use crate::db::{Buffer, Documents};
+use crate::db::{module_path, Buffer, Documents, Overlay};
 use crate::document::DocumentState;
 use crate::index::ProjectIndex;
 use crate::pipeline::{run_pipeline, Depth};
-use crate::query::exports::{ExportedSymbol, ModuleExports};
 use dashmap::{DashMap, DashSet};
 use std::sync::{Arc, RwLock};
 use vn_pipeline::ModuleResolver;
@@ -18,7 +17,7 @@ pub use revision::{Cached, Revision};
 pub struct Workspace {
     files: DashMap<String, Arc<DocumentState>>,
     stale: DashSet<String>,
-    exports: DashMap<String, ModuleExports>,
+    unannounced: DashSet<String>,
     documents: Arc<Documents>,
     pub index: RwLock<ProjectIndex>,
     revision: RwLock<Revision>,
@@ -30,16 +29,17 @@ impl Workspace {
         Self {
             files: DashMap::new(),
             stale: DashSet::new(),
-            exports: DashMap::new(),
+            unannounced: DashSet::new(),
+            session: Session::detached().overlaid(Box::new(Overlay(Arc::clone(&documents)))),
             documents,
             index: RwLock::new(ProjectIndex::new()),
             revision: RwLock::new(Revision::new()),
-            session: Session::detached(),
         }
     }
 
     pub fn reopen(&mut self, anchor: Anchor<'_>) -> Result<(), PipelineError> {
-        self.session = Session::open(anchor)?;
+        let overlay = Overlay(Arc::clone(&self.documents));
+        self.session = Session::open(anchor)?.overlaid(Box::new(overlay));
         Ok(())
     }
 
@@ -51,12 +51,39 @@ impl Workspace {
         self.session.resolver()
     }
 
-    pub fn invalidate(&self, id: &vn_core::ModuleId) {
-        self.session.resolver().invalidate(id);
+    pub fn invalidate(&self, uri: &str) {
+        let id = vn_core::ModuleId::local_str(&module_path(uri));
+        self.session.resolver().invalidate(&id);
+    }
+
+    fn outdate_dependents(&self, uri: &str) {
+        let dependents = self
+            .index
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .dependents_of(&module_path(uri));
+        for open in dependents
+            .iter()
+            .filter_map(|module| self.documents.uri_of(module))
+        {
+            self.stale.insert(open.clone());
+            self.unannounced.insert(open);
+        }
+    }
+
+    pub fn take_outdated(&self) -> Vec<String> {
+        let mut outdated: Vec<String> = self.unannounced.iter().map(|uri| uri.clone()).collect();
+        outdated.sort();
+        self.unannounced.clear();
+        outdated
     }
 
     pub fn source_of(&self, uri: &str) -> Option<Arc<str>> {
         self.documents.text(uri)
+    }
+
+    pub fn open_uri(&self, module: &str) -> Option<String> {
+        self.documents.uri_of(module)
     }
 
     pub fn is_open(&self, uri: &str) -> bool {
@@ -106,7 +133,7 @@ impl Workspace {
     }
 
     fn analyze(&self, uri: &str, buffer: Buffer) -> bool {
-        self.invalidate(&Self::module_id_of(uri));
+        self.invalidate(uri);
         let Buffer { text, interrupt } = buffer;
         let state = Arc::new(run_pipeline(
             text.as_ref().to_owned(),
@@ -116,27 +143,20 @@ impl Workspace {
             &interrupt,
         ));
         if interrupt.is_requested() {
-            self.invalidate(&Self::module_id_of(uri));
+            self.invalidate(uri);
             return false;
         }
 
-        let current_exports = extract_exports(&state);
-        let exports_changed = match self.exports.get(uri) {
-            Some(prev) => !current_exports.is_unchanged_from(prev.value()),
-            None => true,
-        };
-        self.exports.insert(uri.to_owned(), current_exports);
-
-        {
-            let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
-            if exports_changed {
-                for dependent in idx.dependents_of(uri) {
-                    if dependent != uri && self.files.contains_key(dependent) {
-                        self.stale.insert(dependent.to_owned());
-                    }
-                }
-            }
-            idx.update_file(uri, &state);
+        let changed = self
+            .files
+            .get(uri)
+            .is_none_or(|previous| previous.source != state.source);
+        self.index
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .update_file(uri, &state);
+        if changed {
+            self.outdate_dependents(uri);
         }
         self.files.insert(uri.to_owned(), state);
 
@@ -145,17 +165,19 @@ impl Workspace {
         true
     }
 
-    fn module_id_of(uri: &str) -> vn_core::ModuleId {
-        let path = crate::document::uri_to_path(uri);
-        let canonical = vn_modules::canonical_or_original(std::path::Path::new(&path));
-        vn_core::ModuleId::local_str(&canonical)
+    pub fn reload_file(&self, uri: String, source: String) {
+        if self.is_open(&uri) {
+            return;
+        }
+        self.invalidate(&uri);
+        self.index_file(uri.clone(), source);
+        self.outdate_dependents(&uri);
     }
 
     pub fn index_file(&self, uri: String, source: String) {
         if self.is_open(&uri) {
             return;
         }
-        self.invalidate(&Self::module_id_of(&uri));
         let state = run_pipeline(
             source,
             uri.clone(),
@@ -163,8 +185,10 @@ impl Workspace {
             Depth::Outline,
             &Interrupt::default(),
         );
-        let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
-        idx.update_file(&uri, &state);
+        self.index
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .update_file(&uri, &state);
     }
 
     pub fn export_type(&self, uri: &str, name: &str) -> Option<String> {
@@ -187,17 +211,25 @@ impl Workspace {
     }
 
     pub fn close_file(&self, uri: &str) {
-        self.documents.close(uri);
-        self.exports.remove(uri);
-        self.stale.remove(uri);
-        self.files.remove(uri);
+        self.forget_state(uri);
+        match std::fs::read_to_string(crate::document::uri_to_path(uri)) {
+            Ok(saved) => self.reload_file(uri.to_owned(), saved),
+            Err(_) => self.remove_file(uri),
+        }
     }
 
     pub fn remove_file(&self, uri: &str) {
-        self.invalidate(&Self::module_id_of(uri));
-        self.close_file(uri);
+        self.invalidate(uri);
+        self.outdate_dependents(uri);
+        self.forget_state(uri);
         let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
         idx.remove_file(uri);
+    }
+
+    fn forget_state(&self, uri: &str) {
+        self.stale.remove(uri);
+        self.unannounced.remove(uri);
+        self.files.remove(uri);
     }
 
     pub fn get(&self, uri: &str) -> Option<Arc<DocumentState>> {
@@ -218,18 +250,4 @@ impl Workspace {
             .unwrap_or_else(|e| e.into_inner())
             .current()
     }
-}
-
-fn extract_exports(state: &DocumentState) -> ModuleExports {
-    let mut exported_symbols = Vec::new();
-    for sym in state.symbols() {
-        if !sym.is_from_stdlib() {
-            exported_symbols.push(ExportedSymbol {
-                name: sym.name().to_owned(),
-                kind_str: format!("{:?}", sym.kind()),
-                signature_str: format!("{}: {}", sym.type_str(), sym.params_str()),
-            });
-        }
-    }
-    ModuleExports::build(exported_symbols)
 }
