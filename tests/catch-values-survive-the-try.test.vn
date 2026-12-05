@@ -17,7 +17,7 @@ function keep(seed: int): str {
             boom(d.length)
         }
         return c
-    } catch(e) {
+    } catch {
         return label
     }
 }

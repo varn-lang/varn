@@ -12,13 +12,7 @@ pub(super) fn project_inst(
 ) -> Option<SsaInst> {
     if let SsaOp::Try { handler } = &inst.kind {
         let (catch_ip, live) = site.landing?;
-        let catch_value = inst.dest?;
-        let mut live: Vec<ValueId> = live
-            .iter()
-            .copied()
-            .map(ValueId)
-            .filter(|v| *v != catch_value)
-            .collect();
+        let mut live: Vec<ValueId> = live.iter().copied().map(ValueId).collect();
         live.sort_unstable_by_key(|v| v.0);
         return Some(SsaInst {
             dest: inst.dest,
