@@ -32,6 +32,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
+                | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
                 | BackendTy::Nullable(_) => {
@@ -116,6 +117,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_) => Some(self.emit(SsaOp::ConstBool(true), BackendTy::Bool)),
             BackendTy::Nullable(inner) => match self.tir.types.get(inner) {
@@ -126,6 +128,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Map(..)
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
+                | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_) => {
                     let absent = self.emit(SsaOp::IsNull { operand: v }, BackendTy::Bool);
@@ -236,6 +239,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
             | BackendTy::Nullable(_) => super::ops::numeric_domain(operand.ty)

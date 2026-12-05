@@ -317,6 +317,7 @@ fn supplied(arg: &TirArg) -> Option<bool> {
         | vn_tir::BackendTy::Map(..)
         | vn_tir::BackendTy::Set(_)
         | vn_tir::BackendTy::Range(_)
+        | vn_tir::BackendTy::TaskHandle(_)
         | vn_tir::BackendTy::Tuple(_)
         | vn_tir::BackendTy::Class(_)
         | vn_tir::BackendTy::Enum(_)

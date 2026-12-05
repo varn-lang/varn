@@ -178,6 +178,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::BigInt
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
+                | BackendTy::TaskHandle(_)
                 | BackendTy::Class(_)
                 | BackendTy::Enum(_)
                 | BackendTy::Fn(_)

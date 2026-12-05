@@ -120,6 +120,11 @@ Pasos, un commit cada uno:
 Hecho. `BackendTy::Range(TyId)` sustituye a `Dynamic(Range)`; "range" pasó de 144
 nodos a cero.
 
+#### 1.3 TaskHandle
+
+Hecho. `BackendTy::TaskHandle(TyId)` sustituye a `Dynamic(TaskHandle)`; "task
+handle" pasó de 233 nodos a cero.
+
 ### Fase 2. Clasificar las razones restantes
 
 Para `declared`, `object type`, `union`, `runtime`, `type parameter`, `interface`,

@@ -118,6 +118,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Map(_, _)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)

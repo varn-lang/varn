@@ -35,14 +35,11 @@ std/ffi/library.vn|class object|2|0
 std/ffi/library.vn|declared|2|0
 std/ffi/library.vn|runtime|4|0
 std/ffi/library.vn|union|13|0
-std/fs/async_ops.vn|task handle|9|0
 std/fs/file.vn|interface|4|4
-std/fs/file.vn|task handle|4|0
 std/fs/file.vn|task|3|0
 std/http/client.vn|class object|12|0
 std/http/client.vn|declared|3|0
 std/http/client.vn|runtime|6|0
-std/http/client.vn|task handle|3|0
 std/http/client.vn|task|11|0
 std/http/client.vn|union|1|0
 std/http/headers.vn|class object|3|0
@@ -54,7 +51,6 @@ std/http/redirect.vn|declared|1|0
 std/http/redirect.vn|union|1|0
 std/http/request.vn|class object|9|0
 std/http/request.vn|runtime|11|0
-std/http/request.vn|task handle|1|0
 std/http/request.vn|task|6|0
 std/http/request.vn|type parameter|1|0
 std/http/request.vn|union|2|0
@@ -67,10 +63,8 @@ std/http/route.vn|class object|3|0
 std/http/server.vn|class object|10|0
 std/http/server.vn|interface|2|1
 std/http/server.vn|runtime|6|0
-std/http/server.vn|task handle|13|0
 std/http/server.vn|task|18|0
 std/http/server.vn|union|4|0
-std/http/wire.vn|task handle|1|0
 std/http/wire.vn|task|7|0
 std/io/stream.vn|interface|3|3
 std/io/stream.vn|task|3|0
@@ -83,10 +77,8 @@ std/net/query.vn|union|5|0
 std/net/socket.vn|class object|4|0
 std/net/socket.vn|declared|4|0
 std/net/socket.vn|runtime|5|0
-std/net/socket.vn|task handle|5|0
 std/net/socket.vn|task|7|0
 std/net/socket.vn|union|4|0
-std/net/udp.vn|task handle|1|0
 std/net/udp.vn|union|1|0
 std/net/url.vn|class object|4|0
 std/net/url.vn|declared|4|0
@@ -95,7 +87,6 @@ std/path/mod.vn|declared|9|0
 std/pm/semver.vn|runtime|2|0
 std/process/child.vn|interface|3|0
 std/process/child.vn|object type|1|0
-std/process/child.vn|task handle|2|0
 std/reflect/introspect.vn|class object|1|0
 std/reflect/introspect.vn|type parameter|4|0
 std/reflect/meta.vn|class object|1|0
@@ -121,33 +112,26 @@ std/signals/state.vn|class object|2|0
 std/signals/state.vn|type parameter|7|0
 std/signals/state.vn|unrecorded|0|1
 std/signals/task.vn|runtime|2|0
-std/signals/task.vn|task handle|6|0
 std/signals/task.vn|task|5|0
 std/signals/task.vn|type parameter|13|0
 std/signals/task.vn|unrecorded|0|1
 std/sqlite/db.vn|runtime|2|0
-std/sqlite/db.vn|task handle|3|0
 std/sqlite/db.vn|task|1|0
 std/sqlite/db.vn|type parameter|4|0
 std/task/channel.vn|declared|1|0
-std/task/channel.vn|task handle|1|0
 std/task/channel.vn|type parameter|1|0
 std/task/combinators.vn|class object|1|0
 std/task/combinators.vn|core member|0|4
 std/task/combinators.vn|runtime|5|0
-std/task/combinators.vn|task handle|29|0
 std/task/combinators.vn|task|9|0
 std/task/combinators.vn|type parameter|7|0
 std/task/cron.vn|class object|3|0
 std/task/cron.vn|declared|2|0
-std/task/cron.vn|task handle|1|0
 std/task/group.vn|runtime|4|0
-std/task/group.vn|task handle|6|0
 std/task/group.vn|task|10|0
 std/task/group.vn|type parameter|2|0
 std/task/sync.vn|class object|6|0
 std/task/sync.vn|runtime|2|0
-std/task/sync.vn|task handle|8|0
 std/task/sync.vn|task|4|0
 std/task/sync.vn|type parameter|4|0
 std/test/assert.vn|declared|13|0
@@ -200,11 +184,9 @@ std/ui/widget/toggles.vn|union|4|0
 std/ws/client.vn|class object|3|0
 std/ws/client.vn|declared|1|0
 std/ws/client.vn|runtime|5|0
-std/ws/client.vn|task handle|10|0
 std/ws/client.vn|task|15|0
 std/ws/client.vn|union|8|0
 std/ws/server.vn|runtime|1|0
-std/ws/server.vn|task handle|2|0
 std/ws/server.vn|task|1|0
 std/ws/server.vn|union|1|0
 tests/advanced-enums.test.vn|core member|0|11
@@ -242,23 +224,19 @@ tests/async-fs.test.vn|task|18|0
 tests/async-generator-next-is-task.test.vn|declared|3|0
 tests/async-generator-next-is-task.test.vn|generator|9|0
 tests/async-generator-next-is-task.test.vn|runtime|1|0
-tests/async-generator-next-is-task.test.vn|task handle|6|0
 tests/async-generator-next-is-task.test.vn|task|12|0
 tests/async-generators.test.vn|class object|2|0
 tests/async-generators.test.vn|declared|10|0
 tests/async-generators.test.vn|generator|17|0
 tests/async-generators.test.vn|runtime|1|0
-tests/async-generators.test.vn|task handle|1|0
 tests/async-generators.test.vn|task|24|0
 tests/async-process.test.vn|interface|7|4
-tests/async-process.test.vn|task handle|3|0
 tests/async-process.test.vn|task|6|0
 tests/async-resume-values.test.vn|task|12|0
 tests/async-shapes.test.vn|interface|3|3
 tests/async-shapes.test.vn|task|22|0
 tests/async.test.vn|class object|2|0
 tests/async.test.vn|runtime|1|0
-tests/async.test.vn|task handle|3|0
 tests/async.test.vn|task|36|0
 tests/bare-generic-takes-defaults.test.vn|interface|1|1
 tests/bare-generic-takes-defaults.test.vn|object type|1|0
@@ -317,15 +295,11 @@ tests/captures-across-await.test.vn|task|8|0
 tests/captures-are-shared-not-copied.test.vn|declared|1|0
 tests/captures-are-shared-not-copied.test.vn|generator|4|0
 tests/captures-are-shared-not-copied.test.vn|runtime|1|0
-tests/captures-are-shared-not-copied.test.vn|task handle|1|0
 tests/captures-are-shared-not-copied.test.vn|task|12|0
-tests/captures-survive-a-pumped-await.test.vn|task handle|1|0
 tests/captures-survive-a-pumped-await.test.vn|task|7|0
 tests/channel-endpoints-nested.test.vn|object type|2|0
-tests/channel-endpoints-nested.test.vn|task handle|6|0
 tests/channel-endpoints-nested.test.vn|task|3|0
 tests/channels.test.vn|runtime|8|0
-tests/channels.test.vn|task handle|17|0
 tests/channels.test.vn|task|8|0
 tests/char-literals.test.vn|task|4|0
 tests/char-type.test.vn|class object|2|0
@@ -474,7 +448,6 @@ tests/env-distinguishes-unset-from-empty.test.vn|task|3|0
 tests/error-model.test.vn|class object|2|0
 tests/error-model.test.vn|declared|1|0
 tests/error-model.test.vn|runtime|54|0
-tests/error-model.test.vn|task handle|2|0
 tests/error-model.test.vn|task|15|0
 tests/error-model.test.vn|type parameter|2|0
 tests/error-model.test.vn|union|7|0
@@ -518,7 +491,6 @@ tests/fields-of-a-value-are-updated-in-place.test.vn|class object|1|0
 tests/fields-of-a-value-are-updated-in-place.test.vn|object type|160|1
 tests/fields-of-a-value-are-updated-in-place.test.vn|task|9|0
 tests/filestream-is-asynchronous.test.vn|runtime|4|0
-tests/filestream-is-asynchronous.test.vn|task handle|2|0
 tests/filestream-is-asynchronous.test.vn|task|12|0
 tests/filling-a-member-narrows-it.test.vn|task|3|0
 tests/fixed-bool-field-store.test.vn|task|2|0
@@ -574,7 +546,6 @@ tests/generators-as-frames.test.vn|class object|2|0
 tests/generators-as-frames.test.vn|declared|13|0
 tests/generators-as-frames.test.vn|generator|31|0
 tests/generators-as-frames.test.vn|runtime|5|0
-tests/generators-as-frames.test.vn|task handle|2|0
 tests/generators-as-frames.test.vn|task|12|0
 tests/generators-as-frames.test.vn|union|3|0
 tests/generators.test.vn|declared|2|0
@@ -605,25 +576,21 @@ tests/generics-named-edges.test.vn|task|24|0
 tests/generics-named-edges.test.vn|type parameter|22|0
 tests/generics.test.vn|task|4|0
 tests/generics.test.vn|type parameter|12|0
-tests/globals-async-coherence.test.vn|task handle|1|0
 tests/globals-async-coherence.test.vn|task|5|0
 tests/gpu-compute.test.vn|class object|12|0
 tests/gpu-compute.test.vn|declared|12|0
 tests/gpu-compute.test.vn|task|9|0
 tests/handled-task-rejections.test.vn|class object|1|0
-tests/handled-task-rejections.test.vn|task handle|6|0
 tests/handled-task-rejections.test.vn|task|7|0
 tests/heap-values-are-references.test.vn|task|3|0
 tests/homonymous-variants.test.vn|runtime|4|0
 tests/homonymous-variants.test.vn|task|2|0
 tests/http-client-framing.test.vn|class object|6|0
 tests/http-client-framing.test.vn|declared|6|0
-tests/http-client-framing.test.vn|task handle|6|0
 tests/http-client-framing.test.vn|task|44|0
 tests/http-client-framing.test.vn|union|16|0
 tests/http-hostile-input.test.vn|class object|5|0
 tests/http-hostile-input.test.vn|declared|3|0
-tests/http-hostile-input.test.vn|task handle|2|0
 tests/http-hostile-input.test.vn|task|42|0
 tests/http-hostile-input.test.vn|union|2|0
 tests/http-server-framing.test.vn|class object|2|0
@@ -643,7 +610,6 @@ tests/implicit-extensions-test.test.vn|declared|5|0
 tests/implicit-extensions-test.test.vn|interface|4|3
 tests/implicit-extensions-test.test.vn|task|2|0
 tests/import-meta-dirname.test.vn|task|3|0
-tests/import-meta-main.test.vn|task handle|3|0
 tests/import-meta-main.test.vn|task|3|0
 tests/imported-class-without-constructor.test.vn|runtime|1|0
 tests/imported-class-without-constructor.test.vn|task|4|0
@@ -680,13 +646,10 @@ tests/is-type-tests.test.vn|task|6|0
 tests/is-type-tests.test.vn|type parameter|3|0
 tests/is-type-tests.test.vn|union|31|0
 tests/isolate-join-rejects-with-error.test.vn|runtime|1|0
-tests/isolate-join-rejects-with-error.test.vn|task handle|2|0
 tests/isolate-join-rejects-with-error.test.vn|task|2|0
-tests/isolates-load-modules-concurrently.test.vn|task handle|2|0
 tests/isolates-load-modules-concurrently.test.vn|task|2|0
 tests/isolates-multithread.test.vn|object type|2|0
 tests/isolates-multithread.test.vn|runtime|4|0
-tests/isolates-multithread.test.vn|task handle|22|0
 tests/isolates-multithread.test.vn|task|3|0
 tests/jit-arrays.test.vn|declared|2|0
 tests/jit-arrays.test.vn|task|3|0
@@ -861,7 +824,6 @@ tests/new-without-written-constructor.test.vn|task|3|0
 tests/null-is-the-only-absence.test.vn|declared|5|0
 tests/null-is-the-only-absence.test.vn|generator|7|0
 tests/null-is-the-only-absence.test.vn|runtime|1|0
-tests/null-is-the-only-absence.test.vn|task handle|3|0
 tests/null-is-the-only-absence.test.vn|task|6|0
 tests/null-safety.test.vn|interface|0|8
 tests/null-safety.test.vn|object type|4|0
@@ -1004,7 +966,6 @@ tests/server-client-http.test.vn|object type|4|0
 tests/server-client-http.test.vn|task|6|0
 tests/shift-amount-range.test.vn|task|4|0
 tests/signals-tasks.test.vn|class object|1|0
-tests/signals-tasks.test.vn|task handle|8|0
 tests/signals-tasks.test.vn|task|16|0
 tests/signals-tasks.test.vn|unrecorded|0|5
 tests/signals.test.vn|class object|1|0
@@ -1037,12 +998,10 @@ tests/stdlib-comprehensive-test.test.vn|class object|7|1
 tests/stdlib-comprehensive-test.test.vn|core member|0|1
 tests/stdlib-comprehensive-test.test.vn|declared|4|0
 tests/stdlib-comprehensive-test.test.vn|object type|10|1
-tests/stdlib-comprehensive-test.test.vn|task handle|3|0
 tests/stdlib-comprehensive-test.test.vn|task|13|0
 tests/stdlib-comprehensive-test.test.vn|type parameter|4|0
 tests/stdlib-comprehensive-test.test.vn|union|4|0
 tests/stdlib-consolidation.test.vn|object type|2|0
-tests/stdlib-consolidation.test.vn|task handle|2|0
 tests/stdlib-consolidation.test.vn|task|14|0
 tests/stdlib-consolidation.test.vn|type parameter|1|0
 tests/stdlib-consolidation.test.vn|union|13|0
@@ -1103,11 +1062,9 @@ tests/super-reaches-the-parent.test.vn|task|4|0
 tests/tagged-templates.test.vn|task|4|0
 tests/tagged-templates.test.vn|union|10|0
 tests/task-gc-roots.test.vn|class object|1|0
-tests/task-gc-roots.test.vn|task handle|5|0
 tests/task-gc-roots.test.vn|task|10|0
 tests/task-race-any-result.test.vn|runtime|8|0
 tests/task-race-any-result.test.vn|task|18|0
-tests/task-value-handles.test.vn|task handle|6|0
 tests/task-value-handles.test.vn|task|8|0
 tests/template-uses-to-string.test.vn|task|3|0
 tests/templates.test.vn|task|2|0
@@ -1146,7 +1103,6 @@ tests/timeouts.test.vn|union|1|0
 tests/tls.test.vn|class object|10|0
 tests/tls.test.vn|declared|11|0
 tests/tls.test.vn|runtime|1|0
-tests/tls.test.vn|task handle|7|0
 tests/tls.test.vn|task|39|0
 tests/tls.test.vn|union|5|0
 tests/to-equal-compares-contents.test.vn|class object|4|0
@@ -1157,7 +1113,6 @@ tests/to-equal-compares-contents.test.vn|union|2|0
 tests/top-level-for-await.test.vn|declared|2|0
 tests/top-level-for-await.test.vn|generator|4|0
 tests/top-level-for-await.test.vn|runtime|1|0
-tests/top-level-for-await.test.vn|task handle|1|0
 tests/top-level-for-await.test.vn|task|5|0
 tests/top-level-using.test.vn|task|3|0
 tests/truthiness-and-logical-values.test.vn|declared|3|0
@@ -1248,7 +1203,6 @@ tests/value-display.test.vn|task|5|0
 tests/websocket-framing.test.vn|class object|10|0
 tests/websocket-framing.test.vn|declared|10|0
 tests/websocket-framing.test.vn|runtime|4|0
-tests/websocket-framing.test.vn|task handle|5|0
 tests/websocket-framing.test.vn|task|65|0
 tests/websocket-framing.test.vn|union|12|0
 tests/widgets.test.vn|class object|7|0

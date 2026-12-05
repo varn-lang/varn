@@ -65,6 +65,9 @@ impl TyTable {
             BackendTy::Array(inner) => Some(BackendTy::Array(self.import_id(from, inner)?)),
             BackendTy::Set(inner) => Some(BackendTy::Set(self.import_id(from, inner)?)),
             BackendTy::Range(bound) => Some(BackendTy::Range(self.import_id(from, bound)?)),
+            BackendTy::TaskHandle(result) => {
+                Some(BackendTy::TaskHandle(self.import_id(from, result)?))
+            }
             BackendTy::Nullable(inner) => Some(BackendTy::Nullable(self.import_id(from, inner)?)),
             BackendTy::Map(key, value) => Some(BackendTy::Map(
                 self.import_id(from, key)?,
@@ -94,7 +97,6 @@ impl TyTable {
                 | DynReason::Runtime => Some(ty),
                 DynReason::Awaitable(_)
                 | DynReason::Yields(_)
-                | DynReason::TaskHandle(_)
                 | DynReason::ClassObject(_)
                 | DynReason::Interface(_)
                 | DynReason::Shape(_)

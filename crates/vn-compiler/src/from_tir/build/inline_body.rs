@@ -142,6 +142,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
             | BackendTy::Nullable(_) => self.emit(SsaOp::ConstNull, ty),

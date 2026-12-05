@@ -41,7 +41,11 @@ fn check_ty_recursive(
             bad(&format!("EnumId({})", en.0), errors)
         }
         BackendTy::Fn(s) if m.signature(s).is_none() => bad(&format!("SigId({})", s.0), errors),
-        BackendTy::Array(t) | BackendTy::Set(t) | BackendTy::Range(t) | BackendTy::Nullable(t) => {
+        BackendTy::Array(t)
+        | BackendTy::Set(t)
+        | BackendTy::Range(t)
+        | BackendTy::TaskHandle(t)
+        | BackendTy::Nullable(t) => {
             if !m.types.contains(t) {
                 bad(&format!("TyId({})", t.0), errors);
             } else if visited.insert(t) {
@@ -108,6 +112,7 @@ pub(super) fn check_res(
         | BackendTy::Map(..)
         | BackendTy::Set(_)
         | BackendTy::Range(_)
+        | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
         | BackendTy::Enum(_)
         | BackendTy::Fn(_)
@@ -173,6 +178,7 @@ pub(super) fn check_res(
                             | BackendTy::Map(..)
                             | BackendTy::Set(_)
                             | BackendTy::Range(_)
+                            | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
                             | BackendTy::Fn(_)

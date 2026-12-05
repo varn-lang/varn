@@ -221,7 +221,6 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::Awaitable(_)
                                 | DynReason::Yields(_)
                                 | DynReason::Interface(_)
-                                | DynReason::TaskHandle(_)
                                 | DynReason::ClassObject(_)
                                 | DynReason::CoreMember
                                 | DynReason::Spread
@@ -242,6 +241,7 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Map(..)
                             | BackendTy::Set(_)
                             | BackendTy::Range(_)
+                            | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
                             | BackendTy::Enum(_)
@@ -267,6 +267,7 @@ impl<'a> FnEmitter<'a> {
                         | BackendTy::Map(..)
                         | BackendTy::Set(_)
                         | BackendTy::Range(_)
+                        | BackendTy::TaskHandle(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)
                         | BackendTy::Enum(_)

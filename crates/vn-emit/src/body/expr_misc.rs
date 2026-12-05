@@ -19,6 +19,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
             | BackendTy::Enum(_)
@@ -124,6 +125,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Range(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
@@ -138,7 +140,6 @@ impl<'a> FnEmitter<'a> {
                         vn_tir::DynReason::Unrecorded
                             | vn_tir::DynReason::Generic
                             | vn_tir::DynReason::Interface(_)
-                            | vn_tir::DynReason::TaskHandle(_)
                             | vn_tir::DynReason::ClassObject(_)
                             | vn_tir::DynReason::CoreMember
                             | vn_tir::DynReason::Spread
@@ -151,7 +152,6 @@ impl<'a> FnEmitter<'a> {
                 | vn_tir::DynReason::Awaitable(_)
                 | vn_tir::DynReason::Yields(_)
                 | vn_tir::DynReason::Interface(_)
-                | vn_tir::DynReason::TaskHandle(_)
                 | vn_tir::DynReason::ClassObject(_)
                 | vn_tir::DynReason::CoreMember
                 | vn_tir::DynReason::Spread
@@ -310,7 +310,6 @@ pub(super) fn untyped_reason(reason: vn_tir::DynReason) -> bool {
         | vn_tir::DynReason::Awaitable(_)
         | vn_tir::DynReason::Yields(_)
         | vn_tir::DynReason::Interface(_)
-        | vn_tir::DynReason::TaskHandle(_)
         | vn_tir::DynReason::ClassObject(_)
         | vn_tir::DynReason::CoreMember
         | vn_tir::DynReason::Spread

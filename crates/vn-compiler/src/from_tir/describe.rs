@@ -122,7 +122,7 @@ impl<'m> Describer<'m> {
                 TypeDesc::Map(Box::new(key), Box::new(val))
             }
             BackendTy::Set(el) => TypeDesc::Set(Box::new(self.of(el)?)),
-            BackendTy::Range(_) => TypeDesc::Any,
+            BackendTy::Range(_) | BackendTy::TaskHandle(_) => TypeDesc::Any,
             BackendTy::Tuple(list) => {
                 if !self.tir.types.contains_list(list) {
                     return Ok(TypeDesc::Any);
@@ -206,7 +206,6 @@ impl<'m> Describer<'m> {
                 | DynReason::Declared
                 | DynReason::Awaitable(_)
                 | DynReason::Yields(_)
-                | DynReason::TaskHandle(_)
                 | DynReason::ClassObject(_)
                 | DynReason::CoreMember
                 | DynReason::Spread
