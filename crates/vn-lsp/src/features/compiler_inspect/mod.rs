@@ -150,6 +150,18 @@ fn emit_tir(state: &DocumentState) -> Result<TirModule, String> {
         .ast
         .as_ref()
         .ok_or_else(|| "No AST available".to_string())?;
+    if state.depth != crate::pipeline::Depth::Checked {
+        return Err("the document has not been type checked yet".to_string());
+    }
+    if state
+        .diagnostics
+        .iter()
+        .any(|d| d.kind == vn_core::DiagnosticKind::Error)
+    {
+        return Err(
+            "fix the errors in the document first: only a checked program lowers".to_string(),
+        );
+    }
     Ok(vn_emit::emit_module(
         program,
         &state.ast_arena,
