@@ -18,7 +18,7 @@ pub struct ModuleGraph {
 
     resolved_paths: FxHashMap<(String, String), String>,
 
-    reverse_deps: FxHashMap<String, Vec<String>>,
+    reverse_deps: FxHashMap<String, rustc_hash::FxHashSet<String>>,
 }
 
 impl ModuleGraph {
@@ -27,11 +27,19 @@ impl ModuleGraph {
     }
 
     pub fn insert_bind(&mut self, key: String, bind: Arc<BindResult>) {
+        self.record_bind_deps(&key, &bind);
         self.binds.entry(key).or_insert(bind);
     }
 
     pub fn replace_bind(&mut self, key: String, bind: Arc<BindResult>) {
+        self.record_bind_deps(&key, &bind);
         self.binds.insert(key, bind);
+    }
+
+    fn record_bind_deps(&mut self, importer: &str, bind: &BindResult) {
+        for imported in &bind.deps {
+            self.record_dep(importer, imported);
+        }
     }
 
     pub fn exports(&self, key: &str) -> Option<Arc<ExportMap>> {
@@ -72,10 +80,10 @@ impl ModuleGraph {
         self.reverse_deps
             .entry(imported.to_owned())
             .or_default()
-            .push(importer.to_owned());
+            .insert(importer.to_owned());
     }
 
-    pub fn invalidate(&mut self, id: &ModuleId) {
+    pub fn invalidate(&mut self, id: &ModuleId) -> Vec<String> {
         let key = id.as_str();
         let mut to_clear = Vec::new();
         let mut visited = rustc_hash::FxHashSet::default();
@@ -98,11 +106,13 @@ impl ModuleGraph {
             self.arenas.remove(k);
         }
         self.resolved_paths.retain(|_, v| !to_clear.contains(v));
+        to_clear
     }
 
     pub fn evict_heavy(&mut self) -> (usize, usize, usize) {
         let binds_before = self.binds.len();
         self.binds.retain(|key, _| is_image_module(key));
+        self.exports.retain(|key, _| is_image_module(key));
         let counts = (
             binds_before - self.binds.len(),
             self.programs.len(),

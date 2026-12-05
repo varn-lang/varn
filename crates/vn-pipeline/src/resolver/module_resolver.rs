@@ -48,7 +48,11 @@ impl ModuleResolver {
     }
 
     pub fn invalidate(&self, id: &ModuleId) {
-        self.graph.lock().invalidate(id);
+        let cleared = self.graph.lock().invalidate(id);
+        let mut failures = self.syntax_failures.lock();
+        for key in &cleared {
+            failures.remove(key);
+        }
     }
 
     pub fn clear(&self) {

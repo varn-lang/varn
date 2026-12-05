@@ -62,7 +62,11 @@ fn write_manifest(virtual_id: &str, source_digest: u64, deps: &[String]) {
     }
 }
 
-fn dependency_digest(dep: &str, visiting: &mut Vec<String>) -> Option<u64> {
+fn dependency_digest(
+    resolver: &super::super::module_resolver::ModuleResolver,
+    dep: &str,
+    visiting: &mut Vec<String>,
+) -> Option<u64> {
     if vn_core::ModuleKind::Core.owns(dep) || vn_core::ModuleKind::Runtime.owns(dep) {
         return Some(0);
     }
@@ -73,22 +77,29 @@ fn dependency_digest(dep: &str, visiting: &mut Vec<String>) -> Option<u64> {
     if visiting.iter().any(|open| open == dep) {
         return Some(0);
     }
-    let text = vn_modules::loader::read_module_text(dep).ok()?;
+    let text = resolver
+        .load_source(&vn_core::ModuleId::from_canonical_str(dep))?
+        .text;
     let digest = cache_fingerprint(&text);
     let deps = read_manifest(dep, digest)?;
     visiting.push(dep.to_owned());
-    let key = interface_key(digest, &deps, visiting);
+    let key = interface_key(resolver, digest, &deps, visiting);
     visiting.pop();
     key
 }
 
-fn interface_key(source_digest: u64, deps: &[String], visiting: &mut Vec<String>) -> Option<u64> {
+fn interface_key(
+    resolver: &super::super::module_resolver::ModuleResolver,
+    source_digest: u64,
+    deps: &[String],
+    visiting: &mut Vec<String>,
+) -> Option<u64> {
     let mut sorted = deps.to_vec();
     sorted.sort();
     sorted.dedup();
     let mut stamp = source_digest.to_le_bytes().to_vec();
     for dep in sorted {
-        let digest = dependency_digest(&dep, visiting)?;
+        let digest = dependency_digest(resolver, &dep, visiting)?;
         stamp.extend_from_slice(dep.as_bytes());
         stamp.extend_from_slice(&digest.to_le_bytes());
     }
@@ -105,7 +116,7 @@ pub(crate) fn try_load_cache(
     }
     let digest = cache_fingerprint(source);
     let deps = read_manifest(virtual_id, digest)?;
-    let key = interface_key(digest, &deps, &mut vec![virtual_id.to_owned()])?;
+    let key = interface_key(resolver, digest, &deps, &mut vec![virtual_id.to_owned()])?;
     let interface = load_entry(ArtifactKind::CheckerInterface, virtual_id, key)?;
     adopt_interface(resolver, virtual_id, &interface)
 }
@@ -175,7 +186,7 @@ pub(crate) fn save_to_cache(
         }
     }
     write_manifest(virtual_id, digest, &deps);
-    let Some(key) = interface_key(digest, &deps, &mut vec![virtual_id.to_owned()]) else {
+    let Some(key) = interface_key(resolver, digest, &deps, &mut vec![virtual_id.to_owned()]) else {
         return;
     };
     if let Ok(interface) = serialize_module_interface(exports, bind) {
