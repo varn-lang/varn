@@ -28,6 +28,14 @@ impl Session {
         }
     }
 
+    pub fn overlaid(self, overlay: Box<dyn vn_modules::loader::ModuleLoader>) -> Session {
+        let registry = vn_modules::loader::overlaid_registry(overlay);
+        Session {
+            project: self.project,
+            resolver: Arc::new(ModuleResolver::with_registry(registry)),
+        }
+    }
+
     pub fn isolated(&self) -> Session {
         Session {
             project: self.project.clone(),

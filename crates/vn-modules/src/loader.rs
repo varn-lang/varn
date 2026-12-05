@@ -151,6 +151,13 @@ pub fn default_registry() -> ModuleRegistry {
         .with(Box::new(ProviderLoader))
 }
 
+pub fn overlaid_registry(overlay: Box<dyn ModuleLoader>) -> ModuleRegistry {
+    ModuleRegistry::new()
+        .with(overlay)
+        .with(Box::new(FilesystemLoader))
+        .with(Box::new(ProviderLoader))
+}
+
 pub struct ModuleRegistry {
     backends: Vec<Box<dyn ModuleLoader>>,
 }
