@@ -88,8 +88,7 @@ pub(crate) fn parse_primary_type(
                 ));
             }
 
-            if (s.kind() == TokenKind::Identifier && s.peek_kind(1) == TokenKind::Colon)
-                || s.check(TokenKind::DotDotDot)
+            if super::generics::names_a_parameter(s) || s.check(TokenKind::DotDotDot)
             {
                 let params = super::generics::parse_fn_type_params(s)?;
                 s.expect(TokenKind::RParen)?;
@@ -119,6 +118,7 @@ pub(crate) fn parse_primary_type(
                             range: *ty.range(),
                             ty,
                             is_rest: false,
+                            is_optional: false,
                         })
                         .collect();
                     return Ok(s.type_node(full_range, TypeKind::Fn((params, Box::new(ret)))));
@@ -140,6 +140,7 @@ pub(crate) fn parse_primary_type(
                             name: None,
                             ty: first,
                             is_rest: false,
+                            is_optional: false,
                             range: first_range,
                         }],
                         Box::new(ret),

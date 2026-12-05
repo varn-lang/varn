@@ -60,9 +60,11 @@ pub(crate) fn parse_fn_type_params(s: &mut TokenStream) -> PResult<Vec<vn_core::
 
         let is_rest = s.eat(TokenKind::DotDotDot);
 
-        let name = if s.kind() == TokenKind::Identifier && s.peek_kind(1) == TokenKind::Colon {
+        let mut is_optional = false;
+        let name = if names_a_parameter(s) {
             let n = s.consume_name();
-            s.advance();
+            is_optional = !is_rest && s.eat(TokenKind::Question);
+            s.expect(TokenKind::Colon)?;
             Some(n)
         } else {
             None
@@ -73,13 +75,26 @@ pub(crate) fn parse_fn_type_params(s: &mut TokenStream) -> PResult<Vec<vn_core::
             name,
             ty,
             is_rest,
+            is_optional,
             range: full_range,
         });
         if !s.eat(TokenKind::Comma) {
             break;
         }
+        if is_rest && !s.check(TokenKind::RParen) {
+            s.push_error(
+                "a rest parameter must be the last one".to_owned(),
+                full_range,
+            );
+        }
     }
     Ok(params)
+}
+
+pub(crate) fn names_a_parameter(s: &TokenStream) -> bool {
+    s.kind() == TokenKind::Identifier
+        && (s.peek_kind(1) == TokenKind::Colon
+            || (s.peek_kind(1) == TokenKind::Question && s.peek_kind(2) == TokenKind::Colon))
 }
 
 fn parse_declared_variance(s: &mut TokenStream) -> Option<vn_core::ast::DeclaredVariance> {

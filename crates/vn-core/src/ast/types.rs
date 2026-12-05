@@ -114,6 +114,7 @@ pub struct FnTypeParam {
     pub name: Option<Atom>,
     pub ty: TypeNode,
     pub is_rest: bool,
+    pub is_optional: bool,
     pub range: SourceRange,
 }
 

@@ -18,7 +18,7 @@ pub(super) fn resolve_fn_type(
             crate::types::FunctionParam {
                 name: p.name.map(|name| resolve_atom_name(name, ctx, interner)),
                 ty: ty.0,
-                optional: false,
+                optional: p.is_optional,
                 is_rest: p.is_rest,
             }
         })
