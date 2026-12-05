@@ -8,4 +8,4 @@ labels: proposal
 
 **Propuesta:**
 
-Si cambia sintaxis, semántica o la API de `std:*`, se formaliza como [RFC](../../rfcs/README.md).
+Si cambia sintaxis, semántica o la API de `std:*`, se acuerda en este issue antes del PR.

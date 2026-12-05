@@ -83,7 +83,7 @@ text → tokens → AST → check → typed TIR → SSA → passes → bytecode 
 
 The compiler is a Cargo workspace of 24 crates (`vn-lexer`, `vn-parser`, `vn-checker`, `vn-emit`, `vn-compiler`, `vn-vm`, `vn-jit`, `vn-builtins`, `vn-lsp`, ...). Each phase produces an immutable artifact consumed by the next, and dependencies flow in a single direction. Compilation is deterministic: the same source always yields the same bytecode.
 
-Read more in the [architecture overview](https://varn.twwk.cc/arquitectura/architecture/). Design decisions are recorded as RFCs in [`rfcs/`](rfcs/).
+Read more in the [architecture overview](https://varn.twwk.cc/arquitectura/architecture/).
 
 ## Performance
 
@@ -135,7 +135,6 @@ The documentation site is currently written in Spanish; an English version is pl
 | Use the CLI | [CLI reference](https://varn.twwk.cc/guias/cli/), [phase inspection](https://varn.twwk.cc/guias/inspeccion/) |
 | Use the standard library | [Standard library](https://varn.twwk.cc/lenguaje/standard-library/), [std architecture](https://varn.twwk.cc/arquitectura/stdlib-architecture/) |
 | Understand the compiler and runtime | [Architecture](https://varn.twwk.cc/arquitectura/indice/) |
-| Follow design decisions | [`rfcs/`](rfcs/) |
 | See what is next | [Roadmap](https://varn.twwk.cc/guias/roadmap/) |
 
 If a document contradicts the code, the code wins.

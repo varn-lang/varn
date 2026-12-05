@@ -3,17 +3,17 @@
 ## Roles
 
 - **Mantenedor**: decide qué entra. Hoy, el dueño del proyecto (`@carlos-burelo`).
-- **Contribuidor**: cualquiera que envíe issues, PRs o RFCs.
+- **Contribuidor**: cualquiera que envíe issues o PRs.
 
 ## Cómo se decide
 
 | Tipo de cambio | Camino |
 |---|---|
 | Fix, refactor interno, std sin cambio de contrato | PR, revisión del mantenedor |
-| Cambio en sintaxis, semántica, tipos o API pública de `std:*` | [RFC](rfcs/README.md) antes del PR |
-| Decisión de arquitectura del compilador o runtime | RFC en [`rfcs/`](rfcs/) |
+| Cambio en sintaxis, semántica, tipos o API pública de `std:*` | Propuesta en un issue antes del PR |
+| Decisión de arquitectura del compilador o runtime | Justificada en el mensaje del commit |
 
-Los ADR cerrados no se reabren sin evidencia nueva. Un cambio incompatible exige
+Un cambio incompatible exige
 declarar ganancia, cómo se verifica y qué se borra (Ley 10 de [`AGENTS.md`](AGENTS.md)).
 
 ## Requisitos de un PR
