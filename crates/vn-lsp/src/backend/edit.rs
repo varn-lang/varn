@@ -28,7 +28,7 @@ pub(crate) async fn completion(
 
     let Some((resp, log)) = backend
         .query("completion", move |an| {
-            let state = an.workspace.get_fresh(&uri)?;
+            let state = an.workspace.current(&uri)?;
             let patch =
                 patched_source_for_member(&state, pos.line, pos.character, trigger_char.as_deref())
                     .or_else(|| patched_source_for_word(&state, pos.line, pos.character));
@@ -91,7 +91,7 @@ pub(crate) async fn prepare_rename(
     let (uri, pos) = at(params);
     Ok(backend
         .query("prepare_rename", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             build_prepare_rename(&doc, pos.line, pos.character)
         })
         .await)
@@ -105,7 +105,7 @@ pub(crate) async fn rename(
     let new_name = params.new_name;
     Ok(backend
         .query("rename", move |an| {
-            let state = an.workspace.get(&uri)?;
+            let state = an.workspace.current(&uri)?;
             let index = an.workspace.index.read().ok();
             build_rename(
                 &state,
@@ -126,7 +126,7 @@ pub(crate) async fn code_action(
     let uri = params.text_document.uri.to_string();
     Ok(backend
         .query("code_action", move |an| {
-            let state = an.workspace.get(&uri);
+            let state = an.workspace.current(&uri);
             let index = an.workspace.index.read().ok();
             build_code_action(
                 params,
@@ -146,7 +146,7 @@ pub(crate) async fn formatting(
     let uri = params.text_document.uri.to_string();
     Ok(backend
         .query("formatting", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             build_formatting(&doc.source)
         })
         .await)
@@ -160,7 +160,7 @@ pub(crate) async fn range_formatting(
     let range = params.range;
     Ok(backend
         .query("range_formatting", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             crate::features::formatting::build_range_edits(
                 &doc.source,
                 range.start.line,
@@ -178,7 +178,7 @@ pub(crate) async fn on_type_formatting(
     let pos = params.position;
     Ok(backend
         .query("on_type_formatting", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             build_on_type_formatting(&doc.source, pos, &params.ch, params.options)
         })
         .await)

@@ -5,70 +5,35 @@ use std::time::Instant;
 use tower_lsp_f::lsp_types::*;
 
 use crate::backend::Backend;
+use crate::db::CancellationToken;
 
 const DEBOUNCE_MS: u64 = 150;
 
-pub async fn analyze_and_publish(backend: &Backend, uri: Uri, source: String, is_eager: bool) {
-    let uri_str = uri.to_string();
-
-    let cancel_token = backend
-        .analysis
-        .run({
-            let uri_str = uri_str.clone();
-            let source = source.clone();
-            move |a| a.workspace.update_source(&uri_str, &source).2
-        })
-        .await;
-    let Some(cancel_token) = cancel_token else {
-        return;
-    };
-
-    if !is_eager {
-        tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
-        if cancel_token.is_cancelled() {
-            return;
-        }
+async fn analyze_after_pause(backend: &Backend, uri: String, token: CancellationToken) {
+    tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
+    if !token.is_cancelled() {
+        analyze(backend, uri).await;
     }
+}
 
+async fn analyze(backend: &Backend, uri: String) {
     let start = Instant::now();
-
-    let report = backend
+    let file_name = uri.rsplit(['/', '\\']).next().unwrap_or(&uri).to_owned();
+    let tokens = backend
         .analysis
-        .run({
-            let uri_str = uri_str.clone();
-            move |a| {
-                if cancel_token.is_cancelled() {
-                    return None;
-                }
-                a.workspace.update_file(uri_str.clone(), source);
-                let analysis = a.workspace.get(&uri_str)?;
-                let user_syms = analysis.symbols().filter(|s| s.line() != u32::MAX).count();
-                Some((
-                    analysis.tokens.len(),
-                    user_syms,
-                    analysis.symbols.len() - user_syms,
-                ))
-            }
-        })
+        .run(move |a| a.workspace.current(&uri).map(|state| state.tokens.len()))
         .await
         .flatten();
 
-    let Some((tokens, user_syms, stdlib_syms)) = report else {
-        return;
-    };
-
-    let file_name = uri_str
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(&uri_str)
-        .to_owned();
-    if super::state::verbose() {
+    if let Some(tokens) = tokens
+        && super::state::verbose()
+    {
         backend
             .client
             .log_message(
                 MessageType::Log,
                 format!(
-                    "── {file_name}  ({tokens} tokens | {user_syms} user symbols | {stdlib_syms} stdlib) [{}ms]",
+                    "── {file_name}  ({tokens} tokens) [{}ms]",
                     start.elapsed().as_millis(),
                 ),
             )
@@ -76,40 +41,61 @@ pub async fn analyze_and_publish(backend: &Backend, uri: Uri, source: String, is
     }
 }
 
+async fn open(backend: &Backend, uri: String, source: String) {
+    let opened = uri.clone();
+    backend
+        .analysis
+        .submit(move |a| drop(a.workspace.open_file(&opened, &source)));
+    analyze(backend, uri).await;
+}
+
+async fn reindex_from_disk(backend: &Backend, uri: Uri) {
+    let Ok(path) = uri.to_file_path() else {
+        return;
+    };
+    let Ok(Ok(source)) = tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await
+    else {
+        return;
+    };
+    backend
+        .analysis
+        .submit(move |a| a.workspace.index_file(uri.to_string(), source));
+}
+
 pub async fn did_open(backend: &Backend, params: DidOpenTextDocumentParams) {
-    analyze_and_publish(
+    open(
         backend,
-        params.text_document.uri,
+        params.text_document.uri.to_string(),
         params.text_document.text,
-        true,
     )
     .await;
 }
 
 pub async fn did_change(backend: &Backend, params: DidChangeTextDocumentParams) {
-    let uri = params.text_document.text_document_identifier.uri;
-    let uri_str = uri.to_string();
+    let uri = params
+        .text_document
+        .text_document_identifier
+        .uri
+        .to_string();
     let changes = params.content_changes;
-
-    let updated = backend
+    let edited = uri.clone();
+    let token = backend
         .analysis
         .run(move |a| {
-            let mut source = a.workspace.source_of(&uri_str)?;
-            edits::apply_changes(&mut source, changes);
-            Some(source)
+            a.workspace
+                .edit_file(&edited, |source| edits::apply_changes(source, changes))
         })
         .await
         .flatten();
 
-    let Some(source) = updated else {
-        return;
-    };
-    analyze_and_publish(backend, uri, source, false).await;
+    if let Some(token) = token {
+        analyze_after_pause(backend, uri, token).await;
+    }
 }
 
 pub async fn did_save(backend: &Backend, params: DidSaveTextDocumentParams) {
     if let Some(text) = params.text {
-        analyze_and_publish(backend, params.text_document.uri, text, true).await;
+        open(backend, params.text_document.uri.to_string(), text).await;
     }
 }
 
@@ -122,43 +108,22 @@ pub async fn did_close(backend: &Backend, params: DidCloseTextDocumentParams) {
 
 pub async fn did_change_watched_files(backend: &Backend, params: DidChangeWatchedFilesParams) {
     for event in params.changes {
-        let uri = event.uri.clone();
-        let uri_str = uri.to_string();
-
         if event.kind == FileChangeType::Deleted {
+            let uri = event.uri.to_string();
             backend
                 .analysis
-                .submit(move |a| a.workspace.remove_file(&uri_str));
+                .submit(move |a| a.workspace.remove_file(&uri));
             continue;
         }
-
-        let Ok(path) = uri.to_file_path() else {
-            continue;
-        };
-        let Ok(Ok(source)) =
-            tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await
-        else {
-            continue;
-        };
-
-        analyze_and_publish(backend, uri, source, true).await;
+        reindex_from_disk(backend, event.uri).await;
     }
 }
 
 pub async fn did_create_files(backend: &Backend, params: CreateFilesParams) {
     for file in params.files {
-        let Ok(uri) = Uri::parse(&file.uri) else {
-            continue;
-        };
-        let Ok(path) = uri.to_file_path() else {
-            continue;
-        };
-        let Ok(Ok(source)) =
-            tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await
-        else {
-            continue;
-        };
-        analyze_and_publish(backend, uri, source, true).await;
+        if let Ok(uri) = Uri::parse(&file.uri) {
+            reindex_from_disk(backend, uri).await;
+        }
     }
 }
 
@@ -180,15 +145,7 @@ pub async fn did_rename_files(backend: &Backend, params: RenameFilesParams) {
         backend
             .analysis
             .submit(move |a| a.workspace.remove_file(&old_str));
-        let Ok(path) = new_uri.to_file_path() else {
-            continue;
-        };
-        let Ok(Ok(source)) =
-            tokio::task::spawn_blocking(move || std::fs::read_to_string(path)).await
-        else {
-            continue;
-        };
-        analyze_and_publish(backend, new_uri, source, true).await;
+        reindex_from_disk(backend, new_uri).await;
     }
 }
 

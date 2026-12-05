@@ -17,7 +17,7 @@ pub(crate) async fn goto_definition(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("goto_definition", move |an| {
-            let state = an.workspace.get_fresh(&uri)?;
+            let state = an.workspace.current(&uri)?;
             let index = an.workspace.index.read().ok();
             build_goto_definition(&state, index.as_deref(), pos.line, pos.character)
                 .map(DefinitionResponse::from)
@@ -32,7 +32,7 @@ pub(crate) async fn goto_declaration(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("goto_declaration", move |an| {
-            let state = an.workspace.get_fresh(&uri)?;
+            let state = an.workspace.current(&uri)?;
             let index = an.workspace.index.read().ok();
             build_goto_definition(&state, index.as_deref(), pos.line, pos.character).map(|def| {
                 match def {
@@ -55,7 +55,7 @@ pub(crate) async fn document_link(
     let uri = params.text_document.uri.to_string();
     Ok(backend
         .query("document_link", move |an| {
-            let state = an.workspace.get(&uri)?;
+            let state = an.workspace.current(&uri)?;
             Some(crate::features::document_link::build_document_links(&state))
         })
         .await)
@@ -68,7 +68,7 @@ pub(crate) async fn references(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("references", move |an| {
-            let state = an.workspace.get_fresh(&uri)?;
+            let state = an.workspace.current(&uri)?;
             build_references(&state, &an.workspace, pos.line, pos.character)
         })
         .await)
@@ -81,7 +81,9 @@ pub(crate) async fn document_symbol(
     let uri = params.text_document.uri.to_string();
     Ok(backend
         .query("document_symbol", move |an| {
-            an.workspace.get(&uri).map(|d| build_document_symbols(&d))
+            an.workspace
+                .current(&uri)
+                .map(|d| build_document_symbols(&d))
         })
         .await)
 }
@@ -93,7 +95,7 @@ pub(crate) async fn document_highlight(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("document_highlight", move |an| {
-            let doc = an.workspace.get_fresh(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             Some(build_document_highlights(&doc, pos.line, pos.character))
         })
         .await)
@@ -124,7 +126,7 @@ pub(crate) async fn goto_type_definition(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("goto_type_definition", move |an| {
-            let state = an.workspace.get(&uri)?;
+            let state = an.workspace.current(&uri)?;
             build_goto_type_definition(
                 &state,
                 an.workspace.index.read().ok().as_deref(),
@@ -143,7 +145,7 @@ pub(crate) async fn goto_implementation(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("goto_implementation", move |an| {
-            let state = an.workspace.get(&uri)?;
+            let state = an.workspace.current(&uri)?;
             build_goto_implementation(&state, &an.workspace, pos.line, pos.character)
                 .map(ImplementationResponse::from)
         })
@@ -157,7 +159,7 @@ pub(crate) async fn prepare_type_hierarchy(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("prepare_type_hierarchy", move |an| {
-            let state = an.workspace.get(&uri)?;
+            let state = an.workspace.current(&uri)?;
             let index = an.workspace.index.read().ok();
             crate::features::type_hierarchy::prepare(
                 &state,
@@ -202,7 +204,7 @@ pub(crate) async fn linked_editing_range(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("linked_editing", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             let token = doc.identifier_token_at(pos.line, pos.character)?;
             let word = doc.lexeme(token);
             let mut ranges = Vec::new();

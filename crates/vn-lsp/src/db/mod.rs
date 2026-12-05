@@ -79,7 +79,7 @@ impl Database {
         self.interner.get(uri)
     }
 
-    pub fn set_source(&self, file_id: FileId, source: String) -> (u64, CancellationToken) {
+    pub fn set_source(&self, file_id: FileId, source: &str) -> (u64, CancellationToken) {
         let rev = self.revision.fetch_add(1, Ordering::SeqCst) + 1;
         self.sources.insert(file_id, (rev, Arc::from(source)));
 
@@ -90,6 +90,13 @@ impl Database {
         let new_token = CancellationToken::new();
         self.cancellation_tokens.insert(file_id, new_token.clone());
         (rev, new_token)
+    }
+
+    pub fn forget(&self, file_id: FileId) {
+        self.sources.remove(&file_id);
+        if let Some((_, token)) = self.cancellation_tokens.remove(&file_id) {
+            token.cancel();
+        }
     }
 
     pub fn get_source(&self, file_id: FileId) -> Option<(u64, Arc<str>)> {

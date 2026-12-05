@@ -20,7 +20,7 @@ pub(crate) async fn hover(backend: &Backend, params: HoverParams) -> LspResult<O
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("hover", move |an| {
-            let doc = an.workspace.get_fresh(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             build_hover(&doc, pos.line, pos.character)
         })
         .await)
@@ -33,7 +33,7 @@ pub(crate) async fn signature_help(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("signature_help", move |an| {
-            let doc = an.workspace.get_fresh(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             build_signature_help(&doc, pos.line, pos.character)
         })
         .await)
@@ -46,7 +46,7 @@ pub(crate) async fn semantic_tokens_full(
     let uri = params.text_document.uri.to_string();
     let tokens = backend
         .query("semantic_tokens_full", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             Some(encode_tokens(
                 &crate::features::semantic_tokens::build_semantic_tokens(&doc),
             ))
@@ -66,7 +66,7 @@ pub(crate) async fn semantic_tokens_range(
     let range = params.range;
     let tokens = backend
         .query("semantic_tokens_range", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             Some(filter_tokens_to_range(
                 &crate::features::semantic_tokens::build_semantic_tokens(&doc),
                 range,
@@ -87,7 +87,7 @@ pub(crate) async fn semantic_tokens_full_delta(
     let previous = params.previous_result_id;
     let tokens = backend
         .query("semantic_tokens_delta", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             Some(encode_tokens(
                 &crate::features::semantic_tokens::build_semantic_tokens(&doc),
             ))
@@ -138,7 +138,7 @@ pub(crate) async fn diagnostic(
     let items = backend
         .query("diagnostic_pull", move |an| {
             an.workspace
-                .get_fresh(&uri_str)
+                .current(&uri_str)
                 .map(|doc| convert_diagnostics(&doc))
         })
         .await
@@ -182,12 +182,11 @@ pub(crate) async fn workspace_diagnostic(
     let items = backend
         .query("workspace_diagnostic", move |an| {
             let mut out = Vec::new();
-            for entry in an.workspace.iter() {
-                let uri_str = entry.key().clone();
+            for (uri_str, state) in an.workspace.documents() {
                 let Ok(uri) = Uri::parse(&uri_str) else {
                     continue;
                 };
-                let diags = convert_diagnostics(entry.value());
+                let diags = convert_diagnostics(&state);
                 if let Some(prev) = previous.get(&uri_str)
                     && prev == EMPTY_RESULT_ID && diags.is_empty() {
                         out.push(
@@ -236,7 +235,7 @@ pub(crate) async fn folding_range(
     let uri = params.text_document.uri.to_string();
     Ok(backend
         .query("folding_range", move |an| {
-            an.workspace.get(&uri).map(|d| build_folding_ranges(&d))
+            an.workspace.current(&uri).map(|d| build_folding_ranges(&d))
         })
         .await)
 }
@@ -252,7 +251,7 @@ pub(crate) async fn inlay_hint(
     let range = params.range;
     Ok(backend
         .query("inlay_hint", move |an| {
-            an.workspace.get(&uri).map(|d| {
+            an.workspace.current(&uri).map(|d| {
                 build_inlay_hints(&d)
                     .into_iter()
                     .filter(|h| {
@@ -294,7 +293,7 @@ pub(crate) async fn code_lens(
     let uri_str = uri.to_string();
     Ok(backend
         .query("code_lens", move |an| {
-            let state = an.workspace.get(&uri_str)?;
+            let state = an.workspace.current(&uri_str)?;
             Some(crate::features::code_lens::build_code_lenses_with_options(
                 &uri,
                 &state,
@@ -312,7 +311,7 @@ pub(crate) async fn prepare_call_hierarchy(
     let (uri, pos) = at(params.text_document_position_params);
     Ok(backend
         .query("prepare_call_hierarchy", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             build_prepare_call_hierarchy(&doc, pos.line, pos.character)
         })
         .await)
@@ -347,7 +346,7 @@ pub(crate) async fn selection_range(
     let uri = params.text_document.uri.to_string();
     Ok(backend
         .query("selection_range", move |an| {
-            let doc = an.workspace.get(&uri)?;
+            let doc = an.workspace.current(&uri)?;
             Some(build_selection_ranges(&doc, &params.positions))
         })
         .await)
