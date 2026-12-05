@@ -30,8 +30,7 @@ pub fn native_stack_floor() -> u64 {
 
 #[repr(C)]
 pub struct CallFrame {
-    pub closure_ptr: *const VmClosure,
-    pub _owned_closure: Option<Rc<VmClosure>>,
+    pub closure: Rc<VmClosure>,
     pub ip: usize,
     pub base: usize,
     pub current_class: Option<Rc<vn_types::ClassObj>>,
@@ -48,8 +47,7 @@ impl CallFrame {
 
     pub fn new_owned(closure: Rc<VmClosure>, base: usize) -> Self {
         Self {
-            closure_ptr: Rc::as_ptr(&closure),
-            _owned_closure: Some(closure),
+            closure,
             ip: 0,
             base,
             current_class: None,
@@ -60,16 +58,12 @@ impl CallFrame {
 
     #[inline(always)]
     pub fn closure(&self) -> &VmClosure {
-        unsafe { &*self.closure_ptr }
+        &self.closure
     }
 
     #[inline(always)]
     pub fn clone_closure(&self) -> Rc<VmClosure> {
-        Rc::clone(
-            self._owned_closure
-                .as_ref()
-                .expect("frame without owned closure"),
-        )
+        Rc::clone(&self.closure)
     }
 }
 

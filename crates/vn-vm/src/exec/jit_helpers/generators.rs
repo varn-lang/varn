@@ -28,7 +28,7 @@ pub(crate) extern "C" fn jit_generator_enter(
                 Ok(Entry::Mounted(depth)) => match ctx_ref.generator_entry(depth) {
                     Some(entry) => {
                         let frame = &ctx_ref.frames[depth];
-                        out.write(frame.closure_ptr as usize);
+                        out.write(std::rc::Rc::as_ptr(&frame.closure) as usize);
                         out.add(1).write(frame.base);
                         ctx_ref.entered_generators.push(state);
                         return entry;

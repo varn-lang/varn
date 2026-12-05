@@ -65,7 +65,7 @@ pub(crate) extern "C" fn jit_await_call(
             && let Some(entry) = mounted_entry(ctx_ref, caller_depth)
         {
             let top = &ctx_ref.frames[caller_depth];
-            out.write(top.closure_ptr as usize);
+            out.write(std::rc::Rc::as_ptr(&top.closure) as usize);
             out.add(1).write(top.base);
             return entry;
         }

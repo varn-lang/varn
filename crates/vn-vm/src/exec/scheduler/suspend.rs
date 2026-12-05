@@ -101,7 +101,7 @@ fn freeze_frame(
     compact: bool,
 ) -> Result<FrozenFrame, &'static str> {
     let mut sf = FrozenFrame::empty();
-    freeze_into(ctx, index, compact, &mut sf, false)?;
+    freeze_into(ctx, index, compact, &mut sf)?;
     Ok(sf)
 }
 
@@ -110,27 +110,16 @@ pub(crate) fn freeze_into(
     index: usize,
     compact: bool,
     sf: &mut FrozenFrame,
-    hand_over: bool,
 ) -> Result<(), &'static str> {
-    let frame = &mut ctx.frames[index];
-    if frame._owned_closure.is_none() {
-        return Err("frame does not own its closure");
-    }
+    let frame = &ctx.frames[index];
     let alloc = frame.base;
     sf.ip = frame.ip;
     sf.return_reg = frame.return_reg;
     sf.awaited = frame.awaited;
-    if hand_over {
-        sf.closure = frame._owned_closure.take();
-        sf.current_class = frame.current_class.take();
-    } else {
-        let owned = frame._owned_closure.as_ref();
-        let same = matches!((&sf.closure, owned), (Some(a), Some(b)) if Rc::ptr_eq(a, b));
-        if !same {
-            sf.closure = owned.cloned();
-        }
-        sf.current_class = frame.current_class.clone();
+    if !matches!(&sf.closure, Some(saved) if Rc::ptr_eq(saved, &frame.closure)) {
+        sf.closure = Some(frame.clone_closure());
     }
+    sf.current_class = frame.current_class.clone();
     let bases = ctx.stack.allocs[alloc].bases;
     let counts = ctx.stack.allocs[alloc].layout.counts;
     let owns = |s: &SlotAddr| {

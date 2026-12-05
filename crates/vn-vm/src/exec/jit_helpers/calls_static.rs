@@ -22,7 +22,7 @@ pub(super) unsafe fn hand_off(ctx: &mut ExecCtx, caller_depth: usize, out: *mut 
     {
         let top = &ctx.frames[caller_depth];
         if let Some(entry) = direct_entry(top.closure()) {
-            unsafe { out.write(top.closure_ptr as usize) };
+            unsafe { out.write(std::rc::Rc::as_ptr(&top.closure) as usize) };
             unsafe { out.add(1).write(top.base) };
             return Handoff::Entry(entry);
         }

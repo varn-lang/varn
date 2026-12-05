@@ -51,13 +51,13 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
     );
 
     let owned = CallFrame::new_owned(Rc::clone(&closure), CallFrame::NO_ACTIVATION);
-    let frame_owned_off = std::mem::offset_of!(CallFrame, _owned_closure);
+    let frame_closure_off = std::mem::offset_of!(CallFrame, closure);
     let frame_class_off = std::mem::offset_of!(CallFrame, current_class);
     let frame_addr = &owned as *const CallFrame as usize;
     assert_eq!(
-        word_at(frame_addr, frame_owned_off),
+        word_at(frame_addr, frame_closure_off),
         control,
-        "Option<Rc<VmClosure>> does not store the control pointer"
+        "Rc<VmClosure> does not store the control pointer"
     );
     assert_eq!(
         word_at(frame_addr, frame_class_off),
@@ -65,8 +65,7 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         "Option<Rc<ClassObj>>::None is not a null word"
     );
     let CallFrame {
-        closure_ptr: _,
-        _owned_closure: _,
+        closure: _,
         ip: _,
         base: _,
         current_class: _,
@@ -104,8 +103,7 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
             + std::mem::offset_of!(crate::exec::ctx::JitState, frameless_depth),
         frames_cap_off: frames_off + vec_cap_off,
         frame_size: std::mem::size_of::<CallFrame>(),
-        frame_closure_ptr_off: std::mem::offset_of!(CallFrame, closure_ptr),
-        frame_owned_off,
+        frame_closure_off,
         frame_ip_off: std::mem::offset_of!(CallFrame, ip),
         frame_base_off: std::mem::offset_of!(CallFrame, base),
         frame_class_off,

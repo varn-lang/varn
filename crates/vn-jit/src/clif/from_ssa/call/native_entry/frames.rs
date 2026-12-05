@@ -79,8 +79,7 @@ pub(super) fn push_frame(
     let strong = b.ins().iadd_imm_u(strong, 1);
     b.ins().store(m, strong, control, lay.rc_strong_off as i32);
     b.ins()
-        .store(m, closure, slot, lay.frame_closure_ptr_off as i32);
-    b.ins().store(m, control, slot, lay.frame_owned_off as i32);
+        .store(m, control, slot, lay.frame_closure_off as i32);
     let zero = b.ins().iconst(types::I64, 0);
     b.ins().store(m, zero, slot, lay.frame_ip_off as i32);
     b.ins().store(m, zero, slot, lay.frame_class_off as i32);
@@ -111,10 +110,10 @@ pub(super) fn pop_frame(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value) {
     let base = b.ins().load(types::I64, m, ectx, lay.frames_ptr_off as i32);
     let off = b.ins().imul_imm_u(len, lay.frame_size as i64);
     let slot = b.ins().iadd(base, off);
-    let closure = b
+    let control = b
         .ins()
-        .load(types::I64, m, slot, lay.frame_closure_ptr_off as i32);
-    let control = b.ins().iadd_imm_s(closure, -(lay.rc_value_off as i64));
+        .load(types::I64, m, slot, lay.frame_closure_off as i32);
+    let closure = b.ins().iadd_imm_s(control, lay.rc_value_off as i64);
     let strong = b
         .ins()
         .load(types::I64, m, control, lay.rc_strong_off as i32);

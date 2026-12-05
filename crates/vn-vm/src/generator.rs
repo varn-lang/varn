@@ -306,7 +306,7 @@ impl ExecCtx {
                 "a generator cannot yield null: null marks the end of the iteration",
             ));
         }
-        freeze_into(self, depth, false, &mut generator.saved.borrow_mut(), true)
+        freeze_into(self, depth, false, &mut generator.saved.borrow_mut())
             .map_err(RuntimeError::new)?;
         self.frames.pop();
         self.stack.pop_frame();
