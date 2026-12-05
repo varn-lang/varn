@@ -176,9 +176,12 @@ impl<'r> Checker<'r> {
                 callee,
                 args,
                 type_args,
-                ..
+                optional,
             } => {
                 let (callee, args, type_args) = (*callee, args.clone(), type_args.clone());
+                if !*optional {
+                    self.reject_nullable_callee(rec, callee, &range, bind);
+                }
                 self.check_call_expr(rec, callee, &args, &type_args, &range, expr.index(), bind)
             }
             ExprKind::New { callee, args, .. } => {
