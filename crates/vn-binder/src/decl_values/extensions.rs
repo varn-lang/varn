@@ -106,9 +106,10 @@ impl<'r> super::super::Binder<'r> {
                         .as_ref()
                         .map(|rt| self.resolve_type(rt))
                         .unwrap_or(Type::Void);
-                    let ret_ty = vn_sem::types::async_fn_return(
-                        declared_ret,
+                    let ret_ty = vn_sem::types::callable_return(
+                        Some(declared_ret),
                         method.modifiers.is_async,
+                        method.modifiers.is_generator,
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     );
                     let fn_type = Type::fn_(
