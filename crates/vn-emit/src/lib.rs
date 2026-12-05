@@ -138,7 +138,6 @@ pub fn emit_module(
             f,
             ns.as_deref(),
             ast_arena,
-            bind,
             expr_table,
             &mut types,
             &ctx,

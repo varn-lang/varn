@@ -177,38 +177,17 @@ pub(super) fn emit_function(
     f: &FunctionDecl,
     ns: Option<&str>,
     ast_arena: &AstArena,
-    bind: &BindResult,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
     ctx: &ModuleCtx<'_>,
     closures: &mut Vec<TirFunction>,
     closure_base: u32,
 ) -> TirFunction {
-    let fn_name_str = ctx.interner.resolve(f.id);
-    let sym_ty = bind
-        .global_symbols()
-        .find(|s| s.name == f.id)
-        .and_then(|s| s.ty);
-    let fn_ty: Option<vn_sem::types::Type> = match ns {
-        Some(ns) => bind
-            .members_local(
-                vn_sem::types::DeclKind::Namespace,
-                ns.rsplit("::").next().unwrap_or(ns),
-            )
-            .and_then(|members| {
-                members
-                    .iter()
-                    .filter(|m| {
-                        m.kind == vn_sem::types::ClassMemberKind::Function
-                            && m.name.as_ref() == fn_name_str
-                    })
-                    .find_map(|m| {
-                        matches!(m.ty.kind(ctx.checker_table), TypeKind::Fn(_)).then(|| m.ty)
-                    })
-            }),
-        None => sym_ty.filter(|t| matches!(t.kind(ctx.checker_table), TypeKind::Fn(_))),
-    };
-
+    let fn_ty = ctx
+        .declared_types
+        .get(&f.id_offset)
+        .copied()
+        .filter(|t| matches!(t.kind(ctx.checker_table), TypeKind::Fn(_)));
     let arity = f.params.len();
     let mut param_tys = vec![BackendTy::Dynamic(DynReason::Unrecorded); arity];
     let mut return_ty = BackendTy::Dynamic(DynReason::Unrecorded);
@@ -250,17 +229,13 @@ pub(super) fn emit_function(
                 | BackendTy::Never => inner,
             };
         }
-        return_ty = if ns.is_some() && f.return_type.is_none() {
-            BackendTy::Dynamic(DynReason::Unrecorded)
-        } else {
-            lower_type(
-                &vn_sem::types::Type::resolved(ft.return_type),
-                ctx.checker_table,
-                ctx.interner,
-                types,
-                ctx.names,
-            )
-        };
+        return_ty = lower_type(
+            &vn_sem::types::Type::resolved(ft.return_type),
+            ctx.checker_table,
+            ctx.interner,
+            types,
+            ctx.names,
+        );
     }
 
     let sig = types.intern_signature(Signature {
@@ -311,7 +286,7 @@ pub(super) fn emit_function(
     };
 
     TirFunction {
-        name: crate::namespaces::scoped_name(ns, fn_name_str),
+        name: crate::namespaces::scoped_name(ns, ctx.interner.resolve(f.id)),
         sig,
         params: param_tys,
         return_ty,
