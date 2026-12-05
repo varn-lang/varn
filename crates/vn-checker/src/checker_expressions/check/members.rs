@@ -137,6 +137,20 @@ impl<'r> Checker<'r> {
         self.check_member_side(object, &check_ty, prop_name, range, bind);
         if !self.cursor.is_assignment_target {
             self.check_accessor_side(&check_ty, prop_name, false, range, bind);
+            if resolve_extension(self, ExtensionKind::Setter, &check_ty, prop_name, bind).is_some()
+                && !rec
+                    .desugar
+                    .extension_members
+                    .contains_key(&property_range.start.offset)
+            {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::NotAssignable,
+                        format!("cannot read '{prop_name}': it has a setter and no getter"),
+                    )
+                    .with_range(*range),
+                );
+            }
         }
 
         if should_check && !self.member_exists_cached(&check_ty, prop_name, bind) {

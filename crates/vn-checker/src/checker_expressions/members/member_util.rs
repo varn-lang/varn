@@ -300,6 +300,16 @@ pub(super) fn extension_getter_type(
     extension_signature(checker, bind, mangled, receiver).map(|s| Type::resolved(s.return_type))
 }
 
+pub(super) fn extension_setter_type(
+    checker: &mut crate::checker::Checker,
+    bind: &BindResult,
+    mangled: &Arc<str>,
+    receiver: &Type,
+) -> Option<Type> {
+    extension_signature(checker, bind, mangled, receiver)
+        .and_then(|s| s.params.last().map(|value| Type::resolved(value.ty)))
+}
+
 pub(super) fn intrinsic_member_info(
     bind: &BindResult,
     type_name: &str,

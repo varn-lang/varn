@@ -1,0 +1,10 @@
+// expect: error[VN3005]
+class R {
+    value: float = 2.0
+}
+extension on R {
+    set doubled(next: float) {
+        this.value = next * 2.0
+    }
+}
+print(new R().doubled)

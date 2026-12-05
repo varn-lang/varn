@@ -85,6 +85,15 @@ impl<'r> Checker<'r> {
                     super::member_util::extension_method_auth(bind, mangled),
                 ));
             }
+            if let Some(mangled) = resolve_extension(self, ExtensionKind::Setter, ty, key, bind)
+                && let Some(value) =
+                    super::member_util::extension_setter_type(self, bind, &mangled, &receiver)
+            {
+                return Some((
+                    value,
+                    super::member_util::extension_method_auth(bind, &mangled),
+                ));
+            }
         }
         res
     }
@@ -288,6 +297,17 @@ impl<'r> Checker<'r> {
                     ty: sym.0,
                     optional: false,
                     readonly: !has_setter,
+                });
+            }
+            if let Some(mangled) = setter.as_ref()
+                && let Some(value) =
+                    super::member_util::extension_setter_type(self, bind, mangled, &receiver)
+            {
+                return Some(ObjectTypeMember::Property {
+                    name: Arc::from(key),
+                    ty: value.0,
+                    optional: false,
+                    readonly: false,
                 });
             }
         }
