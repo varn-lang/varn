@@ -11,7 +11,8 @@ impl Checker<'_> {
         params: &[Param],
         bind: &BindResult,
     ) {
-        for param in params {
+        for (at, param) in params.iter().enumerate() {
+            self.reject_unready_default_reads(params, at, bind);
             if !matches!(param.pattern, vn_core::ast::Pattern::Identifier { .. })
                 && let Some(ann) = param.type_ann.as_ref()
             {

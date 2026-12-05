@@ -11,6 +11,17 @@ pub(super) enum Body<'a> {
     Arrow(&'a ArrowBody),
 }
 
+pub(super) fn expr_reads(arena: &AstArena, expr: ExprId) -> FxHashSet<Atom> {
+    let mut c = Collector {
+        arena,
+        reads: FxHashSet::default(),
+        declared: FxHashSet::default(),
+    };
+    c.expr(expr);
+    c.reads.retain(|name| !c.declared.contains(name));
+    c.reads
+}
+
 pub(super) fn free_reads(arena: &AstArena, params: &[Param], body: Body) -> FxHashSet<Atom> {
     let mut c = Collector {
         arena,

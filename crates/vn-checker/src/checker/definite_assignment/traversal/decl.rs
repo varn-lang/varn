@@ -126,3 +126,30 @@ impl<'r> Checker<'r> {
         }
     }
 }
+
+impl<'r> Checker<'r> {
+    pub(in crate::checker) fn reject_unready_default_reads(
+        &mut self,
+        params: &[vn_core::ast::Param],
+        at: usize,
+        bind: &BindResult,
+    ) {
+        let Some(default) = params[at].default else {
+            return;
+        };
+        let reads = super::super::free_names::expr_reads(self.ast_arena, default);
+        let range = self.ast_arena.expr(default).range;
+        for name in params[at..].iter().flat_map(|p| p.pattern.bound_names()) {
+            if reads.contains(&name) {
+                let text = bind.interner.resolve(name);
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::UseBeforeDeclaration,
+                        format!("a default cannot read '{text}': it is not bound yet"),
+                    )
+                    .with_range(range),
+                );
+            }
+        }
+    }
+}
