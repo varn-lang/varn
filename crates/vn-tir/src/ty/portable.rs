@@ -1,4 +1,5 @@
-use super::{BackendTy, DynReason, TyId, TyTable};
+use super::{BackendTy, DynReason, SigId, TyId, TyTable};
+use crate::tables::Signature;
 use vn_core::TypeLiteral;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -6,6 +7,7 @@ pub struct PortableTable {
     literal_strings: Vec<String>,
     entries: Vec<BackendTy>,
     lists: Vec<Vec<BackendTy>>,
+    signatures: Vec<Signature>,
 }
 
 impl TyTable {
@@ -14,6 +16,7 @@ impl TyTable {
             literal_strings: self.literal_strings.iter().map(|s| s.to_string()).collect(),
             entries: self.entries.clone(),
             lists: self.lists.clone(),
+            signatures: self.signatures.clone(),
         }
     }
 
@@ -26,10 +29,17 @@ impl TyTable {
                 .collect(),
             entries: portable.entries,
             lists: portable.lists,
+            signatures: portable.signatures,
             ..TyTable::default()
         };
         for (index, entry) in table.entries.iter().enumerate() {
             table.dedup.entry(*entry).or_insert(index as u32);
+        }
+        for (index, signature) in table.signatures.iter().enumerate() {
+            table
+                .signature_ids
+                .entry(signature.clone())
+                .or_insert(index as u32);
         }
         table
     }
@@ -91,8 +101,26 @@ impl TyTable {
                 | DynReason::Shape(_)
                 | DynReason::Union(_) => None,
             },
-            BackendTy::Class(_) | BackendTy::Enum(_) | BackendTy::Fn(_) => None,
+            BackendTy::Fn(signature) => {
+                Some(BackendTy::Fn(self.import_signature(from, signature)?))
+            }
+            BackendTy::Class(_) | BackendTy::Enum(_) => None,
         }
+    }
+
+    fn import_signature(&mut self, from: &TyTable, id: SigId) -> Option<SigId> {
+        let signature = from.signature(id)?.clone();
+        let params = signature
+            .params
+            .into_iter()
+            .map(|param| self.import_ty(from, param))
+            .collect::<Option<Vec<_>>>()?;
+        let return_ty = self.import_ty(from, signature.return_ty)?;
+        Some(self.intern_signature(Signature {
+            params,
+            return_ty,
+            has_rest: signature.has_rest,
+        }))
     }
 
     fn import_id(&mut self, from: &TyTable, id: TyId) -> Option<TyId> {
