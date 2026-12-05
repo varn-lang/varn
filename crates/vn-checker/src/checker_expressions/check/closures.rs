@@ -68,8 +68,9 @@ impl<'r> Checker<'r> {
             ArrowBody::Block(stmt) if return_type.is_some() => Some(*stmt),
             ArrowBody::Block(_) | ArrowBody::Expr(_) => None,
         };
+        let annotated = return_type.is_some();
         self.in_function_body(is_async, false, |c| {
-            c.check_arrow_body(rec, body, range, bind)
+            c.check_arrow_body(rec, body, annotated, range, bind)
         });
         if let Some(block) = block {
             self.require_return(rec, block, bind);
@@ -382,6 +383,7 @@ impl<'r> Checker<'r> {
         &mut self,
         rec: &mut Recorder,
         body: ArrowBody,
+        annotated: bool,
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
@@ -393,7 +395,8 @@ impl<'r> Checker<'r> {
                 let actual = self.infer_type(rec, e, bind);
                 if let Some(expected) = self.cursor.expected_return_type {
                     let expected_kind = self.ty_table.get(expected.0);
-                    let is_tp = matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(bind.interner.resolve(n)));
+                    let is_tp = !annotated
+                        && matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(bind.interner.resolve(n)));
                     let is_void = matches!(
                         expected_kind,
                         vn_core::TypeKind::Primitive(vn_core::LangPrimitive::Void)
