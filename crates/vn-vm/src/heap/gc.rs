@@ -58,7 +58,7 @@ impl HeapInner {
     #[inline]
     pub(crate) fn remember(&mut self, parent: HeapRef) {
         let state = self.cells.state(parent);
-        if state != SlotState::Young && state != SlotState::Remembered {
+        if state == SlotState::Old {
             self.cells.set_state(parent, SlotState::Remembered);
             self.young.remembered.push(parent);
         }
