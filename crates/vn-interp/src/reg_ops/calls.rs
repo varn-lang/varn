@@ -83,6 +83,7 @@ pub(crate) fn exec_call_reg(
                         let arity = nc.proto.arity;
                         if !nc.proto.is_generator
                             && !nc.proto.is_async
+                            && !nc.proto.has_rest
                             && (arg_count == arity || arg_count == arity - 1)
                         {
                             let nc = nc.clone();
