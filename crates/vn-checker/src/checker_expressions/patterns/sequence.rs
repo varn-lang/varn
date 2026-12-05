@@ -5,6 +5,7 @@ use vn_sem::types::Type;
 pub(crate) struct SequenceShape {
     pub fixed: Option<Vec<Type>>,
     pub element: Type,
+    pub rest: Type,
     pub sequence: bool,
 }
 
@@ -31,29 +32,11 @@ impl Checker<'_> {
                 None
             };
         let value_is_array = matches!(self.ty_table.get(value_ty.0), vn_core::TypeKind::Array(_));
-        let is_readonly_sequence = value_ty.sequence_element(&self.ty_table).is_some();
-        let not_sequence = match self.ty_table.get(value_ty.0) {
-            vn_core::TypeKind::Primitive(p) => !matches!(
-                p,
-                vn_core::LangPrimitive::Dynamic
-                    | vn_core::LangPrimitive::Error
-                    | vn_core::LangPrimitive::Str
-            ),
-            vn_core::TypeKind::Named(..)
-            | vn_core::TypeKind::Generic(..)
-            | vn_core::TypeKind::Record(_)
-            | vn_core::TypeKind::Interface(_)
-            | vn_core::TypeKind::Fn(_)
-            | vn_core::TypeKind::EnumVariant { .. } => !is_readonly_sequence,
-            vn_core::TypeKind::Literal(_)
-            | vn_core::TypeKind::This
-            | vn_core::TypeKind::Array(_)
-            | vn_core::TypeKind::Union(_)
-            | vn_core::TypeKind::Intersection(_)
-            | vn_core::TypeKind::Tuple(_)
-            | vn_core::TypeKind::TypePredicate { .. } => false,
+        let element = match &fixed {
+            Some(_) => Some(Type::Error),
+            None => self.positional_element(value_ty),
         };
-        if not_sequence {
+        let Some(element) = element else {
             self.emit(
                 vn_core::Diagnostic::error(
                     vn_core::ErrorCode::TypeMismatch,
@@ -67,9 +50,10 @@ impl Checker<'_> {
             return SequenceShape {
                 fixed,
                 element: Type::Error,
+                rest: Type::Error,
                 sequence: false,
             };
-        }
+        };
         if tuple_pattern && value_is_array {
             self.emit(
                 vn_core::Diagnostic::error(
@@ -93,7 +77,6 @@ impl Checker<'_> {
                 .with_range(range),
             );
         }
-        let element = value_ty.get_array_element_type(&self.ty_table);
         if let Some(items) = &fixed {
             let arity_ok = if has_rest {
                 element_count <= items.len()
@@ -115,10 +98,56 @@ impl Checker<'_> {
                 );
             }
         }
+        let rest = self.rest_of(value_ty, fixed.as_deref(), element, element_count);
         SequenceShape {
             fixed,
             element,
+            rest,
             sequence: true,
         }
+    }
+
+    fn rest_of(
+        &mut self,
+        value_ty: &Type,
+        fixed: Option<&[Type]>,
+        element: Type,
+        taken: usize,
+    ) -> Type {
+        let table = &mut *std::sync::Arc::make_mut(&mut self.ty_table);
+        if let Some(items) = fixed {
+            let tail: Vec<_> = items.iter().skip(taken).map(|item| item.0).collect();
+            let list = table.intern_list(&tail);
+            return Type::resolved(table.intern(vn_core::TypeKind::Tuple(list)));
+        }
+        if value_ty.sequence_element(table).is_some() {
+            return Type::array(element, table);
+        }
+        element
+    }
+
+    fn positional_element(&self, value_ty: &Type) -> Option<Type> {
+        if let Some(element) = value_ty.sequence_element(&self.ty_table) {
+            return Some(element);
+        }
+        let kind = self.ty_table.get(value_ty.0);
+        if matches!(
+            kind,
+            vn_core::TypeKind::Primitive(vn_core::LangPrimitive::Str)
+        ) || matches!(
+            kind,
+            vn_core::TypeKind::Literal(vn_core::TypeLiteral::Str(_))
+        ) {
+            return Some(Type::Str);
+        }
+        if matches!(
+            kind,
+            vn_core::TypeKind::Primitive(
+                vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error
+            )
+        ) {
+            return Some(*value_ty);
+        }
+        None
     }
 }

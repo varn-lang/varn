@@ -39,7 +39,7 @@ impl Checker<'_> {
                 let shape = self.sequence_shape(&ty, true, fixed_count, has_rest, range, bind);
                 for (at, element) in elements.iter().enumerate() {
                     if let ExprKind::Spread { argument } = &arena.expr(*element).kind {
-                        self.check_destructure_target(rec, *argument, Type::Error, bind);
+                        self.check_destructure_target(rec, *argument, shape.rest, bind);
                     } else {
                         let item = Self::sequence_item(&shape, at);
                         self.check_destructure_target(rec, *element, item, bind);
@@ -60,9 +60,7 @@ impl Checker<'_> {
                             self.check_destructure_target(rec, *e, item, bind);
                         }
                         ArrayEl::Spread(e) => {
-                            let rest =
-                                Type::array(shape.element, Arc::make_mut(&mut self.ty_table));
-                            self.check_destructure_target(rec, *e, rest, bind);
+                            self.check_destructure_target(rec, *e, shape.rest, bind);
                         }
                         ArrayEl::Hole => {
                             self.emit(

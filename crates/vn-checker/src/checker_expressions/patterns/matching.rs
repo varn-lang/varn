@@ -54,11 +54,9 @@ impl<'r> Checker<'r> {
                     self.check_pattern_match(rec, item, &item_ty, range, bind);
                 }
                 if let SequenceRest::Bind { name, .. } = rest {
-                    let rest_ty =
-                        Type::array(shape.element, std::sync::Arc::make_mut(&mut self.ty_table));
                     let scope = bind.scopes.get(self.cursor.current_scope);
                     if let Some(id) = scope.resolve(*name, &bind.scopes) {
-                        self.record_type_with_symbol(rec, 0, rest_ty, id);
+                        self.record_type_with_symbol(rec, 0, shape.rest, id);
                     }
                 }
             }

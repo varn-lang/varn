@@ -186,11 +186,11 @@ impl<'a> FnEmitter<'a> {
         };
         let elem_ty = match src.ty.non_nullable(self.tt) {
             BackendTy::Array(e) => self.tt.get(e),
+            BackendTy::Str => BackendTy::Str,
             BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
-            | BackendTy::Str
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
@@ -226,14 +226,25 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
+    fn tail_ty(&mut self, src: BackendTy, from: usize) -> BackendTy {
+        if let BackendTy::Tuple(slots) = src.non_nullable(self.tt)
+            && self.tt.contains_list(slots)
+        {
+            let tail: Vec<BackendTy> = self.tt.get_list(slots).iter().copied().skip(from).collect();
+            return BackendTy::Tuple(self.tt.intern_list(&tail));
+        }
+        src
+    }
+
     pub(super) fn tail_read(&mut self, src: &TirExpr, from: usize) -> TirExpr {
+        let ty = self.tail_ty(src.ty, from);
         TirExpr {
             kind: TirExprKind::MethodCall {
                 recv: Box::new(src.clone()),
                 name: Arc::from(vn_core::MemberKey::Slice.name()),
                 args: vec![TirArg::Expr(int_lit(from as i64))],
             },
-            ty: src.ty,
+            ty,
             res: self.by_name(Arc::from(vn_core::MemberKey::Slice.name()), src.ty),
             span: src.span,
         }

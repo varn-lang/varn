@@ -33,7 +33,7 @@ impl<'r> Checker<'r> {
                     *pattern.range(),
                     bind,
                 );
-                let (fixed, elem_ty) = (shape.fixed, shape.element);
+                let (fixed, elem_ty, rest_ty) = (shape.fixed, shape.element, shape.rest);
                 if !shape.sequence {
                     return;
                 }
@@ -46,7 +46,7 @@ impl<'r> Checker<'r> {
                     self.check_pattern(rec, &el.pattern, &item_ty, bind);
                 }
                 if let Some(r) = rest {
-                    self.check_pattern(rec, r, value_ty, bind);
+                    self.check_pattern(rec, r, &rest_ty, bind);
                 }
             }
             Pattern::Object {

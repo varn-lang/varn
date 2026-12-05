@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+function f(x: int[] | str[]): void {
+    const [a] = x
+}

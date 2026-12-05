@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+let a = ""
+let r: str[] = []
+[a, ...r] = "hola"
