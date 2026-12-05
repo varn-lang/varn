@@ -1,4 +1,5 @@
 use super::resolve::NameResolver;
+use super::signature::lower_signature;
 use super::union::lower_union;
 use vn_core::{AtomInterner, BuiltinType, LangPrimitive, TypeKind};
 use vn_sem::types::{CheckerTyTable, Type};
@@ -194,7 +195,17 @@ fn lower_kind(
             let members = table.get_object_members(members);
             lower_shape(members, table, interner, tt, names, DynReason::Interface)
         }
-        TypeKind::Fn(_) => BackendTy::Dynamic(DynReason::Callable),
+        TypeKind::Fn(function) => {
+            let function = table.get_function(function);
+            BackendTy::Fn(lower_signature(
+                &function.params,
+                function.return_type,
+                table,
+                interner,
+                tt,
+                names,
+            ))
+        }
 
         TypeKind::Intersection(_) => interface(),
 
@@ -234,9 +245,22 @@ fn shape_fields(
                 optional: *optional,
                 readonly: *readonly,
             }),
-            Member::Method { name, optional, .. } => fields.push(vn_tir::ShapeField {
+            Member::Method {
+                name,
+                params,
+                return_type,
+                optional,
+                ..
+            } => fields.push(vn_tir::ShapeField {
                 name: name.clone(),
-                ty: BackendTy::Dynamic(DynReason::Callable),
+                ty: BackendTy::Fn(lower_signature(
+                    params,
+                    *return_type,
+                    table,
+                    interner,
+                    tt,
+                    names,
+                )),
                 optional: *optional,
                 readonly: true,
             }),

@@ -1,5 +1,5 @@
-use crate::ty::lower_type;
 use crate::ty::NameResolver;
+use crate::ty::{lower_signature, lower_type};
 use vn_core::{AtomInterner, TypeKind};
 use vn_sem::types::{CheckerTyTable, Type};
 use vn_tir::{BackendTy, Signature, TyTable};
@@ -11,40 +11,17 @@ pub(crate) fn intern_signature(
     tt: &mut TyTable,
     names: &dyn NameResolver,
 ) -> vn_tir::SigId {
-    let (params, return_ty, has_rest) = match table.get(ty.0) {
-        TypeKind::Fn(fid) => {
-            let ft = table.get_function(fid);
-            let p_tys: Vec<BackendTy> = ft
-                .params
-                .iter()
-                .map(|p| {
-                    let inner = lower_type(&Type::resolved(p.ty), table, interner, tt, names);
-                    match inner {
-                        BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
-                        _ if p.optional => BackendTy::Nullable(tt.intern(inner)),
-                        BackendTy::Literal(_)
-                        | BackendTy::Num(_)
-                        | BackendTy::Bool
-                        | BackendTy::Char
-                        | BackendTy::Str
-                        | BackendTy::Bytes
-                        | BackendTy::Decimal
-                        | BackendTy::BigInt
-                        | BackendTy::Array(_)
-                        | BackendTy::Map(..)
-                        | BackendTy::Set(_)
-                        | BackendTy::Tuple(_)
-                        | BackendTy::Class(_)
-                        | BackendTy::Enum(_)
-                        | BackendTy::Fn(_)
-                        | BackendTy::Void
-                        | BackendTy::Never => inner,
-                    }
-                })
-                .collect();
-            let return_ty = lower_type(&Type::resolved(ft.return_type), table, interner, tt, names);
-            let has_rest = ft.params.last().is_some_and(|p| p.is_rest);
-            (p_tys, return_ty, has_rest)
+    match table.get(ty.0) {
+        TypeKind::Fn(function) => {
+            let function = table.get_function(function);
+            lower_signature(
+                &function.params,
+                function.return_type,
+                table,
+                interner,
+                tt,
+                names,
+            )
         }
         TypeKind::Primitive(_)
         | TypeKind::Literal(_)
@@ -58,17 +35,12 @@ pub(crate) fn intern_signature(
         | TypeKind::Record(_)
         | TypeKind::Interface(_)
         | TypeKind::EnumVariant { .. }
-        | TypeKind::TypePredicate { .. } => (
-            vec![],
-            BackendTy::Dynamic(vn_tir::DynReason::Unrecorded),
-            false,
-        ),
-    };
-    tt.intern_signature(Signature {
-        params,
-        return_ty,
-        has_rest,
-    })
+        | TypeKind::TypePredicate { .. } => tt.intern_signature(Signature {
+            params: vec![],
+            return_ty: BackendTy::Dynamic(vn_tir::DynReason::Unrecorded),
+            has_rest: false,
+        }),
+    }
 }
 
 pub(crate) fn accessor_signature(

@@ -1,4 +1,5 @@
 use crate::ty::BackendTy;
+use crate::Signature;
 use crate::TirModule;
 
 pub(super) fn assignable(m: &TirModule, from: BackendTy, to: BackendTy) -> bool {
@@ -88,6 +89,12 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
         return assignable_with_depth(m, m.types.get(fi), m.types.get(ti), depth + 1);
     }
 
+    if let (BackendTy::Fn(source), BackendTy::Fn(target)) = (from, to)
+        && let (Some(source), Some(target)) = (m.signature(source), m.signature(target))
+    {
+        return function_assignable(m, source, target, depth + 1);
+    }
+
     if let BackendTy::Nullable(inner) = to {
         if !m.types.contains(inner) {
             return true;
@@ -95,4 +102,24 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
         return assignable_with_depth(m, from, m.types.get(inner), depth + 1);
     }
     false
+}
+
+fn function_assignable(
+    m: &TirModule,
+    source: &Signature,
+    target: &Signature,
+    depth: usize,
+) -> bool {
+    let fixed = |signature: &Signature| signature.params.len() - usize::from(signature.has_rest);
+    if !source.has_rest && !target.has_rest && source.params.len() > target.params.len() {
+        return false;
+    }
+    let shared = fixed(source).min(fixed(target));
+    let params_accept = source.params[..shared]
+        .iter()
+        .zip(&target.params[..shared])
+        .all(|(taken, given)| assignable_with_depth(m, *given, *taken, depth));
+    params_accept
+        && (target.return_ty == BackendTy::Void
+            || assignable_with_depth(m, source.return_ty, target.return_ty, depth))
 }

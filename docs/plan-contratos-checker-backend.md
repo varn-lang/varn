@@ -105,9 +105,10 @@ Pasos, un commit cada uno:
 
 1. Hecho. Las firmas viven en `TyTable`, deduplicadas e inmutables, y
    `TirModule::signatures` no existe.
-2. `Fn` gana forma portable entre módulos.
-3. `lower_type` baja `TypeKind::Fn` a `Fn(SigId)`; los métodos de las formas
-   estructurales llevan su firma.
+2. Hecho. `Fn` tiene forma portable entre módulos.
+3. Hecho. `lower_type` baja `TypeKind::Fn` a `Fn(SigId)`, los métodos de las
+   formas llevan su firma y el verificador compara funciones estructuralmente.
+   "function type" pasó de 3189 a 128 nodos.
 4. Las funciones nativas y las operaciones del runtime declaran su firma en la
    tabla canónica de `vn-core`.
 5. Se borra `DynReason::Callable`. Si queda algún valor invocable sin firma
