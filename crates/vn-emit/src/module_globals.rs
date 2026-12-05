@@ -159,6 +159,13 @@ pub(super) fn imported_variants(
         .collect()
 }
 
+fn declared_type(names: &NameIndex, name: &str) -> Option<BackendTy> {
+    names
+        .class_id(name)
+        .map(BackendTy::Class)
+        .or_else(|| names.enum_id(name).map(BackendTy::Enum))
+}
+
 pub(super) fn assign_global_slots(
     program: &Program,
     ast_arena: &AstArena,
@@ -222,12 +229,14 @@ pub(super) fn assign_global_slots(
             .collect();
         for name in extra {
             let slot = globals.len() as u32;
-            globals.push(
-                member_types
+            let held = match declared_type(names, &name) {
+                Some(declared) => BackendTy::ClassObject(types.intern(declared)),
+                None => member_types
                     .get(name.as_ref())
                     .map(|ty| lower_type(ty, &bind.ty_table, interner, types, names))
                     .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded)),
-            );
+            };
+            globals.push(held);
             global_slots.insert(name, slot);
         }
     }
@@ -247,11 +256,8 @@ pub(super) fn assign_global_slots(
     );
     for (name, slot) in nested.new_globals(&global_slots) {
         debug_assert_eq!(slot as usize, globals.len());
-        let declared = names
-            .class_id(&name)
-            .map(BackendTy::Class)
-            .or_else(|| names.enum_id(&name).map(BackendTy::Enum))
-            .unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
+        let declared =
+            declared_type(names, &name).unwrap_or(BackendTy::Dynamic(DynReason::Unrecorded));
         globals.push(BackendTy::ClassObject(types.intern(declared)));
         global_slots.insert(name, slot);
     }

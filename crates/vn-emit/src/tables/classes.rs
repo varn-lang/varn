@@ -204,7 +204,7 @@ fn build_one_class(
         } else if has_init {
             let id = tt.intern_signature(Signature {
                 params: Vec::new(),
-                return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
+                return_ty: BackendTy::Void,
                 has_rest: false,
             });
             constructor = Some(id);

@@ -5,7 +5,7 @@ use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId};
 use vn_sem::output::TypeEntry;
-use vn_tir::{TirFunction, TyTable};
+use vn_tir::{BackendTy, TirFunction, TyTable};
 pub(super) fn emit_enum(
     en: &vn_core::ast::EnumDecl,
     ast_arena: &AstArena,
@@ -138,7 +138,13 @@ pub(super) fn emit_enum(
                 decorators,
                 ..
             } => {
-                let sig = fresh_sig(types, params.len());
+                let sig = enum_member_sig(
+                    ctx,
+                    enum_id,
+                    vn_core::TokenKind::Constructor.as_str(),
+                    params.len(),
+                    types,
+                );
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.constructor")),
                     params,
@@ -306,7 +312,11 @@ pub(super) fn emit_enum(
                 }
             }
             ClassMember::StaticBlock { body, .. } => {
-                let sig = fresh_sig(types, 0);
+                let sig = types.intern_signature(vn_tir::Signature {
+                    params: Vec::new(),
+                    return_ty: BackendTy::Void,
+                    has_rest: false,
+                });
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.<static>")),
                     &[],
