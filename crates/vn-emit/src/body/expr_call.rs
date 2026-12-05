@@ -27,6 +27,7 @@ impl<'a> FnEmitter<'a> {
             ty: value.ty.non_nullable(self.tt),
             ..value
         };
+        let mark = self.pending.len();
         let targs = self.lower_call_args(call_id, args);
         let callee_sig = self.callee_signature(callee);
         let (target, targs) = self.settle_args(
@@ -45,6 +46,7 @@ impl<'a> FnEmitter<'a> {
             res: Resolution::None,
             span,
         };
+        let call = self.sealed_since(mark, call);
         self.null_or(is_null, call, span)
     }
 
@@ -115,6 +117,7 @@ impl<'a> FnEmitter<'a> {
         }
         if let ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind {
             let c = self.lower_expr(callee);
+            let c = self.held_before_args(call_id, args, c);
             let targs = self.lower_call_args(call_id, args);
             let callee_sig = self.callee_signature(callee);
             let (c, targs) = if matches!(c.res, Resolution::NativeGlobal(_)) {
@@ -260,6 +263,7 @@ impl<'a> FnEmitter<'a> {
 
         if let Some(mangled) = self.m.desugar.extension_calls.get(&span.start).cloned() {
             let recv = self.lower_expr(object);
+            let recv = self.held_before_args(call_id, args, recv);
             let targs = self.lower_call_args(call_id, args);
             return TirExpr {
                 kind: TirExprKind::ExtensionCall {
@@ -294,12 +298,15 @@ impl<'a> FnEmitter<'a> {
                 ty: recv.ty.non_nullable(self.tt),
                 ..recv
             };
+            let mark = self.pending.len();
             let targs = self.lower_call_args(call_id, args);
             let ty = ty.non_nullable(self.tt);
             let checked = self.checked_signature(call_id, ty);
             let call = self.member_call(present, name, targs, ty, checked, span);
+            let call = self.sealed_since(mark, call);
             return self.null_or(is_null, call, span);
         }
+        let recv = self.held_before_args(call_id, args, recv);
         let targs = self.lower_call_args(call_id, args);
         let checked = self.checked_signature(call_id, ty);
         self.member_call(recv, name, targs, ty, checked, span)

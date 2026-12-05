@@ -1,7 +1,7 @@
+use super::param_types::compatible_param_type;
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
-use vn_core::ast::Arg;
-use vn_core::TypeKind;
+use vn_core::ast::{Arg, ExprId};
 use vn_sem::bind::BindResult;
 use vn_sem::types::{FunctionParam, Type};
 
@@ -22,45 +22,35 @@ impl<'r> Checker<'r> {
                 None
             };
 
-            let expected = param.map(|p| {
-                if p.is_rest {
-                    match self.ty_table.get(p.ty) {
-                        TypeKind::Array(inner) => Type::resolved(inner),
-                        TypeKind::Primitive(_)
-                        | TypeKind::Literal(_)
-                        | TypeKind::This
-                        | TypeKind::Union(_)
-                        | TypeKind::Intersection(_)
-                        | TypeKind::Tuple(_)
-                        | TypeKind::Named(..)
-                        | TypeKind::Generic(..)
-                        | TypeKind::Fn(_)
-                        | TypeKind::Record(_)
-                        | TypeKind::Interface(_)
-                        | TypeKind::EnumVariant { .. }
-                        | TypeKind::TypePredicate { .. } => Type::resolved(p.ty),
-                    }
-                } else {
-                    Type::resolved(p.ty)
-                }
-            });
             match arg {
-                Arg::Positional(e) | Arg::Spread(e) => {
-                    let e = *e;
-                    self.with_expected(expected, |c| c.check_expr(rec, e, bind));
-                    let given = self.infer_type(rec, e, bind);
-                    self.reject_void_value(&given, self.ast_arena.expr(e).range);
+                Arg::Positional(e) => {
+                    let expected = param.map(|p| compatible_param_type(p, &self.ty_table));
+                    self.check_argument(rec, *e, expected, bind);
+                }
+                Arg::Spread(e) => {
+                    let expected = param.filter(|p| p.is_rest).map(|p| Type::resolved(p.ty));
+                    self.check_argument(rec, *e, expected, bind);
                 }
                 Arg::Named { label, value } => {
                     let expected = params
                         .iter()
                         .find(|p| p.name.as_deref() == Some(label.as_str()))
                         .map(|p| Type::resolved(p.ty));
-                    self.with_expected(expected, |c| c.check_expr(rec, *value, bind));
-                    let given = self.infer_type(rec, *value, bind);
-                    self.reject_void_value(&given, self.ast_arena.expr(*value).range);
+                    self.check_argument(rec, *value, expected, bind);
                 }
             }
         }
+    }
+
+    fn check_argument(
+        &mut self,
+        rec: &mut Recorder,
+        value: ExprId,
+        expected: Option<Type>,
+        bind: &BindResult,
+    ) {
+        self.with_expected(expected, |c| c.check_expr(rec, value, bind));
+        let given = self.infer_type(rec, value, bind);
+        self.reject_void_value(&given, self.ast_arena.expr(value).range);
     }
 }

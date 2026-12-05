@@ -71,10 +71,12 @@ impl<'r> Checker<'r> {
                 | TypeKind::EnumVariant { .. }
                 | TypeKind::TypePredicate { .. } => Vec::new(),
             };
+            self.check_call_args_with_context(rec, args, &params, bind);
             self.validate_call_arguments(rec, args, &params, range, call_id, bind);
             return;
         };
         let params = self.ty_table.get_function(fid).params.clone();
+        self.check_call_args_with_context(rec, args, &params, bind);
         self.validate_call_arguments(rec, args, &params, range, call_id, bind);
     }
 

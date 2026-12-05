@@ -37,6 +37,30 @@ impl<'r> Checker<'r> {
                 }
                 Arg::Positional(e) => (None, self.infer_type(rec, *e, bind)),
                 Arg::Spread(e) => {
+                    let source = Arg::Spread(*e);
+                    if let Ok(super::arg_validation::Supplied::Each(types)) =
+                        self.infer_arg_type(rec, &source, bind)
+                    {
+                        for ty in types {
+                            let index = positional_param_idx;
+                            positional_param_idx += 1;
+                            let Some(param) = params.get(index).filter(|p| !p.is_rest) else {
+                                self.reject_unbounded_spread(range);
+                                has_error = true;
+                                break;
+                            };
+                            let expected =
+                                self.accepted_param_type(param, Type::resolved(param.ty));
+                            if mapping[index].is_some()
+                                || !self.value_fits(rec, &expected, &ty, Some(*e), Some(bind))
+                            {
+                                self.reject_tuple_slot(param, &ty, range, bind);
+                                has_error = true;
+                            }
+                            mapping[index] = args.iter().position(|a| std::ptr::eq(a, arg));
+                        }
+                        continue;
+                    }
                     let rest = params.last().filter(|p| p.is_rest);
                     let filled = params
                         .iter()
@@ -86,16 +110,38 @@ impl<'r> Checker<'r> {
                 {
                     positional_param_idx += 1;
                 }
-                let ty = params
-                    .get(positional_param_idx)
-                    .map(|p| self.accepted_param_type(p, Type::resolved(p.ty)));
-                let idx = if ty.is_some() {
-                    Some(positional_param_idx)
-                } else {
-                    None
-                };
+                let index = positional_param_idx;
                 positional_param_idx += 1;
-                (ty, idx)
+                let rest = params
+                    .len()
+                    .checked_sub(1)
+                    .filter(|last| params[*last].is_rest);
+                match rest.filter(|last| index >= *last) {
+                    Some(last) => {
+                        let element = super::param_types::compatible_param_type(
+                            &params[last],
+                            &self.ty_table,
+                        );
+                        (Some(element), (index == last).then_some(last))
+                    }
+                    None => match params.get(index) {
+                        Some(p) => (
+                            Some(self.accepted_param_type(p, Type::resolved(p.ty))),
+                            Some(index),
+                        ),
+                        None => {
+                            self.emit(
+                                Diagnostic::error(
+                                    ErrorCode::TypeMismatch,
+                                    format!("expected at most {} arguments", params.len()),
+                                )
+                                .with_range(*range),
+                            );
+                            has_error = true;
+                            (None, None)
+                        }
+                    },
+                }
             };
 
             let taken = param_idx.is_some_and(|idx| mapping[idx].is_some());
@@ -134,9 +180,45 @@ impl<'r> Checker<'r> {
             }
         }
 
+        if !has_error {
+            for (param, _) in params
+                .iter()
+                .zip(&mapping)
+                .filter(|(p, given)| given.is_none() && !p.optional && !p.is_rest)
+            {
+                let name = param.name.as_deref().unwrap_or("_");
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::TypeMismatch,
+                        format!("the required parameter '{name}' is not given"),
+                    )
+                    .with_range(*range),
+                );
+                has_error = true;
+            }
+        }
+
         rec.call_mappings.insert(call_id, mapping);
 
         has_error
+    }
+
+    fn reject_tuple_slot(
+        &mut self,
+        param: &FunctionParam,
+        given: &Type,
+        range: &SourceRange,
+        bind: &BindResult,
+    ) {
+        let name = param.name.as_deref().unwrap_or("_");
+        let given = given.display(&self.ty_table, &bind.interner);
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::TypeMismatch,
+                format!("the spread cannot give '{given}' to the parameter '{name}'"),
+            )
+            .with_range(*range),
+        );
     }
 
     fn check_spread_into_rest(

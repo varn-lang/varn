@@ -44,7 +44,7 @@ impl<'r> Checker<'r> {
                 call_id,
                 bind,
             );
-            (has_error, (!call_info.has_spread).then_some(args.len()))
+            (has_error, None)
         } else {
             self.validate_positional_call_arguments(rec, args, params, range, bind)
         };
@@ -239,7 +239,6 @@ pub(in super::super) enum Supplied {
 
 struct CallArgAnalysis<'a> {
     named_labels: FxHashSet<&'a str>,
-    has_spread: bool,
 }
 
 fn analyze_call_args<'a>(
@@ -247,7 +246,6 @@ fn analyze_call_args<'a>(
     range: &SourceRange,
 ) -> (CallArgAnalysis<'a>, vn_core::DiagnosticBag) {
     let mut named_labels = FxHashSet::default();
-    let mut has_spread = false;
     let mut seen_named_arg = false;
     let mut reported_named_order_error = false;
     let mut extra_diags = vn_core::DiagnosticBag::new();
@@ -266,16 +264,9 @@ fn analyze_call_args<'a>(
                 );
                 reported_named_order_error = true;
             }
-            Arg::Spread(_) => has_spread = true,
-            Arg::Positional(_) => {}
+            Arg::Spread(_) | Arg::Positional(_) => {}
         }
     }
 
-    (
-        CallArgAnalysis {
-            named_labels,
-            has_spread,
-        },
-        extra_diags,
-    )
+    (CallArgAnalysis { named_labels }, extra_diags)
 }
