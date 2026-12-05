@@ -14,28 +14,14 @@ impl<'r> Checker<'r> {
 
 pub(super) fn compatible_param_type(
     param: &FunctionParam,
-    spread_inner: Option<Type>,
     table: &vn_sem::types::CheckerTyTable,
 ) -> Type {
-    if let Some(inner) = spread_inner {
-        if param.is_rest {
-            if let TypeKind::Array(expected_inner) = table.get(param.ty) {
-                Type::resolved(expected_inner)
-            } else {
-                Type::resolved(param.ty)
-            }
-        } else {
-            inner
-        }
-    } else if param.is_rest {
-        if let TypeKind::Array(inner) = table.get(param.ty) {
-            Type::resolved(inner)
-        } else {
-            Type::resolved(param.ty)
-        }
-    } else {
-        Type::resolved(param.ty)
+    if param.is_rest
+        && let TypeKind::Array(element) = table.get(param.ty)
+    {
+        return Type::resolved(element);
     }
+    Type::resolved(param.ty)
 }
 
 pub(super) fn named_slot_problem(

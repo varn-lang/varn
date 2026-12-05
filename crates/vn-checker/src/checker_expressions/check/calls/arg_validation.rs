@@ -88,7 +88,7 @@ impl<'r> Checker<'r> {
         range: &SourceRange,
         bind: &BindResult,
     ) -> (bool, Option<usize>) {
-        let mut supplied: Vec<(Type, Option<Type>, vn_core::ast::ExprId)> = Vec::new();
+        let mut supplied: Vec<(Type, Option<Type>, vn_core::ast::ExprId, bool)> = Vec::new();
         let mut known_count = true;
         for arg in args {
             let expr = match arg {
@@ -96,13 +96,13 @@ impl<'r> Checker<'r> {
                 Arg::Named { value, .. } => *value,
             };
             match self.infer_arg_type(rec, arg, bind) {
-                Ok(Supplied::One(ty)) => supplied.push((ty, None, expr)),
+                Ok(Supplied::One(ty)) => supplied.push((ty, None, expr, false)),
                 Ok(Supplied::Each(types)) => {
-                    supplied.extend(types.into_iter().map(|ty| (ty, None, expr)));
+                    supplied.extend(types.into_iter().map(|ty| (ty, None, expr, false)));
                 }
                 Ok(Supplied::Some(ty, inner)) => {
                     known_count = false;
-                    supplied.push((ty, inner, expr));
+                    supplied.push((ty, inner, expr, !ty.is_unresolved()));
                 }
                 Err(arg_ty) => {
                     self.emit(
@@ -121,7 +121,7 @@ impl<'r> Checker<'r> {
         }
         let count = known_count.then_some(supplied.len());
 
-        for (i, (arg_ty, spread_inner, expr)) in supplied.into_iter().enumerate() {
+        for (i, (arg_ty, spread_inner, expr, unbounded)) in supplied.into_iter().enumerate() {
             let param = if i < params.len() {
                 Some(&params[i])
             } else if params.last().is_some_and(|p| p.is_rest) {
@@ -130,9 +130,14 @@ impl<'r> Checker<'r> {
                 None
             };
 
+            if unbounded && !param.is_some_and(|p| p.is_rest) {
+                self.reject_unbounded_spread(range);
+                return (true, None);
+            }
+
             if let Some(param) = param {
                 let effective_arg_ty = spread_inner.unwrap_or(arg_ty);
-                let param_ty = compatible_param_type(param, spread_inner, &self.ty_table);
+                let param_ty = compatible_param_type(param, &self.ty_table);
                 let param_ty = self.accepted_param_type(param, param_ty);
 
                 let param_kind = self.ty_table.get(param_ty.0);
@@ -167,6 +172,16 @@ impl<'r> Checker<'r> {
         }
 
         (false, count)
+    }
+
+    pub(super) fn reject_unbounded_spread(&mut self, range: &SourceRange) {
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::TypeMismatch,
+                "a spread of unknown length can only fill a rest parameter: spread a tuple, or pass the arguments one by one",
+            )
+            .with_range(*range),
+        );
     }
 
     pub(in super::super) fn infer_arg_type(

@@ -37,25 +37,25 @@ impl<'r> Checker<'r> {
                 }
                 Arg::Positional(e) => (None, self.infer_type(rec, *e, bind)),
                 Arg::Spread(e) => {
-                    let spread = Arg::Spread(*e);
-                    if let Err(arg_ty) = self.infer_arg_type(rec, &spread, bind)
-                        && !arg_ty.is_unresolved()
-                    {
-                        self.emit(
-                            Diagnostic::error(
-                                ErrorCode::TypeMismatch,
-                                format!(
-                                    "spread argument must be an array, tuple, Set, Map, string or Range, got '{}': lazy iterators use for-in or toArray()",
-                                    arg_ty.display(&self.ty_table, &bind.interner)
-                                ),
-                            )
-                            .with_range(*range),
-                        );
+                    let rest = params.last().filter(|p| p.is_rest);
+                    let filled = params
+                        .iter()
+                        .enumerate()
+                        .skip(positional_param_idx)
+                        .filter(|(_, p)| !p.is_rest)
+                        .all(|(_, p)| {
+                            p.name
+                                .as_deref()
+                                .is_some_and(|name| named_labels.contains(name))
+                        });
+                    let Some(rest) = rest.filter(|_| filled) else {
+                        self.reject_unbounded_spread(range);
                         has_error = true;
-                    }
-                    if params.last().is_some_and(|p| p.is_rest)
-                        && let Some(idx) = params.len().checked_sub(1)
-                        && mapping[idx].is_none()
+                        continue;
+                    };
+                    has_error |= self.check_spread_into_rest(rec, *e, rest, range, bind);
+                    let idx = params.len() - 1;
+                    if mapping[idx].is_none()
                         && let Some(arg_idx) = args.iter().position(|a| std::ptr::eq(a, arg))
                     {
                         mapping[idx] = Some(arg_idx);
@@ -137,5 +137,52 @@ impl<'r> Checker<'r> {
         rec.call_mappings.insert(call_id, mapping);
 
         has_error
+    }
+
+    fn check_spread_into_rest(
+        &mut self,
+        rec: &mut Recorder,
+        expr: vn_core::ast::ExprId,
+        rest: &FunctionParam,
+        range: &SourceRange,
+        bind: &BindResult,
+    ) -> bool {
+        let given = match self.infer_arg_type(rec, &Arg::Spread(expr), bind) {
+            Ok(super::arg_validation::Supplied::One(ty)) => vec![ty],
+            Ok(super::arg_validation::Supplied::Each(types)) => types,
+            Ok(super::arg_validation::Supplied::Some(_, element)) => element.into_iter().collect(),
+            Err(given) if given.is_unresolved() => return false,
+            Err(given) => {
+                let given = given.display(&self.ty_table, &bind.interner);
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::TypeMismatch,
+                        format!(
+                            "spread argument must be an array, tuple, Set, Map, string or Range, got '{given}': lazy iterators use for-in or toArray()"
+                        ),
+                    )
+                    .with_range(*range),
+                );
+                return true;
+            }
+        };
+        let element = super::param_types::compatible_param_type(rest, &self.ty_table);
+        for ty in given {
+            if !self.value_fits(rec, &element, &ty, Some(expr), Some(bind)) {
+                let ty = ty.display(&self.ty_table, &bind.interner);
+                let element = element.display(&self.ty_table, &bind.interner);
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::TypeMismatch,
+                        format!(
+                            "argument of type '{ty}' is not assignable to parameter of type '{element}'"
+                        ),
+                    )
+                    .with_range(*range),
+                );
+                return true;
+            }
+        }
+        false
     }
 }

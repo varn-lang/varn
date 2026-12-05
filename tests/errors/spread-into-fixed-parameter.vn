@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+function two(a: int, b: str): void {}
+const n: int[] = [1, 2]
+two(...n)

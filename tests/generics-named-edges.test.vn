@@ -194,7 +194,7 @@ await describe("221 generics named edges", async () => {
 
     await it("generic spread positional", () => {
         const nums: int[] = [1, 2, 3];
-        expect(withRest(...nums)).toEqual([1, 2, 3]);
+        expect(withRest(0, ...nums)).toEqual([0, 1, 2, 3]);
     });
 
     await it("generic nullable and union named", () => {

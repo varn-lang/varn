@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+function w(a: int, ...r: int[]): void {}
+const n: str[] = ["a"]
+w(a: 1, ...n)

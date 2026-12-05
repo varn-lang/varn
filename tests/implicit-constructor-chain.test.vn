@@ -65,10 +65,10 @@ function buildMany(n: int): int {
 
 function spreadIntoBound(n: int): int {
     const items = [1]
-    const push = items.push
+    const splice = items.splice
     const more = [5]
     for(let i = 0; i < n; i = i + 1) {
-        push(...more)
+        splice(items.length, 0, ...more)
     }
     return items.length
 }
