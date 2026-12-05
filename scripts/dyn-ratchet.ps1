@@ -47,8 +47,8 @@ try {
         $measured = $false
         $rows = foreach ($line in ($output -split "`r?`n")) {
             if ($line -match '^\s*nodes \d+\s+static \d+\s+by name \d+') { $measured = $true }
-            elseif ($line -match '^\s*(?<reason>.+?)\s+dynamic\s+(?<dynamic>\d+)\s+by name\s+(?<named>\d+)') {
-                "$relative|$($Matches.reason)|$($Matches.dynamic)|$($Matches.named)"
+            elseif ($line -match '^\s*(?<reason>.+?)\s+dynamic\s+(?<dynamic>\d+)\s+by name\s+(?<named>\d+)\s+slots\s+(?<slots>\d+)') {
+                "$relative|$($Matches.reason)|$($Matches.dynamic)|$($Matches.named)|$($Matches.slots)"
             }
         }
         [pscustomobject]@{ File = $relative; Measured = $measured; Rows = @($rows) }
@@ -72,17 +72,18 @@ $current = [string[]]@($results | ForEach-Object { $_.Rows })
 $totals = [ordered]@{}
 foreach ($row in $current) {
     $parts = $row.Split('|')
-    if (-not $totals.Contains($parts[1])) { $totals[$parts[1]] = @(0, 0) }
+    if (-not $totals.Contains($parts[1])) { $totals[$parts[1]] = @(0, 0, 0) }
     $totals[$parts[1]][0] += [int]$parts[2]
     $totals[$parts[1]][1] += [int]$parts[3]
+    $totals[$parts[1]][2] += [int]$parts[4]
 }
 Write-Host "Tipado dinamico en el TIR: $($files.Count) archivos."
 $totals.GetEnumerator() | Sort-Object { $_.Value[0] } -Descending | ForEach-Object {
-    Write-Host ("  {0,-18} dinamico {1,6}   por nombre {2,5}" -f $_.Key, $_.Value[0], $_.Value[1])
+    Write-Host ("  {0,-18} dinamico {1,6}   por nombre {2,5}   declaraciones {3,5}" -f $_.Key, $_.Value[0], $_.Value[1], $_.Value[2])
 }
 
 if ($Update) {
-    $header = '# archivo|razon|nodos dinamicos|por nombre   (scripts/dyn-ratchet.ps1 -Update)'
+    $header = '# archivo|razon|nodos dinamicos|por nombre|declaraciones dinamicas   (scripts/dyn-ratchet.ps1 -Update)'
     Set-Content -Path $allow -Value (@($header) + $current)
     Write-Host "Linea base actualizada."
     exit 0

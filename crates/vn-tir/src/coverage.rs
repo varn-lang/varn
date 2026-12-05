@@ -9,6 +9,7 @@ pub struct Coverage {
 
     dynamics: [u32; REASON_COUNT],
     by_name: [u32; REASON_COUNT],
+    slots: [u32; REASON_COUNT],
     pub static_dispatch: u32,
     pub name_dispatch: u32,
 }
@@ -55,6 +56,17 @@ impl Coverage {
         for f in &m.functions {
             c.walk_function(f);
         }
+        for ty in &m.globals {
+            c.slot(*ty);
+        }
+        for class in &m.classes {
+            for field in &class.fields {
+                c.slot(field.ty);
+            }
+            for entry in &class.statics {
+                c.slot(entry.ty);
+            }
+        }
         c
     }
 
@@ -78,14 +90,27 @@ impl Coverage {
         for (bucket, label) in REASON_LABELS.iter().enumerate() {
             let d = self.dynamics[bucket];
             let n = self.by_name[bucket];
-            if d > 0 || n > 0 {
-                s.push_str(&format!("  {label:<18} dynamic {d:>5}   by name {n:>5}\n"));
+            let declared = self.slots[bucket];
+            if d > 0 || n > 0 || declared > 0 {
+                s.push_str(&format!(
+                    "  {label:<18} dynamic {d:>5}   by name {n:>5}   slots {declared:>5}\n"
+                ));
             }
         }
         s
     }
 
+    fn slot(&mut self, ty: BackendTy) {
+        if let BackendTy::Dynamic(r) = ty {
+            self.slots[reason_index(r)] += 1;
+        }
+    }
+
     fn walk_function(&mut self, f: &TirFunction) {
+        for ty in f.params.iter().chain(&f.locals) {
+            self.slot(*ty);
+        }
+        self.slot(f.return_ty);
         for s in &f.body {
             self.walk_stmt(s);
         }
