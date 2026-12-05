@@ -75,7 +75,9 @@ pub fn subtypes(
     let mut out = Vec::new();
     for entries in idx.name_index.values() {
         for e in entries {
-            if e.parent.as_deref() == Some(item.name.as_str()) {
+            if e.kind == vn_sem::symbol::SymbolKind::Class
+                && e.parent.as_deref() == Some(item.name.as_str())
+            {
                 out.push(entry_to_item(e));
             }
         }
