@@ -1,9 +1,12 @@
+use std::sync::Arc;
 use std::time::Instant;
 
 use tower_lsp_f::lsp_types::*;
 use tower_lsp_f::Client;
 
+use super::highlights::Highlights;
 use crate::analysis::{AnalysisHandle, Analyzer, ReclaimMemory};
+use crate::features::semantic_tokens::{build_semantic_tokens, Painted};
 
 pub(crate) const SLOW_REQUEST_MS: u128 = 30;
 
@@ -21,6 +24,8 @@ pub struct Backend {
     pub(crate) configuration_supported: std::sync::atomic::AtomicBool,
 
     pub(crate) token_refresh_supported: std::sync::atomic::AtomicBool,
+
+    pub(crate) highlights: Arc<Highlights>,
 }
 
 impl Backend {
@@ -33,6 +38,7 @@ impl Backend {
             progress_supported: std::sync::atomic::AtomicBool::new(false),
             configuration_supported: std::sync::atomic::AtomicBool::new(false),
             token_refresh_supported: std::sync::atomic::AtomicBool::new(false),
+            highlights: Arc::default(),
         }
     }
 
@@ -65,21 +71,28 @@ impl Backend {
         result
     }
 
-    pub(crate) async fn highlighted(&self, op: &str, uri: String) -> Option<Vec<u32>> {
+    pub(crate) async fn painted(&self, op: &str, uri: String) -> Option<Arc<Painted>> {
         let two_phase = self
             .token_refresh_supported
             .load(std::sync::atomic::Ordering::Relaxed);
-        self.query(op, move |an| {
-            let doc = if two_phase {
-                an.workspace.highlight(&uri)
-            } else {
-                an.workspace.current(&uri)
-            }?;
-            Some(crate::features::semantic_tokens::build_semantic_tokens(
-                &doc,
-            ))
-        })
-        .await
+        if two_phase
+            && let Some(text) = self.analysis.documents().text(&uri)
+            && let Some(painted) = self.highlights.carried(&uri, &text)
+        {
+            return Some(painted);
+        }
+        let target = uri.clone();
+        let painted = self
+            .query(op, move |an| {
+                let doc = if two_phase {
+                    an.workspace.highlight(&target)
+                } else {
+                    an.workspace.current(&target)
+                }?;
+                Some(build_semantic_tokens(&doc))
+            })
+            .await?;
+        Some(self.highlights.adopt(&uri, painted))
     }
 
     pub(crate) async fn log_slow(&self, op: &str, elapsed: std::time::Duration) {

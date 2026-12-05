@@ -159,25 +159,17 @@ pub fn debug_lsp(session: &vn_pipeline::Session, path: &str, source: &str, flags
             RESET = R
         ));
         let legend = &vn_lsp::features::semantic_tokens::LEGEND;
-        let mut curr_line = 0;
-        let mut curr_col = 0;
-        for chunk in sem_tokens.chunks_exact(5) {
-            curr_line += chunk[0];
-            if chunk[0] == 0 {
-                curr_col += chunk[1];
-            } else {
-                curr_col = chunk[1];
-            }
+        for token in &sem_tokens.tokens {
             let type_name = legend
                 .token_types
-                .get(chunk[3] as usize)
+                .get(token.kind as usize)
                 .map(|t| t.as_str())
                 .unwrap_or(vn_core::UNKNOWN);
-            let lexeme = find_lexeme(&analysis, curr_line, curr_col, chunk[2]);
+            let lexeme = find_lexeme(&analysis, token.line, token.col, token.len);
             terminal::log(format!(
                 "    {DIM}({:>2}:{:>2}){RESET} {YELLOW}{:<15}{RESET} → {GREEN}{}{RESET}",
-                curr_line + 1,
-                curr_col + 1,
+                token.line + 1,
+                token.col + 1,
                 lexeme,
                 type_name,
                 DIM = DIM,
@@ -198,25 +190,13 @@ pub fn debug_lsp(session: &vn_pipeline::Session, path: &str, source: &str, flags
             RESET = R
         ));
 
-        let mut abs_spans: Vec<(u32, u32, u32, u32)> = Vec::new();
-        {
-            let mut curr_line = 0u32;
-            let mut curr_col = 0u32;
-            for chunk in sem_tokens.chunks_exact(5) {
-                curr_line += chunk[0];
-                curr_col = if chunk[0] == 0 {
-                    curr_col + chunk[1]
-                } else {
-                    chunk[1]
-                };
-                abs_spans.push((curr_line, curr_col, chunk[2], chunk[3]));
-            }
-        }
-
         let mut line_spans: rustc_hash::FxHashMap<u32, Vec<(u32, u32, u32)>> =
             rustc_hash::FxHashMap::default();
-        for (line, col, len, tt) in &abs_spans {
-            line_spans.entry(*line).or_default().push((*col, *len, *tt));
+        for token in &sem_tokens.tokens {
+            line_spans
+                .entry(token.line)
+                .or_default()
+                .push((token.col, token.len, token.kind));
         }
 
         let source_lines: Vec<&str> = source.lines().collect();
@@ -290,7 +270,7 @@ pub fn debug_lsp(session: &vn_pipeline::Session, path: &str, source: &str, flags
             "{} symbols, {} expressions, {} semantic tokens analyzed",
             analysis.symbols.len(),
             analysis.db.expr_types.len(),
-            sem_tokens.len() / 5
+            sem_tokens.tokens.len()
         ),
     );
 }

@@ -4,7 +4,7 @@ use tokio::sync::oneshot;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::db::Database;
+use crate::db::Documents;
 use crate::workspace::Workspace;
 
 pub struct Analyzer {
@@ -21,15 +21,15 @@ const IDLE_BEFORE_RECLAIM: Duration = Duration::from_millis(500);
 pub struct AnalysisHandle {
     fg_tx: mpsc::UnboundedSender<Job>,
     bg_tx: mpsc::UnboundedSender<Job>,
-    db: Arc<Database>,
+    documents: Arc<Documents>,
 }
 
 impl AnalysisHandle {
     pub fn spawn(reclaim: ReclaimMemory) -> Self {
         let (fg_tx, mut fg_rx) = mpsc::unbounded_channel::<Job>();
         let (bg_tx, mut bg_rx) = mpsc::unbounded_channel::<Job>();
-        let db = Arc::new(Database::new());
-        let shared = Arc::clone(&db);
+        let documents = Arc::new(Documents::default());
+        let shared = Arc::clone(&documents);
         std::thread::Builder::new()
             .name("vn-analysis".to_owned())
             .spawn(move || {
@@ -62,11 +62,15 @@ impl AnalysisHandle {
                 });
             })
             .expect("failed to start the analysis thread");
-        Self { fg_tx, bg_tx, db }
+        Self {
+            fg_tx,
+            bg_tx,
+            documents,
+        }
     }
 
-    pub fn supersede(&self, uri: &str) {
-        self.db.supersede(uri);
+    pub fn documents(&self) -> &Documents {
+        &self.documents
     }
 
     pub async fn run<R, F>(&self, f: F) -> Option<R>

@@ -1,4 +1,4 @@
-use super::insight_tokens::{data_id, encode_tokens, filter_tokens_to_range};
+use super::insight_tokens::{data_id, encode_tokens};
 use rustc_hash::FxHashMap;
 use tower_lsp_f::jsonrpc::Result as LspResult;
 use tower_lsp_f::lsp_types::*;
@@ -44,11 +44,13 @@ pub(crate) async fn semantic_tokens_full(
     params: SemanticTokensParams,
 ) -> LspResult<Option<SemanticTokens>> {
     let uri = params.text_document.uri.to_string();
-    let raw = backend.highlighted("semantic_tokens_full", uri).await;
-    Ok(raw.map(|raw| {
-        let data = encode_tokens(&raw);
+    let painted = backend.painted("semantic_tokens_full", uri.clone()).await;
+    Ok(painted.map(|painted| {
+        let data = encode_tokens(painted.tokens.iter());
+        let id = data_id(&data);
+        backend.highlights.exchange(&uri, None, &id, &data);
         SemanticTokens {
-            result_id: Some(data_id(&data)),
+            result_id: Some(id),
             data,
         }
     }))
@@ -59,11 +61,16 @@ pub(crate) async fn semantic_tokens_range(
     params: SemanticTokensRangeParams,
 ) -> LspResult<Option<SemanticTokens>> {
     let uri = params.text_document.uri.to_string();
-    let range = params.range;
-    let raw = backend.highlighted("semantic_tokens_range", uri).await;
-    Ok(raw.map(|raw| SemanticTokens {
+    let lines = params.range.start.line..=params.range.end.line;
+    let painted = backend.painted("semantic_tokens_range", uri).await;
+    Ok(painted.map(|painted| SemanticTokens {
         result_id: None,
-        data: filter_tokens_to_range(&raw, range),
+        data: encode_tokens(
+            painted
+                .tokens
+                .iter()
+                .filter(|token| lines.contains(&token.line)),
+        ),
     }))
 }
 
@@ -73,25 +80,24 @@ pub(crate) async fn semantic_tokens_full_delta(
 ) -> LspResult<Option<SemanticTokensDeltaResponse>> {
     let uri = params.text_document.uri.to_string();
     let previous = params.previous_result_id;
-    let Some(raw) = backend.highlighted("semantic_tokens_delta", uri).await else {
+    let Some(painted) = backend.painted("semantic_tokens_delta", uri.clone()).await else {
         return Ok(None);
     };
-    let data = encode_tokens(&raw);
+    let data = encode_tokens(painted.tokens.iter());
     let id = data_id(&data);
-    if previous == id {
-        return Ok(Some(SemanticTokensDeltaResponse::SemanticTokensDelta(
-            SemanticTokensDelta {
-                result_id: Some(id),
-                edits: Vec::new(),
-            },
-        )));
-    }
-    Ok(Some(SemanticTokensDeltaResponse::SemanticTokens(
-        SemanticTokens {
+    let edits = backend
+        .highlights
+        .exchange(&uri, Some(previous.as_str()), &id, &data);
+    Ok(Some(match edits {
+        Some(edits) => SemanticTokensDeltaResponse::SemanticTokensDelta(SemanticTokensDelta {
+            result_id: Some(id),
+            edits,
+        }),
+        None => SemanticTokensDeltaResponse::SemanticTokens(SemanticTokens {
             result_id: Some(id),
             data,
-        },
-    )))
+        }),
+    }))
 }
 
 fn diagnostic_result_id(items: &[tower_lsp_f::lsp_types::Diagnostic]) -> String {
@@ -163,7 +169,7 @@ pub(crate) async fn workspace_diagnostic(
     let items = backend
         .query("workspace_diagnostic", move |an| {
             let mut out = Vec::new();
-            for (uri_str, state) in an.workspace.documents() {
+            for (uri_str, state) in an.workspace.analyzed() {
                 let Ok(uri) = Uri::parse(&uri_str) else {
                     continue;
                 };

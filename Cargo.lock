@@ -4020,6 +4020,7 @@ dependencies = [
  "vn-core",
  "vn-emit",
  "vn-fmt",
+ "vn-lexer",
  "vn-modules",
  "vn-pipeline",
  "vn-sem",

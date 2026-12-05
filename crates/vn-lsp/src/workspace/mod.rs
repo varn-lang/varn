@@ -2,7 +2,7 @@
 
 pub mod revision;
 pub mod std_sources;
-use crate::db::{Database, FileId};
+use crate::db::{Buffer, Documents};
 use crate::document::DocumentState;
 use crate::index::ProjectIndex;
 use crate::pipeline::{run_pipeline, Depth};
@@ -18,22 +18,20 @@ pub use revision::{Cached, Revision};
 pub struct Workspace {
     files: DashMap<String, Arc<DocumentState>>,
     stale: DashSet<String>,
-    provisional: DashSet<String>,
-    exports: DashMap<FileId, ModuleExports>,
-    pub db: Arc<Database>,
+    exports: DashMap<String, ModuleExports>,
+    documents: Arc<Documents>,
     pub index: RwLock<ProjectIndex>,
     revision: RwLock<Revision>,
     session: Session,
 }
 
 impl Workspace {
-    pub fn new(db: Arc<Database>) -> Self {
+    pub fn new(documents: Arc<Documents>) -> Self {
         Self {
             files: DashMap::new(),
             stale: DashSet::new(),
-            provisional: DashSet::new(),
             exports: DashMap::new(),
-            db,
+            documents,
             index: RwLock::new(ProjectIndex::new()),
             revision: RwLock::new(Revision::new()),
             session: Session::detached(),
@@ -57,35 +55,23 @@ impl Workspace {
         self.session.resolver().invalidate(id);
     }
 
-    pub fn open_file(&self, uri: &str, source: &str) -> Interrupt {
-        let file_id = self.db.intern(uri);
-        self.db.set_source(file_id, source).1
-    }
-
-    pub fn edit_file(&self, uri: &str, edit: impl FnOnce(&mut String)) -> Option<Interrupt> {
-        let mut source = self.source_of(uri)?.as_ref().to_owned();
-        edit(&mut source);
-        Some(self.open_file(uri, &source))
-    }
-
     pub fn source_of(&self, uri: &str) -> Option<Arc<str>> {
-        let file_id = self.db.file_id(uri)?;
-        self.db.get_source(file_id).map(|(_, text)| text)
+        self.documents.text(uri)
     }
 
     pub fn is_open(&self, uri: &str) -> bool {
-        self.source_of(uri).is_some()
+        self.documents.snapshot(uri).is_some()
     }
 
     pub fn current(&self, uri: &str) -> Option<Arc<DocumentState>> {
-        if let Some(source) = self.source_of(uri) {
+        if let Some(buffer) = self.documents.snapshot(uri) {
             let stale = self.stale.remove(uri).is_some();
             let up_to_date = !stale
                 && self
                     .files
                     .get(uri)
-                    .is_some_and(|state| state.source == *source);
-            if !up_to_date && !self.analyze(uri, source.as_ref().to_owned()) && stale {
+                    .is_some_and(|state| state.source == *buffer.text);
+            if !up_to_date && !self.analyze(uri, buffer) && stale {
                 self.stale.insert(uri.to_owned());
             }
         }
@@ -102,7 +88,6 @@ impl Workspace {
         {
             return Some(state);
         }
-        self.provisional.insert(uri.to_owned());
         Some(Arc::new(run_pipeline(
             source.as_ref().to_owned(),
             uri.to_owned(),
@@ -112,11 +97,7 @@ impl Workspace {
         )))
     }
 
-    pub fn take_provisional(&self, uri: &str) -> bool {
-        self.provisional.remove(uri).is_some()
-    }
-
-    pub fn documents(&self) -> Vec<(String, Arc<DocumentState>)> {
+    pub fn analyzed(&self) -> Vec<(String, Arc<DocumentState>)> {
         let mut uris: Vec<String> = self.files.iter().map(|e| e.key().clone()).collect();
         uris.sort();
         uris.into_iter()
@@ -124,12 +105,11 @@ impl Workspace {
             .collect()
     }
 
-    fn analyze(&self, uri: &str, source: String) -> bool {
+    fn analyze(&self, uri: &str, buffer: Buffer) -> bool {
         self.invalidate(&Self::module_id_of(uri));
-        let file_id = self.db.intern(uri);
-        let interrupt = self.db.interrupt_of(file_id);
+        let Buffer { text, interrupt } = buffer;
         let state = Arc::new(run_pipeline(
-            source,
+            text.as_ref().to_owned(),
             uri.to_owned(),
             self.session(),
             Depth::Checked,
@@ -141,11 +121,11 @@ impl Workspace {
         }
 
         let current_exports = extract_exports(&state);
-        let exports_changed = match self.exports.get(&file_id) {
+        let exports_changed = match self.exports.get(uri) {
             Some(prev) => !current_exports.is_unchanged_from(prev.value()),
             None => true,
         };
-        self.exports.insert(file_id, current_exports);
+        self.exports.insert(uri.to_owned(), current_exports);
 
         {
             let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
@@ -207,12 +187,9 @@ impl Workspace {
     }
 
     pub fn close_file(&self, uri: &str) {
-        if let Some(file_id) = self.db.file_id(uri) {
-            self.db.forget(file_id);
-            self.exports.remove(&file_id);
-        }
+        self.documents.close(uri);
+        self.exports.remove(uri);
         self.stale.remove(uri);
-        self.provisional.remove(uri);
         self.files.remove(uri);
     }
 

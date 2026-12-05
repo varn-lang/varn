@@ -1,5 +1,6 @@
 pub mod capabilities;
 pub mod edit;
+pub mod highlights;
 pub mod insight;
 mod insight_tokens;
 pub mod lifecycle;

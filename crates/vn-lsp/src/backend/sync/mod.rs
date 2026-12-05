@@ -1,5 +1,6 @@
 pub mod edits;
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use tower_lsp_f::lsp_types::*;
@@ -7,42 +8,54 @@ use tower_lsp_f::Client;
 use vn_sem::output::Interrupt;
 
 use crate::analysis::AnalysisHandle;
+use crate::backend::highlights::Highlights;
 use crate::backend::Backend;
+use crate::features::semantic_tokens::build_semantic_tokens;
 
 const DEBOUNCE_MS: u64 = 150;
 
 fn analyze_after_pause(backend: &Backend, uri: String, token: Interrupt) {
     let client = backend.client.clone();
     let analysis = backend.analysis.clone();
+    let highlights = Arc::clone(&backend.highlights);
     tokio::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
         if !token.is_requested() {
-            analyze(client, analysis, uri).await;
+            analyze(client, analysis, highlights, uri).await;
         }
     });
 }
 
-async fn analyze(client: Client, analysis: AnalysisHandle, uri: String) {
+async fn analyze(
+    client: Client,
+    analysis: AnalysisHandle,
+    highlights: Arc<Highlights>,
+    uri: String,
+) {
     let start = Instant::now();
     let file_name = uri.rsplit(['/', '\\']).next().unwrap_or(&uri).to_owned();
-    let outcome = analysis
+    let target = uri.clone();
+    let painted = analysis
         .run(move |a| {
-            let tokens = a.workspace.current(&uri).map(|state| state.tokens.len());
-            (tokens, a.workspace.take_provisional(&uri))
+            let state = a.workspace.current(&target)?;
+            Some((state.tokens.len(), build_semantic_tokens(&state)))
         })
-        .await;
-    let Some((tokens, outlined)) = outcome else {
+        .await
+        .flatten();
+    let Some((tokens, painted)) = painted else {
         return;
     };
-    if outlined && let Err(error) = client.semantic_tokens_refresh().await {
+    let latest = analysis.documents().text(&uri);
+    if latest.is_some_and(|text| text == painted.source)
+        && highlights.settle(&uri, painted)
+        && let Err(error) = client.semantic_tokens_refresh().await
+    {
         client
             .log_message(MessageType::Warning, format!("token refresh: {error}"))
             .await;
     }
 
-    if let Some(tokens) = tokens
-        && super::state::verbose()
-    {
+    if super::state::verbose() {
         client
             .log_message(
                 MessageType::Log,
@@ -55,15 +68,9 @@ async fn analyze(client: Client, analysis: AnalysisHandle, uri: String) {
     }
 }
 
-async fn open(backend: &Backend, uri: String, source: String) {
-    let opened = uri.clone();
-    let token = backend
-        .analysis
-        .run(move |a| a.workspace.open_file(&opened, &source))
-        .await;
-    if let Some(token) = token {
-        analyze_after_pause(backend, uri, token);
-    }
+fn open(backend: &Backend, uri: String, source: &str) {
+    let token = backend.analysis.documents().open(&uri, source);
+    analyze_after_pause(backend, uri, token);
 }
 
 async fn reindex_from_disk(backend: &Backend, uri: Uri) {
@@ -83,9 +90,8 @@ pub async fn did_open(backend: &Backend, params: DidOpenTextDocumentParams) {
     open(
         backend,
         params.text_document.uri.to_string(),
-        params.text_document.text,
-    )
-    .await;
+        &params.text_document.text,
+    );
 }
 
 pub async fn did_change(backend: &Backend, params: DidChangeTextDocumentParams) {
@@ -95,17 +101,10 @@ pub async fn did_change(backend: &Backend, params: DidChangeTextDocumentParams) 
         .uri
         .to_string();
     let changes = params.content_changes;
-    backend.analysis.supersede(&uri);
-    let edited = uri.clone();
     let token = backend
         .analysis
-        .run(move |a| {
-            a.workspace
-                .edit_file(&edited, |source| edits::apply_changes(source, changes))
-        })
-        .await
-        .flatten();
-
+        .documents()
+        .edit(&uri, |source| edits::apply_changes(source, changes));
     if let Some(token) = token {
         analyze_after_pause(backend, uri, token);
     }
@@ -113,12 +112,14 @@ pub async fn did_change(backend: &Backend, params: DidChangeTextDocumentParams) 
 
 pub async fn did_save(backend: &Backend, params: DidSaveTextDocumentParams) {
     if let Some(text) = params.text {
-        open(backend, params.text_document.uri.to_string(), text).await;
+        open(backend, params.text_document.uri.to_string(), &text);
     }
 }
 
 pub async fn did_close(backend: &Backend, params: DidCloseTextDocumentParams) {
     let uri = params.text_document.uri.to_string();
+    backend.highlights.forget(&uri);
+    backend.analysis.documents().close(&uri);
     backend
         .analysis
         .submit(move |a| a.workspace.close_file(&uri));

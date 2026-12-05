@@ -1,8 +1,11 @@
+mod carry;
 mod classify;
 mod context;
 mod modifiers;
 mod outline;
 mod roles;
+
+pub use carry::{carry, Colored, Painted};
 
 use once_cell::sync::Lazy;
 use tower_lsp_f::lsp_types::{SemanticTokenModifiers, SemanticTokenTypes, SemanticTokensLegend};
@@ -110,11 +113,9 @@ impl<'a> Utf16Columns<'a> {
     }
 }
 
-pub fn build_semantic_tokens(state: &DocumentState) -> Vec<u32> {
+pub fn build_semantic_tokens(state: &DocumentState) -> Painted {
     let tokens = &state.tokens;
-    let mut result = Vec::with_capacity(tokens.len() * 5);
-    let mut prev_line: u32 = 0;
-    let mut prev_col: u32 = 0;
+    let mut result = Vec::with_capacity(tokens.len());
     let columns = Utf16Columns::of(&state.source);
     let declarations = modifiers::DeclarationIndex::build(state);
 
@@ -301,29 +302,28 @@ pub fn build_semantic_tokens(state: &DocumentState) -> Vec<u32> {
             | TokenKind::RawStr => (tok.col, tok.length),
         };
         let byte_start = tok.offset as usize + (emit_col - tok.col) as usize;
-        let (emit_col, emit_len) = columns.range(tok.line, byte_start, emit_len as usize);
+        let bytes = emit_len;
+        let (emit_col, emit_len) = columns.range(tok.line, byte_start, bytes as usize);
         if emit_len == 0 {
             continue;
         }
 
         let modifier = modifiers::modifiers_of(state, &declarations, i, tok);
 
-        let delta_line = tok.line - prev_line;
-        let delta_start = if delta_line == 0 {
-            emit_col - prev_col
-        } else {
-            emit_col
-        };
-
-        result.push(delta_line);
-        result.push(delta_start);
-        result.push(emit_len);
-        result.push(token_type);
-        result.push(modifier);
-
-        prev_line = tok.line;
-        prev_col = emit_col;
+        let line_start = columns.line_starts.get(tok.line as usize).copied();
+        result.push(Colored {
+            line: tok.line,
+            col: emit_col,
+            len: emit_len,
+            at: byte_start.saturating_sub(line_start.unwrap_or(0)) as u32,
+            bytes,
+            kind: token_type,
+            modifiers: modifier,
+        });
     }
 
-    result
+    Painted {
+        source: state.source.as_str().into(),
+        tokens: result,
+    }
 }
