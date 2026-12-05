@@ -18,6 +18,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Set(_)
             | BackendTy::Range(_)
             | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
@@ -73,6 +75,8 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Set(_) => K::Set,
             BackendTy::Range(_) => K::Range,
             BackendTy::Task(_) => K::Task,
+            BackendTy::Generator(_) => K::Generator,
+            BackendTy::AsyncGenerator(_) => K::AsyncGenerator,
             BackendTy::TaskHandle(_) => K::TaskHandle,
             BackendTy::Tuple(_) => K::Tuple,
             BackendTy::Fn(_) => K::Function,
@@ -120,7 +124,8 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Bytes => T::Bytes,
             BackendTy::Decimal => T::Decimal,
             BackendTy::BigInt => T::BigInt,
-            BackendTy::Dynamic(DynReason::Yields(_)) => T::Generator,
+            BackendTy::Generator(_) => T::Generator,
+            BackendTy::AsyncGenerator(_) => T::AsyncGenerator,
             BackendTy::Range(_) => T::Range,
             BackendTy::Task(_) => T::Task,
             BackendTy::TaskHandle(_) => T::TaskHandle,

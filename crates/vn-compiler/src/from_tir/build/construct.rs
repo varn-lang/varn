@@ -318,6 +318,8 @@ fn supplied(arg: &TirArg) -> Option<bool> {
         | vn_tir::BackendTy::Set(_)
         | vn_tir::BackendTy::Range(_)
         | vn_tir::BackendTy::Task(_)
+        | vn_tir::BackendTy::Generator(_)
+        | vn_tir::BackendTy::AsyncGenerator(_)
         | vn_tir::BackendTy::TaskHandle(_)
         | vn_tir::BackendTy::Tuple(_)
         | vn_tir::BackendTy::Class(_)

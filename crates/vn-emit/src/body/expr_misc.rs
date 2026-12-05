@@ -20,6 +20,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Set(_)
             | BackendTy::Range(_)
             | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
@@ -127,6 +129,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Set(_)
             | BackendTy::Range(_)
             | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
@@ -151,7 +155,6 @@ impl<'a> FnEmitter<'a> {
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
-                | vn_tir::DynReason::Yields(_)
                 | vn_tir::DynReason::Interface(_)
                 | vn_tir::DynReason::ClassObject(_)
                 | vn_tir::DynReason::CoreMember
@@ -308,7 +311,6 @@ pub(super) fn untyped_reason(reason: vn_tir::DynReason) -> bool {
         vn_tir::DynReason::Declared | vn_tir::DynReason::HostBoundary => true,
         vn_tir::DynReason::Union(_)
         | vn_tir::DynReason::IndexSignature
-        | vn_tir::DynReason::Yields(_)
         | vn_tir::DynReason::Interface(_)
         | vn_tir::DynReason::ClassObject(_)
         | vn_tir::DynReason::CoreMember

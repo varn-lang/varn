@@ -218,7 +218,6 @@ impl<'a> FnEmitter<'a> {
                                 DynReason::HostBoundary
                                 | DynReason::Union(_)
                                 | DynReason::IndexSignature
-                                | DynReason::Yields(_)
                                 | DynReason::Interface(_)
                                 | DynReason::ClassObject(_)
                                 | DynReason::CoreMember
@@ -241,6 +240,8 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::Set(_)
                             | BackendTy::Range(_)
                             | BackendTy::Task(_)
+                            | BackendTy::Generator(_)
+                            | BackendTy::AsyncGenerator(_)
                             | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
@@ -268,6 +269,8 @@ impl<'a> FnEmitter<'a> {
                         | BackendTy::Set(_)
                         | BackendTy::Range(_)
                         | BackendTy::Task(_)
+                        | BackendTy::Generator(_)
+                        | BackendTy::AsyncGenerator(_)
                         | BackendTy::TaskHandle(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)

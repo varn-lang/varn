@@ -192,11 +192,9 @@ tests/array-regex-and-never-union.test.vn|class object|11|5
 tests/array-regex-and-never-union.test.vn|runtime|3|0
 tests/async-fs.test.vn|runtime|2|0
 tests/async-generator-next-is-task.test.vn|declared|3|0
-tests/async-generator-next-is-task.test.vn|generator|9|0
 tests/async-generator-next-is-task.test.vn|runtime|1|0
 tests/async-generators.test.vn|class object|2|0
 tests/async-generators.test.vn|declared|10|0
-tests/async-generators.test.vn|generator|17|0
 tests/async-generators.test.vn|runtime|1|0
 tests/async-process.test.vn|interface|7|4
 tests/async-shapes.test.vn|interface|3|3
@@ -237,7 +235,6 @@ tests/capabilities.test.vn|class object|1|0
 tests/capabilities.test.vn|interface|11|10
 tests/capabilities.test.vn|type parameter|2|0
 tests/captures-are-shared-not-copied.test.vn|declared|1|0
-tests/captures-are-shared-not-copied.test.vn|generator|4|0
 tests/captures-are-shared-not-copied.test.vn|runtime|1|0
 tests/channel-endpoints-nested.test.vn|object type|2|0
 tests/channels.test.vn|runtime|8|0
@@ -262,7 +259,6 @@ tests/consolidated-std.test.vn|class object|4|0
 tests/consolidated-std.test.vn|declared|4|0
 tests/containers-are-invariant.test.vn|class object|3|0
 tests/containers-are-invariant.test.vn|declared|2|0
-tests/containers-are-invariant.test.vn|generator|5|0
 tests/containers-are-invariant.test.vn|interface|2|2
 tests/containers-are-invariant.test.vn|object type|1|0
 tests/containers-are-invariant.test.vn|runtime|1|0
@@ -305,7 +301,6 @@ tests/dynamic-boundary-collections.test.vn|runtime|2|0
 tests/dynamic-boundary-collections.test.vn|type parameter|4|0
 tests/dynamic-boundary-collections.test.vn|union|2|0
 tests/dynamic-boundary-coroutines.test.vn|declared|26|0
-tests/dynamic-boundary-coroutines.test.vn|generator|8|0
 tests/dynamic-boundary-coroutines.test.vn|runtime|6|0
 tests/dynamic-boundary-object-to-map.test.vn|declared|3|0
 tests/dynamic-boundary-object-to-map.test.vn|object type|2|0
@@ -344,7 +339,6 @@ tests/errors.test.vn|class object|4|0
 tests/errors.test.vn|runtime|10|0
 tests/expr-sequencing.test.vn|class object|2|0
 tests/extension-async-generator.test.vn|declared|2|0
-tests/extension-async-generator.test.vn|generator|4|0
 tests/extension-async-generator.test.vn|runtime|1|0
 tests/extension-constraints.test.vn|class object|1|0
 tests/extension-constraints.test.vn|type parameter|5|3
@@ -384,29 +378,22 @@ tests/fs-compress-binary.test.vn|union|2|0
 tests/gc-instance-layout.test.vn|declared|4|0
 tests/generator-close-runs-finally.test.vn|class object|4|0
 tests/generator-close-runs-finally.test.vn|declared|18|0
-tests/generator-close-runs-finally.test.vn|generator|81|0
 tests/generator-close-runs-finally.test.vn|runtime|24|0
 tests/generator-declared-yield.test.vn|declared|10|0
-tests/generator-declared-yield.test.vn|generator|19|0
 tests/generator-declared-yield.test.vn|runtime|3|0
 tests/generator-resume-state.test.vn|class object|2|0
 tests/generator-resume-state.test.vn|declared|12|0
-tests/generator-resume-state.test.vn|generator|20|0
 tests/generator-resume-state.test.vn|runtime|2|0
 tests/generator-resume.test.vn|class object|2|0
 tests/generator-resume.test.vn|declared|11|0
-tests/generator-resume.test.vn|generator|37|0
 tests/generator-resume.test.vn|runtime|8|0
 tests/generator-values.test.vn|declared|9|0
-tests/generator-values.test.vn|generator|15|0
 tests/generator-values.test.vn|object type|5|0
 tests/generators-as-frames.test.vn|class object|2|0
 tests/generators-as-frames.test.vn|declared|13|0
-tests/generators-as-frames.test.vn|generator|31|0
 tests/generators-as-frames.test.vn|runtime|5|0
 tests/generators-as-frames.test.vn|union|3|0
 tests/generators.test.vn|declared|2|0
-tests/generators.test.vn|generator|9|0
 tests/generic-ancestor-contracts.test.vn|type parameter|5|0
 tests/generic-decoder-in-namespace.test.vn|object type|4|0
 tests/generic-decoder-in-namespace.test.vn|type parameter|5|0
@@ -571,7 +558,6 @@ tests/never-bottom.test.vn|class object|4|0
 tests/never-call-ends-branch.test.vn|class object|2|0
 tests/never-call-ends-branch.test.vn|declared|1|0
 tests/null-is-the-only-absence.test.vn|declared|5|0
-tests/null-is-the-only-absence.test.vn|generator|7|0
 tests/null-is-the-only-absence.test.vn|runtime|1|0
 tests/null-safety.test.vn|interface|0|8
 tests/null-safety.test.vn|object type|4|0
@@ -644,7 +630,6 @@ tests/responsive.test.vn|interface|14|14
 tests/responsive.test.vn|runtime|4|0
 tests/responsive.test.vn|union|1|0
 tests/rest-params-in-async-and-generator-methods.test.vn|declared|1|0
-tests/rest-params-in-async-and-generator-methods.test.vn|generator|4|0
 tests/rest-params-in-async-and-generator-methods.test.vn|runtime|1|0
 tests/result-extensions.test.vn|class object|1|0
 tests/result-extensions.test.vn|core member|0|1
@@ -750,7 +735,6 @@ tests/to-equal-compares-contents.test.vn|declared|5|0
 tests/to-equal-compares-contents.test.vn|object type|6|0
 tests/to-equal-compares-contents.test.vn|union|2|0
 tests/top-level-for-await.test.vn|declared|2|0
-tests/top-level-for-await.test.vn|generator|4|0
 tests/top-level-for-await.test.vn|runtime|1|0
 tests/truthiness-and-logical-values.test.vn|declared|3|0
 tests/try-early-exit.test.vn|class object|3|0

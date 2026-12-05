@@ -179,6 +179,8 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Set(_)
                 | BackendTy::Range(_)
                 | BackendTy::Task(_)
+                | BackendTy::Generator(_)
+                | BackendTy::AsyncGenerator(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Class(_)
                 | BackendTy::Enum(_)

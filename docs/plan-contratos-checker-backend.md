@@ -132,8 +132,18 @@ Hecho. `BackendTy::Task(TyId)` sustituye a `Dynamic(Awaitable)`; "task" pasó de
 retorna el cuerpo de una función `async`. Al tipar la tarea salió que los métodos
 de extensión perdían `async` y `*` (corregido aparte).
 
-Pendiente de esta fase: generador, async generator y class object. Los métodos
+Pendiente de esta fase: class object. Los métodos
 `get` y `set` de extensión siguen sin firma (fase 2, `unrecorded`).
+
+#### 1.5 Generator y AsyncGenerator
+
+Hecho. `BackendTy::Generator` y `BackendTy::AsyncGenerator` sustituyen a
+`Dynamic(Yields)`; "generator" quedó en cero. El cuerpo de un generador no tiene
+tipo de retorno: su `return` se descarta en runtime.
+
+Hueco abierto en el checker: `return <valor>` en un generador se acepta aunque el
+valor se descarte, y con anotación `Generator<T>` lo compara contra el propio
+`Generator<T>` (repro: `returnsAHeapValue` en `tests/generator-values.test.vn`).
 
 ### Fase 2. Clasificar las razones restantes
 
@@ -203,7 +213,8 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
 ## Reglas de ejecución
 
 - Commits atómicos directamente en `main`, sin ramas ni worktrees.
-- `verify.ps1 -Affected` en cada commit; `-Fast` antes de cada push.
+- En cada commit: compilar, `vn test` y el trinquete. `verify.ps1` solo al final
+  del trabajo y antes de un push.
 - Fases 1 y 2 en orden. La 3 y la 4 tienen diseño escrito antes de tocar código.
 
 ## Pendientes fuera de este plan

@@ -128,7 +128,7 @@ fn check_args(
         | Some(BackendTy::Set(_))
         | Some(BackendTy::Range(_))
         | Some(BackendTy::Task(_))
-        | Some(BackendTy::TaskHandle(_))
+        | Some(BackendTy::Generator(_) | BackendTy::AsyncGenerator(_) | BackendTy::TaskHandle(_))
         | Some(BackendTy::Tuple(_))
         | Some(BackendTy::Class(_))
         | Some(BackendTy::Enum(_))

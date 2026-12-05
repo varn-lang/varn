@@ -67,7 +67,7 @@ fn fn_meta(f: &TirFunction, types: &vn_tir::TyTable) -> FnMeta {
                 }
             })
             .collect(),
-        return_kind: slot_kind_of(f.body_return_ty(types)),
+        return_kind: slot_kind_of(f.body_return_ty(types).unwrap_or(vn_tir::BackendTy::Void)),
         has_rest: f.has_rest,
         is_async: f.is_async,
         is_generator: f.is_generator,

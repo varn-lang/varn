@@ -43,6 +43,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
             | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void

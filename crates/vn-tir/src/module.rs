@@ -40,13 +40,16 @@ pub struct TirFunction {
 }
 
 impl TirFunction {
-    pub fn body_return_ty(&self, types: &TyTable) -> BackendTy {
+    pub fn body_return_ty(&self, types: &TyTable) -> Option<BackendTy> {
+        if self.is_generator {
+            return None;
+        }
         if self.is_async
             && let BackendTy::Task(result) = self.return_ty
         {
-            return types.get(result);
+            return Some(types.get(result));
         }
-        self.return_ty
+        Some(self.return_ty)
     }
 }
 

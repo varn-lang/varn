@@ -24,6 +24,8 @@ impl BackendTy {
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)
             | other @ BackendTy::Task(_)
+            | other @ BackendTy::Generator(_)
+            | other @ BackendTy::AsyncGenerator(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Class(_)
@@ -78,13 +80,14 @@ impl BackendTy {
             BackendTy::Fn(_) => Some(T::Function),
             BackendTy::Range(_) => Some(T::Range),
             BackendTy::Task(_) => Some(T::Task),
+            BackendTy::Generator(_) => Some(T::Generator),
+            BackendTy::AsyncGenerator(_) => Some(T::AsyncGenerator),
             BackendTy::TaskHandle(_) => Some(T::TaskHandle),
             BackendTy::Dynamic(
                 DynReason::HostBoundary
                 | DynReason::Union(_)
                 | DynReason::IndexSignature
                 | DynReason::Declared
-                | DynReason::Yields(_)
                 | DynReason::ClassObject(_)
                 | DynReason::CoreMember
                 | DynReason::Spread
@@ -124,6 +127,8 @@ impl BackendTy {
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)
             | other @ BackendTy::Task(_)
+            | other @ BackendTy::Generator(_)
+            | other @ BackendTy::AsyncGenerator(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Class(_)

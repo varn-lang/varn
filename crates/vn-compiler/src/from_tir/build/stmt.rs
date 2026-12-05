@@ -100,6 +100,8 @@ impl<'m> Builder<'m> {
                         | BackendTy::Set(_)
                         | BackendTy::Range(_)
                         | BackendTy::Task(_)
+                        | BackendTy::Generator(_)
+                        | BackendTy::AsyncGenerator(_)
                         | BackendTy::TaskHandle(_)
                         | BackendTy::Tuple(_)
                         | BackendTy::Class(_)

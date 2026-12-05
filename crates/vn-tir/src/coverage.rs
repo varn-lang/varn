@@ -20,19 +20,18 @@ fn reason_index(r: DynReason) -> usize {
         DynReason::IndexSignature => 2,
         DynReason::Declared => 3,
         DynReason::Unrecorded => 4,
-        DynReason::Yields(_) => 5,
-        DynReason::Shape(_) => 6,
-        DynReason::Boxed => 7,
-        DynReason::Runtime => 8,
-        DynReason::Generic => 9,
-        DynReason::Interface(_) => 10,
-        DynReason::CoreMember => 11,
-        DynReason::Spread => 12,
-        DynReason::ClassObject(_) => 14,
+        DynReason::Shape(_) => 5,
+        DynReason::Boxed => 6,
+        DynReason::Runtime => 7,
+        DynReason::Generic => 8,
+        DynReason::Interface(_) => 9,
+        DynReason::CoreMember => 10,
+        DynReason::Spread => 11,
+        DynReason::ClassObject(_) => 13,
     }
 }
 
-const REASON_COUNT: usize = 15;
+const REASON_COUNT: usize = 14;
 
 const REASON_LABELS: [&str; REASON_COUNT] = [
     "host boundary",
@@ -40,7 +39,6 @@ const REASON_LABELS: [&str; REASON_COUNT] = [
     "index signature",
     "declared",
     "unrecorded",
-    "generator",
     "object type",
     "boxed",
     "runtime",

@@ -145,7 +145,10 @@ impl FnEmitter<'_> {
             cond: bool_lit(true),
             body: loop_body,
         };
-        if !matches!(it_ty, BackendTy::Dynamic(DynReason::Yields(_))) {
+        if !matches!(
+            it_ty,
+            BackendTy::Generator(_) | BackendTy::AsyncGenerator(_)
+        ) {
             out.push(walk);
             return out;
         }

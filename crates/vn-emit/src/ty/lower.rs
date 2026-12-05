@@ -345,9 +345,8 @@ fn lower_builtin(
         (BuiltinType::Set | BuiltinType::ReadonlySet, _) => BackendTy::Set(tt.intern(bare())),
         (BuiltinType::Array | BuiltinType::ReadonlyArray, [el]) => BackendTy::Array(lower(el, tt)),
         (BuiltinType::Task, [result]) => BackendTy::Task(lower(result, tt)),
-        (BuiltinType::Generator | BuiltinType::AsyncGenerator, [yielded]) => {
-            BackendTy::Dynamic(DynReason::Yields(lower(yielded, tt)))
-        }
+        (BuiltinType::Generator, [yielded]) => BackendTy::Generator(lower(yielded, tt)),
+        (BuiltinType::AsyncGenerator, [yielded]) => BackendTy::AsyncGenerator(lower(yielded, tt)),
         (BuiltinType::TaskHandle, [result]) => BackendTy::TaskHandle(lower(result, tt)),
         (BuiltinType::Range, [bound]) => BackendTy::Range(lower(bound, tt)),
         (BuiltinType::Class, [instance]) => {

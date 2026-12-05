@@ -45,6 +45,8 @@ fn check_ty_recursive(
         | BackendTy::Set(t)
         | BackendTy::Range(t)
         | BackendTy::Task(t)
+        | BackendTy::Generator(t)
+        | BackendTy::AsyncGenerator(t)
         | BackendTy::TaskHandle(t)
         | BackendTy::Nullable(t) => {
             if !m.types.contains(t) {
@@ -114,6 +116,8 @@ pub(super) fn check_res(
         | BackendTy::Set(_)
         | BackendTy::Range(_)
         | BackendTy::Task(_)
+        | BackendTy::Generator(_)
+        | BackendTy::AsyncGenerator(_)
         | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
         | BackendTy::Enum(_)
@@ -181,6 +185,8 @@ pub(super) fn check_res(
                             | BackendTy::Set(_)
                             | BackendTy::Range(_)
                             | BackendTy::Task(_)
+                            | BackendTy::Generator(_)
+                            | BackendTy::AsyncGenerator(_)
                             | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
                             | BackendTy::Class(_)
