@@ -2,8 +2,7 @@ use dashmap::DashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
-pub mod cancel;
-pub use cancel::CancellationToken;
+use vn_sem::output::Interrupt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FileId(pub u32);
@@ -54,7 +53,7 @@ pub struct Database {
     interner: FileInterner,
     revision: AtomicU64,
     sources: DashMap<FileId, (u64, Arc<str>)>,
-    cancellation_tokens: DashMap<FileId, CancellationToken>,
+    interrupts: DashMap<FileId, Interrupt>,
 }
 
 impl Database {
@@ -63,7 +62,7 @@ impl Database {
             interner: FileInterner::new(),
             revision: AtomicU64::new(1),
             sources: DashMap::new(),
-            cancellation_tokens: DashMap::new(),
+            interrupts: DashMap::new(),
         }
     }
 
@@ -79,23 +78,38 @@ impl Database {
         self.interner.get(uri)
     }
 
-    pub fn set_source(&self, file_id: FileId, source: &str) -> (u64, CancellationToken) {
+    pub fn set_source(&self, file_id: FileId, source: &str) -> (u64, Interrupt) {
         let rev = self.revision.fetch_add(1, Ordering::SeqCst) + 1;
         self.sources.insert(file_id, (rev, Arc::from(source)));
 
-        if let Some(old_token) = self.cancellation_tokens.get(&file_id) {
-            old_token.cancel();
+        if let Some(old_token) = self.interrupts.get(&file_id) {
+            old_token.request();
         }
 
-        let new_token = CancellationToken::new();
-        self.cancellation_tokens.insert(file_id, new_token.clone());
+        let new_token = Interrupt::default();
+        self.interrupts.insert(file_id, new_token.clone());
         (rev, new_token)
+    }
+
+    pub fn interrupt_of(&self, file_id: FileId) -> Interrupt {
+        self.interrupts
+            .get(&file_id)
+            .map(|r| r.value().clone())
+            .unwrap_or_default()
+    }
+
+    pub fn supersede(&self, uri: &str) {
+        if let Some(file_id) = self.file_id(uri)
+            && let Some(running) = self.interrupts.get(&file_id)
+        {
+            running.request();
+        }
     }
 
     pub fn forget(&self, file_id: FileId) {
         self.sources.remove(&file_id);
-        if let Some((_, token)) = self.cancellation_tokens.remove(&file_id) {
-            token.cancel();
+        if let Some((_, token)) = self.interrupts.remove(&file_id) {
+            token.request();
         }
     }
 

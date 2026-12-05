@@ -1,18 +1,13 @@
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
+use std::sync::Arc;
+
+use crate::db::Database;
 use crate::workspace::Workspace;
 
 pub struct Analyzer {
     pub workspace: Workspace,
-}
-
-impl Analyzer {
-    fn new() -> Self {
-        Self {
-            workspace: Workspace::new(),
-        }
-    }
 }
 
 type Job = Box<dyn FnOnce(&mut Analyzer) + Send>;
@@ -21,12 +16,15 @@ type Job = Box<dyn FnOnce(&mut Analyzer) + Send>;
 pub struct AnalysisHandle {
     fg_tx: mpsc::UnboundedSender<Job>,
     bg_tx: mpsc::UnboundedSender<Job>,
+    db: Arc<Database>,
 }
 
 impl AnalysisHandle {
     pub fn spawn() -> Self {
         let (fg_tx, mut fg_rx) = mpsc::unbounded_channel::<Job>();
         let (bg_tx, mut bg_rx) = mpsc::unbounded_channel::<Job>();
+        let db = Arc::new(Database::new());
+        let shared = Arc::clone(&db);
         std::thread::Builder::new()
             .name("vn-analysis".to_owned())
             .spawn(move || {
@@ -34,7 +32,9 @@ impl AnalysisHandle {
                     .build()
                     .expect("failed to start the analysis thread's runtime");
                 rt.block_on(async move {
-                    let mut analyzer = Analyzer::new();
+                    let mut analyzer = Analyzer {
+                        workspace: Workspace::new(shared),
+                    };
                     loop {
                         let job = tokio::select! {
                             biased;
@@ -49,7 +49,11 @@ impl AnalysisHandle {
                 });
             })
             .expect("failed to start the analysis thread");
-        Self { fg_tx, bg_tx }
+        Self { fg_tx, bg_tx, db }
+    }
+
+    pub fn supersede(&self, uri: &str) {
+        self.db.supersede(uri);
     }
 
     pub async fn run<R, F>(&self, f: F) -> Option<R>

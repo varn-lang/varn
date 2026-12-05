@@ -11,6 +11,7 @@ pub fn debug_types(session: &vn_pipeline::Session, path: &str, source: &str, fla
         uri,
         session,
         vn_lsp::pipeline::Depth::Checked,
+        &Default::default(),
     );
     Section::new("type inference engine")
         .subtitle(path)

@@ -1,5 +1,5 @@
 use vn_core::DiagnosticBag;
-use vn_sem::output::CheckOptions;
+use vn_sem::output::{CheckOptions, Interrupt};
 
 use crate::stages::lex::Tokens;
 use crate::stages::parse::Parsed;
@@ -15,6 +15,16 @@ pub struct Analysis {
 impl Session {
     pub fn analyze(&self, source: &Source) -> Analysis {
         self.analyze_with(source, CheckOptions::tooling())
+    }
+
+    pub fn analyze_until(&self, source: &Source, interrupt: Interrupt) -> Analysis {
+        self.analyze_with(
+            source,
+            CheckOptions {
+                interrupt,
+                ..CheckOptions::tooling()
+            },
+        )
     }
 
     pub fn outline(&self, source: &Source) -> Analysis {

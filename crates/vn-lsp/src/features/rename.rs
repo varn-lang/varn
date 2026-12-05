@@ -95,6 +95,7 @@ pub fn build_rename(
             file_uri.clone(),
             workspace.session(),
             crate::pipeline::Depth::Checked,
+            &Default::default(),
         );
         collect_rename_edits_in_document(&temp_state, &target, target_name, &new_name, &mut docs);
     }

@@ -22,6 +22,7 @@ pub fn debug_interact(
         uri.clone(),
         session,
         vn_lsp::pipeline::Depth::Checked,
+        &Default::default(),
     );
     let mut index = vn_lsp::index::ProjectIndex::new();
     index.update_file(&uri, &analysis);
@@ -182,6 +183,7 @@ fn build_stale(
         uri.to_owned(),
         session,
         vn_lsp::pipeline::Depth::Checked,
+        &Default::default(),
     );
     let mut index = vn_lsp::index::ProjectIndex::new();
     index.update_file(uri, &analysis);

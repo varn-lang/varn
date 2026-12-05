@@ -3,15 +3,15 @@ pub mod edits;
 use std::time::Instant;
 
 use tower_lsp_f::lsp_types::*;
+use vn_sem::output::Interrupt;
 
 use crate::backend::Backend;
-use crate::db::CancellationToken;
 
 const DEBOUNCE_MS: u64 = 150;
 
-async fn analyze_after_pause(backend: &Backend, uri: String, token: CancellationToken) {
+async fn analyze_after_pause(backend: &Backend, uri: String, token: Interrupt) {
     tokio::time::sleep(std::time::Duration::from_millis(DEBOUNCE_MS)).await;
-    if !token.is_cancelled() {
+    if !token.is_requested() {
         analyze(backend, uri).await;
     }
 }
@@ -92,6 +92,7 @@ pub async fn did_change(backend: &Backend, params: DidChangeTextDocumentParams) 
         .uri
         .to_string();
     let changes = params.content_changes;
+    backend.analysis.supersede(&uri);
     let edited = uri.clone();
     let token = backend
         .analysis

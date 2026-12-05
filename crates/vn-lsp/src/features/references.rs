@@ -73,6 +73,7 @@ pub fn build_references(
             file_uri.clone(),
             workspace.session(),
             crate::pipeline::Depth::Checked,
+            &Default::default(),
         );
         collect_references_in_document(&temp_state, &target, target_name, &mut locs);
     }

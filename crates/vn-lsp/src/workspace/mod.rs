@@ -2,7 +2,7 @@
 
 pub mod revision;
 pub mod std_sources;
-use crate::db::{CancellationToken, Database, FileId};
+use crate::db::{Database, FileId};
 use crate::document::DocumentState;
 use crate::index::ProjectIndex;
 use crate::pipeline::{run_pipeline, Depth};
@@ -11,6 +11,7 @@ use dashmap::{DashMap, DashSet};
 use std::sync::{Arc, RwLock};
 use vn_pipeline::ModuleResolver;
 use vn_pipeline::{Anchor, PipelineError, Session};
+use vn_sem::output::Interrupt;
 
 pub use revision::{Cached, Revision};
 
@@ -26,13 +27,13 @@ pub struct Workspace {
 }
 
 impl Workspace {
-    pub fn new() -> Self {
+    pub fn new(db: Arc<Database>) -> Self {
         Self {
             files: DashMap::new(),
             stale: DashSet::new(),
             provisional: DashSet::new(),
             exports: DashMap::new(),
-            db: Arc::new(Database::new()),
+            db,
             index: RwLock::new(ProjectIndex::new()),
             revision: RwLock::new(Revision::new()),
             session: Session::detached(),
@@ -56,16 +57,12 @@ impl Workspace {
         self.session.resolver().invalidate(id);
     }
 
-    pub fn open_file(&self, uri: &str, source: &str) -> CancellationToken {
+    pub fn open_file(&self, uri: &str, source: &str) -> Interrupt {
         let file_id = self.db.intern(uri);
         self.db.set_source(file_id, source).1
     }
 
-    pub fn edit_file(
-        &self,
-        uri: &str,
-        edit: impl FnOnce(&mut String),
-    ) -> Option<CancellationToken> {
+    pub fn edit_file(&self, uri: &str, edit: impl FnOnce(&mut String)) -> Option<Interrupt> {
         let mut source = self.source_of(uri)?.as_ref().to_owned();
         edit(&mut source);
         Some(self.open_file(uri, &source))
@@ -88,8 +85,8 @@ impl Workspace {
                     .files
                     .get(uri)
                     .is_some_and(|state| state.source == *source);
-            if !up_to_date {
-                self.analyze(uri, source.as_ref().to_owned());
+            if !up_to_date && !self.analyze(uri, source.as_ref().to_owned()) && stale {
+                self.stale.insert(uri.to_owned());
             }
         }
         self.get(uri)
@@ -111,6 +108,7 @@ impl Workspace {
             uri.to_owned(),
             self.session(),
             Depth::Outline,
+            &Interrupt::default(),
         )))
     }
 
@@ -126,15 +124,21 @@ impl Workspace {
             .collect()
     }
 
-    fn analyze(&self, uri: &str, source: String) {
+    fn analyze(&self, uri: &str, source: String) -> bool {
         self.invalidate(&Self::module_id_of(uri));
         let file_id = self.db.intern(uri);
+        let interrupt = self.db.interrupt_of(file_id);
         let state = Arc::new(run_pipeline(
             source,
             uri.to_owned(),
             self.session(),
             Depth::Checked,
+            &interrupt,
         ));
+        if interrupt.is_requested() {
+            self.invalidate(&Self::module_id_of(uri));
+            return false;
+        }
 
         let current_exports = extract_exports(&state);
         let exports_changed = match self.exports.get(&file_id) {
@@ -158,6 +162,7 @@ impl Workspace {
 
         let mut rev = self.revision.write().unwrap_or_else(|e| e.into_inner());
         rev.bump();
+        true
     }
 
     fn module_id_of(uri: &str) -> vn_core::ModuleId {
@@ -171,7 +176,13 @@ impl Workspace {
             return;
         }
         self.invalidate(&Self::module_id_of(&uri));
-        let state = run_pipeline(source, uri.clone(), self.session(), Depth::Checked);
+        let state = run_pipeline(
+            source,
+            uri.clone(),
+            self.session(),
+            Depth::Checked,
+            &Interrupt::default(),
+        );
         let mut idx = self.index.write().unwrap_or_else(|e| e.into_inner());
         idx.update_file(&uri, &state);
     }
@@ -225,10 +236,4 @@ fn extract_exports(state: &DocumentState) -> ModuleExports {
         }
     }
     ModuleExports::build(exported_symbols)
-}
-
-impl Default for Workspace {
-    fn default() -> Self {
-        Self::new()
-    }
 }

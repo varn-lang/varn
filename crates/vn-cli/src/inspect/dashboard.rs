@@ -14,6 +14,7 @@ pub fn debug_lsp(session: &vn_pipeline::Session, path: &str, source: &str, flags
         uri,
         session,
         vn_lsp::pipeline::Depth::Checked,
+        &Default::default(),
     );
 
     if flags.lsp_symbols {

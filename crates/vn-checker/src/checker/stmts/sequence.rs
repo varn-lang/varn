@@ -14,7 +14,7 @@ impl<'r> Checker<'r> {
     fn check_stmts_with_guards(&mut self, rec: &mut Recorder, stmts: &[StmtId], bind: &BindResult) {
         let arena = self.ast_arena;
         let mut i = 0;
-        while i < stmts.len() {
+        while i < stmts.len() && !self.interrupt.is_requested() {
             let stmt_id = stmts[i];
             let stmt = arena.stmt(stmt_id);
 

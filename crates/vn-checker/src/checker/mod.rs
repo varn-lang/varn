@@ -43,6 +43,8 @@ pub(crate) use crate::checker_enrichment::enrich_call_returns;
 pub struct Checker<'r> {
     pub(crate) resolver: &'r dyn vn_sem::resolver::ImportResolver,
 
+    pub(crate) interrupt: vn_sem::output::Interrupt,
+
     pub(crate) ast_arena: &'r AstArena,
     pub(crate) diagnostics: vn_core::DiagnosticBag,
     pub(crate) source_file: std::sync::Arc<str>,
@@ -100,6 +102,7 @@ impl<'r> Checker<'r> {
             &mut profile,
         );
         let mut rec = recorder::Recorder::new(options.record_types);
+        checker.interrupt = options.interrupt.clone();
         if !options.declarations_only {
             stages::run_pass(&mut checker, &mut rec, program, &mut bind, &mut profile);
         }

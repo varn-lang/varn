@@ -4,6 +4,7 @@ use crate::semantic_info::{CallResolution, MemberResolution};
 use crate::symbol::SymbolId;
 use crate::types::{ClassMemberInfo, Type};
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -225,10 +226,24 @@ pub struct CheckProfile {
     pub cleanup: Duration,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
+pub struct Interrupt(Arc<AtomicBool>);
+
+impl Interrupt {
+    pub fn request(&self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+
+    pub fn is_requested(&self) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
+#[derive(Clone, Debug, Default)]
 pub struct CheckOptions {
     pub record_types: bool,
     pub declarations_only: bool,
+    pub interrupt: Interrupt,
 }
 
 impl CheckOptions {
@@ -240,6 +255,7 @@ impl CheckOptions {
         Self {
             record_types: true,
             declarations_only: false,
+            interrupt: Interrupt::default(),
         }
     }
 
@@ -247,6 +263,7 @@ impl CheckOptions {
         Self {
             record_types: false,
             declarations_only: true,
+            interrupt: Interrupt::default(),
         }
     }
 }

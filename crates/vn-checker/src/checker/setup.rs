@@ -13,6 +13,7 @@ impl<'r> Checker<'r> {
     ) -> Self {
         Checker {
             resolver,
+            interrupt: Default::default(),
             ast_arena,
             diagnostics: vn_core::DiagnosticBag::new(),
             source_file,

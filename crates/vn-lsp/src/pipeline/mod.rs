@@ -1,7 +1,8 @@
 mod params;
 
 use rustc_hash::FxHashMap;
-use vn_pipeline::{Session, Source};
+use vn_pipeline::{Analysis, Session, Source};
+use vn_sem::output::Interrupt;
 
 use crate::document::{uri_to_path, DocumentAnalysis, LspDiag, RelatedLocation, TokenRecord};
 use vn_core::ast::{AstArena, Decl, StmtId, StmtKind};
@@ -36,24 +37,32 @@ pub enum Depth {
     Checked,
 }
 
+impl Depth {
+    fn analyze(self, session: &Session, unit: &Source, interrupt: &Interrupt) -> Analysis {
+        match self {
+            Depth::Outline => session.outline(unit),
+            Depth::Checked => session.analyze_until(unit, interrupt.clone()),
+        }
+    }
+}
+
 pub fn run_pipeline(
     source: String,
     uri: String,
     session: &Session,
     depth: Depth,
+    interrupt: &Interrupt,
 ) -> DocumentAnalysis {
     vn_builtins::register_provider();
     let path = uri_to_path(&uri);
     let resolver = session.shared_resolver();
 
     let unit = Source::virtual_source(&path, &source);
-    let (analysis, linted) = match depth {
-        Depth::Outline => (session.outline(&unit), Vec::new()),
-        Depth::Checked => {
-            let analysis = session.analyze(&unit);
-            let linted = lint_outcome(session, &unit, &analysis);
-            (analysis, linted)
-        }
+    let analysis = depth.analyze(session, &unit, interrupt);
+    let linted = if depth == Depth::Checked && !interrupt.is_requested() {
+        lint_outcome(session, &unit, &analysis)
+    } else {
+        Vec::new()
     };
     let raw_tokens = analysis.tokens.tokens;
     let trivia = analysis.tokens.trivia;
@@ -255,11 +264,7 @@ pub fn run_pipeline(
     }
 }
 
-fn lint_outcome(
-    session: &Session,
-    unit: &Source,
-    analysis: &vn_pipeline::Analysis,
-) -> Vec<vn_core::Diagnostic> {
+fn lint_outcome(session: &Session, unit: &Source, analysis: &Analysis) -> Vec<vn_core::Diagnostic> {
     if !session.lint_admits(std::path::Path::new(unit.path())) {
         return Vec::new();
     }

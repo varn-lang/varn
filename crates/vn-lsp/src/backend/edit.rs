@@ -39,6 +39,7 @@ pub(crate) async fn completion(
                         uri.clone(),
                         an.workspace.session(),
                         crate::pipeline::Depth::Checked,
+                        &Default::default(),
                     )),
                     Position::new(probed.line, probed.character),
                 ),
