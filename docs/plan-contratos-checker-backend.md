@@ -170,7 +170,9 @@ Hecho cuando: cada razón que quede describe una frontera real del lenguaje.
 
 #### 2.1 Huecos medidos como `unrecorded`
 
-Hecho. No queda ningún nodo `unrecorded` en `tests` ni en `std`. Eran tres
+Parcial. No queda ninguna expresión `unrecorded`, pero la medición no contaba
+declaraciones: al contarlas quedan 2014 (globales, parámetros, locales,
+retornos y campos). Huecos de expresiones ya cerrados: Eran tres
 huecos: los miembros abstractos no tenían slot de vtable; una superclase
 importada que ningún tipo nombraba dejaba al hijo sin la vtable heredada (se
 ejecutaba el método equivocado); `this` de una extensión sobre un record no
