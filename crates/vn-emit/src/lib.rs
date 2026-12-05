@@ -58,6 +58,11 @@ pub fn emit_module(
 
     let mut member_types = namespace_scope::imported_globals(&bind.namespace_imports);
     declared.extend(member_types.iter().map(|(name, _)| name.clone()));
+    for namespace in &bind.namespace_imports {
+        if namespace.binding == namespace.hang {
+            declared.remove(&namespace.hang);
+        }
+    }
     let symbol_types: rustc_hash::FxHashMap<u32, vn_sem::types::Type> = bind
         .arena
         .all()
