@@ -168,6 +168,24 @@ resuelven con despacho estático.
 
 Hecho cuando: cada razón que quede describe una frontera real del lenguaje.
 
+#### 2.1 Huecos medidos como `unrecorded`
+
+Hecho. No queda ningún nodo `unrecorded` en `tests` ni en `std`. Eran tres
+huecos: los miembros abstractos no tenían slot de vtable; una superclase
+importada que ningún tipo nombraba dejaba al hijo sin la vtable heredada (se
+ejecutaba el método equivocado); `this` de una extensión sobre un record no
+llevaba tipo. La VM reserva ahora la vtable que calcula el TIR.
+
+La vtable de una clase importada se sigue derivando aparte en
+`foreign_collect.rs`; se unifica en la fase 3.
+
+Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
+`vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
+
+#### 2.2 Interfaz
+
+Pendiente: 234 accesos por nombre.
+
 ### Fase 3. Árbol tipado como salida del checker
 
 **Decisión: son dos niveles, un árbol tipado (HIR) y el TIR.**
