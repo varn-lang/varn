@@ -1,0 +1,5 @@
+// expect: error[VN3002]
+enum E {
+    A;
+    static x = nowhere
+}

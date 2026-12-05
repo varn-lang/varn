@@ -23,6 +23,7 @@ mod literal_fit;
 mod nominal_shapes;
 mod param_defaults;
 mod profile;
+mod property_init;
 pub(crate) mod recorder;
 mod scope_records;
 mod setup;

@@ -131,7 +131,8 @@ impl<'r> Checker<'r> {
                 }
             }
             Pattern::Rest { argument, .. } => self.check_pattern(rec, argument, value_ty, bind),
-            Pattern::Assignment { left, .. } => {
+            Pattern::Assignment { left, right, .. } => {
+                self.check_expr(rec, *right, bind);
                 self.check_pattern(rec, left, value_ty, bind);
             }
         }

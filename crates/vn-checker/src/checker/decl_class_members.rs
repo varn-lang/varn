@@ -1,7 +1,7 @@
 use super::recorder::Recorder;
 use super::Checker;
 use vn_core::ast::ClassMember;
-use vn_core::{Diagnostic, ErrorCode};
+
 use vn_sem::bind::BindResult;
 
 impl<'r> Checker<'r> {
@@ -48,32 +48,14 @@ impl<'r> Checker<'r> {
                             false,
                         );
                     }
-                    if let Some(init_expr) = *init
-                        && type_ann.is_none()
-                    {
-                        self.check_expr(rec, init_expr, bind);
-                    }
-                    if let Some(init_expr) = *init
-                        && let Some(ann) = type_ann
-                    {
-                        let prop_ty = self.resolve_type_node_cached(ann, bind);
-                        let key_str = bind.interner.resolve(*key);
-                        self.with_expected(Some(prop_ty), |checker| {
-                                checker.check_expr(rec, init_expr, bind);
-                                let init_ty = checker.infer_type(rec, init_expr, bind);
-                                if !checker.value_fits(rec, &prop_ty, &init_ty, Some(init_expr), Some(bind)) {
-                                    let prop_ty_s = prop_ty.display(&checker.ty_table, &bind.interner);
-                                    let init_ty_s = init_ty.display(&checker.ty_table, &bind.interner);
-                                    checker.emit(
-                                        Diagnostic::error(ErrorCode::TypeMismatch, format!(
-                                            "type mismatch: property '{}' is declared as '{}' but initialised with '{}'",
-                                            key_str, prop_ty_s, init_ty_s
-                                        ))
-                                        .with_range(*range),
-                                    );
-                                }
-                            });
-                    }
+                    self.check_property_initializer(
+                        rec,
+                        *key,
+                        type_ann.as_ref(),
+                        *init,
+                        *range,
+                        bind,
+                    );
                 }
                 ClassMember::Constructor {
                     params,
@@ -255,10 +237,18 @@ impl<'r> Checker<'r> {
                     self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }
+                ClassMember::StaticBlock { body, range } => {
+                    let saved_scope = self.cursor.current_scope;
+                    if let Some(block_scope) = self.next_child_scope(bind) {
+                        self.cursor.current_scope = block_scope;
+                        self.record_scope(rec, range.start.offset);
+                    }
+                    self.check_stmt(rec, *body, bind);
+                    self.cursor.current_scope = saved_scope;
+                }
                 ClassMember::Method { .. }
                 | ClassMember::Getter { .. }
-                | ClassMember::Setter { .. }
-                | ClassMember::StaticBlock { .. } => {}
+                | ClassMember::Setter { .. } => {}
             }
         }
     }

@@ -20,6 +20,16 @@ impl<'r> Checker<'r> {
             self.cursor.current_scope = enum_scope;
         }
 
+        for variant in &e.members {
+            let inits = variant
+                .init
+                .into_iter()
+                .chain(variant.payload_fields.iter().filter_map(|field| field.init));
+            for init in inits {
+                self.check_expr(rec, init, bind);
+            }
+        }
+
         for member in &e.body {
             match member {
                 ClassMember::Field { .. } => {}
@@ -43,27 +53,14 @@ impl<'r> Checker<'r> {
                             false,
                         );
                     }
-                    if let Some(init_expr) = *init
-                        && let Some(ann) = type_ann
-                    {
-                        let prop_ty = self.resolve_type_node_cached(ann, bind);
-                        let key_str = bind.interner.resolve(*key);
-                        self.with_expected(Some(prop_ty), |checker| {
-                                checker.check_expr(rec, init_expr, bind);
-                                let init_ty = checker.infer_type(rec, init_expr, bind);
-                                if !checker.value_fits(rec, &prop_ty, &init_ty, Some(init_expr), Some(bind)) {
-                                    let prop_ty_s = prop_ty.display(&checker.ty_table, &bind.interner);
-                                    let init_ty_s = init_ty.display(&checker.ty_table, &bind.interner);
-                                    checker.emit(
-                                        Diagnostic::error(ErrorCode::TypeMismatch, format!(
-                                            "type mismatch: property '{}' is declared as '{}' but initialised with '{}'",
-                                            key_str, prop_ty_s, init_ty_s
-                                        ))
-                                        .with_range(*range),
-                                    );
-                                }
-                            });
-                    }
+                    self.check_property_initializer(
+                        rec,
+                        *key,
+                        type_ann.as_ref(),
+                        *init,
+                        *range,
+                        bind,
+                    );
                 }
                 ClassMember::Method {
                     key,
@@ -344,6 +341,7 @@ impl<'r> Checker<'r> {
                                 self.ast_arena,
                                 bind,
                             ));
+                    self.check_param_defaults(rec, params, bind);
                     self.in_function_body(false, false, |c| c.check_stmt(rec, body, bind));
                     self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
