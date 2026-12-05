@@ -69,12 +69,14 @@ pub fn op_declare_layout(
     if class_nv.is_heap()
         && let Some(HeapObj::Class(cls)) = heap.get_mut(class_nv.as_heap())
     {
+        let method_slots = layout.method_slots.clone();
         if !cls.set_layout(layout) {
             return Err(RuntimeError::new(format!(
                 "cannot declare layout: class '{}' is frozen",
                 cls.name
             )));
         }
+        cls.reserve_method_slots(&method_slots);
         return Ok(());
     }
     Err(RuntimeError::new(format!(

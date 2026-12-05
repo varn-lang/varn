@@ -183,11 +183,14 @@ impl Checker<'_> {
             let mut level_has_ctor = false;
             let mut level_has_init = false;
             for m in &ordered {
-                if m.is_static || m.is_abstract {
+                if m.is_static {
                     continue;
                 }
                 match m.kind {
                     ClassMemberKind::Property | ClassMemberKind::Variable => {
+                        if m.is_abstract {
+                            continue;
+                        }
                         if m.kind == ClassMemberKind::Property && m.has_init {
                             level_has_init = true;
                         }
@@ -224,7 +227,7 @@ impl Checker<'_> {
                 upsert(Arc::from(TokenKind::Constructor.as_str()), ctor_ty, None);
             }
             for m in &ordered {
-                if m.is_static || m.is_abstract {
+                if m.is_static {
                     continue;
                 }
                 match m.kind {

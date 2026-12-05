@@ -181,6 +181,21 @@ impl ClassObj {
         *self.ctor_cache.borrow_mut() = None;
     }
 
+    pub fn reserve_method_slots(&self, names: &[Arc<str>]) {
+        let mut method_map = self.method_map.borrow_mut();
+        let mut vtable = self.vtable.borrow_mut();
+        let mut vtable_owners = self.vtable_owners.borrow_mut();
+        for name in names {
+            if !method_map.contains_key(name.as_ref()) {
+                method_map.insert(name.clone(), vtable.len());
+                vtable.push(VmValue::null());
+                vtable_owners.push(None);
+            }
+        }
+        drop((method_map, vtable, vtable_owners));
+        self.vtable_version.fetch_add(1, Ordering::Relaxed);
+    }
+
     pub fn add_method(&self, name: impl Into<Arc<str>>, value: VmValue) -> bool {
         self.add_method_with_owner(name, value, None)
     }

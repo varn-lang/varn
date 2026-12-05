@@ -154,12 +154,13 @@ fn build_one_class(
     ordered.sort_by_key(|m| m.offset);
 
     for m in &ordered {
-        if m.is_static || m.is_abstract {
+        if m.is_static {
             continue;
         }
         match m.kind {
             ClassMemberKind::Property | ClassMemberKind::Variable => {
-                if !inherited_fields.contains_key(&m.name)
+                if !m.is_abstract
+                    && !inherited_fields.contains_key(&m.name)
                     && seen_field.insert(m.name.clone(), ()).is_none()
                 {
                     let field_bt =
@@ -216,7 +217,7 @@ fn build_one_class(
     }
 
     for m in &ordered {
-        if m.is_static || m.is_abstract {
+        if m.is_static {
             continue;
         }
         match m.kind {

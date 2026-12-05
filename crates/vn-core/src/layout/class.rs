@@ -33,6 +33,8 @@ pub struct ClassLayout {
 
     pub gc: GcLayout,
 
+    pub method_slots: Vec<Arc<str>>,
+
     #[serde(default)]
     pub is_value: bool,
 }
@@ -75,6 +77,7 @@ impl ClassLayout {
             alignment: max_align,
             fields,
             gc,
+            method_slots: Vec::new(),
             is_value: false,
         }
     }

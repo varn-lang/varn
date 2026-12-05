@@ -90,7 +90,7 @@ impl ClassInfo {
             .iter()
             .map(|f| (f.name.clone(), f.ty.field_kind(types)))
             .collect();
-        let layout = ClassLayout::from_fields(&kinds);
+        let mut layout = ClassLayout::from_fields(&kinds);
 
         let mut vtable: Vec<VtableEntry> =
             parent_info.map(|p| p.vtable.clone()).unwrap_or_default();
@@ -104,6 +104,8 @@ impl ClassInfo {
                 });
             }
         }
+
+        layout.method_slots = vtable.iter().map(|entry| entry.name.clone()).collect();
 
         ClassInfo {
             name,
