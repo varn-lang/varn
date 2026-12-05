@@ -37,28 +37,32 @@ impl ProjectIndex {
     }
 
     pub fn update_file(&mut self, uri: &str, state: &DocumentState) {
-        if !self.module_exports.contains_key(uri) {
-            builder::index_file(self, uri, state);
-            return;
-        }
-        self.remove_file(uri);
+        self.unindex(uri);
         builder::index_file(self, uri, state);
     }
 
     pub fn remove_file(&mut self, uri: &str) {
-        self.module_exports.remove(uri);
-        for entries in self.name_index.values_mut() {
-            entries.retain(|e| e.uri.as_ref() != uri);
-        }
-        self.name_index.retain(|_, v| !v.is_empty());
+        self.unindex(uri);
+        self.reverse_deps.remove(uri);
+        self.module_cache.retain(|_, v| v != uri);
+    }
 
+    fn unindex(&mut self, uri: &str) {
+        let Some(entries) = self.module_exports.remove(uri) else {
+            return;
+        };
+        let names: BTreeSet<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        for name in names {
+            if let Some(defs) = self.name_index.get_mut(name) {
+                defs.retain(|e| e.uri.as_ref() != uri);
+                if defs.is_empty() {
+                    self.name_index.remove(name);
+                }
+            }
+        }
         for dependents in self.reverse_deps.values_mut() {
             dependents.remove(uri);
         }
-
-        self.reverse_deps.remove(uri);
-
-        self.module_cache.retain(|_, v| v != uri);
     }
 
     pub fn definitions_of(&self, name: &str) -> &[Arc<ExportEntry>] {
