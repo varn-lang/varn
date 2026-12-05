@@ -1,4 +1,5 @@
-use super::{BackendTy, LiteralStrId, ShapeField, ShapeId, TyId, TyListId, UnionId};
+use super::{BackendTy, LiteralStrId, ShapeField, ShapeId, SigId, TyId, TyListId, UnionId};
+use crate::tables::Signature;
 
 #[derive(Debug, Default, Clone)]
 pub struct TyTable {
@@ -6,6 +7,8 @@ pub struct TyTable {
     pub(super) entries: Vec<BackendTy>,
     pub(super) dedup: rustc_hash::FxHashMap<BackendTy, u32>,
     pub(super) lists: Vec<Vec<BackendTy>>,
+    pub(super) signatures: Vec<Signature>,
+    pub(super) signature_ids: rustc_hash::FxHashMap<Signature, u32>,
     pub(super) shapes: Vec<Vec<ShapeField>>,
     pub(super) shape_names: Vec<Option<std::sync::Arc<str>>>,
     pub(super) named_shapes: rustc_hash::FxHashMap<usize, u32>,
@@ -63,6 +66,24 @@ impl TyTable {
 
     pub fn contains_list(&self, id: TyListId) -> bool {
         (id.0 as usize) < self.lists.len()
+    }
+
+    pub fn intern_signature(&mut self, signature: Signature) -> SigId {
+        if let Some(&i) = self.signature_ids.get(&signature) {
+            return SigId(i);
+        }
+        let i = self.signatures.len() as u32;
+        self.signatures.push(signature.clone());
+        self.signature_ids.insert(signature, i);
+        SigId(i)
+    }
+
+    pub fn signature(&self, id: SigId) -> Option<&Signature> {
+        self.signatures.get(id.0 as usize)
+    }
+
+    pub fn signatures(&self) -> &[Signature] {
+        &self.signatures
     }
 
     pub fn enter_alias(&mut self, name: &str) -> bool {

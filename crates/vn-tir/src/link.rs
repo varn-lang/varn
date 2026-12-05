@@ -78,12 +78,11 @@ impl Linker {
                 return None;
             }
             let name = inlined_name(key, &original.name);
-            module.signatures.push(Signature {
+            let sig = module.types.intern_signature(Signature {
                 params: function.params.clone(),
                 return_ty: function.return_ty,
                 has_rest: false,
             });
-            let sig = SigId(module.signatures.len() as u32 - 1);
             function.sig = sig;
             function.name = name.clone();
             let slot = module.globals.len() as u32;

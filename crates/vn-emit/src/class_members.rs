@@ -6,14 +6,14 @@ use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId};
 use vn_sem::bind::BindResult;
 use vn_sem::output::TypeEntry;
-use vn_tir::{SigId, Signature, TirFunction, TyTable};
+use vn_tir::{SigId, TirFunction, TyTable};
 
 pub(super) fn class_info_sig(
     ctx: &ModuleCtx<'_>,
     class_id: Option<vn_tir::ClassId>,
     key: &str,
     arity: usize,
-    signatures: &mut Vec<Signature>,
+    types: &mut TyTable,
 ) -> SigId {
     class_id
         .and_then(|cid| {
@@ -22,7 +22,7 @@ pub(super) fn class_info_sig(
                 .and_then(|s| info.method_at(s))
                 .map(|e| e.sig)
         })
-        .unwrap_or_else(|| fresh_sig(signatures, arity))
+        .unwrap_or_else(|| fresh_sig(types, arity))
 }
 fn emit_constructor(
     params: &[vn_core::ast::Param],
@@ -35,12 +35,11 @@ fn emit_constructor(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
 ) {
     let sig = class_id
         .and_then(|cid| ctx.classes[cid.0 as usize].constructor)
-        .unwrap_or_else(|| fresh_sig(signatures, params.len()));
+        .unwrap_or_else(|| fresh_sig(types, params.len()));
     let id = emit_member_fn(
         Arc::from(format!("{class_name}.constructor")),
         params,
@@ -55,7 +54,6 @@ fn emit_constructor(
         ctx,
         expr_table,
         types,
-        signatures,
         out,
     );
     def.methods.push(vn_tir::TirClassMember {
@@ -69,7 +67,6 @@ fn emit_constructor(
             ctx,
             expr_table,
             types,
-            signatures,
             out,
             &mut def.prelude,
             class_id,
@@ -87,7 +84,6 @@ pub(super) fn emit_class_members(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
 ) {
     use vn_core::ast::ClassMember;
@@ -103,7 +99,6 @@ pub(super) fn emit_class_members(
             ctx,
             expr_table,
             types,
-            signatures,
             out,
         );
     }
@@ -125,7 +120,6 @@ pub(super) fn emit_class_members(
                 ctx,
                 expr_table,
                 types,
-                signatures,
                 out,
             ),
             ClassMember::Method {
@@ -138,14 +132,12 @@ pub(super) fn emit_class_members(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let sig = if modifiers.is_static {
-                    super::functions::static_method_sig(
-                        bind, class_name, key_str, ctx, types, signatures,
-                    )
-                    .unwrap_or_else(|| {
-                        class_info_sig(ctx, class_id, key_str, params.len(), signatures)
-                    })
+                    super::functions::static_method_sig(bind, class_name, key_str, ctx, types)
+                        .unwrap_or_else(|| {
+                            class_info_sig(ctx, class_id, key_str, params.len(), types)
+                        })
                 } else {
-                    class_info_sig(ctx, class_id, key_str, params.len(), signatures)
+                    class_info_sig(ctx, class_id, key_str, params.len(), types)
                 };
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{key_str}")),
@@ -161,7 +153,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 let decos = lower_decorator_exprs(
@@ -170,7 +161,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                     &mut def.prelude,
                     class_id,
@@ -195,7 +185,7 @@ pub(super) fn emit_class_members(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Get.key(key_str);
-                let sig = class_info_sig(ctx, class_id, &accessor, 0, signatures);
+                let sig = class_info_sig(ctx, class_id, &accessor, 0, types);
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{accessor}")),
                     &[],
@@ -210,7 +200,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 let decos = lower_decorator_exprs(
@@ -219,7 +208,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                     &mut def.prelude,
                     class_id,
@@ -242,7 +230,7 @@ pub(super) fn emit_class_members(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Set.key(key_str);
-                let sig = class_info_sig(ctx, class_id, &accessor, 1, signatures);
+                let sig = class_info_sig(ctx, class_id, &accessor, 1, types);
                 let ps = std::slice::from_ref(param);
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{accessor}")),
@@ -258,7 +246,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 let decos = lower_decorator_exprs(
@@ -267,7 +254,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                     &mut def.prelude,
                     class_id,
@@ -294,7 +280,6 @@ pub(super) fn emit_class_members(
                         ctx,
                         expr_table,
                         types,
-                        signatures,
                         out,
                         &mut def.prelude,
                         class_id,
@@ -315,7 +300,6 @@ pub(super) fn emit_class_members(
                             ctx,
                             expr_table,
                             types,
-                            signatures,
                             out,
                             out.len() as u32,
                             class_id,
@@ -329,7 +313,7 @@ pub(super) fn emit_class_members(
                 }
             }
             ClassMember::StaticBlock { body, .. } => {
-                let sig = fresh_sig(signatures, 0);
+                let sig = fresh_sig(types, 0);
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.<static>")),
                     &[],
@@ -344,7 +328,6 @@ pub(super) fn emit_class_members(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 def.static_blocks.push(id);

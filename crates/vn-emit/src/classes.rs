@@ -1,7 +1,7 @@
 use super::body::ModuleCtx;
 use super::class_members::emit_class_members;
 use super::decl_classify::{anon_class_of, class_decl, enum_decl, namespace_decl};
-use super::functions::{emit_member_fn, fresh_sig, lower_outer};
+use super::functions::{emit_member_fn, lower_outer};
 use super::namespaces::ns_nested_types;
 use super::ty::NameResolver;
 use rustc_hash::FxHashMap;
@@ -35,7 +35,6 @@ pub(super) fn build_class_defs(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, vn_sem::output::TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     functions: &mut Vec<TirFunction>,
     nested: &super::nested_types::NestedTypes,
     first_nested_ordinal: u32,
@@ -45,16 +44,13 @@ pub(super) fn build_class_defs(
     let emit_type = |decl: &vn_core::ast::Decl,
                      class_defs: &mut Vec<vn_tir::TirClassDef>,
                      functions: &mut Vec<TirFunction>,
-                     types: &mut TyTable,
-                     signatures: &mut Vec<Signature>| {
+                     types: &mut TyTable| {
         if let Some(class) = class_decl(decl).or_else(|| anon_class_of(decl, ast_arena)) {
             class_defs.push(emit_class(
-                class, ast_arena, bind, ctx, expr_table, types, signatures, functions,
+                class, ast_arena, bind, ctx, expr_table, types, functions,
             ));
         } else if let Some(en) = enum_decl(decl) {
-            class_defs.push(emit_enum(
-                en, ast_arena, ctx, expr_table, types, signatures, functions,
-            ));
+            class_defs.push(emit_enum(en, ast_arena, ctx, expr_table, types, functions));
         }
     };
     for &stmt in &program.body {
@@ -65,10 +61,10 @@ pub(super) fn build_class_defs(
             || enum_decl(decl).is_some()
             || anon_class_of(decl, ast_arena).is_some()
         {
-            emit_type(decl, &mut class_defs, functions, types, signatures);
+            emit_type(decl, &mut class_defs, functions, types);
         } else if let Some(ns) = namespace_decl(decl) {
             for nested in ns_nested_types(ns) {
-                emit_type(nested, &mut class_defs, functions, types, signatures);
+                emit_type(nested, &mut class_defs, functions, types);
             }
         }
     }
@@ -80,7 +76,7 @@ pub(super) fn build_class_defs(
             break;
         }
         for decl in &met[emitted..] {
-            emit_type(decl, &mut class_defs, functions, types, signatures);
+            emit_type(decl, &mut class_defs, functions, types);
         }
         emitted = met.len();
     }
@@ -93,7 +89,6 @@ pub(super) fn emit_class(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::TirClassDef {
     let class_name: Arc<str> = class
@@ -128,7 +123,6 @@ pub(super) fn emit_class(
             ctx,
             expr_table,
             types,
-            signatures,
             out,
             out.len() as u32,
             None,
@@ -147,7 +141,6 @@ pub(super) fn emit_class(
             ctx,
             expr_table,
             types,
-            signatures,
             out,
             out.len() as u32,
             class_id,
@@ -161,16 +154,8 @@ pub(super) fn emit_class(
         let mut stmts = Vec::new();
         let base = out.len() as u32;
         let mut cls: Vec<TirFunction> = Vec::new();
-        let mut em = super::body::FnEmitter::new(
-            ast_arena,
-            expr_table,
-            types,
-            *ctx,
-            signatures,
-            &mut cls,
-            base,
-            vec![],
-        );
+        let mut em =
+            super::body::FnEmitter::new(ast_arena, expr_table, types, *ctx, &mut cls, base, vec![]);
         if let Some(cid) = class_id {
             em = em.with_this(cid);
         }
@@ -205,7 +190,6 @@ pub(super) fn emit_class(
         ctx,
         expr_table,
         types,
-        signatures,
         out,
     );
 
@@ -228,23 +212,24 @@ pub(super) fn emit_class(
         }
     } else if !field_defaults.is_empty() {
         let forwards = class.super_class.is_some();
-        let sig = fresh_sig(signatures, 0);
         let rest_ty = BackendTy::Array(types.intern(BackendTy::Dynamic(DynReason::Unrecorded)));
         let inherited = def
             .parent
             .and_then(|parent| crate::tables::inherited_constructor(ctx.classes, parent))
-            .and_then(|parent_sig| signatures.get(parent_sig.0 as usize).cloned());
+            .and_then(|parent_sig| types.signature(parent_sig).cloned());
         let (forward_tys, forward_rest) = match &inherited {
             Some(parent_sig) => (parent_sig.params.clone(), parent_sig.has_rest),
             None => (vec![rest_ty], true),
         };
-        signatures[sig.0 as usize].params = if forwards {
-            forward_tys.clone()
-        } else {
-            vec![]
-        };
-        signatures[sig.0 as usize].has_rest = forwards && forward_rest;
-        signatures[sig.0 as usize].return_ty = BackendTy::Void;
+        let sig = types.intern_signature(Signature {
+            params: if forwards {
+                forward_tys.clone()
+            } else {
+                vec![]
+            },
+            return_ty: BackendTy::Void,
+            has_rest: forwards && forward_rest,
+        });
         let id = emit_member_fn(
             Arc::from(format!("{class_name}.constructor")),
             &[],
@@ -259,7 +244,6 @@ pub(super) fn emit_class(
             ctx,
             expr_table,
             types,
-            signatures,
             out,
         );
         out[id.0 as usize].has_rest = forwards && forward_rest;

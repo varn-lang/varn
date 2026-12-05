@@ -172,7 +172,7 @@ impl<'a> FnEmitter<'a> {
         {
             return Some(shape);
         }
-        let sig = fallback.and_then(|s| self.signatures.get(s.0 as usize))?;
+        let sig = fallback.and_then(|s| self.tt.signature(s))?;
         Some((sig.params.clone(), sig.has_rest))
     }
 }

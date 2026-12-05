@@ -5,8 +5,8 @@ use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId, ExprId, ExprKind};
 use vn_sem::output::TypeEntry;
 use vn_tir::{
-    BackendTy, ClassId, DynReason, EnumId, LocalId, Resolution, Signature, Span, TirBinding,
-    TirExpr, TirExprKind, TirFunction, TirSlot, TirStmt, TyTable,
+    BackendTy, ClassId, DynReason, EnumId, LocalId, Resolution, Span, TirBinding, TirExpr,
+    TirExprKind, TirFunction, TirSlot, TirStmt, TyTable,
 };
 
 impl<'a> FnEmitter<'a> {
@@ -15,7 +15,6 @@ impl<'a> FnEmitter<'a> {
         expr_table: &'a FxHashMap<AstId, TypeEntry>,
         tt: &'a mut TyTable,
         m: ModuleCtx<'a>,
-        signatures: &'a mut Vec<Signature>,
         out_closures: &'a mut Vec<TirFunction>,
         closure_base: u32,
         params: Vec<Arc<str>>,
@@ -25,7 +24,6 @@ impl<'a> FnEmitter<'a> {
             expr_table,
             tt,
             m,
-            signatures,
             out_closures,
             closure_base,
             locals: Vec::new(),

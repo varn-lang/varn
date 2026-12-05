@@ -196,7 +196,7 @@ impl EnumInfo {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Signature {
     pub params: Vec<BackendTy>,
     pub return_ty: BackendTy,

@@ -26,10 +26,12 @@ pub(super) fn emit_member_fn(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::FnId {
-    let sig_snapshot = signatures[sig.0 as usize].clone();
+    let sig_snapshot = types
+        .signature(sig)
+        .expect("the member signature was interned")
+        .clone();
     let param_names: Vec<Arc<str>> = params.iter().map(|p| param_name(p, ctx.interner)).collect();
     let fn_id = vn_tir::FnId(out.len() as u32);
     let base = out.len() as u32 + 1;
@@ -40,7 +42,6 @@ pub(super) fn emit_member_fn(
             expr_table,
             types,
             *ctx,
-            signatures,
             &mut mcls,
             base,
             param_names,
@@ -116,14 +117,12 @@ pub(super) fn emit_member_fn(
     fn_id
 }
 
-pub(super) fn fresh_sig(signatures: &mut Vec<Signature>, arity: usize) -> SigId {
-    let id = SigId(signatures.len() as u32);
-    signatures.push(Signature {
+pub(super) fn fresh_sig(types: &mut TyTable, arity: usize) -> SigId {
+    types.intern_signature(Signature {
         params: vec![BackendTy::Dynamic(DynReason::Unrecorded); arity],
         return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
         has_rest: false,
-    });
-    id
+    })
 }
 
 pub(super) fn lower_outer(
@@ -132,22 +131,12 @@ pub(super) fn lower_outer(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     closures: &mut Vec<TirFunction>,
     base: u32,
     this_class: Option<vn_tir::ClassId>,
     namespace: Option<&str>,
 ) -> (Vec<TirStmt>, TirExpr) {
-    let mut em = FnEmitter::new(
-        ast_arena,
-        expr_table,
-        types,
-        *ctx,
-        signatures,
-        closures,
-        base,
-        vec![],
-    );
+    let mut em = FnEmitter::new(ast_arena, expr_table, types, *ctx, closures, base, vec![]);
     if let Some(cid) = this_class {
         em = em.with_this(cid);
     }
@@ -162,7 +151,6 @@ pub(super) fn static_method_sig(
     key: &str,
     ctx: &ModuleCtx<'_>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
 ) -> Option<SigId> {
     let members = &bind.type_members.classes.get(class_name)?.members;
     let ty = members
@@ -183,7 +171,6 @@ pub(super) fn static_method_sig(
         ctx.interner,
         types,
         ctx.names,
-        signatures,
     ))
 }
 pub(super) fn emit_function(
@@ -194,7 +181,6 @@ pub(super) fn emit_function(
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
     ctx: &ModuleCtx<'_>,
-    signatures: &mut Vec<Signature>,
     closures: &mut Vec<TirFunction>,
     closure_base: u32,
 ) -> TirFunction {
@@ -271,8 +257,7 @@ pub(super) fn emit_function(
         };
     }
 
-    let sig = SigId(signatures.len() as u32);
-    signatures.push(Signature {
+    let sig = types.intern_signature(Signature {
         params: param_tys.clone(),
         return_ty,
         has_rest: f.params.last().is_some_and(|p| p.is_rest),
@@ -289,7 +274,6 @@ pub(super) fn emit_function(
             expr_table,
             types,
             *ctx,
-            signatures,
             closures,
             closure_base,
             param_names,

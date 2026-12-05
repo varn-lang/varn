@@ -351,4 +351,10 @@ fn lower_builtin(
 pub fn prime(tt: &mut TyTable) {
     let id = tt.intern(BackendTy::Never);
     debug_assert_eq!(id, NEVER_TY);
+    let empty = tt.intern_signature(vn_tir::Signature {
+        params: vec![],
+        return_ty: BackendTy::Void,
+        has_rest: false,
+    });
+    debug_assert_eq!(empty, vn_tir::SigId(0));
 }

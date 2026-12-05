@@ -9,7 +9,7 @@ use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId, Program, StmtKind};
 use vn_core::AtomInterner;
-use vn_tir::{BackendTy, Signature, TirBinding, TirFunction, TirStmt, TyTable};
+use vn_tir::{BackendTy, TirBinding, TirFunction, TirStmt, TyTable};
 pub(super) fn lower_top_level(
     program: &Program,
     ast_arena: &AstArena,
@@ -18,23 +18,13 @@ pub(super) fn lower_top_level(
     global_slots: &FxHashMap<Arc<str>, u32>,
     interner: &AtomInterner,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     expr_table: &FxHashMap<AstId, vn_sem::output::TypeEntry>,
     closures: &mut Vec<TirFunction>,
     base: u32,
 ) -> ((Vec<BackendTy>, Vec<TirBinding>), bool, Vec<TirStmt>) {
     let mut top_body = Vec::new();
-    let mut top = FnEmitter::new(
-        ast_arena,
-        expr_table,
-        types,
-        *ctx,
-        signatures,
-        closures,
-        base,
-        vec![],
-    )
-    .into_top_level();
+    let mut top =
+        FnEmitter::new(ast_arena, expr_table, types, *ctx, closures, base, vec![]).into_top_level();
     let mut class_ord: u32 = 0;
     top.push_dispose_frame();
     for &stmt in &program.body {

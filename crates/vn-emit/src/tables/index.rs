@@ -1,12 +1,11 @@
 use super::classes::build_classes;
 use super::enums::build_enums;
-use super::signatures::seed_signatures;
 use crate::ty::{lower_type, NameResolver, ScopedTypeParams};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_sem::bind::BindResult;
 use vn_tir::{BackendTy, ClassId, EnumId};
-use vn_tir::{ClassInfo, EnumInfo, Signature, TyTable, VariantInfo};
+use vn_tir::{ClassInfo, EnumInfo, TyTable, VariantInfo};
 
 #[derive(Default)]
 pub struct NameIndex {
@@ -92,7 +91,6 @@ pub struct Tables {
     pub classes: Vec<ClassInfo>,
     pub class_origins: Vec<Option<Arc<str>>>,
     pub enums: Vec<EnumInfo>,
-    pub signatures: Vec<Signature>,
     pub names: NameIndex,
 }
 
@@ -162,7 +160,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         names.enums.insert(n.clone(), EnumId(i as u32));
     }
 
-    let mut signatures = seed_signatures();
     let mut foreign_parent_infos: Vec<ClassInfo> = Vec::with_capacity(foreign_classes_sorted.len());
     for f in &foreign_classes_sorted {
         let mut fields: Vec<(Arc<str>, BackendTy)> = Vec::with_capacity(f.fields.len());
@@ -188,7 +185,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                         &bind.interner,
                         tt,
                         &names,
-                        &mut signatures,
                     ),
                     None => super::intern_signature(
                         &entry.ty,
@@ -196,7 +192,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                         &bind.interner,
                         tt,
                         &names,
-                        &mut signatures,
                     ),
                 };
                 (entry.key.clone(), sig)
@@ -210,7 +205,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             &bind.interner,
             tt,
             &names,
-            &mut signatures,
         );
         let mut info = ClassInfo::new_with_methods(
             f.name.clone(),
@@ -220,16 +214,9 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             statics,
             tt,
         );
-        info.constructor = f.constructor.map(|ctor| {
-            super::intern_signature(
-                &ctor,
-                &bind.ty_table,
-                &bind.interner,
-                tt,
-                &names,
-                &mut signatures,
-            )
-        });
+        info.constructor = f
+            .constructor
+            .map(|ctor| super::intern_signature(&ctor, &bind.ty_table, &bind.interner, tt, &names));
         info.import_binding = f.import_binding.clone();
         info.layout.is_value = f.is_struct;
         foreign_parent_infos.push(info);
@@ -243,7 +230,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         &class_names,
         &desugar.foreign_inherited_fields,
         &foreign_parent_infos,
-        &mut signatures,
     );
     classes.extend(foreign_parent_infos);
     for (i, f) in foreign_classes_sorted.iter().enumerate() {
@@ -264,7 +250,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         tt,
         &names,
         &enum_names,
-        &mut signatures,
     );
     enums.extend(foreign.iter().map(|f| {
         let scoped = ScopedTypeParams {
@@ -282,7 +267,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                 &bind.interner,
                 tt,
                 &scoped,
-                &mut signatures,
             ),
             variants: f
                 .variants
@@ -309,7 +293,6 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         classes,
         class_origins,
         enums,
-        signatures,
         names,
     }
 }

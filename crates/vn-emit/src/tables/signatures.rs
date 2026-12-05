@@ -4,21 +4,12 @@ use vn_core::{AtomInterner, TypeKind};
 use vn_sem::types::{CheckerTyTable, Type};
 use vn_tir::{BackendTy, Signature, TyTable};
 
-pub(super) fn seed_signatures() -> Vec<Signature> {
-    vec![Signature {
-        params: vec![],
-        return_ty: BackendTy::Void,
-        has_rest: false,
-    }]
-}
-
 pub(crate) fn intern_signature(
     ty: &Type,
     table: &CheckerTyTable,
     interner: &AtomInterner,
     tt: &mut TyTable,
     names: &dyn NameResolver,
-    signatures: &mut Vec<Signature>,
 ) -> vn_tir::SigId {
     let (params, return_ty, has_rest) = match table.get(ty.0) {
         TypeKind::Fn(fid) => {
@@ -73,13 +64,11 @@ pub(crate) fn intern_signature(
             false,
         ),
     };
-    let id = signatures.len() as u32;
-    signatures.push(Signature {
+    tt.intern_signature(Signature {
         params,
         return_ty,
         has_rest,
-    });
-    vn_tir::SigId(id)
+    })
 }
 
 pub(crate) fn accessor_signature(
@@ -89,18 +78,15 @@ pub(crate) fn accessor_signature(
     interner: &AtomInterner,
     tt: &mut TyTable,
     names: &dyn NameResolver,
-    signatures: &mut Vec<Signature>,
 ) -> vn_tir::SigId {
     let value = lower_type(property, table, interner, tt, names);
     let (params, return_ty) = match kind {
         vn_core::AccessorKind::Get => (vec![], value),
         vn_core::AccessorKind::Set => (vec![value], BackendTy::Void),
     };
-    let id = signatures.len() as u32;
-    signatures.push(Signature {
+    tt.intern_signature(Signature {
         params,
         return_ty,
         has_rest: false,
-    });
-    vn_tir::SigId(id)
+    })
 }

@@ -54,19 +54,11 @@ impl<'a> FnEmitter<'a> {
         return_ty: BackendTy,
     ) -> Option<vn_tir::SigId> {
         let (params, has_rest) = self.checked_shape(call_id)?;
-        let sig = vn_tir::Signature {
+        Some(self.tt.intern_signature(vn_tir::Signature {
             params,
             return_ty,
             has_rest,
-        };
-        let at = match self.signatures.iter().position(|known| *known == sig) {
-            Some(at) => at,
-            None => {
-                self.signatures.push(sig);
-                self.signatures.len() - 1
-            }
-        };
-        Some(vn_tir::SigId(at as u32))
+        }))
     }
 
     pub(super) fn widened(&mut self, arg: TirExpr, param: BackendTy) -> TirExpr {

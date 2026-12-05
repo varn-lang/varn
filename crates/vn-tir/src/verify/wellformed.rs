@@ -52,7 +52,7 @@ fn check_declarations(m: &TirModule, errors: &mut Vec<VerifyError>) {
         }
     }
 
-    for sig in &m.signatures {
+    for sig in m.types.signatures() {
         for param_ty in &sig.params {
             check_ty(m, *param_ty, &dummy_expr, errors);
         }

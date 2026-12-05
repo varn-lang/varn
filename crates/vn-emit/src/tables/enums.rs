@@ -6,7 +6,7 @@ use std::sync::Arc;
 use vn_core::AtomInterner;
 use vn_sem::bind::BindResult;
 use vn_sem::types::{CheckerTyTable, ClassMemberKind};
-use vn_tir::{EnumInfo, Signature, TyTable, VariantInfo, VtableEntry};
+use vn_tir::{EnumInfo, TyTable, VariantInfo, VtableEntry};
 
 pub(super) fn build_enums(
     bind: &BindResult,
@@ -15,7 +15,6 @@ pub(super) fn build_enums(
     tt: &mut TyTable,
     names: &NameIndex,
     enum_names: &[Arc<str>],
-    signatures: &mut Vec<Signature>,
 ) -> Vec<EnumInfo> {
     enum_names
         .iter()
@@ -33,7 +32,6 @@ pub(super) fn build_enums(
                 interner,
                 tt,
                 names,
-                signatures,
             ),
             variants: bind
                 .enum_layout(name)
@@ -73,7 +71,6 @@ pub(super) fn enum_members<'a>(
     interner: &AtomInterner,
     tt: &mut TyTable,
     names: &dyn NameResolver,
-    signatures: &mut Vec<Signature>,
 ) -> Vec<VtableEntry> {
     use vn_core::AccessorKind;
     let mut ordered: Vec<_> = members.collect();
@@ -94,7 +91,7 @@ pub(super) fn enum_members<'a>(
             ClassMemberKind::Method | ClassMemberKind::Function | ClassMemberKind::Constructor => {
                 push(
                     name.clone(),
-                    intern_signature(ty, table, interner, tt, names, signatures),
+                    intern_signature(ty, table, interner, tt, names),
                     &mut out,
                 );
             }
@@ -113,30 +110,14 @@ pub(super) fn enum_members<'a>(
             ClassMemberKind::Getter => {
                 push(
                     Arc::from(AccessorKind::Get.key(name)),
-                    accessor_signature(
-                        AccessorKind::Get,
-                        ty,
-                        table,
-                        interner,
-                        tt,
-                        names,
-                        signatures,
-                    ),
+                    accessor_signature(AccessorKind::Get, ty, table, interner, tt, names),
                     &mut out,
                 );
             }
             ClassMemberKind::Setter => {
                 push(
                     Arc::from(AccessorKind::Set.key(name)),
-                    accessor_signature(
-                        AccessorKind::Set,
-                        ty,
-                        table,
-                        interner,
-                        tt,
-                        names,
-                        signatures,
-                    ),
+                    accessor_signature(AccessorKind::Set, ty, table, interner, tt, names),
                     &mut out,
                 );
             }

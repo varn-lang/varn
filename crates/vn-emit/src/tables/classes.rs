@@ -18,7 +18,6 @@ pub(super) fn build_classes(
     class_names: &[Arc<str>],
     foreign: &ForeignFields,
     foreign_parent_infos: &[ClassInfo],
-    signatures: &mut Vec<Signature>,
 ) -> Vec<ClassInfo> {
     let mut built: Vec<Option<ClassInfo>> = vec![None; class_names.len()];
     for i in 0..class_names.len() {
@@ -32,7 +31,6 @@ pub(super) fn build_classes(
             foreign,
             foreign_parent_infos,
             i,
-            signatures,
             &mut built,
         );
     }
@@ -51,7 +49,6 @@ fn build_with_parents(
     foreign: &ForeignFields,
     foreign_parent_infos: &[ClassInfo],
     i: usize,
-    signatures: &mut Vec<Signature>,
     built: &mut [Option<ClassInfo>],
 ) {
     let mut chain = vec![i];
@@ -80,7 +77,6 @@ fn build_with_parents(
                 &class_names[c],
                 foreign.get(&class_names[c]).map(Vec::as_slice),
                 foreign_parent_infos,
-                signatures,
                 built,
             );
             built[c] = Some(info);
@@ -97,7 +93,6 @@ fn build_one_class(
     name: &Arc<str>,
     foreign: Option<&[vn_sem::output::InheritedField]>,
     foreign_parent_infos: &[ClassInfo],
-    signatures: &mut Vec<Signature>,
     built: &[Option<ClassInfo>],
 ) -> ClassInfo {
     let parent_name = bind.class_parents.get(name);
@@ -142,7 +137,6 @@ fn build_one_class(
         interner,
         tt,
         names,
-        signatures,
     );
 
     let mut seen_field: FxHashMap<Arc<str>, ()> = FxHashMap::default();
@@ -174,11 +168,11 @@ fn build_one_class(
                 }
             }
             ClassMemberKind::Method | ClassMemberKind::Function => {
-                let sig = intern_signature(&m.ty, table, interner, tt, names, signatures);
+                let sig = intern_signature(&m.ty, table, interner, tt, names);
                 push_method(m.name.clone(), sig, &mut method_names);
             }
             ClassMemberKind::Constructor => {
-                let sig = intern_signature(&m.ty, table, interner, tt, names, signatures);
+                let sig = intern_signature(&m.ty, table, interner, tt, names);
                 constructor = Some(sig);
                 push_method(
                     Arc::from(vn_core::TokenKind::Constructor.as_str()),
@@ -207,8 +201,7 @@ fn build_one_class(
         if let Some(psig) = parent_ctor {
             constructor = Some(psig);
         } else if has_init {
-            let id = vn_tir::SigId(signatures.len() as u32);
-            signatures.push(Signature {
+            let id = tt.intern_signature(Signature {
                 params: Vec::new(),
                 return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
                 has_rest: false,
@@ -235,7 +228,6 @@ fn build_one_class(
                     interner,
                     tt,
                     names,
-                    signatures,
                 );
                 push_method(
                     Arc::from(vn_core::AccessorKind::Get.key(&m.name)),
@@ -251,7 +243,6 @@ fn build_one_class(
                     interner,
                     tt,
                     names,
-                    signatures,
                 );
                 push_method(
                     Arc::from(vn_core::AccessorKind::Set.key(&m.name)),
@@ -295,7 +286,6 @@ pub(super) fn build_statics<'a>(
     interner: &AtomInterner,
     tt: &mut TyTable,
     names: &dyn NameResolver,
-    signatures: &mut Vec<Signature>,
 ) -> Vec<(Arc<str>, BackendTy, Option<vn_tir::SigId>)> {
     let mut statics: Vec<(Arc<str>, BackendTy, Option<vn_tir::SigId>)> = Vec::new();
     for (kind, name, ty, optional) in members.clone() {
@@ -321,7 +311,7 @@ pub(super) fn build_statics<'a>(
                 if statics.iter().any(|(n, _, _)| n == name) {
                     continue;
                 }
-                let sig = intern_signature(ty, table, interner, tt, names, signatures);
+                let sig = intern_signature(ty, table, interner, tt, names);
                 statics.push((
                     name.clone(),
                     BackendTy::Dynamic(DynReason::Declared),

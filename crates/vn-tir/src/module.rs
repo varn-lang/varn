@@ -148,7 +148,6 @@ pub struct TirModule {
     pub classes: Vec<crate::tables::ClassInfo>,
     pub class_origins: Vec<Option<Arc<str>>>,
     pub enums: Vec<crate::tables::EnumInfo>,
-    pub signatures: Vec<crate::tables::Signature>,
     pub functions: Vec<TirFunction>,
     pub globals: Vec<BackendTy>,
 
@@ -166,7 +165,7 @@ impl TirModule {
         self.enums.get(id.0 as usize)
     }
     pub fn signature(&self, id: SigId) -> Option<&crate::tables::Signature> {
-        self.signatures.get(id.0 as usize)
+        self.types.signature(id)
     }
     pub fn function(&self, id: FnId) -> Option<&TirFunction> {
         self.functions.get(id.0 as usize)

@@ -44,7 +44,7 @@ impl<'a> FnEmitter<'a> {
         };
         let param = ci
             .method_at(set_slot)
-            .and_then(|entry| self.signatures.get(entry.sig.0 as usize))
+            .and_then(|entry| self.tt.signature(entry.sig))
             .and_then(|sig| sig.params.first().copied())?;
         let obj = self.lower_expr(object);
         let v = self.assign_value(value);

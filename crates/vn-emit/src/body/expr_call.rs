@@ -126,7 +126,7 @@ impl<'a> FnEmitter<'a> {
             };
             let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
             let takes_rest = callee_sig
-                .and_then(|sig| self.signatures.get(sig.0 as usize))
+                .and_then(|sig| self.tt.signature(sig))
                 .is_none_or(|sig| sig.has_rest);
             let mut targs = targs;
             if let Some((_, arity)) = self

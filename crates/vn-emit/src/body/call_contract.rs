@@ -34,7 +34,6 @@ impl<'a> FnEmitter<'a> {
                     self.m.interner,
                     self.tt,
                     self.m.names,
-                    self.signatures,
                 )
             })
     }

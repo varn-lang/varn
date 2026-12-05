@@ -8,7 +8,7 @@ use vn_core::AtomInterner;
 use vn_tir::{
     BackendTy, DynReason, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt, TirUnOp,
 };
-use vn_tir::{Signature, TirFunction, TyTable};
+use vn_tir::{TirFunction, TyTable};
 
 pub(super) fn apply_one_decorator(top: &mut FnEmitter, prev: TirExpr, deco: TirExpr) -> TirExpr {
     let ty = prev.ty;
@@ -96,7 +96,6 @@ pub(super) fn lower_decorator_exprs(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<vn_core::ast::AstId, vn_sem::output::TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
     prelude: &mut Vec<TirStmt>,
     class_id: Option<vn_tir::ClassId>,
@@ -111,7 +110,6 @@ pub(super) fn lower_decorator_exprs(
                 ctx,
                 expr_table,
                 types,
-                signatures,
                 out,
                 out.len() as u32,
                 class_id,

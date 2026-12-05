@@ -6,8 +6,8 @@ use vn_core::ast::{AstArena, AstId};
 use vn_core::{Atom, AtomInterner};
 use vn_sem::output::TypeEntry;
 use vn_tir::{
-    BackendTy, ClassId, ClassInfo, EnumId, EnumInfo, LocalId, Signature, TirBinding, TirExpr,
-    TirFunction, TirStmt, TyTable,
+    BackendTy, ClassId, ClassInfo, EnumId, EnumInfo, LocalId, TirBinding, TirExpr, TirFunction,
+    TirStmt, TyTable,
 };
 
 #[derive(Clone)]
@@ -60,7 +60,6 @@ pub(crate) struct FnEmitter<'a> {
     pub expr_table: &'a FxHashMap<AstId, TypeEntry>,
     pub tt: &'a mut TyTable,
     pub(super) m: ModuleCtx<'a>,
-    pub signatures: &'a mut Vec<Signature>,
 
     pub(super) out_closures: &'a mut Vec<TirFunction>,
     pub(super) closure_base: u32,

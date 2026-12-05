@@ -46,7 +46,6 @@ pub fn emit_module(
         classes,
         class_origins,
         enums,
-        mut signatures,
         names,
     } = tables::build(bind, desugar, &mut types);
 
@@ -131,7 +130,6 @@ pub fn emit_module(
             expr_table,
             &mut types,
             &ctx,
-            &mut signatures,
             &mut closures,
             n_free,
         );
@@ -147,7 +145,6 @@ pub fn emit_module(
         &global_slots,
         interner,
         &mut types,
-        &mut signatures,
         expr_table,
         &mut closures,
         tl_base,
@@ -178,7 +175,6 @@ pub fn emit_module(
         &ctx,
         expr_table,
         &mut types,
-        &mut signatures,
         &mut functions,
         &nested,
         first_nested_ordinal,
@@ -190,7 +186,6 @@ pub fn emit_module(
         &ctx,
         expr_table,
         &mut types,
-        &mut signatures,
         &mut functions,
     );
 
@@ -231,7 +226,6 @@ pub fn emit_module(
         classes,
         class_origins,
         enums,
-        signatures,
         functions,
         globals,
         global_names,

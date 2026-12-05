@@ -90,7 +90,7 @@ impl FnEmitter<'_> {
         callee_sig: Option<vn_tir::SigId>,
     ) -> bool {
         let params = callee_sig
-            .and_then(|sig| self.signatures.get(sig.0 as usize))
+            .and_then(|sig| self.tt.signature(sig))
             .map(|sig| sig.params.as_slice());
         targs.iter().enumerate().all(|(slot, arg)| {
             let untyped = matches!(arg.value().ty, BackendTy::Dynamic(_));
@@ -128,7 +128,7 @@ impl FnEmitter<'_> {
         let c = target.into_expr();
         let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
         let takes_rest = callee_sig
-            .and_then(|sig| self.signatures.get(sig.0 as usize))
+            .and_then(|sig| self.tt.signature(sig))
             .is_none_or(|sig| sig.has_rest);
         let known = self.m.scoped_fns.get(&key).copied();
         let mut targs = targs;

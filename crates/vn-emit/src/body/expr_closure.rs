@@ -67,7 +67,6 @@ impl<'a> FnEmitter<'a> {
             self.expr_table,
             &mut *self.tt,
             self.m,
-            &mut *self.signatures,
             &mut *self.out_closures,
             self.closure_base,
             param_names,
@@ -180,12 +179,11 @@ impl FnEmitter<'_> {
                 self.m.interner,
                 self.tt,
                 self.m.names,
-                self.signatures,
             )
         });
         let checked = sig.and_then(|sig| {
-            self.signatures
-                .get(sig.0 as usize)
+            self.tt
+                .signature(sig)
                 .filter(|s| s.params.len() == arity)
                 .map(|s| (sig, s))
         });

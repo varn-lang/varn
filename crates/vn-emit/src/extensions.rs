@@ -8,7 +8,7 @@ use vn_core::ast::{AstArena, AstId, Decl, Program, StmtId, StmtKind};
 use vn_core::extension_names::ExtensionKind;
 use vn_core::AtomInterner;
 use vn_sem::output::TypeEntry;
-use vn_tir::{BackendTy, DynReason, Signature, TirFunction, TyTable};
+use vn_tir::{BackendTy, DynReason, TirFunction, TyTable};
 
 pub(super) fn top_level_extensions<'a>(
     program: &'a Program,
@@ -177,7 +177,6 @@ pub(super) fn emit_extensions(
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
 ) {
     use vn_core::ast::ExtensionMember;
@@ -253,13 +252,12 @@ pub(super) fn emit_extensions(
                 ),
             };
             let arity = params.len();
-            let sig = fresh_sig(signatures, arity);
+            let sig = fresh_sig(types, arity);
             let base = out.len() as u32 + 1;
             let mut mcls: Vec<TirFunction> = Vec::new();
             let (body_stmts, (locals, bindings)) = {
-                let mut em = FnEmitter::new(
-                    ast_arena, expr_table, types, *ctx, signatures, &mut mcls, base, params,
-                );
+                let mut em =
+                    FnEmitter::new(ast_arena, expr_table, types, *ctx, &mut mcls, base, params);
                 if let Some(cid) = this_cid {
                     em = em.with_this(cid);
                 } else if !matches!(recv_ty, BackendTy::Dynamic(_)) {

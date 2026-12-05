@@ -5,14 +5,13 @@ use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId};
 use vn_sem::output::TypeEntry;
-use vn_tir::{Signature, TirFunction, TyTable};
+use vn_tir::{TirFunction, TyTable};
 pub(super) fn emit_enum(
     en: &vn_core::ast::EnumDecl,
     ast_arena: &AstArena,
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
-    signatures: &mut Vec<Signature>,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::TirClassDef {
     use vn_core::ast::ClassMember;
@@ -70,7 +69,6 @@ pub(super) fn emit_enum(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                     out.len() as u32,
                     None,
@@ -100,7 +98,7 @@ pub(super) fn emit_enum(
                 ..
             } => {
                 let key_str = ctx.interner.resolve(*key);
-                let sig = enum_member_sig(ctx, enum_id, key_str, params.len(), signatures);
+                let sig = enum_member_sig(ctx, enum_id, key_str, params.len(), types);
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{key_str}")),
                     params,
@@ -115,7 +113,6 @@ pub(super) fn emit_enum(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 def.methods.push(vn_tir::TirClassMember {
@@ -129,7 +126,6 @@ pub(super) fn emit_enum(
                         ctx,
                         expr_table,
                         types,
-                        signatures,
                         out,
                         &mut def.prelude,
                         None,
@@ -142,7 +138,7 @@ pub(super) fn emit_enum(
                 decorators,
                 ..
             } => {
-                let sig = fresh_sig(signatures, params.len());
+                let sig = fresh_sig(types, params.len());
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.constructor")),
                     params,
@@ -157,7 +153,6 @@ pub(super) fn emit_enum(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 def.methods.push(vn_tir::TirClassMember {
@@ -171,7 +166,6 @@ pub(super) fn emit_enum(
                         ctx,
                         expr_table,
                         types,
-                        signatures,
                         out,
                         &mut def.prelude,
                         None,
@@ -187,7 +181,7 @@ pub(super) fn emit_enum(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Get.key(key_str);
-                let sig = enum_member_sig(ctx, enum_id, &accessor, 0, signatures);
+                let sig = enum_member_sig(ctx, enum_id, &accessor, 0, types);
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{accessor}")),
                     &[],
@@ -202,7 +196,6 @@ pub(super) fn emit_enum(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 def.accessors.push(vn_tir::TirClassAccessor {
@@ -216,7 +209,6 @@ pub(super) fn emit_enum(
                         ctx,
                         expr_table,
                         types,
-                        signatures,
                         out,
                         &mut def.prelude,
                         None,
@@ -233,7 +225,7 @@ pub(super) fn emit_enum(
             } => {
                 let key_str = ctx.interner.resolve(*key);
                 let accessor = vn_core::AccessorKind::Set.key(key_str);
-                let sig = enum_member_sig(ctx, enum_id, &accessor, 1, signatures);
+                let sig = enum_member_sig(ctx, enum_id, &accessor, 1, types);
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{accessor}")),
                     std::slice::from_ref(param),
@@ -248,7 +240,6 @@ pub(super) fn emit_enum(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 def.accessors.push(vn_tir::TirClassAccessor {
@@ -262,7 +253,6 @@ pub(super) fn emit_enum(
                         ctx,
                         expr_table,
                         types,
-                        signatures,
                         out,
                         &mut def.prelude,
                         None,
@@ -283,7 +273,6 @@ pub(super) fn emit_enum(
                         ctx,
                         expr_table,
                         types,
-                        signatures,
                         out,
                         &mut def.prelude,
                         None,
@@ -304,7 +293,6 @@ pub(super) fn emit_enum(
                             ctx,
                             expr_table,
                             types,
-                            signatures,
                             out,
                             out.len() as u32,
                             None,
@@ -318,7 +306,7 @@ pub(super) fn emit_enum(
                 }
             }
             ClassMember::StaticBlock { body, .. } => {
-                let sig = fresh_sig(signatures, 0);
+                let sig = fresh_sig(types, 0);
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.<static>")),
                     &[],
@@ -333,7 +321,6 @@ pub(super) fn emit_enum(
                     ctx,
                     expr_table,
                     types,
-                    signatures,
                     out,
                 );
                 def.static_blocks.push(id);
@@ -352,7 +339,7 @@ fn enum_member_sig(
     enum_id: Option<vn_tir::EnumId>,
     key: &str,
     arity: usize,
-    signatures: &mut Vec<vn_tir::Signature>,
+    types: &mut TyTable,
 ) -> vn_tir::SigId {
     enum_id
         .and_then(|id| ctx.enums.get(id.0 as usize))
@@ -360,5 +347,5 @@ fn enum_member_sig(
             let slot = info.member_slot(key)?;
             Some(info.member_at(slot)?.sig)
         })
-        .unwrap_or_else(|| fresh_sig(signatures, arity))
+        .unwrap_or_else(|| fresh_sig(types, arity))
 }
