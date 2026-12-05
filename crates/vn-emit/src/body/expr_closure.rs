@@ -28,7 +28,7 @@ impl<'a> FnEmitter<'a> {
             name: Arc::from("<closure>"),
             sig: SigId(0),
             params: vec![],
-            return_ty: BackendTy::Dynamic(DynReason::Unrecorded),
+            return_ty: BackendTy::Void,
             locals: vec![],
             bindings: vec![],
             body: vec![],

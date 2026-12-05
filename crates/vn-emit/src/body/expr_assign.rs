@@ -4,9 +4,7 @@ use std::sync::Arc;
 use vn_core::ast::operators::AssignOp;
 use vn_core::ast::operators::LogicalOp;
 use vn_core::ast::ExprId;
-use vn_tir::{
-    BackendTy, DynReason, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt, TirUnOp,
-};
+use vn_tir::{BackendTy, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 #[derive(Clone)]
 pub(super) enum AssignValue {
@@ -24,12 +22,7 @@ impl<'a> FnEmitter<'a> {
 
     pub(crate) fn this_field_assign(&mut self, field: Arc<str>, value: TirExpr) -> TirStmt {
         let this = self.this_var(Span::EMPTY);
-        let target = self.field_place(
-            this,
-            field,
-            BackendTy::Dynamic(DynReason::Unrecorded),
-            Span::EMPTY,
-        );
+        let target = self.field_place(this, field, value.ty, Span::EMPTY);
         TirStmt::Expr(TirExpr {
             kind: TirExprKind::Assign {
                 target: Box::new(target),
