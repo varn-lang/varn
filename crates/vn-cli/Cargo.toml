@@ -52,6 +52,7 @@ ureq          = { version = "2", features = ["json"] }
 tar           = "0.4"
 flate2        = "1"
 mimalloc = "0.1.52"
+libmimalloc-sys = { version = "0.1.49", features = ["extended"] }
 dhat     = { version = "0.3", optional = true }
 
 [lints]

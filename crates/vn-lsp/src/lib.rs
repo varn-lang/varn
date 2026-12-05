@@ -17,7 +17,7 @@ fn init_std() -> Option<&'static str> {
 }
 
 #[tokio::main]
-pub async fn run_server() {
+pub async fn run_server(reclaim: analysis::ReclaimMemory) {
     let std_error = init_std();
 
     eprintln!("Varn LSP server listening on stdio (JSON-RPC). Connect your editor or press Ctrl+C to exit.");
@@ -25,14 +25,14 @@ pub async fn run_server() {
     let stdin = tokio::io::stdin();
     let stdout = tokio::io::stdout();
     let (service, socket) =
-        tower_lsp_f::LspService::new(|client| backend::Backend::new(client, std_error));
+        tower_lsp_f::LspService::new(|client| backend::Backend::new(client, std_error, reclaim));
     tower_lsp_f::Server::new(stdin, stdout, socket)
         .serve(service)
         .await;
 }
 
 #[tokio::main]
-pub async fn run_server_tcp(addr: &str) {
+pub async fn run_server_tcp(addr: &str, reclaim: analysis::ReclaimMemory) {
     let std_error = init_std();
 
     let listener = match tokio::net::TcpListener::bind(addr).await {
@@ -48,8 +48,9 @@ pub async fn run_server_tcp(addr: &str) {
     while let Ok((stream, client_addr)) = listener.accept().await {
         eprintln!("LSP client connected from {client_addr}");
         let (read, write) = stream.into_split();
-        let (service, socket) =
-            tower_lsp_f::LspService::new(|client| backend::Backend::new(client, std_error));
+        let (service, socket) = tower_lsp_f::LspService::new(|client| {
+            backend::Backend::new(client, std_error, reclaim)
+        });
         let service = tower_lsp_f::Server::new(read, write, socket).serve(service);
         tokio::spawn(async move {
             service.await;

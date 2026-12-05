@@ -3,7 +3,7 @@ use std::time::Instant;
 use tower_lsp_f::lsp_types::*;
 use tower_lsp_f::Client;
 
-use crate::analysis::{AnalysisHandle, Analyzer};
+use crate::analysis::{AnalysisHandle, Analyzer, ReclaimMemory};
 
 pub(crate) const SLOW_REQUEST_MS: u128 = 30;
 
@@ -24,10 +24,10 @@ pub struct Backend {
 }
 
 impl Backend {
-    pub fn new(client: Client, std_error: Option<&'static str>) -> Self {
+    pub fn new(client: Client, std_error: Option<&'static str>, reclaim: ReclaimMemory) -> Self {
         Self {
             client,
-            analysis: AnalysisHandle::spawn(),
+            analysis: AnalysisHandle::spawn(reclaim),
             std_error,
             settings: super::settings::Settings::new(),
             progress_supported: std::sync::atomic::AtomicBool::new(false),

@@ -2,6 +2,7 @@ use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::db::Database;
 use crate::workspace::Workspace;
@@ -12,6 +13,10 @@ pub struct Analyzer {
 
 type Job = Box<dyn FnOnce(&mut Analyzer) + Send>;
 
+pub type ReclaimMemory = fn();
+
+const IDLE_BEFORE_RECLAIM: Duration = Duration::from_millis(500);
+
 #[derive(Clone)]
 pub struct AnalysisHandle {
     fg_tx: mpsc::UnboundedSender<Job>,
@@ -20,7 +25,7 @@ pub struct AnalysisHandle {
 }
 
 impl AnalysisHandle {
-    pub fn spawn() -> Self {
+    pub fn spawn(reclaim: ReclaimMemory) -> Self {
         let (fg_tx, mut fg_rx) = mpsc::unbounded_channel::<Job>();
         let (bg_tx, mut bg_rx) = mpsc::unbounded_channel::<Job>();
         let db = Arc::new(Database::new());
@@ -29,22 +34,30 @@ impl AnalysisHandle {
             .name("vn-analysis".to_owned())
             .spawn(move || {
                 let rt = tokio::runtime::Builder::new_current_thread()
+                    .enable_time()
                     .build()
                     .expect("failed to start the analysis thread's runtime");
                 rt.block_on(async move {
                     let mut analyzer = Analyzer {
                         workspace: Workspace::new(shared),
                     };
+                    let mut dirty = false;
                     loop {
                         let job = tokio::select! {
                             biased;
                             job = fg_rx.recv() => job,
                             job = bg_rx.recv() => job,
+                            () = tokio::time::sleep(IDLE_BEFORE_RECLAIM), if dirty => {
+                                reclaim();
+                                dirty = false;
+                                continue;
+                            }
                         };
                         match job {
                             Some(job) => job(&mut analyzer),
                             None => break,
                         }
+                        dirty = true;
                     }
                 });
             })
