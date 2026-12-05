@@ -184,11 +184,24 @@ La vtable de una clase importada se sigue derivando aparte en
 Pendiente: borrar `DynReason::Unrecorded`. Sigue siendo el respaldo en
 `vn-emit`; cada sitio pasa a tener su tipo o a ser un error interno.
 
-El corpus ya no produce ningún `unrecorded`. La auditoría por posiciones (un
-nombre inexistente en cada lugar del lenguaje) quedó sin posiciones
-silenciosas. Falta, antes de borrar la variante: (1) explicar el tipo `Error`
-que baja una prueba de tipo en `generics-named-edges`; (2) convertir los
-marcadores de `vn-emit` en búsquedas que no pueden fallar.
+El corpus ya no produce ningún `unrecorded`, la auditoría por posiciones quedó
+sin posiciones silenciosas y el tipo `Error` ya no llega al emisor desde la
+suite ni los ejemplos (venía de un spread que llenaba parámetros fijos y de un
+parámetro de tipo rellenado con el `Error` de su llamador).
+
+Falta, antes de borrar la variante:
+
+1. `vn-lsp` (`compiler_inspect::emit_tir`) y `vn-debug` (`debug_tir`) bajan a
+   TIR sin que esas funciones exijan un programa sin errores.
+2. Dar su tipo real a cada reserva de `vn-emit` que no sea un marcador muerto:
+   global nativo función (`expr_ident`), reenvío de constructor sin firma
+   heredada (`classes`), `this` sin tipo (`scope`), elementos de un patrón
+   (`pattern_bind`), firma de un callee que no es `Fn` (`tables/signatures`).
+3. Convertir el resto en búsquedas que no pueden fallar y borrar la variante.
+
+`Array.push` y `unshift` reciben un solo elemento: `a.push(...b)` ya no
+compila (antes añadía solo el primero). Hacerlos variádicos devuelve la forma
+de TypeScript.
 
 #### 2.2 Interfaz
 
