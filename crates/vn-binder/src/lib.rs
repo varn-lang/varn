@@ -26,6 +26,7 @@ mod forwarder;
 mod heritage;
 mod imports;
 mod interface;
+mod native_contract;
 pub mod paths;
 mod regex_hygiene;
 mod type_names;

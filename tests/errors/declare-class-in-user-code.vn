@@ -1,0 +1,4 @@
+// expect: error[VN2007]
+declare class K {
+    x: int
+}

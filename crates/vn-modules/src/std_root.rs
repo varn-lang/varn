@@ -86,6 +86,30 @@ pub fn in_source_tree(file: &str) -> bool {
     }
 }
 
+pub fn in_native_contracts(file: &str) -> bool {
+    let (StdSource::SourceTree(std_dir), _) = resolve() else {
+        return false;
+    };
+    let Some(crates) = std_dir.parent().map(|repo| repo.join("crates")) else {
+        return false;
+    };
+    let (Ok(file), Ok(crates)) = (std::fs::canonicalize(file), std::fs::canonicalize(crates))
+    else {
+        return false;
+    };
+    let Ok(inside) = file.strip_prefix(crates) else {
+        return false;
+    };
+    let mut parts = inside
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy());
+    parts
+        .next()
+        .is_some_and(|name| name.starts_with("vn-native-"))
+        && parts.next().as_deref() == Some("src")
+        && parts.next().as_deref() == Some("modules")
+}
+
 fn dev_checkout_std() -> Option<StdSource> {
     let exe = std::env::current_exe().ok()?;
     find_dev_std_from(&exe)

@@ -11,6 +11,7 @@ fn type_only(kind: vn_sem::symbol::SymbolKind) -> bool {
 
 impl<'r> super::Binder<'r> {
     pub(super) fn bind_decl(&mut self, decl: &Decl) {
+        self.require_native_contract(decl);
         match decl {
             Decl::Variable(v) => self.bind_variable(v),
             Decl::Function(f) => self.bind_function(f),
