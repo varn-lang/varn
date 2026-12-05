@@ -322,7 +322,11 @@ natives! {
             let new_len = all.len();
             let old_len = len as usize;
             for (i, v) in all.into_iter().enumerate() {
-                this.set(ctx, i, v);
+                if i < old_len {
+                    this.set(ctx, i, v);
+                } else {
+                    this.push(ctx, v);
+                }
             }
             for _ in new_len..old_len {
                 this.pop(ctx);

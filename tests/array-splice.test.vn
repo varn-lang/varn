@@ -1,0 +1,29 @@
+import { describe, it, expect } from "std:test";
+
+await describe("array splice", async () => {
+    await it("inserts past the original length", () => {
+        const items = [1]
+        items.splice(1, 0, 5, 6)
+        expect(items).toEqual([1, 5, 6])
+    })
+
+    await it("returns what it removed while growing", () => {
+        const items = [1, 2, 3, 4]
+        const removed = items.splice(1, 2, 7, 8, 9)
+        expect(removed).toEqual([2, 3])
+        expect(items).toEqual([1, 7, 8, 9, 4])
+    })
+
+    await it("spreads an array into its rest parameter", () => {
+        const items = ["a"]
+        const more = ["b", "c"]
+        items.splice(0, 1, ...more)
+        expect(items).toEqual(["b", "c"])
+    })
+
+    await it("shrinks", () => {
+        const items = [1, 2, 3]
+        items.splice(0, 2)
+        expect(items).toEqual([3])
+    })
+})
