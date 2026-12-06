@@ -5,7 +5,7 @@ use std::sync::Arc;
 use vn_core::ast::ClassMember;
 use vn_core::{Diagnostic, ErrorCode};
 use vn_sem::bind::BindResult;
-use vn_sem::types::ClassMemberKind;
+use vn_sem::types::{ClassMemberInfo, ClassMemberKind};
 
 impl<'r> Checker<'r> {
     pub(super) fn check_class(
@@ -69,6 +69,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         for member in &c.body {
+            self.check_override_kind(member, superclass_members, bind);
             match member {
                 ClassMember::Method {
                     key,
@@ -130,5 +131,52 @@ impl<'r> Checker<'r> {
                 | ClassMember::StaticBlock { .. } => {}
             }
         }
+    }
+
+    fn check_override_kind(
+        &mut self,
+        member: &ClassMember,
+        superclass_members: &[ClassMemberInfo],
+        bind: &BindResult,
+    ) {
+        #[derive(PartialEq)]
+        enum Shape {
+            Field,
+            Accessor,
+            Method,
+        }
+        let (key, own, range) = match member {
+            ClassMember::Method { key, range, .. } => (key, Shape::Method, range),
+            ClassMember::Property { key, range, .. } => (key, Shape::Field, range),
+            ClassMember::Getter { key, range, .. } | ClassMember::Setter { key, range, .. } => {
+                (key, Shape::Accessor, range)
+            }
+            ClassMember::Constructor { .. }
+            | ClassMember::Field { .. }
+            | ClassMember::StaticBlock { .. } => return,
+        };
+        let name = bind.interner.resolve(*key);
+        let mut inherited = superclass_members
+            .iter()
+            .filter(|m| m.name.as_ref() == name && !m.is_static)
+            .filter_map(|m| match m.kind {
+                ClassMemberKind::Property | ClassMemberKind::Variable => Some(Shape::Field),
+                ClassMemberKind::Getter | ClassMemberKind::Setter => Some(Shape::Accessor),
+                ClassMemberKind::Method | ClassMemberKind::Function => Some(Shape::Method),
+                ClassMemberKind::Constructor | ClassMemberKind::Type(_) => None,
+            })
+            .peekable();
+        if inherited.peek().is_none() || inherited.any(|shape| shape == own) {
+            return;
+        }
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::IncompatibleOverride,
+                format!(
+                    "'{name}' cannot replace an inherited member of another kind: a field, an accessor and a method are overridden only by their own kind"
+                ),
+            )
+            .with_range(*range),
+        );
     }
 }

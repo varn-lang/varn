@@ -1,0 +1,9 @@
+// expect: error[VN4116]
+class A {
+    v: str = "x";
+}
+class B extends A {
+    override get v(): str {
+        return "y";
+    }
+}
