@@ -1,0 +1,6 @@
+// expect: error[VN3001]
+class A {
+    me(): this {
+        return new A();
+    }
+}

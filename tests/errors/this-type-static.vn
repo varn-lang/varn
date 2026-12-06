@@ -1,0 +1,6 @@
+// expect: error[VN2008]
+class A {
+    static make(): this {
+        throw new Error("never");
+    }
+}

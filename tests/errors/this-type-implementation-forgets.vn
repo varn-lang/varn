@@ -1,0 +1,9 @@
+// expect: error[VN4117]
+interface I {
+    me(): this;
+}
+class K implements I {
+    me(): K {
+        return new K();
+    }
+}

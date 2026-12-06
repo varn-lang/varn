@@ -75,8 +75,43 @@ pub fn compatible_named(
     let (Some(decl), Some(inf)) = (decl_members, inf_members) else {
         return false;
     };
-    let instance_members: Vec<ClassMemberInfo> = inf.into_iter().filter(|m| !m.is_static).collect();
-    class_members_compatible(&decl, &instance_members, bind, cache, in_progress, table)
+    let mut scratch = table.clone();
+    let instance_members: Vec<ClassMemberInfo> = inf
+        .into_iter()
+        .filter(|m| !m.is_static)
+        .map(|mut m| {
+            let promised = decl.iter().find(|d| d.name == m.name);
+            if promised.is_some_and(|d| !returns_this(d.ty, &scratch)) {
+                m.ty = with_this_as(m.ty, inferred, origin_inf, &mut scratch);
+            }
+            m
+        })
+        .collect();
+    class_members_compatible(&decl, &instance_members, bind, cache, in_progress, &scratch)
+}
+
+fn returns_this(ty: Type, table: &CheckerTyTable) -> bool {
+    let vn_core::TypeKind::Fn(id) = table.get(ty.0) else {
+        return false;
+    };
+    matches!(
+        table.get(table.get_function(id).return_type),
+        vn_core::TypeKind::This
+    )
+}
+
+fn with_this_as(ty: Type, class: &str, origin: Option<&str>, table: &mut CheckerTyTable) -> Type {
+    let vn_core::TypeKind::Fn(id) = table.get(ty.0) else {
+        return ty;
+    };
+    if !returns_this(ty, table) {
+        return ty;
+    }
+    let mut function = table.get_function(id).clone();
+    function.return_type =
+        Type::named_with_origin(class.to_string(), origin.map(std::sync::Arc::from), table).0;
+    let id = table.intern_function(function);
+    Type::resolved(table.intern(vn_core::TypeKind::Fn(id)))
 }
 
 pub fn class_declares(bind: &BindView, class: &str, origin: Option<&str>, interface: &str) -> bool {

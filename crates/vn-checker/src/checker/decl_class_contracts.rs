@@ -38,6 +38,21 @@ impl<'r> Checker<'r> {
                 inherited
             }
         };
+        let inherited_this = matches!(
+            self.ty_table.get(inherited.0),
+            vn_core::TypeKind::Fn(id)
+                if self.ty_table.get_function(id).return_type == vn_sem::types::Type::This.0
+        );
+        let own = if inherited_this {
+            own
+        } else {
+            let instance = vn_sem::types::Type::named_with_origin(
+                class.to_string(),
+                Some(bind.source_file.clone()),
+                std::sync::Arc::make_mut(&mut self.ty_table),
+            );
+            self.bound_to_receiver(own, instance)
+        };
         let by_position = (
             self.by_type_param_position(inherited),
             self.by_type_param_position(own),

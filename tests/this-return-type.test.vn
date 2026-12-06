@@ -1,0 +1,49 @@
+import { describe, it, expect } from "std:test";
+
+class Builder implements Fluent {
+    parts: int = 0;
+
+    add(): this {
+        this.parts = this.parts + 1;
+        return this;
+    }
+
+    twice(): this {
+        return this.add().add();
+    }
+}
+
+class Named extends Builder {
+    label: str = "n";
+
+    override add(): this {
+        return super.add();
+    }
+}
+
+interface Fluent {
+    add(): this;
+}
+
+function stepped(value: Fluent): Fluent {
+    return value.add();
+}
+
+await describe("this as a return type", async () => {
+    await it("keeps the receiver's type along a chain", () => {
+        const built = new Named().twice().add();
+        expect(built.parts).toBe(3);
+        expect(built.label).toBe("n");
+    });
+
+    await it("keeps it when the method is read as a value", () => {
+        const add = new Named().add;
+        expect(add().label).toBe("n");
+    });
+
+    await it("satisfies an interface that promises it", () => {
+        const built = new Builder();
+        stepped(built);
+        expect(built.parts).toBe(1);
+    });
+});

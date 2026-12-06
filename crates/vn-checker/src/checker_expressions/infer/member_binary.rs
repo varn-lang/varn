@@ -42,6 +42,16 @@ pub(super) fn infer_member_type(
     if let Some(ty) = checker.narrowed_member_read(rec, expr, bind) {
         return ty;
     }
+    let receiver = match &checker.cursor.current_class {
+        Some(class) if matches!(arena.expr(object).kind, ExprKind::Super) => {
+            Type::named_with_origin(
+                class.to_string(),
+                Some(bind.source_file.clone()),
+                &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
+            )
+        }
+        Some(_) | None => obj_ty,
+    };
     let obj_kind = checker.ty_table.get(obj_ty.0);
     match obj_kind {
         TypeKind::Array(_elem) => {
@@ -51,8 +61,8 @@ pub(super) fn infer_member_type(
                     &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
                 );
             }
-            if let Some(res) = checker.find_member_info(&obj_ty, prop_name_str, bind) {
-                let m_ty = res.0;
+            if let Some(res) = checker.find_declared_member(&obj_ty, prop_name_str, bind) {
+                let m_ty = checker.bound_to_receiver(res.0, receiver);
                 if !m_ty.is_error() {
                     return m_ty;
                 }
@@ -71,8 +81,8 @@ pub(super) fn infer_member_type(
         | TypeKind::Interface(_)
         | TypeKind::EnumVariant { .. }
         | TypeKind::TypePredicate { .. } => {
-            if let Some(res) = checker.find_member_info(&obj_ty, prop_name_str, bind) {
-                let m_ty = res.0;
+            if let Some(res) = checker.find_declared_member(&obj_ty, prop_name_str, bind) {
+                let m_ty = checker.bound_to_receiver(res.0, receiver);
                 if !m_ty.is_error() {
                     return m_ty;
                 }

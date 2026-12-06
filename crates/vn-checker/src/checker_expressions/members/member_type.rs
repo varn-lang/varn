@@ -11,6 +11,16 @@ impl<'r> Checker<'r> {
         key: &str,
         bind: &BindResult,
     ) -> Option<(Type, super::member_auth::MemberAuth)> {
+        let (member, auth) = self.find_declared_member(ty, key, bind)?;
+        Some((self.bound_to_receiver(member, *ty), auth))
+    }
+
+    pub(crate) fn find_declared_member(
+        &mut self,
+        ty: &Type,
+        key: &str,
+        bind: &BindResult,
+    ) -> Option<(Type, super::member_auth::MemberAuth)> {
         let ty_key = (self.member_input(*ty, bind), Arc::from(key));
         if let Some(res) = self.members.member_type_cache.get(&ty_key) {
             return res.clone();

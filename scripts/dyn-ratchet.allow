@@ -846,6 +846,8 @@ tests/templates.test.vn|declared|0|0|1
 tests/text-consistency.test.vn|declared|1|0|2
 tests/text-shaping.test.vn|declared|0|0|1
 tests/text-shaping.test.vn|runtime|0|0|4
+tests/this-return-type.test.vn|declared|0|0|1
+tests/this-return-type.test.vn|interface|4|1|2
 tests/throw-in-catch-after-native-error.test.vn|declared|0|0|1
 tests/throw-in-catch-after-native-error.test.vn|runtime|2|0|4
 tests/tier-parity.test.vn|declared|2|0|10

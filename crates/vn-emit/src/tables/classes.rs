@@ -169,7 +169,15 @@ fn build_one_class(
                 }
             }
             ClassMemberKind::Method | ClassMemberKind::Function => {
-                let sig = intern_signature(&m.ty, table, interner, tt, names);
+                let mut sig = intern_signature(&m.ty, table, interner, tt, names);
+                if let vn_core::TypeKind::Fn(function) = table.get(m.ty.0)
+                    && table.get_function(function).return_type == vn_sem::types::Type::This.0
+                    && let Some(class) = names.class_id(name)
+                    && let Some(mut receiver_bound) = tt.signature(sig).cloned()
+                {
+                    receiver_bound.return_ty = BackendTy::Class(class);
+                    sig = tt.intern_signature(receiver_bound);
+                }
                 push_method(m.name.clone(), sig, &mut method_names);
             }
             ClassMemberKind::Constructor => {

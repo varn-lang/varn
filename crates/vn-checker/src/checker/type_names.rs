@@ -106,9 +106,12 @@ impl<'r> Checker<'r> {
                 }
                 known
             }
+            TypeKind::This => {
+                self.reject_this_type(node);
+                false
+            }
             TypeKind::Primitive(_)
             | TypeKind::Literal(_)
-            | TypeKind::This
             | TypeKind::Fn(_)
             | TypeKind::Record(_)
             | TypeKind::Interface(_)
@@ -259,11 +262,14 @@ impl<'r> Checker<'r> {
                         type_params,
                         params,
                         return_type,
+                        modifiers,
                         ..
                     } => checker.check_signature_type_names(
                         type_params,
                         params,
-                        return_type.as_ref(),
+                        return_type.as_ref().filter(|ret| {
+                            modifiers.is_static || !matches!(ret.kind, TypeKind::This)
+                        }),
                         bind,
                     ),
                     ClassMember::Property { type_ann, .. } => {

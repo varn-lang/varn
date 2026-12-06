@@ -108,24 +108,7 @@ impl<'r> Checker<'r> {
             rec,
             bind,
         );
-        let ret = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);
-
-        let ret_kind = self.ty_table.get(ret.0);
-
-        if matches!(ret_kind, TypeKind::This) {
-            if let ExprKind::Member { object, .. } = &arena.expr(callee).kind {
-                let receiver_ty = self.infer_type(rec, *object, bind);
-                if !receiver_ty.is_unresolved() {
-                    receiver_ty
-                } else {
-                    ret
-                }
-            } else {
-                ret
-            }
-        } else {
-            ret
-        }
+        map_generics_cached(self, &Type::resolved(ft.return_type), &mapping)
     }
 
     pub(crate) fn infer_body_return_type(

@@ -20,7 +20,8 @@ impl<'r> Checker<'r> {
 
             Decl::Enum(e) => self.check_enum(rec, e, bind),
 
-            Decl::Interface(_) => {
+            Decl::Interface(interface) => {
+                self.check_interface_this(&interface.body);
                 self.next_child_scope(bind);
             }
 

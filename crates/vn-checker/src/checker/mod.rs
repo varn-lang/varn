@@ -32,6 +32,7 @@ mod setup;
 mod stages;
 pub(crate) mod state;
 mod stmts;
+mod this_type;
 mod type_names;
 mod type_queries;
 

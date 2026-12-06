@@ -1,0 +1,6 @@
+// expect: error[VN2008]
+class A {
+    same(other: this): bool {
+        return true;
+    }
+}

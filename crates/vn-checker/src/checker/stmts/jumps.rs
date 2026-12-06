@@ -63,7 +63,12 @@ impl<'r> Checker<'r> {
             let deferred = argument.is_some()
                 && actual.is_unresolved()
                 && self.can_defer_decoder_return(check_expected, bind);
-            if !deferred && !self.value_fits(rec, &check_expected, &actual, argument, Some(bind)) {
+            let fits = if check_expected == Type::This {
+                argument.is_some_and(|value| self.is_receiver_value(rec, value, bind))
+            } else {
+                deferred || self.value_fits(rec, &check_expected, &actual, argument, Some(bind))
+            };
+            if !fits {
                 let expected_s = expected.display(&self.ty_table, &bind.interner);
                 let actual_s = actual.display(&self.ty_table, &bind.interner);
                 self.emit(
