@@ -108,7 +108,11 @@ impl<'r> Checker<'r> {
             rec,
             bind,
         );
-        map_generics_cached(self, &Type::resolved(ft.return_type), &mapping)
+        let returned = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);
+        if let TypeKind::TypePredicate { .. } = self.ty_table.get(returned.0) {
+            return Type::Bool;
+        }
+        returned
     }
 
     pub(crate) fn infer_body_return_type(

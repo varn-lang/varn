@@ -69,7 +69,7 @@ impl<'r> Checker<'r> {
             ArrowBody::Block(_) | ArrowBody::Expr(_) => None,
         };
         let annotated = return_type.is_some();
-        self.in_function_body(is_async, false, |c| {
+        self.in_function_body(bind, is_async, false, |c| {
             c.check_arrow_body(rec, body, annotated, range, bind)
         });
         if let Some(block) = block {
@@ -111,7 +111,9 @@ impl<'r> Checker<'r> {
 
         self.check_param_defaults(rec, params, bind);
         let outer_super = std::mem::replace(&mut self.cursor.super_reachable, false);
-        self.in_function_body(is_async, is_generator, |c| c.check_stmt(rec, body, bind));
+        self.in_function_body(bind, is_async, is_generator, |c| {
+            c.check_stmt(rec, body, bind)
+        });
         self.cursor.super_reachable = outer_super;
         if return_type.is_some() && !is_generator {
             self.require_return(rec, body, bind);
@@ -394,11 +396,18 @@ impl<'r> Checker<'r> {
             ArrowBody::Expr(e) => {
                 let expected_ret = self.cursor.expected_return_type;
                 self.with_expected(expected_ret, |c| c.check_expr(rec, e, bind));
+                self.check_predicate_return(rec, e, bind);
                 let actual = self.infer_type(rec, e, bind);
                 if let Some(expected) = self.cursor.expected_return_type {
                     let expected_kind = self.ty_table.get(expected.0);
                     let is_tp = !annotated
                         && matches!(expected_kind, vn_core::TypeKind::Named(n, _) if self.generics.active_type_params.contains(bind.interner.resolve(n)));
+                    let expected = if self.predicate_subject(bind).is_some() {
+                        Type::Bool
+                    } else {
+                        expected
+                    };
+                    let expected_kind = self.ty_table.get(expected.0);
                     let is_void = matches!(
                         expected_kind,
                         vn_core::TypeKind::Primitive(vn_core::LangPrimitive::Void)

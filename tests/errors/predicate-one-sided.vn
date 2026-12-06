@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+function isText(value: int | str): value is str {
+    return value is str && value.length > 0;
+}

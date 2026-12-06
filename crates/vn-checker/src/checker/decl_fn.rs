@@ -71,7 +71,7 @@ impl<'r> Checker<'r> {
                 entry.vars.dedup();
             }
         }
-        self.in_function_body(f.modifiers.is_async, f.modifiers.is_generator, |c| {
+        self.in_function_body(bind, f.modifiers.is_async, f.modifiers.is_generator, |c| {
             c.check_stmt(rec, f.body, bind)
         });
         let has_body = !f.modifiers.is_declare && !f.modifiers.is_native;

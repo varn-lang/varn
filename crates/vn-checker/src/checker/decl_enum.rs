@@ -123,9 +123,12 @@ impl<'r> Checker<'r> {
                         }
 
                         self.check_param_defaults(rec, params, bind);
-                        self.in_function_body(modifiers.is_async, modifiers.is_generator, |c| {
-                            c.check_stmt(rec, body_stmt, bind)
-                        });
+                        self.in_function_body(
+                            bind,
+                            modifiers.is_async,
+                            modifiers.is_generator,
+                            |c| c.check_stmt(rec, body_stmt, bind),
+                        );
 
                         self.cursor.pure_scope = saved_pure;
                         self.cursor.enclosing_caps = saved_caps;
@@ -200,7 +203,9 @@ impl<'r> Checker<'r> {
                             self.cursor.pure_scope = Some(self.cursor.current_scope);
                         }
 
-                        self.in_function_body(false, false, |c| c.check_stmt(rec, body_stmt, bind));
+                        self.in_function_body(bind, false, false, |c| {
+                            c.check_stmt(rec, body_stmt, bind)
+                        });
 
                         self.cursor.pure_scope = saved_pure;
                         self.cursor.enclosing_caps = saved_caps;
@@ -282,7 +287,9 @@ impl<'r> Checker<'r> {
                             self.cursor.pure_scope = Some(self.cursor.current_scope);
                         }
 
-                        self.in_function_body(false, false, |c| c.check_stmt(rec, body_stmt, bind));
+                        self.in_function_body(bind, false, false, |c| {
+                            c.check_stmt(rec, body_stmt, bind)
+                        });
 
                         self.cursor.pure_scope = saved_pure;
                         self.cursor.enclosing_caps = saved_caps;
@@ -334,7 +341,7 @@ impl<'r> Checker<'r> {
                                 bind,
                             ));
                     self.check_param_defaults(rec, params, bind);
-                    self.in_function_body(false, false, |c| c.check_stmt(rec, body, bind));
+                    self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));
                     self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }

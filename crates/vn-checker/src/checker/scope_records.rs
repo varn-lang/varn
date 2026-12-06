@@ -90,6 +90,7 @@ impl<'r> Checker<'r> {
 
     pub(crate) fn in_function_body<R>(
         &mut self,
+        bind: &BindResult,
         is_async: bool,
         is_generator: bool,
         f: impl FnOnce(&mut Self) -> R,
@@ -103,12 +104,17 @@ impl<'r> Checker<'r> {
         let saved_labels = std::mem::take(&mut self.cursor.loop_labels);
         let saved_narrowed = std::mem::take(&mut self.narrow.narrowed);
         let saved_aliases = std::mem::take(&mut self.narrow.aliases);
+        let enclosing_subjects = self.cursor.predicate_subjects.len();
+        if let Some((subject, _)) = self.predicate_subject(bind) {
+            self.cursor.predicate_subjects.push(subject);
+        }
         self.cursor.in_function = true;
         self.cursor.loop_depth = 0;
         self.cursor.switch_depth = 0;
 
         let result = f(self);
 
+        self.cursor.predicate_subjects.truncate(enclosing_subjects);
         self.cursor.in_function = saved_in_function;
         self.cursor.in_async = saved_in_async;
         self.cursor.in_generator = saved_in_generator;

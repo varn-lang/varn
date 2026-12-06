@@ -1,0 +1,5 @@
+// expect: error[VN3005]
+function isText(value: int | str): value is str {
+    value = "a";
+    return value is str;
+}

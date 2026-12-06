@@ -888,6 +888,8 @@ tests/tuples.test.vn|declared|0|0|1
 tests/tuples.test.vn|object type|4|0|1
 tests/type-member-separators.test.vn|declared|0|0|1
 tests/type-member-separators.test.vn|object type|7|0|4
+tests/type-predicates.test.vn|declared|0|0|1
+tests/type-predicates.test.vn|union|8|0|4
 tests/typed-register-guards.test.vn|declared|0|0|1
 tests/udp-and-http-streaming.test.vn|declared|2|0|2
 tests/udp-and-http-streaming.test.vn|interface|1|0|0

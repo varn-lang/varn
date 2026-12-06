@@ -156,6 +156,19 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) -> bool {
+        if self.cursor.predicate_subjects.contains(&name) {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::NotAssignable,
+                    format!(
+                        "cannot reassign '{}': the return type says something about the caller's value",
+                        bind.interner.resolve(name)
+                    ),
+                )
+                .with_range(range),
+            );
+            return false;
+        }
         let scope = bind.scopes.get(self.cursor.current_scope);
         if let Some(id) = scope.resolve(name, &bind.scopes) {
             let sym = bind.arena.get(id);

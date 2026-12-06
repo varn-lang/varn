@@ -24,6 +24,7 @@ mod literal_fit;
 mod nominal_shapes;
 mod param_defaults;
 pub(crate) mod places;
+mod predicate_return;
 mod profile;
 mod property_init;
 pub(crate) mod recorder;
