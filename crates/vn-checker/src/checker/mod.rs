@@ -23,6 +23,7 @@ mod generic_uses;
 mod literal_fit;
 mod nominal_shapes;
 mod param_defaults;
+pub(crate) mod places;
 mod profile;
 mod property_init;
 pub(crate) mod recorder;

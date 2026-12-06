@@ -1,0 +1,14 @@
+// expect: error[VN3301]
+class N {
+    v: str? = "x";
+}
+function clear(n: N): void {
+    n.v = null;
+}
+function f(a: N): int {
+    if (a.v != null) {
+        clear(a);
+        return a.v.length;
+    }
+    return 0;
+}

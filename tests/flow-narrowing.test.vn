@@ -1,0 +1,98 @@
+import { describe, it, expect } from "std:test";
+
+class Node {
+    label: str? = "root";
+    next: Node? = null;
+}
+
+type Shape = #{ kind: "circle", radius: int } | #{ kind: "label", text: str };
+
+function field(node: Node): int {
+    if(node.label != null) {
+        return node.label.length;
+    }
+    return -1;
+}
+
+function fieldGuard(node: Node): int {
+    if(node.label == null) {
+        return -1;
+    }
+    return node.label.length;
+}
+
+function chain(node: Node): int {
+    if(node.next != null && node.next.label != null) {
+        return node.next.label.length;
+    }
+    return -1;
+}
+
+function optionalChain(node: Node?): int {
+    if(node?.label != null) {
+        return node.label.length;
+    }
+    return -1;
+}
+
+function byEquality(shape: Shape): int {
+    if(shape.kind == "circle") {
+        return shape.radius;
+    }
+    return shape.text.length;
+}
+
+function byInequality(shape: Shape): int {
+    if(shape.kind != "circle") {
+        return shape.text.length;
+    }
+    return shape.radius;
+}
+
+function byMatch(shape: Shape): int {
+    return match (shape.kind) {
+        "circle" => shape.radius,
+        "label" => shape.text.length,
+    };
+}
+
+function onlyGreen(color: "green"): str {
+    return color;
+}
+
+function pick(color: "red" | "green"): str {
+    if(color == "red") {
+        return "stop";
+    }
+    return onlyGreen(color);
+}
+
+await describe("flow narrowing", async () => {
+    await it("narrows a field and a chain of fields", () => {
+        const node = new Node();
+        expect(field(node)).toBe(4);
+        expect(fieldGuard(node)).toBe(4);
+        expect(chain(node)).toBe(-1);
+        node.next = new Node();
+        expect(chain(node)).toBe(4);
+    });
+
+    await it("narrows through an optional chain", () => {
+        expect(optionalChain(new Node())).toBe(4);
+        expect(optionalChain(null)).toBe(-1);
+    });
+
+    await it("narrows a union by its literal discriminant", () => {
+        const label: Shape = #{ kind: "label", text: "ab" };
+        const circle: Shape = #{ kind: "circle", radius: 3 };
+        expect(byEquality(label)).toBe(2);
+        expect(byInequality(circle)).toBe(3);
+        expect(byMatch(label)).toBe(2);
+        expect(byMatch(circle)).toBe(3);
+    });
+
+    await it("narrows a union of literals", () => {
+        expect(pick("green")).toBe("green");
+        expect(pick("red")).toBe("stop");
+    });
+});

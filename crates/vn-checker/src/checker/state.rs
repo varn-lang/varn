@@ -6,14 +6,12 @@ use vn_sem::scope::ScopeId;
 use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
 
+use super::places::Place;
 use super::stmts::closure_effects::ClosureEffects;
-use super::stmts::reassignment::MemberKey;
 
 pub(crate) struct NarrowState {
-    pub(crate) narrowed_types: FxHashMap<SymbolId, Vec<Type>>,
-    pub(crate) member_narrowed: FxHashMap<MemberKey, Vec<Type>>,
+    pub(crate) narrowed: FxHashMap<Place, Vec<Type>>,
     pub(crate) closure_effects: FxHashMap<SymbolId, ClosureEffects>,
-    pub(crate) narrowings_cache: FxHashMap<(u32, bool, ScopeId), Vec<(SymbolId, Type)>>,
     pub(crate) child_indices: FxHashMap<ScopeId, usize>,
     pub(crate) namespace_bases: FxHashSet<ExprId>,
 }
@@ -21,10 +19,8 @@ pub(crate) struct NarrowState {
 impl NarrowState {
     pub(crate) fn fresh() -> Self {
         Self {
-            narrowed_types: FxHashMap::default(),
-            member_narrowed: FxHashMap::default(),
+            narrowed: FxHashMap::default(),
             closure_effects: FxHashMap::default(),
-            narrowings_cache: FxHashMap::default(),
             child_indices: FxHashMap::default(),
             namespace_bases: Default::default(),
         }

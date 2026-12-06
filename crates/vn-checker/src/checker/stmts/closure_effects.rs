@@ -1,12 +1,10 @@
 use super::super::Checker;
-use super::assigned_targets::{assigned_in_expr, assigned_in_stmt, AssignedTargets, MemberRoot};
+use super::assigned_targets::{assigned_in_expr, assigned_in_stmt, AssignedTargets};
 use crate::checker::recorder::Recorder;
 use vn_core::ast::{ArrowBody, ExprId, ExprKind, Pattern, StmtId};
 use vn_core::Atom;
 use vn_sem::bind::BindResult;
 use vn_sem::symbol::SymbolId;
-
-use super::reassignment::MemberKey;
 
 pub(crate) enum ClosureBodyRef {
     Stmt(StmtId),
@@ -16,7 +14,6 @@ pub(crate) enum ClosureBodyRef {
 #[derive(Clone, Default)]
 pub(crate) struct ClosureEffects {
     pub vars: Vec<SymbolId>,
-    pub members: Vec<MemberKey>,
 }
 
 impl<'r> Checker<'r> {
@@ -41,24 +38,7 @@ impl<'r> Checker<'r> {
             .collect();
         ids.sort();
         ids.dedup();
-        let mut members = Vec::new();
-        for (root, path) in targets.members {
-            let resolved = match root {
-                MemberRoot::This(_) => Some(None),
-                MemberRoot::Name(_, name) => bind
-                    .scopes
-                    .get(self.cursor.current_scope)
-                    .resolve(name, &bind.scopes)
-                    .map(Some),
-            };
-            let Some(id) = resolved else {
-                continue;
-            };
-            members.push((id, Self::atoms_to_path(&path, bind)));
-        }
-        members.sort();
-        members.dedup();
-        ClosureEffects { vars: ids, members }
+        ClosureEffects { vars: ids }
     }
 
     pub(crate) fn closure_def_effects(
@@ -122,11 +102,6 @@ impl<'r> Checker<'r> {
     fn forget_effects(&mut self, rec: &Recorder, effects: &ClosureEffects, bind: &BindResult) {
         for id in &effects.vars {
             self.forget_symbol(rec, *id, bind);
-        }
-        for key in &effects.members {
-            if self.narrow.member_narrowed.remove(key).is_some() {
-                self.mark_infer_env_dirty();
-            }
         }
     }
 

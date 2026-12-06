@@ -1,0 +1,12 @@
+// expect: error[VN3301]
+class G {
+    get v(): str? {
+        return null;
+    }
+}
+function f(a: G): int {
+    if (a.v != null) {
+        return a.v.length;
+    }
+    return 0;
+}

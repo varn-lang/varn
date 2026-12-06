@@ -69,9 +69,6 @@ impl<'r> Checker<'r> {
                 entry.vars.extend(effects.vars.iter().copied());
                 entry.vars.sort();
                 entry.vars.dedup();
-                entry.members.extend(effects.members.iter().cloned());
-                entry.members.sort();
-                entry.members.dedup();
             }
         }
         self.in_function_body(f.modifiers.is_async, f.modifiers.is_generator, |c| {

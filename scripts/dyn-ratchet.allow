@@ -101,7 +101,7 @@ std/task/sync.vn|runtime|2|0|2
 std/task/sync.vn|type parameter|4|0|2
 std/test/assert.vn|declared|13|0|0
 std/test/assert.vn|runtime|3|0|2
-std/test/assert.vn|type parameter|47|0|19
+std/test/assert.vn|type parameter|45|0|19
 std/test/assert.vn|union|4|0|1
 std/test/suite.vn|declared|1|0|0
 std/test/suite.vn|runtime|2|0|2
@@ -408,6 +408,10 @@ tests/fixed-width-numbers.test.vn|boxed|13|0|0
 tests/fixed-width-numbers.test.vn|declared|0|0|1
 tests/fixed-width-numbers.test.vn|runtime|2|0|1
 tests/float-ieee.test.vn|declared|0|0|1
+tests/flow-narrowing.test.vn|declared|0|0|1
+tests/flow-narrowing.test.vn|object type|8|0|2
+tests/flow-narrowing.test.vn|runtime|2|0|0
+tests/flow-narrowing.test.vn|union|7|3|3
 tests/for-in-collections.test.vn|declared|0|0|1
 tests/for-in-collections.test.vn|union|1|0|1
 tests/foreign-class-chain.test.vn|declared|0|0|1

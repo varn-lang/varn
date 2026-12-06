@@ -4,21 +4,18 @@ use vn_core::ast::destructure::{destructure_parts, is_destructuring_assign};
 use vn_core::ast::{AstArena, Decl, ExprId, ExprKind, ForInit, StmtId, StmtKind};
 use vn_core::Atom;
 
-pub(crate) enum MemberRoot {
-    This(ExprId),
-    Name(ExprId, Atom),
-}
-
 pub(crate) struct AssignedTargets {
     pub vars: FxHashSet<Atom>,
-    pub members: Vec<(MemberRoot, Vec<Atom>)>,
+    pub fields: FxHashSet<Atom>,
+    pub runs_code: bool,
 }
 
 impl AssignedTargets {
     pub(crate) fn empty() -> Self {
         AssignedTargets {
             vars: FxHashSet::default(),
-            members: Vec::new(),
+            fields: FxHashSet::default(),
+            runs_code: false,
         }
     }
 }
@@ -126,7 +123,19 @@ pub(crate) fn assigned_in_stmt(stmt: StmtId, arena: &AstArena, out: &mut Assigne
 }
 
 pub(crate) fn assigned_in_expr(expr: ExprId, arena: &AstArena, out: &mut AssignedTargets) {
-    if let ExprKind::Assign { op, target, .. } = &arena.expr(expr).kind {
+    let kind = &arena.expr(expr).kind;
+    if matches!(
+        kind,
+        ExprKind::Call { .. }
+            | ExprKind::New { .. }
+            | ExprKind::Await { .. }
+            | ExprKind::Yield { .. }
+            | ExprKind::TaggedTemplate { .. }
+            | ExprKind::Pipeline { .. }
+    ) {
+        out.runs_code = true;
+    }
+    if let ExprKind::Assign { op, target, .. } = kind {
         let leaves = if is_destructuring_assign(arena, *op, *target) {
             destructure_parts(arena, *target).leaves
         } else {
@@ -135,83 +144,14 @@ pub(crate) fn assigned_in_expr(expr: ExprId, arena: &AstArena, out: &mut Assigne
         for leaf in leaves {
             if let ExprKind::Identifier { name } = &arena.expr(leaf).kind {
                 out.vars.insert(*name);
-            } else if let Some((root, path)) = static_path_atoms(leaf, arena) {
-                out.members.push((root, path));
+            } else if let ExprKind::Member { property, .. } = &arena.expr(leaf).kind
+                && let ExprKind::Identifier { name } = &arena.expr(*property).kind
+            {
+                out.fields.insert(*name);
             }
         }
     }
     walk_expr_children(expr, arena, &mut |child| {
         assigned_in_expr(child, arena, out)
     });
-}
-
-pub(crate) fn static_path_atoms(expr: ExprId, arena: &AstArena) -> Option<(MemberRoot, Vec<Atom>)> {
-    let mut names = Vec::new();
-    let mut node = expr;
-    let root = loop {
-        match &arena.expr(node).kind {
-            ExprKind::Member {
-                object,
-                property,
-                computed: false,
-                optional: false,
-                ..
-            } => {
-                let ExprKind::Identifier { name } = &arena.expr(*property).kind else {
-                    return None;
-                };
-                names.push(*name);
-                node = *object;
-            }
-            ExprKind::Identifier { name } => {
-                break MemberRoot::Name(node, *name);
-            }
-            ExprKind::This => break MemberRoot::This(node),
-            ExprKind::IntLiteral { .. }
-            | ExprKind::FloatLiteral { .. }
-            | ExprKind::BigIntLiteral { .. }
-            | ExprKind::DecimalLiteral { .. }
-            | ExprKind::StrLiteral { .. }
-            | ExprKind::CharLiteral { .. }
-            | ExprKind::BoolLiteral { .. }
-            | ExprKind::NullLiteral
-            | ExprKind::Template { .. }
-            | ExprKind::TaggedTemplate { .. }
-            | ExprKind::Missing
-            | ExprKind::Super
-            | ExprKind::ImportMeta(_)
-            | ExprKind::Array { .. }
-            | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
-            | ExprKind::Unary { .. }
-            | ExprKind::Update { .. }
-            | ExprKind::Binary { .. }
-            | ExprKind::Logical { .. }
-            | ExprKind::Assign { .. }
-            | ExprKind::Conditional { .. }
-            | ExprKind::Member { .. }
-            | ExprKind::Call { .. }
-            | ExprKind::New { .. }
-            | ExprKind::Function { .. }
-            | ExprKind::Arrow { .. }
-            | ExprKind::Sequence { .. }
-            | ExprKind::Paren { .. }
-            | ExprKind::Await { .. }
-            | ExprKind::Yield { .. }
-            | ExprKind::Spread { .. }
-            | ExprKind::Pipeline { .. }
-            | ExprKind::Range { .. }
-            | ExprKind::NonNull { .. }
-            | ExprKind::Try { .. }
-            | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
-            | ExprKind::ClassExpr { .. }
-            | ExprKind::Match { .. }
-            | ExprKind::Is { .. }
-            | ExprKind::With { .. }
-            | ExprKind::MetaAccess { .. } => return None,
-        }
-    };
-    names.reverse();
-    Some((root, names))
 }

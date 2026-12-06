@@ -131,7 +131,11 @@ impl<'r> Checker<'r> {
                     if let Some(&scope) = arm_scopes.and_then(|s| s.get(i)) {
                         self.cursor.current_scope = scope;
                     }
-                    let ty = self.infer_type(rec, *e, bind);
+                    let narrowings = self.match_arm_narrowings(rec, subject, case, bind);
+                    let mut ty = Type::Dynamic;
+                    self.with_narrowings(&narrowings, |checker| {
+                        ty = checker.infer_type(rec, *e, bind);
+                    });
                     self.cursor.current_scope = saved_scope;
                     tys.push(ty);
                 }

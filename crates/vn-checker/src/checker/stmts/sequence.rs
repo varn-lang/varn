@@ -1,9 +1,9 @@
 use super::super::Checker;
+use crate::checker::places::Place;
 use crate::checker::recorder::Recorder;
 use vn_core::ast::{StmtId, StmtKind};
 use vn_core::{Diagnostic, ErrorCode};
 use vn_sem::bind::BindResult;
-use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
@@ -43,12 +43,9 @@ impl<'r> Checker<'r> {
 
             self.check_stmt(rec, stmt_id, bind);
             let filled = self.narrowing_after_assignment(rec, stmt_id, bind);
-            let filled_members = self.member_narrowing_after_assignment(rec, stmt_id, bind);
-            if !filled.is_empty() || !filled_members.is_empty() {
+            if !filled.is_empty() {
                 self.push_narrowings(&filled);
-                self.push_member_narrowings(&filled_members);
                 self.check_stmts_with_guards(rec, &stmts[i + 1..], bind);
-                self.pop_member_narrowings(&filled_members);
                 self.pop_narrowings(&filled);
                 return;
             }
@@ -61,7 +58,7 @@ impl<'r> Checker<'r> {
         rec: &mut Recorder,
         stmt: StmtId,
         bind: &BindResult,
-    ) -> Option<Vec<(SymbolId, Type)>> {
+    ) -> Option<Vec<(Place, Type)>> {
         let (test, consequent, alternate) = match &self.ast_arena.stmt(stmt).kind {
             StmtKind::If {
                 test,
@@ -105,7 +102,7 @@ impl<'r> Checker<'r> {
 
     pub(crate) fn with_narrowings(
         &mut self,
-        narrowings: &[(vn_sem::symbol::SymbolId, Type)],
+        narrowings: &[(Place, Type)],
         f: impl FnOnce(&mut Self),
     ) {
         if narrowings.is_empty() {
@@ -139,36 +136,20 @@ impl<'r> Checker<'r> {
         out
     }
 
-    fn push_narrowings(&mut self, narrowings: &[(vn_sem::symbol::SymbolId, Type)]) {
-        for (id, ty) in narrowings {
-            self.narrow.narrowed_types.entry(*id).or_default().push(*ty);
-        }
-        self.mark_infer_env_dirty();
-    }
-
-    fn push_member_narrowings(&mut self, narrowings: &[(super::reassignment::MemberKey, Type)]) {
-        for (key, ty) in narrowings {
+    fn push_narrowings(&mut self, narrowings: &[(Place, Type)]) {
+        for (place, ty) in narrowings {
             self.narrow
-                .member_narrowed
-                .entry(key.clone())
+                .narrowed
+                .entry(place.clone())
                 .or_default()
                 .push(*ty);
         }
         self.mark_infer_env_dirty();
     }
 
-    fn pop_member_narrowings(&mut self, narrowings: &[(super::reassignment::MemberKey, Type)]) {
-        for (key, _) in narrowings {
-            if let Some(stack) = self.narrow.member_narrowed.get_mut(key) {
-                stack.pop();
-            }
-        }
-        self.mark_infer_env_dirty();
-    }
-
-    fn pop_narrowings(&mut self, narrowings: &[(vn_sem::symbol::SymbolId, Type)]) {
-        for (id, _) in narrowings {
-            if let Some(stack) = self.narrow.narrowed_types.get_mut(id) {
+    fn pop_narrowings(&mut self, narrowings: &[(Place, Type)]) {
+        for (place, _) in narrowings {
+            if let Some(stack) = self.narrow.narrowed.get_mut(place) {
                 stack.pop();
             }
         }

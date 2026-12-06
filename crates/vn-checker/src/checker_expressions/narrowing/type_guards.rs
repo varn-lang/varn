@@ -1,9 +1,9 @@
+use crate::checker::places::Place;
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
-use vn_core::ast::{Arg, ExprId, ExprKind};
+use vn_core::ast::{Arg, ExprId};
 use vn_core::TypeKind;
 use vn_sem::bind::BindResult;
-use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
@@ -14,9 +14,8 @@ impl<'r> Checker<'r> {
         args: &[Arg],
         bind: &BindResult,
         is_true_branch: bool,
-        out: &mut Vec<(SymbolId, Type)>,
+        out: &mut Vec<(Place, Type)>,
     ) {
-        let arena = self.ast_arena;
         let callee_ty_raw = self.infer_type(rec, callee, bind);
         let callee_ty =
             callee_ty_raw.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
@@ -47,71 +46,69 @@ impl<'r> Checker<'r> {
                     None
                 };
 
-                if let Some(ExprKind::Identifier { name: arg_name }) =
-                    arg_expr.map(|e| &arena.expr(e).kind)
+                if let Some(argument) = arg_expr
+                    && let Some(place) = self.place_of(rec, argument, bind)
                 {
-                    let scope = bind.scopes.get(self.cursor.current_scope);
-                    if let Some(id) = scope.resolve(*arg_name, &bind.scopes) {
-                        let original_ty = self.narrowing_base(rec, id, bind);
-                        if is_true_branch {
-                            if let Some(orig) = original_ty {
-                                let orig_kind = self.ty_table.get(orig.0);
-                                let target_kind = self.ty_table.get(target_type.0);
-                                let matched: Vec<Type> = match orig_kind {
-                                    TypeKind::Union(list) => self
-                                        .ty_table
-                                        .get_list(list)
-                                        .to_vec()
-                                        .into_iter()
-                                        .map(Type::resolved)
-                                        .filter(|m| {
-                                            let m_kind = self.ty_table.get(m.0);
-                                            match (m_kind, target_kind) {
-                                                (TypeKind::Array(_), TypeKind::Array(_)) => true,
-                                                _ => *m == target_type,
-                                            }
-                                        })
-                                        .collect(),
-                                    TypeKind::Primitive(_)
-                                    | TypeKind::Literal(_)
-                                    | TypeKind::This
-                                    | TypeKind::Array(_)
-                                    | TypeKind::Intersection(_)
-                                    | TypeKind::Tuple(_)
-                                    | TypeKind::Named(..)
-                                    | TypeKind::Generic(..)
-                                    | TypeKind::Fn(_)
-                                    | TypeKind::Record(_)
-                                    | TypeKind::Interface(_)
-                                    | TypeKind::EnumVariant { .. }
-                                    | TypeKind::TypePredicate { .. } => vec![target_type],
-                                };
-                                if !matched.is_empty() {
-                                    let narrowed = if matched.len() == 1 {
-                                        matched.into_iter().next()
-                                    } else {
-                                        Some(Type::union(
-                                            matched,
-                                            &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                                        ))
-                                    };
-                                    if let Some(narrowed) = narrowed {
-                                        out.push((id, narrowed));
-                                    }
+                    let original_ty =
+                        Some(self.infer_type(rec, argument, bind)).filter(|ty| !ty.is_unresolved());
+                    if is_true_branch {
+                        if let Some(orig) = original_ty {
+                            let orig_kind = self.ty_table.get(orig.0);
+                            let target_kind = self.ty_table.get(target_type.0);
+                            let matched: Vec<Type> = match orig_kind {
+                                TypeKind::Union(list) => self
+                                    .ty_table
+                                    .get_list(list)
+                                    .to_vec()
+                                    .into_iter()
+                                    .map(Type::resolved)
+                                    .filter(|m| {
+                                        let m_kind = self.ty_table.get(m.0);
+                                        match (m_kind, target_kind) {
+                                            (TypeKind::Array(_), TypeKind::Array(_)) => true,
+                                            _ => *m == target_type,
+                                        }
+                                    })
+                                    .collect(),
+                                TypeKind::Primitive(_)
+                                | TypeKind::Literal(_)
+                                | TypeKind::This
+                                | TypeKind::Array(_)
+                                | TypeKind::Intersection(_)
+                                | TypeKind::Tuple(_)
+                                | TypeKind::Named(..)
+                                | TypeKind::Generic(..)
+                                | TypeKind::Fn(_)
+                                | TypeKind::Record(_)
+                                | TypeKind::Interface(_)
+                                | TypeKind::EnumVariant { .. }
+                                | TypeKind::TypePredicate { .. } => vec![target_type],
+                            };
+                            if !matched.is_empty() {
+                                let narrowed = if matched.len() == 1 {
+                                    matched.into_iter().next()
                                 } else {
-                                    out.push((id, target_type));
+                                    Some(Type::union(
+                                        matched,
+                                        &mut *std::sync::Arc::make_mut(&mut self.ty_table),
+                                    ))
+                                };
+                                if let Some(narrowed) = narrowed {
+                                    out.push((place.clone(), narrowed));
                                 }
                             } else {
-                                out.push((id, target_type));
+                                out.push((place.clone(), target_type));
                             }
-                        } else if let Some(original_ty) = original_ty {
-                            let narrowed = original_ty.minus(
-                                &target_type,
-                                &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                            );
-                            if narrowed != original_ty {
-                                out.push((id, narrowed));
-                            }
+                        } else {
+                            out.push((place.clone(), target_type));
+                        }
+                    } else if let Some(original_ty) = original_ty {
+                        let narrowed = original_ty.minus(
+                            &target_type,
+                            &mut *std::sync::Arc::make_mut(&mut self.ty_table),
+                        );
+                        if narrowed != original_ty {
+                            out.push((place.clone(), narrowed));
                         }
                     }
                 }

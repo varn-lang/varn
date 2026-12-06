@@ -1,9 +1,9 @@
+use crate::checker::places::Place;
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use vn_core::ast::ExprId;
 use vn_sem::bind::BindResult;
-use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
@@ -14,7 +14,7 @@ impl<'r> Checker<'r> {
         right: ExprId,
         bind: &BindResult,
         is_true_branch: bool,
-        out: &mut Vec<(SymbolId, Type)>,
+        out: &mut Vec<(Place, Type)>,
     ) {
         if is_true_branch {
             out.extend(self.extract_narrowings(rec, left, bind, true));
@@ -33,7 +33,7 @@ impl<'r> Checker<'r> {
         right: ExprId,
         bind: &BindResult,
         is_true_branch: bool,
-        out: &mut Vec<(SymbolId, Type)>,
+        out: &mut Vec<(Place, Type)>,
     ) {
         if is_true_branch {
             let left_n = self.extract_narrowings(rec, left, bind, true);
@@ -47,25 +47,29 @@ impl<'r> Checker<'r> {
 
     pub(crate) fn merge_alternative_narrowings(
         &mut self,
-        left: Vec<(SymbolId, Type)>,
-        right: Vec<(SymbolId, Type)>,
-    ) -> Vec<(SymbolId, Type)> {
-        let first_per_symbol = |entries: Vec<(SymbolId, Type)>| {
-            let mut map: FxHashMap<SymbolId, Type> = FxHashMap::default();
-            for (id, ty) in entries {
-                map.entry(id).or_insert(ty);
+        left: Vec<(Place, Type)>,
+        right: Vec<(Place, Type)>,
+    ) -> Vec<(Place, Type)> {
+        let first_per_symbol = |entries: Vec<(Place, Type)>| {
+            let mut map: FxHashMap<Place, Type> = FxHashMap::default();
+            for (place, ty) in entries {
+                map.entry(place).or_insert(ty);
             }
             map
         };
-        let left = first_per_symbol(left);
         let right = first_per_symbol(right);
         let mut merged = Vec::new();
-        for (id, left_ty) in left {
-            if let Some(&right_ty) = right.get(&id) {
+        let mut seen: FxHashSet<Place> = FxHashSet::default();
+        for (place, _) in &left {
+            if !seen.insert(place.clone()) {
+                continue;
+            }
+            let first = left.iter().find(|(held, _)| held == place);
+            if let (Some((_, left_ty)), Some(&right_ty)) = (first, right.get(place)) {
                 merged.push((
-                    id,
+                    place.clone(),
                     Type::union(
-                        vec![left_ty, right_ty],
+                        vec![*left_ty, right_ty],
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     ),
                 ));

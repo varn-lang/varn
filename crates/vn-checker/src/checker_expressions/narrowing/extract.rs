@@ -12,13 +12,8 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
         is_true_branch: bool,
-    ) -> Vec<(vn_sem::symbol::SymbolId, Type)> {
+    ) -> Vec<(crate::checker::places::Place, Type)> {
         let arena = self.ast_arena;
-        let cache_key = (expr.index(), is_true_branch, self.cursor.current_scope);
-        if let Some(cached) = self.narrow.narrowings_cache.get(&cache_key) {
-            return cached.clone();
-        }
-
         let mut narrowings = Vec::new();
 
         match &arena.expr(expr).kind {
@@ -49,7 +44,7 @@ impl<'r> Checker<'r> {
                     is_true_branch,
                     &mut narrowings,
                 );
-                self.narrow_discriminant(
+                self.narrow_literal_comparison(
                     rec,
                     left,
                     right,
@@ -137,9 +132,6 @@ impl<'r> Checker<'r> {
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => {}
         }
-        self.narrow
-            .narrowings_cache
-            .insert(cache_key, narrowings.clone());
         narrowings
     }
 }

@@ -141,9 +141,10 @@ impl<'r> Checker<'r> {
             &arena.expr(target).kind,
             vn_core::ast::ExprKind::Member { .. }
         ) {
-            self.member_path_declared(rec, target, bind)
-                .map(|(_, declared)| declared)
-                .unwrap_or_else(|| self.infer_type(rec, target, bind))
+            match self.place_of(rec, target, bind) {
+                Some(place) => self.declared_place_type(rec, target, &place, bind),
+                None => self.infer_type(rec, target, bind),
+            }
         } else {
             self.infer_type(rec, target, bind)
         }

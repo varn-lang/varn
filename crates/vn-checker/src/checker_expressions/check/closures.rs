@@ -316,6 +316,7 @@ impl<'r> Checker<'r> {
                 .with_range(range),
             );
         }
+        self.forget_all_members();
     }
 
     pub(super) fn check_yield(
@@ -377,6 +378,7 @@ impl<'r> Checker<'r> {
         if let Some(yields) = &mut self.cursor.yielded_types {
             yields.push(ty);
         }
+        self.forget_all_members();
     }
 
     fn check_arrow_body(

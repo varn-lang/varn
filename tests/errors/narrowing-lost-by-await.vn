@@ -1,0 +1,11 @@
+// expect: error[VN3301]
+class N {
+    v: str? = "x";
+}
+async function f(a: N, t: Task<void>): Task<int> {
+    if (a.v != null) {
+        await t;
+        return a.v.length;
+    }
+    return 0;
+}

@@ -181,7 +181,7 @@ impl<'r> Checker<'r> {
             ExprKind::Assign { target, value, op } => {
                 self.require_statement_position(expr, range);
                 self.check_assign(rec, *op, *target, *value, range, bind);
-                self.forget_assigned_target(rec, *target, bind)
+                self.forget_assigned_target(rec, *op, *target, bind)
             }
             ExprKind::Call {
                 callee,

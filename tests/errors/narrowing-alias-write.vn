@@ -1,0 +1,11 @@
+// expect: error[VN3301]
+class N {
+    v: str? = "x";
+}
+function f(a: N, b: N): int {
+    if (a.v != null) {
+        b.v = null;
+        return a.v.length;
+    }
+    return 0;
+}

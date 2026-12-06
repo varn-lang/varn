@@ -5,5 +5,4 @@ mod is_check;
 mod logical;
 mod null_check;
 mod predicates;
-mod truthiness;
 mod type_guards;
