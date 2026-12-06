@@ -262,6 +262,3 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
   mismo patrón está en `ObjData::shape`/`set_shape` y conviene auditar
   `ExecCtx::globals_mut`.
 - Reducción de `unsafe` en `jit_frame.rs` y en los helpers del JIT.
-- Una función genérica no se puede pasar donde se espera un tipo función
-  concreto (`xs.map(id)`, `const f: (a: int) => int = id`): falta instanciarla
-  contra el tipo esperado.

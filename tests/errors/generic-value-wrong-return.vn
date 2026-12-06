@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+function id<T>(value: T): T {
+    return value;
+}
+const f: (a: int) => str = id;

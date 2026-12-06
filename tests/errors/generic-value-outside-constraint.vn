@@ -1,0 +1,8 @@
+// expect: error[VN3001]
+interface Counted {
+    n: int;
+}
+function read<T extends Counted>(value: T): T {
+    return value;
+}
+const f: (a: int) => int = read;

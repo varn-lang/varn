@@ -244,6 +244,7 @@ pub(crate) fn infer_mapping_from_args(
         );
     }
 
+    let mut deferred: Vec<(Type, Type)> = Vec::new();
     for (param, arg) in aligned.iter().copied() {
         let is_arrow = match arg {
             Arg::Positional(e) => matches!(checker.ast_arena.expr(*e).kind, ExprKind::Arrow { .. }),
@@ -260,6 +261,10 @@ pub(crate) fn infer_mapping_from_args(
             Arg::Named { value, .. } => checker.infer_type(rec, *value, bind),
             Arg::Spread(_) => continue,
         };
+        if checker.generic_signature(arg_ty).is_some() {
+            deferred.push((param, arg_ty));
+            continue;
+        }
         let arg_ty = checker.declared_instance(param, arg_ty, bind);
         collect_type_inferences(
             &param,
@@ -316,6 +321,8 @@ pub(crate) fn infer_mapping_from_args(
             &bind.interner,
         );
     }
+
+    checker.infer_from_generic_values(&deferred, type_params, &mut mapping, bind);
 
     mapping
 }

@@ -443,6 +443,12 @@ tests/generic-decoder-in-namespace.test.vn|object type|4|0|1
 tests/generic-decoder-in-namespace.test.vn|runtime|0|0|1
 tests/generic-decoder-in-namespace.test.vn|type parameter|5|0|2
 tests/generic-extensions.test.vn|type parameter|9|0|7
+tests/generic-function-values.test.vn|declared|3|2|1
+tests/generic-function-values.test.vn|interface|1|1|0
+tests/generic-function-values.test.vn|object type|3|1|2
+tests/generic-function-values.test.vn|runtime|1|0|1
+tests/generic-function-values.test.vn|type parameter|7|0|11
+tests/generic-function-values.test.vn|union|2|0|0
 tests/generic-heritage.test.vn|declared|0|0|2
 tests/generic-heritage.test.vn|interface|4|2|2
 tests/generic-instantiation-from-new.test.vn|type parameter|22|0|15

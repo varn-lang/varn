@@ -245,9 +245,15 @@ impl<'r> Checker<'r> {
             })
             .collect();
 
+        let expected_return = self.expected_return_from_fn_type();
         let ret_ty = match return_type {
             Some(rt) => self.resolve_type_node_cached(rt, bind),
-            None => self.infer_body_return_type(rec, params, &ps, body, bind),
+            None => {
+                let inferred = self.infer_body_return_type(rec, params, &ps, body, bind);
+                expected_return
+                    .and_then(|expected| self.instantiate_value(inferred, expected, bind))
+                    .unwrap_or(inferred)
+            }
         };
 
         let ret_ty = vn_sem::types::async_fn_return(

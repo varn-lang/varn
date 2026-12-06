@@ -108,7 +108,7 @@ impl<'r> Checker<'r> {
         })
     }
 
-    pub(super) fn expected_return_from_fn_type(&self) -> Option<Type> {
+    pub(crate) fn expected_return_from_fn_type(&self) -> Option<Type> {
         self.expected_fn_type()
             .map(|ft| Type::resolved(ft.return_type))
             .filter(|t| !t.is_unresolved())
