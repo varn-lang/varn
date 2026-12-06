@@ -67,6 +67,14 @@ function pick(color: "red" | "green"): str {
     return onlyGreen(color);
 }
 
+function byAlias(node: Node): int {
+    const labelled = node.label != null;
+    if (labelled) {
+        return node.label.length;
+    }
+    return -1;
+}
+
 await describe("flow narrowing", async () => {
     await it("narrows a field and a chain of fields", () => {
         const node = new Node();
@@ -94,5 +102,9 @@ await describe("flow narrowing", async () => {
     await it("narrows a union of literals", () => {
         expect(pick("green")).toBe("green");
         expect(pick("red")).toBe("stop");
+    });
+
+    await it("narrows through a condition kept in a const", () => {
+        expect(byAlias(new Node())).toBe(4);
     });
 });

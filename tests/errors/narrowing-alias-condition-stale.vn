@@ -1,0 +1,10 @@
+// expect: error[VN3301]
+function f(y: str?): int {
+    let x = y;
+    const present = x != null;
+    x = null;
+    if (present) {
+        return x.length;
+    }
+    return 0;
+}

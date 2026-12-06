@@ -30,7 +30,7 @@ pub(crate) mod recorder;
 mod scope_records;
 mod setup;
 mod stages;
-mod state;
+pub(crate) mod state;
 mod stmts;
 mod type_names;
 mod type_queries;

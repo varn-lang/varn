@@ -123,6 +123,10 @@ impl<'r> Checker<'r> {
                     }
                 }
 
+                if let vn_core::ast::Pattern::Identifier { name, .. } = &d.id {
+                    self.record_condition_alias(rec, *name, init_expr, bind);
+                }
+
                 if let Some(ann_ty) = &ann_ty_opt {
                     let init_ty = self.infer_type(rec, init_expr, bind);
                     let is_empty_array = init_ty.is_unresolved()

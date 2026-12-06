@@ -6,6 +6,33 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
+    pub(crate) fn record_condition_alias(
+        &mut self,
+        rec: &mut Recorder,
+        name: vn_core::Atom,
+        condition: ExprId,
+        bind: &BindResult,
+    ) {
+        if !self.can_extract_narrowings(condition) {
+            return;
+        }
+        let Some(id) = bind
+            .scopes
+            .get(self.cursor.current_scope)
+            .resolve(name, &bind.scopes)
+        else {
+            return;
+        };
+        if bind.arena.get(id).kind != vn_sem::symbol::SymbolKind::Const {
+            return;
+        }
+        let alias = crate::checker::state::ConditionAlias {
+            when_true: self.extract_narrowings(rec, condition, bind, true),
+            when_false: self.extract_narrowings(rec, condition, bind, false),
+        };
+        self.narrow.aliases.insert(id, alias);
+    }
+
     pub(crate) fn extract_narrowings(
         &mut self,
         rec: &mut Recorder,
@@ -31,7 +58,21 @@ impl<'r> Checker<'r> {
                 narrowings.extend(self.extract_narrowings(rec, inner, bind, is_true_branch));
             }
 
-            ExprKind::Identifier { .. } => {}
+            ExprKind::Identifier { name } => {
+                let held = bind
+                    .scopes
+                    .get(self.cursor.current_scope)
+                    .resolve(*name, &bind.scopes)
+                    .and_then(|id| self.narrow.aliases.get(&id));
+                if let Some(alias) = held {
+                    let facts = if is_true_branch {
+                        &alias.when_true
+                    } else {
+                        &alias.when_false
+                    };
+                    narrowings.extend(facts.iter().cloned());
+                }
+            }
 
             ExprKind::Binary { left, right, op } => {
                 let (left, right, op) = (*left, *right, *op);

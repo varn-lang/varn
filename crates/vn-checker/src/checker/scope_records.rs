@@ -102,6 +102,7 @@ impl<'r> Checker<'r> {
         let saved_switch_depth = self.cursor.switch_depth;
         let saved_labels = std::mem::take(&mut self.cursor.loop_labels);
         let saved_narrowed = std::mem::take(&mut self.narrow.narrowed);
+        let saved_aliases = std::mem::take(&mut self.narrow.aliases);
         self.cursor.in_function = true;
         self.cursor.loop_depth = 0;
         self.cursor.switch_depth = 0;
@@ -115,6 +116,7 @@ impl<'r> Checker<'r> {
         self.cursor.switch_depth = saved_switch_depth;
         self.cursor.loop_labels = saved_labels;
         self.narrow.narrowed = saved_narrowed;
+        self.narrow.aliases = saved_aliases;
         self.mark_infer_env_dirty();
         result
     }

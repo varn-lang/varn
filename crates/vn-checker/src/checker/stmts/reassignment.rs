@@ -21,6 +21,7 @@ impl<'r> Checker<'r> {
         self.narrow
             .narrowed
             .retain(|place, _| place.root != Some(id) || place.path.is_empty());
+        self.forget_alias_facts(|place| place.root == Some(id));
         if let Some(stack) = self.narrow.narrowed.get_mut(&Place::symbol(id)) {
             for held in stack.iter_mut() {
                 *held = declared;
@@ -30,9 +31,9 @@ impl<'r> Checker<'r> {
     }
 
     pub(crate) fn forget_field(&mut self, name: &str) {
-        self.narrow
-            .narrowed
-            .retain(|place, _| !place.path.iter().any(|field| field.as_ref() == name));
+        let writes = |place: &Place| place.path.iter().any(|field| field.as_ref() == name);
+        self.narrow.narrowed.retain(|place, _| !writes(place));
+        self.forget_alias_facts(writes);
         self.mark_infer_env_dirty();
     }
 
@@ -40,7 +41,15 @@ impl<'r> Checker<'r> {
         self.narrow
             .narrowed
             .retain(|place, _| place.path.is_empty());
+        self.forget_alias_facts(|place| !place.path.is_empty());
         self.mark_infer_env_dirty();
+    }
+
+    fn forget_alias_facts(&mut self, changed: impl Fn(&Place) -> bool) {
+        for alias in self.narrow.aliases.values_mut() {
+            alias.when_true.retain(|(place, _)| !changed(place));
+            alias.when_false.retain(|(place, _)| !changed(place));
+        }
     }
 
     fn forget_name(&mut self, rec: &Recorder, name: Atom, bind: &BindResult) {
