@@ -86,11 +86,13 @@ pub fn resolve_type_node(
         TypeKind::TypePredicate {
             parameter_name,
             target_type,
+            asserts,
         } => {
             let target = resolve_type_node(target_type, ctx, table);
             let interned = table.intern(TypeKind::TypePredicate {
                 parameter_name: *parameter_name,
                 target_type: target.0,
+                asserts: *asserts,
             });
             Type::resolved(interned)
         }

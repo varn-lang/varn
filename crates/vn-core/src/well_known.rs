@@ -11,3 +11,4 @@ pub const RECORD: &str = "Record";
 pub const MAIN_SLOT: u32 = 0;
 
 pub const WILDCARD_MODULE: &str = "*";
+pub const ASSERTS: &str = "asserts";

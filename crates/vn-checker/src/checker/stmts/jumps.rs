@@ -55,12 +55,18 @@ impl<'r> Checker<'r> {
 
         if let Some(value) = argument {
             self.check_predicate_return(rec, value, bind);
+        } else {
+            self.check_assertion_exit(rec, range, bind);
         }
 
         if let Some(expected) = self.cursor.expected_return_type {
             let expected_kind = self.ty_table.get(expected.0);
-            let check_expected = if matches!(expected_kind, TypeKind::TypePredicate { .. }) {
-                Type::Bool
+            let check_expected = if let TypeKind::TypePredicate { asserts, .. } = expected_kind {
+                if asserts {
+                    Type::Void
+                } else {
+                    Type::Bool
+                }
             } else {
                 expected
             };

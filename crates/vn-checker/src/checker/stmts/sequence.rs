@@ -8,10 +8,26 @@ use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
     pub(crate) fn check_stmts(&mut self, rec: &mut Recorder, stmts: &[StmtId], bind: &BindResult) {
-        self.check_stmts_with_guards(rec, stmts, bind);
+        self.check_stmts_with_guards(rec, stmts, None, bind);
     }
 
-    fn check_stmts_with_guards(&mut self, rec: &mut Recorder, stmts: &[StmtId], bind: &BindResult) {
+    pub(crate) fn check_asserting_body(
+        &mut self,
+        rec: &mut Recorder,
+        stmts: &[StmtId],
+        range: vn_core::SourceRange,
+        bind: &BindResult,
+    ) {
+        self.check_stmts_with_guards(rec, stmts, Some(range), bind);
+    }
+
+    fn check_stmts_with_guards(
+        &mut self,
+        rec: &mut Recorder,
+        stmts: &[StmtId],
+        exit: Option<vn_core::SourceRange>,
+        bind: &BindResult,
+    ) {
         let arena = self.ast_arena;
         let mut i = 0;
         while i < stmts.len() && !self.interrupt.is_requested() {
@@ -36,20 +52,26 @@ impl<'r> Checker<'r> {
                 self.check_stmt(rec, stmt_id, bind);
 
                 self.push_narrowings(&guard_narrowings);
-                self.check_stmts_with_guards(rec, &stmts[i + 1..], bind);
+                self.check_stmts_with_guards(rec, &stmts[i + 1..], exit, bind);
                 self.pop_narrowings(&guard_narrowings);
                 return;
             }
 
             self.check_stmt(rec, stmt_id, bind);
-            let filled = self.narrowing_after_assignment(rec, stmt_id, bind);
+            let mut filled = self.narrowing_after_assignment(rec, stmt_id, bind);
+            filled.extend(self.narrowing_after_assertion(rec, stmt_id, bind));
             if !filled.is_empty() {
                 self.push_narrowings(&filled);
-                self.check_stmts_with_guards(rec, &stmts[i + 1..], bind);
+                self.check_stmts_with_guards(rec, &stmts[i + 1..], exit, bind);
                 self.pop_narrowings(&filled);
                 return;
             }
             i += 1;
+        }
+        if let Some(range) = exit
+            && !self.interrupt.is_requested()
+        {
+            self.check_assertion_exit(rec, range, bind);
         }
     }
 

@@ -49,6 +49,7 @@ pub enum TypeKind<T, N, C, F, O, I, P, M> {
     TypePredicate {
         parameter_name: N,
         target_type: T,
+        asserts: bool,
     },
 }
 

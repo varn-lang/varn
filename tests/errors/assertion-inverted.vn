@@ -1,0 +1,6 @@
+// expect: error[VN3001]
+function assert(condition: bool): asserts condition {
+    if (condition) {
+        throw new Error("no");
+    }
+}

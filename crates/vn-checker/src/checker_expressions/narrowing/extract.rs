@@ -6,6 +6,51 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
+    pub(crate) fn bool_literal(&mut self, value: bool) -> Type {
+        let table = std::sync::Arc::make_mut(&mut self.ty_table);
+        Type::resolved(
+            table.intern(vn_core::TypeKind::Literal(vn_core::TypeLiteral::Bool(
+                value,
+            ))),
+        )
+    }
+
+    pub(crate) fn true_literal(&mut self) -> Type {
+        self.bool_literal(true)
+    }
+
+    pub(crate) fn narrowing_after_assertion(
+        &mut self,
+        rec: &mut Recorder,
+        stmt: vn_core::ast::StmtId,
+        bind: &BindResult,
+    ) -> Vec<(crate::checker::places::Place, Type)> {
+        let mut out = Vec::new();
+        let vn_core::ast::StmtKind::Expr { expression } = &self.ast_arena.stmt(stmt).kind else {
+            return out;
+        };
+        let ExprKind::Call {
+            callee,
+            args,
+            optional: false,
+            ..
+        } = &self.ast_arena.expr(*expression).kind
+        else {
+            return out;
+        };
+        let (callee, args) = (*callee, args.clone());
+        let callee_ty = self.infer_type(rec, callee, bind);
+        let vn_core::TypeKind::Fn(id) = self.ty_table.get(callee_ty.0) else {
+            return out;
+        };
+        let returned = self.ty_table.get_function(id).return_type;
+        if let vn_core::TypeKind::TypePredicate { asserts: true, .. } = self.ty_table.get(returned)
+        {
+            self.narrow_type_guard(rec, callee, &args, bind, true, &mut out);
+        }
+        out
+    }
+
     pub(crate) fn record_condition_alias(
         &mut self,
         rec: &mut Recorder,
@@ -59,6 +104,13 @@ impl<'r> Checker<'r> {
             }
 
             ExprKind::Identifier { name } => {
+                if self.cursor.predicate_subjects.contains(name)
+                    && let Some(place) = self.place_of(rec, expr, bind)
+                    && self.infer_type(rec, expr, bind) == Type::Bool
+                {
+                    let literal = self.bool_literal(is_true_branch);
+                    narrowings.push((place, literal));
+                }
                 let held = bind
                     .scopes
                     .get(self.cursor.current_scope)

@@ -24,8 +24,12 @@ impl<'r> Checker<'r> {
             if let TypeKind::TypePredicate {
                 parameter_name,
                 target_type,
+                asserts,
             } = self.ty_table.get(ft.return_type)
             {
+                if asserts && !is_true_branch {
+                    return;
+                }
                 let target_type = Type::resolved(target_type);
                 let parameter_name_str = bind.interner.resolve(parameter_name);
                 let arg_expr = if let Some(pos) = ft
@@ -46,7 +50,12 @@ impl<'r> Checker<'r> {
                     None
                 };
 
-                if let Some(argument) = arg_expr
+                if asserts
+                    && let Some(argument) = arg_expr
+                    && target_type == self.true_literal()
+                {
+                    out.extend(self.extract_narrowings(rec, argument, bind, true));
+                } else if let Some(argument) = arg_expr
                     && let Some(place) = self.place_of(rec, argument, bind)
                 {
                     let original_ty =

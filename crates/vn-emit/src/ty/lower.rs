@@ -209,7 +209,8 @@ fn lower_kind(
 
         TypeKind::Intersection(_) => interface(),
 
-        TypeKind::TypePredicate { .. } => BackendTy::Bool,
+        TypeKind::TypePredicate { asserts: true, .. } => BackendTy::Void,
+        TypeKind::TypePredicate { asserts: false, .. } => BackendTy::Bool,
 
         TypeKind::This => BackendTy::Dynamic(DynReason::Generic),
     }

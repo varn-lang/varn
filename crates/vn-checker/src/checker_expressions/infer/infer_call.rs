@@ -109,8 +109,8 @@ impl<'r> Checker<'r> {
             bind,
         );
         let returned = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);
-        if let TypeKind::TypePredicate { .. } = self.ty_table.get(returned.0) {
-            return Type::Bool;
+        if let TypeKind::TypePredicate { asserts, .. } = self.ty_table.get(returned.0) {
+            return if asserts { Type::Void } else { Type::Bool };
         }
         returned
     }

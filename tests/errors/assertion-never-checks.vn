@@ -1,0 +1,2 @@
+// expect: error[VN3001]
+function requireText(value: str?): asserts value is str {}

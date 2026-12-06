@@ -8,17 +8,22 @@ use vn_sem::symbol::SymbolId;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
-    pub(crate) fn predicate_subject(&self, bind: &BindResult) -> Option<(Atom, Type)> {
+    pub(crate) fn predicate_subject(&self, bind: &BindResult) -> Option<(Atom, Type, bool)> {
         let expected = self.cursor.expected_return_type?;
         let TypeKind::TypePredicate {
             parameter_name,
             target_type,
+            asserts,
         } = self.ty_table.get(expected.0)
         else {
             return None;
         };
         let name = self.resolve_bind_atom(bind, parameter_name);
-        Some((bind.interner.get(&name)?, Type::resolved(target_type)))
+        Some((
+            bind.interner.get(&name)?,
+            Type::resolved(target_type),
+            asserts,
+        ))
     }
 
     pub(crate) fn check_predicate_return(
@@ -27,7 +32,7 @@ impl<'r> Checker<'r> {
         value: ExprId,
         bind: &BindResult,
     ) {
-        let Some((name, target)) = self.predicate_subject(bind) else {
+        let Some((name, target, false)) = self.predicate_subject(bind) else {
             return;
         };
         let Some(subject) = bind
@@ -72,6 +77,48 @@ impl<'r> Checker<'r> {
         );
     }
 
+    pub(crate) fn asserting(&self, bind: &BindResult) -> bool {
+        matches!(self.predicate_subject(bind), Some((_, _, true)))
+    }
+
+    pub(crate) fn check_assertion_exit(
+        &mut self,
+        rec: &mut Recorder,
+        range: vn_core::SourceRange,
+        bind: &BindResult,
+    ) {
+        let Some((name, target, true)) = self.predicate_subject(bind) else {
+            return;
+        };
+        let Some(subject) = bind
+            .scopes
+            .get(self.cursor.current_scope)
+            .resolve(name, &bind.scopes)
+        else {
+            return;
+        };
+        let place = Place::symbol(subject);
+        let held = self
+            .narrowed_type(&place)
+            .or_else(|| rec.symbol_types.get(&subject).copied())
+            .or_else(|| bind.arena.get(subject).ty)
+            .unwrap_or(Type::Dynamic);
+        if held.is_never() || self.types_compatible_cached(&target, &held, Some(bind)) {
+            return;
+        }
+        let shown = target.display(&self.ty_table, &bind.interner).to_string();
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::TypeMismatch,
+                format!(
+                    "the assertion is not proved: this returns while '{}' may not be '{shown}'",
+                    bind.interner.resolve(name)
+                ),
+            )
+            .with_range(range),
+        );
+    }
+
     fn states_the_predicate(
         &mut self,
         rec: &mut Recorder,
@@ -101,7 +148,11 @@ impl<'r> Checker<'r> {
             return false;
         };
         let function = self.ty_table.get_function(id);
-        let TypeKind::TypePredicate { target_type, .. } = self.ty_table.get(function.return_type)
+        let TypeKind::TypePredicate {
+            target_type,
+            asserts: false,
+            ..
+        } = self.ty_table.get(function.return_type)
         else {
             return false;
         };

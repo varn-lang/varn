@@ -20,7 +20,13 @@ impl<'r> Checker<'r> {
                     bind,
                     range.start.offset,
                     range.end.offset,
-                    |checker, rec| checker.check_stmts(rec, &stmts, bind),
+                    |checker, rec| {
+                        if std::mem::take(&mut checker.cursor.assert_body_pending) {
+                            checker.check_asserting_body(rec, &stmts, range, bind);
+                        } else {
+                            checker.check_stmts(rec, &stmts, bind);
+                        }
+                    },
                 );
             }
 

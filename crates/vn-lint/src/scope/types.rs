@@ -43,6 +43,7 @@ impl<'a> Scopes<'a> {
             TypeKind::TypePredicate {
                 parameter_name,
                 target_type,
+                asserts: _,
             } => {
                 self.read(*parameter_name);
                 self.ty(target_type);

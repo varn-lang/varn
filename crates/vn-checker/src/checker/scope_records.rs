@@ -105,7 +105,9 @@ impl<'r> Checker<'r> {
         let saved_narrowed = std::mem::take(&mut self.narrow.narrowed);
         let saved_aliases = std::mem::take(&mut self.narrow.aliases);
         let enclosing_subjects = self.cursor.predicate_subjects.len();
-        if let Some((subject, _)) = self.predicate_subject(bind) {
+        let asserting = self.asserting(bind);
+        let saved_exit = std::mem::replace(&mut self.cursor.assert_body_pending, asserting);
+        if let Some((subject, ..)) = self.predicate_subject(bind) {
             self.cursor.predicate_subjects.push(subject);
         }
         self.cursor.in_function = true;
@@ -115,6 +117,7 @@ impl<'r> Checker<'r> {
         let result = f(self);
 
         self.cursor.predicate_subjects.truncate(enclosing_subjects);
+        self.cursor.assert_body_pending = saved_exit;
         self.cursor.in_function = saved_in_function;
         self.cursor.in_async = saved_in_async;
         self.cursor.in_generator = saved_in_generator;

@@ -22,11 +22,39 @@ function size(value: int | str): int {
     return value;
 }
 
+function requireText(value: str?): asserts value is str {
+    if(value == null) {
+        throw new Error("missing");
+    }
+}
+
+function assert(condition: bool): asserts condition {
+    if(!condition) {
+        throw new Error("assertion failed");
+    }
+}
+
+function afterAssertion(value: str?): int {
+    requireText(value);
+    return value.length;
+}
+
+function afterCondition(value: str?): int {
+    assert(value != null);
+    return value.length;
+}
+
 await describe("type predicates", async () => {
     await it("proves both outcomes", () => {
         expect(size("abc")).toBe(3);
         expect(size(7)).toBe(7);
         expect(isTextByDelegation("a")).toBe(true);
         expect(isTextByDelegation(1)).toBe(false);
+    });
+
+    await it("narrows after an assertion", () => {
+        expect(afterAssertion("ab")).toBe(2);
+        expect(afterCondition("abc")).toBe(3);
+        expect(() => afterAssertion(null)).toThrow();
     });
 });

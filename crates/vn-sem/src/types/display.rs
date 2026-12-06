@@ -240,7 +240,11 @@ impl fmt::Display for TypeDisplay<'_> {
             TypeKind::TypePredicate {
                 parameter_name,
                 target_type,
+                asserts,
             } => {
+                if asserts {
+                    write!(f, "{} ", vn_core::well_known::ASSERTS)?;
+                }
                 write!(
                     f,
                     "{} is {}",
