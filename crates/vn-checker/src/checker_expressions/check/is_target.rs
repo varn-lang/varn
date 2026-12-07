@@ -1,9 +1,10 @@
+use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
-use vn_core::ast::TypeNode;
+use vn_core::ast::{ExprId, TypeNode};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
 use vn_sem::bind::{BindResult, BindView};
-use vn_sem::types::TypeContext;
+use vn_sem::types::{Type, TypeContext};
 
 impl<'r> Checker<'r> {
     pub(super) fn check_is_target(
@@ -19,6 +20,55 @@ impl<'r> Checker<'r> {
             Diagnostic::error(
                 ErrorCode::IsNeedsRuntimeType,
                 "`is` tests a class, an enum, a builtin type or a union of them; an interface or a record has no identity at run time: validate its shape with `as`",
+            )
+            .with_range(range),
+        );
+    }
+
+    pub(super) fn check_is_ever_true(
+        &mut self,
+        rec: &mut Recorder,
+        expression: ExprId,
+        type_ann: &TypeNode,
+        range: SourceRange,
+        bind: &BindResult,
+    ) {
+        let held = self.infer_type(rec, expression, bind);
+        let target = self.resolve_type_node_cached(type_ann, bind);
+        if held.is_unresolved() || target.is_unresolved() {
+            return;
+        }
+        let exact = |checker: &Self, ty: Type| match checker.ty_table.get(ty.0) {
+            TypeKind::Primitive(_) => true,
+            TypeKind::Named(..) => checker.is_class_instance(ty, bind),
+            TypeKind::Literal(_)
+            | TypeKind::This
+            | TypeKind::Array(_)
+            | TypeKind::Union(_)
+            | TypeKind::Tuple(_)
+            | TypeKind::Generic(..)
+            | TypeKind::Fn(_)
+            | TypeKind::Record(_)
+            | TypeKind::Interface(_)
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::TypePredicate { .. } => false,
+        };
+        if !exact(self, held) || !exact(self, target) {
+            return;
+        }
+        let comparable = self.types_compatible_cached(&target, &held, Some(bind))
+            || self.types_compatible_cached(&held, &target, Some(bind));
+        if comparable {
+            return;
+        }
+        let held_s = held.display(&self.ty_table, &bind.interner);
+        let target_s = target.display(&self.ty_table, &bind.interner);
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::IsNeverTrue,
+                format!(
+                    "this `is` test can never be true: a '{held_s}' can never be a '{target_s}'"
+                ),
             )
             .with_range(range),
         );

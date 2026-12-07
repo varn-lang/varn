@@ -133,7 +133,8 @@ impl<'r> Checker<'r> {
                 type_ann,
             } => {
                 self.check_expr(rec, *expression, bind);
-                self.check_is_target(type_ann, range, bind)
+                self.check_is_target(type_ann, range, bind);
+                self.check_is_ever_true(rec, *expression, type_ann, range, bind)
             }
             ExprKind::Await { argument } => self.check_await(rec, *argument, range, bind),
             ExprKind::Try { expression } => self.check_try(rec, *expression, range, bind),

@@ -56,6 +56,7 @@ crate::named_enum! {
         RecordRequiresHash = 3040 => "record-requires-hash",
         GeneratorReturnsValue = 3041 => "generator-returns-value",
         ConstantIntegerFault = 3042 => "constant-integer-fault",
+        IsNeverTrue = 3043 => "is-never-true",
         TypeArgInferenceFailed = 3201 => "type-arg-inference-failed",
         ConstraintViolation = 3202 => "constraint-violation",
         WrongTypeArgCount = 3203 => "wrong-type-arg-count",

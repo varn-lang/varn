@@ -1,0 +1,6 @@
+// expect: error[VN3043]
+class Cat {}
+class Dog {}
+function check(pet: Cat): bool {
+    return pet is Dog;
+}

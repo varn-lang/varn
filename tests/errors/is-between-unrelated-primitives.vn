@@ -1,0 +1,4 @@
+// expect: error[VN3043]
+function check(count: int): bool {
+    return count is str;
+}
