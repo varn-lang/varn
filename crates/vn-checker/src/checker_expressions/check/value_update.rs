@@ -126,10 +126,11 @@ impl<'r> Checker<'r> {
                 }
                 if let ExprKind::Identifier { name } = &arena.expr(property).kind {
                     let field = bind.interner.resolve(*name);
-                    let frozen = matches!(
+                    let frozen = (matches!(
                         self.find_member(&object_ty, field, bind),
                         Some(ObjectTypeMember::Property { readonly: true, .. })
-                    ) || self.declared_readonly(&object_ty, field, bind);
+                    ) || self.declared_readonly(&object_ty, field, bind))
+                        && !self.is_construction_of_own_field(object, field, bind);
                     if frozen {
                         self.emit(
                             Diagnostic::error(

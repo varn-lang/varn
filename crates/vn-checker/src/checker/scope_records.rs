@@ -99,6 +99,7 @@ impl<'r> Checker<'r> {
         let saved_in_async = self.cursor.in_async;
         self.cursor.in_async = is_async;
         let saved_in_generator = std::mem::replace(&mut self.cursor.in_generator, is_generator);
+        let saved_in_constructor = std::mem::replace(&mut self.cursor.in_constructor, false);
         let saved_loop_depth = self.cursor.loop_depth;
         let saved_switch_depth = self.cursor.switch_depth;
         let saved_narrowed = std::mem::take(&mut self.narrow.narrowed);
@@ -120,6 +121,7 @@ impl<'r> Checker<'r> {
         self.cursor.in_function = saved_in_function;
         self.cursor.in_async = saved_in_async;
         self.cursor.in_generator = saved_in_generator;
+        self.cursor.in_constructor = saved_in_constructor;
         self.cursor.loop_depth = saved_loop_depth;
         self.cursor.switch_depth = saved_switch_depth;
         self.narrow.narrowed = saved_narrowed;

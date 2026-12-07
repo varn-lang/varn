@@ -96,6 +96,10 @@ manda el código (Ley 12).
   `field-initializers-run-after-super.test.vn`).
 - `this` no sale del constructor mientras falte un campo por asignar
   (`this-escapes-before-fields-are-assigned.vn`).
+- Un campo `readonly` se asigna en el constructor de la clase que lo declara y en
+  ningún otro sitio (`readonly-field-is-set-by-its-constructor.test.vn`,
+  `readonly-field-assigned-outside-constructor.vn`,
+  `readonly-field-assigned-from-outside.vn`).
 - `private` y `protected` en un constructor se cumplen: `new` desde fuera y `super(...)`
   hacia un constructor privado son errores
   (`private-constructor-called-outside.vn`, `protected-constructor-called-outside.vn`,

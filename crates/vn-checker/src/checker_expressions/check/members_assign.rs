@@ -165,10 +165,11 @@ impl<'r> Checker<'r> {
             );
             return;
         }
-        let frozen = matches!(
+        let frozen = (matches!(
             self.find_member(&obj_ty, prop_name, bind),
             Some(ObjectTypeMember::Property { readonly: true, .. })
-        ) || self.declared_readonly(&obj_ty, prop_name, bind);
+        ) || self.declared_readonly(&obj_ty, prop_name, bind))
+            && !self.is_construction_of_own_field(object, prop_name, bind);
         if frozen {
             self.emit(
                 Diagnostic::error(
@@ -291,5 +292,26 @@ impl<'r> Checker<'r> {
                 Arg::Spread(_) => {}
             }
         }
+    }
+
+    pub(super) fn is_construction_of_own_field(
+        &self,
+        object: ExprId,
+        field: &str,
+        bind: &BindResult,
+    ) -> bool {
+        self.cursor.in_constructor
+            && matches!(self.ast_arena.expr(object).kind, ExprKind::This)
+            && self
+                .cursor
+                .current_class
+                .as_deref()
+                .and_then(|class| bind.get_class_entry(class))
+                .is_some_and(|entry| {
+                    entry
+                        .members
+                        .iter()
+                        .any(|m| m.name.as_ref() == field && !m.is_static)
+                })
     }
 }

@@ -1,0 +1,23 @@
+import { describe, it, expect } from "std:test";
+
+class Point {
+    readonly x: int;
+    readonly y: int;
+
+    constructor(x: int, y: int) {
+        this.x = x;
+        this.y = y;
+    }
+
+    sum(): int {
+        return this.x + this.y;
+    }
+}
+
+await describe("readonly fields", async () => {
+    await it("are assigned by the constructor of their class", async () => {
+        const point = new Point(3, 4);
+        expect(point.x).toBe(3);
+        expect(point.sum()).toBe(7);
+    });
+});

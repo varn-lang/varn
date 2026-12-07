@@ -1,0 +1,10 @@
+// expect: error[VN3005]
+class Point {
+    readonly x: int;
+    constructor() {
+        this.x = 1;
+    }
+}
+function reset(point: Point): void {
+    point.x = 0;
+}

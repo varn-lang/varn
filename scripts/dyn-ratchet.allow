@@ -732,6 +732,7 @@ tests/ranges.test.vn|declared|0|0|1
 tests/raw-strings-and-with-expressions.test.vn|declared|0|0|1
 tests/raw-strings-and-with-expressions.test.vn|interface|7|3|2
 tests/raw-strings-and-with-expressions.test.vn|object type|12|0|3
+tests/readonly-field-is-set-by-its-constructor.test.vn|declared|0|0|1
 tests/readonly-views.test.vn|declared|0|0|1
 tests/record-and-interface-types.test.vn|core member|0|1|0
 tests/record-and-interface-types.test.vn|interface|12|6|6

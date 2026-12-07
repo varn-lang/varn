@@ -86,7 +86,10 @@ impl<'r> Checker<'r> {
                             ));
                     self.check_param_defaults(rec, params, bind);
                     self.require_super_call(body, bind);
-                    self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));
+                    self.in_function_body(bind, false, false, |c| {
+                        c.cursor.in_constructor = true;
+                        c.check_stmt(rec, body, bind)
+                    });
                     self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }
