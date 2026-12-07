@@ -35,7 +35,7 @@ await describe("69 tuples structs", async () => {
         const r1 = new Release("Varn", 1)
         expect(r1.name == "Varn").toBeTruthy()
         expect(r1.version == 1).toBeTruthy()
-        expect(r1["name"] == "Varn").toBeTruthy()
+        expect(r1.name == "Varn").toBeTruthy()
         expect(r1 == new Release("Varn", 1)).toBeTruthy()
         expect(r1 != new Release("Varn", 2)).toBeTruthy()
     });

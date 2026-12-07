@@ -104,7 +104,7 @@ impl<'r> Checker<'r> {
                 | TypeKind::Named(..)
                 | TypeKind::Generic(..)
         ) {
-            self.check_named_index(rec, object, property, &check_ty, property_range, bind);
+            self.check_named_index(rec, property, &check_ty, property_range, bind);
         } else {
             self.check_expr(rec, property, bind);
             let not_indexable = match check_kind {
@@ -144,76 +144,30 @@ impl<'r> Checker<'r> {
     fn check_named_index(
         &mut self,
         rec: &mut Recorder,
-        object: ExprId,
         property: ExprId,
         owner: &Type,
         property_range: SourceRange,
         bind: &BindResult,
     ) {
         self.check_expr(rec, property, bind);
-        let member = match &self.ast_arena.expr(property).kind {
-            ExprKind::StrLiteral { value } if self.member_exists_cached(owner, value, bind) => {
-                Some(value.clone())
-            }
-            ExprKind::IntLiteral { .. }
-            | ExprKind::FloatLiteral { .. }
-            | ExprKind::BigIntLiteral { .. }
-            | ExprKind::DecimalLiteral { .. }
-            | ExprKind::StrLiteral { .. }
-            | ExprKind::CharLiteral { .. }
-            | ExprKind::BoolLiteral { .. }
-            | ExprKind::NullLiteral
-            | ExprKind::Template { .. }
-            | ExprKind::TaggedTemplate { .. }
-            | ExprKind::Identifier { .. }
-            | ExprKind::Missing
-            | ExprKind::This
-            | ExprKind::Super
-            | ExprKind::ImportMeta(_)
-            | ExprKind::Array { .. }
-            | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
-            | ExprKind::Unary { .. }
-            | ExprKind::Update { .. }
-            | ExprKind::Binary { .. }
-            | ExprKind::Logical { .. }
-            | ExprKind::Assign { .. }
-            | ExprKind::Conditional { .. }
-            | ExprKind::Member { .. }
-            | ExprKind::Call { .. }
-            | ExprKind::New { .. }
-            | ExprKind::Function { .. }
-            | ExprKind::Arrow { .. }
-            | ExprKind::Sequence { .. }
-            | ExprKind::Paren { .. }
-            | ExprKind::Await { .. }
-            | ExprKind::Yield { .. }
-            | ExprKind::Spread { .. }
-            | ExprKind::Pipeline { .. }
-            | ExprKind::Range { .. }
-            | ExprKind::NonNull { .. }
-            | ExprKind::Try { .. }
-            | ExprKind::As { .. }
-            | ExprKind::Match { .. }
-            | ExprKind::Is { .. }
-            | ExprKind::With { .. }
-            | ExprKind::MetaAccess { .. } => None,
+        let named = if let ExprKind::StrLiteral { value } = &self.ast_arena.expr(property).kind {
+            Some(value.clone())
+        } else {
+            None
         };
-        match member {
-            Some(name) => {
-                self.check_member_side(object, owner, &name, &property_range, bind);
-                self.check_member_access_rights(owner, &name, &property_range, bind);
+        let hint = match named {
+            Some(name) if self.member_exists_cached(owner, &name, bind) => {
+                format!("read the member with `.{name}`")
             }
-            None => self.emit(
-                Diagnostic::error(
-                    ErrorCode::NotIndexable,
-                    format!(
-                        "'{}' has no index signature: read a member with '.', declare an index signature or use a Map",
-                        owner.display(&self.ty_table, &bind.interner)
-                    ),
-                )
-                .with_range(property_range),
-            ),
-        }
+            Some(_) | None => "declare a Map for keys that are only known at runtime".to_string(),
+        };
+        let owner_s = owner.display(&self.ty_table, &bind.interner);
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::NotIndexable,
+                format!("'{owner_s}' is not indexed by name: {hint}"),
+            )
+            .with_range(property_range),
+        );
     }
 }

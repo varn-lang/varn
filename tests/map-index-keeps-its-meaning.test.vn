@@ -1,10 +1,5 @@
 import { describe, it, expect } from "std:test";
 
-class Box {
-    value: int = 4;
-    label: str = "box";
-}
-
 type Settings = Map<str, int>;
 
 class Animal {}
@@ -20,14 +15,6 @@ function describeAny(_animal: Animal): int {
 }
 
 await describe("264 index by name", async () => {
-    await it("a literal key reads the member with its declared type", () => {
-        const box = new Box();
-        const value: int = box["value"];
-        const label: str = box["label"];
-        expect(value + 1).toBe(5);
-        expect(label.length).toBe(3);
-    });
-
     await it("a map index yields an optional value", () => {
         const settings: Settings = new Map([#["retries", 3]]);
         const retries: int? = settings["retries"];

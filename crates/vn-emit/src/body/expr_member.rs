@@ -14,8 +14,8 @@ impl<'a> FnEmitter<'a> {
     ) -> Option<Arc<str>> {
         match &ast_arena.expr(property).kind {
             ExprKind::Identifier { name } => Some(Arc::from(interner.resolve(*name))),
-            ExprKind::StrLiteral { value } => Some(Arc::from(value.as_str())),
             ExprKind::IntLiteral { .. }
+            | ExprKind::StrLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }
             | ExprKind::DecimalLiteral { .. }

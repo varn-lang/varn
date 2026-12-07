@@ -1,0 +1,6 @@
+// expect: error[VN3006]
+enum Color {
+    Red,
+    Green,
+}
+print(Color["Red"]);

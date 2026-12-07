@@ -503,7 +503,6 @@ tests/import-meta-main.test.vn|declared|0|0|1
 tests/imported-class-without-constructor.test.vn|declared|0|0|1
 tests/imported-class-without-constructor.test.vn|runtime|1|0|0
 tests/imported-parent-nobody-names.test.vn|declared|0|0|1
-tests/index-by-name.test.vn|declared|0|0|1
 tests/index-of-is-optional.test.vn|declared|0|0|1
 tests/initialization-order.test.vn|declared|0|0|1
 tests/inline-callee-locals.test.vn|declared|0|0|1
@@ -605,6 +604,7 @@ tests/map-brace-literals.test.vn|declared|0|0|1
 tests/map-brace-literals.test.vn|object type|3|0|1
 tests/map-brace-literals.test.vn|union|5|0|0
 tests/map-generic-keys.test.vn|declared|0|0|1
+tests/map-index-keeps-its-meaning.test.vn|declared|0|0|1
 tests/map-literals.test.vn|declared|0|0|1
 tests/map-set-representation.test.vn|declared|0|0|1
 tests/map-set.test.vn|declared|0|0|1
