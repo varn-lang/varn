@@ -4,28 +4,28 @@ function logLine(msg: str): void {
     write$(msg + "\n");
 }
 
-let beforeAllFns: Array<() => void> = [];
-let afterAllFns: Array<() => void> = [];
-let beforeEachFns: Array<() => void> = [];
-let afterEachFns: Array<() => void> = [];
+let beforeAllFns: Array<() => Task<void>> = [];
+let afterAllFns: Array<() => Task<void>> = [];
+let beforeEachFns: Array<() => Task<void>> = [];
+let afterEachFns: Array<() => Task<void>> = [];
 
-export function beforeAll(fn: () => void): void {
+export function beforeAll(fn: () => Task<void>): void {
     beforeAllFns.push(fn);
 }
 
-export function afterAll(fn: () => void): void {
+export function afterAll(fn: () => Task<void>): void {
     afterAllFns.push(fn);
 }
 
-export function beforeEach(fn: () => void): void {
+export function beforeEach(fn: () => Task<void>): void {
     beforeEachFns.push(fn);
 }
 
-export function afterEach(fn: () => void): void {
+export function afterEach(fn: () => Task<void>): void {
     afterEachFns.push(fn);
 }
 
-export async function describe(suiteName: str, body: () => void): Task<void> {
+export async function describe(suiteName: str, body: () => Task<void>): Task<void> {
     logLine("=== Suite: " + suiteName + " ===");
     const prevBeforeAll = beforeAllFns;
     const prevAfterAll = afterAllFns;
@@ -49,11 +49,11 @@ export async function describe(suiteName: str, body: () => void): Task<void> {
     }
 }
 
-export async function suite(suiteName: str, body: () => void): Task<void> {
+export async function suite(suiteName: str, body: () => Task<void>): Task<void> {
     await describe(suiteName, body);
 }
 
-export async function test(testName: str, body: () => void): Task<void> {
+export async function test(testName: str, body: () => Task<void>): Task<void> {
     try {
         for(let fn in beforeEachFns) await fn();
         await body();
@@ -64,6 +64,6 @@ export async function test(testName: str, body: () => void): Task<void> {
     }
 }
 
-export async function it(testName: str, body: () => void): Task<void> {
+export async function it(testName: str, body: () => Task<void>): Task<void> {
     await test(testName, body);
 }

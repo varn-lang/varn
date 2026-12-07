@@ -311,9 +311,9 @@ impl<'r> Checker<'r> {
         if !arg_ty.is_unresolved() && !vn_sem::types::is_awaitable(&arg_ty, &self.ty_table) {
             let arg_ty_s = arg_ty.display(&self.ty_table, &bind.interner);
             self.emit(
-                Diagnostic::warning(
+                Diagnostic::error(
                     ErrorCode::AwaitHasNoEffect,
-                    format!("'await' applied to non-Future type '{arg_ty_s}' has no effect"),
+                    format!("'await' needs a Task, but the value is '{arg_ty_s}': remove the `await`"),
                 )
                 .with_range(range),
             );
