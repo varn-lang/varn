@@ -17,7 +17,6 @@ pub fn numeric_operand(t: &Type, table: &CheckerTyTable) -> Option<vn_core::Nume
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

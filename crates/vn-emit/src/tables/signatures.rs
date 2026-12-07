@@ -28,7 +28,6 @@ pub(crate) fn intern_signature(
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

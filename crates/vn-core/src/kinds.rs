@@ -31,7 +31,6 @@ pub enum TypeKind<T, N, C, F, O, I, P, M> {
     This,
     Array(T),
     Union(C),
-    Intersection(C),
     Tuple(C),
     Named(P, M),
     Generic(P, C, M),
@@ -61,7 +60,6 @@ impl<T, N, C, F, O, I, P, M> TypeKind<T, N, C, F, O, I, P, M> {
             TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)

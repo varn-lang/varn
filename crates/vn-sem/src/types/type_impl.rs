@@ -62,7 +62,6 @@ impl Type {
             TypeKind::Primitive(_)
             | TypeKind::This
             | TypeKind::Array(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)
@@ -234,7 +233,6 @@ impl Type {
                 | TypeKind::Literal(_)
                 | TypeKind::This
                 | TypeKind::Array(_)
-                | TypeKind::Intersection(_)
                 | TypeKind::Tuple(_)
                 | TypeKind::Named(..)
                 | TypeKind::Generic(..)
@@ -315,7 +313,6 @@ impl Type {
             TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)

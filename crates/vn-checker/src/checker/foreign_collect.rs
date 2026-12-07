@@ -82,11 +82,6 @@ impl Checker<'_> {
             TypeKind::Named(..) => {
                 self.collect_named_ref(bind, ty, out);
             }
-            TypeKind::Intersection(list) => {
-                for id in self.ty_table.get_list(list).to_vec() {
-                    self.collect_refs_in(bind, Type::resolved(id), out);
-                }
-            }
             TypeKind::Fn(fid) => {
                 let f = self.ty_table.get_function(fid);
                 let (params, ret) = (f.params.clone(), f.return_type);

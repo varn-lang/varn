@@ -57,7 +57,6 @@ impl DocumentState {
             | vn_core::TypeKind::This
             | vn_core::TypeKind::Array(_)
             | vn_core::TypeKind::Union(_)
-            | vn_core::TypeKind::Intersection(_)
             | vn_core::TypeKind::Tuple(_)
             | vn_core::TypeKind::Fn(_)
             | vn_core::TypeKind::Record(_)

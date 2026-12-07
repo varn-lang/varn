@@ -65,7 +65,6 @@ pub(crate) fn infer_member(
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)
@@ -215,7 +214,6 @@ pub(crate) fn infer_member(
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::EnumVariant { .. }

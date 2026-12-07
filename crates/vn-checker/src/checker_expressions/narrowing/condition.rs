@@ -100,7 +100,7 @@ impl<'r> Checker<'r> {
                 .iter()
                 .all(|member| self.never_false(Type::resolved(*member), bind)),
             TypeKind::Named(..) | TypeKind::Generic(..) => self.is_class_instance(ty, bind),
-            TypeKind::This | TypeKind::Intersection(_) | TypeKind::TypePredicate { .. } => false,
+            TypeKind::This | TypeKind::TypePredicate { .. } => false,
         }
     }
 }

@@ -94,7 +94,6 @@ impl ReceiverPattern {
             }
             TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Fn(_)
             | TypeKind::Interface(_)
             | TypeKind::EnumVariant { .. }

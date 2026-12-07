@@ -81,7 +81,7 @@ fn walk(ctx: &mut Ctx, id: crate::types::CheckerTyId, pol: Pol, shadow: &[String
         TypeKind::Array(el) => {
             walk_both(ctx, el, shadow);
         }
-        TypeKind::Union(list) | TypeKind::Intersection(list) | TypeKind::Tuple(list) => {
+        TypeKind::Union(list) | TypeKind::Tuple(list) => {
             for id in table.get_list(list) {
                 walk(ctx, *id, pol, shadow);
             }
@@ -190,7 +190,6 @@ pub fn measure_params(
                     | TypeKind::This
                     | TypeKind::Array(_)
                     | TypeKind::Union(_)
-                    | TypeKind::Intersection(_)
                     | TypeKind::Tuple(_)
                     | TypeKind::Named(..)
                     | TypeKind::Generic(..)

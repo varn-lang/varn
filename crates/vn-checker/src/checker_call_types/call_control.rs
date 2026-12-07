@@ -16,7 +16,6 @@ pub(super) fn infer_await(c: &mut CallTypeCtx, argument: ExprId) -> Option<Type>
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

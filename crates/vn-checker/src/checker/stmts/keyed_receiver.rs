@@ -35,7 +35,6 @@ impl<'r> Checker<'r> {
             ),
             TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Fn(_)
             | TypeKind::Record(_)
             | TypeKind::Interface(_)

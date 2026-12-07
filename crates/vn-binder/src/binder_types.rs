@@ -46,7 +46,7 @@ impl<'r> Binder<'r> {
                 args.iter().collect()
             }
             K::Array(inner) => vec![inner.as_ref()],
-            K::Union(list) | K::Intersection(list) | K::Tuple(list) => list.iter().collect(),
+            K::Union(list) | K::Tuple(list) => list.iter().collect(),
             K::Fn((params, ret)) => params
                 .iter()
                 .map(|p| &p.ty)

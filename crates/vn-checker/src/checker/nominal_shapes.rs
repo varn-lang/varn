@@ -132,7 +132,6 @@ impl Checker<'_> {
                 | TypeKind::This
                 | TypeKind::Array(_)
                 | TypeKind::Union(_)
-                | TypeKind::Intersection(_)
                 | TypeKind::Tuple(_)
                 | TypeKind::Fn(_)
                 | TypeKind::EnumVariant { .. }
@@ -158,7 +157,6 @@ impl Checker<'_> {
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::Record(_)
@@ -290,7 +288,6 @@ impl Checker<'_> {
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::Record(_)

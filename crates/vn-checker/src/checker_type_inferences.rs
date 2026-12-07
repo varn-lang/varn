@@ -149,7 +149,6 @@ pub(crate) fn collect_type_inferences(
         TypeKind::Primitive(_)
         | TypeKind::Literal(_)
         | TypeKind::This
-        | TypeKind::Intersection(_)
         | TypeKind::Named(..)
         | TypeKind::Record(_)
         | TypeKind::Interface(_)
@@ -169,7 +168,6 @@ fn pack_param_name(
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Generic(..)
         | TypeKind::Fn(_)
@@ -185,7 +183,6 @@ fn pack_param_name(
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Generic(..)
         | TypeKind::Fn(_)

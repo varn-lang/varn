@@ -205,11 +205,9 @@ impl<'r> Checker<'r> {
             | TypeKind::Fn(_)
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => false,
-            TypeKind::Record(_)
-            | TypeKind::Interface(_)
-            | TypeKind::This
-            | TypeKind::Union(_)
-            | TypeKind::Intersection(_) => true,
+            TypeKind::Record(_) | TypeKind::Interface(_) | TypeKind::This | TypeKind::Union(_) => {
+                true
+            }
         }
     }
 

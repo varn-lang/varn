@@ -279,11 +279,6 @@ impl<'r> Checker<'r> {
                 ids.iter()
                     .all(|id| self.member_exists(&Type::resolved(*id), key, bind))
             }
-            TypeKind::Intersection(list) => {
-                let ids = self.ty_table.get_list(list).to_vec();
-                ids.iter()
-                    .any(|id| self.member_exists(&Type::resolved(*id), key, bind))
-            }
             TypeKind::This | TypeKind::Fn(_) | TypeKind::TypePredicate { .. } => false,
         };
         res || self.extension_member_exists(ty, key, bind)

@@ -207,8 +207,6 @@ fn lower_kind(
             ))
         }
 
-        TypeKind::Intersection(_) => interface(),
-
         TypeKind::TypePredicate { asserts: true, .. } => BackendTy::Void,
         TypeKind::TypePredicate { asserts: false, .. } => BackendTy::Bool,
 
@@ -322,7 +320,6 @@ fn lower_builtin(
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Fn(_)
         | TypeKind::Record(_)

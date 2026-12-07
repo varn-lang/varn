@@ -233,7 +233,6 @@ fn closed_members(subject: &Type, table: &mut CheckerTyTable) -> Option<Vec<Type
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

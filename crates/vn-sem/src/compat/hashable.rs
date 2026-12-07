@@ -81,9 +81,7 @@ fn hashable_kind(
             all_hashable(type_args, bind, visiting, table)
                 && hashable_in(&Type::resolved(payload_ty), bind, visiting, table)
         }
-        TypeKind::Tuple(list) | TypeKind::Union(list) | TypeKind::Intersection(list) => {
-            all_hashable(list, bind, visiting, table)
-        }
+        TypeKind::Tuple(list) | TypeKind::Union(list) => all_hashable(list, bind, visiting, table),
         TypeKind::Record(members) => {
             table
                 .get_object_members(members)

@@ -28,7 +28,6 @@ fn is_closed(
             .iter()
             .all(|e| is_closed(*e, params, bind, table)),
         TypeKind::This
-        | TypeKind::Intersection(_)
         | TypeKind::Fn(_)
         | TypeKind::Record(_)
         | TypeKind::Interface(_)

@@ -259,7 +259,6 @@ fn is_enum_type(state: &DocumentState, ty: &Type) -> bool {
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Fn(_)
         | TypeKind::Record(_)

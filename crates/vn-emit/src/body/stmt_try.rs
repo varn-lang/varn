@@ -10,7 +10,7 @@ impl<'a> FnEmitter<'a> {
         use vn_core::TypeKind;
         match &t.kind {
             TypeKind::Named(path, ()) => vec![Arc::from(path.scoped(self.m.interner).as_str())],
-            TypeKind::Union(items) | TypeKind::Intersection(items) => items
+            TypeKind::Union(items) => items
                 .iter()
                 .flat_map(|x| self.catch_type_names(x))
                 .collect(),

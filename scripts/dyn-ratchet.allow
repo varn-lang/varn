@@ -521,9 +521,6 @@ tests/integer-arithmetic-in-hot-code.test.vn|runtime|1|0|1
 tests/interfaces.test.vn|declared|0|0|1
 tests/interfaces.test.vn|interface|5|4|2
 tests/interfaces.test.vn|object type|3|0|0
-tests/intersections.test.vn|declared|2|0|1
-tests/intersections.test.vn|interface|6|5|3
-tests/intersections.test.vn|object type|4|0|0
 tests/is-tests-identity.test.vn|declared|10|0|5
 tests/is-tests-identity.test.vn|runtime|3|0|1
 tests/is-type-tests.test.vn|runtime|1|0|0

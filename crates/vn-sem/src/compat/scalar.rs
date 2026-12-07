@@ -87,7 +87,6 @@ pub(super) fn literal_expr_admitted(
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)
@@ -100,7 +99,6 @@ pub(super) fn literal_expr_admitted(
         TypeKind::Primitive(_)
         | TypeKind::This
         | TypeKind::Array(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)
@@ -119,7 +117,6 @@ pub(super) fn array_element_type(ty: &Type, table: &CheckerTyTable) -> Option<Ty
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

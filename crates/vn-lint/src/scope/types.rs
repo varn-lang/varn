@@ -5,7 +5,7 @@ impl<'a> Scopes<'a> {
         match &node.kind {
             TypeKind::Primitive(_) | TypeKind::Literal(_) | TypeKind::This => {}
             TypeKind::Array(inner) => self.ty(inner),
-            TypeKind::Union(list) | TypeKind::Intersection(list) | TypeKind::Tuple(list) => {
+            TypeKind::Union(list) | TypeKind::Tuple(list) => {
                 for item in list {
                     self.ty(item);
                 }

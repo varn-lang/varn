@@ -1,0 +1,11 @@
+// expect: error[VN2007]
+// expect: error[VN2002]
+interface Named {
+    name: str;
+}
+interface Aged {
+    age: int;
+}
+function describe(person: Named & Aged): str {
+    return person.name;
+}

@@ -54,7 +54,7 @@ impl fmt::Display for TypeDisplay<'_> {
             },
             TypeKind::This => f.write_str(vn_core::TokenKind::This.as_str()),
             TypeKind::Array(t) => match table.get(t) {
-                TypeKind::Union(_) | TypeKind::Intersection(_) | TypeKind::Fn(_) => {
+                TypeKind::Union(_) | TypeKind::Fn(_) => {
                     write!(f, "({})[]", self.child(t))
                 }
                 TypeKind::Primitive(_)
@@ -199,30 +199,6 @@ impl fmt::Display for TypeDisplay<'_> {
                     }
                 }
                 write!(f, " }}")
-            }
-            TypeKind::Intersection(list) => {
-                for (i, m) in table.get_list(list).iter().enumerate() {
-                    if i > 0 {
-                        write!(f, " & ")?;
-                    }
-                    match table.get(*m) {
-                        TypeKind::Union(_) => write!(f, "({})", self.child(*m))?,
-                        TypeKind::Primitive(_)
-                        | TypeKind::Literal(_)
-                        | TypeKind::This
-                        | TypeKind::Array(_)
-                        | TypeKind::Intersection(_)
-                        | TypeKind::Tuple(_)
-                        | TypeKind::Named(..)
-                        | TypeKind::Generic(..)
-                        | TypeKind::Fn(_)
-                        | TypeKind::Record(_)
-                        | TypeKind::Interface(_)
-                        | TypeKind::EnumVariant { .. }
-                        | TypeKind::TypePredicate { .. } => write!(f, "{}", self.child(*m))?,
-                    }
-                }
-                Ok(())
             }
             TypeKind::Tuple(list) if table.get_list(list).is_empty() => write!(f, "#[]"),
             TypeKind::Tuple(list) => {

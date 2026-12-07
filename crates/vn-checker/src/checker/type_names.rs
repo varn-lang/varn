@@ -60,7 +60,7 @@ impl<'r> Checker<'r> {
                 let (_, body) = view.get_alias_node(&text)?;
                 self.alias_reaches(&body, target, bind, seen)
             }
-            TypeKind::Union(members) | TypeKind::Intersection(members) => members
+            TypeKind::Union(members) => members
                 .iter()
                 .find_map(|member| self.alias_reaches(member, target, bind, seen)),
             TypeKind::Primitive(_)
@@ -97,9 +97,7 @@ impl<'r> Checker<'r> {
                 known
             }
             TypeKind::Array(inner) => self.check_type_names(inner, bind),
-            TypeKind::Union(members)
-            | TypeKind::Intersection(members)
-            | TypeKind::Tuple(members) => {
+            TypeKind::Union(members) | TypeKind::Tuple(members) => {
                 let mut known = true;
                 for member in members {
                     known &= self.check_type_names(member, bind);

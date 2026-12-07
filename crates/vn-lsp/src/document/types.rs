@@ -36,7 +36,6 @@ impl SemanticDB {
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(_, _)
             | TypeKind::Generic(_, _, _)
@@ -55,7 +54,6 @@ impl SemanticDB {
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(_, _)
             | TypeKind::Generic(_, _, _)
@@ -102,7 +100,6 @@ impl SemanticDB {
             TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::Record(_)

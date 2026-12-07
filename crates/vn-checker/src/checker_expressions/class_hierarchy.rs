@@ -114,7 +114,6 @@ impl<'r> Checker<'r> {
             vn_core::TypeKind::Primitive(_)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::Array(_)
-            | vn_core::TypeKind::Intersection(_)
             | vn_core::TypeKind::Tuple(_)
             | vn_core::TypeKind::Fn(_)
             | vn_core::TypeKind::Record(_)

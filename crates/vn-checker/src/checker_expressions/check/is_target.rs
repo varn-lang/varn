@@ -65,7 +65,6 @@ impl<'r> Checker<'r> {
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::EnumVariant { .. }

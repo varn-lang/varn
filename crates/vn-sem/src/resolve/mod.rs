@@ -2,7 +2,6 @@ mod aliases;
 mod compound;
 mod contexts;
 mod functions;
-mod intersections;
 mod names;
 mod nominal;
 pub use nominal::nominal_origin;
@@ -53,9 +52,6 @@ pub fn resolve_type_node(
             Type::record(members, table)
         }
         TypeKind::Interface(never) => match *never {},
-        TypeKind::Intersection(members) => {
-            intersections::resolve_intersection_type(members, ctx, table)
-        }
         TypeKind::Tuple(elements) => {
             let ids: Vec<_> = elements
                 .iter()

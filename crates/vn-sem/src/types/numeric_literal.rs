@@ -153,7 +153,6 @@ pub fn float_literal_adoption(target: &Type, value: f64, table: &CheckerTyTable)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)
@@ -210,7 +209,6 @@ pub fn int_literal_adoption(target: &Type, value: i64, table: &CheckerTyTable) -
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

@@ -34,7 +34,6 @@ pub fn is_value_product(
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Array(_)
         | TypeKind::Fn(_)
@@ -65,7 +64,6 @@ pub fn is_reference_object(
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Fn(_)
         | TypeKind::Interface(_)

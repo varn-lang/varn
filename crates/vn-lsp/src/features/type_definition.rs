@@ -104,7 +104,6 @@ fn extract_type_identifier(state: &DocumentState, ty: &vn_sem::types::Type) -> O
         TypeKind::Primitive(_)
         | TypeKind::Literal(_)
         | TypeKind::This
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Fn(_)
         | TypeKind::Record(_)

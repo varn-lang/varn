@@ -93,7 +93,6 @@ impl Checker<'_> {
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)
             | TypeKind::Fn(_)
@@ -191,7 +190,6 @@ impl Checker<'_> {
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
             | TypeKind::Generic(..)

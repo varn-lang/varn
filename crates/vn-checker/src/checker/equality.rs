@@ -61,7 +61,6 @@ impl Checker<'_> {
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Generic(..)
             | TypeKind::Fn(_)
@@ -107,7 +106,7 @@ impl Checker<'_> {
             TypeKind::Literal(_)
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => true,
-            TypeKind::Union(list) | TypeKind::Intersection(list) => self
+            TypeKind::Union(list) => self
                 .ty_table
                 .get_list(list)
                 .iter()
@@ -135,7 +134,6 @@ impl Checker<'_> {
                         | TypeKind::This
                         | TypeKind::Array(_)
                         | TypeKind::Union(_)
-                        | TypeKind::Intersection(_)
                         | TypeKind::Tuple(_)
                         | TypeKind::Fn(_)
                         | TypeKind::Record(_)

@@ -87,10 +87,9 @@ impl Reach {
             | TypeKind::This
             | TypeKind::Named(..) => {}
             TypeKind::Array(t) => self.pending.push(t),
-            TypeKind::Union(c)
-            | TypeKind::Intersection(c)
-            | TypeKind::Tuple(c)
-            | TypeKind::Generic(_, c, _) => self.visit_list(table, c),
+            TypeKind::Union(c) | TypeKind::Tuple(c) | TypeKind::Generic(_, c, _) => {
+                self.visit_list(table, c)
+            }
             TypeKind::Fn(f) => self.visit_function(table, f),
             TypeKind::Record(o) | TypeKind::Interface(o) => self.visit_object(table, o),
             TypeKind::EnumVariant {
@@ -127,7 +126,6 @@ fn kind_atoms(kind: &InternedTypeKind, out: &mut Vec<Atom>) {
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Fn(_)
         | TypeKind::Record(_)

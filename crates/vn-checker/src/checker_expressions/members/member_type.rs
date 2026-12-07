@@ -62,7 +62,6 @@ impl<'r> Checker<'r> {
                 Some((Type::Int, super::member_auth::MemberAuth::none()))
             }
             TypeKind::This
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::TypePredicate { .. } => None,
@@ -250,7 +249,6 @@ impl<'r> Checker<'r> {
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
-            | TypeKind::Intersection(_)
             | TypeKind::Tuple(_)
             | TypeKind::Fn(_)
             | TypeKind::TypePredicate { .. } => None,
@@ -277,7 +275,6 @@ impl<'r> Checker<'r> {
                     | vn_core::TypeKind::This
                     | vn_core::TypeKind::Array(_)
                     | vn_core::TypeKind::Union(_)
-                    | vn_core::TypeKind::Intersection(_)
                     | vn_core::TypeKind::Tuple(_)
                     | vn_core::TypeKind::Named(..)
                     | vn_core::TypeKind::Generic(..)

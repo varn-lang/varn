@@ -157,7 +157,6 @@ impl<'a> FnEmitter<'a> {
             vn_core::TypeKind::Primitive(_)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::This
-            | vn_core::TypeKind::Intersection(_)
             | vn_core::TypeKind::Record(_)
             | vn_core::TypeKind::Interface(_)
             | vn_core::TypeKind::EnumVariant { .. }

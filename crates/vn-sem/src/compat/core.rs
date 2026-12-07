@@ -102,7 +102,6 @@ pub(super) fn types_compatible_impl(
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)
@@ -142,18 +141,6 @@ pub(super) fn types_compatible_impl(
                     types_compatible_impl(&t(*dd), &t(*ii), bind, cache, in_progress, table)
                 })
         }
-
-        (TypeKind::Intersection(decl_members), _) => table
-            .get_list(decl_members)
-            .to_vec()
-            .iter()
-            .all(|m| types_compatible_impl(&t(*m), inferred, bind, cache, in_progress, table)),
-
-        (_, TypeKind::Intersection(inf_members)) => table
-            .get_list(inf_members)
-            .to_vec()
-            .iter()
-            .any(|m| types_compatible_impl(declared, &t(*m), bind, cache, in_progress, table)),
 
         _ => {
             if let Some(r) = class_value_arm(declared, inferred, d, bind, cache, in_progress, table)

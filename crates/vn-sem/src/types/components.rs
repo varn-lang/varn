@@ -6,10 +6,9 @@ impl Type {
         let mut ids = Vec::new();
         match table.get(self.0) {
             TypeKind::Array(inner) => ids.push(inner),
-            TypeKind::Union(list)
-            | TypeKind::Intersection(list)
-            | TypeKind::Tuple(list)
-            | TypeKind::Generic(_, list, _) => ids.extend_from_slice(table.get_list(list)),
+            TypeKind::Union(list) | TypeKind::Tuple(list) | TypeKind::Generic(_, list, _) => {
+                ids.extend_from_slice(table.get_list(list))
+            }
             TypeKind::Fn(id) => {
                 let f = table.get_function(id);
                 ids.extend(f.params.iter().map(|p| p.ty));

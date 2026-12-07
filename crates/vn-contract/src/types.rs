@@ -46,7 +46,6 @@ impl ContractTy {
             TypeKind::Fn(_) => Self::Fn,
             TypeKind::Literal(_)
             | TypeKind::This
-            | TypeKind::Intersection(_)
             | TypeKind::Record(_)
             | TypeKind::Interface(_)
             | TypeKind::EnumVariant { .. } => Self::Other,

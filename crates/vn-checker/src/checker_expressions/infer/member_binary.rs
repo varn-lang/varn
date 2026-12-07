@@ -72,7 +72,6 @@ pub(super) fn infer_member_type(
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

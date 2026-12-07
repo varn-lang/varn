@@ -42,7 +42,6 @@ pub fn infer_expr_type(
                 | TypeKind::This
                 | TypeKind::Array(_)
                 | TypeKind::Union(_)
-                | TypeKind::Intersection(_)
                 | TypeKind::Tuple(_)
                 | TypeKind::Named(..)
                 | TypeKind::Generic(..)
@@ -105,7 +104,6 @@ pub fn infer_expr_type(
                     | TypeKind::This
                     | TypeKind::Array(_)
                     | TypeKind::Union(_)
-                    | TypeKind::Intersection(_)
                     | TypeKind::Tuple(_)
                     | TypeKind::Named(..)
                     | TypeKind::Generic(..)

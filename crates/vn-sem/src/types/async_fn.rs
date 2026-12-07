@@ -62,7 +62,6 @@ pub fn awaited(ty: &Type, table: &CheckerTyTable) -> Type {
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Union(_)
-        | TypeKind::Intersection(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
         | TypeKind::Generic(..)

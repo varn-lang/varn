@@ -199,7 +199,7 @@ pub fn get_members_of_type(
         TypeKind::Literal(l) => {
             list_primitive(&mut ctx, l.base());
         }
-        TypeKind::Union(list) | TypeKind::Intersection(list) => {
+        TypeKind::Union(list) => {
             let variants: Vec<Type> = ctx
                 .table
                 .get_list(list)
