@@ -21,7 +21,47 @@ impl<'r> Checker<'r> {
                 ExprKind::Paren { expression } | ExprKind::NonNull { expression } => {
                     current = *expression
                 }
-                _ => return false,
+                ExprKind::IntLiteral { .. }
+                | ExprKind::FloatLiteral { .. }
+                | ExprKind::BigIntLiteral { .. }
+                | ExprKind::DecimalLiteral { .. }
+                | ExprKind::StrLiteral { .. }
+                | ExprKind::CharLiteral { .. }
+                | ExprKind::BoolLiteral { .. }
+                | ExprKind::NullLiteral
+                | ExprKind::Template { .. }
+                | ExprKind::TaggedTemplate { .. }
+                | ExprKind::Identifier { .. }
+                | ExprKind::Missing
+                | ExprKind::This
+                | ExprKind::Super
+                | ExprKind::ImportMeta(_)
+                | ExprKind::Array { .. }
+                | ExprKind::Object { .. }
+                | ExprKind::Tuple { .. }
+                | ExprKind::Unary { .. }
+                | ExprKind::Update { .. }
+                | ExprKind::Binary { .. }
+                | ExprKind::Logical { .. }
+                | ExprKind::Assign { .. }
+                | ExprKind::Conditional { .. }
+                | ExprKind::New { .. }
+                | ExprKind::Function { .. }
+                | ExprKind::Arrow { .. }
+                | ExprKind::Sequence { .. }
+                | ExprKind::Await { .. }
+                | ExprKind::Yield { .. }
+                | ExprKind::Spread { .. }
+                | ExprKind::Pipeline { .. }
+                | ExprKind::Range { .. }
+                | ExprKind::Try { .. }
+                | ExprKind::As { .. }
+                | ExprKind::Satisfies { .. }
+                | ExprKind::ClassExpr { .. }
+                | ExprKind::Match { .. }
+                | ExprKind::Is { .. }
+                | ExprKind::With { .. }
+                | ExprKind::MetaAccess { .. } => return false,
             }
         }
     }

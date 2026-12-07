@@ -1,0 +1,10 @@
+// expect: error[VN4122]
+class Base {
+    constructor(public size: int) {}
+}
+class Derived extends Base {
+    constructor() {
+        print(this.size);
+        super(1);
+    }
+}

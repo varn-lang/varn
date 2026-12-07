@@ -1,0 +1,13 @@
+// expect: error[VN4122]
+class Base {
+    constructor(public size: int) {}
+    describe(): str {
+        return "base";
+    }
+}
+class Derived extends Base {
+    constructor() {
+        const text = super.describe();
+        super(text.length);
+    }
+}

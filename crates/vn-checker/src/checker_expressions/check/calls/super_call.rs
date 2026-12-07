@@ -100,7 +100,16 @@ impl<'r> Checker<'r> {
         let StmtKind::Block { stmts } = &arena.stmt(body).kind else {
             return;
         };
-        if stmts.iter().any(calls_super) {
+        if let Some(at) = stmts.iter().position(calls_super) {
+            if let Some(range) = self.first_receiver_use(&stmts[..at]) {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::ThisBeforeSuper,
+                        "`this` and `super` are not available before `super(...)` has built the parent: call it first",
+                    )
+                    .with_range(range),
+                );
+            }
             return;
         }
         self.emit(

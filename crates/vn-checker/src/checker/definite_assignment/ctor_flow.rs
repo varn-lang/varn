@@ -13,6 +13,7 @@ pub(super) struct CtorFlow<'a> {
     pub(super) unassigned_at_exit: FxHashSet<Atom>,
     pub(super) early_reads: Vec<(Atom, SourceRange)>,
     pub(super) this_members: Vec<(Atom, SourceRange)>,
+    pub(super) bare_receivers: Vec<SourceRange>,
 }
 
 impl<'a> CtorFlow<'a> {
@@ -23,7 +24,12 @@ impl<'a> CtorFlow<'a> {
             unassigned_at_exit: FxHashSet::default(),
             early_reads: Vec::new(),
             this_members: Vec::new(),
+            bare_receivers: Vec::new(),
         }
+    }
+
+    pub(super) fn run_stmts(&mut self, stmts: &[StmtId]) {
+        self.block(stmts, &mut Assigned::default());
     }
 
     pub(super) fn run_expr(&mut self, e: ExprId) {
@@ -114,6 +120,10 @@ impl<'a> CtorFlow<'a> {
             if self.required.contains(&field) && !assigned.contains(&field) {
                 self.early_reads.push((field, arena.expr(e).range));
             }
+            return;
+        }
+        if matches!(arena.expr(e).kind, ExprKind::This | ExprKind::Super) {
+            self.bare_receivers.push(arena.expr(e).range);
             return;
         }
         match &arena.expr(e).kind {

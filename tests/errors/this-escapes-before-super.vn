@@ -1,0 +1,11 @@
+// expect: error[VN4122]
+class Base {
+    constructor(public size: int) {}
+}
+function register(item: Base): void {}
+class Derived extends Base {
+    constructor() {
+        register(this);
+        super(1);
+    }
+}

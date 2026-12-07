@@ -86,6 +86,20 @@ fn inherited_dispatch(inherited: &[ClassMemberInfo], name: &str) -> Dispatch {
 }
 
 impl<'r> Checker<'r> {
+    pub(crate) fn first_receiver_use(
+        &self,
+        stmts: &[StmtId],
+    ) -> Option<vn_core::source::SourceRange> {
+        let required = FxHashSet::default();
+        let mut flow = CtorFlow::new(self.ast_arena, &required);
+        flow.run_stmts(stmts);
+        flow.this_members
+            .iter()
+            .map(|(_, range)| *range)
+            .chain(flow.bare_receivers.iter().copied())
+            .min_by_key(|range| range.start.offset)
+    }
+
     pub(in crate::checker) fn check_construction_dispatch(
         &mut self,
         class: &ClassDecl,
