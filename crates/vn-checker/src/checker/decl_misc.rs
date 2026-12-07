@@ -1,7 +1,7 @@
 use super::recorder::Recorder;
 use super::Checker;
 use std::sync::Arc;
-use vn_core::TypeKind;
+use vn_core::{Diagnostic, ErrorCode, TypeKind};
 use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
@@ -135,7 +135,50 @@ impl<'r> Checker<'r> {
             vn_core::ast::ExportDecl::Decl { declaration, .. } => {
                 self.check_decl(rec, declaration, bind);
             }
-            vn_core::ast::ExportDecl::Named { .. } | vn_core::ast::ExportDecl::All { .. } => {}
+            vn_core::ast::ExportDecl::Named {
+                specifiers,
+                source: None,
+                ..
+            } => self.check_local_export_names(specifiers, bind),
+            vn_core::ast::ExportDecl::Named {
+                source: Some(_), ..
+            }
+            | vn_core::ast::ExportDecl::All { .. } => {}
+        }
+    }
+
+    fn check_local_export_names(
+        &mut self,
+        specifiers: &[vn_core::ast::ExportSpecifier],
+        bind: &BindResult,
+    ) {
+        let scope = bind.scopes.get(self.cursor.current_scope);
+        let mut exported: Vec<vn_core::Atom> = Vec::new();
+        for specifier in specifiers {
+            let local = bind.interner.resolve(specifier.local);
+            if scope.resolve(specifier.local, &bind.scopes).is_none() && !bind.declares_type(local)
+            {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::UnknownSymbol,
+                        format!("cannot export '{local}': nothing with that name is declared in this module"),
+                    )
+                    .with_range(specifier.range),
+                );
+            }
+            if exported.contains(&specifier.exported) {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::DuplicateDeclaration,
+                        format!(
+                            "'{}' is exported twice",
+                            bind.interner.resolve(specifier.exported)
+                        ),
+                    )
+                    .with_range(specifier.range),
+                );
+            }
+            exported.push(specifier.exported);
         }
     }
 }
