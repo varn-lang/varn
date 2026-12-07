@@ -237,7 +237,9 @@ impl<'r> Checker<'r> {
         let ret_ty = match return_type {
             Some(rt) => self.resolve_type_node_cached(rt, bind),
             None => {
-                let inferred = self.infer_body_return_type(rec, params, &ps, body, bind);
+                let inferred = self.with_expected(expected_return, |c| {
+                    c.infer_body_return_type(rec, params, &ps, body, bind)
+                });
                 expected_return
                     .and_then(|expected| self.instantiate_value(inferred, expected, &[], bind))
                     .unwrap_or(inferred)
