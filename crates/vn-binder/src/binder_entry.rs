@@ -87,6 +87,7 @@ impl<'r> Binder<'r> {
             type_decls: FxHashMap::default(),
             pending_decorator_roles: Vec::new(),
             namespace_imports: Vec::new(),
+            explicit_imports: Default::default(),
             imported_forwards: Default::default(),
             namespace_path: Vec::new(),
             declared_type_names: FxHashMap::default(),

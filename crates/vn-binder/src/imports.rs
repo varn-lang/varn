@@ -266,7 +266,8 @@ impl<'r> super::Binder<'r> {
                 Symbol::new(SymbolKind::Let, local, line)
             };
 
-            self.define(local, sym);
+            let id = self.define(local, sym);
+            self.explicit_imports.insert(id);
         }
     }
 

@@ -70,6 +70,7 @@ pub struct Binder<'r> {
         Vec<(vn_sem::symbol::SymbolId, Vec<vn_core::ast::Decorator>)>,
 
     pub(crate) namespace_imports: Vec<vn_sem::bind::NamespaceImport>,
+    pub(crate) explicit_imports: rustc_hash::FxHashSet<vn_sem::symbol::SymbolId>,
     pub(crate) imported_forwards: rustc_hash::FxHashMap<Arc<str>, Arc<vn_sem::symbol::Forward>>,
     pub(crate) namespace_path: Vec<Arc<str>>,
     pub(crate) declared_type_names: FxHashMap<vn_core::ast::AstId, Arc<str>>,

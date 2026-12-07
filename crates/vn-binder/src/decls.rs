@@ -68,8 +68,9 @@ impl<'r> super::Binder<'r> {
         let scope = self.scopes.get(self.current);
         if let Some(existing_id) = scope.lookup(name) {
             let existing_sym = self.arena.get(existing_id);
-            let existing_from_extern = existing_sym.origin_module.is_some()
-                || (existing_sym.line == 0 && existing_sym.full_range.start.line == 0);
+            let existing_from_extern = !self.explicit_imports.contains(&existing_id)
+                && (existing_sym.origin_module.is_some()
+                    || (existing_sym.line == 0 && existing_sym.full_range.start.line == 0));
             let new_is_import = sym.origin_module.is_some();
             if existing_sym.kind == vn_sem::symbol::SymbolKind::EnumMember
                 || sym.kind == vn_sem::symbol::SymbolKind::EnumMember

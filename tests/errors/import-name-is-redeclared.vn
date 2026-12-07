@@ -1,0 +1,4 @@
+// expect: error[VN4002]
+import { it } from "std:test";
+const it = 1;
+print(it);
