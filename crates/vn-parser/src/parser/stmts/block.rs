@@ -17,6 +17,15 @@ pub fn parse_block(s: &mut TokenStream) -> PResult<StmtId> {
         if s.check(TokenKind::RBrace) {
             break;
         }
+        if matches!(s.kind(), TokenKind::Import | TokenKind::Export) {
+            let at = s.range();
+            s.push_diagnostic(
+                vn_core::ErrorCode::InvalidStatement,
+                "`import` and `export` belong at the top level of a module, outside any block"
+                    .to_owned(),
+                at,
+            );
+        }
         match parse_stmt_or_decl_inner(s) {
             Ok(stmt) => stmts.push(stmt),
             Err(msg) => {

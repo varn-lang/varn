@@ -1,0 +1,4 @@
+// expect: error[VN2007]
+function build(): void {
+    export const limit = 1;
+}

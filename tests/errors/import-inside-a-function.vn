@@ -1,0 +1,4 @@
+// expect: error[VN2007]
+function load(): void {
+    import { it } from "std:test";
+}
