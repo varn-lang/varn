@@ -282,7 +282,10 @@ impl<'r> Checker<'r> {
         }
         self.check_expr(rec, argument, bind);
         let arg_ty = self.infer_type(rec, argument, bind);
-        if !arg_ty.is_unresolved() && !vn_sem::types::is_awaitable(&arg_ty, &self.ty_table) {
+        if !self.reject_dynamic_operand(&arg_ty, "await", range)
+            && !arg_ty.is_error()
+            && !vn_sem::types::is_awaitable(&arg_ty, &self.ty_table)
+        {
             let arg_ty_s = arg_ty.display(&self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
