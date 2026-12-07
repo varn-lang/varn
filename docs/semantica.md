@@ -49,7 +49,9 @@ manda el código (Ley 12).
   `array-index-is-a-negative-literal.vn`).
 - Un valor que el compilador no conoce y que hace fallar la misma operación falla
   en ejecución con un error tipado (`numeric-errors.test.vn`).
-- Un índice nunca envuelve: la última posición es `length - 1` (`string-index.test.vn`).
+- Un índice `[]` nunca envuelve y falla fuera de rango: la última posición es
+  `length - 1`; los métodos `at` y `slice` aceptan posiciones negativas contadas
+  desde el final y recortan un rango sobrante (`string-index.test.vn`).
 
 ## 4. Funciones y llamadas
 
@@ -122,5 +124,3 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 - Dynamic, Error y la inferencia pendiente comparten hoy una representación y
   `is_unresolved` las trata igual.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).
-- `slice` recorta un rango fuera de límites en lugar de fallar como un índice; falta
-  decidir una sola regla.
