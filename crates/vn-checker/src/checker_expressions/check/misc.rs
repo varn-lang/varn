@@ -95,6 +95,7 @@ impl<'r> Checker<'r> {
             self.record_type(rec, range.start.offset, obj_ty);
             return;
         }
+        let mut replaced: Vec<String> = Vec::new();
         for prop in properties {
             match prop {
                 vn_core::ast::ObjectProp::Property {
@@ -105,7 +106,19 @@ impl<'r> Checker<'r> {
                 } => {
                     let member = match key {
                         vn_core::ast::PropKey::Identifier(name)
-                        | vn_core::ast::PropKey::Str(name) => Some(name.clone()),
+                        | vn_core::ast::PropKey::Str(name) => {
+                            if replaced.iter().any(|seen| seen.as_str() == &**name) {
+                                self.emit(
+                                    Diagnostic::error(
+                                        ErrorCode::DuplicateRecordField,
+                                        format!("field '{name}' is replaced twice in the same `with`: keep one"),
+                                    )
+                                    .with_range(*prop_range),
+                                );
+                            }
+                            replaced.push(name.to_string());
+                            Some(name.clone())
+                        }
                         vn_core::ast::PropKey::Int(_) => {
                             self.emit(
                                 Diagnostic::error(
