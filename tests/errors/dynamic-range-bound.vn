@@ -1,0 +1,4 @@
+// expect: error[VN3033]
+function slice(limit: dynamic): void {
+    print(0..limit);
+}

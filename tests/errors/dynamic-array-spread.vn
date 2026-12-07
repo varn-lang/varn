@@ -1,0 +1,4 @@
+// expect: error[VN3033]
+function join(parts: dynamic): int[] {
+    return [...parts, 1];
+}

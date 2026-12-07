@@ -272,7 +272,11 @@ impl<'r> Checker<'r> {
                 self.require_statement_position(expr, range);
                 self.check_update(rec, *operand, bind)
             }
-            ExprKind::Spread { argument } => self.check_expr(rec, *argument, bind),
+            ExprKind::Spread { argument } => {
+                self.check_expr(rec, *argument, bind);
+                let spread = self.infer_type(rec, *argument, bind);
+                self.reject_dynamic_operand(&spread, "spread", arena.expr(*argument).range);
+            }
 
             ExprKind::Pipeline { left, right } => self.check_pipeline(rec, *left, *right, bind),
 

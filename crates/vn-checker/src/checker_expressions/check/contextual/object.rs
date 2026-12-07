@@ -246,7 +246,13 @@ impl<'r> Checker<'r> {
                             .with_range(self.ast_arena.expr(*argument).range),
                         );
                     }
-                    self.check_expr(rec, *argument, bind)
+                    self.check_expr(rec, *argument, bind);
+                    let spread = self.infer_type(rec, *argument, bind);
+                    self.reject_dynamic_operand(
+                        &spread,
+                        "spread",
+                        self.ast_arena.expr(*argument).range,
+                    );
                 }
             }
         }

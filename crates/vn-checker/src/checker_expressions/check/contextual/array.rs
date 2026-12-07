@@ -59,6 +59,14 @@ impl<'r> Checker<'r> {
                 }
                 ArrayEl::Spread(e) => {
                     self.check_expr(rec, *e, bind);
+                    let spread_ty = self.infer_type(rec, *e, bind);
+                    if self.reject_dynamic_operand(
+                        &spread_ty,
+                        "spread",
+                        self.ast_arena.expr(*e).range,
+                    ) {
+                        continue;
+                    }
                     let spread = vn_core::ast::Arg::Spread(*e);
                     if let Err(given) = self.infer_arg_type(rec, &spread, bind) {
                         self.emit(

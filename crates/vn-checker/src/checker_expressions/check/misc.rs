@@ -36,6 +36,11 @@ impl<'r> Checker<'r> {
         self.check_expr(rec, end, bind);
         let lo = self.infer_type(rec, start, bind).apparent(&self.ty_table);
         let hi = self.infer_type(rec, end, bind).apparent(&self.ty_table);
+        let lo_dynamic = self.reject_dynamic_operand(&lo, "build a range from", range);
+        let hi_dynamic = self.reject_dynamic_operand(&hi, "build a range from", range);
+        if lo_dynamic || hi_dynamic {
+            return;
+        }
         let domain_ok = |t: &Type| t.is_unresolved() || *t == Type::Int || *t == Type::Char;
         let same = lo.is_unresolved() || hi.is_unresolved() || lo == hi;
         if !(domain_ok(&lo) && domain_ok(&hi) && same) {
