@@ -40,6 +40,10 @@ manda el código (Ley 12).
   `boolean-discriminant-excludes-the-other-arm.vn`).
 - `as` hacia un tipo más estrecho comprueba el valor en ejecución y falla con un
   `TypeError` que dice qué se esperaba (`as-checks-narrowing-at-runtime.test.vn`).
+- `throw` y `catch (e: T)` solo admiten `Error` y sus subclases
+  (`throw-dynamic.vn`, `catch-annotation-is-not-an-error.vn`).
+- Un `dynamic` no se destructura, no se construye con `new` ni se lanza sin un cast
+  (`dynamic-destructure.vn`, `dynamic-new.vn`).
 - Un `is` entre tipos que no comparten ningún valor es un error
   (`is-between-unrelated-classes.vn`, `is-between-unrelated-primitives.vn`).
 
@@ -86,6 +90,12 @@ manda el código (Ley 12).
   (`static-members-declare-their-own-type-parameters.test.vn`,
   `static-method-uses-class-type-parameter.vn`,
   `static-body-uses-class-type-parameter.vn`).
+- Un campo heredado solo se vuelve a declarar con `override` y con el mismo tipo; su
+  inicializador corre después de `super(...)`
+  (`field-redeclared-without-override.vn`, `field-override-changes-type.vn`,
+  `field-initializers-run-after-super.test.vn`).
+- `this` no sale del constructor mientras falte un campo por asignar
+  (`this-escapes-before-fields-are-assigned.vn`).
 - Una clase es una declaración, no un valor (`class-expression-is-not-varn.vn`).
 
 ## 6. `match` y enums
@@ -98,6 +108,12 @@ manda el código (Ley 12).
   (`match-arms-that-stay-reachable.test.vn`).
 - Un patrón de record con un campo que el tipo no tiene no es irrefutable
   (`match-record-pattern-unknown-field.vn`).
+
+- Un enum tiene valores enteros o valores de cadena, no ambos; dos miembros no
+  comparten valor y tras un valor de cadena el siguiente declara el suyo
+  (`enum-mixes-integer-and-string-values.vn`, `enum-repeats-a-value.vn`,
+  `enum-counts-after-a-string-value.vn`).
+- Un enum no repite el nombre de una variante (`enum-repeats-a-variant.vn`).
 
 ## 7. Alcances y recursos
 

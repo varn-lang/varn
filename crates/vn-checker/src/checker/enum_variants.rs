@@ -20,6 +20,7 @@ impl Checker<'_> {
             | ClassMember::Setter { .. } => None,
         });
         let mut declared: Vec<vn_core::Atom> = Vec::new();
+        self.check_enum_values(e);
         for variant in &e.members {
             if declared.contains(&variant.id) {
                 self.emit(
@@ -100,6 +101,52 @@ impl Checker<'_> {
                     .with_range(range),
                 );
             });
+        }
+    }
+
+    fn check_enum_values(&mut self, e: &EnumDecl) {
+        use vn_core::ast::ExprKind;
+        let arena = self.ast_arena;
+        let mut ints: Vec<i64> = Vec::new();
+        let mut strs: Vec<&str> = Vec::new();
+        let mut previous_was_str = false;
+        for variant in &e.members {
+            let literal = variant.init.map(|init| (init, &arena.expr(init).kind));
+            let (is_str, repeats) = match literal {
+                Some((_, ExprKind::StrLiteral { value })) => {
+                    let repeats = strs.contains(&value.as_str());
+                    strs.push(value);
+                    (Some(true), repeats)
+                }
+                Some((_, ExprKind::IntLiteral { value, .. })) => {
+                    let repeats = ints.contains(value);
+                    ints.push(*value);
+                    (Some(false), repeats)
+                }
+                Some(_) | None => (None, false),
+            };
+            let message = match (is_str, repeats) {
+                (Some(_), true) => Some("two members of an enum cannot share a value"),
+                (Some(true), false) if !ints.is_empty() => {
+                    Some("an enum has integer values or string values, not both")
+                }
+                (Some(false), false) if !strs.is_empty() => {
+                    Some("an enum has integer values or string values, not both")
+                }
+                (None, _) if variant.init.is_none() && previous_was_str => Some(
+                    "a member after a string value needs its own value: only integers count up",
+                ),
+                (Some(_) | None, _) => None,
+            };
+            if let Some(message) = message {
+                self.emit(
+                    vn_core::Diagnostic::error(vn_core::ErrorCode::InvalidEnumValue, message)
+                        .with_range(variant.id_range),
+                );
+            }
+            if let Some(kind) = is_str {
+                previous_was_str = kind;
+            }
         }
     }
 }

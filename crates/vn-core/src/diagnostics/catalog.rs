@@ -95,6 +95,7 @@ crate::named_enum! {
         StaticNotInherited = 4120 => "static-not-inherited",
         UnreachableMatchArm = 4121 => "unreachable-match-arm",
         ThisBeforeSuper = 4122 => "this-before-super",
+        InvalidEnumValue = 4123 => "invalid-enum-value",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",
