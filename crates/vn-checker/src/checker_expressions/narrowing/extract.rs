@@ -2,6 +2,7 @@ use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
 use vn_core::ast::operators::UnaryOp;
 use vn_core::ast::{ExprId, ExprKind};
+use vn_core::TypeKind;
 use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
@@ -184,6 +185,21 @@ impl<'r> Checker<'r> {
                 self.narrow_type_guard(rec, callee, &args, bind, is_true_branch, &mut narrowings);
             }
 
+            ExprKind::Member { .. } => {
+                let held = self.infer_type(rec, expr, bind);
+                let truth = self.bool_literal(true);
+                let falsity = self.bool_literal(false);
+                let is_bool = held == Type::Bool
+                    || held == truth
+                    || held == falsity
+                    || matches!(self.ty_table.get(held.0), TypeKind::Union(list)
+                        if self.ty_table.get_list(list).iter().all(|id| Type::resolved(*id) == truth || Type::resolved(*id) == falsity));
+                if is_bool {
+                    let literal = self.bool_literal(is_true_branch);
+                    self.narrow_to_literal(rec, expr, literal, true, bind, &mut narrowings);
+                }
+            }
+
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }
@@ -206,7 +222,6 @@ impl<'r> Checker<'r> {
             | ExprKind::Logical { .. }
             | ExprKind::Assign { .. }
             | ExprKind::Conditional { .. }
-            | ExprKind::Member { .. }
             | ExprKind::New { .. }
             | ExprKind::Function { .. }
             | ExprKind::Arrow { .. }

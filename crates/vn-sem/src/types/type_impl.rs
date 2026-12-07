@@ -164,6 +164,22 @@ impl Type {
         Type::resolved(table.intern(TypeKind::Interface(mid)))
     }
 
+    fn merge_bool_literals(members: &mut Vec<Type>, table: &CheckerTyTable) {
+        let is_literal = |t: &Type, wanted: bool| matches!(table.get(t.0), TypeKind::Literal(vn_core::TypeLiteral::Bool(value)) if value == wanted);
+        let has_true = members.iter().any(|t| is_literal(t, true));
+        let has_false = members.iter().any(|t| is_literal(t, false));
+        let has_bool = members.contains(&Type::Bool);
+        if !(has_true && has_false) && !(has_bool && (has_true || has_false)) {
+            return;
+        }
+        let first = members
+            .iter()
+            .position(|t| is_literal(t, true) || is_literal(t, false) || *t == Type::Bool)
+            .unwrap_or(0);
+        members.retain(|t| !is_literal(t, true) && !is_literal(t, false) && *t != Type::Bool);
+        members.insert(first.min(members.len()), Type::Bool);
+    }
+
     pub fn union(members: Vec<Type>, table: &mut CheckerTyTable) -> Self {
         if members.iter().any(|m| m.is_error()) {
             return Type::Error;
@@ -187,7 +203,12 @@ impl Type {
                 if members[0] == members[1] {
                     return members.into_iter().next().unwrap_or(Type::Never);
                 } else {
-                    let ids: Vec<CheckerTyId> = members.iter().map(|m| m.0).collect();
+                    let mut pair = members;
+                    Self::merge_bool_literals(&mut pair, table);
+                    if pair.len() == 1 {
+                        return pair.remove(0);
+                    }
+                    let ids: Vec<CheckerTyId> = pair.iter().map(|m| m.0).collect();
                     let list = table.intern_list(&ids);
                     return Type::resolved(table.intern(TypeKind::Union(list)));
                 }
@@ -228,6 +249,7 @@ impl Type {
                 }
             }
         }
+        Self::merge_bool_literals(&mut flat, table);
         if flat.len() == 1 {
             flat.remove(0)
         } else {

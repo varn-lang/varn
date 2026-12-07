@@ -212,6 +212,9 @@ tests/binding-conditions-entries-and-optional-calls.test.vn|object type|9|2|4
 tests/block-shadowing-at-module-level.test.vn|declared|0|0|1
 tests/bool-and-reference-arrays.test.vn|declared|0|0|1
 tests/bool-and-reference-arrays.test.vn|union|2|0|0
+tests/boolean-discriminant-narrows.test.vn|declared|0|0|1
+tests/boolean-discriminant-narrows.test.vn|object type|6|0|0
+tests/boolean-discriminant-narrows.test.vn|union|6|2|3
 tests/boolean.test.vn|declared|0|0|1
 tests/boxed-int-range.test.vn|declared|0|0|1
 tests/builtin-names-shadowed.test.vn|type parameter|0|0|3

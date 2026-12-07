@@ -15,6 +15,7 @@ impl<'r> Checker<'r> {
                 | ExprKind::Paren { .. }
                 | ExprKind::Call { .. }
                 | ExprKind::Identifier { .. }
+                | ExprKind::Member { .. }
                 | ExprKind::Unary {
                     op: UnaryOp::Not,
                     ..

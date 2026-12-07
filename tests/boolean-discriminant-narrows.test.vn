@@ -1,0 +1,35 @@
+import { describe, it, expect } from "std:test";
+
+type Outcome = #{ ok: true, value: int } | #{ ok: false, reason: str };
+
+function parse(text: str): Outcome {
+    if (text.length > 3) {
+        return #{ ok: false, reason: "long" };
+    }
+    return #{ ok: true, value: text.length };
+}
+
+function show(outcome: Outcome): str {
+    if (outcome.ok) {
+        return `value ${outcome.value}`;
+    }
+    return `reason ${outcome.reason}`;
+}
+
+function showNegated(outcome: Outcome): str {
+    if (!outcome.ok) {
+        return outcome.reason;
+    }
+    return `${outcome.value}`;
+}
+
+await describe("a boolean discriminant narrows a union", async () => {
+    await it("narrows the true branch and the rest", async () => {
+        expect(show(parse("ab"))).toBe("value 2");
+        expect(show(parse("abcd"))).toBe("reason long");
+    });
+    await it("narrows through negation", async () => {
+        expect(showNegated(parse("abcd"))).toBe("long");
+        expect(showNegated(parse("a"))).toBe("1");
+    });
+});

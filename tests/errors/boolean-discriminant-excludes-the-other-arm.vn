@@ -1,0 +1,8 @@
+// expect: error[VN3004]
+type Outcome = #{ ok: true, value: int } | #{ ok: false, reason: str };
+function show(outcome: Outcome): int {
+    if (outcome.ok) {
+        return 0;
+    }
+    return outcome.value;
+}
