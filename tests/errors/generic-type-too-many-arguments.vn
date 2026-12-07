@@ -1,0 +1,3 @@
+// expect: error[VN3203]
+const names: Array<str, int> = [];
+print(names);

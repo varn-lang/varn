@@ -1,0 +1,9 @@
+// expect: error[VN3203]
+class Box<T> {
+    value: T;
+    constructor(value: T) {
+        this.value = value;
+    }
+}
+const box: Box = new Box(1);
+print(box);

@@ -88,9 +88,18 @@ impl<'r> Checker<'r> {
             return false;
         }
         match &node.kind {
-            TypeKind::Named(path, ()) => self.check_type_name(path, node, bind),
+            TypeKind::Named(path, ()) => {
+                let known = self.check_type_name(path, node, bind);
+                if known {
+                    self.check_type_argument_count(path, 0, node, bind);
+                }
+                known
+            }
             TypeKind::Generic(path, args, ()) => {
                 let mut known = self.check_type_name(path, node, bind);
+                if known {
+                    self.check_type_argument_count(path, args.len(), node, bind);
+                }
                 for arg in args {
                     known &= self.check_type_names(arg, bind);
                 }
@@ -116,6 +125,37 @@ impl<'r> Checker<'r> {
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => true,
         }
+    }
+
+    fn check_type_argument_count(
+        &mut self,
+        path: &vn_core::ast::QualifiedName,
+        given: usize,
+        node: &TypeNode,
+        bind: &BindResult,
+    ) {
+        let text = path.dotted(&bind.interner);
+        let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
+        let Some(defaults) = view.generic_defaults(&text) else {
+            return;
+        };
+        let accepted = defaults.len();
+        let required = defaults.iter().filter(|d| d.is_none()).count();
+        if given >= required && given <= accepted {
+            return;
+        }
+        let expected = if required == accepted {
+            accepted.to_string()
+        } else {
+            format!("{required} to {accepted}")
+        };
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::WrongTypeArgCount,
+                format!("wrong number of type arguments for '{text}': expected {expected} but got {given}"),
+            )
+            .with_range(node.range),
+        );
     }
 
     fn has_literal_container(&mut self, node: &TypeNode, bind: &BindResult) -> bool {
