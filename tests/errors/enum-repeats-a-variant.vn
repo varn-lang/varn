@@ -1,0 +1,6 @@
+// expect: error[VN4110]
+enum Color {
+    Red,
+    Green,
+    Red,
+}

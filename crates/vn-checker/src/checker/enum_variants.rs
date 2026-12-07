@@ -19,7 +19,21 @@ impl Checker<'_> {
             | ClassMember::Getter { .. }
             | ClassMember::Setter { .. } => None,
         });
+        let mut declared: Vec<vn_core::Atom> = Vec::new();
         for variant in &e.members {
+            if declared.contains(&variant.id) {
+                self.emit(
+                    vn_core::Diagnostic::error(
+                        vn_core::ErrorCode::DuplicateMemberName,
+                        format!(
+                            "the enum already declares a variant named '{}'",
+                            bind.interner.resolve(variant.id)
+                        ),
+                    )
+                    .with_range(variant.id_range),
+                );
+            }
+            declared.push(variant.id);
             for field in &variant.payload_fields {
                 self.check_type_names(&field.ty, bind);
             }
