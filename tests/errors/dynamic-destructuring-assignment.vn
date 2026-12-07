@@ -1,0 +1,6 @@
+// expect: error[VN3033]
+function swap(source: dynamic): void {
+    let first = 0;
+    [first] = source;
+    print(first);
+}

@@ -29,6 +29,13 @@ impl Checker<'_> {
     ) {
         let arena = self.ast_arena;
         let range = arena.expr(target).range;
+        if matches!(
+            arena.expr(target).kind,
+            ExprKind::Tuple { .. } | ExprKind::Array { .. } | ExprKind::Object { .. }
+        ) && self.reject_dynamic_operand(&ty, "destructure", range)
+        {
+            return;
+        }
         match &arena.expr(target).kind {
             ExprKind::Tuple { elements } => {
                 let fixed_count = elements
