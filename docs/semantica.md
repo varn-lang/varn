@@ -24,6 +24,9 @@ manda el código (Ley 12).
   `Range` y tuplas (`class-is-not-indexed-by-name.vn`,
   `record-is-not-indexed-by-name.vn`, `enum-is-not-indexed-by-name.vn`,
   `map-index-keeps-its-meaning.test.vn`).
+- Una constante, un `const` de `for` o de `for-in` y un `x++` sobre ellas no se
+  reasignan (`increment-of-a-constant.vn`, `for-in-constant-is-reassigned.vn`,
+  `for-constant-counter-is-incremented.vn`).
 - Una variable guarda su tipo declarado; un `true | false` es un `bool`
   (`boolean-discriminant-narrows.test.vn`).
 
@@ -61,6 +64,9 @@ manda el código (Ley 12).
   la función que la contiene (`curried-arrow-takes-inner-parameter-types.test.vn`).
 - Cada brazo de un `match` toma el tipo de retorno esperado cuando encaja en él
   (`match-arms-take-the-declared-return-type.test.vn`).
+- Un parámetro de tipo que comparten varios argumentos se infiere como la unión de
+  sus tipos: `f(1, "a")` con `f<T>(a: T, b: T)` da `T = int | str`, que es exacto y
+  no pierde información (`advanced-generics.test.vn`).
 - Un cierre síncrono no se pasa donde se espera un cierre que devuelve `Task`
   (`sync-closure-is-not-a-task-closure.vn`).
 
