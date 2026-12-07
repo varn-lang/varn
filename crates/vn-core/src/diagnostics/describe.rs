@@ -111,6 +111,7 @@ impl ErrorCode {
             | ErrorCode::UnreachableMatchArm
             | ErrorCode::ThisBeforeSuper
             | ErrorCode::InvalidEnumValue
+            | ErrorCode::YieldOutsideGenerator
             | ErrorCode::CapabilityViolation
             | ErrorCode::InvalidDecoratorSignature
             | ErrorCode::CompilationInternalError => DiagnosticKind::Error,
@@ -213,6 +214,7 @@ impl ErrorCode {
             ErrorCode::ThisOutsideInstance => "`this` is only valid inside a class, enum or extension.",
             ErrorCode::IncompatibleOverride => "An override changes the member signature in an incompatible way.",
             ErrorCode::InterfaceNotSatisfied => "A class declares an interface it does not fully implement.",
+            ErrorCode::YieldOutsideGenerator => "A `yield` appears outside a generator function.",
             ErrorCode::InvalidEnumValue => "The explicit values of an enum are not all integers or all strings, repeat, or follow a string value without their own.",
             ErrorCode::ThisBeforeSuper => "A derived constructor uses `this` or `super` before it has called `super(...)`.",
             ErrorCode::UnreachableMatchArm => "A match arm can never run because earlier arms already cover everything it matches.",

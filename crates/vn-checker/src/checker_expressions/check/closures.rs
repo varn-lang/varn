@@ -307,6 +307,15 @@ impl<'r> Checker<'r> {
         if self.cursor.pure_scope.is_some() {
             self.forbid_pure("suspend on 'yield' (pure functions are synchronous)", range);
         }
+        if !self.cursor.in_generator {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::YieldOutsideGenerator,
+                    "`yield` is only valid inside a generator: declare the function as `function*`",
+                )
+                .with_range(range),
+            );
+        }
         let declared = self.cursor.declared_yield;
         let ty = if let Some(arg) = argument {
             self.with_expected(declared, |c| c.check_expr(rec, arg, bind));

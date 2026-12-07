@@ -1,0 +1,5 @@
+// expect: error[VN4124]
+function numbers(): int {
+    yield 1;
+    return 2;
+}
