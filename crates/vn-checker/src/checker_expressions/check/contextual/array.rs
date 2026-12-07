@@ -43,7 +43,7 @@ impl<'r> Checker<'r> {
                     if let Some(expected) = &elem_expected {
                         let actual = self.infer_type(rec, *e, bind);
 
-                        if !actual.is_unresolved()
+                        if !actual.is_error()
                             && !self.value_fits(rec, expected, &actual, Some(*e), Some(bind))
                         {
                             let actual_s = actual.display(&self.ty_table, &bind.interner);
