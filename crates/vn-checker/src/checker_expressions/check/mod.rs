@@ -135,10 +135,6 @@ impl<'r> Checker<'r> {
                 self.check_expr(rec, *expression, bind);
                 self.check_is_target(type_ann, range, bind)
             }
-            ExprKind::Satisfies {
-                expression,
-                type_ann,
-            } => self.check_satisfies(rec, *expression, type_ann, range, bind),
             ExprKind::Await { argument } => self.check_await(rec, *argument, range, bind),
             ExprKind::Try { expression } => self.check_try(rec, *expression, range, bind),
             ExprKind::Yield { argument, .. } => self.check_yield(rec, *argument, range, bind),

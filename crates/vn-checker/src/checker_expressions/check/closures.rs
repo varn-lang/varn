@@ -262,31 +262,6 @@ impl<'r> Checker<'r> {
         );
     }
 
-    pub(super) fn check_satisfies(
-        &mut self,
-        rec: &mut Recorder,
-        expression: ExprId,
-        type_ann: &vn_core::ast::TypeNode,
-        range: vn_core::SourceRange,
-        bind: &BindResult,
-    ) {
-        self.check_expr(rec, expression, bind);
-        self.check_type_names(type_ann, bind);
-        let declared_ty = self.resolve_type_node_cached(type_ann, bind);
-        let inferred_ty = self.infer_type(rec, expression, bind);
-        if !self.types_compatible_cached(&declared_ty, &inferred_ty, Some(bind)) {
-            let declared_s = declared_ty.display(&self.ty_table, &bind.interner);
-            let inferred_s = inferred_ty.display(&self.ty_table, &bind.interner);
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::InvalidSatisfies,
-                    format!("expression does not satisfy '{declared_s}': got '{inferred_s}'"),
-                )
-                .with_range(range),
-            );
-        }
-    }
-
     pub(super) fn check_await(
         &mut self,
         rec: &mut Recorder,

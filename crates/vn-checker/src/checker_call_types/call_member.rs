@@ -52,7 +52,6 @@ pub(super) fn infer_member(c: &mut CallTypeCtx, object: ExprId, property: ExprId
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }

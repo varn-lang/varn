@@ -104,7 +104,6 @@ impl<'a> CtorFlow<'a> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
@@ -207,7 +206,6 @@ impl<'a> CtorFlow<'a> {
             | ExprKind::Range { .. }
             | ExprKind::NonNull { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => {

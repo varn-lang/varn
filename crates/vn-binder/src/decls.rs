@@ -174,9 +174,7 @@ impl<'r> super::Binder<'r> {
                 self.resolve_type(type_ann);
                 self.bind_expr(*expression);
             }
-            ExprKind::As { expression, .. } | ExprKind::Satisfies { expression, .. } => {
-                self.bind_expr(*expression)
-            }
+            ExprKind::As { expression, .. } => self.bind_expr(*expression),
             ExprKind::MetaAccess { target, .. } => self.bind_expr(*target),
             ExprKind::Await { argument } => self.bind_expr(*argument),
             ExprKind::Try { expression } => self.bind_expr(*expression),

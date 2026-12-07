@@ -28,7 +28,6 @@ pub fn infer_expr_type(
         ExprKind::Paren { expression } => infer_expr_type(*expression, arena, ctx, table),
         ExprKind::As { type_ann, .. } => crate::resolve::resolve_type_node(type_ann, ctx, table),
         ExprKind::Is { .. } => Type::Bool,
-        ExprKind::Satisfies { expression, .. } => infer_expr_type(*expression, arena, ctx, table),
         ExprKind::Await { argument } => {
             let inner = infer_expr_type(*argument, arena, ctx, table);
             match table.get(inner.0) {

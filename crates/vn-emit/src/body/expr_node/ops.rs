@@ -72,7 +72,6 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }

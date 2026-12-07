@@ -226,7 +226,6 @@ fn calls_in(file: &DocumentState) -> impl Iterator<Item = (String, SourceRange)>
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
@@ -283,7 +282,6 @@ fn calls_in(file: &DocumentState) -> impl Iterator<Item = (String, SourceRange)>
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }

@@ -265,7 +265,6 @@ pub fn collect(stream: &TokenStream, program: &Program, arena: &AstArena) -> Fac
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => {}

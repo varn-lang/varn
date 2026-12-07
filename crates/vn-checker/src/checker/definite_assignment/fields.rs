@@ -236,7 +236,6 @@ impl<'r> Checker<'r> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }

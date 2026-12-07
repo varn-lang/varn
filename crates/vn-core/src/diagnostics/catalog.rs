@@ -33,7 +33,6 @@ crate::named_enum! {
         InvalidTypeOperator = 3010 => "invalid-type-operator",
         TypeAnnotationRequired = 3011 => "type-annotation-required",
         InvalidAsCast = 3014 => "invalid-as-cast",
-        InvalidSatisfies = 3015 => "invalid-satisfies",
         TupleIndexOutOfBounds = 3016 => "tuple-index-out-of-bounds",
         InfiniteTypeExpansion = 3020 => "infinite-type-expansion",
         IntegerOverflow = 3021 => "integer-overflow",

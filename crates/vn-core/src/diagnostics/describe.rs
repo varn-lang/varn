@@ -54,7 +54,6 @@ impl ErrorCode {
             | ErrorCode::InvalidTypeOperator
             | ErrorCode::TypeAnnotationRequired
             | ErrorCode::InvalidAsCast
-            | ErrorCode::InvalidSatisfies
             | ErrorCode::TupleIndexOutOfBounds
             | ErrorCode::InfiniteTypeExpansion
             | ErrorCode::IntegerOverflow
@@ -154,7 +153,6 @@ impl ErrorCode {
             ErrorCode::InvalidTypeOperator => "An operator is applied to operand types it does not support (for example arithmetic on a nullable).",
             ErrorCode::TypeAnnotationRequired => "Nothing determines this type: annotate it or pass the type argument explicitly.",
             ErrorCode::InvalidAsCast => "An `as` cast between types that are unrelated or cannot be converted.",
-            ErrorCode::InvalidSatisfies => "An expression does not satisfy the type named by `satisfies`.",
             ErrorCode::TupleIndexOutOfBounds => "A tuple is indexed or destructured past its fixed length.",
             ErrorCode::InfiniteTypeExpansion => "Expanding a type never terminates.",
             ErrorCode::IntegerOverflow => "A constant integer expression does not fit in `int`.",

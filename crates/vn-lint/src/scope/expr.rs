@@ -88,7 +88,6 @@ impl<'a> Scopes<'a> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
@@ -312,10 +311,6 @@ impl<'a> Scopes<'a> {
                 self.expr(*end);
             }
             ExprKind::As {
-                expression,
-                type_ann,
-            }
-            | ExprKind::Satisfies {
                 expression,
                 type_ann,
             }

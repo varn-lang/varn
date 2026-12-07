@@ -63,10 +63,6 @@ pub(super) fn collect_expr(a: &AstArena, id: &ExprId, out: &mut Vec<SpatialEntry
             expression: operand,
             ..
         }
-        | ExprKind::Satisfies {
-            expression: operand,
-            ..
-        }
         | ExprKind::Is {
             expression: operand,
             ..

@@ -135,7 +135,6 @@ impl<'a> CallTypeCtx<'a> {
             | ExprKind::Range { .. }
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }

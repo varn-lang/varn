@@ -170,11 +170,15 @@ pub(super) fn parse_binary_expr(s: &mut TokenStream, min_prec: Prec) -> PResult<
             continue;
         }
 
-        if kind == TokenKind::As
-            || kind == TokenKind::Is
-            || (kind == TokenKind::Identifier
-                && ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Satisfies))
+        if kind == TokenKind::Identifier
+            && ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Satisfies)
         {
+            return Err(ParseError::invalid(
+                vn_core::ForeignForm::SatisfiesOperator.message(),
+            ));
+        }
+
+        if kind == TokenKind::As || kind == TokenKind::Is {
             s.advance();
             let ty = parse_operand_type(s)?;
             let ty_range = *ty.clone().range();
@@ -187,18 +191,10 @@ pub(super) fn parse_binary_expr(s: &mut TokenStream, min_prec: Prec) -> PResult<
                         type_ann: ty,
                     },
                 )
-            } else if kind == TokenKind::Is {
-                s.expr(
-                    range,
-                    ExprKind::Is {
-                        expression: left,
-                        type_ann: ty,
-                    },
-                )
             } else {
                 s.expr(
                     range,
-                    ExprKind::Satisfies {
+                    ExprKind::Is {
                         expression: left,
                         type_ann: ty,
                     },

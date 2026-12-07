@@ -120,7 +120,6 @@ impl Scanner<'_> {
                 | ExprKind::NonNull { .. }
                 | ExprKind::Try { .. }
                 | ExprKind::As { .. }
-                | ExprKind::Satisfies { .. }
                 | ExprKind::ClassExpr { .. }
                 | ExprKind::Match { .. }
                 | ExprKind::Is { .. }
@@ -264,7 +263,7 @@ impl Scanner<'_> {
 
     fn ends_with_type(&self, id: vn_core::ast::ExprId) -> bool {
         match &self.arena.expr(id).kind {
-            ExprKind::Is { .. } | ExprKind::As { .. } | ExprKind::Satisfies { .. } => true,
+            ExprKind::Is { .. } | ExprKind::As { .. } => true,
             ExprKind::Binary { right, .. }
             | ExprKind::Logical { right, .. }
             | ExprKind::Pipeline { right, .. } => self.ends_with_type(*right),

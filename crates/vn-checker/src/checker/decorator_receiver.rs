@@ -180,7 +180,6 @@ fn expr_uses_receiver(arena: &AstArena, id: ExprId) -> bool {
         | ExprKind::NonNull { expression }
         | ExprKind::Try { expression }
         | ExprKind::As { expression, .. }
-        | ExprKind::Satisfies { expression, .. }
         | ExprKind::Is { expression, .. } => expr_uses_receiver(arena, *expression),
         ExprKind::Yield { argument, .. } => argument.is_some_and(|e| expr_uses_receiver(arena, e)),
         ExprKind::Pipeline { left, right }

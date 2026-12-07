@@ -60,7 +60,6 @@ fn head_atom(arena: &AstArena, id: ExprId) -> Option<Atom> {
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
@@ -112,7 +111,6 @@ pub fn decorator_parts(arena: &AstArena, id: ExprId) -> Option<(Atom, Option<&[A
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
@@ -186,7 +184,6 @@ fn str_arg(arena: &AstArena, id: ExprId) -> Option<String> {
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }

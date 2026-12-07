@@ -218,7 +218,6 @@ pub fn literal_variant_name(arena: &super::AstArena, expr: ExprId) -> Option<Ato
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
@@ -263,7 +262,6 @@ pub fn literal_variant_name(arena: &super::AstArena, expr: ExprId) -> Option<Ato
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }

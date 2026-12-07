@@ -64,7 +64,6 @@ fn hoist_decl(arena: &AstArena, decl: &Decl, out: &mut Vec<Hoisted>) {
                         | ExprKind::NonNull { .. }
                         | ExprKind::Try { .. }
                         | ExprKind::As { .. }
-                        | ExprKind::Satisfies { .. }
                         | ExprKind::ClassExpr { .. }
                         | ExprKind::Match { .. }
                         | ExprKind::Is { .. }

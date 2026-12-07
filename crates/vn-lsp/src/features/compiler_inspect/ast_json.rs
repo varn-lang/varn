@@ -370,7 +370,6 @@ impl AstJson<'_> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::Satisfies { .. }
             | ExprKind::ClassExpr { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }

@@ -47,10 +47,6 @@ pub(crate) fn walk_expr_children(e: ExprId, arena: &AstArena, f: &mut dyn FnMut(
             expression: operand,
             ..
         }
-        | ExprKind::Satisfies {
-            expression: operand,
-            ..
-        }
         | ExprKind::Is {
             expression: operand,
             ..

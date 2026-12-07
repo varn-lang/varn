@@ -185,10 +185,6 @@ impl<'r> Checker<'r> {
                 self.check_expr(rec, expression, bind);
                 self.resolve_type_node_cached(&type_ann, bind)
             }
-            ExprKind::Satisfies { expression, .. } => {
-                let expression = *expression;
-                self.infer_type(rec, expression, bind)
-            }
             ExprKind::MetaAccess { target, property } => {
                 self.infer_meta_access(rec, *target, *property, bind)
             }

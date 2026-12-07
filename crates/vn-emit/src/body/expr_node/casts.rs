@@ -17,8 +17,6 @@ impl<'a> FnEmitter<'a> {
 
             ExprKind::As { expression, .. } => Some(self.lower_as_cast(*expression, ty, span)),
 
-            ExprKind::Satisfies { expression, .. } => Some(self.lower_expr(*expression)),
-
             ExprKind::Is {
                 expression,
                 type_ann,

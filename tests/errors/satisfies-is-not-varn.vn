@@ -1,0 +1,5 @@
+// expect: error[VN2007]
+interface Named {
+    name: str;
+}
+const value = { name: "a" } satisfies Named;

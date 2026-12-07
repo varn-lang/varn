@@ -88,7 +88,6 @@ pub(super) fn class_of(kind: &ExprKind) -> Option<u32> {
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
@@ -153,7 +152,6 @@ pub(super) fn descend(kind: &ExprKind) -> Option<vn_core::ast::ExprId> {
         | ExprKind::Range { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }

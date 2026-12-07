@@ -139,19 +139,6 @@ pub(super) fn try_print(
             print_expr(expression, arena, child_indent, true, interner);
             true
         }
-        ExprKind::Satisfies {
-            expression,
-            type_ann,
-        } => {
-            let expression = *expression;
-            terminal::log(format!(
-                "{indent}{marker}{} {}",
-                chalk("Satisfies").bold(),
-                chalk(format!("({type_ann:?})")).dim()
-            ));
-            print_expr(expression, arena, child_indent, true, interner);
-            true
-        }
         ExprKind::Is {
             expression,
             type_ann,

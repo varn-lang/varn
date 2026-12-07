@@ -139,7 +139,6 @@ pub(super) fn try_print(
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::Satisfies { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }
         | ExprKind::MetaAccess { .. } => false,
