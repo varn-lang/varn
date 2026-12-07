@@ -616,6 +616,9 @@ tests/match-arms-that-stay-reachable.test.vn|declared|0|0|1
 tests/match-arms-that-stay-reachable.test.vn|runtime|10|0|0
 tests/match-exhaustiveness.test.vn|declared|0|0|1
 tests/match-exhaustiveness.test.vn|runtime|8|0|0
+tests/match-guard-tests-a-type.test.vn|declared|0|0|1
+tests/match-guard-tests-a-type.test.vn|runtime|4|0|0
+tests/match-guard-tests-a-type.test.vn|union|5|0|3
 tests/match-guards-spread-predicates.test.vn|declared|9|0|6
 tests/match-guards-spread-predicates.test.vn|object type|21|0|6
 tests/match-guards-spread-predicates.test.vn|runtime|44|0|0

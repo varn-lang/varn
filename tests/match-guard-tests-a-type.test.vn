@@ -1,0 +1,15 @@
+import { describe, it, expect } from "std:test";
+
+function describeValue(value: int | str): str {
+    return match (value) {
+        number if number is int => "int",
+        _ => "str",
+    };
+}
+
+await describe("match on a union", async () => {
+    await it("tests the type with a guard", async () => {
+        expect(describeValue(3)).toBe("int");
+        expect(describeValue("a")).toBe("str");
+    });
+});

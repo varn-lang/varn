@@ -114,6 +114,9 @@ manda el código (Ley 12).
   `match-arm-narrower-than-previous-tuple.vn`).
 - Un brazo más específico antes de uno general es alcanzable
   (`match-arms-that-stay-reachable.test.vn`).
+- Un nombre suelto en un patrón liga una variable nueva: si coincide con un tipo es un
+  error y el tipo se comprueba con una guarda `v if v is T`
+  (`match-arm-names-a-type.vn`, `match-guard-tests-a-type.test.vn`).
 - Un patrón de record con un campo que el tipo no tiene no es irrefutable
   (`match-record-pattern-unknown-field.vn`).
 

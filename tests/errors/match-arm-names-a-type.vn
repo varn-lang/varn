@@ -1,0 +1,8 @@
+// expect: error[VN4015]
+// expect: error[VN4121]
+function describe(value: int | str): str {
+    return match (value) {
+        int => "number",
+        _ => "text",
+    };
+}

@@ -17,8 +17,20 @@ impl<'r> Checker<'r> {
         match pattern {
             MatchPattern::Wildcard => {}
             MatchPattern::Identifier { name, .. } => {
-                if bind.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str() {
+                let text = bind.interner.resolve(*name);
+                if text == vn_core::TokenKind::Placeholder.as_str() {
                     return;
+                }
+                if vn_core::LangPrimitive::of(text).is_some() || bind.declares_type(text) {
+                    self.emit(
+                        vn_core::Diagnostic::error(
+                            vn_core::ErrorCode::MatchPatternTypeMismatch,
+                            format!(
+                                "'{text}' is a type, and a bare name in a pattern binds a new variable: test the type with a guard, `value if value is {text} => ...`"
+                            ),
+                        )
+                        .with_range(range),
+                    );
                 }
                 let scope = bind.scopes.get(self.cursor.current_scope);
                 if let Some(id) = scope.resolve(*name, &bind.scopes) {
