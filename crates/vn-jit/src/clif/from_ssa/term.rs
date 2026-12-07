@@ -66,11 +66,14 @@ pub(super) fn emit_term(
     };
     if loops && let Some(frame) = &ctx.frame {
         let exec_ctx = frame.exec_ctx;
+        let mut refilled = Ok(());
         super::super::alloc::emit_gc_poll(b, ctx.helpers, exec_ctx, |b| {
             super::super::emit::call_helper_void(b, ctx.cc, ctx.helpers.gc_safepoint, &[exec_ctx]);
 
             ctx.views.clear_all(b);
+            refilled = super::pinned::refill(b, ctx, values);
         });
+        refilled?;
     }
     match term {
         SsaTerm::Return(Some(v)) => {

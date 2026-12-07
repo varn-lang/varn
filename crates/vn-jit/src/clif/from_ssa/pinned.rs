@@ -1,6 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use cranelift_codegen::ir::{Block, InstBuilder, Value};
+use cranelift_frontend::FunctionBuilder;
 use vn_types::ssa::{SsaOp, SsaProto, ValueId};
+
+use super::{arrays, heap, Ctx};
 
 pub(super) struct Pins {
     pub prefill: BTreeMap<usize, Vec<ValueId>>,
@@ -85,10 +89,8 @@ pub(super) fn compute(
             if !ok {
                 continue;
             }
-            match def_block.get(object) {
-                Some(db) if body.contains(db) => continue,
-                None => continue,
-                Some(_) => {}
+            if def_block.get(object).is_some_and(|db| body.contains(db)) {
+                continue;
             }
             let outside: Vec<usize> = preds[*h]
                 .iter()
@@ -122,4 +124,56 @@ pub(super) fn compute(
         prefill,
         bodies: pinned_bodies,
     }
+}
+
+pub(super) fn refill(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+) -> Result<(), String> {
+    let here = ctx.emitting_block.get();
+    let objects: Vec<ValueId> = ctx
+        .pinned_bodies
+        .borrow()
+        .iter()
+        .filter(|(_, body)| body.contains(&here))
+        .map(|(object, _)| *object)
+        .collect();
+    for object in objects {
+        let Some(view) = ctx.views.of(object) else {
+            continue;
+        };
+        let done = b.create_block();
+        let obj = heap::boxed_value(b, ctx, values, object)?;
+        let (data, len, disc) = arrays::resolve(b, ctx, obj, done);
+        b.def_var(view.data, data);
+        b.def_var(view.len, len);
+        b.def_var(view.disc, disc);
+        b.ins().jump(done, &[]);
+        b.switch_to_block(done);
+    }
+    Ok(())
+}
+
+pub(super) fn prefill(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    objects: &[ValueId],
+) -> Result<Block, String> {
+    let done = b.create_block();
+    let mut slows = Vec::with_capacity(objects.len());
+    for object in objects {
+        let slow = b.create_block();
+        b.set_cold_block(slow);
+        slows.push(slow);
+        let _ = arrays::view(b, ctx, values, *object, slow)?;
+    }
+    b.ins().jump(done, &[]);
+    for slow in slows {
+        b.switch_to_block(slow);
+        b.ins().jump(done, &[]);
+    }
+    b.switch_to_block(done);
+    Ok(done)
 }

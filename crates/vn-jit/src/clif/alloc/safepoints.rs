@@ -137,6 +137,7 @@ pub(crate) fn emit_gc_poll(
     );
     let over = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, len, limit);
     let slow = b.create_block();
+    b.set_cold_block(slow);
     let cont = b.create_block();
     b.ins().brif(over, slow, &[], cont, &[]);
 

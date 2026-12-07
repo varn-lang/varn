@@ -7,7 +7,7 @@ use vn_types::ssa::{SsaProto, SsaTerm, ValueId};
 use super::block::lower_block;
 use super::context::{BlockJob, Shared, VersionSel};
 use super::range_versioning::VersionPlan;
-use super::{arrays, cfg, store, Ctx};
+use super::{cfg, store, Ctx};
 
 pub(super) struct VersionClones {
     fast: BTreeMap<usize, Block>,
@@ -152,7 +152,7 @@ pub(super) fn lower_versioned(
         },
     )
     .map_err(|e| format!("{e} [preheader {} del plan {}]", sel.i, sel.pi))?;
-    arrays::prefill(b, ctx, values, &gobjs)
+    super::pinned::prefill(b, ctx, values, &gobjs)
         .map_err(|e| format!("{e} [prefill del plan {}]", sel.pi))?;
     emit_version_guard(
         b,

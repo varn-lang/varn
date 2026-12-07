@@ -172,6 +172,7 @@ tests/array-element-inference.test.vn|object type|2|0|1
 tests/array-element-inference.test.vn|union|6|0|0
 tests/array-literal-forwarding.test.vn|declared|0|0|1
 tests/array-literal-forwarding.test.vn|runtime|1|0|1
+tests/array-parameters-in-loops.test.vn|declared|0|0|1
 tests/array-pop-shift-nullable.test.vn|declared|0|0|1
 tests/array-regex-and-never-union.test.vn|core member|0|5|0
 tests/array-regex-and-never-union.test.vn|declared|0|0|1

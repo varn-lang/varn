@@ -5,7 +5,7 @@ use vn_types::register_meta::SlotKind;
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::context::{BlockJob, Shared};
 use super::frame_policy::may_push_frame;
-use super::{arrays, cfg, exceptions, globals, heap, scalar, store, term, Ctx};
+use super::{cfg, exceptions, globals, heap, scalar, store, term, Ctx};
 use vn_jit_image::Activation;
 use vn_types::ssa::{BlockId, ValueId};
 
@@ -216,7 +216,7 @@ pub(super) fn lower_block(
     if job.do_prefill
         && let Some(objects) = shared.pins.get(&job.ssa_idx)
     {
-        arrays::prefill(b, ctx, values, objects)?;
+        super::pinned::prefill(b, ctx, values, objects)?;
     }
     if !job.skip_term {
         term::emit_term(b, ctx, view, values, &blk.term, polls)?;
