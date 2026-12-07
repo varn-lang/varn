@@ -221,6 +221,7 @@ impl<'r> Checker<'r> {
         if c.modifiers.is_declare || c.modifiers.is_native {
             return;
         }
+        self.check_accessor_pairs(c, bind);
         let mut constructors = 0usize;
         for member in &c.body {
             let (key, modifiers, range, is_method_like, has_value) = match member {
@@ -302,6 +303,60 @@ impl<'r> Checker<'r> {
                     format!("'{name}' is not a field: `readonly` applies only to fields"),
                 );
             }
+        }
+    }
+
+    fn check_accessor_pairs(&mut self, c: &vn_core::ast::ClassDecl, bind: &BindResult) {
+        for member in &c.body {
+            let ClassMember::Setter {
+                key,
+                param,
+                modifiers,
+                range,
+                ..
+            } = member
+            else {
+                continue;
+            };
+            let Some(set_ann) = param.type_ann.as_ref() else {
+                continue;
+            };
+            let paired = c.body.iter().find_map(|other| match other {
+                ClassMember::Getter {
+                    key: other_key,
+                    return_type: Some(ann),
+                    modifiers: other_modifiers,
+                    ..
+                } if other_key == key && other_modifiers.is_static == modifiers.is_static => {
+                    Some(ann)
+                }
+                ClassMember::Getter { .. }
+                | ClassMember::Setter { .. }
+                | ClassMember::Method { .. }
+                | ClassMember::Property { .. }
+                | ClassMember::Field { .. }
+                | ClassMember::Constructor { .. } => None,
+            });
+            let Some(get_ann) = paired else {
+                continue;
+            };
+            let got = self.resolve_type_node_cached(get_ann, bind);
+            let taken = self.resolve_type_node_cached(set_ann, bind);
+            if got.is_unresolved() || taken.is_unresolved() || got == taken {
+                continue;
+            }
+            let name = bind.interner.resolve(*key);
+            let got_s = got.display(&self.ty_table, &bind.interner);
+            let taken_s = taken.display(&self.ty_table, &bind.interner);
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::IncompatibleOverride,
+                    format!(
+                        "the getter of '{name}' returns '{got_s}' but its setter takes '{taken_s}': one property has one type"
+                    ),
+                )
+                .with_range(*range),
+            );
         }
     }
 }

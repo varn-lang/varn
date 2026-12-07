@@ -1,0 +1,7 @@
+// expect: error[VN4116]
+class Meter {
+    get reading(): int {
+        return 1;
+    }
+    set reading(value: str) {}
+}
