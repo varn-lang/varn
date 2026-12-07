@@ -1,0 +1,97 @@
+import { describe, it, expect } from "std:test";
+
+class Animal {
+    name: str = "animal";
+}
+
+class Dog extends Animal {
+    tricks: int = 3;
+}
+
+class Cat extends Animal {
+    lives: int = 9;
+}
+
+interface Named {
+    name: str;
+}
+
+function asDog(animal: Animal): Dog {
+    return animal as Dog;
+}
+
+function asDogOrNull(animal: Animal?): Dog? {
+    return animal as Dog?;
+}
+
+function asInt(value: int | str): int {
+    return value as int;
+}
+
+function asNamed(value: dynamic): Named {
+    return value as Named;
+}
+
+function thrownType(attempt: () => void): bool {
+    try {
+        attempt();
+    } catch (e) {
+        return e is TypeError;
+    }
+    return false;
+}
+
+await describe("as to a narrower type is verified when it runs", async () => {
+    await it("a downcast to the real class succeeds and keeps its fields", async () => {
+        const animal: Animal = new Dog();
+        expect(asDog(animal).tricks).toBe(3);
+    });
+
+    await it("a downcast to another class is a TypeError, not a corrupt read", async () => {
+        const fails = () => {
+            const animal: Animal = new Cat();
+            asDog(animal);
+        };
+        expect(thrownType(fails)).toBe(true);
+    });
+
+    await it("a base instance is not a subclass", async () => {
+        const fails = () => {
+            asDog(new Animal());
+        };
+        expect(thrownType(fails)).toBe(true);
+    });
+
+    await it("a nullable downcast keeps null and checks the rest", async () => {
+        expect(asDogOrNull(null)).toBe(null);
+        const animal: Animal = new Dog();
+        expect(asDogOrNull(animal)?.tricks).toBe(3);
+        const fails = () => {
+            const other: Animal = new Cat();
+            asDogOrNull(other);
+        };
+        expect(thrownType(fails)).toBe(true);
+    });
+
+    await it("a union member extracts when it matches and is a TypeError when it does not", async () => {
+        expect(asInt(4)).toBe(4);
+        const fails = () => {
+            asInt("text");
+        };
+        expect(thrownType(fails)).toBe(true);
+    });
+
+    await it("dynamic to an interface checks the shape", async () => {
+        expect(asNamed(#{ name: "rex" }).name).toBe("rex");
+        const fails = () => {
+            asNamed(5);
+        };
+        expect(thrownType(fails)).toBe(true);
+    });
+
+    await it("an upcast needs no check", async () => {
+        const dog = new Dog();
+        const animal = dog as Animal;
+        expect(animal.name).toBe("animal");
+    });
+});

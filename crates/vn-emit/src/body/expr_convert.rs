@@ -26,10 +26,25 @@ impl<'a> FnEmitter<'a> {
                 span,
             );
         }
-        if inner.ty != ty && self.checks_structure(inner.ty, ty) {
+        if inner.ty != ty
+            && (self.narrows_to_checked_type(inner.ty, ty) || self.checks_structure(inner.ty, ty))
+        {
             return self.check_structure(inner, ty);
         }
         self.assert_type(inner, ty)
+    }
+
+    fn narrows_to_checked_type(&self, from: BackendTy, to: BackendTy) -> bool {
+        let from = from.non_nullable(self.tt);
+        let to = to.non_nullable(self.tt);
+        match (from, to) {
+            (BackendTy::Class(source), BackendTy::Class(target)) => source != target,
+            (
+                BackendTy::Dynamic(_),
+                BackendTy::Dynamic(vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Shape(_)),
+            ) => true,
+            _ => false,
+        }
     }
 
     pub(super) fn require_present(&mut self, inner: TirExpr, span: Span) -> TirExpr {
