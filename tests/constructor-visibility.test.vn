@@ -1,0 +1,29 @@
+import { describe, it, expect } from "std:test";
+
+class Registry {
+    private constructor(readonly name: str) {}
+
+    static open(name: str): Registry {
+        return new Registry(name);
+    }
+}
+
+class Base {
+    protected constructor(readonly id: int) {}
+}
+
+class Derived extends Base {
+    constructor() {
+        super(7);
+    }
+}
+
+await describe("constructor visibility", async () => {
+    await it("a private constructor is reached through the class", async () => {
+        expect(Registry.open("main").name).toBe("main");
+    });
+
+    await it("a protected constructor is reached through a subclass", async () => {
+        expect(new Derived().id).toBe(7);
+    });
+});

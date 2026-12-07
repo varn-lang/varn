@@ -96,6 +96,10 @@ manda el código (Ley 12).
   `field-initializers-run-after-super.test.vn`).
 - `this` no sale del constructor mientras falte un campo por asignar
   (`this-escapes-before-fields-are-assigned.vn`).
+- `private` y `protected` en un constructor se cumplen: `new` desde fuera y `super(...)`
+  hacia un constructor privado son errores
+  (`private-constructor-called-outside.vn`, `protected-constructor-called-outside.vn`,
+  `private-constructor-parent-is-extended.vn`, `constructor-visibility.test.vn`).
 - Una clase es una declaración, no un valor (`class-expression-is-not-varn.vn`).
 
 ## 6. `match` y enums

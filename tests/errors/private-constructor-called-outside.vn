@@ -1,0 +1,9 @@
+// expect: error[VN4104]
+class Registry {
+    private constructor() {}
+    static open(): Registry {
+        return new Registry();
+    }
+}
+const registry = new Registry();
+print(registry);

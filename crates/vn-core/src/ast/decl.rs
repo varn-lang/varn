@@ -105,6 +105,7 @@ pub struct ClassDecl {
 #[derive(Clone, Debug)]
 pub enum ClassMember {
     Constructor {
+        visibility: Option<Visibility>,
         params: Vec<Param>,
         body: StmtId,
         decorators: Vec<Decorator>,

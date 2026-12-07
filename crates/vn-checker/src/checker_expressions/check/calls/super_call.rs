@@ -24,6 +24,30 @@ impl<'r> Checker<'r> {
         else {
             return;
         };
+        let parent_constructor_is_private = vn_sem::bind::BindView::new(bind, self.resolver)
+            .type_members(
+                vn_sem::types::DeclKind::Class,
+                &parent.name,
+                parent.origin.as_deref(),
+            )
+            .is_some_and(|members| {
+                members.iter().any(|m| {
+                    m.kind == ClassMemberKind::Constructor
+                        && m.visibility == Some(vn_core::ast::Visibility::Private)
+                })
+            });
+        if parent_constructor_is_private {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::PrivateMemberAccess,
+                    format!(
+                        "the constructor of '{}' is private: only its own class can build it, so it cannot be extended",
+                        parent.name
+                    ),
+                )
+                .with_range(*range),
+            );
+        }
         if !class_type_params(self.resolver, &parent.name, parent.origin.as_ref(), bind).is_empty()
         {
             return;

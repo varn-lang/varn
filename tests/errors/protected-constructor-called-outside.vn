@@ -1,0 +1,6 @@
+// expect: error[VN4105]
+class Base {
+    protected constructor() {}
+}
+const base = new Base();
+print(base);

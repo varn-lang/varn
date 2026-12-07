@@ -1,0 +1,9 @@
+// expect: error[VN4104]
+class Sealed {
+    private constructor() {}
+}
+class Open extends Sealed {
+    constructor() {
+        super();
+    }
+}

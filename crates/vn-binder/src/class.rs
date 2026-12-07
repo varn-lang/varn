@@ -55,7 +55,13 @@ impl<'r> super::Binder<'r> {
         let mut members: Vec<ClassMemberInfo> = Vec::new();
 
         if let Some(constructor) = c.positional_constructor() {
-            self.push_constructor_entry(&constructor.params, &constructor.range, &[], &mut members);
+            self.push_constructor_entry(
+                &constructor.params,
+                &constructor.range,
+                &[],
+                None,
+                &mut members,
+            );
         }
 
         for member in &c.body {

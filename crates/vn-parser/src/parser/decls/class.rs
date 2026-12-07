@@ -84,6 +84,7 @@ pub fn parse_class_decl(
         let empty_body = s.stmt(full_range, StmtKind::Block { stmts: vec![] });
         let mut desugared = Vec::with_capacity(body.len() + 1);
         desugared.push(ClassMember::Constructor {
+            visibility: None,
             params,
             body: empty_body,
             decorators: vec![],

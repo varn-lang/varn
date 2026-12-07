@@ -60,6 +60,7 @@ pub fn parse_class_member(
         };
         let full_range = s.span_from(range);
         return Ok(ClassMember::Constructor {
+            visibility: mods.visibility,
             params,
             body,
             decorators,

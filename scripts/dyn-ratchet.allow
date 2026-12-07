@@ -284,6 +284,7 @@ tests/complex-closures.test.vn|type parameter|6|0|6
 tests/consolidated-std.test.vn|declared|4|0|15
 tests/construction-uses-private-helpers.test.vn|declared|0|0|1
 tests/constructor-signature.test.vn|declared|0|0|1
+tests/constructor-visibility.test.vn|declared|1|0|2
 tests/container-cast-validates.test.vn|declared|0|0|1
 tests/container-cast-validates.test.vn|runtime|0|0|1
 tests/containers-are-invariant.test.vn|declared|2|0|1

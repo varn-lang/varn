@@ -33,6 +33,7 @@ impl<'r> Binder<'r> {
         params: &[Param],
         range: &vn_core::SourceRange,
         decorators: &[Decorator],
+        visibility: Option<vn_core::ast::Visibility>,
         members: &mut Vec<ClassMemberInfo>,
     ) {
         let ps: Vec<FunctionParam> = params
@@ -72,7 +73,7 @@ impl<'r> Binder<'r> {
             offset: range.start.offset,
             ty: fn_ty,
             members: Vec::new(),
-            visibility: None,
+            visibility,
             is_abstract: false,
             is_readonly: false,
             is_override: false,
@@ -89,12 +90,13 @@ impl<'r> Binder<'r> {
     ) {
         match member {
             ClassMember::Constructor {
+                visibility,
                 params,
                 range,
                 decorators,
                 ..
             } => {
-                self.push_constructor_entry(params, range, decorators, members);
+                self.push_constructor_entry(params, range, decorators, *visibility, members);
 
                 for p in params {
                     if p.modifiers.visibility.is_some() || p.modifiers.is_readonly {
