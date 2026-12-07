@@ -40,7 +40,6 @@ pub fn is_destructure_target(arena: &AstArena, target: ExprId) -> bool {
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }
@@ -133,7 +132,6 @@ fn collect_parts(arena: &AstArena, target: ExprId, out: &mut DestructureParts) {
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }

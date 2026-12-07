@@ -141,7 +141,6 @@ pub(super) fn const_int_expr(e: ExprId, arena: &vn_core::ast::AstArena) -> Const
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }

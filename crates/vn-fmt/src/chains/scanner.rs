@@ -120,7 +120,6 @@ impl Scanner<'_> {
                 | ExprKind::NonNull { .. }
                 | ExprKind::Try { .. }
                 | ExprKind::As { .. }
-                | ExprKind::ClassExpr { .. }
                 | ExprKind::Match { .. }
                 | ExprKind::Is { .. }
                 | ExprKind::With { .. }
@@ -302,7 +301,6 @@ impl Scanner<'_> {
             | ExprKind::Range { .. }
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => false,

@@ -191,7 +191,6 @@ pub(super) fn try_print(
         | ExprKind::Await { .. }
         | ExprKind::Yield { .. }
         | ExprKind::Spread { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::With { .. }
         | ExprKind::MetaAccess { .. } => false,

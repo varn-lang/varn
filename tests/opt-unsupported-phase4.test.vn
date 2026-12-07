@@ -56,7 +56,7 @@ enum ExtendedEnum {
         return ExtendedEnum.val;
     }
 }
-const AnonClass = class {
+class AnonClass {
     x: int;
     constructor(x: int) {
         this.x = x;
@@ -64,7 +64,7 @@ const AnonClass = class {
     getX(): int {
         return this.x;
     }
-};
+}
 const namedExpr = function foo(x: int): int {
     return x + 1;
 };

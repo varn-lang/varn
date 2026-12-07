@@ -270,9 +270,6 @@ impl<'r> super::Binder<'r> {
                     self.bind_expr(e);
                 }
             }
-            ExprKind::ClassExpr { declaration } => {
-                self.bind_class(declaration);
-            }
             ExprKind::Match { subject, cases } => {
                 let subject = *subject;
                 self.bind_expr(subject);

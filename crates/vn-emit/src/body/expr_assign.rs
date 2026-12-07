@@ -99,7 +99,6 @@ impl<'a> FnEmitter<'a> {
             | vn_core::ast::ExprKind::NonNull { .. }
             | vn_core::ast::ExprKind::Try { .. }
             | vn_core::ast::ExprKind::As { .. }
-            | vn_core::ast::ExprKind::ClassExpr { .. }
             | vn_core::ast::ExprKind::Match { .. }
             | vn_core::ast::ExprKind::Is { .. }
             | vn_core::ast::ExprKind::With { .. }

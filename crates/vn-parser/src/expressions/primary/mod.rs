@@ -1,6 +1,5 @@
 use crate::error::{PResult, ParseError};
 mod array_expr;
-mod class_expr;
 mod function_expr;
 mod import_meta;
 mod match_expr;
@@ -13,7 +12,6 @@ use super::literal_text::{parse_int_radix, unescape_reporting};
 use super::{parse_expr, try_parse_arrow};
 use crate::stream::TokenStream;
 use array_expr::parse_array_expr;
-use class_expr::parse_class_expr;
 use function_expr::{parse_function_expr, parse_function_expr_inner_with_start};
 use import_meta::parse_import_meta;
 use new_expr::parse_new_expr;
@@ -166,7 +164,9 @@ pub fn parse_primary_expr(s: &mut TokenStream) -> PResult<ExprId> {
             parse_function_expr_inner_with_start(s, true, start_range)
         }
 
-        TokenKind::Class => parse_class_expr(s),
+        TokenKind::Class => Err(ParseError::invalid(
+            vn_core::ForeignForm::ClassExpression.message(),
+        )),
         TokenKind::Match => parse_match_expr(s),
 
         TokenKind::Hash => parse_hash_expr(s),

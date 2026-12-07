@@ -152,9 +152,6 @@ pub enum ExprKind {
         expression: ExprId,
         type_ann: super::types::TypeNode,
     },
-    ClassExpr {
-        declaration: Box<super::decl::ClassDecl>,
-    },
     Match {
         subject: ExprId,
         cases: Vec<MatchCase>,

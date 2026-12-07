@@ -93,7 +93,6 @@ fn assigned_places(arena: &AstArena) -> Vec<ExprId> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
@@ -147,7 +146,6 @@ fn member_objects(arena: &AstArena, place: ExprId, out: &mut Vec<ExprId>) {
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }

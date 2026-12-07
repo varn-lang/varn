@@ -143,7 +143,6 @@ impl Collector<'_> {
                     }
                 }
             }
-            ExprKind::ClassExpr { .. } => {}
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }

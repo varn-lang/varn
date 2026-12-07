@@ -188,7 +188,7 @@ impl<'r> Checker<'r> {
     ) {
         let arena = self.ast_arena;
         match &arena.expr(e).kind {
-            ExprKind::Function { .. } | ExprKind::Arrow { .. } | ExprKind::ClassExpr { .. } => {}
+            ExprKind::Function { .. } | ExprKind::Arrow { .. } => {}
             ExprKind::Member {
                 object,
                 property,

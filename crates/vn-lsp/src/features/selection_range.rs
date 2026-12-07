@@ -220,7 +220,6 @@ fn collect_in_expr(a: &AstArena, expr: ExprId, line: u32, col: u32, ranges: &mut
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }
         | ExprKind::MetaAccess { .. } => {}

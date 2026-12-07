@@ -113,7 +113,6 @@ pub(super) fn parse_call_expr(s: &mut TokenStream) -> PResult<ExprId> {
                     | ExprKind::NonNull { .. }
                     | ExprKind::Try { .. }
                     | ExprKind::As { .. }
-                    | ExprKind::ClassExpr { .. }
                     | ExprKind::Match { .. }
                     | ExprKind::Is { .. }
                     | ExprKind::With { .. }

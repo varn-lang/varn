@@ -104,7 +104,6 @@ impl<'a> CtorFlow<'a> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
@@ -153,7 +152,7 @@ impl<'a> CtorFlow<'a> {
                     self.expr(*target, assigned);
                 }
             }
-            ExprKind::Function { .. } | ExprKind::Arrow { .. } | ExprKind::ClassExpr { .. } => {}
+            ExprKind::Function { .. } | ExprKind::Arrow { .. } => {}
             ExprKind::Conditional {
                 test,
                 consequent,

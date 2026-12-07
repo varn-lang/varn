@@ -5,7 +5,6 @@ mod patterns;
 mod stmt_decls;
 mod stmts;
 
-pub use decls::parse_class_decl;
 pub use params::parse_params;
 pub use stmts::parse_block;
 

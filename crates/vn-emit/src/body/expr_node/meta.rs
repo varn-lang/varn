@@ -85,10 +85,6 @@ impl<'a> FnEmitter<'a> {
                 })
             }
 
-            ExprKind::ClassExpr { declaration } => {
-                Some(self.lower_class_expression(declaration, e, span))
-            }
-
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }

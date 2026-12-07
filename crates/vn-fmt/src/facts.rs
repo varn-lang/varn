@@ -210,7 +210,6 @@ pub fn collect(stream: &TokenStream, program: &Program, arena: &AstArena) -> Fac
                 let items = cases.iter().map(|case| case.range.start.offset).collect();
                 collector.container(node.range.end.offset, items);
             }
-            ExprKind::ClassExpr { declaration } => collector.class(declaration),
             ExprKind::Binary {
                 op: BinOp::Lt | BinOp::Gt,
                 left,

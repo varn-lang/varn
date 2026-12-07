@@ -1,9 +1,8 @@
-use vn_core::ast::{ArrowBody, AstArena, Decl, ExprId, ExprKind, MatchBody, TemplatePart};
+use vn_core::ast::{ArrowBody, AstArena, ExprId, ExprKind, MatchBody, TemplatePart};
 use vn_core::term::chalk::chalk;
 use vn_core::term::terminal;
 use vn_core::AtomInterner;
 
-use super::super::decl::print_decl;
 use super::super::print_stmt;
 use super::print_expr;
 
@@ -93,17 +92,6 @@ pub(super) fn try_print(
             ));
             print_expr(tag, arena, child_indent, false, interner);
             print_expr(template, arena, child_indent, true, interner);
-            true
-        }
-        ExprKind::ClassExpr { declaration } => {
-            terminal::log(format!("{indent}{marker}{}", chalk("ClassExpr").bold()));
-            print_decl(
-                &Decl::Class(*declaration.clone()),
-                arena,
-                indent,
-                true,
-                interner,
-            );
             true
         }
         ExprKind::IntLiteral { .. }

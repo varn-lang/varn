@@ -225,7 +225,6 @@ pub fn infer_expr_type(
         | ExprKind::Sequence { .. }
         | ExprKind::Yield { .. }
         | ExprKind::Spread { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::With { .. }
         | ExprKind::MetaAccess { .. } => Type::Dynamic,
     }

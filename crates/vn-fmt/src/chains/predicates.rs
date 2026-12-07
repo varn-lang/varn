@@ -20,7 +20,6 @@ pub fn wraps_after_arrow(kind: &ExprKind) -> bool {
             | ExprKind::Template { .. }
             | ExprKind::TaggedTemplate { .. }
             | ExprKind::Match { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Arrow { .. }
             | ExprKind::Function { .. }
             | ExprKind::Paren { .. }

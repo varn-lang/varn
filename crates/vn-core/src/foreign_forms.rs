@@ -30,6 +30,7 @@ pub enum ForeignForm {
     WithStatement,
     LabeledJump,
     SatisfiesOperator,
+    ClassExpression,
     ExportDefault,
     DefaultImport,
     MatchWithoutParens,
@@ -143,6 +144,7 @@ impl ForeignForm {
             Self::WithStatement => "with (obj) { ... }",
             Self::LabeledJump => "label: for (...) { ... break label }",
             Self::SatisfiesOperator => "value satisfies T",
+            Self::ClassExpression => "const Name = class { ... }",
             Self::ExportDefault => "export default",
             Self::DefaultImport => "import name from \"module\"",
             Self::MatchWithoutParens => "match x { ... }",
@@ -229,6 +231,9 @@ impl ForeignForm {
             Self::ModuleBlock => "write `namespace Name { ... }`",
             Self::WithStatement => {
                 "bind the values with `const`; `with` builds a copy as `value with { field: x }`"
+            }
+            Self::ClassExpression => {
+                "a class is a declaration: write `class Name { ... }` where the name is in scope"
             }
             Self::SatisfiesOperator => {
                 "write `const value: T = ...` to check the value against T"

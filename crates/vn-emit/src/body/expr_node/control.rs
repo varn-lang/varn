@@ -65,7 +65,6 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::Range { .. }
             | ExprKind::NonNull { .. }
             | ExprKind::As { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => None,

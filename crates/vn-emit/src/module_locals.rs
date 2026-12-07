@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
-use vn_core::ast::{AstArena, Decl, ExprKind, Pattern, Program, StmtKind};
+use vn_core::ast::{AstArena, Decl, Pattern, Program, StmtKind};
 use vn_core::AtomInterner;
 use vn_tir::{walk, LocalId, Resolution, Span, TirBinding, TirModule, TirSlot};
 
@@ -24,12 +24,7 @@ fn top_level_variables(
             let Pattern::Identifier { name, .. } = &d.id else {
                 continue;
             };
-            let class_valued = d
-                .init
-                .is_some_and(|e| matches!(ast_arena.expr(e).kind, ExprKind::ClassExpr { .. }));
-            if !class_valued {
-                names.insert(Arc::from(interner.resolve(*name)));
-            }
+            names.insert(Arc::from(interner.resolve(*name)));
         }
     }
     names

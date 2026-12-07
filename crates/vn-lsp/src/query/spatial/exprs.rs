@@ -1,5 +1,5 @@
 use super::index::SpatialEntry;
-use super::stmts::{collect_class_decl, collect_stmt};
+use super::stmts::collect_stmt;
 use vn_core::ast::{
     Arg, ArrayEl, ArrowBody, AstArena, ExprId, ExprKind, MatchBody, MatchCase, ObjectProp,
     TemplatePart,
@@ -134,9 +134,6 @@ pub(super) fn collect_expr(a: &AstArena, id: &ExprId, out: &mut Vec<SpatialEntry
             ..
         } => {
             collect_expr(a, arg, out);
-        }
-        ExprKind::ClassExpr { declaration } => {
-            collect_class_decl(a, declaration, out);
         }
         ExprKind::Match { subject, cases } => {
             collect_expr(a, subject, out);

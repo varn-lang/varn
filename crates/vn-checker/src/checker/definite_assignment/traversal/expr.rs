@@ -56,7 +56,7 @@ impl<'r> Checker<'r> {
                 walk_expr_children(e, arena, &mut |c| self.da_expr(c, flow, bind))
             }
 
-            ExprKind::Function { .. } | ExprKind::Arrow { .. } | ExprKind::ClassExpr { .. } => {}
+            ExprKind::Function { .. } | ExprKind::Arrow { .. } => {}
 
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }

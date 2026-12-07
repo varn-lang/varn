@@ -135,7 +135,6 @@ impl<'a> CallTypeCtx<'a> {
             | ExprKind::Range { .. }
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => Some(Type::Dynamic),

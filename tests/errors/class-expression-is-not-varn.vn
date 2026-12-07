@@ -1,0 +1,6 @@
+// expect: error[VN2007]
+const Greeter = class {
+    greet(): str {
+        return "hi";
+    }
+};

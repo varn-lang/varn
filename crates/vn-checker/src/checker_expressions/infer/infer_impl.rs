@@ -286,20 +286,6 @@ impl<'r> Checker<'r> {
             },
             ExprKind::Yield { .. } => Type::Void,
             ExprKind::Spread { .. } => Type::Dynamic,
-            ExprKind::ClassExpr { declaration } => {
-                match bind.declared_type_names.get(&declaration.ast_id) {
-                    Some(name) => {
-                        let table = std::sync::Arc::make_mut(&mut self.ty_table);
-                        let instance = Type::named_with_origin(
-                            name.to_string(),
-                            Some(bind.source_file.clone()),
-                            table,
-                        );
-                        Type::builtin(vn_core::BuiltinType::Class, vec![instance], table)
-                    }
-                    None => Type::Error,
-                }
-            }
         }
     }
 }

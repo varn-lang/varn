@@ -56,7 +56,6 @@ impl<'r> Checker<'r> {
                 | ExprKind::Range { .. }
                 | ExprKind::Try { .. }
                 | ExprKind::As { .. }
-                | ExprKind::ClassExpr { .. }
                 | ExprKind::Match { .. }
                 | ExprKind::Is { .. }
                 | ExprKind::With { .. }

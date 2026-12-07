@@ -370,7 +370,6 @@ impl AstJson<'_> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => leaf("Expr".to_string(), "statement", line),

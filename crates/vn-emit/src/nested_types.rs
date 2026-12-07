@@ -2,9 +2,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_core::ast::{
-    AstArena, ClassDecl, Decl, EnumDecl, ExprId, ExprKind, Program, StmtId, StmtKind,
-};
+use vn_core::ast::{AstArena, ClassDecl, Decl, EnumDecl, Program, StmtId, StmtKind};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 use vn_sem::bind::BindResult;
@@ -14,13 +12,7 @@ pub(super) struct NestedTypes {
 
     first_ordinal: u32,
 
-    met: RefCell<Vec<(Arc<str>, TypeSource)>>,
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum TypeSource {
-    Stmt(StmtId),
-    Expr(ExprId),
+    met: RefCell<Vec<(Arc<str>, StmtId)>>,
 }
 
 pub(super) enum TypeBody<'a> {
@@ -85,11 +77,7 @@ impl NestedTypes {
         out
     }
 
-    pub(super) fn slot(&self, name: &str) -> Option<u32> {
-        self.slots.get(name).copied()
-    }
-
-    pub(super) fn declare(&self, name: &str, source: TypeSource) -> Option<TirStmt> {
+    pub(super) fn declare(&self, name: &str, source: StmtId) -> Option<TirStmt> {
         let slot = *self.slots.get(name)?;
         let mut met = self.met.borrow_mut();
         let ordinal = match met.iter().position(|(n, _)| n.as_ref() == name) {
@@ -125,37 +113,26 @@ impl NestedTypes {
         self.met
             .borrow()
             .iter()
-            .filter_map(|(_, source)| match *source {
-                TypeSource::Stmt(s) => match &arena.stmt(s).kind {
-                    StmtKind::Decl(d) => TypeBody::of(d),
-                    StmtKind::Block { .. }
-                    | StmtKind::Empty
-                    | StmtKind::Expr { .. }
-                    | StmtKind::Error
-                    | StmtKind::If { .. }
-                    | StmtKind::While { .. }
-                    | StmtKind::DoWhile { .. }
-                    | StmtKind::For { .. }
-                    | StmtKind::ForIn { .. }
-                    | StmtKind::Return { .. }
-                    | StmtKind::Break
-                    | StmtKind::Continue
-                    | StmtKind::Throw { .. }
-                    | StmtKind::Try { .. }
-                    | StmtKind::Using { .. }
-                    | StmtKind::Debugger => None,
-                },
-                TypeSource::Expr(e) => class_expression(arena, e).map(TypeBody::Class),
+            .filter_map(|(_, source)| match &arena.stmt(*source).kind {
+                StmtKind::Decl(d) => TypeBody::of(d),
+                StmtKind::Block { .. }
+                | StmtKind::Empty
+                | StmtKind::Expr { .. }
+                | StmtKind::Error
+                | StmtKind::If { .. }
+                | StmtKind::While { .. }
+                | StmtKind::DoWhile { .. }
+                | StmtKind::For { .. }
+                | StmtKind::ForIn { .. }
+                | StmtKind::Return { .. }
+                | StmtKind::Break
+                | StmtKind::Continue
+                | StmtKind::Throw { .. }
+                | StmtKind::Try { .. }
+                | StmtKind::Using { .. }
+                | StmtKind::Debugger => None,
             })
             .collect()
-    }
-}
-
-pub(super) fn class_expression(arena: &AstArena, e: ExprId) -> Option<&ClassDecl> {
-    if let ExprKind::ClassExpr { declaration } = &arena.expr(e).kind {
-        Some(declaration)
-    } else {
-        None
     }
 }
 

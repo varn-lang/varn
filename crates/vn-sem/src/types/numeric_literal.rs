@@ -60,7 +60,6 @@ pub fn const_int_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprId>
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }
@@ -126,7 +125,6 @@ pub fn const_float_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprI
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }

@@ -66,7 +66,6 @@ fn this_field_target(e: ExprId, arena: &AstArena, interner: &AtomInterner) -> Op
                 | ExprKind::NonNull { .. }
                 | ExprKind::Try { .. }
                 | ExprKind::As { .. }
-                | ExprKind::ClassExpr { .. }
                 | ExprKind::Match { .. }
                 | ExprKind::Is { .. }
                 | ExprKind::With { .. }
@@ -112,7 +111,6 @@ fn this_field_target(e: ExprId, arena: &AstArena, interner: &AtomInterner) -> Op
         | ExprKind::NonNull { .. }
         | ExprKind::Try { .. }
         | ExprKind::As { .. }
-        | ExprKind::ClassExpr { .. }
         | ExprKind::Match { .. }
         | ExprKind::Is { .. }
         | ExprKind::With { .. }

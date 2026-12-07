@@ -263,15 +263,6 @@ impl<'r> Checker<'r> {
                 }
             }
 
-            ExprKind::ClassExpr { declaration } => {
-                let declaration = declaration.clone();
-                self.check_decl(
-                    rec,
-                    &vn_core::ast::Decl::Class((*declaration).clone()),
-                    bind,
-                );
-            }
-
             ExprKind::Match { subject, cases } => {
                 self.check_match(rec, *subject, cases, expr, range, bind)
             }

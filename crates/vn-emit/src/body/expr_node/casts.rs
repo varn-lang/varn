@@ -59,7 +59,6 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::Pipeline { .. }
             | ExprKind::Range { .. }
             | ExprKind::Try { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => None,

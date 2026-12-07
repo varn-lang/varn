@@ -35,8 +35,7 @@ impl<'r> Checker<'r> {
                             argument: Some(arg),
                         } => match &self.ast_arena.expr(*arg).kind {
                             vn_core::ast::ExprKind::Arrow { .. }
-                            | vn_core::ast::ExprKind::Function { .. }
-                            | vn_core::ast::ExprKind::ClassExpr { .. } => {
+                            | vn_core::ast::ExprKind::Function { .. } => {
                                 reason = Some("closures returned by value");
                             }
                             vn_core::ast::ExprKind::IntLiteral { .. }

@@ -188,7 +188,6 @@ fn expr_uses_receiver(arena: &AstArena, id: ExprId) -> bool {
             end: right,
             ..
         } => expr_uses_receiver(arena, *left) || expr_uses_receiver(arena, *right),
-        ExprKind::ClassExpr { .. } => false,
         ExprKind::Match { subject, cases } => {
             expr_uses_receiver(arena, *subject)
                 || cases.iter().any(|c| match_case_uses_receiver(arena, c))

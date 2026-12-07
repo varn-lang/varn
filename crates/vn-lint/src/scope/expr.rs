@@ -88,7 +88,6 @@ impl<'a> Scopes<'a> {
             | ExprKind::NonNull { .. }
             | ExprKind::Try { .. }
             | ExprKind::As { .. }
-            | ExprKind::ClassExpr { .. }
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
@@ -321,7 +320,6 @@ impl<'a> Scopes<'a> {
                 self.expr(*expression);
                 self.ty(type_ann);
             }
-            ExprKind::ClassExpr { declaration } => self.class(declaration),
             ExprKind::Match { subject, cases } => {
                 self.expr(*subject);
                 for case in cases {
