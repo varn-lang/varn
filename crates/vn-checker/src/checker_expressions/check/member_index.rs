@@ -130,6 +130,24 @@ impl<'r> Checker<'r> {
             self.check_named_index(rec, property, &check_ty, property_range, bind);
         } else {
             self.check_expr(rec, property, bind);
+            if matches!(check_kind, TypeKind::Primitive(vn_core::LangPrimitive::Str)) {
+                let key = self.infer_type(rec, property, bind);
+                if !key.is_unresolved()
+                    && !key.is_range(&self.ty_table)
+                    && !self.types_compatible_cached(&Type::Int, &key, Some(bind))
+                {
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::TypeMismatch,
+                            format!(
+                                "type mismatch: index key is '{}', expected 'int'",
+                                key.display(&self.ty_table, &bind.interner)
+                            ),
+                        )
+                        .with_range(property_range),
+                    );
+                }
+            }
             let not_indexable = match check_kind {
                 TypeKind::Union(_) | TypeKind::Fn(_) => true,
                 TypeKind::Primitive(p) => !matches!(
