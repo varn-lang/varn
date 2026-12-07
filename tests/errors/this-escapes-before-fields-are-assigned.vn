@@ -1,0 +1,11 @@
+// expect: error[VN4017]
+class Account {
+    balance: int;
+    constructor() {
+        audit(this);
+        this.balance = 0;
+    }
+}
+function audit(account: Account): void {
+    print(account.balance);
+}

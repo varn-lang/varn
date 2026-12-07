@@ -120,6 +120,15 @@ impl<'r> Checker<'r> {
             let mut flow = CtorFlow::new(self.ast_arena, &required);
             flow.run(body);
             unassigned.extend(flow.unassigned_at_exit.iter().copied());
+            for range in flow.early_escapes {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::UseBeforeAssignment,
+                        "`this` is used before the constructor has assigned every field: assign them first",
+                    )
+                    .with_range(range),
+                );
+            }
             for (field, range) in flow.early_reads {
                 let name = bind.interner.resolve(field);
                 self.emit(

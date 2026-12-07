@@ -14,6 +14,7 @@ pub(super) struct CtorFlow<'a> {
     pub(super) early_reads: Vec<(Atom, SourceRange)>,
     pub(super) this_members: Vec<(Atom, SourceRange)>,
     pub(super) bare_receivers: Vec<SourceRange>,
+    pub(super) early_escapes: Vec<SourceRange>,
 }
 
 impl<'a> CtorFlow<'a> {
@@ -25,6 +26,7 @@ impl<'a> CtorFlow<'a> {
             early_reads: Vec::new(),
             this_members: Vec::new(),
             bare_receivers: Vec::new(),
+            early_escapes: Vec::new(),
         }
     }
 
@@ -122,6 +124,11 @@ impl<'a> CtorFlow<'a> {
         }
         if matches!(arena.expr(e).kind, ExprKind::This | ExprKind::Super) {
             self.bare_receivers.push(arena.expr(e).range);
+            if matches!(arena.expr(e).kind, ExprKind::This)
+                && self.required.iter().any(|field| !assigned.contains(field))
+            {
+                self.early_escapes.push(arena.expr(e).range);
+            }
             return;
         }
         match &arena.expr(e).kind {
