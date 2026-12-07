@@ -51,7 +51,7 @@ class Coded extends Error {
 }
 
 class Shadow extends Base {
-    x: int = 8
+    override x: int = 8
 }
 
 function buildMany(n: int): int {

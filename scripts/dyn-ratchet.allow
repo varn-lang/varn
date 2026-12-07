@@ -409,6 +409,7 @@ tests/ffi-extended.test.vn|union|2|0|0
 tests/ffi-typed-calls.test.vn|declared|18|0|10
 tests/ffi-typed-calls.test.vn|runtime|1|0|1
 tests/ffi-typed-calls.test.vn|union|28|0|4
+tests/field-initializers-run-after-super.test.vn|declared|0|0|1
 tests/fields-of-a-value-are-updated-in-place.test.vn|declared|0|0|1
 tests/fields-of-a-value-are-updated-in-place.test.vn|object type|160|1|35
 tests/filestream-is-asynchronous.test.vn|declared|0|0|2

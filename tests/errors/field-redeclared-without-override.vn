@@ -1,0 +1,7 @@
+// expect: error[VN4101]
+class Shape {
+    sides: int = 0;
+}
+class Square extends Shape {
+    sides: int = 4;
+}

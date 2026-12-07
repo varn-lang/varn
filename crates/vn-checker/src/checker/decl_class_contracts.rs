@@ -5,6 +5,54 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::{ClassMemberInfo, ClassMemberKind};
 
 impl<'r> Checker<'r> {
+    pub(super) fn check_field_override_type(
+        &mut self,
+        class: &str,
+        member: &str,
+        superclass_members: &[ClassMemberInfo],
+        range: vn_core::SourceRange,
+        bind: &BindResult,
+    ) {
+        let is_field = |m: &ClassMemberInfo| {
+            m.name.as_ref() == member
+                && !m.is_static
+                && matches!(
+                    m.kind,
+                    ClassMemberKind::Property | ClassMemberKind::Variable
+                )
+        };
+        let Some(inherited) = superclass_members
+            .iter()
+            .find(|m| is_field(m))
+            .map(|m| m.ty)
+        else {
+            return;
+        };
+        let Some(own) = bind
+            .get_class_entry(class)
+            .and_then(|entry| entry.members.iter().find(|m| is_field(m)).map(|m| m.ty))
+        else {
+            return;
+        };
+        if self.lineage_is_generic(class, bind) || inherited.is_unresolved() || own.is_unresolved()
+        {
+            return;
+        }
+        if own == inherited {
+            return;
+        }
+        let shown = inherited.display(&self.ty_table, &bind.interner);
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::IncompatibleOverride,
+                format!(
+                    "field '{member}' must keep the type '{shown}' of the inherited field: a field has one slot and its type cannot change"
+                ),
+            )
+            .with_range(range),
+        );
+    }
+
     pub(super) fn check_override_signature(
         &mut self,
         class: &str,

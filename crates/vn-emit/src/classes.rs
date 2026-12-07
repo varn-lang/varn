@@ -194,9 +194,21 @@ pub(super) fn emit_class(
                 .find(|m| m.key.as_ref() == vn_core::TokenKind::Constructor.as_str())
         {
             let body = &mut out[ctor.func.0 as usize].body;
-            let mut new = field_defaults;
-            new.extend(std::mem::take(body));
-            *body = new;
+            let after_super = body
+                .iter()
+                .position(|stmt| {
+                    matches!(
+                        stmt,
+                        vn_tir::TirStmt::Expr(vn_tir::TirExpr {
+                            kind: vn_tir::TirExprKind::SuperCall { .. },
+                            ..
+                        })
+                    )
+                })
+                .map_or(0, |at| at + 1);
+            let tail = body.split_off(after_super);
+            body.extend(field_defaults);
+            body.extend(tail);
         }
     } else if !field_defaults.is_empty() {
         let forwards = class.super_class.is_some();

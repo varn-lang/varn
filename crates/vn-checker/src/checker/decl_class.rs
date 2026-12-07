@@ -131,9 +131,42 @@ impl<'r> Checker<'r> {
                         );
                     }
                 }
-                ClassMember::Constructor { .. }
-                | ClassMember::Property { .. }
-                | ClassMember::Field { .. } => {}
+                ClassMember::Property {
+                    key,
+                    modifiers,
+                    range,
+                    ..
+                } => {
+                    let name = bind.interner.resolve(*key);
+                    let inherited = superclass_members.iter().find(|m| {
+                        m.name.as_ref() == name
+                            && !m.is_static
+                            && matches!(
+                                m.kind,
+                                ClassMemberKind::Property | ClassMemberKind::Variable
+                            )
+                    });
+                    if let (false, Some(_)) = (modifiers.is_static, inherited) {
+                        if !modifiers.is_override {
+                            self.emit(
+                                Diagnostic::error(
+                                    ErrorCode::MissingOverride,
+                                    format!("field '{name}' redeclares an inherited field but is missing the 'override' modifier"),
+                                )
+                                .with_range(*range),
+                            );
+                        } else if let Some(class) = self.cursor.current_class.clone() {
+                            self.check_field_override_type(
+                                &class,
+                                name,
+                                superclass_members,
+                                *range,
+                                bind,
+                            );
+                        }
+                    }
+                }
+                ClassMember::Constructor { .. } | ClassMember::Field { .. } => {}
             }
         }
     }

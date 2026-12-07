@@ -1,0 +1,26 @@
+import { describe, it, expect } from "std:test";
+
+class Account {
+    balance: int = 1;
+
+    constructor(opening: int) {
+        this.balance = opening;
+    }
+}
+
+class Savings extends Account {
+    override balance: int = 2;
+    rate: int = 3;
+
+    constructor() {
+        super(100);
+    }
+}
+
+await describe("field initializers", async () => {
+    await it("run once the superclass constructor has finished", async () => {
+        const account = new Savings();
+        expect(account.balance).toBe(2);
+        expect(account.rate).toBe(3);
+    });
+});
