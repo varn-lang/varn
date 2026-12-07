@@ -20,12 +20,21 @@ export class Query {
             for(const #[key, value] in init as Map<str, str | str[]>) {
                 if(value is str[]) {
                     for(const item in value) {
-                        this.append(key, item);
+                        this.add(key, item);
                     }
                 } else {
-                    this.append(key, value as str);
+                    this.add(key, value as str);
                 }
             }
+        }
+    }
+
+    private add(key: str, value: str): void {
+        const bucket = this.buckets.get(key);
+        if(bucket == null) {
+            this.buckets.set(key, [value]);
+        } else {
+            bucket.push(value);
         }
     }
 
@@ -45,7 +54,7 @@ export class Query {
             const rawKey = eq != null ? entry.slice(0, eq) : entry;
             const rawValue = eq != null ? entry.slice(eq + 1) : "";
 
-            this.append(decodeURIComponent$(rawKey), decodeURIComponent$(rawValue));
+            this.add(decodeURIComponent$(rawKey), decodeURIComponent$(rawValue));
         }
     }
 
@@ -82,12 +91,7 @@ export class Query {
     }
 
     append(key: str, value: str): void {
-        const bucket = this.buckets.get(key);
-        if(bucket == null) {
-            this.buckets.set(key, [value]);
-        } else {
-            bucket.push(value);
-        }
+        this.add(key, value);
     }
 
     has(key: str): bool {

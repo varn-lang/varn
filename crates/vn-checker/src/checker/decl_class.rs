@@ -52,6 +52,7 @@ impl<'r> Checker<'r> {
         self.check_class_decorators(rec, c, bind);
         self.check_class_overrides(c, &superclass_members, bind);
         self.check_implements(c, bind);
+        self.check_construction_dispatch(c, &superclass_members, bind);
         self.check_member_names(c, bind);
         self.check_abstract_members(c, &superclass_members, bind);
         let outer_super = std::mem::replace(&mut self.cursor.super_reachable, true);

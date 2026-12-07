@@ -1,0 +1,10 @@
+// expect: error[VN4119]
+class Base {
+    get size(): int {
+        return 1;
+    }
+    count: int = 0;
+    constructor() {
+        this.count = this.size;
+    }
+}

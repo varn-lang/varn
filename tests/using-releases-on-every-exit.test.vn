@@ -54,7 +54,7 @@ function resourceAfterTry(): void {
     using held = new Resource("outer");
     try {
         throw new Error("inner");
-    } catch (e) {
+    } catch {
         log.push("caught");
     }
 }
@@ -78,7 +78,7 @@ await describe("using releases the resource on every way out of its block", asyn
         log = [];
         try {
             leaveByThrow();
-        } catch (e) {
+        } catch {
             log.push("caught");
         }
         expect(log).toEqual(["free throw", "caught"]);
@@ -118,7 +118,7 @@ await describe("using releases the resource on every way out of its block", asyn
         log = [];
         try {
             thrownWhileAnotherResourceIsLive();
-        } catch (e) {
+        } catch {
             log.push("caught");
         }
         expect(log).toEqual(["free inner", "free outer", "caught"]);

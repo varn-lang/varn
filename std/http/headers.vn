@@ -3,8 +3,12 @@ export class Headers {
 
     constructor(init: Map<str, str> = new Map<str, str>()) {
         for(const #[name, value] in init) {
-            this.set(name, value);
+            this.store(name, value);
         }
+    }
+
+    private store(name: str, value: str): void {
+        this._map.set(name.toLowerCase(), value);
     }
 
     get(name: str): str? {
@@ -12,7 +16,7 @@ export class Headers {
     }
 
     set(name: str, value: str): void {
-        this._map.set(name.toLowerCase(), value);
+        this.store(name, value);
     }
 
     has(name: str): bool {

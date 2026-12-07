@@ -1,0 +1,10 @@
+// expect: error[VN4119]
+class Base {
+    constructor() {
+        this.setup();
+    }
+    private setup(): void {
+        this.hook();
+    }
+    hook(): void {}
+}

@@ -1,0 +1,53 @@
+import { describe, it, expect } from "std:test";
+
+class Counter {
+    total: int = 0;
+    label: str = this.fixedLabel();
+    private steps: int[] = [];
+
+    constructor(start: int) {
+        this.total = start;
+        this.record(start);
+        this.record(this.total + 1);
+    }
+
+    private fixedLabel(): str {
+        return "counter";
+    }
+
+    private record(step: int): void {
+        this.steps.push(step);
+        this.total += 0;
+    }
+
+    count(): int {
+        return this.steps.length;
+    }
+}
+
+class Loud extends Counter {
+    tag: str = "loud";
+
+    constructor() {
+        super(5);
+    }
+
+    override count(): int {
+        return super.count() * 10;
+    }
+}
+
+await describe("a constructor reaches only fixed code through this", async () => {
+    await it("fields and private helpers are usable while building", async () => {
+        const counter = new Counter(3);
+        expect(counter.total).toBe(3);
+        expect(counter.label).toBe("counter");
+        expect(counter.count()).toBe(2);
+    });
+
+    await it("an override runs only after construction", async () => {
+        const loud = new Loud();
+        expect(loud.count()).toBe(20);
+        expect(loud.tag).toBe("loud");
+    });
+});

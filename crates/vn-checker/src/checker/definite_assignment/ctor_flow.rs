@@ -12,6 +12,7 @@ pub(super) struct CtorFlow<'a> {
     required: &'a FxHashSet<Atom>,
     pub(super) unassigned_at_exit: FxHashSet<Atom>,
     pub(super) early_reads: Vec<(Atom, SourceRange)>,
+    pub(super) this_members: Vec<(Atom, SourceRange)>,
 }
 
 impl<'a> CtorFlow<'a> {
@@ -21,7 +22,12 @@ impl<'a> CtorFlow<'a> {
             required,
             unassigned_at_exit: FxHashSet::default(),
             early_reads: Vec::new(),
+            this_members: Vec::new(),
         }
+    }
+
+    pub(super) fn run_expr(&mut self, e: ExprId) {
+        self.expr(e, &mut Assigned::default());
     }
 
     pub(super) fn run(&mut self, body: StmtId) {
@@ -104,6 +110,7 @@ impl<'a> CtorFlow<'a> {
     fn expr(&mut self, e: ExprId, assigned: &mut Assigned) {
         let arena = self.arena;
         if let Some(field) = self.this_field(e) {
+            self.this_members.push((field, arena.expr(e).range));
             if self.required.contains(&field) && !assigned.contains(&field) {
                 self.early_reads.push((field, arena.expr(e).range));
             }
@@ -120,6 +127,7 @@ impl<'a> CtorFlow<'a> {
                     for leaf in parts.leaves {
                         match self.this_field(leaf) {
                             Some(field) => {
+                                self.this_members.push((field, arena.expr(leaf).range));
                                 assigned.insert(field);
                             }
                             None => self.expr(leaf, assigned),
@@ -130,6 +138,7 @@ impl<'a> CtorFlow<'a> {
                 if matches!(op, AssignOp::Assign)
                     && let Some(field) = self.this_field(*target)
                 {
+                    self.this_members.push((field, arena.expr(*target).range));
                     assigned.insert(field);
                 } else {
                     self.expr(*target, assigned);

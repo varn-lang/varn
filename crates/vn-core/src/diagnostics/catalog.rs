@@ -90,6 +90,7 @@ crate::named_enum! {
         IncompatibleOverride = 4116 => "incompatible-override",
         InterfaceNotSatisfied = 4117 => "interface-not-satisfied",
         VarianceViolation = 4118 => "variance-violation",
+        DispatchDuringConstruction = 4119 => "dispatch-during-construction",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",

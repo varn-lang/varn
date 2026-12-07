@@ -1,0 +1,10 @@
+// expect: error[VN4119]
+class Parent {
+    hook(): void {}
+}
+class Child extends Parent {
+    constructor() {
+        super();
+        this.hook();
+    }
+}
