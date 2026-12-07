@@ -117,6 +117,7 @@ std/ui/frame.vn|declared|3|0|3
 std/ui/mount.vn|declared|0|0|8
 std/ui/navigation.vn|type parameter|5|0|6
 std/ui/render.vn|declared|1|0|8
+std/ui/render.vn|runtime|1|0|1
 std/ui/responsive.vn|declared|0|0|7
 std/ui/responsive.vn|type parameter|12|0|10
 std/ui/responsive.vn|union|1|0|1
@@ -182,6 +183,11 @@ tests/array-splice.test.vn|declared|0|0|1
 tests/array-variadic-push.test.vn|core member|0|3|0
 tests/array-variadic-push.test.vn|declared|0|0|1
 tests/arrays.test.vn|declared|0|0|1
+tests/as-checks-narrowing-at-runtime.test.vn|declared|2|0|2
+tests/as-checks-narrowing-at-runtime.test.vn|interface|3|1|1
+tests/as-checks-narrowing-at-runtime.test.vn|object type|1|0|0
+tests/as-checks-narrowing-at-runtime.test.vn|runtime|2|0|1
+tests/as-checks-narrowing-at-runtime.test.vn|union|3|0|1
 tests/async-fs.test.vn|declared|0|0|1
 tests/async-fs.test.vn|runtime|2|0|1
 tests/async-generator-next-is-task.test.vn|declared|3|0|1
@@ -195,7 +201,7 @@ tests/async-resume-values.test.vn|declared|0|0|1
 tests/async-shapes.test.vn|declared|0|0|1
 tests/async-shapes.test.vn|interface|3|3|0
 tests/async.test.vn|declared|0|0|1
-tests/async.test.vn|runtime|1|0|4
+tests/async.test.vn|runtime|7|0|10
 tests/bare-generic-takes-defaults.test.vn|interface|1|1|0
 tests/bare-generic-takes-defaults.test.vn|object type|1|0|1
 tests/bare-generic-takes-defaults.test.vn|type parameter|3|0|3
@@ -203,6 +209,7 @@ tests/bigint-arbitrary.test.vn|declared|0|0|1
 tests/bigint-arbitrary.test.vn|runtime|2|0|1
 tests/binding-conditions-entries-and-optional-calls.test.vn|declared|0|0|1
 tests/binding-conditions-entries-and-optional-calls.test.vn|object type|9|2|4
+tests/block-shadowing-at-module-level.test.vn|declared|0|0|1
 tests/bool-and-reference-arrays.test.vn|declared|0|0|1
 tests/bool-and-reference-arrays.test.vn|union|2|0|0
 tests/boolean.test.vn|declared|0|0|1
@@ -248,7 +255,7 @@ tests/catch-values-survive-the-try.test.vn|runtime|0|0|1
 tests/channel-endpoints-nested.test.vn|declared|0|0|1
 tests/channel-endpoints-nested.test.vn|object type|2|0|0
 tests/channels.test.vn|declared|0|0|1
-tests/channels.test.vn|runtime|8|0|4
+tests/channels.test.vn|runtime|9|0|5
 tests/char-literals.test.vn|declared|0|0|1
 tests/char-type.test.vn|declared|3|0|3
 tests/char-type.test.vn|interface|4|2|2
@@ -273,6 +280,7 @@ tests/complex-closures.test.vn|declared|0|0|1
 tests/complex-closures.test.vn|object type|16|11|4
 tests/complex-closures.test.vn|type parameter|6|0|6
 tests/consolidated-std.test.vn|declared|4|0|15
+tests/construction-uses-private-helpers.test.vn|declared|0|0|1
 tests/constructor-signature.test.vn|declared|0|0|1
 tests/container-cast-validates.test.vn|declared|0|0|1
 tests/container-cast-validates.test.vn|runtime|0|0|1
@@ -464,7 +472,7 @@ tests/generics-named-edges.test.vn|type parameter|22|0|19
 tests/generics.test.vn|type parameter|12|0|12
 tests/globals-async-coherence.test.vn|declared|0|0|1
 tests/gpu-compute.test.vn|declared|12|0|4
-tests/gpu-compute.test.vn|runtime|0|0|4
+tests/gpu-compute.test.vn|runtime|16|0|20
 tests/handled-task-rejections.test.vn|declared|0|0|1
 tests/handled-task-rejections.test.vn|runtime|0|0|2
 tests/heap-values-are-references.test.vn|declared|0|0|1
@@ -486,6 +494,7 @@ tests/implicit-constructor-chain.test.vn|declared|0|0|1
 tests/implicit-constructor-chain.test.vn|runtime|1|0|0
 tests/implicit-extensions-test.test.vn|declared|5|0|3
 tests/implicit-extensions-test.test.vn|interface|4|3|0
+tests/implicit-extensions-test.test.vn|runtime|5|0|5
 tests/import-meta-dirname.test.vn|declared|0|0|1
 tests/import-meta-main.test.vn|declared|0|0|1
 tests/imported-class-without-constructor.test.vn|declared|0|0|1
@@ -568,6 +577,7 @@ tests/json-text-fidelity.test.vn|runtime|0|0|1
 tests/json-text-fidelity.test.vn|type parameter|4|0|0
 tests/json-text-fidelity.test.vn|union|4|0|0
 tests/keyed-each.test.vn|declared|1|0|9
+tests/keyed-each.test.vn|runtime|1|0|1
 tests/keyed-each.test.vn|union|1|0|0
 tests/keyed-index-and-optional-members.test.vn|declared|0|0|1
 tests/keyed-index-and-optional-members.test.vn|object type|8|1|4
@@ -577,6 +587,7 @@ tests/large-array-literals.test.vn|declared|0|0|1
 tests/large-module-compiles.test.vn|declared|0|0|1
 tests/layout-parity.test.vn|declared|4|0|12
 tests/layout-parity.test.vn|interface|12|11|1
+tests/layout-parity.test.vn|runtime|1|0|1
 tests/layout-parity.test.vn|union|6|0|0
 tests/lexical-this.test.vn|runtime|1|0|0
 tests/lexical-this.test.vn|type parameter|4|0|4
@@ -683,7 +694,7 @@ tests/opt-unsupported-phase1.test.vn|declared|14|0|3
 tests/opt-unsupported-phase2.test.vn|declared|0|0|1
 tests/opt-unsupported-phase2.test.vn|object type|54|0|8
 tests/opt-unsupported-phase3.test.vn|declared|3|1|2
-tests/opt-unsupported-phase3.test.vn|runtime|1|0|1
+tests/opt-unsupported-phase3.test.vn|runtime|2|0|2
 tests/opt-unsupported-phase4.test.vn|core member|0|3|0
 tests/opt-unsupported-phase4.test.vn|declared|1|0|0
 tests/opt-unsupported-phase4.test.vn|runtime|2|0|0
@@ -750,7 +761,7 @@ tests/regex-literals.test.vn|declared|0|0|1
 tests/regex-literals.test.vn|interface|6|3|0
 tests/responsive.test.vn|declared|4|0|11
 tests/responsive.test.vn|interface|14|14|6
-tests/responsive.test.vn|runtime|4|0|0
+tests/responsive.test.vn|runtime|8|0|4
 tests/responsive.test.vn|union|1|0|0
 tests/rest-params-in-async-and-generator-methods.test.vn|declared|1|0|1
 tests/rest-params-in-async-and-generator-methods.test.vn|runtime|1|0|1
@@ -768,9 +779,11 @@ tests/server-client-http.test.vn|object type|4|0|0
 tests/shift-amount-range.test.vn|declared|0|0|1
 tests/shift-amount-range.test.vn|runtime|0|0|1
 tests/signals-tasks.test.vn|declared|0|0|2
+tests/signals-tasks.test.vn|runtime|1|0|1
 tests/signals.test.vn|declared|0|0|3
 tests/signals.test.vn|runtime|0|0|3
 tests/simple-file-test.test.vn|declared|2|0|3
+tests/simple-file-test.test.vn|runtime|2|0|2
 tests/spread-sources.test.vn|declared|1|0|2
 tests/sqlite-contract.test.vn|declared|0|0|1
 tests/sqlite-contract.test.vn|runtime|35|0|8
@@ -787,6 +800,7 @@ tests/std-errors-are-typed.test.vn|declared|0|0|1
 tests/stdlib-comprehensive-test.test.vn|core member|0|2|0
 tests/stdlib-comprehensive-test.test.vn|declared|4|0|30
 tests/stdlib-comprehensive-test.test.vn|object type|10|1|4
+tests/stdlib-comprehensive-test.test.vn|runtime|2|0|2
 tests/stdlib-comprehensive-test.test.vn|type parameter|4|0|3
 tests/stdlib-comprehensive-test.test.vn|union|4|0|0
 tests/stdlib-consolidation.test.vn|declared|0|0|2
@@ -845,6 +859,7 @@ tests/task-value-handles.test.vn|declared|0|0|1
 tests/template-uses-to-string.test.vn|declared|0|0|1
 tests/templates.test.vn|declared|0|0|1
 tests/text-consistency.test.vn|declared|1|0|2
+tests/text-consistency.test.vn|runtime|1|0|1
 tests/text-shaping.test.vn|declared|0|0|1
 tests/text-shaping.test.vn|runtime|0|0|4
 tests/this-return-type.test.vn|declared|0|0|1
@@ -873,6 +888,7 @@ tests/to-equal-compares-contents.test.vn|union|2|0|0
 tests/top-level-for-await.test.vn|declared|2|0|1
 tests/top-level-for-await.test.vn|runtime|1|0|1
 tests/top-level-using.test.vn|declared|0|0|1
+tests/top-level-using.test.vn|runtime|1|0|1
 tests/truthiness-and-logical-values.test.vn|declared|3|0|2
 tests/try-early-exit.test.vn|declared|0|0|1
 tests/try-early-exit.test.vn|runtime|1|0|12
@@ -899,29 +915,35 @@ tests/ui-capabilities.test.vn|declared|0|0|1
 tests/ui-capabilities.test.vn|interface|1|1|0
 tests/ui-clip.test.vn|declared|1|0|2
 tests/ui-clip.test.vn|interface|12|12|0
+tests/ui-clip.test.vn|runtime|1|0|1
 tests/ui-controls.test.vn|declared|6|0|12
 tests/ui-controls.test.vn|interface|7|6|1
-tests/ui-controls.test.vn|runtime|2|0|1
+tests/ui-controls.test.vn|runtime|8|0|7
 tests/ui-controls.test.vn|union|10|0|2
 tests/ui-declarative.test.vn|declared|3|0|13
 tests/ui-declarative.test.vn|object type|5|0|3
-tests/ui-declarative.test.vn|runtime|6|0|1
+tests/ui-declarative.test.vn|runtime|9|0|4
 tests/ui-declarative.test.vn|union|6|0|2
 tests/ui-headless.test.vn|declared|16|0|12
 tests/ui-headless.test.vn|interface|5|5|0
-tests/ui-headless.test.vn|runtime|0|0|3
+tests/ui-headless.test.vn|runtime|14|0|17
 tests/ui-headless.test.vn|union|6|0|0
 tests/ui-layout.test.vn|declared|1|0|11
 tests/ui-layout.test.vn|interface|11|10|1
+tests/ui-layout.test.vn|runtime|1|0|1
 tests/ui-layout.test.vn|union|2|0|0
 tests/ui-overlays.test.vn|declared|5|0|12
 tests/ui-overlays.test.vn|interface|4|4|2
+tests/ui-overlays.test.vn|runtime|5|0|5
 tests/ui-reactive.test.vn|declared|2|0|12
+tests/ui-reactive.test.vn|runtime|2|0|2
 tests/ui-reactive.test.vn|union|0|0|2
 tests/ui-scroll.test.vn|declared|3|0|12
 tests/ui-scroll.test.vn|interface|6|6|1
+tests/ui-scroll.test.vn|runtime|3|0|3
 tests/ui-scroll.test.vn|union|3|0|0
 tests/ui-wheel.test.vn|declared|1|0|4
+tests/ui-wheel.test.vn|runtime|1|0|1
 tests/ui-wrap-bounds.test.vn|declared|8|0|11
 tests/ui-wrap-bounds.test.vn|union|2|0|0
 tests/unbounded-recursion.test.vn|declared|0|0|1
@@ -932,7 +954,10 @@ tests/unit.test.vn|declared|0|0|1
 tests/url-parsing-and-resolution.test.vn|declared|12|0|5
 tests/url-parsing-and-resolution.test.vn|runtime|2|0|1
 tests/url-parsing-and-resolution.test.vn|union|1|0|0
+tests/using-releases-on-every-exit.test.vn|declared|0|0|1
+tests/using-releases-on-every-exit.test.vn|runtime|10|0|13
 tests/using-top-level-loops.test.vn|declared|0|0|1
+tests/using-top-level-loops.test.vn|runtime|2|0|2
 tests/value-display.test.vn|declared|0|0|1
 tests/value-display.test.vn|object type|2|0|1
 tests/websocket-framing.test.vn|declared|10|0|6
@@ -940,4 +965,5 @@ tests/websocket-framing.test.vn|runtime|4|0|3
 tests/websocket-framing.test.vn|union|12|0|0
 tests/widgets.test.vn|declared|7|0|12
 tests/widgets.test.vn|interface|1|1|0
+tests/widgets.test.vn|runtime|7|0|7
 tests/widgets.test.vn|union|4|0|0
