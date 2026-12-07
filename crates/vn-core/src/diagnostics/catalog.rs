@@ -55,6 +55,7 @@ crate::named_enum! {
         AsyncReturnNotTask = 3039 => "async-return-not-task",
         RecordRequiresHash = 3040 => "record-requires-hash",
         GeneratorReturnsValue = 3041 => "generator-returns-value",
+        ConstantIntegerFault = 3042 => "constant-integer-fault",
         TypeArgInferenceFailed = 3201 => "type-arg-inference-failed",
         ConstraintViolation = 3202 => "constraint-violation",
         WrongTypeArgCount = 3203 => "wrong-type-arg-count",

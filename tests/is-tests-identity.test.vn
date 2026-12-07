@@ -53,8 +53,9 @@ await describe("340 is tests identity", async () => {
     })
 
     await it("native error classes are told apart", () => {
+        const zero = 0
         expect(caught(() => {
-            1 / 0
+            1 / zero
         })).toBe("zero")
         expect(caught(() => {
             add(9223372036854775807, 1)

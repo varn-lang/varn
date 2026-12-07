@@ -1,0 +1,3 @@
+// expect: error[VN3042]
+const inverse = 2 ** -1;
+print(inverse);

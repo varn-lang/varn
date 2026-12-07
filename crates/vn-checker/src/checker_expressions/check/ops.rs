@@ -3,7 +3,7 @@ use super::Checker;
 use crate::checker::recorder::Recorder;
 use vn_core::ast::operators::UnaryOp;
 use vn_core::ast::{ExprId, ExprKind};
-use vn_core::BinOp;
+use vn_core::{BinOp, Diagnostic, ErrorCode};
 use vn_sem::bind::BindResult;
 use vn_sem::types::TypeContext;
 
@@ -42,6 +42,53 @@ impl<'r> Checker<'r> {
         }
     }
 
+    fn reject_constant_integer_fault(
+        &mut self,
+        rec: &mut Recorder,
+        op: BinOp,
+        left: ExprId,
+        right: ExprId,
+        range: vn_core::SourceRange,
+        bind: &BindResult,
+    ) {
+        let mut nodes = Vec::new();
+        let Some(operand) =
+            vn_sem::types::numeric_literal::const_int_literal(self.ast_arena, right, &mut nodes)
+        else {
+            return;
+        };
+        let (reason, faults) = match op {
+            BinOp::Div | BinOp::Mod => ("division by zero", operand == 0),
+            BinOp::Pow => ("a negative integer exponent", operand < 0),
+            BinOp::Add
+            | BinOp::Sub
+            | BinOp::Mul
+            | BinOp::Eq
+            | BinOp::Ne
+            | BinOp::Lt
+            | BinOp::Le
+            | BinOp::Gt
+            | BinOp::Ge
+            | BinOp::BitAnd
+            | BinOp::BitOr
+            | BinOp::BitXor
+            | BinOp::Shl
+            | BinOp::Shr
+            | BinOp::Ushr
+            | BinOp::In => return,
+        };
+        if !faults || !self.infer_type(rec, left, bind).is_integer() {
+            return;
+        }
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::ConstantIntegerFault,
+                format!("this integer operation always fails at runtime: {reason}"),
+            )
+            .with_range(range),
+        );
+    }
+
     pub(super) fn check_binary(
         &mut self,
         rec: &mut Recorder,
@@ -62,6 +109,8 @@ impl<'r> Checker<'r> {
         {
             self.report_int_overflow(expr);
         }
+
+        self.reject_constant_integer_fault(rec, op, left, right, range, bind);
 
         if self.reject_reference_equality(rec, op, left, right, range, bind) {
             return;

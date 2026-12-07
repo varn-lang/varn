@@ -1,0 +1,3 @@
+// expect: error[VN3042]
+const rest = 10 % 0;
+print(rest);

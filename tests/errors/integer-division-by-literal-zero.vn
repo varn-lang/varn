@@ -1,0 +1,3 @@
+// expect: error[VN3042]
+const share = 10 / 0;
+print(share);

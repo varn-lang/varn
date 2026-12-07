@@ -69,6 +69,7 @@ impl ErrorCode {
             | ErrorCode::InvalidWithReceiver
             | ErrorCode::AsyncReturnNotTask
             | ErrorCode::GeneratorReturnsValue
+            | ErrorCode::ConstantIntegerFault
             | ErrorCode::RecordRequiresHash
             | ErrorCode::DynamicNeedsCast
             | ErrorCode::TypeArgInferenceFailed
@@ -172,6 +173,7 @@ impl ErrorCode {
             ErrorCode::IsNeedsRuntimeType => "The `is` operator was given an interface or a record, which have no identity at run time to test.",
             ErrorCode::NotHashable => "A type that cannot be compared by value or by identity is used as the key of a Map or the element of a Set.",
             ErrorCode::InvalidWithReceiver => "A `with` expression copies a value whose fields are not a record: collections, primitives, tuples and functions have no fields to replace.",
+            ErrorCode::ConstantIntegerFault => "An integer operation whose literal operands always fail at runtime: division or modulo by zero, a negative integer exponent.",
             ErrorCode::GeneratorReturnsValue => "A generator returns a value that no caller can read: produce it with `yield`, or stop with a bare `return`.",
             ErrorCode::AsyncReturnNotTask => "An `async` function declares a return type that is not `Task<T>`: the annotation must name the task the caller receives.",
             ErrorCode::RecordRequiresHash => "A record is written `#{ x: 1 }`: `{ ... }` without a nominal type in context is not a record.",

@@ -23,6 +23,29 @@ impl<'r> Checker<'r> {
         let check_ty = obj_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
         let check_kind = self.ty_table.get(check_ty.0);
         let builtin = check_ty.builtin_of(&self.ty_table);
+        let positional = matches!(
+            check_kind,
+            TypeKind::Array(_) | TypeKind::Primitive(vn_core::LangPrimitive::Str)
+        ) || builtin == Some(vn_core::BuiltinType::Bytes);
+        let mut index_nodes = Vec::new();
+        if positional
+            && let Some(at) = vn_sem::types::numeric_literal::const_int_literal(
+                self.ast_arena,
+                property,
+                &mut index_nodes,
+            )
+            && at < 0
+        {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::ConstantIntegerFault,
+                    format!(
+                        "index {at} is negative: positions start at 0, and `length - 1` is the last one"
+                    ),
+                )
+                .with_range(property_range),
+            );
+        }
         let key_expected = match check_kind {
             TypeKind::Generic(_, args, _)
                 if check_ty.keyed_collection(&self.ty_table).is_some() =>

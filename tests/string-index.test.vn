@@ -77,7 +77,8 @@ await describe("184 string index", async () => {
     await it("arrays, bytes and ranges throw the same way", () => {
         const xs = [1, 2, 3]
         expect(failure(() => xs[3])).toBe("RangeError: index 3 is out of range for length 3")
-        expect(failure(() => xs[-1])).toBe("RangeError: index -1 is out of range for length 3")
+        const before = -1
+        expect(failure(() => xs[before])).toBe("RangeError: index -1 is out of range for length 3")
         expect(failure(() => {
             xs[3] = 4;
             return 0
