@@ -1,0 +1,7 @@
+// expect: error[VN3001]
+class Counter {
+    n: int = 0;
+}
+function copy(loose: dynamic): void {
+    print(new Counter() with { n: loose });
+}

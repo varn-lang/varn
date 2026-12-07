@@ -158,7 +158,7 @@ impl<'r> Checker<'r> {
                     self.with_expected(expected, |c| c.check_expr(rec, *value, bind));
                     if let Some(expected) = expected {
                         let actual = self.infer_type(rec, *value, bind);
-                        if !actual.is_unresolved()
+                        if !actual.is_error()
                             && !self.value_fits(rec, &expected, &actual, Some(*value), Some(bind))
                         {
                             self.emit(
