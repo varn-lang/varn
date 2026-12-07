@@ -92,9 +92,12 @@ impl<'r> Checker<'r> {
                 } => {
                     let is_override = modifiers.is_override;
                     let key_str = bind.interner.resolve(*key);
-                    let exists_in_superclass = superclass_members.iter().any(|m| {
-                        m.name.as_ref() == key_str && m.kind != ClassMemberKind::Constructor
-                    });
+                    let exists_in_superclass = !modifiers.is_static
+                        && superclass_members.iter().any(|m| {
+                            m.name.as_ref() == key_str
+                                && !m.is_static
+                                && m.kind != ClassMemberKind::Constructor
+                        });
                     if exists_in_superclass {
                         if let (true, ClassMember::Method { .. }, Some(class)) =
                             (is_override, member, self.cursor.current_class.clone())
@@ -117,12 +120,14 @@ impl<'r> Checker<'r> {
                             );
                         }
                     } else if is_override {
+                        let message = if modifiers.is_static {
+                            format!("static member '{key_str}' cannot be marked as override: statics are not inherited, so a static of the same name in a subclass is its own member")
+                        } else {
+                            format!("member '{key_str}' is marked as override but does not override any member in the superclass")
+                        };
                         self.emit(
-                            Diagnostic::error(
-                                ErrorCode::SpuriousOverride,
-                                format!("member '{}' is marked as override but does not override any member in the superclass", key_str),
-                            )
-                            .with_range(*range),
+                            Diagnostic::error(ErrorCode::SpuriousOverride, message)
+                                .with_range(*range),
                         );
                     }
                 }

@@ -1,0 +1,38 @@
+import { describe, it, expect } from "std:test";
+
+class Shape {
+    static sides: int = 0;
+
+    static describe(): str {
+        return "shape";
+    }
+}
+
+class Square extends Shape {
+    static sides: int = 4;
+
+    static describe(): str {
+        return "square";
+    }
+}
+
+class Circle extends Shape {}
+
+await describe("a static belongs to the class that declares it", async () => {
+    await it("a subclass with its own static does not touch the parent's", async () => {
+        Square.sides = 5;
+        expect(Shape.sides).toBe(0);
+        expect(Square.sides).toBe(5);
+    });
+
+    await it("the same name in both classes is two members", async () => {
+        expect(Shape.describe()).toBe("shape");
+        expect(Square.describe()).toBe("square");
+    });
+
+    await it("the parent's static is reached through the parent", async () => {
+        Shape.sides = 2;
+        expect(Shape.sides).toBe(2);
+        expect(new Circle() is Shape).toBe(true);
+    });
+});

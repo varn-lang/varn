@@ -91,6 +91,7 @@ crate::named_enum! {
         InterfaceNotSatisfied = 4117 => "interface-not-satisfied",
         VarianceViolation = 4118 => "variance-violation",
         DispatchDuringConstruction = 4119 => "dispatch-during-construction",
+        StaticNotInherited = 4120 => "static-not-inherited",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",

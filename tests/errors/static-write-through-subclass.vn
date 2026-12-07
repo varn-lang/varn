@@ -1,0 +1,6 @@
+// expect: error[VN4120]
+class Shape {
+    static sides: int = 0;
+}
+class Square extends Shape {}
+Square.sides = 4;

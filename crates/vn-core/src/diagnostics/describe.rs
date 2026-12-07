@@ -106,6 +106,7 @@ impl ErrorCode {
             | ErrorCode::InterfaceNotSatisfied
             | ErrorCode::VarianceViolation
             | ErrorCode::DispatchDuringConstruction
+            | ErrorCode::StaticNotInherited
             | ErrorCode::CapabilityViolation
             | ErrorCode::InvalidDecoratorSignature
             | ErrorCode::CompilationInternalError => DiagnosticKind::Error,
@@ -207,6 +208,7 @@ impl ErrorCode {
             ErrorCode::ThisOutsideInstance => "`this` is only valid inside a class, enum or extension.",
             ErrorCode::IncompatibleOverride => "An override changes the member signature in an incompatible way.",
             ErrorCode::InterfaceNotSatisfied => "A class declares an interface it does not fully implement.",
+            ErrorCode::StaticNotInherited => "A static member is reached through a subclass: statics belong to the class that declares them.",
             ErrorCode::DispatchDuringConstruction => "A constructor or field initializer reaches an overridable member of `this`, which a subclass could run before its own fields exist.",
             ErrorCode::VarianceViolation => "A type parameter is declared `out` or `in` but is used in a position that breaks that promise.",
             ErrorCode::CapabilityViolation => "The code uses a capability outside its declared `@capability` scope.",

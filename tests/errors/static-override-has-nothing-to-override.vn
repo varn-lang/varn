@@ -1,0 +1,11 @@
+// expect: error[VN4102]
+class Shape {
+    static name(): str {
+        return "shape";
+    }
+}
+class Square extends Shape {
+    static override name(): str {
+        return "square";
+    }
+}

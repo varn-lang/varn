@@ -1,10 +1,11 @@
 use crate::checker::Checker;
+use std::sync::Arc;
 use vn_core::ast::{ExprId, ExprKind};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
 use vn_sem::bind::{BindResult, TypeContext};
 use vn_sem::symbol::SymbolKind;
-use vn_sem::types::{ClassMemberKind, Type};
+use vn_sem::types::{ClassMemberInfo, ClassMemberKind, Type};
 
 impl<'r> Checker<'r> {
     pub(super) fn check_member_side(
@@ -58,6 +59,13 @@ impl<'r> Checker<'r> {
         ) else {
             return;
         };
+        if through_class
+            && let Some(declared) = members
+                .iter()
+                .find(|m| m.name.as_ref() == member && m.is_static)
+        {
+            self.reject_inherited_static(&name, declared, range, bind);
+        }
         let mut sides = members
             .iter()
             .filter(|m| m.name.as_ref() == member && m.kind != ClassMemberKind::Constructor)
@@ -75,6 +83,52 @@ impl<'r> Checker<'r> {
         };
         self.emit(Diagnostic::error(ErrorCode::StaticMemberOnInstance, message).with_range(*range));
     }
+    fn reject_inherited_static(
+        &mut self,
+        class: &str,
+        declared: &ClassMemberInfo,
+        range: &SourceRange,
+        bind: &BindResult,
+    ) {
+        let same_declaration = |other: &ClassMemberInfo| {
+            other.name == declared.name
+                && other.is_static
+                && other.offset == declared.offset
+                && other.line == declared.line
+                && other.col == declared.col
+                && other.symbol_id == declared.symbol_id
+        };
+        let mut owner: Option<Arc<str>> = None;
+        let mut current = bind.class_parents.get(class);
+        while let Some(parent) = current {
+            let Some(members) = vn_sem::bind::BindView::new(bind, self.resolver).type_members(
+                vn_sem::types::DeclKind::Class,
+                &parent.name,
+                parent.origin.as_deref(),
+            ) else {
+                break;
+            };
+            if !members.iter().any(same_declaration) {
+                break;
+            }
+            owner = Some(parent.name.clone());
+            current = bind.class_parents.get(parent.name.as_ref());
+        }
+        let Some(owner) = owner else {
+            return;
+        };
+        let member = &declared.name;
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::StaticNotInherited,
+                format!(
+                    "'{member}' is a static of '{owner}', not of '{class}': statics are not inherited, write '{owner}.{member}'"
+                ),
+            )
+            .with_range(*range),
+        );
+    }
+
     pub(super) fn note_inherited_read(
         &mut self,
         rec: &mut crate::checker::recorder::Recorder,

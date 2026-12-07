@@ -30,7 +30,7 @@ class Base {
 }
 
 class Kid extends Base {
-    static override who(): str {
+    static who(): str {
         return "kid"
     }
 }

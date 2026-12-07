@@ -1,0 +1,8 @@
+// expect: error[VN4120]
+class Shape {
+    static create(): Shape {
+        return new Shape();
+    }
+}
+class Square extends Shape {}
+const made = Square.create();
