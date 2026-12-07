@@ -146,9 +146,6 @@ pub(super) fn collect_class_decl(a: &AstArena, c: &ClassDecl, out: &mut Vec<Spat
                 }
                 collect_stmt(a, body, out);
             }
-            ClassMember::StaticBlock { body, .. } => {
-                collect_stmt(a, body, out);
-            }
             ClassMember::Method {
                 params,
                 body: Some(body),

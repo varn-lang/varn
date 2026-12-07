@@ -155,9 +155,7 @@ impl<'r> Checker<'r> {
                 | ClassMember::Property { key, .. } => {
                     Some(std::sync::Arc::from(bind.interner.resolve(*key)))
                 }
-                ClassMember::Constructor { .. }
-                | ClassMember::Field { .. }
-                | ClassMember::StaticBlock { .. } => None,
+                ClassMember::Constructor { .. } | ClassMember::Field { .. } => None,
             })
             .collect();
         for inherited in superclass_members {
@@ -191,8 +189,7 @@ impl<'r> Checker<'r> {
             | ClassMember::Method { .. }
             | ClassMember::Property { .. }
             | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. } => &[],
+            | ClassMember::Setter { .. } => &[],
         })) {
             let declares_property =
                 param.modifiers.is_readonly || param.modifiers.visibility.is_some();
@@ -245,9 +242,7 @@ impl<'r> Checker<'r> {
                     range,
                     ..
                 } => (key, modifiers, range, 2u8),
-                ClassMember::Constructor { .. }
-                | ClassMember::Field { .. }
-                | ClassMember::StaticBlock { .. } => continue,
+                ClassMember::Constructor { .. } | ClassMember::Field { .. } => continue,
             };
             let clash = seen.iter().any(|(name, is_static, other)| {
                 name == key

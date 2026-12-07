@@ -17,8 +17,7 @@ impl Checker<'_> {
             | ClassMember::Property { .. }
             | ClassMember::Field { .. }
             | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. } => None,
+            | ClassMember::Setter { .. } => None,
         });
         for variant in &e.members {
             for field in &variant.payload_fields {

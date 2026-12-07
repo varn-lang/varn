@@ -29,8 +29,7 @@ pub fn generate_interface_impl_action(
             | ClassMember::Field { .. }
             | ClassMember::Property { .. }
             | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. } => None,
+            | ClassMember::Setter { .. } => None,
         })
         .collect();
 

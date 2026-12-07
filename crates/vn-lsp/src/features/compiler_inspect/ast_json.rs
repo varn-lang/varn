@@ -184,9 +184,7 @@ impl AstJson<'_> {
                             range.start.line,
                             vec![self.stmt(*body)],
                         )),
-                        ClassMember::Getter { .. }
-                        | ClassMember::Setter { .. }
-                        | ClassMember::StaticBlock { .. } => None,
+                        ClassMember::Getter { .. } | ClassMember::Setter { .. } => None,
                     })
                     .collect();
                 node(format!("class {class_name}"), "class", line, children)

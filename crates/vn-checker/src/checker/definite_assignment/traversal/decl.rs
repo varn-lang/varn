@@ -46,10 +46,6 @@ impl<'r> Checker<'r> {
                             modifiers,
                             ..
                         } if modifiers.is_static => self.da_expr(*init, flow, bind),
-                        ClassMember::StaticBlock { body, .. } => {
-                            let mut inner = flow.clone();
-                            self.da_stmt(*body, &mut inner, bind);
-                        }
                         ClassMember::Constructor { .. }
                         | ClassMember::Field { .. }
                         | ClassMember::Method { .. }
@@ -89,8 +85,7 @@ impl<'r> Checker<'r> {
                         ClassMember::Method { body: Some(b), .. }
                         | ClassMember::Getter { body: Some(b), .. }
                         | ClassMember::Setter { body: Some(b), .. } => Some(*b),
-                        ClassMember::Constructor { body, .. }
-                        | ClassMember::StaticBlock { body, .. } => Some(*body),
+                        ClassMember::Constructor { body, .. } => Some(*body),
                         ClassMember::Field { .. }
                         | ClassMember::Method { .. }
                         | ClassMember::Property { .. }

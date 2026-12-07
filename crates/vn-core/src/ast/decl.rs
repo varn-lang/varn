@@ -148,10 +148,6 @@ pub enum ClassMember {
         decorators: Vec<Decorator>,
         range: SourceRange,
     },
-    StaticBlock {
-        body: StmtId,
-        range: SourceRange,
-    },
     Field {
         key: Atom,
         key_range: SourceRange,

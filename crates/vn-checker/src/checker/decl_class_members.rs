@@ -237,15 +237,6 @@ impl<'r> Checker<'r> {
                     self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }
-                ClassMember::StaticBlock { body, range } => {
-                    let saved_scope = self.cursor.current_scope;
-                    if let Some(block_scope) = self.next_child_scope(bind) {
-                        self.cursor.current_scope = block_scope;
-                        self.record_scope(rec, range.start.offset);
-                    }
-                    self.check_stmt(rec, *body, bind);
-                    self.cursor.current_scope = saved_scope;
-                }
                 ClassMember::Method { .. }
                 | ClassMember::Getter { .. }
                 | ClassMember::Setter { .. } => {}

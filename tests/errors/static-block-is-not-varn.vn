@@ -1,0 +1,7 @@
+// expect: error[VN2007]
+class Registry {
+    static total: int = 0;
+    static {
+        Registry.total = 1;
+    }
+}

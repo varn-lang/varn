@@ -94,8 +94,7 @@ impl<'r> Binder<'r> {
                 | ClassMember::Method { .. }
                 | ClassMember::Property { .. }
                 | ClassMember::Getter { .. }
-                | ClassMember::Setter { .. }
-                | ClassMember::StaticBlock { .. } => {}
+                | ClassMember::Setter { .. } => {}
             }
         }
     }
@@ -107,8 +106,7 @@ impl<'r> Binder<'r> {
             | ClassMember::Method { .. }
             | ClassMember::Property { .. }
             | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. } => None,
+            | ClassMember::Setter { .. } => None,
         });
         let candidate_fields: Vec<Arc<str>> = c
             .body
@@ -125,8 +123,7 @@ impl<'r> Binder<'r> {
                 | ClassMember::Method { .. }
                 | ClassMember::Property { .. }
                 | ClassMember::Getter { .. }
-                | ClassMember::Setter { .. }
-                | ClassMember::StaticBlock { .. } => None,
+                | ClassMember::Setter { .. } => None,
             })
             .collect();
         if !candidate_fields.is_empty() && !c.modifiers.is_declare {

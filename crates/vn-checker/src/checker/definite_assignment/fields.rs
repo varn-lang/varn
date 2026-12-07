@@ -108,8 +108,7 @@ impl<'r> Checker<'r> {
                 | ClassMember::Method { .. }
                 | ClassMember::Property { .. }
                 | ClassMember::Getter { .. }
-                | ClassMember::Setter { .. }
-                | ClassMember::StaticBlock { .. } => None,
+                | ClassMember::Setter { .. } => None,
             })
             .collect();
 

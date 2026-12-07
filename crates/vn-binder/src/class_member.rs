@@ -352,7 +352,6 @@ impl<'r> Binder<'r> {
                     ..Default::default()
                 });
             }
-            ClassMember::StaticBlock { .. } => {}
             ClassMember::Field {
                 key,
                 key_range,
@@ -400,7 +399,6 @@ fn member_start(member: &ClassMember) -> u32 {
         | ClassMember::Property { range, .. }
         | ClassMember::Getter { range, .. }
         | ClassMember::Setter { range, .. }
-        | ClassMember::Field { range, .. }
-        | ClassMember::StaticBlock { range, .. } => range.start.offset,
+        | ClassMember::Field { range, .. } => range.start.offset,
     }
 }

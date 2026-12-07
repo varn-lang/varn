@@ -229,7 +229,6 @@ fn class_members(
             },
             ClassMember::Property { .. }
             | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. }
             | ClassMember::Field { .. } => continue,
         };
         out.push(member);

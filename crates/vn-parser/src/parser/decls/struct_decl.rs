@@ -93,7 +93,6 @@ pub fn parse_struct_decl(s: &mut TokenStream, decorators: Vec<Decorator>) -> PRe
             member @ (ClassMember::Property { .. }
             | ClassMember::Method { .. }
             | ClassMember::Getter { .. }
-            | ClassMember::StaticBlock { .. }
             | ClassMember::Field { .. }) => body.push(member),
         }
     }

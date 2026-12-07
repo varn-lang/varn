@@ -43,9 +43,7 @@ pub fn generate_class_member_actions(
             ClassMember::Method { key, .. } => {
                 methods.insert(state.name(*key).to_owned());
             }
-            ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. } => {}
+            ClassMember::Getter { .. } | ClassMember::Setter { .. } => {}
         }
     }
 

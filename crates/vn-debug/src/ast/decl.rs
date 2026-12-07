@@ -98,12 +98,9 @@ pub(super) fn print_decl(
                     ClassMember::Constructor { .. } => {
                         terminal::log(format!("{child_indent}{mk}{}", chalk("Constructor").bold()))
                     }
-                    ClassMember::Getter { .. }
-                    | ClassMember::Setter { .. }
-                    | ClassMember::StaticBlock { .. } => terminal::log(format!(
-                        "{child_indent}{mk}{}",
-                        chalk("<other member>").dim()
-                    )),
+                    ClassMember::Getter { .. } | ClassMember::Setter { .. } => terminal::log(
+                        format!("{child_indent}{mk}{}", chalk("<other member>").dim()),
+                    ),
                 }
             }
         }

@@ -42,15 +42,12 @@ enum VariantRecord {
     Point(x: int, y: int)
 }
 
-// 6. Extended enums (static blocks, methods, fields)
+// 6. Extended enums (static fields, methods)
 enum ExtendedEnum {
     A,
     B;
 
-    static val: int;
-    static {
-        ExtendedEnum.val = 42;
-    }
+    static val: int = 42;
 
     getVal(): int {
         return ExtendedEnum.val;

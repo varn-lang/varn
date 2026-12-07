@@ -16,17 +16,9 @@ pub fn parse_class_member(
     let mods = super::class_mods::parse_member_mods(s);
 
     if mods.is_static && s.check(TokenKind::LBrace) {
-        if !decorators.is_empty() {
-            return Err(ParseError::invalid(
-                "decorators are not supported on static blocks".to_owned(),
-            ));
-        }
-        let body = super::super::stmts::parse_block(s)?;
-        let full_range = s.span_from(range);
-        return Ok(ClassMember::StaticBlock {
-            body,
-            range: full_range,
-        });
+        return Err(ParseError::invalid(
+            vn_core::ForeignForm::StaticBlock.message(),
+        ));
     }
 
     if s.kind() == TokenKind::Identifier

@@ -41,7 +41,6 @@ pub(super) fn emit_enum(
             | ClassMember::Method { .. }
             | ClassMember::Getter { .. }
             | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. }
             | ClassMember::Field { .. } => None,
         })
         .collect();
@@ -68,8 +67,7 @@ pub(super) fn emit_enum(
             | ClassMember::Property { .. }
             | ClassMember::Field { .. }
             | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. } => None,
+            | ClassMember::Setter { .. } => None,
         });
         let mut const_args = Vec::new();
         let values = m
@@ -363,30 +361,6 @@ pub(super) fn emit_enum(
                     def.statics
                         .push((Arc::from(ctx.interner.resolve(*key)), init_x));
                 }
-            }
-            ClassMember::StaticBlock { body, .. } => {
-                let sig = types.intern_signature(vn_tir::Signature {
-                    params: Vec::new(),
-                    return_ty: BackendTy::Void,
-                    has_rest: false,
-                });
-                let id = emit_member_fn(
-                    Arc::from(format!("{name}.<static>")),
-                    &[],
-                    Some(*body),
-                    ast_arena,
-                    false,
-                    false,
-                    None,
-                    None,
-                    sig,
-                    &[],
-                    ctx,
-                    expr_table,
-                    types,
-                    out,
-                );
-                def.static_blocks.push(id);
             }
             ClassMember::Method { .. }
             | ClassMember::Getter { .. }

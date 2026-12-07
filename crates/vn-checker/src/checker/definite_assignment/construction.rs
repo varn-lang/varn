@@ -57,8 +57,7 @@ fn own_dispatch(class: &ClassDecl, name: Atom) -> Option<Dispatch> {
             | ClassMember::Method { .. }
             | ClassMember::Getter { .. }
             | ClassMember::Setter { .. }
-            | ClassMember::Constructor { .. }
-            | ClassMember::StaticBlock { .. } => {}
+            | ClassMember::Constructor { .. } => {}
         }
     }
     found.then_some(Dispatch::Private(private_bodies))
@@ -122,8 +121,7 @@ impl<'r> Checker<'r> {
                 | ClassMember::Field { .. }
                 | ClassMember::Method { .. }
                 | ClassMember::Getter { .. }
-                | ClassMember::Setter { .. }
-                | ClassMember::StaticBlock { .. } => {}
+                | ClassMember::Setter { .. } => {}
             }
         }
         let required = FxHashSet::default();

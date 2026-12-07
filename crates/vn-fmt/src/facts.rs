@@ -62,8 +62,7 @@ impl<'a> Collector<'a> {
                 | ClassMember::Method { .. }
                 | ClassMember::Property { .. }
                 | ClassMember::Getter { .. }
-                | ClassMember::Setter { .. }
-                | ClassMember::StaticBlock { .. } => items.push(self.member(member)),
+                | ClassMember::Setter { .. } => items.push(self.member(member)),
             }
         }
         self.container(class.range.end.offset, items);
@@ -89,9 +88,7 @@ impl<'a> Collector<'a> {
                 self.decorators(decorators);
                 range.start.offset
             }
-            ClassMember::StaticBlock { range, .. } | ClassMember::Field { range, .. } => {
-                range.start.offset
-            }
+            ClassMember::Field { range, .. } => range.start.offset,
         }
     }
 

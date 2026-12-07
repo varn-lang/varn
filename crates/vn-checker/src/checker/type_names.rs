@@ -291,7 +291,6 @@ impl<'r> Checker<'r> {
                             bind,
                         );
                     }
-                    ClassMember::StaticBlock { .. } => {}
                 }
             }
         });

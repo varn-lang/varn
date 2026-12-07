@@ -184,7 +184,6 @@ impl<'a> Scopes<'a> {
                 }
                 self.stack.pop();
             }
-            ClassMember::StaticBlock { body, .. } => self.stmt(*body),
             ClassMember::Field {
                 type_ann, default, ..
             } => {

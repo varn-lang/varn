@@ -89,7 +89,6 @@ fn class_fields(c: &ClassDecl, interner: &AtomInterner) -> Fields {
             | ClassMember::Method { .. }
             | ClassMember::Getter { .. }
             | ClassMember::Setter { .. }
-            | ClassMember::StaticBlock { .. }
             | ClassMember::Field { .. } => None,
         })
         .collect();

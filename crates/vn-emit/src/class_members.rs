@@ -351,30 +351,6 @@ pub(super) fn emit_class_members(
                         .push((Arc::from(ctx.interner.resolve(*key)), init_x));
                 }
             }
-            ClassMember::StaticBlock { body, .. } => {
-                let sig = types.intern_signature(vn_tir::Signature {
-                    params: Vec::new(),
-                    return_ty: vn_tir::BackendTy::Void,
-                    has_rest: false,
-                });
-                let id = emit_member_fn(
-                    Arc::from(format!("{class_name}.<static>")),
-                    &[],
-                    Some(*body),
-                    ast_arena,
-                    false,
-                    false,
-                    class_id,
-                    None,
-                    sig,
-                    &[],
-                    ctx,
-                    expr_table,
-                    types,
-                    out,
-                );
-                def.static_blocks.push(id);
-            }
             ClassMember::Method { .. }
             | ClassMember::Getter { .. }
             | ClassMember::Setter { .. }

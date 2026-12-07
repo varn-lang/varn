@@ -133,8 +133,7 @@ impl<'r> Checker<'r> {
                 }
                 ClassMember::Constructor { .. }
                 | ClassMember::Property { .. }
-                | ClassMember::Field { .. }
-                | ClassMember::StaticBlock { .. } => {}
+                | ClassMember::Field { .. } => {}
             }
         }
     }
@@ -157,9 +156,7 @@ impl<'r> Checker<'r> {
             ClassMember::Getter { key, range, .. } | ClassMember::Setter { key, range, .. } => {
                 (key, Shape::Accessor, range)
             }
-            ClassMember::Constructor { .. }
-            | ClassMember::Field { .. }
-            | ClassMember::StaticBlock { .. } => return,
+            ClassMember::Constructor { .. } | ClassMember::Field { .. } => return,
         };
         let name = bind.interner.resolve(*key);
         let mut inherited = superclass_members
