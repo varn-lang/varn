@@ -1,0 +1,8 @@
+// expect: error[VN2008]
+// expect: error[VN3030]
+class Box<T> {
+    static count(): int {
+        const items: T[] = [];
+        return items.length;
+    }
+}

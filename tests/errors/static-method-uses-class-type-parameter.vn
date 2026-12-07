@@ -1,0 +1,6 @@
+// expect: error[VN2008]
+class Box<T> {
+    static wrap(value: T): int {
+        return 1;
+    }
+}

@@ -26,6 +26,7 @@ impl<'r> Checker<'r> {
             self.cursor.current_scope = saved_scope;
         }
         for member in &c.body {
+            let hidden = self.hide_class_type_params_in_static(c, member, bind);
             match member {
                 ClassMember::Field { .. } => {}
                 ClassMember::Property {
@@ -241,6 +242,7 @@ impl<'r> Checker<'r> {
                 | ClassMember::Getter { .. }
                 | ClassMember::Setter { .. } => {}
             }
+            self.restore_class_type_params(hidden);
         }
     }
 }

@@ -1,0 +1,28 @@
+import { describe, it, expect } from "std:test";
+
+class Box<T> {
+    value: T;
+
+    constructor(value: T) {
+        this.value = value;
+    }
+
+    static of<U>(value: U): Box<U> {
+        return new Box<U>(value);
+    }
+
+    static first<T>(values: T[]): T {
+        return values[0];
+    }
+}
+
+await describe("a static member declares its own type parameters", async () => {
+    await it("builds a generic instance from a static factory", async () => {
+        expect(Box.of(3).value).toBe(3);
+        expect(Box.of("a").value).toBe("a");
+    });
+
+    await it("a static type parameter may reuse the class name for its own", async () => {
+        expect(Box.first([7, 8])).toBe(7);
+    });
+});

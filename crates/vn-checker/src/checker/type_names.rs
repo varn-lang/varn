@@ -170,6 +170,22 @@ impl<'r> Checker<'r> {
         {
             return true;
         }
+        if self
+            .generics
+            .static_hidden_type_params
+            .contains(text.as_ref())
+        {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::InvalidTypeAnnotation,
+                    format!(
+                        "'{text}' is a type parameter of the class instance: a static member has no instance, so it declares its own, as `static make<{text}>(...)`"
+                    ),
+                )
+                .with_range(node.range),
+            );
+            return false;
+        }
         let scope = bind.scopes.get(self.cursor.current_scope);
         if path
             .simple()
@@ -252,6 +268,7 @@ impl<'r> Checker<'r> {
     pub(crate) fn check_class_type_names(&mut self, class: &ClassDecl, bind: &BindResult) {
         self.with_type_params(&class.type_params, bind, |checker| {
             for member in &class.body {
+                let hidden = checker.hide_class_type_params_in_static(class, member, bind);
                 match member {
                     ClassMember::Constructor { params, .. } => {
                         checker.check_signature_type_names(&[], params, None, bind);
@@ -292,7 +309,56 @@ impl<'r> Checker<'r> {
                         );
                     }
                 }
+                checker.restore_class_type_params(hidden);
             }
         });
+    }
+
+    pub(crate) fn hide_class_type_params_in_static(
+        &mut self,
+        class: &ClassDecl,
+        member: &ClassMember,
+        bind: &BindResult,
+    ) -> Vec<(Arc<str>, bool)> {
+        let is_static = match member {
+            ClassMember::Method { modifiers, .. }
+            | ClassMember::Property { modifiers, .. }
+            | ClassMember::Getter { modifiers, .. }
+            | ClassMember::Setter { modifiers, .. } => modifiers.is_static,
+            ClassMember::Constructor { .. } | ClassMember::Field { .. } => false,
+        };
+        if !is_static {
+            return Vec::new();
+        }
+        let own: &[TypeParam] = match member {
+            ClassMember::Method { type_params, .. } => type_params,
+            ClassMember::Property { .. }
+            | ClassMember::Getter { .. }
+            | ClassMember::Setter { .. }
+            | ClassMember::Constructor { .. }
+            | ClassMember::Field { .. } => &[],
+        };
+        let mut hidden = Vec::new();
+        for tp in &class.type_params {
+            if own.iter().any(|o| o.name == tp.name) {
+                continue;
+            }
+            let name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
+            let was_active = self.generics.active_type_params.remove(name.as_ref());
+            self.generics.static_hidden_type_params.insert(name.clone());
+            hidden.push((name, was_active));
+        }
+        hidden
+    }
+
+    pub(crate) fn restore_class_type_params(&mut self, hidden: Vec<(Arc<str>, bool)>) {
+        for (name, was_active) in hidden {
+            self.generics
+                .static_hidden_type_params
+                .remove(name.as_ref());
+            if was_active {
+                self.generics.active_type_params.insert(name);
+            }
+        }
     }
 }
