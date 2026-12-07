@@ -102,7 +102,7 @@ impl<'r> Checker<'r> {
                 }
                 Ok(Supplied::Some(ty, inner)) => {
                     known_count = false;
-                    supplied.push((ty, inner, expr, !ty.is_unresolved()));
+                    supplied.push((ty, inner, expr, !ty.is_error()));
                 }
                 Err(arg_ty) => {
                     self.emit(
@@ -147,7 +147,7 @@ impl<'r> Checker<'r> {
                         .get_list(list)
                         .iter()
                         .any(|m| matches!(self.ty_table.get(*m), TypeKind::Array(_))));
-                let is_empty_array_arg = effective_arg_ty.is_unresolved()
+                let is_empty_array_arg = effective_arg_ty.is_error()
                     && matches!(
                         &self.ast_arena.expr(expr).kind,
                         ExprKind::Array { elements } if elements.is_empty()
@@ -222,7 +222,7 @@ impl<'r> Checker<'r> {
                         vn_sem::output::ForOfPlan::Protocol { .. } => {}
                     }
                 }
-                if arg_ty.is_unresolved() {
+                if arg_ty.is_error() {
                     return Ok(Supplied::Some(arg_ty, None));
                 }
                 Err(arg_ty)

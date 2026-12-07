@@ -24,7 +24,7 @@ impl<'r> Checker<'r> {
                     if let Some(param) = &clause.param {
                         let catch_ty = if let Some(ann) = &clause.type_ann {
                             let declared = checker.resolve_type_node_cached(ann, bind);
-                            if !declared.is_unresolved() && !checker.is_throwable(&declared, bind) {
+                            if !declared.is_error() && !checker.is_throwable(&declared, bind) {
                                 let shown = declared.display(&checker.ty_table, &bind.interner);
                                 checker.emit(
                                     Diagnostic::error(

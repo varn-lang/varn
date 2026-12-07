@@ -16,7 +16,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Type {
         let callee_ty = self.infer_type(rec, callee, bind);
-        if callee_ty.is_unresolved() {
+        if callee_ty.is_error() {
             return Type::Dynamic;
         }
         let callee_ty = if callee_ty.builtin_of(&self.ty_table) == Some(vn_core::BuiltinType::Class)

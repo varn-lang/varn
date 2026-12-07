@@ -64,7 +64,7 @@ impl<'r> Checker<'r> {
         };
         let held = self.infer_type(rec, subject, bind);
         let present = held.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
-        if !present.is_unresolved() {
+        if !present.is_error() {
             out.push((place, present));
         }
     }

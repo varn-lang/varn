@@ -168,10 +168,10 @@ impl<'r> Checker<'r> {
     ) -> bool {
         let source_base = source.apparent(&self.ty_table);
         let target_base = target.apparent(&self.ty_table);
-        if source_base.is_unresolved()
+        if source_base.is_error()
             || (!self.open_parameters(*source, bind).is_empty()
                 && self.open_parameters(*target, bind).is_empty())
-            || target_base.is_unresolved()
+            || target_base.is_error()
             || (source_base.is_numeric() && target_base.is_numeric())
             || (source_base.is_int() && self.is_enum_type_of(&target_base, bind))
             || (target_base.is_int() && self.is_enum_type_of(&source_base, bind))
@@ -323,8 +323,8 @@ impl<'r> Checker<'r> {
         let ty = if let Some(arg) = argument {
             self.with_expected(declared, |c| c.check_expr(rec, arg, bind));
             let given = self.infer_type(rec, arg, bind);
-            let yields_null = given == Type::Null
-                || (!given.is_unresolved() && given.is_nullable(&self.ty_table));
+            let yields_null =
+                given == Type::Null || (!given.is_error() && given.is_nullable(&self.ty_table));
             if let Some(declared) = declared
                 && !yields_null
                 && !self.value_fits(rec, &declared, &given, Some(arg), Some(bind))

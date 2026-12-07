@@ -225,7 +225,7 @@ impl<'r> Checker<'r> {
             Ok(super::arg_validation::Supplied::One(ty)) => vec![ty],
             Ok(super::arg_validation::Supplied::Each(types)) => types,
             Ok(super::arg_validation::Supplied::Some(_, element)) => element.into_iter().collect(),
-            Err(given) if given.is_unresolved() => return false,
+            Err(given) if given.is_error() => return false,
             Err(given) => {
                 let given = given.display(&self.ty_table, &bind.interner);
                 self.emit(

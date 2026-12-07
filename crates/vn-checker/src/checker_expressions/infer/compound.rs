@@ -20,7 +20,7 @@ impl<'r> Checker<'r> {
             self.ast_arena.expr(expr).kind,
             vn_core::ast::ExprKind::Member { optional: true, .. }
         );
-        if (keyed || optional) && !slot.is_unresolved() {
+        if (keyed || optional) && !slot.is_error() {
             Type::make_nullable(slot, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
         } else {
             slot
@@ -36,7 +36,7 @@ impl<'r> Checker<'r> {
     ) -> (Type, bool) {
         let arena = self.ast_arena;
         let obj_ty = self.infer_type(rec, object, bind);
-        if obj_ty.is_unresolved() {
+        if obj_ty.is_error() {
             return (obj_ty, false);
         }
         let obj_ty = obj_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));

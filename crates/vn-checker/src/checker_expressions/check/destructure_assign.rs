@@ -91,12 +91,12 @@ impl Checker<'_> {
                 target: inner,
                 value: default,
             } => {
-                let present = if ty.is_unresolved() {
+                let present = if ty.is_error() {
                     ty
                 } else {
                     ty.non_nullified(Arc::make_mut(&mut self.ty_table))
                 };
-                let expected = (!present.is_unresolved()).then_some(present);
+                let expected = (!present.is_error()).then_some(present);
                 self.with_expected(expected, |c| c.check_expr(rec, *default, bind));
                 self.check_destructure_target(rec, *inner, present, bind);
             }
@@ -167,7 +167,7 @@ impl Checker<'_> {
                         return;
                     }
                 };
-                let member_ty = if ty.is_unresolved() {
+                let member_ty = if ty.is_error() {
                     Type::Error
                 } else if let Some((found, _)) = self.find_member_info(ty, &member, bind) {
                     found

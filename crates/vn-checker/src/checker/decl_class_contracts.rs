@@ -34,8 +34,7 @@ impl<'r> Checker<'r> {
         else {
             return;
         };
-        if self.lineage_is_generic(class, bind) || inherited.is_unresolved() || own.is_unresolved()
-        {
+        if self.lineage_is_generic(class, bind) || inherited.is_error() || own.is_error() {
             return;
         }
         if own == inherited {
@@ -331,7 +330,7 @@ impl<'r> Checker<'r> {
         };
         for promised in &c.implements {
             let contract = self.resolve_type_node_cached(promised, bind);
-            let satisfied = contract.is_unresolved()
+            let satisfied = contract.is_error()
                 || match self.class_contract_satisfied(&contract, &instance, bind) {
                     Some(verdict) => verdict,
                     None => self.types_compatible_cached(&contract, &instance, Some(bind)),

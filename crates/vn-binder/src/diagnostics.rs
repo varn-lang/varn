@@ -18,7 +18,7 @@ impl super::Binder<'_> {
         };
         if !is_async
             || is_generator
-            || declared.is_unresolved()
+            || declared.is_error()
             || vn_sem::types::is_awaitable(&declared, &self.ty_table)
         {
             return;

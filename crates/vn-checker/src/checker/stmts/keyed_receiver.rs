@@ -41,7 +41,7 @@ impl<'r> Checker<'r> {
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => true,
         };
-        if keyed || ty.is_unresolved() {
+        if keyed || ty.is_error() {
             return;
         }
         self.emit(

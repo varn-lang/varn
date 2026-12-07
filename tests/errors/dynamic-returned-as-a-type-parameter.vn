@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+function read<V>(stored: dynamic): V? {
+    return stored;
+}

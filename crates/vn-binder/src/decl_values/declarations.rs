@@ -22,7 +22,7 @@ impl<'r> super::super::Binder<'r> {
                 ty
             };
             let needs_enrich = !has_explicit_ann
-                && (ty.is_none() || ty.as_ref().is_some_and(|t| t.is_unresolved()));
+                && (ty.is_none() || ty.as_ref().is_some_and(|t| t.awaits_inference()));
             let doc = self
                 .doc_at(v.range.start.offset)
                 .map(|text| text.to_string());

@@ -76,7 +76,7 @@ impl<'r> Checker<'r> {
                 let present = self.present_subject(value_ty);
                 for field in fields {
                     let name = bind.interner.resolve(field.name);
-                    let member_ty = if present.is_unresolved() {
+                    let member_ty = if present.is_error() {
                         Type::Error
                     } else if let Some((found, _)) = self.find_member_info(&present, name, bind) {
                         found
@@ -204,8 +204,8 @@ impl<'r> Checker<'r> {
             MatchPattern::Literal(expr) => {
                 self.check_expr(rec, *expr, bind);
                 let given = self.infer_type(rec, *expr, bind);
-                if !value_ty.is_unresolved()
-                    && !given.is_unresolved()
+                if !value_ty.is_error()
+                    && !given.is_error()
                     && !self.value_fits(rec, value_ty, &given, Some(*expr), Some(bind))
                 {
                     let given_s = given.display(&self.ty_table, &bind.interner);
@@ -225,7 +225,7 @@ impl<'r> Checker<'r> {
     }
 
     pub(super) fn present_subject(&mut self, value_ty: &Type) -> Type {
-        if value_ty.is_unresolved() {
+        if value_ty.is_error() {
             *value_ty
         } else {
             value_ty.non_nullified(std::sync::Arc::make_mut(&mut self.ty_table))

@@ -73,7 +73,7 @@ impl<'r> Checker<'r> {
                 expected
             };
             let deferred = argument.is_some()
-                && actual.is_unresolved()
+                && actual.is_error()
                 && self.can_defer_decoder_return(check_expected, bind);
             let fits = if check_expected == Type::This {
                 argument.is_some_and(|value| self.is_receiver_value(rec, value, bind))

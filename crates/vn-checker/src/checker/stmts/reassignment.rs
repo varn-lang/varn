@@ -139,11 +139,11 @@ impl<'r> Checker<'r> {
             return Vec::new();
         };
         let declared = self.declared_place_type(rec, target, &place, bind);
-        if declared.is_unresolved() || !declared.is_nullable(&self.ty_table) {
+        if declared.is_error() || !declared.is_nullable(&self.ty_table) {
             return Vec::new();
         }
         let given = self.infer_type(rec, value, bind);
-        if given.is_unresolved() || given.is_nullable(&self.ty_table) || given == Type::Null {
+        if given.is_error() || given.is_nullable(&self.ty_table) || given == Type::Null {
             return Vec::new();
         }
         let present = declared.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));

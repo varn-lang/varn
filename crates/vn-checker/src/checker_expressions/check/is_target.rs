@@ -35,7 +35,7 @@ impl<'r> Checker<'r> {
     ) {
         let held = self.infer_type(rec, expression, bind);
         let target = self.resolve_type_node_cached(type_ann, bind);
-        if held.is_unresolved() || target.is_unresolved() {
+        if held.is_error() || target.is_error() {
             return;
         }
         let exact = |checker: &Self, ty: Type| match checker.ty_table.get(ty.0) {

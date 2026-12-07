@@ -201,7 +201,7 @@ pub fn run_pipeline(
             .get(&sym.offset)
             .filter(|info| info.symbol_id == Some(id))
             .map(|i| i.ty)
-            .filter(|t| !t.is_unresolved());
+            .filter(|t| !t.awaits_inference());
         if let Some(ty) = recorded.or(sym.ty) {
             resolved_types.insert(id, ty);
         }

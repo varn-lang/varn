@@ -60,7 +60,7 @@ impl<'r> Checker<'r> {
                 is_hash,
                 ..
             } => {
-                let scrutinee_is_nominal = if value_ty.is_unresolved() {
+                let scrutinee_is_nominal = if value_ty.is_error() {
                     None
                 } else {
                     let scrutinee =
@@ -91,11 +91,11 @@ impl<'r> Checker<'r> {
                 for prop in properties {
                     let key = bind.interner.resolve(prop.key);
                     let defaulted = matches!(prop.value, Pattern::Assignment { .. });
-                    if !value_ty.is_unresolved() {
+                    if !value_ty.is_error() {
                         self.check_member_access_rights(value_ty, key, prop.value.range(), bind);
                     }
                     if !defaulted
-                        && !value_ty.is_unresolved()
+                        && !value_ty.is_error()
                         && !self.member_exists_cached(value_ty, key, bind)
                     {
                         self.emit(
@@ -150,7 +150,7 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) -> Type {
-        if value_ty.is_unresolved() {
+        if value_ty.is_error() {
             return *value_ty;
         }
         if let vn_core::TypeKind::Record(id) | vn_core::TypeKind::Interface(id) =

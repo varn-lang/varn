@@ -341,20 +341,20 @@ tests/dynamic-boundary-arguments.test.vn|runtime|2|0|1
 tests/dynamic-boundary-collections.test.vn|declared|47|0|14
 tests/dynamic-boundary-collections.test.vn|runtime|2|0|1
 tests/dynamic-boundary-collections.test.vn|type parameter|4|0|0
-tests/dynamic-boundary-collections.test.vn|union|2|0|0
 tests/dynamic-boundary-coroutines.test.vn|declared|26|0|10
 tests/dynamic-boundary-coroutines.test.vn|runtime|6|0|5
-tests/dynamic-boundary-object-to-map.test.vn|declared|3|0|2
+tests/dynamic-boundary-object-to-map.test.vn|declared|2|0|2
 tests/dynamic-boundary-object-to-map.test.vn|object type|2|0|1
 tests/dynamic-boundary-object-to-map.test.vn|runtime|2|0|1
-tests/dynamic-boundary-object-to-map.test.vn|type parameter|6|0|0
-tests/dynamic-boundary-object-types.test.vn|declared|18|0|7
+tests/dynamic-boundary-object-to-map.test.vn|type parameter|7|0|0
+tests/dynamic-boundary-object-types.test.vn|declared|8|0|7
 tests/dynamic-boundary-object-types.test.vn|object type|20|4|5
 tests/dynamic-boundary-object-types.test.vn|runtime|2|0|1
-tests/dynamic-boundary-object-types.test.vn|type parameter|1|0|0
-tests/dynamic-boundary-recursive-types.test.vn|declared|8|0|4
+tests/dynamic-boundary-object-types.test.vn|type parameter|11|0|0
+tests/dynamic-boundary-recursive-types.test.vn|declared|3|0|4
 tests/dynamic-boundary-recursive-types.test.vn|object type|5|1|1
 tests/dynamic-boundary-recursive-types.test.vn|runtime|2|0|1
+tests/dynamic-boundary-recursive-types.test.vn|type parameter|5|0|0
 tests/dynamic-boundary.test.vn|declared|124|0|34
 tests/dynamic-boundary.test.vn|object type|2|0|0
 tests/dynamic-boundary.test.vn|runtime|3|0|3
@@ -566,9 +566,9 @@ tests/json-decode-validates.test.vn|object type|11|0|6
 tests/json-decode-validates.test.vn|runtime|0|0|1
 tests/json-decode-validates.test.vn|type parameter|12|0|0
 tests/json-decode-validates.test.vn|union|3|0|0
-tests/json-parse-materializes-maps.test.vn|declared|3|0|3
+tests/json-parse-materializes-maps.test.vn|declared|2|0|3
 tests/json-parse-materializes-maps.test.vn|runtime|2|0|1
-tests/json-parse-materializes-maps.test.vn|type parameter|6|0|0
+tests/json-parse-materializes-maps.test.vn|type parameter|7|0|0
 tests/json-parse-materializes-maps.test.vn|union|28|0|8
 tests/json-stringify-finite.test.vn|declared|0|0|1
 tests/json-stringify-finite.test.vn|runtime|0|0|1

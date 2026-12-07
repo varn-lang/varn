@@ -103,8 +103,16 @@ impl<'r> Checker<'r> {
     ) {
         self.check_expr(rec, right, bind);
         let right_ty = self.infer_type(rec, right, bind);
-        self.reject_dynamic_operand(&right_ty, "iterate over", self.ast_arena.expr(right).range);
-        if !right_ty.is_unresolved() && right_ty.is_nullable(&self.ty_table) {
+        let right_ty = if self.reject_dynamic_operand(
+            &right_ty,
+            "iterate over",
+            self.ast_arena.expr(right).range,
+        ) {
+            Type::Error
+        } else {
+            right_ty
+        };
+        if !right_ty.is_error() && right_ty.is_nullable(&self.ty_table) {
             let shown = right_ty.display(&self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
@@ -135,8 +143,12 @@ impl<'r> Checker<'r> {
                 elem
             }
             None => {
-                self.require_keyed_receiver(rec, right, bind);
-                Type::Str
+                if right_ty.is_error() {
+                    Type::Error
+                } else {
+                    self.require_keyed_receiver(rec, right, bind);
+                    Type::Str
+                }
             }
         };
         self.cursor.loop_depth += 1;
@@ -168,7 +180,7 @@ impl<'r> Checker<'r> {
 
                 if let Some(ann_ty) = &ann_ty_opt {
                     let init_ty = self.infer_type(rec, init_expr, bind);
-                    let is_empty_array = init_ty.is_unresolved()
+                    let is_empty_array = init_ty.is_error()
                         && matches!(&self.ast_arena.expr(init_expr).kind, vn_core::ast::ExprKind::Array { elements } if elements.is_empty());
                     if !is_empty_array
                         && !self.value_fits(rec, ann_ty, &init_ty, Some(init_expr), Some(bind))

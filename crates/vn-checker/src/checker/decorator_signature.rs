@@ -130,7 +130,7 @@ impl<'r> Checker<'r> {
         let ret_ty = vn_sem::types::Type::resolved(ft.return_type);
         if check_return
             && is_async_target
-            && !ret_ty.is_unresolved()
+            && !ret_ty.is_error()
             && !vn_sem::types::is_awaitable(&ret_ty, &self.ty_table)
         {
             self.emit(

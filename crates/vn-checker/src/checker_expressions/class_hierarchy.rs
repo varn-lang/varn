@@ -119,7 +119,7 @@ impl<'r> Checker<'r> {
             | vn_core::TypeKind::Record(_)
             | vn_core::TypeKind::Interface(_)
             | vn_core::TypeKind::EnumVariant { .. }
-            | vn_core::TypeKind::TypePredicate { .. } => ty.is_unresolved(),
+            | vn_core::TypeKind::TypePredicate { .. } => ty.is_error(),
         }
     }
 }

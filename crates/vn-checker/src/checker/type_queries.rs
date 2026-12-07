@@ -251,7 +251,7 @@ impl<'r> Checker<'r> {
         if !is_async || is_generator {
             return declared;
         }
-        if !declared.is_unresolved() && !vn_sem::types::is_awaitable(&declared, &self.ty_table) {
+        if !declared.is_error() && !vn_sem::types::is_awaitable(&declared, &self.ty_table) {
             let shown = declared.display(&self.ty_table, &bind.interner);
             self.emit(
                 vn_core::Diagnostic::error(

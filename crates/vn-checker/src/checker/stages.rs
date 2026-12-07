@@ -216,12 +216,12 @@ pub(super) fn assemble(
             let current_is_weak = match &sym.ty {
                 None => true,
                 Some(t) => {
-                    t.is_unresolved()
+                    t.awaits_inference()
                         || match checker.ty_table.get(t.0) {
                             vn_core::TypeKind::Fn(fid) => vn_sem::types::Type::resolved(
                                 checker.ty_table.get_function(fid).return_type,
                             )
-                            .is_unresolved(),
+                            .awaits_inference(),
                             vn_core::TypeKind::Primitive(_)
                             | vn_core::TypeKind::Literal(_)
                             | vn_core::TypeKind::This

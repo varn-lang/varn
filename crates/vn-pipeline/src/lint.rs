@@ -173,7 +173,7 @@ fn type_facts(
         let Some(entry) = checked.expr_table.get(&object.index()) else {
             continue;
         };
-        if entry.ty.is_unresolved() {
+        if entry.ty.awaits_inference() {
             continue;
         }
         if vn_sem::types::is_reference_object(&entry.ty, table, bind, resolver) {

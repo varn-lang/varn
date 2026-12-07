@@ -18,7 +18,7 @@ pub(super) fn params_accept(
         && target.iter().zip(source).all(|(given, taken)| {
             given.is_rest == taken.is_rest
                 && (!given.optional || omissible(taken) || t(taken.ty).is_nullable(table))
-                && (t(taken.ty).is_unresolved()
+                && (t(taken.ty).is_error()
                     || types_compatible_impl(
                         &t(taken.ty),
                         &t(given.ty),

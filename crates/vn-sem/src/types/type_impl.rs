@@ -261,7 +261,7 @@ impl Type {
         self.0 == CheckerTyId::DYNAMIC
     }
 
-    pub fn is_unresolved(&self) -> bool {
+    pub fn awaits_inference(&self) -> bool {
         self.is_dynamic() || self.is_error()
     }
 

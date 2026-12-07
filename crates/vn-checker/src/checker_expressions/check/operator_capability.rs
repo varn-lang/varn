@@ -204,7 +204,7 @@ impl Checker<'_> {
         label: &str,
     ) {
         let ty = self.infer_type(rec, operand, bind);
-        if ty.is_unresolved() {
+        if ty.is_error() {
             return;
         }
         let accepted =

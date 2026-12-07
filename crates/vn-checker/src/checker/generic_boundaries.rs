@@ -50,7 +50,7 @@ impl Checker<'_> {
             if !seen.insert(ty.0) {
                 continue;
             }
-            if ty.is_unresolved() {
+            if ty.is_error() {
                 return true;
             }
             pending.extend(ty.components(&self.ty_table));

@@ -20,7 +20,7 @@ impl<'r> Checker<'r> {
         for (ap, ep) in params.iter().zip(expected_fn.params.iter()) {
             let has_ann = ap.type_ann.is_some();
             let ep_ty = Type::resolved(ep.ty);
-            if has_ann || ep_ty.is_unresolved() {
+            if has_ann || ep_ty.is_error() {
                 continue;
             }
             let ep_ty = if ep.optional && ap.default.is_none() {
@@ -58,7 +58,7 @@ impl<'r> Checker<'r> {
         }
         let present = self.infer_type(rec, left, bind);
         let present = present.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
-        (!present.is_unresolved()).then_some(present)
+        (!present.is_error()).then_some(present)
     }
 
     pub(crate) fn expected_for(&self, expr: ExprId) -> Option<Type> {
@@ -111,7 +111,7 @@ impl<'r> Checker<'r> {
     pub(crate) fn expected_return_from_fn_type(&self) -> Option<Type> {
         self.expected_fn_type()
             .map(|ft| Type::resolved(ft.return_type))
-            .filter(|t| !t.is_unresolved())
+            .filter(|t| !t.is_error())
     }
 }
 

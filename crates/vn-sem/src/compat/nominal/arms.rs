@@ -292,7 +292,7 @@ pub fn nominal_arms(
         (TypeKind::Fn(fid1), TypeKind::Fn(fid2)) => {
             let ft1 = table.get_function(fid1).clone();
             let ft2 = table.get_function(fid2).clone();
-            let return_ok = t(ft2.return_type).is_unresolved()
+            let return_ok = t(ft2.return_type).is_error()
                 || matches!(
                     table.get(ft1.return_type),
                     TypeKind::Primitive(vn_core::LangPrimitive::Void)

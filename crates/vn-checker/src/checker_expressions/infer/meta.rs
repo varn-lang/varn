@@ -6,7 +6,7 @@ use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
     fn field_value_type(&mut self, target_ty: Type, bind: &BindResult) -> Type {
-        if target_ty.is_unresolved() {
+        if target_ty.is_error() {
             return target_ty;
         }
         let members = crate::checker_expressions::members::get_members_of_type(

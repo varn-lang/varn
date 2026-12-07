@@ -78,7 +78,7 @@ fn collect_returns(
                 Some(entry) => entry.ty,
                 None => checker.infer_type(rec, *e, bind),
             };
-            if ty.is_unresolved() {
+            if ty.is_error() {
                 out.dynamic = true;
             } else {
                 out.typed.push(ty);

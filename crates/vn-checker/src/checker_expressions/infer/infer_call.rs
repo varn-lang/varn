@@ -188,7 +188,7 @@ impl<'r> Checker<'r> {
                     .or_else(|| {
                         let ep = expected_params.get(i)?;
                         let given = Type::resolved(ep.ty);
-                        if given.is_unresolved() {
+                        if given.is_error() {
                             return None;
                         }
                         Some(if ep.optional && p.default.is_none() {

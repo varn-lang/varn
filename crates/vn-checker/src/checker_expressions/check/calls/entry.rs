@@ -145,7 +145,7 @@ impl<'r> Checker<'r> {
         let holds_value = self.callee_is_value_binding(callee, bind);
         let is_member = matches!(arena.expr(callee).kind, ExprKind::Member { .. });
         if (holds_value || is_member)
-            && !callee_ty.is_unresolved()
+            && !callee_ty.is_error()
             && !self.is_callable(callee_kind, bind)
         {
             self.emit(

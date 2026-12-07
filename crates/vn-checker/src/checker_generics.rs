@@ -107,7 +107,7 @@ pub(crate) fn build_call_mapping(
         if let Some(expected) = checker
             .cursor
             .expected_type
-            .filter(|expected| !expected.is_unresolved())
+            .filter(|expected| !expected.is_error())
             .filter(|_| checker.cursor.expected_owner == Some(call_index))
         {
             let mut from_return = FxHashMap::default();
@@ -120,7 +120,7 @@ pub(crate) fn build_call_mapping(
                 &bind.interner,
             );
             for (name, ty) in from_return {
-                if ty.is_unresolved() {
+                if ty.is_error() {
                     continue;
                 }
                 mapping.entry(name).or_insert(ty);

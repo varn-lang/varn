@@ -41,8 +41,8 @@ impl<'r> Checker<'r> {
         if lo_dynamic || hi_dynamic {
             return;
         }
-        let domain_ok = |t: &Type| t.is_unresolved() || *t == Type::Int || *t == Type::Char;
-        let same = lo.is_unresolved() || hi.is_unresolved() || lo == hi;
+        let domain_ok = |t: &Type| t.is_error() || *t == Type::Int || *t == Type::Char;
+        let same = lo.is_error() || hi.is_error() || lo == hi;
         if !(domain_ok(&lo) && domain_ok(&hi) && same) {
             let lo_s = lo.display(&self.ty_table, &bind.interner);
             let hi_s = hi.display(&self.ty_table, &bind.interner);
@@ -86,7 +86,7 @@ impl<'r> Checker<'r> {
     ) {
         self.check_expr(rec, object, bind);
         let obj_ty = self.infer_type(rec, object, bind);
-        if !obj_ty.is_unresolved() && !self.has_replaceable_fields(&obj_ty) {
+        if !obj_ty.is_error() && !self.has_replaceable_fields(&obj_ty) {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::InvalidWithReceiver,
@@ -135,7 +135,7 @@ impl<'r> Checker<'r> {
                             None
                         }
                     };
-                    let expected = match (&member, obj_ty.is_unresolved()) {
+                    let expected = match (&member, obj_ty.is_error()) {
                         (Some(name), false) => {
                             self.check_member_access_rights(&obj_ty, name, prop_range, bind);
                             let found = self.find_member_info(&obj_ty, name, bind);

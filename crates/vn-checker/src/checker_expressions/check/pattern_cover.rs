@@ -76,7 +76,7 @@ impl Checker<'_> {
                 None => true,
             },
             MatchPattern::Tuple(items) => {
-                if !ty.is_unresolved() && ty.is_nullable(&self.ty_table) {
+                if !ty.is_error() && ty.is_nullable(&self.ty_table) {
                     return false;
                 }
                 let fixed: Option<Vec<Type>> =
@@ -100,7 +100,7 @@ impl Checker<'_> {
                                 .all(|(item, item_ty)| self.irrefutable_for(item, item_ty, bind))
                     }
                     None => {
-                        ty.is_unresolved()
+                        ty.is_error()
                             && items
                                 .iter()
                                 .all(|item| self.irrefutable_for(item, &Type::Dynamic, bind))
@@ -108,7 +108,7 @@ impl Checker<'_> {
                 }
             }
             MatchPattern::Record { fields, .. } => {
-                if !ty.is_unresolved() && ty.is_nullable(&self.ty_table) {
+                if !ty.is_error() && ty.is_nullable(&self.ty_table) {
                     return false;
                 }
                 for field in fields {
@@ -116,7 +116,7 @@ impl Checker<'_> {
                     let found = self
                         .find_member_info(ty, name, bind)
                         .map(|(found, _)| found);
-                    if found.is_none() && !ty.is_unresolved() {
+                    if found.is_none() && !ty.is_error() {
                         return false;
                     }
                     let Some(sub) = &field.pattern else { continue };
@@ -170,7 +170,7 @@ impl Checker<'_> {
                 }
             }
             MatchPattern::Array { elements, rest } => {
-                let present = if subject_ty.is_unresolved() {
+                let present = if subject_ty.is_error() {
                     *subject_ty
                 } else {
                     subject_ty.non_nullified(std::sync::Arc::make_mut(&mut self.ty_table))

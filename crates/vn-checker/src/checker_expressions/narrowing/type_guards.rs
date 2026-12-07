@@ -59,7 +59,7 @@ impl<'r> Checker<'r> {
                     && let Some(place) = self.place_of(rec, argument, bind)
                 {
                     let original_ty =
-                        Some(self.infer_type(rec, argument, bind)).filter(|ty| !ty.is_unresolved());
+                        Some(self.infer_type(rec, argument, bind)).filter(|ty| !ty.is_error());
                     if is_true_branch {
                         if let Some(orig) = original_ty {
                             let orig_kind = self.ty_table.get(orig.0);

@@ -342,7 +342,7 @@ impl<'r> Checker<'r> {
             };
             let got = self.resolve_type_node_cached(get_ann, bind);
             let taken = self.resolve_type_node_cached(set_ann, bind);
-            if got.is_unresolved() || taken.is_unresolved() || got == taken {
+            if got.is_error() || taken.is_error() || got == taken {
                 continue;
             }
             let name = bind.interner.resolve(*key);

@@ -23,7 +23,7 @@ impl<'r> Binder<'r> {
             },
         };
         if p.is_rest && !matches!(self.ty_table.get(ty.0), vn_core::TypeKind::Array(_)) {
-            if p.type_ann.is_some() && !ty.is_unresolved() {
+            if p.type_ann.is_some() && !ty.is_error() {
                 self.report_rest_param_not_array(p);
             }
             Type::array(ty, &mut *Arc::make_mut(&mut self.ty_table))
@@ -34,7 +34,7 @@ impl<'r> Binder<'r> {
 
     pub(crate) fn param_binding_type(&mut self, p: &Param, site: ParamSite) -> Type {
         let declared = self.param_type(p, site);
-        if p.is_optional && p.default.is_none() && !p.is_rest && !declared.is_unresolved() {
+        if p.is_optional && p.default.is_none() && !p.is_rest && !declared.is_error() {
             Type::make_nullable(declared, &mut *Arc::make_mut(&mut self.ty_table))
         } else {
             declared

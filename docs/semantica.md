@@ -42,6 +42,14 @@ manda el código (Ley 12).
   `TypeError` que dice qué se esperaba (`as-checks-narrowing-at-runtime.test.vn`).
 - `throw` y `catch (e: T)` solo admiten `Error` y sus subclases
   (`throw-dynamic.vn`, `catch-annotation-is-not-an-error.vn`).
+- Todo valor entra en un `dynamic`; un `dynamic` no entra en ningún otro tipo sin un
+  cast, tampoco dentro de un array, un record, un `with` o un retorno genérico
+  (`dynamic-element-in-a-typed-array.vn`, `dynamic-field-in-a-typed-record.vn`,
+  `dynamic-with-value.vn`, `dynamic-returned-as-a-type-parameter.vn`).
+- Un `dynamic` no indexa, no limita un rango, no se expande, no se espera con
+  `await` ni se libera con `using` sin un cast (`dynamic-array-index.vn`,
+  `dynamic-range-bound.vn`, `dynamic-array-spread.vn`, `dynamic-await.vn`,
+  `dynamic-using.vn`).
 - Un `dynamic` no se destructura, no se construye con `new` ni se lanza sin un cast
   (`dynamic-destructure.vn`, `dynamic-new.vn`).
 - Un `is` entre tipos que no comparten ningún valor es un error
@@ -158,6 +166,7 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 
 - Los nombres de los parámetros de tipo son cadenas en el checker; cada uno debería
   ser un identificador resuelto por el binder.
-- Dynamic, Error y la inferencia pendiente comparten hoy una representación y
-  `is_unresolved` las trata igual.
+- Donde la inferencia no llega a un tipo, el checker responde `dynamic` en vez de un
+  tipo propio: el error es seguro (pide un cast) pero el mensaje no dice que faltó
+  inferir.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).

@@ -262,7 +262,7 @@ impl<'r> Checker<'r> {
                             .map(|node| self.resolve_type_node_cached(node, bind))
                             .unwrap_or(Type::Dynamic);
 
-                        if param_ty.is_unresolved()
+                        if param_ty.is_error()
                             && let Some(ref class_name) = self.cursor.current_class
                             && let Some(members) =
                                 bind.get_class_entry(class_name).map(|e| e.members.clone())

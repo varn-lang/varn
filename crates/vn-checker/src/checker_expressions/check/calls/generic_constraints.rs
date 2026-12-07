@@ -20,7 +20,7 @@ impl<'r> Checker<'r> {
             else {
                 continue;
             };
-            if supplied.is_unresolved() {
+            if supplied.is_error() {
                 continue;
             }
             let constraint = map_generics_cached(self, &Type::resolved(*constraint), mapping);

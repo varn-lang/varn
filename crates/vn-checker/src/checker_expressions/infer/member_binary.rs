@@ -25,7 +25,7 @@ pub(super) fn infer_member_type(
         obj_ty
     };
 
-    if obj_ty.is_unresolved() {
+    if obj_ty.is_error() {
         return obj_ty;
     }
 
@@ -135,7 +135,7 @@ pub(super) fn infer_binary_type(
             if l_raw.is_error() || r_raw.is_error() {
                 return Type::Error;
             }
-            if l.is_unresolved() || r.is_unresolved() {
+            if l.is_error() || r.is_error() {
                 return Type::Error;
             }
             let unresolved = Type::Error;

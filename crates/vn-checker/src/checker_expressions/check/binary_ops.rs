@@ -49,8 +49,8 @@ impl<'r> Checker<'r> {
         let l_base = l_base_raw.apparent(&self.ty_table);
         let r_base = r_base_raw.apparent(&self.ty_table);
         let is_type_param_b = |t: &Type, checker: &Checker| matches!(checker.ty_table.get(t.0), vn_core::TypeKind::Named(n, _) if checker.generics.active_type_params.contains(bind.interner.resolve(n)));
-        if !l_base.is_unresolved()
-            && !r_base.is_unresolved()
+        if !l_base.is_error()
+            && !r_base.is_error()
             && !is_type_param_b(&l_base, self)
             && !is_type_param_b(&r_base, self)
         {

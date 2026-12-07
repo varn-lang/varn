@@ -1,6 +1,6 @@
-use crate::checker_expressions::check::calls::Supplied;
 use super::Checker;
 use crate::checker::recorder::Recorder;
+use crate::checker_expressions::check::calls::Supplied;
 use vn_core::ast::ExprId;
 use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
@@ -19,9 +19,9 @@ impl<'r> Checker<'r> {
             match el {
                 vn_core::ast::ArrayEl::Expr(e) => {
                     let ty = self.infer_type(rec, *e, bind);
-                    if ty.is_unresolved() {
+                    if ty.is_dynamic() {
                         holds_dynamic = true;
-                    } else {
+                    } else if !ty.is_error() {
                         elem_tys.push(ty);
                     }
                 }
@@ -33,9 +33,9 @@ impl<'r> Checker<'r> {
                         Ok(Supplied::One(_) | Supplied::Some(_, None)) | Err(_) => Vec::new(),
                     };
                     for item in spread {
-                        if item.is_unresolved() {
+                        if item.is_dynamic() {
                             holds_dynamic = true;
-                        } else {
+                        } else if !item.is_error() {
                             elem_tys.push(item);
                         }
                     }
@@ -123,8 +123,8 @@ impl<'r> Checker<'r> {
                     });
                     self.cursor.current_scope = saved_scope;
                     if let Some(expected) = self.cursor.expected_type
-                        && !expected.is_unresolved()
-                        && !ty.is_unresolved()
+                        && !expected.is_error()
+                        && !ty.is_error()
                         && ty != expected
                         && self.value_fits(rec, &expected, &ty, Some(*e), Some(bind))
                     {
