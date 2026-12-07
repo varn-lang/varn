@@ -1,0 +1,4 @@
+// expect: error[VN3005]
+for (const index = 0; index < 3; index++) {
+    print(index);
+}

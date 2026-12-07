@@ -1,0 +1,4 @@
+// expect: error[VN3005]
+const counter = 0;
+counter++;
+print(counter);

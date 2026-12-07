@@ -106,14 +106,22 @@ impl<'r> Binder<'r> {
                 self.current = saved;
             }
             StmtKind::ForIn {
-                left, right, body, ..
+                kind,
+                left,
+                right,
+                body,
+                ..
             } => {
                 let (right, body) = (*right, *body);
+                let loop_kind = match kind {
+                    VarKind::Const => SymbolKind::Const,
+                    VarKind::Let => SymbolKind::Let,
+                };
                 let child = self.scopes.child(ScopeKind::Block, self.current);
                 let saved = self.current;
                 self.current = child;
                 let line = arena.expr(right).range.start.line;
-                self.bind_pattern(left, SymbolKind::Let, line, None, None, false);
+                self.bind_pattern(left, loop_kind, line, None, None, false);
                 self.bind_expr(right);
                 self.bind_stmt(body);
                 self.current = saved;

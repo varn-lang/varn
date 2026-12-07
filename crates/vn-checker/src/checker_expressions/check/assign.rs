@@ -270,6 +270,9 @@ impl<'r> Checker<'r> {
     pub(super) fn check_update(&mut self, rec: &mut Recorder, operand: ExprId, bind: &BindResult) {
         let arena = self.ast_arena;
         self.check_expr(rec, operand, bind);
+        if let vn_core::ast::ExprKind::Identifier { name } = &arena.expr(operand).kind {
+            self.check_reassignable(*name, arena.expr(operand).range, bind);
+        }
         self.require_number(rec, operand, "'++' and '--'", bind);
         self.plan_value_update(rec, operand, bind);
         if self.cursor.pure_scope.is_some() {

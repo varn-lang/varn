@@ -1,0 +1,5 @@
+// expect: error[VN3005]
+const values = [1, 2, 3];
+for (const value in values) {
+    value = 0;
+}
