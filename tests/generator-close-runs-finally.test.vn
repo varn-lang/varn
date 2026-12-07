@@ -124,14 +124,17 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
         expect(log.join(",")).toBe("break,return,throw,caught");
     });
 
-    await it("a labelled continue closes the inner generator each time", async () => {
+    await it("returning from a nested loop closes the inner generator each time", async () => {
         log = [];
-        outer: for(let i = 0; i < 3; i++) {
-            for(const v in counted("in" + i.toString())) {
+        function leaveAtFirst(name: str): void {
+            for(const v in counted(name)) {
                 if(v == 0) {
-                    continue outer;
+                    return;
                 }
             }
+        }
+        for(let i = 0; i < 3; i++) {
+            leaveAtFirst("in" + i.toString());
         }
         expect(log.join(",")).toBe("in0,in1,in2");
     });

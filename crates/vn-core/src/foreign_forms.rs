@@ -28,6 +28,7 @@ pub enum ForeignForm {
     Destructor,
     ModuleBlock,
     WithStatement,
+    LabeledJump,
     ExportDefault,
     DefaultImport,
     MatchWithoutParens,
@@ -139,6 +140,7 @@ impl ForeignForm {
             Self::TupleBrackets => "[A, B]",
             Self::Overload => "function f(...): T;",
             Self::WithStatement => "with (obj) { ... }",
+            Self::LabeledJump => "label: for (...) { ... break label }",
             Self::ExportDefault => "export default",
             Self::DefaultImport => "import name from \"module\"",
             Self::MatchWithoutParens => "match x { ... }",
@@ -225,6 +227,9 @@ impl ForeignForm {
             Self::ModuleBlock => "write `namespace Name { ... }`",
             Self::WithStatement => {
                 "bind the values with `const`; `with` builds a copy as `value with { field: x }`"
+            }
+            Self::LabeledJump => {
+                "`break` and `continue` act on the innermost loop: move the inner loops into a function and `return`"
             }
             Self::ExportDefault => {
                 "export by name, as `export function f`, and import it with `import { f }`"

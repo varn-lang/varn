@@ -101,7 +101,6 @@ impl<'r> Checker<'r> {
         let saved_in_generator = std::mem::replace(&mut self.cursor.in_generator, is_generator);
         let saved_loop_depth = self.cursor.loop_depth;
         let saved_switch_depth = self.cursor.switch_depth;
-        let saved_labels = std::mem::take(&mut self.cursor.loop_labels);
         let saved_narrowed = std::mem::take(&mut self.narrow.narrowed);
         let saved_aliases = std::mem::take(&mut self.narrow.aliases);
         let enclosing_subjects = self.cursor.predicate_subjects.len();
@@ -123,7 +122,6 @@ impl<'r> Checker<'r> {
         self.cursor.in_generator = saved_in_generator;
         self.cursor.loop_depth = saved_loop_depth;
         self.cursor.switch_depth = saved_switch_depth;
-        self.cursor.loop_labels = saved_labels;
         self.narrow.narrowed = saved_narrowed;
         self.narrow.aliases = saved_aliases;
         self.mark_infer_env_dirty();

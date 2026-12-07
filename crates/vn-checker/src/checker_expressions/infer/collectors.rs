@@ -117,14 +117,13 @@ fn collect_returns(
                 collect_returns(f, checker, rec, bind, out);
             }
         }
-        StmtKind::Labeled { body, .. } => collect_returns(*body, checker, rec, bind, out),
 
         StmtKind::Empty
         | StmtKind::Expr { .. }
         | StmtKind::Decl(_)
         | StmtKind::Error
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Using { .. }
         | StmtKind::Debugger => {}

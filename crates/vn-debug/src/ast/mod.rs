@@ -161,17 +161,11 @@ pub(super) fn print_stmt(
                 print_expr(arg, arena, &child_indent, true, interner);
             }
         }
-        StmtKind::Break { label, .. } => {
-            let l = label
-                .map(|a| format!(" {}", interner.resolve(a)))
-                .unwrap_or_default();
-            terminal::log(format!("{indent}{marker}{}{l}", chalk("Break").bold()));
+        StmtKind::Break => {
+            terminal::log(format!("{indent}{marker}{}", chalk("Break").bold()));
         }
-        StmtKind::Continue { label, .. } => {
-            let l = label
-                .map(|a| format!(" {}", interner.resolve(a)))
-                .unwrap_or_default();
-            terminal::log(format!("{indent}{marker}{}{l}", chalk("Continue").bold()));
+        StmtKind::Continue => {
+            terminal::log(format!("{indent}{marker}{}", chalk("Continue").bold()));
         }
         StmtKind::Throw { argument } => {
             let argument = *argument;
@@ -235,15 +229,6 @@ pub(super) fn print_stmt(
                     );
                 }
             }
-        }
-        StmtKind::Labeled { label, body } => {
-            let body = *body;
-            terminal::log(format!(
-                "{indent}{marker}{} {}:",
-                chalk("Label").bold(),
-                chalk(interner.resolve(*label)).cyan()
-            ));
-            print_stmt(body, arena, &child_indent, true, interner);
         }
         StmtKind::Debugger => {
             terminal::log(format!("{indent}{marker}{}", chalk("Debugger").bold()))

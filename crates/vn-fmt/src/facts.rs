@@ -195,12 +195,11 @@ pub fn collect(stream: &TokenStream, program: &Program, arena: &AstArena) -> Fac
             | StmtKind::For { .. }
             | StmtKind::ForIn { .. }
             | StmtKind::Return { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => {}
         }
     }

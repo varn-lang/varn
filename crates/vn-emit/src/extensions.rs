@@ -302,12 +302,11 @@ pub(super) fn emit_extensions(
                     | StmtKind::For { .. }
                     | StmtKind::ForIn { .. }
                     | StmtKind::Return { .. }
-                    | StmtKind::Break { .. }
-                    | StmtKind::Continue { .. }
+                    | StmtKind::Break
+                    | StmtKind::Continue
                     | StmtKind::Throw { .. }
                     | StmtKind::Try { .. }
                     | StmtKind::Using { .. }
-                    | StmtKind::Labeled { .. }
                     | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&body)),
                 });
                 (b, em.take_frame())

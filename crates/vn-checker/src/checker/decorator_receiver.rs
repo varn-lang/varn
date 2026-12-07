@@ -59,8 +59,8 @@ fn stmt_uses_receiver(arena: &AstArena, id: StmtId) -> bool {
                 || stmt_uses_receiver(arena, *body)
         }
         StmtKind::Return { argument } => argument.is_some_and(|e| expr_uses_receiver(arena, e)),
-        StmtKind::Break { .. } => false,
-        StmtKind::Continue { .. } => false,
+        StmtKind::Break => false,
+        StmtKind::Continue => false,
         StmtKind::Throw { argument } => expr_uses_receiver(arena, *argument),
         StmtKind::Try {
             block,
@@ -80,7 +80,6 @@ fn stmt_uses_receiver(arena: &AstArena, id: StmtId) -> bool {
             pattern_default_uses_receiver(arena, &d.id)
                 || d.init.is_some_and(|e| expr_uses_receiver(arena, e))
         }),
-        StmtKind::Labeled { body, .. } => stmt_uses_receiver(arena, *body),
     }
 }
 

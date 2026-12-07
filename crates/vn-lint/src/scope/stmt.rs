@@ -159,11 +159,10 @@ impl<'a> Scopes<'a> {
                     );
                 }
             }
-            StmtKind::Labeled { body, .. } => self.stmt(*body),
             StmtKind::Empty
             | StmtKind::Error
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Debugger => {}
         }
     }

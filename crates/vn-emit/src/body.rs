@@ -28,7 +28,6 @@ mod expr_update;
 mod expr_value_update;
 mod field_access;
 mod finally_splice;
-mod loop_labels;
 mod match_pattern;
 mod name_resolution;
 mod namespace_access;

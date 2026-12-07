@@ -38,17 +38,16 @@ impl<'a> FnEmitter<'a> {
             | StmtKind::For { .. }
             | StmtKind::ForIn { .. }
             | StmtKind::Return { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => self.lower_stmt(s),
         }
     }
 
-    pub(super) fn lower_plain_stmt(&mut self, s: StmtId) -> Vec<TirStmt> {
+    pub(super) fn lower_stmt(&mut self, s: StmtId) -> Vec<TirStmt> {
         let one = |s: TirStmt| vec![s];
         let drained = |em: &mut Self, built: Vec<TirStmt>| {
             let mut out = std::mem::take(&mut em.pending);
@@ -116,8 +115,8 @@ impl<'a> FnEmitter<'a> {
                 let a = self.lower_expr(*argument);
                 drained(self, one(TirStmt::Throw(a)))
             }
-            StmtKind::Break { .. } => one(TirStmt::Break),
-            StmtKind::Continue { .. } => one(TirStmt::Continue),
+            StmtKind::Break => one(TirStmt::Break),
+            StmtKind::Continue => one(TirStmt::Continue),
 
             StmtKind::If {
                 test,
@@ -294,8 +293,6 @@ impl<'a> FnEmitter<'a> {
                 }
                 out
             }
-
-            StmtKind::Labeled { body, .. } => self.lower_stmt_as_block(*body),
         }
     }
 }

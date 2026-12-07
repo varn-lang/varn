@@ -48,8 +48,6 @@ impl<'a> FnEmitter<'a> {
             return_ty: BackendTy::Void,
             yield_ty: BackendTy::Void,
             disposables: Vec::new(),
-            loops: Vec::new(),
-            pending_label: None,
             place_target: false,
         }
     }

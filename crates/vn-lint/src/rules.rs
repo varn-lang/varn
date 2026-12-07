@@ -236,12 +236,11 @@ fn constant_condition(source: &Source<'_>, arena: &AstArena, found: &mut Vec<Dia
             | StmtKind::For { .. }
             | StmtKind::ForIn { .. }
             | StmtKind::Return { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => {}
         }
     }

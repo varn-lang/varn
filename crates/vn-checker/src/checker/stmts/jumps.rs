@@ -105,31 +105,6 @@ impl<'r> Checker<'r> {
         }
     }
 
-    pub(super) fn check_jump_label(
-        &mut self,
-        label: Option<vn_core::Atom>,
-        code: ErrorCode,
-        range: SourceRange,
-        bind: &BindResult,
-    ) {
-        let Some(label) = label else {
-            return;
-        };
-        if self.cursor.loop_labels.contains(&label) {
-            return;
-        }
-        self.emit(
-            Diagnostic::error(
-                code,
-                format!(
-                    "no enclosing loop is labelled '{}'",
-                    bind.interner.resolve(label)
-                ),
-            )
-            .with_range(range),
-        );
-    }
-
     pub(super) fn check_continue_stmt(&mut self, range: SourceRange) {
         if self.cursor.loop_depth == 0 {
             self.emit(

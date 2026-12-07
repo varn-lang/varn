@@ -2,10 +2,9 @@ use vn_core::ast::{AstArena, StmtId, StmtKind};
 
 pub(crate) fn can_complete_normally(stmt: StmtId, arena: &AstArena) -> bool {
     match &arena.stmt(stmt).kind {
-        StmtKind::Return { .. }
-        | StmtKind::Throw { .. }
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. } => false,
+        StmtKind::Return { .. } | StmtKind::Throw { .. } | StmtKind::Break | StmtKind::Continue => {
+            false
+        }
         StmtKind::Block { stmts } => stmts.iter().all(|&s| can_complete_normally(s, arena)),
         StmtKind::If {
             consequent,
@@ -33,7 +32,6 @@ pub(crate) fn can_complete_normally(stmt: StmtId, arena: &AstArena) -> bool {
         | StmtKind::DoWhile { .. }
         | StmtKind::For { .. }
         | StmtKind::ForIn { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Labeled { .. } => true,
+        | StmtKind::Using { .. } => true,
     }
 }

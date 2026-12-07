@@ -313,7 +313,9 @@ impl<'r> Checker<'r> {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::AwaitHasNoEffect,
-                    format!("'await' needs a Task, but the value is '{arg_ty_s}': remove the `await`"),
+                    format!(
+                        "'await' needs a Task, but the value is '{arg_ty_s}': remove the `await`"
+                    ),
                 )
                 .with_range(range),
             );

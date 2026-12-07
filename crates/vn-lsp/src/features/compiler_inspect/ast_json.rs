@@ -116,15 +116,14 @@ impl AstJson<'_> {
                 let children = argument.iter().map(|&a| self.expr(a)).collect();
                 node("ReturnStmt".to_string(), "keyword", line, children)
             }
-            StmtKind::Break { .. } => leaf("BreakStmt".to_string(), "keyword", line),
-            StmtKind::Continue { .. } => leaf("ContinueStmt".to_string(), "keyword", line),
+            StmtKind::Break => leaf("BreakStmt".to_string(), "keyword", line),
+            StmtKind::Continue => leaf("ContinueStmt".to_string(), "keyword", line),
             StmtKind::Empty => leaf("EmptyStmt".to_string(), "field", line),
             StmtKind::Error => leaf("ErrorStmt".to_string(), "field", line),
             StmtKind::DoWhile { .. }
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => leaf("Stmt".to_string(), "statement", line),
         }
     }

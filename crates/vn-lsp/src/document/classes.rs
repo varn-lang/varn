@@ -32,12 +32,11 @@ pub fn top_level_classes(state: &DocumentState) -> impl Iterator<Item = &ClassDe
             | StmtKind::For { .. }
             | StmtKind::ForIn { .. }
             | StmtKind::Return { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => None,
         })
 }

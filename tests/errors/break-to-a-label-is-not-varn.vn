@@ -1,0 +1,11 @@
+// expect: error[VN2007]
+function scan(rows: int[][]): int {
+    for(const row in rows) {
+        for(const cell in row) {
+            if(cell == 0) {
+                break found;
+            }
+        }
+    }
+    return 0;
+}

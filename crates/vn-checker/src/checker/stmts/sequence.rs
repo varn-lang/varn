@@ -97,12 +97,11 @@ impl<'r> Checker<'r> {
             | StmtKind::For { .. }
             | StmtKind::ForIn { .. }
             | StmtKind::Return { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => return None,
         };
         if alternate.is_some() {

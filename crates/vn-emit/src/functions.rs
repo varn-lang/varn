@@ -77,12 +77,11 @@ pub(super) fn emit_member_fn(
                 | StmtKind::For { .. }
                 | StmtKind::ForIn { .. }
                 | StmtKind::Return { .. }
-                | StmtKind::Break { .. }
-                | StmtKind::Continue { .. }
+                | StmtKind::Break
+                | StmtKind::Continue
                 | StmtKind::Throw { .. }
                 | StmtKind::Try { .. }
                 | StmtKind::Using { .. }
-                | StmtKind::Labeled { .. }
                 | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&id)),
             },
             None => em.lower_block(&[]),
@@ -301,12 +300,11 @@ pub(super) fn emit_function(
             | StmtKind::For { .. }
             | StmtKind::ForIn { .. }
             | StmtKind::Return { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
-            | StmtKind::Labeled { .. }
             | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&f.body)),
         });
         (b, em.take_frame())

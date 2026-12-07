@@ -168,24 +168,12 @@ fn collect_returns_recursive(
                 );
             }
         }
-        StmtKind::Labeled { body, .. } => {
-            collect_returns_recursive(
-                ctx,
-                sym_map,
-                *body,
-                ast_arena,
-                bind,
-                current_class,
-                results,
-                table,
-            );
-        }
         StmtKind::Empty
         | StmtKind::Expr { .. }
         | StmtKind::Decl(_)
         | StmtKind::Error
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Using { .. }
         | StmtKind::Debugger => {}
@@ -333,23 +321,12 @@ fn enrich_vars_recursive(
                 enrich_vars_recursive(ctx, sym_map, f, ast_arena, bind, resolver, current_class);
             }
         }
-        StmtKind::Labeled { body, .. } => {
-            enrich_vars_recursive(
-                ctx,
-                sym_map,
-                *body,
-                ast_arena,
-                bind,
-                resolver,
-                current_class,
-            );
-        }
         StmtKind::Empty
         | StmtKind::Expr { .. }
         | StmtKind::Error
         | StmtKind::Return { .. }
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Using { .. }
         | StmtKind::Debugger => {}

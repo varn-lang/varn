@@ -5,7 +5,6 @@ use super::operators::VarKind;
 use super::pattern::Pattern;
 use super::types::TypeNode;
 use crate::source::SourceRange;
-use crate::Atom;
 
 #[derive(Clone, Debug)]
 pub struct VarDeclarator {
@@ -67,12 +66,8 @@ pub enum StmtKind {
     Return {
         argument: Option<ExprId>,
     },
-    Break {
-        label: Option<Atom>,
-    },
-    Continue {
-        label: Option<Atom>,
-    },
+    Break,
+    Continue,
     Throw {
         argument: ExprId,
     },
@@ -84,10 +79,6 @@ pub enum StmtKind {
     Using {
         declarations: Vec<VarDeclarator>,
         is_await: bool,
-    },
-    Labeled {
-        label: Atom,
-        body: StmtId,
     },
     Debugger,
 }

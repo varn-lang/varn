@@ -29,8 +29,7 @@ impl<'r> Checker<'r> {
             StmtKind::While { body, .. }
             | StmtKind::DoWhile { body, .. }
             | StmtKind::For { body, .. }
-            | StmtKind::ForIn { body, .. }
-            | StmtKind::Labeled { body, .. } => self.reject_return_in_finally(*body),
+            | StmtKind::ForIn { body, .. } => self.reject_return_in_finally(*body),
             StmtKind::Try {
                 block,
                 catches,
@@ -47,8 +46,8 @@ impl<'r> Checker<'r> {
             StmtKind::Expr { .. }
             | StmtKind::Decl(_)
             | StmtKind::Throw { .. }
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Using { .. }
             | StmtKind::Empty
             | StmtKind::Debugger

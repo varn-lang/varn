@@ -602,8 +602,6 @@ tests/local-types.test.vn|declared|6|0|1
 tests/local-types.test.vn|runtime|2|0|0
 tests/loop-header-with-redundant-branch.test.vn|declared|0|0|1
 tests/loop-header-with-redundant-branch.test.vn|runtime|0|0|1
-tests/loop-labels.test.vn|declared|0|0|1
-tests/loop-labels.test.vn|runtime|1|0|1
 tests/loop-variable-per-iteration.test.vn|declared|0|0|1
 tests/map-and-set-keys.test.vn|core member|0|3|0
 tests/map-and-set-keys.test.vn|type parameter|5|0|4

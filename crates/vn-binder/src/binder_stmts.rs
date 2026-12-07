@@ -142,9 +142,6 @@ impl<'r> Binder<'r> {
                     self.bind_stmt(fin);
                 }
             }
-            StmtKind::Labeled { body, .. } => {
-                self.bind_stmt(*body);
-            }
             StmtKind::Expr { expression } => {
                 self.bind_expr(*expression);
             }
@@ -161,8 +158,8 @@ impl<'r> Binder<'r> {
             }
             StmtKind::Empty
             | StmtKind::Error
-            | StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Debugger => {}
         }
     }

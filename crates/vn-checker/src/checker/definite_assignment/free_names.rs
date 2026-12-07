@@ -277,9 +277,8 @@ impl Collector<'_> {
                 }
             }
             StmtKind::Using { declarations, .. } => self.declarators(declarations),
-            StmtKind::Labeled { body, .. } => self.stmt(*body),
-            StmtKind::Break { .. }
-            | StmtKind::Continue { .. }
+            StmtKind::Break
+            | StmtKind::Continue
             | StmtKind::Empty
             | StmtKind::Debugger
             | StmtKind::Error => {}

@@ -138,12 +138,11 @@ impl NestedTypes {
                     | StmtKind::For { .. }
                     | StmtKind::ForIn { .. }
                     | StmtKind::Return { .. }
-                    | StmtKind::Break { .. }
-                    | StmtKind::Continue { .. }
+                    | StmtKind::Break
+                    | StmtKind::Continue
                     | StmtKind::Throw { .. }
                     | StmtKind::Try { .. }
                     | StmtKind::Using { .. }
-                    | StmtKind::Labeled { .. }
                     | StmtKind::Debugger => None,
                 },
                 TypeSource::Expr(e) => class_expression(arena, e).map(TypeBody::Class),

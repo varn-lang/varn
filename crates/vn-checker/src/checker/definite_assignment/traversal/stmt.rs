@@ -56,7 +56,7 @@ impl<'r> Checker<'r> {
                 self.da_expr(argument, flow, bind);
                 flow.diverged = true;
             }
-            StmtKind::Break { .. } | StmtKind::Continue { .. } => flow.diverged = true,
+            StmtKind::Break | StmtKind::Continue => flow.diverged = true,
 
             StmtKind::If {
                 test,
@@ -155,10 +155,6 @@ impl<'r> Checker<'r> {
                         flow.assigned.insert(n);
                     }
                 }
-            }
-            StmtKind::Labeled { body, .. } => {
-                let body = *body;
-                self.da_stmt(body, flow, bind);
             }
 
             StmtKind::Empty | StmtKind::Debugger | StmtKind::Error => {}

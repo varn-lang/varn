@@ -93,12 +93,11 @@ impl<'r> Checker<'r> {
                         | vn_core::ast::StmtKind::For { .. }
                         | vn_core::ast::StmtKind::ForIn { .. }
                         | vn_core::ast::StmtKind::Return { .. }
-                        | vn_core::ast::StmtKind::Break { .. }
-                        | vn_core::ast::StmtKind::Continue { .. }
+                        | vn_core::ast::StmtKind::Break
+                        | vn_core::ast::StmtKind::Continue
                         | vn_core::ast::StmtKind::Throw { .. }
                         | vn_core::ast::StmtKind::Try { .. }
                         | vn_core::ast::StmtKind::Using { .. }
-                        | vn_core::ast::StmtKind::Labeled { .. }
                         | vn_core::ast::StmtKind::Debugger => {
                             reason = Some("bodies that are not a single `return`")
                         }
@@ -115,12 +114,11 @@ impl<'r> Checker<'r> {
                 | vn_core::ast::StmtKind::For { .. }
                 | vn_core::ast::StmtKind::ForIn { .. }
                 | vn_core::ast::StmtKind::Return { .. }
-                | vn_core::ast::StmtKind::Break { .. }
-                | vn_core::ast::StmtKind::Continue { .. }
+                | vn_core::ast::StmtKind::Break
+                | vn_core::ast::StmtKind::Continue
                 | vn_core::ast::StmtKind::Throw { .. }
                 | vn_core::ast::StmtKind::Try { .. }
                 | vn_core::ast::StmtKind::Using { .. }
-                | vn_core::ast::StmtKind::Labeled { .. }
                 | vn_core::ast::StmtKind::Debugger => {
                     reason = Some("bodies that are not a single `return`")
                 }

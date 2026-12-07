@@ -192,12 +192,11 @@ fn find_class_in_stmt(
         | StmtKind::For { .. }
         | StmtKind::ForIn { .. }
         | StmtKind::Return { .. }
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Try { .. }
         | StmtKind::Using { .. }
-        | StmtKind::Labeled { .. }
         | StmtKind::Debugger => None,
     }
 }

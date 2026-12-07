@@ -272,7 +272,7 @@ impl<'a> CtorFlow<'a> {
                 self.expr(*argument, assigned);
                 true
             }
-            StmtKind::Break { .. } | StmtKind::Continue { .. } => true,
+            StmtKind::Break | StmtKind::Continue => true,
             StmtKind::If {
                 test,
                 consequent,
@@ -347,7 +347,6 @@ impl<'a> CtorFlow<'a> {
                 }
                 false
             }
-            StmtKind::Labeled { body, .. } => self.stmt(*body, assigned),
             StmtKind::Empty | StmtKind::Debugger | StmtKind::Error => false,
         }
     }

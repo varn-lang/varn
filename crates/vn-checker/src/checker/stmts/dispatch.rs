@@ -40,20 +40,9 @@ impl<'r> Checker<'r> {
                 self.check_return_stmt(rec, *argument, range, bind);
             }
 
-            StmtKind::Break { label } => {
-                self.check_break_stmt(range);
-                self.check_jump_label(*label, vn_core::ErrorCode::InvalidBreakTarget, range, bind);
-            }
+            StmtKind::Break => self.check_break_stmt(range),
 
-            StmtKind::Continue { label } => {
-                self.check_continue_stmt(range);
-                self.check_jump_label(
-                    *label,
-                    vn_core::ErrorCode::InvalidContinueTarget,
-                    range,
-                    bind,
-                );
-            }
+            StmtKind::Continue => self.check_continue_stmt(range),
 
             StmtKind::If {
                 test,
@@ -99,29 +88,6 @@ impl<'r> Checker<'r> {
 
             StmtKind::Throw { argument } => {
                 self.check_throw_stmt(rec, *argument, bind);
-            }
-
-            StmtKind::Labeled { label, body } => {
-                let (label, body) = (*label, *body);
-                let on_loop = matches!(
-                    self.ast_arena.stmt(body).kind,
-                    StmtKind::While { .. }
-                        | StmtKind::DoWhile { .. }
-                        | StmtKind::For { .. }
-                        | StmtKind::ForIn { .. }
-                );
-                if !on_loop {
-                    self.emit(
-                        vn_core::Diagnostic::error(
-                            vn_core::ErrorCode::InvalidBreakTarget,
-                            "a label names a loop: put it on a 'for', 'while' or 'do'",
-                        )
-                        .with_range(range),
-                    );
-                }
-                self.cursor.loop_labels.push(label);
-                self.check_stmt(rec, body, bind);
-                self.cursor.loop_labels.pop();
             }
 
             StmtKind::Using {

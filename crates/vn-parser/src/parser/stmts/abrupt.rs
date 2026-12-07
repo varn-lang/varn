@@ -60,38 +60,33 @@ pub(super) fn parse_return_stmt(s: &mut TokenStream) -> PResult<StmtId> {
     Ok(s.stmt(range, StmtKind::Return { argument }))
 }
 
+fn reject_label(s: &mut TokenStream) -> PResult<()> {
+    if s.check(TokenKind::Identifier) && s.peek_line(0) == s.prev_line() {
+        return Err(ParseError::invalid(
+            vn_core::ForeignForm::LabeledJump.message(),
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn parse_break_stmt(s: &mut TokenStream) -> PResult<StmtId> {
     let start_range = s.range();
     s.advance();
 
-    let label = if s.check(TokenKind::Identifier)
-        && !s.check(TokenKind::Semicolon)
-        && s.peek_line(0) == s.prev_line()
-    {
-        Some(s.consume_name())
-    } else {
-        None
-    };
+    reject_label(s)?;
     s.eat_semicolon();
     let range = s.span_from(start_range);
-    Ok(s.stmt(range, StmtKind::Break { label }))
+    Ok(s.stmt(range, StmtKind::Break))
 }
 
 pub(super) fn parse_continue_stmt(s: &mut TokenStream) -> PResult<StmtId> {
     let start_range = s.range();
     s.advance();
 
-    let label = if s.check(TokenKind::Identifier)
-        && !s.check(TokenKind::Semicolon)
-        && s.peek_line(0) == s.prev_line()
-    {
-        Some(s.consume_name())
-    } else {
-        None
-    };
+    reject_label(s)?;
     s.eat_semicolon();
     let range = s.span_from(start_range);
-    Ok(s.stmt(range, StmtKind::Continue { label }))
+    Ok(s.stmt(range, StmtKind::Continue))
 }
 
 pub(super) fn parse_throw_stmt(s: &mut TokenStream) -> PResult<StmtId> {

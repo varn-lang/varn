@@ -72,13 +72,7 @@ pub(super) fn has_continue(ast_arena: &AstArena, stmt: StmtId) -> bool {
 
 fn has_continue_in(ast_arena: &AstArena, stmt: StmtId, in_nested_loop: bool) -> bool {
     match &ast_arena.stmt(stmt).kind {
-        StmtKind::Continue { label } => {
-            if in_nested_loop {
-                label.is_some()
-            } else {
-                true
-            }
-        }
+        StmtKind::Continue => !in_nested_loop,
         StmtKind::Block { stmts } => stmts
             .iter()
             .any(|&s| has_continue_in(ast_arena, s, in_nested_loop)),
@@ -101,7 +95,6 @@ fn has_continue_in(ast_arena: &AstArena, stmt: StmtId, in_nested_loop: bool) -> 
                     .any(|c| has_continue_in(ast_arena, c.body, in_nested_loop))
                 || finally.is_some_and(|f| has_continue_in(ast_arena, f, in_nested_loop))
         }
-        StmtKind::Labeled { body, .. } => has_continue_in(ast_arena, *body, in_nested_loop),
         StmtKind::While { body, .. }
         | StmtKind::DoWhile { body, .. }
         | StmtKind::For { body, .. }
@@ -113,7 +106,7 @@ fn has_continue_in(ast_arena: &AstArena, stmt: StmtId, in_nested_loop: bool) -> 
         | StmtKind::Decl(_)
         | StmtKind::Error
         | StmtKind::Return { .. }
-        | StmtKind::Break { .. }
+        | StmtKind::Break
         | StmtKind::Throw { .. }
         | StmtKind::Using { .. }
         | StmtKind::Debugger => false,

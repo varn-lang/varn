@@ -65,14 +65,13 @@ fn completes(
                 || catches.iter().any(|c| completes(c.body, arena, table));
             ends && reaches
         }
-        StmtKind::Labeled { body, .. } => completes(*body, arena, table),
         StmtKind::Expr { expression } => !diverges(*expression, arena, table),
         StmtKind::Empty
         | StmtKind::Decl(_)
         | StmtKind::Error
         | StmtKind::ForIn { .. }
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Using { .. }
         | StmtKind::Debugger => true,
     }
@@ -93,7 +92,7 @@ fn diverges(
 
 fn breaks(stmt: StmtId, arena: &AstArena) -> bool {
     match &arena.stmt(stmt).kind {
-        StmtKind::Break { .. } => true,
+        StmtKind::Break => true,
         StmtKind::Block { stmts } => stmts.iter().any(|s| breaks(*s, arena)),
         StmtKind::If {
             consequent,
@@ -109,56 +108,17 @@ fn breaks(stmt: StmtId, arena: &AstArena) -> bool {
                 || catches.iter().any(|c| breaks(c.body, arena))
                 || finally.is_some_and(|f| breaks(f, arena))
         }
-        StmtKind::Labeled { body, .. } => breaks(*body, arena),
-        StmtKind::While { body, .. }
-        | StmtKind::DoWhile { body, .. }
-        | StmtKind::For { body, .. }
-        | StmtKind::ForIn { body, .. } => labeled_break(*body, arena),
-        StmtKind::Empty
+        StmtKind::While { .. }
+        | StmtKind::DoWhile { .. }
+        | StmtKind::For { .. }
+        | StmtKind::ForIn { .. }
+        | StmtKind::Empty
         | StmtKind::Expr { .. }
         | StmtKind::Decl(_)
         | StmtKind::Error
         | StmtKind::Return { .. }
         | StmtKind::Throw { .. }
-        | StmtKind::Continue { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => false,
-    }
-}
-
-fn labeled_break(stmt: StmtId, arena: &AstArena) -> bool {
-    match &arena.stmt(stmt).kind {
-        StmtKind::Break { label } => label.is_some(),
-        StmtKind::Block { stmts } => stmts.iter().any(|s| labeled_break(*s, arena)),
-        StmtKind::If {
-            consequent,
-            alternate,
-            ..
-        } => {
-            labeled_break(*consequent, arena)
-                || alternate.is_some_and(|alt| labeled_break(alt, arena))
-        }
-        StmtKind::Try {
-            block,
-            catches,
-            finally,
-        } => {
-            labeled_break(*block, arena)
-                || catches.iter().any(|c| labeled_break(c.body, arena))
-                || finally.is_some_and(|f| labeled_break(f, arena))
-        }
-        StmtKind::Labeled { body, .. }
-        | StmtKind::While { body, .. }
-        | StmtKind::DoWhile { body, .. }
-        | StmtKind::For { body, .. }
-        | StmtKind::ForIn { body, .. } => labeled_break(*body, arena),
-        StmtKind::Empty
-        | StmtKind::Expr { .. }
-        | StmtKind::Decl(_)
-        | StmtKind::Error
-        | StmtKind::Return { .. }
-        | StmtKind::Throw { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Continue
         | StmtKind::Using { .. }
         | StmtKind::Debugger => false,
     }

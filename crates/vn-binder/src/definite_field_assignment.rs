@@ -177,12 +177,11 @@ fn walk_stmt(s: StmtId, arena: &AstArena, interner: &AtomInterner, out: &mut FxH
         | StmtKind::For { .. }
         | StmtKind::ForIn { .. }
         | StmtKind::Return { .. }
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Try { .. }
         | StmtKind::Using { .. }
-        | StmtKind::Labeled { .. }
         | StmtKind::Debugger => {}
     }
 }

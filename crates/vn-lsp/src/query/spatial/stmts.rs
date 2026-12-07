@@ -16,8 +16,8 @@ pub(super) fn collect_stmt(a: &AstArena, stmt: &StmtId, out: &mut Vec<SpatialEnt
         StmtKind::Empty
         | StmtKind::Error
         | StmtKind::Debugger
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. } => {}
+        | StmtKind::Break
+        | StmtKind::Continue => {}
         StmtKind::Expr { expression } => {
             collect_expr(a, expression, out);
         }
@@ -92,9 +92,6 @@ pub(super) fn collect_stmt(a: &AstArena, stmt: &StmtId, out: &mut Vec<SpatialEnt
             for d in declarations {
                 collect_var_declarator(a, d, out);
             }
-        }
-        StmtKind::Labeled { body, .. } => {
-            collect_stmt(a, body, out);
         }
     }
 }

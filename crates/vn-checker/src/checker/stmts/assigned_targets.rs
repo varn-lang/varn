@@ -113,11 +113,10 @@ pub(crate) fn assigned_in_stmt(stmt: StmtId, arena: &AstArena, out: &mut Assigne
                 }
             }
         }
-        StmtKind::Labeled { body, .. } => assigned_in_stmt(*body, arena, out),
         StmtKind::Empty
         | StmtKind::Error
-        | StmtKind::Break { .. }
-        | StmtKind::Continue { .. }
+        | StmtKind::Break
+        | StmtKind::Continue
         | StmtKind::Debugger => {}
     }
 }

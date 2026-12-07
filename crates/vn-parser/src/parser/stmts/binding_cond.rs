@@ -128,7 +128,7 @@ pub(super) fn desugar_while(
     range: SourceRange,
 ) -> StmtId {
     let p = pieces(s, binding);
-    let leave = s.stmt(range, StmtKind::Break { label: None });
+    let leave = s.stmt(range, StmtKind::Break);
     let guard = s.stmt(
         range,
         StmtKind::If {
