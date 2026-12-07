@@ -117,6 +117,10 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
+    pub(super) fn at_module_scope(&self) -> bool {
+        self.top_level && self.scopes.len() == 1
+    }
+
     pub(super) fn open_scope(&mut self) {
         self.scopes.push(FxHashMap::default());
         self.scope_marks.push(self.bindings.len());

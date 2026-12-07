@@ -272,7 +272,7 @@ impl<'a> FnEmitter<'a> {
                             });
                             let name_str = self.m.interner.resolve(*name);
                             let global = match self.m.globals.get(name_str) {
-                                Some(&slot) if self.top_level => Some(slot),
+                                Some(&slot) if self.at_module_scope() => Some(slot),
                                 Some(_) | None => None,
                             };
                             let res = match global {

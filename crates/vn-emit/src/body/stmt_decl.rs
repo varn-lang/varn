@@ -184,7 +184,8 @@ impl<'a> FnEmitter<'a> {
                                 ExprKind::Arrow { .. } | ExprKind::Function { .. }
                             )
                         });
-                        let is_global = self.top_level && self.m.globals.contains_key(name_str);
+                        let is_global =
+                            self.at_module_scope() && self.m.globals.contains_key(name_str);
                         if let Some(closure) = closure
                             && !is_global
                         {
@@ -254,7 +255,7 @@ impl<'a> FnEmitter<'a> {
                     let init = init.map(|e| self.guard_dynamic(e, ty));
                     out.extend(std::mem::take(&mut self.pending));
 
-                    if self.top_level
+                    if self.at_module_scope()
                         && prebound.is_none()
                         && let Some(&slot) = self.m.globals.get(name_str)
                     {
