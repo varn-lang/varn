@@ -98,7 +98,7 @@ impl<'r> Checker<'r> {
                 self.check_using_stmt(rec, declarations.clone(), *is_await, bind);
             }
 
-            StmtKind::Empty | StmtKind::Error | StmtKind::Debugger => {}
+            StmtKind::Empty | StmtKind::Error => {}
         }
     }
 }

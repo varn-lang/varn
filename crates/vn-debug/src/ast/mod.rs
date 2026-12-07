@@ -230,8 +230,5 @@ pub(super) fn print_stmt(
                 }
             }
         }
-        StmtKind::Debugger => {
-            terminal::log(format!("{indent}{marker}{}", chalk("Debugger").bold()))
-        }
     }
 }

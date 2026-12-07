@@ -81,8 +81,7 @@ pub(super) fn emit_member_fn(
                 | StmtKind::Continue
                 | StmtKind::Throw { .. }
                 | StmtKind::Try { .. }
-                | StmtKind::Using { .. }
-                | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&id)),
+                | StmtKind::Using { .. } => em.lower_block(std::slice::from_ref(&id)),
             },
             None => em.lower_block(&[]),
         });
@@ -304,8 +303,7 @@ pub(super) fn emit_function(
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&f.body)),
+            | StmtKind::Using { .. } => em.lower_block(std::slice::from_ref(&f.body)),
         });
         (b, em.take_frame())
     };

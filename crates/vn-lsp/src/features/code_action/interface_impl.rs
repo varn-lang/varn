@@ -183,8 +183,7 @@ fn find_class_at_line<'a>(
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => None,
+            | StmtKind::Using { .. } => None,
         })
 }
 
@@ -225,7 +224,6 @@ fn find_interface(
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => None,
+            | StmtKind::Using { .. } => None,
         })
 }

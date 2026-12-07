@@ -72,8 +72,7 @@ fn completes(
         | StmtKind::ForIn { .. }
         | StmtKind::Break
         | StmtKind::Continue
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => true,
+        | StmtKind::Using { .. } => true,
     }
 }
 
@@ -119,7 +118,6 @@ fn breaks(stmt: StmtId, arena: &AstArena) -> bool {
         | StmtKind::Return { .. }
         | StmtKind::Throw { .. }
         | StmtKind::Continue
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => false,
+        | StmtKind::Using { .. } => false,
     }
 }

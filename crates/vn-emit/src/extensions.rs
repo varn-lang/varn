@@ -306,8 +306,7 @@ pub(super) fn emit_extensions(
                     | StmtKind::Continue
                     | StmtKind::Throw { .. }
                     | StmtKind::Try { .. }
-                    | StmtKind::Using { .. }
-                    | StmtKind::Debugger => em.lower_block(std::slice::from_ref(&body)),
+                    | StmtKind::Using { .. } => em.lower_block(std::slice::from_ref(&body)),
                 });
                 (b, em.take_frame())
             };

@@ -159,11 +159,7 @@ impl<'a> Scopes<'a> {
                     );
                 }
             }
-            StmtKind::Empty
-            | StmtKind::Error
-            | StmtKind::Break
-            | StmtKind::Continue
-            | StmtKind::Debugger => {}
+            StmtKind::Empty | StmtKind::Error | StmtKind::Break | StmtKind::Continue => {}
         }
     }
     pub(super) fn declarators(

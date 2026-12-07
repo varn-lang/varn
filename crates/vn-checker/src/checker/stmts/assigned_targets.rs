@@ -113,11 +113,7 @@ pub(crate) fn assigned_in_stmt(stmt: StmtId, arena: &AstArena, out: &mut Assigne
                 }
             }
         }
-        StmtKind::Empty
-        | StmtKind::Error
-        | StmtKind::Break
-        | StmtKind::Continue
-        | StmtKind::Debugger => {}
+        StmtKind::Empty | StmtKind::Error | StmtKind::Break | StmtKind::Continue => {}
     }
 }
 

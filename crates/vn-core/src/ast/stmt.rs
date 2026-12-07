@@ -80,7 +80,6 @@ pub enum StmtKind {
         declarations: Vec<VarDeclarator>,
         is_await: bool,
     },
-    Debugger,
 }
 
 #[derive(Clone, Debug)]

@@ -42,8 +42,7 @@ impl<'a> FnEmitter<'a> {
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => self.lower_stmt(s),
+            | StmtKind::Using { .. } => self.lower_stmt(s),
         }
     }
 
@@ -72,7 +71,7 @@ impl<'a> FnEmitter<'a> {
                 let e = self.lower_expr(expression);
                 drained(self, one(TirStmt::Expr(e)))
             }
-            StmtKind::Empty | StmtKind::Debugger | StmtKind::Error => vec![],
+            StmtKind::Empty | StmtKind::Error => vec![],
 
             StmtKind::Decl(decl) => {
                 let nested = super::super::decl_classify::class_decl(decl)

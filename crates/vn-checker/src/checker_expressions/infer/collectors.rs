@@ -125,7 +125,6 @@ fn collect_returns(
         | StmtKind::Break
         | StmtKind::Continue
         | StmtKind::Throw { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => {}
+        | StmtKind::Using { .. } => {}
     }
 }

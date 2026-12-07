@@ -95,8 +95,7 @@ impl<'r> Checker<'r> {
                         | vn_core::ast::StmtKind::Continue
                         | vn_core::ast::StmtKind::Throw { .. }
                         | vn_core::ast::StmtKind::Try { .. }
-                        | vn_core::ast::StmtKind::Using { .. }
-                        | vn_core::ast::StmtKind::Debugger => {
+                        | vn_core::ast::StmtKind::Using { .. } => {
                             reason = Some("bodies that are not a single `return`")
                         }
                     }
@@ -116,8 +115,7 @@ impl<'r> Checker<'r> {
                 | vn_core::ast::StmtKind::Continue
                 | vn_core::ast::StmtKind::Throw { .. }
                 | vn_core::ast::StmtKind::Try { .. }
-                | vn_core::ast::StmtKind::Using { .. }
-                | vn_core::ast::StmtKind::Debugger => {
+                | vn_core::ast::StmtKind::Using { .. } => {
                     reason = Some("bodies that are not a single `return`")
                 }
             }

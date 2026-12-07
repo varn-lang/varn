@@ -36,8 +36,7 @@ pub fn top_level_classes(state: &DocumentState) -> impl Iterator<Item = &ClassDe
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => None,
+            | StmtKind::Using { .. } => None,
         })
 }
 

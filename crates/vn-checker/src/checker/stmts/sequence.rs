@@ -101,8 +101,7 @@ impl<'r> Checker<'r> {
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => return None,
+            | StmtKind::Using { .. } => return None,
         };
         if alternate.is_some() {
             return None;

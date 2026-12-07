@@ -129,8 +129,7 @@ impl NestedTypes {
                 | StmtKind::Continue
                 | StmtKind::Throw { .. }
                 | StmtKind::Try { .. }
-                | StmtKind::Using { .. }
-                | StmtKind::Debugger => None,
+                | StmtKind::Using { .. } => None,
             })
             .collect()
     }

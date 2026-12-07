@@ -123,8 +123,7 @@ impl AstJson<'_> {
             StmtKind::DoWhile { .. }
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => leaf("Stmt".to_string(), "statement", line),
+            | StmtKind::Using { .. } => leaf("Stmt".to_string(), "statement", line),
         }
     }
 

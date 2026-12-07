@@ -240,8 +240,7 @@ fn constant_condition(source: &Source<'_>, arena: &AstArena, found: &mut Vec<Dia
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => {}
+            | StmtKind::Using { .. } => {}
         }
     }
     for node in arena.exprs() {

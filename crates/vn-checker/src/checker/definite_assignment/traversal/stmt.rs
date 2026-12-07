@@ -157,7 +157,7 @@ impl<'r> Checker<'r> {
                 }
             }
 
-            StmtKind::Empty | StmtKind::Debugger | StmtKind::Error => {}
+            StmtKind::Empty | StmtKind::Error => {}
         }
     }
 }

@@ -344,7 +344,7 @@ impl<'a> CtorFlow<'a> {
                 }
                 false
             }
-            StmtKind::Empty | StmtKind::Debugger | StmtKind::Error => false,
+            StmtKind::Empty | StmtKind::Error => false,
         }
     }
 }

@@ -196,7 +196,6 @@ fn find_class_in_stmt(
         | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Try { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => None,
+        | StmtKind::Using { .. } => None,
     }
 }

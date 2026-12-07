@@ -77,8 +77,7 @@ pub(super) fn lower_top_level(
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => top.lower_guarded_stmt(stmt, &mut top_body, &mut guards),
+            | StmtKind::Using { .. } => top.lower_guarded_stmt(stmt, &mut top_body, &mut guards),
         }
     }
     let top_body = top.close_disposal_frame(top_body, guards);

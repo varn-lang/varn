@@ -145,8 +145,7 @@ fn collect_in_stmt(a: &AstArena, stmt: StmtId, line: u32, col: u32, ranges: &mut
         | StmtKind::Continue
         | StmtKind::Throw { .. }
         | StmtKind::Try { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => {}
+        | StmtKind::Using { .. } => {}
     }
 
     ranges.push(crate::util::converters::source_range(&stmt.range));

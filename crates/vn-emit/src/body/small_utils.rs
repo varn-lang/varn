@@ -108,8 +108,7 @@ fn has_continue_in(ast_arena: &AstArena, stmt: StmtId, in_nested_loop: bool) -> 
         | StmtKind::Return { .. }
         | StmtKind::Break
         | StmtKind::Throw { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => false,
+        | StmtKind::Using { .. } => false,
     }
 }
 

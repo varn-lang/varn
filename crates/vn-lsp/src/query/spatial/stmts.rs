@@ -13,11 +13,7 @@ pub(super) fn collect_stmt(a: &AstArena, stmt: &StmtId, out: &mut Vec<SpatialEnt
                 collect_stmt(a, s, out);
             }
         }
-        StmtKind::Empty
-        | StmtKind::Error
-        | StmtKind::Debugger
-        | StmtKind::Break
-        | StmtKind::Continue => {}
+        StmtKind::Empty | StmtKind::Error | StmtKind::Break | StmtKind::Continue => {}
         StmtKind::Expr { expression } => {
             collect_expr(a, expression, out);
         }

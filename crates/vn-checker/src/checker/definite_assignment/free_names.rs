@@ -275,11 +275,7 @@ impl Collector<'_> {
                 }
             }
             StmtKind::Using { declarations, .. } => self.declarators(declarations),
-            StmtKind::Break
-            | StmtKind::Continue
-            | StmtKind::Empty
-            | StmtKind::Debugger
-            | StmtKind::Error => {}
+            StmtKind::Break | StmtKind::Continue | StmtKind::Empty | StmtKind::Error => {}
         }
     }
 }

@@ -199,8 +199,7 @@ pub fn collect(stream: &TokenStream, program: &Program, arena: &AstArena) -> Fac
             | StmtKind::Continue
             | StmtKind::Throw { .. }
             | StmtKind::Try { .. }
-            | StmtKind::Using { .. }
-            | StmtKind::Debugger => {}
+            | StmtKind::Using { .. } => {}
         }
     }
 

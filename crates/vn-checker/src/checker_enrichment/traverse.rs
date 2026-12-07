@@ -175,8 +175,7 @@ fn collect_returns_recursive(
         | StmtKind::Break
         | StmtKind::Continue
         | StmtKind::Throw { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => {}
+        | StmtKind::Using { .. } => {}
     }
 }
 
@@ -328,7 +327,6 @@ fn enrich_vars_recursive(
         | StmtKind::Break
         | StmtKind::Continue
         | StmtKind::Throw { .. }
-        | StmtKind::Using { .. }
-        | StmtKind::Debugger => {}
+        | StmtKind::Using { .. } => {}
     }
 }

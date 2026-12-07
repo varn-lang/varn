@@ -24,7 +24,6 @@ pub(crate) fn can_complete_normally(stmt: StmtId, arena: &AstArena) -> bool {
             alternate: None, ..
         }
         | StmtKind::Empty
-        | StmtKind::Debugger
         | StmtKind::Expr { .. }
         | StmtKind::Decl(_)
         | StmtKind::Error

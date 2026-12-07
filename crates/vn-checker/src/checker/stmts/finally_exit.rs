@@ -50,7 +50,6 @@ impl<'r> Checker<'r> {
             | StmtKind::Continue
             | StmtKind::Using { .. }
             | StmtKind::Empty
-            | StmtKind::Debugger
             | StmtKind::Error => {}
         }
     }

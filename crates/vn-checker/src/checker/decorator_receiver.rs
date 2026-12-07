@@ -18,7 +18,6 @@ fn stmt_uses_receiver(arena: &AstArena, id: StmtId) -> bool {
         StmtKind::Block { stmts } => stmts.iter().any(|s| stmt_uses_receiver(arena, *s)),
         StmtKind::Empty => false,
         StmtKind::Error => false,
-        StmtKind::Debugger => false,
         StmtKind::Expr { expression } => expr_uses_receiver(arena, *expression),
         StmtKind::Decl(d) => decl_uses_receiver(arena, d),
         StmtKind::If {
