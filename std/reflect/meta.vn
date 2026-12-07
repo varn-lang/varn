@@ -22,7 +22,7 @@ export function defineMetadata<K, V, T>(metadataKey: K, metadataValue: V, target
 }
 
 export function getMetadata<K, V, T>(metadataKey: K, target: T): V? {
-    return getMetadata$(metadataKey, target);
+    return getMetadata$(metadataKey, target) as V?;
 }
 
 export function hasMetadata<K, T>(metadataKey: K, target: T): bool {
@@ -38,7 +38,7 @@ export function setMetaKey<V, T>(metaId: str, target: T, value: V): void {
 }
 
 export function getMetaKey<V, T>(metaId: str, target: T): V? {
-    return getMetaKey$(metaId, target);
+    return getMetaKey$(metaId, target) as V?;
 }
 
 export function hasMetaKey<T>(metaId: str, target: T): bool {
