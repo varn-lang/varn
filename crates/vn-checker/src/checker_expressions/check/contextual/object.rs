@@ -216,7 +216,7 @@ impl<'r> Checker<'r> {
                     self.with_expected(prop_expected, |c| c.check_expr(rec, *value, bind));
                     if let Some(expected) = &prop_expected {
                         let actual = self.infer_type(rec, *value, bind);
-                        if !actual.is_unresolved()
+                        if !actual.is_error()
                             && !self.value_fits(rec, expected, &actual, Some(*value), Some(bind))
                         {
                             let actual_s = actual.display(&self.ty_table, &bind.interner);
