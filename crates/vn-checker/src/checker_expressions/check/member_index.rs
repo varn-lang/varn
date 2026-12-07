@@ -69,8 +69,12 @@ impl<'r> Checker<'r> {
             }
             TypeKind::Tuple(slots) => {
                 let arity = self.ty_table.get_list(slots).len();
-                if let ExprKind::IntLiteral { value, .. } = &self.ast_arena.expr(property).kind
-                    && usize::try_from(*value).map_or(true, |at| at >= arity)
+                let mut nodes = Vec::new();
+                if let Some(value) = vn_sem::types::numeric_literal::const_int_literal(
+                    self.ast_arena,
+                    property,
+                    &mut nodes,
+                ) && usize::try_from(value).map_or(true, |at| at >= arity)
                 {
                     self.emit(
                         Diagnostic::error(

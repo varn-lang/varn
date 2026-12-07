@@ -1,0 +1,3 @@
+// expect: error[VN3016]
+const pair = #[1, 2];
+print(pair[-1]);
