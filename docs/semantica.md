@@ -1,0 +1,126 @@
+# Semántica de Varn
+
+Varn toma de TypeScript solo la sintaxis. Cada regla de este documento es una sola
+frase que el checker, el emisor o la VM hacen cumplir, y cada una nombra el test
+(`tests/*.test.vn`) o la fixture de error (`tests/errors/*.vn`) que la prueba.
+Una regla sin prueba no pertenece aquí. Si el código y este documento discrepan,
+manda el código (Ley 12).
+
+## 1. Tipos y valores
+
+- El tipo estático de una expresión es su tipo en ejecución: el checker no acepta
+  lo que la VM no ejecuta (`sync-closure-is-not-a-task-closure.vn`,
+  `plain-function-is-not-a-task-function.vn`).
+- Un `T` no es una `Task<T>`: una tarea solo se obtiene de una función `async`
+  (`tests/errors/sync-closure-is-not-a-task-closure.vn`).
+- `await` solo acepta una `Task` (`tests/errors/await-of-a-plain-value.vn`).
+- Un literal de struct o interface es exacto: no admite campos que el tipo no
+  tiene ni `...otro` (`struct-literal-has-unknown-field.vn`,
+  `interface-literal-has-unknown-field.vn`, `struct-literal-cannot-spread.vn`).
+- Un `#{ ... }` es un record inmutable; un `{ ... }` es siempre un struct o
+  interface con tipo esperado (`tests/errors/record-requires-hash.vn`).
+- Un tipo con miembros nombrados (clase, struct, interface, record, enum) se lee y
+  escribe solo con `.campo`; `[]` queda para `Array`, `Map`, `str`, `Bytes`,
+  `Range` y tuplas (`class-is-not-indexed-by-name.vn`,
+  `record-is-not-indexed-by-name.vn`, `enum-is-not-indexed-by-name.vn`,
+  `map-index-keeps-its-meaning.test.vn`).
+- Una variable guarda su tipo declarado; un `true | false` es un `bool`
+  (`boolean-discriminant-narrows.test.vn`).
+
+## 2. Nulabilidad y estrechamiento
+
+- Un valor `T?` no se usa como `T` sin comprobarlo (`optional-chain-on-never-null.vn`).
+- No se asigna a través de una cadena opcional: `c?.n = 1` es un error
+  (`assign-through-optional-member.vn`, `assign-through-optional-index.vn`).
+- Una condición sobre un campo discriminante estrecha la unión en cada rama,
+  también con `!` (`boolean-discriminant-narrows.test.vn`,
+  `boolean-discriminant-excludes-the-other-arm.vn`).
+- `as` hacia un tipo más estrecho comprueba el valor en ejecución y falla con un
+  `TypeError` que dice qué se esperaba (`as-checks-narrowing-at-runtime.test.vn`).
+- Un `is` entre tipos que no comparten ningún valor es un error
+  (`is-between-unrelated-classes.vn`, `is-between-unrelated-primitives.vn`).
+
+## 3. Números
+
+- Dividir, hacer módulo por el literal `0`, elevar un entero a un exponente literal
+  negativo o indexar con un literal negativo es un error de compilación
+  (`integer-division-by-literal-zero.vn`, `integer-modulo-by-literal-zero.vn`,
+  `integer-power-with-negative-literal-exponent.vn`,
+  `array-index-is-a-negative-literal.vn`).
+- Un valor que el compilador no conoce y que hace fallar la misma operación falla
+  en ejecución con un error tipado (`numeric-errors.test.vn`).
+- Un índice nunca envuelve: la última posición es `length - 1` (`string-index.test.vn`).
+
+## 4. Funciones y llamadas
+
+- Un argumento posicional ocupa su posición y un argumento con nombre no puede
+  repetirla (`named-argument-repeats-positional.vn`).
+- Una flecha anidada toma el tipo de sus parámetros del tipo de retorno esperado de
+  la función que la contiene (`curried-arrow-takes-inner-parameter-types.test.vn`).
+- Cada brazo de un `match` toma el tipo de retorno esperado cuando encaja en él
+  (`match-arms-take-the-declared-return-type.test.vn`).
+- Un cierre síncrono no se pasa donde se espera un cierre que devuelve `Task`
+  (`sync-closure-is-not-a-task-closure.vn`).
+
+## 5. Clases y construcción
+
+- Antes de `super(...)` ni `this` ni `super` existen (`this-read-before-super.vn`,
+  `super-method-before-super-call.vn`, `this-escapes-before-super.vn`).
+- Durante la construcción, `this` solo alcanza campos y métodos `private`; un
+  método que una subclase puede sobrescribir no se llama
+  (`construction-uses-private-helpers.test.vn`,
+  `construction-initializer-calls-overridable-method.vn`).
+- Los estáticos no se heredan por nombre: `Sub.x` no resuelve `Base.x`
+  (`statics-belong-to-their-class.test.vn`).
+- Un miembro `private` pertenece a la clase que lo declara, también en una
+  subclase (`private-stays-in-its-class.test.vn`).
+- Un miembro estático solo ve los parámetros de tipo que declara él
+  (`static-members-declare-their-own-type-parameters.test.vn`,
+  `static-method-uses-class-type-parameter.vn`,
+  `static-body-uses-class-type-parameter.vn`).
+- Una clase es una declaración, no un valor (`class-expression-is-not-varn.vn`).
+
+## 6. `match` y enums
+
+- Un brazo que un brazo anterior sin guarda ya cubre es un error
+  (`match-arm-after-wildcard.vn`, `match-arm-repeats-variant.vn`,
+  `match-arm-narrower-than-previous-payload.vn`,
+  `match-arm-narrower-than-previous-tuple.vn`).
+- Un brazo más específico antes de uno general es alcanzable
+  (`match-arms-that-stay-reachable.test.vn`).
+- Un patrón de record con un campo que el tipo no tiene no es irrefutable
+  (`match-record-pattern-unknown-field.vn`).
+
+## 7. Alcances y recursos
+
+- Un bloque introduce un alcance también en el nivel de módulo: el nombre de
+  dentro no es el de fuera (`block-shadowing-at-module-level.test.vn`).
+- `using` libera el recurso en cada salida del bloque, incluidas `return`, `break` y
+  `throw` (`using-releases-on-every-exit.test.vn`).
+
+## 8. Formas que Varn rechaza
+
+Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
+
+- `outer: for ... continue outer`: `break` y `continue` actúan sobre el bucle más
+  interno; se salen varios bucles con una función y `return`
+  (`loop-label-is-not-varn.vn`, `break-to-a-label-is-not-varn.vn`).
+- `x satisfies T`: se escribe `const x: T = ...` (`satisfies-is-not-varn.vn`).
+- `const A = class { ... }`: se declara `class A { ... }`
+  (`class-expression-is-not-varn.vn`).
+- `A & B`: se declara un `interface C extends A, B` o un struct con los campos de
+  ambos (`intersection-type-is-not-varn.vn`).
+- `static { ... }`: se inicializa donde se declara, `static x: T = expr`
+  (`static-block-is-not-varn.vn`).
+- `x["campo"]` sobre un tipo con miembros: se escribe `x.campo`
+  (`class-is-not-indexed-by-name.vn`).
+
+## Pendiente
+
+- Los nombres de los parámetros de tipo son cadenas en el checker; cada uno debería
+  ser un identificador resuelto por el binder.
+- Dynamic, Error y la inferencia pendiente comparten hoy una representación y
+  `is_unresolved` las trata igual.
+- Un `is` que siempre es verdadero no se señala (pertenece al linter).
+- `slice` recorta un rango fuera de límites en lugar de fallar como un índice; falta
+  decidir una sola regla.
