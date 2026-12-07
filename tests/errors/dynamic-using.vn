@@ -1,0 +1,4 @@
+// expect: error[VN3033]
+function hold(loose: dynamic): void {
+    using resource = loose;
+}
