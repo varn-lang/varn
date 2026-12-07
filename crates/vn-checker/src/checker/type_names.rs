@@ -136,7 +136,10 @@ impl<'r> Checker<'r> {
     ) {
         let text = path.dotted(&bind.interner);
         let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
-        let Some(defaults) = view.generic_defaults(&text) else {
+        let Some(defaults) = view.generic_defaults(&text).or_else(|| {
+            view.get_alias_node(&text)
+                .map(|(params, _)| vec![None; params.len()])
+        }) else {
             return;
         };
         let accepted = defaults.len();

@@ -4,6 +4,11 @@ use vn_core::ast::{
 use vn_core::{Diagnostic, ErrorCode};
 use vn_sem::symbol::{Symbol, SymbolId};
 
+fn names_a_type(kind: vn_sem::symbol::SymbolKind) -> bool {
+    use vn_sem::symbol::SymbolKind as K;
+    matches!(kind, K::Class | K::Enum | K::Interface | K::TypeAlias)
+}
+
 fn type_only(kind: vn_sem::symbol::SymbolKind) -> bool {
     use vn_sem::symbol::SymbolKind as K;
     matches!(kind, K::Interface | K::TypeAlias)
@@ -86,7 +91,9 @@ impl<'r> super::Binder<'r> {
                 return id;
             }
 
-            if type_only(existing_sym.kind) != type_only(sym.kind) {
+            if type_only(existing_sym.kind) != type_only(sym.kind)
+                && !(names_a_type(existing_sym.kind) && names_a_type(sym.kind))
+            {
                 let id = self.arena.push(sym);
                 self.scopes.get_mut(self.current).define(name, id);
                 return id;
