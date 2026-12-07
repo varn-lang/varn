@@ -713,6 +713,7 @@ tests/power-shift-and-float-extremes.test.vn|declared|0|0|1
 tests/power-shift-and-float-extremes.test.vn|runtime|19|0|5
 tests/premium-apis-test.test.vn|declared|0|0|1
 tests/primary-constructors-nullish-assign.test.vn|declared|21|0|1
+tests/private-stays-in-its-class.test.vn|declared|0|0|1
 tests/qualified-variant-patterns.test.vn|declared|0|0|1
 tests/qualified-variant-patterns.test.vn|runtime|6|0|0
 tests/qualified-variants-on-open-subjects.test.vn|declared|11|0|3

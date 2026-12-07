@@ -137,10 +137,13 @@ impl<'r> Checker<'r> {
 
         match m.visibility {
             Some(Visibility::Private) => {
-                if self.cursor.current_class.as_deref() != Some(class_name) {
+                let owner = self
+                    .inheriting_declarer(class_name, m, bind)
+                    .unwrap_or_else(|| class_name.into());
+                if self.cursor.current_class.as_deref() != Some(owner.as_ref()) {
                     self.emit(
                         Diagnostic::error(ErrorCode::PrivateMemberAccess, format!(
-                            "property '{prop_name}' is private and only accessible within class '{class_name}'"
+                            "property '{prop_name}' is private and only accessible within class '{owner}'"
                         ))
                         .with_range(*range),
                     );

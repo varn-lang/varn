@@ -83,16 +83,15 @@ impl<'r> Checker<'r> {
         };
         self.emit(Diagnostic::error(ErrorCode::StaticMemberOnInstance, message).with_range(*range));
     }
-    fn reject_inherited_static(
-        &mut self,
+    pub(super) fn inheriting_declarer(
+        &self,
         class: &str,
         declared: &ClassMemberInfo,
-        range: &SourceRange,
         bind: &BindResult,
-    ) {
+    ) -> Option<Arc<str>> {
         let same_declaration = |other: &ClassMemberInfo| {
             other.name == declared.name
-                && other.is_static
+                && other.is_static == declared.is_static
                 && other.offset == declared.offset
                 && other.line == declared.line
                 && other.col == declared.col
@@ -101,20 +100,28 @@ impl<'r> Checker<'r> {
         let mut owner: Option<Arc<str>> = None;
         let mut current = bind.class_parents.get(class);
         while let Some(parent) = current {
-            let Some(members) = vn_sem::bind::BindView::new(bind, self.resolver).type_members(
+            let members = vn_sem::bind::BindView::new(bind, self.resolver).type_members(
                 vn_sem::types::DeclKind::Class,
                 &parent.name,
                 parent.origin.as_deref(),
-            ) else {
-                break;
-            };
+            )?;
             if !members.iter().any(same_declaration) {
                 break;
             }
             owner = Some(parent.name.clone());
             current = bind.class_parents.get(parent.name.as_ref());
         }
-        let Some(owner) = owner else {
+        owner
+    }
+
+    fn reject_inherited_static(
+        &mut self,
+        class: &str,
+        declared: &ClassMemberInfo,
+        range: &SourceRange,
+        bind: &BindResult,
+    ) {
+        let Some(owner) = self.inheriting_declarer(class, declared, bind) else {
             return;
         };
         let member = &declared.name;

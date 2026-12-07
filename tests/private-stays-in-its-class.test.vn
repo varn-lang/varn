@@ -1,0 +1,40 @@
+import { describe, it, expect } from "std:test";
+
+class Account {
+    private balance: int = 10;
+
+    deposit(amount: int): void {
+        this.balance += amount;
+    }
+
+    sameBalance(other: Account): bool {
+        return this.balance == other.balance;
+    }
+
+    read(): int {
+        return this.balance;
+    }
+}
+
+class Savings extends Account {
+    private balance2: int = 1;
+
+    bonus(): int {
+        return this.balance2 + this.read();
+    }
+}
+
+await describe("a private member is reachable only inside its own class", async () => {
+    await it("other instances of the same class are reachable", async () => {
+        const a = new Account();
+        const b = new Account();
+        b.deposit(0);
+        expect(a.sameBalance(b)).toBe(true);
+    });
+
+    await it("a subclass goes through the parent's public surface", async () => {
+        const savings = new Savings();
+        savings.deposit(5);
+        expect(savings.bonus()).toBe(16);
+    });
+});

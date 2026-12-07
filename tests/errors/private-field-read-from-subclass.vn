@@ -1,0 +1,9 @@
+// expect: error[VN4104]
+class Account {
+    private balance: int = 0;
+}
+class Savings extends Account {
+    read(): int {
+        return this.balance;
+    }
+}
