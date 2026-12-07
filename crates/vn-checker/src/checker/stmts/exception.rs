@@ -23,7 +23,20 @@ impl<'r> Checker<'r> {
                 |checker, rec| {
                     if let Some(param) = &clause.param {
                         let catch_ty = if let Some(ann) = &clause.type_ann {
-                            checker.resolve_type_node_cached(ann, bind)
+                            let declared = checker.resolve_type_node_cached(ann, bind);
+                            if !declared.is_unresolved() && !checker.is_throwable(&declared, bind) {
+                                let shown = declared.display(&checker.ty_table, &bind.interner);
+                                checker.emit(
+                                    Diagnostic::error(
+                                        ErrorCode::InvalidThrowOperand,
+                                        format!(
+                                            "cannot catch a value of type `{shown}`: caught values must be `Error` or a subclass"
+                                        ),
+                                    )
+                                    .with_range(ann.range),
+                                );
+                            }
+                            declared
                         } else {
                             Type::core_error(
                                 vn_core::RuntimeErrorKind::Error,
@@ -56,6 +69,9 @@ impl<'r> Checker<'r> {
         }
         self.check_expr(rec, argument, bind);
         let thrown = self.infer_type(rec, argument, bind);
+        if self.reject_dynamic_operand(&thrown, "throw", self.ast_arena.expr(argument).range) {
+            return;
+        }
         if !self.is_throwable(&thrown, bind) {
             let thrown_s = thrown.display(&self.ty_table, &bind.interner);
             self.emit(

@@ -1,0 +1,4 @@
+// expect: error[VN3033]
+function fail(reason: dynamic): void {
+    throw reason;
+}
