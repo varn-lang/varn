@@ -62,7 +62,7 @@ fn numeric_of(v: VmValue, heap: &Heap) -> VmResult<Numeric> {
             | HeapObj::Spread(_),
         )
         | None => Err(RuntimeError::type_error(format!(
-            "type mismatch: a number conversion needs a number, got '{}'",
+            "type mismatch: expected a numeric value, got '{}'",
             crate::exec::advanced::kind_of_val(v, heap)
         ))),
     }
