@@ -120,6 +120,23 @@ impl<'r> Checker<'r> {
             let mut flow = CtorFlow::new(self.ast_arena, &required);
             flow.run(body);
             unassigned.extend(flow.unassigned_at_exit.iter().copied());
+            for (name, range, assigned) in &flow.member_states {
+                let mut visited = FxHashSet::default();
+                let reads = self.private_method_reads(class, *name, &required, &mut visited);
+                for field in reads.into_iter().filter(|f| !assigned.contains(f)) {
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::UseBeforeAssignment,
+                            format!(
+                                "'{}' reads field '{}' before the constructor assigns it",
+                                bind.interner.resolve(*name),
+                                bind.interner.resolve(field)
+                            ),
+                        )
+                        .with_range(*range),
+                    );
+                }
+            }
             for range in flow.early_escapes {
                 self.emit(
                     Diagnostic::error(
@@ -152,6 +169,49 @@ impl<'r> Checker<'r> {
                 .with_range(field.range),
             );
         }
+    }
+
+    fn private_method_reads(
+        &self,
+        class: &ClassDecl,
+        name: Atom,
+        required: &FxHashSet<Atom>,
+        visited: &mut FxHashSet<Atom>,
+    ) -> Vec<Atom> {
+        if !visited.insert(name) {
+            return Vec::new();
+        }
+        let mut reads: Vec<Atom> = Vec::new();
+        for member in &class.body {
+            let ClassMember::Method {
+                key,
+                modifiers,
+                body: Some(body),
+                ..
+            } = member
+            else {
+                continue;
+            };
+            if *key != name
+                || modifiers.is_static
+                || modifiers.visibility != Some(vn_core::ast::Visibility::Private)
+            {
+                continue;
+            }
+            let mut flow = CtorFlow::new(self.ast_arena, required);
+            flow.run(*body);
+            reads.extend(flow.early_reads.iter().map(|(field, _)| *field));
+            for (callee, _, _) in &flow.member_states {
+                reads.extend(self.private_method_reads(class, *callee, required, visited));
+            }
+        }
+        let mut unique: Vec<Atom> = Vec::new();
+        for field in reads {
+            if !unique.contains(&field) {
+                unique.push(field);
+            }
+        }
+        unique
     }
 
     fn check_initializer_order(&mut self, fields: &[Field], receiver: Receiver, bind: &BindResult) {

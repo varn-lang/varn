@@ -1,7 +1,9 @@
 use super::patterns::walk_expr_children;
 use rustc_hash::FxHashSet;
 use vn_core::ast::destructure::{destructure_parts, is_destructuring_assign};
-use vn_core::ast::{AssignOp, AstArena, Decl, ExprId, ExprKind, ForInit, StmtId, StmtKind};
+use vn_core::ast::{
+    ArrowBody, AssignOp, AstArena, Decl, ExprId, ExprKind, ForInit, StmtId, StmtKind,
+};
 use vn_core::source::SourceRange;
 use vn_core::Atom;
 
@@ -15,6 +17,7 @@ pub(super) struct CtorFlow<'a> {
     pub(super) this_members: Vec<(Atom, SourceRange)>,
     pub(super) bare_receivers: Vec<SourceRange>,
     pub(super) early_escapes: Vec<SourceRange>,
+    pub(super) member_states: Vec<(Atom, SourceRange, Assigned)>,
 }
 
 impl<'a> CtorFlow<'a> {
@@ -27,6 +30,7 @@ impl<'a> CtorFlow<'a> {
             this_members: Vec::new(),
             bare_receivers: Vec::new(),
             early_escapes: Vec::new(),
+            member_states: Vec::new(),
         }
     }
 
@@ -120,6 +124,10 @@ impl<'a> CtorFlow<'a> {
             if self.required.contains(&field) && !assigned.contains(&field) {
                 self.early_reads.push((field, arena.expr(e).range));
             }
+            if !self.required.contains(&field) {
+                self.member_states
+                    .push((field, arena.expr(e).range, assigned.clone()));
+            }
             return;
         }
         if matches!(arena.expr(e).kind, ExprKind::This | ExprKind::Super) {
@@ -159,7 +167,23 @@ impl<'a> CtorFlow<'a> {
                     self.expr(*target, assigned);
                 }
             }
-            ExprKind::Function { .. } | ExprKind::Arrow { .. } => {}
+            ExprKind::Arrow { body, .. } => {
+                let mut inner = CtorFlow::new(arena, self.required);
+                match body.as_ref() {
+                    ArrowBody::Expr(expr) => inner.run_expr(*expr),
+                    ArrowBody::Block(block) => inner.run(*block),
+                }
+                let reads_unassigned = inner
+                    .this_members
+                    .iter()
+                    .any(|(field, _)| self.required.contains(field) && !assigned.contains(field));
+                let leaks_this = !inner.bare_receivers.is_empty()
+                    && self.required.iter().any(|field| !assigned.contains(field));
+                if reads_unassigned || leaks_this {
+                    self.early_escapes.push(arena.expr(e).range);
+                }
+            }
+            ExprKind::Function { .. } => {}
             ExprKind::Conditional {
                 test,
                 consequent,

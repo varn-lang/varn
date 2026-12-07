@@ -1,0 +1,12 @@
+// expect: error[VN4017]
+class Window {
+    width: int;
+    area: int;
+    constructor() {
+        this.area = this.measure();
+        this.width = 2;
+    }
+    private measure(): int {
+        return this.width * 2;
+    }
+}

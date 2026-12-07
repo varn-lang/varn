@@ -1,0 +1,9 @@
+// expect: error[VN4017]
+class Counter {
+    start: int;
+    read: () => int;
+    constructor() {
+        this.read = () => this.start;
+        this.start = 1;
+    }
+}

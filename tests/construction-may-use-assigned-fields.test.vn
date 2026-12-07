@@ -1,0 +1,25 @@
+import { describe, it, expect } from "std:test";
+
+class Window {
+    width: int;
+    area: int;
+    read: () => int;
+
+    constructor() {
+        this.width = 2;
+        this.area = this.measure();
+        this.read = () => this.width + this.area;
+    }
+
+    private measure(): int {
+        return this.width * 2;
+    }
+}
+
+await describe("construction", async () => {
+    await it("may call private helpers and capture fields already assigned", async () => {
+        const window = new Window();
+        expect(window.area).toBe(4);
+        expect(window.read()).toBe(6);
+    });
+});

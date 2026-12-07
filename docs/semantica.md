@@ -94,8 +94,12 @@ manda el código (Ley 12).
   inicializador corre después de `super(...)`
   (`field-redeclared-without-override.vn`, `field-override-changes-type.vn`,
   `field-initializers-run-after-super.test.vn`).
-- `this` no sale del constructor mientras falte un campo por asignar
-  (`this-escapes-before-fields-are-assigned.vn`).
+- `this` no sale del constructor mientras falte un campo por asignar, ni por un
+  argumento, ni capturado por una flecha, ni a través de un método privado que lee un
+  campo aún sin asignar (`this-escapes-before-fields-are-assigned.vn`,
+  `closure-reads-a-field-before-it-is-assigned.vn`,
+  `private-method-reads-a-field-before-it-is-assigned.vn`,
+  `construction-may-use-assigned-fields.test.vn`).
 - Un campo `readonly` se asigna en el constructor de la clase que lo declara y en
   ningún otro sitio (`readonly-field-is-set-by-its-constructor.test.vn`,
   `readonly-field-assigned-outside-constructor.vn`,

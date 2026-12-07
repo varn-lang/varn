@@ -282,6 +282,7 @@ tests/complex-closures.test.vn|declared|0|0|1
 tests/complex-closures.test.vn|object type|16|11|4
 tests/complex-closures.test.vn|type parameter|6|0|6
 tests/consolidated-std.test.vn|declared|4|0|15
+tests/construction-may-use-assigned-fields.test.vn|declared|0|0|1
 tests/construction-uses-private-helpers.test.vn|declared|0|0|1
 tests/constructor-signature.test.vn|declared|0|0|1
 tests/constructor-visibility.test.vn|declared|1|0|2
