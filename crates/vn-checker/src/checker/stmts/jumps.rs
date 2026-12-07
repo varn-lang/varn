@@ -34,8 +34,10 @@ impl<'r> Checker<'r> {
                 }
                 rec.decoder_returns.insert(tail.index());
             }
-            self.with_expected(expected_ret, |c| c.check_expr(rec, arg, bind));
-            self.infer_type(rec, arg, bind)
+            self.with_expected(expected_ret, |c| {
+                c.check_expr(rec, arg, bind);
+                c.infer_type(rec, arg, bind)
+            })
         } else {
             Type::Void
         };

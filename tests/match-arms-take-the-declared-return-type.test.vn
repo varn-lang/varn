@@ -1,0 +1,27 @@
+import { describe, it, expect } from "std:test";
+
+enum Option<T> {
+    Some(value: T),
+    None,
+}
+
+function mapOption<T, U>(option: Option<T>, transform: (value: T) => U): Option<U> {
+    return match (option) {
+        Option.Some(value) => Option.Some(transform(value)),
+        Option.None => Option.None,
+    };
+}
+
+function unwrapOr(option: Option<int>, fallback: int): int {
+    return match (option) {
+        Option.Some(value) => value,
+        Option.None => fallback,
+    };
+}
+
+await describe("every arm of a match takes the declared return type", async () => {
+    await it("joins a generic variant with a bare one", async () => {
+        expect(unwrapOr(mapOption(Option.Some(2), (value) => value + 1), 0)).toBe(3);
+        expect(unwrapOr(mapOption(Option.None, (value: int) => value + 1), 9)).toBe(9);
+    });
+});

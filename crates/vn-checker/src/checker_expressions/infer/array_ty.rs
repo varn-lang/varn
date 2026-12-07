@@ -137,6 +137,14 @@ impl<'r> Checker<'r> {
                         ty = checker.infer_type(rec, *e, bind);
                     });
                     self.cursor.current_scope = saved_scope;
+                    if let Some(expected) = self.cursor.expected_type
+                        && !expected.is_unresolved()
+                        && !ty.is_unresolved()
+                        && ty != expected
+                        && self.value_fits(rec, &expected, &ty, Some(*e), Some(bind))
+                    {
+                        ty = expected;
+                    }
                     tys.push(ty);
                 }
                 vn_core::ast::MatchBody::Block(stmt) => {
