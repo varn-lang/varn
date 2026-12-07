@@ -1,0 +1,4 @@
+// expect: error[VN2007]
+class Box {
+    static static size: int = 1;
+}

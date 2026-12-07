@@ -45,6 +45,19 @@ pub fn parse_class_member(
     }
 
     if s.check(TokenKind::Constructor) {
+        if mods.is_static
+            || mods.is_abstract
+            || mods.is_override
+            || mods.is_readonly
+            || mods.is_async
+            || mods.is_generator
+        {
+            s.push_diagnostic(
+                vn_core::ErrorCode::InvalidStatement,
+                "a constructor takes only a visibility: `static`, `abstract`, `override`, `readonly`, `async` and `*` do not apply to it".to_owned(),
+                s.range(),
+            );
+        }
         s.advance();
         let params = super::super::params::parse_params(s)?;
         let body = if class_is_declare {

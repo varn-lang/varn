@@ -2,6 +2,16 @@ use crate::stream::TokenStream;
 use vn_core::ast::operators::{Modifiers, Visibility};
 use vn_core::TokenKind;
 
+fn reject_repeat(s: &mut TokenStream, what: &str) {
+    let message = if what == "visibility" {
+        "a member has one visibility: remove the extra `public`, `private` or `protected`"
+            .to_owned()
+    } else {
+        format!("the modifier `{what}` is written twice: remove one")
+    };
+    s.push_diagnostic(vn_core::ErrorCode::InvalidStatement, message, s.range());
+}
+
 pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
     let mut mods = Modifiers::default();
     loop {
@@ -25,38 +35,65 @@ pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
 
         match kind {
             TokenKind::Public => {
+                if mods.visibility.is_some() {
+                    reject_repeat(s, "visibility");
+                }
                 mods.visibility = Some(Visibility::Public);
                 s.advance();
             }
             TokenKind::Private => {
+                if mods.visibility.is_some() {
+                    reject_repeat(s, "visibility");
+                }
                 mods.visibility = Some(Visibility::Private);
                 s.advance();
             }
             TokenKind::Protected => {
+                if mods.visibility.is_some() {
+                    reject_repeat(s, "visibility");
+                }
                 mods.visibility = Some(Visibility::Protected);
                 s.advance();
             }
             TokenKind::Static => {
+                if mods.is_static {
+                    reject_repeat(s, "static");
+                }
                 mods.is_static = true;
                 s.advance();
             }
             TokenKind::Abstract => {
+                if mods.is_abstract {
+                    reject_repeat(s, "abstract");
+                }
                 mods.is_abstract = true;
                 s.advance();
             }
             TokenKind::Override => {
+                if mods.is_override {
+                    reject_repeat(s, "override");
+                }
                 mods.is_override = true;
                 s.advance();
             }
             TokenKind::Readonly => {
+                if mods.is_readonly {
+                    reject_repeat(s, "readonly");
+                }
                 mods.is_readonly = true;
                 s.advance();
             }
             TokenKind::Declare => {
+                if mods.is_declare {
+                    reject_repeat(s, "declare");
+                }
                 mods.is_declare = true;
                 s.advance();
             }
             TokenKind::Async => {
+                if mods.is_async {
+                    reject_repeat(s, "async");
+                }
                 mods.is_async = true;
                 s.advance();
             }
