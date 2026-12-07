@@ -143,7 +143,11 @@ impl<'r> Checker<'r> {
         self.check_capability_callee(callee_sid, *range, bind);
 
         let holds_value = self.callee_is_value_binding(callee, bind);
-        if holds_value && !self.is_callable(callee_kind, bind) {
+        let is_member = matches!(arena.expr(callee).kind, ExprKind::Member { .. });
+        if (holds_value || is_member)
+            && !callee_ty.is_unresolved()
+            && !self.is_callable(callee_kind, bind)
+        {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::NotCallable,

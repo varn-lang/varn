@@ -1,0 +1,3 @@
+// expect: error[VN3003]
+const name = "varn";
+print(name.length());
