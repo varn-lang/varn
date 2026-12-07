@@ -16,6 +16,47 @@ impl Checker<'_> {
         (!signature.type_params.is_empty()).then(|| signature.clone())
     }
 
+    pub(crate) fn generalize_residual(
+        &mut self,
+        returned: Type,
+        callee: &FunctionType,
+        mapping: &FxHashMap<Arc<str>, Type>,
+    ) -> Type {
+        let TypeKind::Fn(id) = self.ty_table.get(returned.0) else {
+            return returned;
+        };
+        let mut function = self.ty_table.get_function(id).clone();
+        for (at, name) in callee.type_params.iter().enumerate() {
+            let own = Type::named(name.to_string(), &mut *Arc::make_mut(&mut self.ty_table));
+            let open = mapping.get(name).is_none_or(|held| *held == own);
+            if !open
+                || function.type_params.contains(name)
+                || !self.mentions_type_param(returned, name)
+            {
+                continue;
+            }
+            function.type_params.push(name.clone());
+            function
+                .type_param_defaults
+                .push(callee.type_param_defaults.get(at).copied().flatten());
+            function
+                .type_param_constraints
+                .push(callee.type_param_constraints.get(at).copied().flatten());
+        }
+        if function.type_params.len() == self.ty_table.get_function(id).type_params.len() {
+            return returned;
+        }
+        Type::fn_(function, &mut *Arc::make_mut(&mut self.ty_table))
+    }
+
+    fn is_open_variable(&self, ty: vn_sem::types::CheckerTyId, open: &[Arc<str>]) -> bool {
+        matches!(
+            self.ty_table.get(ty),
+            TypeKind::Named(name, None)
+                if open.iter().any(|param| self.ty_table.name(name) == Some(param.as_ref()))
+        )
+    }
+
     fn only_function_member(&mut self, target: Type) -> Option<FunctionType> {
         let target = target.non_nullified(&mut *Arc::make_mut(&mut self.ty_table));
         let members = if let TypeKind::Union(list) = self.ty_table.get(target.0) {
@@ -44,7 +85,7 @@ impl Checker<'_> {
         for &(param, generic) in values {
             let expected = map_generics_cached(self, &param, mapping);
             let instance = self
-                .instantiate_value(generic, expected, bind)
+                .instantiate_value(generic, expected, type_params, bind)
                 .unwrap_or(generic);
             collect_type_inferences(
                 &param,
@@ -61,17 +102,18 @@ impl Checker<'_> {
         &mut self,
         value: Type,
         target: Type,
+        open: &[Arc<str>],
         bind: &BindResult,
     ) -> Option<Type> {
         let TypeKind::Union(list) = self.ty_table.get(value.0) else {
-            return self.instantiate_function(value, target, bind);
+            return self.instantiate_function(value, target, open, bind);
         };
         let members = self.ty_table.get_list(list).to_vec();
         let mut changed = false;
         let mut concrete = Vec::with_capacity(members.len());
         for member in members {
             let member = Type::resolved(member);
-            let instance = self.instantiate_function(member, target, bind);
+            let instance = self.instantiate_function(member, target, open, bind);
             changed |= instance.is_some();
             concrete.push(instance.unwrap_or(member));
         }
@@ -82,6 +124,7 @@ impl Checker<'_> {
         &mut self,
         generic: Type,
         target: Type,
+        open: &[Arc<str>],
         bind: &BindResult,
     ) -> Option<Type> {
         let signature = self.generic_signature(generic)?;
@@ -91,27 +134,35 @@ impl Checker<'_> {
         }
         let names = signature.type_params.clone();
         let mut mapping = FxHashMap::default();
-        for (declared, given) in signature.params.iter().zip(&expected.params) {
-            collect_type_inferences(
-                &Type::resolved(declared.ty),
-                &Type::resolved(given.ty),
-                &names,
-                &mut mapping,
-                &mut *Arc::make_mut(&mut self.ty_table),
-                &bind.interner,
-            );
-        }
-        let mut from_return = FxHashMap::default();
-        collect_type_inferences(
-            &Type::resolved(signature.return_type),
-            &Type::resolved(expected.return_type),
-            &names,
-            &mut from_return,
-            &mut *Arc::make_mut(&mut self.ty_table),
-            &bind.interner,
-        );
-        for (name, ty) in from_return {
-            mapping.entry(name).or_insert(ty);
+        for settled in [true, false] {
+            let mut from_params = FxHashMap::default();
+            for (declared, given) in signature.params.iter().zip(&expected.params) {
+                if self.is_open_variable(given.ty, open) == settled {
+                    continue;
+                }
+                collect_type_inferences(
+                    &Type::resolved(declared.ty),
+                    &Type::resolved(given.ty),
+                    &names,
+                    &mut from_params,
+                    &mut *Arc::make_mut(&mut self.ty_table),
+                    &bind.interner,
+                );
+            }
+            let mut from_return = FxHashMap::default();
+            if self.is_open_variable(expected.return_type, open) != settled {
+                collect_type_inferences(
+                    &Type::resolved(signature.return_type),
+                    &Type::resolved(expected.return_type),
+                    &names,
+                    &mut from_return,
+                    &mut *Arc::make_mut(&mut self.ty_table),
+                    &bind.interner,
+                );
+            }
+            for (name, ty) in from_params.into_iter().chain(from_return) {
+                mapping.entry(name).or_insert(ty);
+            }
         }
         for (at, name) in names.iter().enumerate() {
             if !mapping.contains_key(name) {

@@ -32,7 +32,7 @@ impl<'r> Checker<'r> {
         if self.mentions_unknown_type(declared) || self.mentions_unknown_type(inferred) {
             return true;
         }
-        let instance = bind.and_then(|b| self.instantiate_value(*inferred, *declared, b));
+        let instance = bind.and_then(|b| self.instantiate_value(*inferred, *declared, &[], b));
         let inferred = &instance.unwrap_or(*inferred);
         if bind.is_some_and(|b| self.unchecked_generic_conversion(*declared, *inferred, b)) {
             return false;

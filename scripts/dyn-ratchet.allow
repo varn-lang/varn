@@ -468,6 +468,7 @@ tests/gpu-compute.test.vn|runtime|0|0|4
 tests/handled-task-rejections.test.vn|declared|0|0|1
 tests/handled-task-rejections.test.vn|runtime|0|0|2
 tests/heap-values-are-references.test.vn|declared|0|0|1
+tests/higher-order-generics.test.vn|type parameter|11|0|11
 tests/homonymous-variants.test.vn|declared|0|0|1
 tests/homonymous-variants.test.vn|runtime|4|0|0
 tests/http-client-framing.test.vn|declared|6|0|6

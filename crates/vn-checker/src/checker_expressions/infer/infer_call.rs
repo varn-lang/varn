@@ -109,6 +109,7 @@ impl<'r> Checker<'r> {
             bind,
         );
         let returned = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);
+        let returned = self.generalize_residual(returned, &ft, &mapping);
         if let TypeKind::TypePredicate { asserts, .. } = self.ty_table.get(returned.0) {
             return if asserts { Type::Void } else { Type::Bool };
         }
@@ -238,7 +239,7 @@ impl<'r> Checker<'r> {
             None => {
                 let inferred = self.infer_body_return_type(rec, params, &ps, body, bind);
                 expected_return
-                    .and_then(|expected| self.instantiate_value(inferred, expected, bind))
+                    .and_then(|expected| self.instantiate_value(inferred, expected, &[], bind))
                     .unwrap_or(inferred)
             }
         };

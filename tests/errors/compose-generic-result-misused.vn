@@ -1,0 +1,12 @@
+// expect: error[VN3001]
+function compose<A, B, C>(f: (a: A) => B, g: (b: B) => C): (a: A) => C {
+    return (a: A) => g(f(a));
+}
+function box<T>(value: T): T[] {
+    return [value];
+}
+function size(text: str): int {
+    return text.length;
+}
+const nested = compose(box, box);
+const wrong: int = nested(1);

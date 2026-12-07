@@ -26,7 +26,7 @@ impl<'r> Checker<'r> {
         })
     }
 
-    fn mentions_type_param(&mut self, ty: Type, name: &Arc<str>) -> bool {
+    pub(crate) fn mentions_type_param(&mut self, ty: Type, name: &Arc<str>) -> bool {
         let probe = FxHashMap::from_iter([(name.clone(), Type::Dynamic)]);
         map_generics_cached(self, &ty, &probe) != ty
     }

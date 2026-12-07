@@ -1,0 +1,56 @@
+import { describe, it, expect } from "std:test";
+
+function compose<A, B, C>(f: (a: A) => B, g: (b: B) => C): (a: A) => C {
+    return (a: A) => g(f(a));
+}
+
+function box<T>(value: T): T[] {
+    return [value];
+}
+
+function size(text: str): int {
+    return text.length;
+}
+
+function twice<T>(f: (value: T) => T, value: T): T {
+    return f(f(value));
+}
+
+function identity<T>(value: T): T {
+    return value;
+}
+
+function curry<A, B, C>(f: (a: A, b: B) => C): (a: A) => (b: B) => C {
+    return (a: A) => (b: B) => f(a, b);
+}
+
+function add(a: int, b: int): int {
+    return a + b;
+}
+
+await describe("higher-order generic inference", async () => {
+    await it("composes two generic functions into a generic one", () => {
+        const nested = compose(box, box);
+        const ints: int[][] = nested(1);
+        const texts: str[][] = nested("a");
+        expect(ints[0][0]).toBe(1);
+        expect(texts[0][0]).toBe("a");
+    });
+
+    await it("composes a generic with a concrete function in either order", () => {
+        const count = compose(box, (values: int[]) => values.length);
+        const wrapped = compose(size, box);
+        expect(count(5)).toBe(1);
+        expect(wrapped("abc")[0]).toBe(3);
+    });
+
+    await it("composes compositions", () => {
+        const count = compose(compose(box, box), (values: int[][]) => values.length);
+        expect(count(1)).toBe(1);
+    });
+
+    await it("passes a generic function where a parameter is generic", () => {
+        expect(twice(identity, 3)).toBe(3);
+        expect(curry(add)(1)(2)).toBe(3);
+    });
+});
