@@ -1,0 +1,7 @@
+// expect: error[VN4121]
+function pair(p: #[int, int]): int {
+    return match (p) {
+        #[a, b] => a,
+        #[0, b] => b,
+    };
+}

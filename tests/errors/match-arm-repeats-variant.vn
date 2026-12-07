@@ -1,0 +1,9 @@
+// expect: error[VN4121]
+enum Light { Red, Green }
+function name(light: Light): str {
+    return match (light) {
+        Light.Red => "stop",
+        Light.Red => "halt",
+        Light.Green => "go",
+    };
+}

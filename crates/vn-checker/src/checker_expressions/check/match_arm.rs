@@ -72,6 +72,7 @@ impl<'r> Checker<'r> {
             .insert(subject.index(), arm_subjects);
         let subject_ty = self.infer_type(rec, subject, bind);
         self.check_match_exhaustiveness(rec, expr, &subject_ty, cases, &range, bind);
+        self.check_match_reachability(&subject_ty, cases, bind);
     }
 
     pub(crate) fn match_arm_narrowings(

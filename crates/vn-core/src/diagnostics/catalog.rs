@@ -92,6 +92,7 @@ crate::named_enum! {
         VarianceViolation = 4118 => "variance-violation",
         DispatchDuringConstruction = 4119 => "dispatch-during-construction",
         StaticNotInherited = 4120 => "static-not-inherited",
+        UnreachableMatchArm = 4121 => "unreachable-match-arm",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",

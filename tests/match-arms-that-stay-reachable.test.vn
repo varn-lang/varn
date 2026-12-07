@@ -1,0 +1,69 @@
+import { describe, it, expect } from "std:test";
+
+enum Shape {
+    Circle(radius: int),
+    Square(side: int),
+    Dot,
+}
+
+function measure(shape: Shape): int {
+    return match (shape) {
+        Shape.Circle(0) => 0,
+        Shape.Circle(r) => r * 3,
+        Shape.Square(s) if s > 10 => 100,
+        Shape.Square(s) => s * s,
+        Shape.Dot => 1,
+    };
+}
+
+function band(score: int): str {
+    return match (score) {
+        100 => "perfect",
+        0 => "zero",
+        _ => "other",
+    };
+}
+
+function pairs(p: #[int, int]): int {
+    return match (p) {
+        #[0, b] => b,
+        #[a, 0] => a,
+        #[a, b] => a + b,
+    };
+}
+
+function maybe(value: int?): int {
+    return match (value) {
+        null => -1,
+        0 => 0,
+        _ => 1,
+    };
+}
+
+await describe("a more specific arm before a general one is reachable", async () => {
+    await it("variants with payload patterns", async () => {
+        expect(measure(Shape.Circle(0))).toBe(0);
+        expect(measure(Shape.Circle(2))).toBe(6);
+        expect(measure(Shape.Square(11))).toBe(100);
+        expect(measure(Shape.Square(3))).toBe(9);
+        expect(measure(Shape.Dot)).toBe(1);
+    });
+
+    await it("literals then wildcard", async () => {
+        expect(band(100)).toBe("perfect");
+        expect(band(0)).toBe("zero");
+        expect(band(7)).toBe("other");
+    });
+
+    await it("tuples narrow position by position", async () => {
+        expect(pairs(#[0, 5])).toBe(5);
+        expect(pairs(#[4, 0])).toBe(4);
+        expect(pairs(#[2, 3])).toBe(5);
+    });
+
+    await it("null before a value", async () => {
+        expect(maybe(null)).toBe(-1);
+        expect(maybe(0)).toBe(0);
+        expect(maybe(9)).toBe(1);
+    });
+});

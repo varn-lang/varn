@@ -1,0 +1,9 @@
+// expect: error[VN4121]
+enum Shape { Circle(radius: int), Square(side: int) }
+function size(shape: Shape): int {
+    return match (shape) {
+        Shape.Circle(r) => r,
+        Shape.Circle(0) => 0,
+        Shape.Square(s) => s,
+    };
+}

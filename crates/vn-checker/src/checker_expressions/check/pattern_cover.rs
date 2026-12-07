@@ -112,12 +112,15 @@ impl Checker<'_> {
                     return false;
                 }
                 for field in fields {
-                    let Some(sub) = &field.pattern else { continue };
                     let name = bind.interner.resolve(field.name);
-                    let member_ty = self
+                    let found = self
                         .find_member_info(ty, name, bind)
-                        .map(|(found, _)| found)
-                        .unwrap_or(Type::Dynamic);
+                        .map(|(found, _)| found);
+                    if found.is_none() && !ty.is_unresolved() {
+                        return false;
+                    }
+                    let Some(sub) = &field.pattern else { continue };
+                    let member_ty = found.unwrap_or(Type::Dynamic);
                     if !self.irrefutable_for(sub, &member_ty, bind) {
                         return false;
                     }

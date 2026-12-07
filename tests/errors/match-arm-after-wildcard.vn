@@ -1,0 +1,7 @@
+// expect: error[VN4121]
+function grade(score: int): str {
+    return match (score) {
+        _ => "any",
+        100 => "perfect",
+    };
+}
