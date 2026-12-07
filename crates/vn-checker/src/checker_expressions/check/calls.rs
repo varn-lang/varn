@@ -1,6 +1,7 @@
 mod arg_context;
 mod arg_named;
 mod arg_validation;
+pub(in crate::checker_expressions) use arg_validation::Supplied;
 mod callee;
 mod caller_chosen;
 mod entry;

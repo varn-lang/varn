@@ -1,3 +1,4 @@
+use crate::checker_expressions::check::calls::Supplied;
 use super::Checker;
 use crate::checker::recorder::Recorder;
 use vn_core::ast::ExprId;
@@ -25,26 +26,11 @@ impl<'r> Checker<'r> {
                     }
                 }
                 vn_core::ast::ArrayEl::Spread(e) => {
-                    let ty = self.infer_type(rec, *e, bind);
-                    let spread: Vec<Type> = match self.ty_table.get(ty.0) {
-                        vn_core::TypeKind::Array(inner) => vec![Type::resolved(inner)],
-                        vn_core::TypeKind::Tuple(items) => self
-                            .ty_table
-                            .get_list(items)
-                            .iter()
-                            .map(|item| Type::resolved(*item))
-                            .collect(),
-                        vn_core::TypeKind::Primitive(_)
-                        | vn_core::TypeKind::Literal(_)
-                        | vn_core::TypeKind::This
-                        | vn_core::TypeKind::Union(_)
-                        | vn_core::TypeKind::Named(..)
-                        | vn_core::TypeKind::Generic(..)
-                        | vn_core::TypeKind::Fn(_)
-                        | vn_core::TypeKind::Record(_)
-                        | vn_core::TypeKind::Interface(_)
-                        | vn_core::TypeKind::EnumVariant { .. }
-                        | vn_core::TypeKind::TypePredicate { .. } => vec![Type::Dynamic],
+                    let source = vn_core::ast::Arg::Spread(*e);
+                    let spread: Vec<Type> = match self.infer_arg_type(rec, &source, bind) {
+                        Ok(Supplied::Each(items)) => items,
+                        Ok(Supplied::Some(_, Some(element))) => vec![element],
+                        Ok(Supplied::One(_) | Supplied::Some(_, None)) | Err(_) => Vec::new(),
                     };
                     for item in spread {
                         if item.is_unresolved() {

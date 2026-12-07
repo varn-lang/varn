@@ -184,7 +184,7 @@ impl<'r> Checker<'r> {
         );
     }
 
-    pub(in super::super) fn infer_arg_type(
+    pub(in crate::checker_expressions) fn infer_arg_type(
         &mut self,
         rec: &mut Recorder,
         arg: &Arg,
@@ -231,7 +231,7 @@ impl<'r> Checker<'r> {
     }
 }
 
-pub(in super::super) enum Supplied {
+pub(in crate::checker_expressions) enum Supplied {
     One(Type),
     Each(Vec<Type>),
     Some(Type, Option<Type>),

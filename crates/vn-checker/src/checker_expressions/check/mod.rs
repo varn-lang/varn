@@ -1,6 +1,6 @@
 mod assign;
 mod binary_ops;
-mod calls;
+pub(in crate::checker_expressions) mod calls;
 mod closures;
 mod const_int;
 mod contextual;
