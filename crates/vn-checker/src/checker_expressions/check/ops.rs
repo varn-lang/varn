@@ -244,6 +244,7 @@ impl<'r> Checker<'r> {
         self.check_new_field_visibility(cls_name, args, bind);
         self.check_expr(rec, callee, bind);
         let constructed = self.infer_type(rec, callee, bind);
+        self.reject_dynamic_operand(&constructed, "construct from", range);
         if matches!(self.ty_table.get(constructed.0), vn_core::TypeKind::Fn(_)) {
             self.emit(
                 vn_core::Diagnostic::error(

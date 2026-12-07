@@ -122,7 +122,7 @@ impl<'r> Checker<'r> {
                 range.start.offset,
                 range.end.offset,
                 |checker, rec| {
-                    checker.check_pattern(rec, &left, &Type::Dynamic, bind);
+                    checker.check_pattern(rec, &left, &Type::Error, bind);
                     checker.check_stmt(rec, body, bind);
                 },
             );

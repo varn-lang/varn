@@ -1,0 +1,5 @@
+// expect: error[VN3033]
+function build(kind: dynamic): void {
+    const made = new kind();
+    print(made);
+}

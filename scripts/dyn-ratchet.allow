@@ -357,12 +357,12 @@ tests/dynamic-boundary.test.vn|declared|124|0|34
 tests/dynamic-boundary.test.vn|object type|2|0|0
 tests/dynamic-boundary.test.vn|runtime|3|0|3
 tests/dynamic-boundary.test.vn|type parameter|1|0|3
-tests/ecma-features-and-meta-reflection.test.vn|declared|17|4|9
-tests/ecma-features-and-meta-reflection.test.vn|object type|14|0|2
+tests/ecma-features-and-meta-reflection.test.vn|declared|4|0|5
+tests/ecma-features-and-meta-reflection.test.vn|object type|19|4|4
 tests/ecma-features-and-meta-reflection.test.vn|union|12|0|0
 tests/edge-repairs.test.vn|declared|0|0|3
 tests/emitter-recorded-types.test.vn|core member|0|4|0
-tests/emitter-recorded-types.test.vn|declared|4|0|4
+tests/emitter-recorded-types.test.vn|declared|1|0|2
 tests/emitter-recorded-types.test.vn|type parameter|1|0|2
 tests/enum-identity.test.vn|declared|2|0|0
 tests/enum-identity.test.vn|runtime|6|0|0

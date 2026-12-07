@@ -1,0 +1,5 @@
+// expect: error[VN3033]
+function open(value: dynamic): int {
+    const [first] = value;
+    return first as int;
+}

@@ -62,10 +62,10 @@ await describe("emitter: every declaration carries a recorded type", async () =>
         expect(runs).toBe(2);
     });
 
-    await it("destructuring a dynamic value", async () => {
+    await it("destructuring a dynamic value after the cast", async () => {
         const value: dynamic = [1, 2];
-        const [first] = value;
-        expect(first as int).toBe(1);
+        const [first] = value as int[];
+        expect(first).toBe(1);
     });
 
     await it("a method read as a value is bound and virtual", async () => {

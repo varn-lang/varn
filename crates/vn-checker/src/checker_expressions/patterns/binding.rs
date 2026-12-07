@@ -12,6 +12,11 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         use vn_core::ast::Pattern;
+        if !matches!(pattern, Pattern::Identifier { .. })
+            && self.reject_dynamic_operand(value_ty, "destructure", *pattern.range())
+        {
+            return;
+        }
         match pattern {
             Pattern::Identifier { name, range, .. } => {
                 if bind.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str() {

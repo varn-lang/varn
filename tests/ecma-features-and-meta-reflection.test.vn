@@ -163,8 +163,8 @@ await describe("94 ecma features and meta reflection", async () => {
         nval ??= "ignored";
         expect(nval).toBe("initialized");
 
-        const config: dynamic = #{ host: "127.0.0.1" };
-        const { host = "localhost", port = 8080 } = config;
+        const config: #{ host: str?, port: int? } = #{ host: "127.0.0.1", port: null };
+        const #{ host = "localhost", port = 8080 } = config;
         expect(host).toBe("127.0.0.1");
         expect(port).toBe(8080);
 
