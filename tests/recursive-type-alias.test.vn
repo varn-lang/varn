@@ -25,13 +25,13 @@ function leaves(tree: Branch): int {
 }
 
 await describe("177 recursive type alias", async () => {
-    await it("a recursive alias is assignable to itself through its fields", () => {
+    await it("a recursive alias is assignable to itself through its fields", async () => {
         const list: Link = #{ value: 9, next: { value: 8, next: #{ value: 7, next: null } } }
         expect(length(list)).toBe(3)
         expect(length(null)).toBe(0)
     })
 
-    await it("a recursive alias through an array", () => {
+    await it("a recursive alias through an array", async () => {
         const tree: Branch = #{
             label: "root",
             kids: [{ label: "a", kids: [] }, { label: "b", kids: [#{ label: "c", kids: [] }] }],

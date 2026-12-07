@@ -21,7 +21,7 @@ function builtLength(n: int): int {
 }
 
 await describe("161 string length counts characters", async () => {
-    await it("is the same rule for short and long strings", () => {
+    await it("is the same rule for short and long strings", async () => {
         const got = lengths([
             "",
             "a",
@@ -43,11 +43,11 @@ await describe("161 string length counts characters", async () => {
         }
     });
 
-    await it("holds for strings built at runtime", () => {
+    await it("holds for strings built at runtime", async () => {
         expect(builtLength(2000)).toBe(8000);
     });
 
-    await it("agrees with indexOf, slice and charCodeAt", () => {
+    await it("agrees with indexOf, slice and charCodeAt", async () => {
         expect("ñb".indexOf("b")).toBe(1);
         expect("ñá€".indexOf("€")).toBe(2);
         expect("ñab".slice(1).length).toBe(2);

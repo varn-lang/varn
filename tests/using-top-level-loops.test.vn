@@ -30,11 +30,11 @@ while(!fieldProbe.closed && fieldFrames < 5) {
 }
 
 await describe("218 using top-level loops", async () => {
-    await it("and-cond loop with break runs to break", () => {
+    await it("and-cond loop with break runs to break", async () => {
         expect(andFrames).toBe(3);
     });
 
-    await it("field-cond loop with break runs to break", () => {
+    await it("field-cond loop with break runs to break", async () => {
         expect(fieldFrames).toBe(3);
     });
 });

@@ -88,7 +88,7 @@ await describe("example std:task", async () => {
         expect(true).toBe(true);
     });
 
-    await it("limits rates and parses cron", () => {
+    await it("limits rates and parses cron", async () => {
         const limiter = new RateLimiter(2, 1.0);
         expect(limiter.take()).toBe(true);
         expect(limiter.take()).toBe(true);

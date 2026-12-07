@@ -20,11 +20,11 @@ function raises(f: () => int): bool {
 }
 
 await describe("276 recursion through callbacks", async () => {
-    await it("a closure that calls its own enclosing function compiles and runs", () => {
+    await it("a closure that calls its own enclosing function compiles and runs", async () => {
         expect(bounded(0)).toBe(3);
     });
 
-    await it("unbounded recursion through a native callback raises", () => {
+    await it("unbounded recursion through a native callback raises", async () => {
         expect(raises(() => viaMap(0))).toBeTruthy();
         expect(raises(() => viaFilter(0))).toBeTruthy();
     });

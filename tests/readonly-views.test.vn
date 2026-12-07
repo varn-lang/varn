@@ -23,14 +23,14 @@ function sizeOf(s: ReadonlySet<int>): int {
 }
 
 await describe("350 read-only views", async () => {
-    await it("an array is a read-only array of its own type and of a supertype of it", () => {
+    await it("an array is a read-only array of its own type and of a supertype of it", async () => {
         const dogs: Dog[] = [new Dog(), new Dog()]
         expect(count(dogs)).toBe(2)
         const ro: readonly int[] = [1, 2, 3]
         expect(ro.length).toBe(3)
     })
 
-    await it("a view reads by index, by iteration, by spread and by destructuring", () => {
+    await it("a view reads by index, by iteration, by spread and by destructuring", async () => {
         const ro: readonly int[] = [4, 5, 6]
         expect(ro[1]).toBe(5)
         expect(total(ro)).toBe(15)
@@ -40,7 +40,7 @@ await describe("350 read-only views", async () => {
         expect(first + second).toBe(9)
     })
 
-    await it("a view keeps the read members of the array", () => {
+    await it("a view keeps the read members of the array", async () => {
         const ro: readonly int[] = [3, 1, 2]
         expect(ro.map((n: int): int => n * 2)).toEqual([6, 2, 4])
         expect(ro.filter((n: int): bool => n > 1).length).toBe(2)
@@ -53,7 +53,7 @@ await describe("350 read-only views", async () => {
         expect(ro.every((n: int): bool => n > 0)).toBe(true)
     })
 
-    await it("entries gives the index and the item of a view", () => {
+    await it("entries gives the index and the item of a view", async () => {
         const ro: readonly str[] = ["a", "b"]
         let seen = ""
         for(const #[i, v] in ro.entries()) {
@@ -63,7 +63,7 @@ await describe("350 read-only views", async () => {
         expect(ro.entries().length).toBe(2)
     })
 
-    await it("includes, indexOf, lastIndexOf and flat read through a view", () => {
+    await it("includes, indexOf, lastIndexOf and flat read through a view", async () => {
         const ro: readonly int[] = [1, 2, 3, 2]
         expect(ro.includes(2)).toBe(true)
         expect(ro.includes(9)).toBe(false)
@@ -75,7 +75,7 @@ await describe("350 read-only views", async () => {
         expect(nested.flat()[2]).toBe(3)
     })
 
-    await it("a view searches with the equality of ==", () => {
+    await it("a view searches with the equality of ==", async () => {
         const nan = 0.0 / 0.0
         const floats: readonly float[] = [nan, 1.5]
         expect(floats.includes(nan)).toBe(false)
@@ -84,7 +84,7 @@ await describe("350 read-only views", async () => {
         expect(pairs.indexOf(#[3, 4])).toBe(1)
     })
 
-    await it("a search through a covariant view takes the supertype", () => {
+    await it("a search through a covariant view takes the supertype", async () => {
         const rex = new Dog()
         const dogs: Dog[] = [rex]
         const animals: readonly Animal[] = dogs
@@ -92,19 +92,19 @@ await describe("350 read-only views", async () => {
         expect(animals.indexOf(new Animal())).toBe(null)
     })
 
-    await it("a view of nested arrays is a view of the outer one", () => {
+    await it("a view of nested arrays is a view of the outer one", async () => {
         const nested: readonly int[][] = [[1], [2, 3]]
         expect(nested[1].length).toBe(2)
     })
 
-    await it("a view sees the later changes of the array it was made from", () => {
+    await it("a view sees the later changes of the array it was made from", async () => {
         const xs: int[] = [1]
         const ro: readonly int[] = xs
         xs.push(2)
         expect(ro.length).toBe(2)
     })
 
-    await it("a Map and a Set are read through their views", () => {
+    await it("a Map and a Set are read through their views", async () => {
         const m = new Map([#["a", 1], #["b", 2]])
         expect(lookup(m, "b")).toBe(2)
         expect(lookup(m, "z")).toBe(null)
@@ -128,13 +128,13 @@ await describe("350 read-only views", async () => {
         expect(sum).toBe(6)
     })
 
-    await it("a key-value Map is read through a read-only view", () => {
+    await it("a key-value Map is read through a read-only view", async () => {
         const view: ReadonlyMap<str, int> = new Map([#["a", 1], #["b", 2]])
         expect(view.size).toBe(2)
         expect(view.get("b")).toBe(2)
     })
 
-    await it("a view of values is covariant and a view of keys is not", () => {
+    await it("a view of values is covariant and a view of keys is not", async () => {
         const dogs = new Map([#["rex", new Dog()]])
         const animals: ReadonlyMap<str, Animal> = dogs
         expect(animals.get("rex")?.name).toBe("animal")

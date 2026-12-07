@@ -80,7 +80,7 @@ function keptFn(): int {
 }
 
 await describe("27 Decorators", async () => {
-    await it("class decorators", () => {
+    await it("class decorators", async () => {
         expect(decoLog.length).toBe(4);
         expect(decoLog[0]).toBe("DecoratedA");
         expect(decoLog[1]).toBe("inner:DecoratedB");
@@ -89,7 +89,7 @@ await describe("27 Decorators", async () => {
         expect((new DecoratedC()).value).toBe(7);
     });
 
-    await it("metadata keys", () => {
+    await it("metadata keys", async () => {
         @routeDeco("/api/items")
         @rolesDeco("admin", "user")
         class ItemController {}
@@ -104,7 +104,7 @@ await describe("27 Decorators", async () => {
         expect(TagKey2.get(DecoratedA)).toBe("tag-b");
     });
 
-    await it("method decorators", () => {
+    await it("method decorators", async () => {
         const decoCalc = new DecoratedCalc();
         expect(decoCalc.mul(3, 5)).toBe(15);
         expect(methodLog.length).toBe(1);
@@ -115,7 +115,7 @@ await describe("27 Decorators", async () => {
         expect((new DecoratedPassthrough()).double(6)).toBe(12);
     });
 
-    await it("free function decorators apply bottom-up", () => {
+    await it("free function decorators apply bottom-up", async () => {
         expect(fnLog.length).toBe(3);
         expect(fnLog[0]).toBe("inner");
         expect(fnLog[1]).toBe("outer");

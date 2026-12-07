@@ -3,12 +3,12 @@ import { exists } from "std:fs";
 import { helperDir } from "./helpers/meta_dir.vn";
 
 await describe("373 import.meta.dirname is the directory of the module", async () => {
-    await it("names the directory that holds this file", () => {
+    await it("names the directory that holds this file", async () => {
         expect(import.meta.dirname.endsWith("/tests")).toBe(true);
         expect(exists(`${import.meta.dirname}/import-meta-dirname.test.vn`)).toBe(true);
     });
 
-    await it("each module sees its own directory", () => {
+    await it("each module sees its own directory", async () => {
         expect(helperDir).toBe(`${import.meta.dirname}/helpers`);
     });
 });

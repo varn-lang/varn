@@ -49,12 +49,12 @@ class LinkedList<T> {
 }
 
 await describe("23 Objects", async () => {
-    await it("builder pattern", () => {
+    await it("builder pattern", async () => {
         const result = new Builder().add("hello").add("from").add("builder").build();
         expect(result).toBe("hello from builder");
     });
 
-    await it("linked list", () => {
+    await it("linked list", async () => {
         const list = new LinkedList<int>();
         list.prepend(3);
         list.prepend(2);
@@ -64,7 +64,7 @@ await describe("23 Objects", async () => {
         expect(la[0]).toBe(1);
         expect(la[2]).toBe(3);
     });
-    await it("get and set stay ordinary property names in object literals", () => {
+    await it("get and set stay ordinary property names in object literals", async () => {
         const set = 4;
         const o = #{
             get: 1,

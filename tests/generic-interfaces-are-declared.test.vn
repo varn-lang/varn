@@ -17,13 +17,13 @@ function take<T>(s: Source<T>): T {
 }
 
 await describe("369 a class fits a generic interface it declares", async () => {
-    await it("the declared instantiation is accepted", () => {
+    await it("the declared instantiation is accepted", async () => {
         const s: Source<int> = new Counter()
         expect(s.next()).toBe(1)
         expect(take(new Counter())).toBe(1)
     })
 
-    await it("a subclass inherits what its parent implements", () => {
+    await it("a subclass inherits what its parent implements", async () => {
         const s: Source<int> = new FastCounter()
         expect(s.next()).toBe(1)
     })

@@ -84,7 +84,7 @@ function claims(run: () => int): str {
 }
 
 await describe("187 keyed index and optional members", async () => {
-    await it("a missing key reads as null, in both tiers", () => {
+    await it("a missing key reads as null, in both tiers", async () => {
         const seen = tally(["a", "b", "a"])
         let total = 0
         for(let r = 0; r < 300; r = r + 1) {
@@ -97,7 +97,7 @@ await describe("187 keyed index and optional members", async () => {
         expect(maybe(seen, "b")).toBe(1)
     })
 
-    await it("??= fills a missing key and keeps a present one", () => {
+    await it("??= fills a missing key and keeps a present one", async () => {
         const seen = tally(["a", "a"])
         for(let r = 0; r < 300; r = r + 1) {
             ensure(seen, "a")
@@ -107,13 +107,13 @@ await describe("187 keyed index and optional members", async () => {
         expect(seen.size).toBe(2)
     })
 
-    await it("a map built from entries reads a missing key as null", () => {
+    await it("a map built from entries reads a missing key as null", async () => {
         const d = new Map([#["x", "1"]])
         expect(entryRead(d, "x")).toBe("1")
         expect(entryRead(d, "nope")).toBe("missing")
     })
 
-    await it("an optional member accepts null and reads as nullable", () => {
+    await it("an optional member accepts null and reads as nullable", async () => {
         expect(tagOf(makePart(null))).toBe("none")
         expect(tagOf(makePart("t"))).toBe("t")
         const bare: Part = #{ name: "q" }
@@ -122,7 +122,7 @@ await describe("187 keyed index and optional members", async () => {
         expect(tagOf(explicit)).toBe("none")
     })
 
-    await it("a narrowing builds on the one before it", () => {
+    await it("a narrowing builds on the one before it", async () => {
         expect(describeValue(null)).toBe(-1)
         expect(describeValue("abc")).toBe(3)
         expect(describeValue(["a", "b"])).toBe(2)
@@ -133,7 +133,7 @@ await describe("187 keyed index and optional members", async () => {
         expect(parenthesised(null)).toBe(0)
     })
 
-    await it("the non-null assertion checks the value it vouches for", () => {
+    await it("the non-null assertion checks the value it vouches for", async () => {
         const refused = "the value is null: '!' claimed it was present"
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {

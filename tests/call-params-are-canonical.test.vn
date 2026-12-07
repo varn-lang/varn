@@ -34,7 +34,7 @@ function greet(name: str, punct: str = "!"): str {
 }
 
 await describe("204 call params are canonical", async () => {
-    await it("a generic method takes an int where its instantiation declares a float", () => {
+    await it("a generic method takes an int where its instantiation declares a float", async () => {
         const w = new Wrap<float>(2.5)
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
@@ -47,7 +47,7 @@ await describe("204 call params are canonical", async () => {
         expect(total).toBe(300 * (5 + 5))
     })
 
-    await it("an int accepted where a float is declared arrives as a float", () => {
+    await it("an int accepted where a float is declared arrives as a float", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + takeFloat(1).length + takeOpt(2).length
@@ -58,7 +58,7 @@ await describe("204 call params are canonical", async () => {
         expect(total).toBe(300 * (5 + 5))
     })
 
-    await it("a rest parameter widens each extra argument", () => {
+    await it("a rest parameter widens each extra argument", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + restInt(i, i + 1)
@@ -69,7 +69,7 @@ await describe("204 call params are canonical", async () => {
         expect(total).toBe(300 * 2)
     })
 
-    await it("an omitted argument still takes the default", () => {
+    await it("an omitted argument still takes the default", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + greet("hi").length + greet("hi", "?").length

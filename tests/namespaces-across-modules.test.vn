@@ -24,7 +24,7 @@ function hot(n: int): int {
 }
 
 await describe("202 namespaces across modules", async () => {
-    await it("an imported namespace reaches its members, nested ones too", () => {
+    await it("an imported namespace reaches its members, nested ones too", async () => {
         expect(Geo.area(2, 3)).toBe(12)
         expect(Geo.unit).toBe(2)
         expect(Geo.Deep.twice(5)).toBe(10)
@@ -33,7 +33,7 @@ await describe("202 namespaces across modules", async () => {
         expect(Geo.Kind.Flat == Geo.Kind.Deep).toBe(false)
     })
 
-    await it("a renamed or re-exported namespace is the same namespace", () => {
+    await it("a renamed or re-exported namespace is the same namespace", async () => {
         const before = Geo.seen()
         expect(Shapes.area(1, 1)).toBe(2)
         expect(Lib.Geo.area(1, 1)).toBe(2)
@@ -45,13 +45,13 @@ await describe("202 namespaces across modules", async () => {
         expect(Lib.Renamed.one()).toBe(1)
     })
 
-    await it("a member is a value even though the namespace is not", () => {
+    await it("a member is a value even though the namespace is not", async () => {
         const area = Geo.area
         expect(area(2, 2)).toBe(8)
         expect([1, 2].map(Geo.Deep.twice)[1]).toBe(4)
     })
 
-    await it("state inside a namespace is seen through its functions", () => {
+    await it("state inside a namespace is seen through its functions", async () => {
         Tally.bump()
         Tally.bump()
         expect(Tally.read()).toBe(4)

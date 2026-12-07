@@ -5,7 +5,7 @@ import { Uuid } from "std:crypto";
 import { describe, it, expect } from "std:test";
 
 await describe("Consolidated StdLib Enrichments", async () => {
-    await it("std:time Instant and Span", () => {
+    await it("std:time Instant and Span", async () => {
         const dt = Instant.now();
         expect(dt.toNanos() > 0).toBeTruthy();
         expect(dt.toString().length > 10).toBeTruthy();
@@ -17,7 +17,7 @@ await describe("Consolidated StdLib Enrichments", async () => {
         expect(Span.fromMillis(125000).toString()).toBe("PT2M5S");
     });
 
-    await it("std:env parse and std:cli Cli.parse", () => {
+    await it("std:env parse and std:cli Cli.parse", async () => {
         const dotenv = Env.parse("PORT=8080\nDB_HOST='localhost'\n# comment");
         expect(dotenv["PORT"]).toBe("8080");
         expect(dotenv["DB_HOST"]).toBe("localhost");
@@ -29,7 +29,7 @@ await describe("Consolidated StdLib Enrichments", async () => {
         expect(parsed.positionals[0]).toBe("server.vn");
     });
 
-    await it("std:crypto Uuid.v4 and Uuid.isValid", () => {
+    await it("std:crypto Uuid.v4 and Uuid.isValid", async () => {
         const id = Uuid.v4();
         expect(Uuid.isValid(id)).toBeTruthy();
         expect(id.length).toBe(36);

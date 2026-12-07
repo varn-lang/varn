@@ -22,7 +22,7 @@ function box(s: str): str {
 }
 
 await describe("207 a bare generic takes its defaults", async () => {
-    await it("a bare class annotation instantiates with defaults", () => {
+    await it("a bare class annotation instantiates with defaults", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + cell(i)
@@ -31,7 +31,7 @@ await describe("207 a bare generic takes its defaults", async () => {
         expect(total).toBe(44850)
     })
 
-    await it("a bare interface annotation checks literals with defaults", () => {
+    await it("a bare interface annotation checks literals with defaults", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + box("x").length

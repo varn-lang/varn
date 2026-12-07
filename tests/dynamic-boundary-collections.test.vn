@@ -84,7 +84,7 @@ function passInts(d: dynamic): int {
 }
 
 await describe("167 dynamic boundary: collections", async () => {
-    await it("an array is checked as a container and by element", () => {
+    await it("an array is checked as a container and by element", async () => {
         expect(ints(Json.parse("[1, 2, 3]"))).toBe(3)
         expect(ints([])).toBe(0)
         expect(outcome(() => {
@@ -102,21 +102,21 @@ await describe("167 dynamic boundary: collections", async () => {
         })).toBe("type mismatch: expected 'str[]', got 'Array'")
     })
 
-    await it("a decoder constructs float elements explicitly", () => {
+    await it("a decoder constructs float elements explicitly", async () => {
         expect(floatSum(Json.parse<float[]>("[1, 2.5]"))).toBe(3.5)
         expect(outcome(() => {
             floatSum(["x"])
         })).toBe("type mismatch: expected 'float[]', got 'Array'")
     })
 
-    await it("class elements are checked against the class", () => {
+    await it("class elements are checked against the class", async () => {
         expect(legs([new Beast(), new Beast()])).toBe(8)
         expect(outcome(() => {
             legs([new Beast(), new Stone()])
         })).toBe("type mismatch: expected 'Beast[]', got 'Array'")
     })
 
-    await it("maps and sets are checked by key and value", () => {
+    await it("maps and sets are checked by key and value", async () => {
         const good = new Map<str, int>()
         good.set("a", 1)
         const bad = new Map<str, str>()
@@ -136,7 +136,7 @@ await describe("167 dynamic boundary: collections", async () => {
         })).toBe("type mismatch: expected 'Set<int>', got 'Map'")
     })
 
-    await it("a tuple is checked by arity and slot", () => {
+    await it("a tuple is checked by arity and slot", async () => {
         expect(first(#[1, "a"])).toBe(1)
         expect(outcome(() => {
             first(#[1, 2])
@@ -156,7 +156,7 @@ await describe("167 dynamic boundary: collections", async () => {
         })).toBe("type mismatch: expected '#[int, str]', got 'Array'")
     })
 
-    await it("an enum only accepts its own variants", () => {
+    await it("an enum only accepts its own variants", async () => {
         expect(tint(Tint.Red) == Tint.Red).toBe(true)
         expect(outcome(() => {
             tint(Figure.Square)
@@ -166,7 +166,7 @@ await describe("167 dynamic boundary: collections", async () => {
         })).toBe("type mismatch: expected 'Tint', got 'int'")
     })
 
-    await it("a function type only accepts something callable", () => {
+    await it("a function type only accepts something callable", async () => {
         expect(apply((x: int) => x * 2)).toBe(4)
         expect(outcome(() => {
             apply(3)
@@ -191,7 +191,7 @@ await describe("167 dynamic boundary: collections", async () => {
         expect(rejectedReturns).toBe(4000)
     })
 
-    await it("nullable and nested collections", () => {
+    await it("nullable and nested collections", async () => {
         expect(absent(null)).toBe(true)
         expect(absent([1])).toBe(false)
         expect(outcome(() => {
@@ -203,14 +203,14 @@ await describe("167 dynamic boundary: collections", async () => {
         })).toBe("type mismatch: expected 'int[][]', got 'Array'")
     })
 
-    await it("arguments are checked like declarations", () => {
+    await it("arguments are checked like declarations", async () => {
         expect(passInts([1, 2])).toBe(2)
         expect(outcome(() => {
             passInts(["a"])
         })).toBe("type mismatch: expected 'int[]', got 'Array'")
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         const data: dynamic = Json.parse("[1, 2, 3]")
         let total = 0
         for(let i = 0; i < 5000; i = i + 1) {

@@ -288,21 +288,7 @@ pub fn nominal_arms(
             table,
             false,
         )),
-        (TypeKind::Generic(_, args, _), _) => {
-            let list = table.get_list(args);
-            if declared.is_builtin(vn_core::BuiltinType::Task, table) && list.len() == 1 {
-                Some(types_compatible_impl(
-                    &t(list[0]),
-                    inferred,
-                    bind,
-                    cache,
-                    in_progress,
-                    table,
-                ))
-            } else {
-                Some(false)
-            }
-        }
+        (TypeKind::Generic(..), _) => Some(false),
         (TypeKind::Fn(fid1), TypeKind::Fn(fid2)) => {
             let ft1 = table.get_function(fid1).clone();
             let ft2 = table.get_function(fid2).clone();

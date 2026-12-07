@@ -7,13 +7,13 @@ function bump(): int {
 }
 
 await describe("363 discard in declarations", async () => {
-    await it("_ discards a position in every pattern", () => {
+    await it("_ discards a position in every pattern", async () => {
         const [_, b] = [1, 2]
         const [_, c] = [3, 4]
         const #[_, d] = #["x", 5]
         expect(b + c + d).toBe(11)
     })
-    await it("a discarded value is still evaluated", () => {
+    await it("a discarded value is still evaluated", async () => {
         const _ = bump()
         const #[_, e] = #[bump(), 7]
         expect(calls).toBe(2)

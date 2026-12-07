@@ -2,7 +2,7 @@ import { describe, it, expect, summary } from "std:test";
 import { Reflect, MetaKey, defineMetadata, getMetadata, hasMetadata } from "std:reflect";
 
 await describe("example std:reflect", async () => {
-    await it("inspects objects", () => {
+    await it("inspects objects", async () => {
         const keys = Reflect.keys(#{ a: 1, b: 2 });
         expect(keys.length).toBe(2);
         expect(Reflect.hasOwn(#{ x: 1 }, "x")).toBe(true);
@@ -12,7 +12,7 @@ await describe("example std:reflect", async () => {
         expect(seven::entries()[0][1]).toBe(7);
     });
 
-    await it("names runtime types", () => {
+    await it("names runtime types", async () => {
         expect(Reflect.typeOf([1, 2])).toBe("Array");
         expect(Reflect.typeOf("hi")).toBe("str");
         expect(Reflect.typeOf(42)).toBe("int");
@@ -20,7 +20,7 @@ await describe("example std:reflect", async () => {
         expect(Reflect.typeOf(#{ a: 1 })).toBe("Object");
     });
 
-    await it("stores untyped metadata", () => {
+    await it("stores untyped metadata", async () => {
         const target = #{ name: "svc" };
         defineMetadata("role", "admin", target);
         expect(hasMetadata("role", target)).toBe(true);
@@ -29,7 +29,7 @@ await describe("example std:reflect", async () => {
         expect(hasMetadata("missing", target)).toBe(false);
     });
 
-    await it("scopes metadata with typed keys", () => {
+    await it("scopes metadata with typed keys", async () => {
         const tag = MetaKey.create<#{ id: int }, str>();
         const target = #{ id: 1 };
         tag.set(target, "v1");

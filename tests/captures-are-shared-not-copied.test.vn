@@ -53,7 +53,7 @@ await describe("372 a capture is shared, not copied, by async closures and gener
         expect(await sameTask()).toBe(11011);
     });
 
-    await it("a generator writes the variable its owner reads", () => {
+    await it("a generator writes the variable its owner reads", async () => {
         expect(throughGenerator()).toBe(11011);
     });
 

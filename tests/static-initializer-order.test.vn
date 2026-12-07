@@ -20,12 +20,12 @@ class Registry {
 }
 
 await describe("263 static initializer order", async () => {
-    await it("a static initializer reads the statics declared before it", () => {
+    await it("a static initializer reads the statics declared before it", async () => {
         expect(Counter.next).toBe(11);
         expect(new Counter().value).toBe(0);
     });
 
-    await it("a static initializer can build an instance of its own class", () => {
+    await it("a static initializer can build an instance of its own class", async () => {
         expect(Registry.shared.total()).toBe(6);
         expect(Registry.created).toBe(7);
     });

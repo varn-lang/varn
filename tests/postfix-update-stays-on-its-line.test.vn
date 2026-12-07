@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("347 postfix update stays on its line", async () => {
-    await it("a prefix update on the next line is a new statement, not a postfix on the previous value", () => {
+    await it("a prefix update on the next line is a new statement, not a postfix on the previous value", async () => {
         let a = 1
         let b = 1
         const pair = #{ a, b }
@@ -12,7 +12,7 @@ await describe("347 postfix update stays on its line", async () => {
         expect(pair.a).toBe(1)
     })
 
-    await it("a postfix update on the same line still applies", () => {
+    await it("a postfix update on the same line still applies", async () => {
         let n = 5
         const old = n
         n++

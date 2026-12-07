@@ -30,7 +30,7 @@ function counts(): int {
 }
 
 await describe("208 narrowing survives a closure that never runs", async () => {
-    await it("defining a closure does not undo narrowing", () => {
+    await it("defining a closure does not undo narrowing", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + definedNotCalled()
@@ -39,11 +39,11 @@ await describe("208 narrowing survives a closure that never runs", async () => {
         expect(total).toBe(1500)
     })
 
-    await it("calling one keeps what it does not assign", () => {
+    await it("calling one keeps what it does not assign", async () => {
         expect(unrelated()).toBe(5)
     })
 
-    await it("a read-only closure changes nothing", () => {
+    await it("a read-only closure changes nothing", async () => {
         expect(counts()).toBe(45150)
     })
 })

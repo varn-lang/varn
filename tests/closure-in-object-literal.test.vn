@@ -43,7 +43,7 @@ function nested(i: int): int {
 }
 
 await describe("159 closure in object literal", async () => {
-    await it("sees writes made after the literal was built", () => {
+    await it("sees writes made after the literal was built", async () => {
         let sum = 0;
         for(let i = 0; i < 20000; i = i + 1) {
             sum = sum + seesLaterWrite(i);
@@ -52,7 +52,7 @@ await describe("159 closure in object literal", async () => {
         expect(seesLaterWrite(1)).toBe(1001);
     });
 
-    await it("keeps sharing the variable after the literal leaves its frame", () => {
+    await it("keeps sharing the variable after the literal leaves its frame", async () => {
         let sum = 0;
         for(let i = 0; i < 20000; i = i + 1) {
             sum = sum + escapes(i);
@@ -61,7 +61,7 @@ await describe("159 closure in object literal", async () => {
         expect(escapes(5)).toBe(17);
     });
 
-    await it("holds for a closure nested two literals deep", () => {
+    await it("holds for a closure nested two literals deep", async () => {
         let sum = 0;
         for(let i = 0; i < 20000; i = i + 1) {
             sum = sum + nested(i);

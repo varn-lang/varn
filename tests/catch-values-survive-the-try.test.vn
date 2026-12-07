@@ -23,7 +23,7 @@ function keep(seed: int): str {
 }
 
 await describe("catch regions keep their values", async () => {
-    await it("a value only the catch reads survives the try body", () => {
+    await it("a value only the catch reads survives the try body", async () => {
         let last = ""
         for(let i = 0; i < 2000; i = i + 1) {
             last = keep(7)

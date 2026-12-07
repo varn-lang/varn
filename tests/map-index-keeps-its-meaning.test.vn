@@ -15,7 +15,7 @@ function describeAny(_animal: Animal): int {
 }
 
 await describe("264 index by name", async () => {
-    await it("a map index yields an optional value", () => {
+    await it("a map index yields an optional value", async () => {
         const settings: Settings = new Map([#["retries", 3]]);
         const retries: int? = settings["retries"];
         const missing: int? = settings["timeout"];
@@ -23,14 +23,14 @@ await describe("264 index by name", async () => {
         expect(missing).toBe(null);
     });
 
-    await it("ranges and maps keep their indexing", () => {
+    await it("ranges and maps keep their indexing", async () => {
         expect((2..6)[1]).toBe(3);
         const m: Map<str, int> = new Map();
         m.set("a", 1);
         expect(m["a"]).toBe(1);
     });
 
-    await it("a function accepting a wider parameter stands in for a narrower one", () => {
+    await it("a function accepting a wider parameter stands in for a narrower one", async () => {
         const narrow: (dog: Dog) => int = describeAny;
         expect(narrow(new Dog())).toBe(1);
         const same: (dog: Dog) => int = countTricks;

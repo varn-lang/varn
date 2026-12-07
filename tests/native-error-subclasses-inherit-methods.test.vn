@@ -10,12 +10,12 @@ function failedCast(source: dynamic): str {
 }
 
 await describe("native error subclasses inherit the Error vtable", async () => {
-    await it("a failed cast throws a TypeError that can be caught and printed", () => {
+    await it("a failed cast throws a TypeError that can be caught and printed", async () => {
         const text = failedCast(5);
         expect(text.startsWith("TypeError: type mismatch")).toBe(true);
     });
 
-    await it("toString is reachable on every native error subclass", () => {
+    await it("toString is reachable on every native error subclass", async () => {
         expect(`${new TypeError("a")}`).toBe("TypeError: a");
         expect(`${new RangeError("b")}`).toBe("RangeError: b");
         expect(`${new IntegerOverflow("c")}`).toBe("IntegerOverflow: c");
@@ -23,7 +23,7 @@ await describe("native error subclasses inherit the Error vtable", async () => {
         expect(`${new MatchError("e")}`).toBe("MatchError: e");
     });
 
-    await it("a caught TypeError keeps its message and is an Error", () => {
+    await it("a caught TypeError keeps its message and is an Error", async () => {
         try {
             const x: dynamic = "text";
             const y = x as int[];

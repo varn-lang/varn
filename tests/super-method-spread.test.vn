@@ -27,14 +27,14 @@ class Square extends Shape {
 }
 
 await describe("173 super method call with spread", async () => {
-    await it("a spread reaches the parent method", () => {
+    await it("a spread reaches the parent method", async () => {
         const s = new Square()
         expect(s.describe("sq", 4)).toBe("[sq:4]")
         expect(s.total(1, 2)).toBe(13)
         expect(s.mixed([2, 3])).toBe(6)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         const s = new Square()
         let n = 0
         for(let i = 0; i < 3000; i = i + 1) {

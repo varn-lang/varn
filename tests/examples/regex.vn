@@ -1,14 +1,14 @@
 import { describe, it, expect, summary } from "std:test";
 
 await describe("example Regex", async () => {
-    await it("tests patterns", () => {
+    await it("tests patterns", async () => {
         const digits = new Regex("\\d+");
         expect(digits.test("abc123")).toBe(true);
         expect(digits.test("no digits")).toBe(false);
         expect(new Regex("foo", "i").test("FOO")).toBe(true);
     });
 
-    await it("execs first match with groups", () => {
+    await it("execs first match with groups", async () => {
         const found = new Regex("(\\w+)@(\\w+)").exec("user@host");
         expect(found != null).toBe(true);
         expect(found!!.match).toBe("user@host");
@@ -17,14 +17,14 @@ await describe("example Regex", async () => {
         expect(new Regex("zzz").exec("abc") == null).toBe(true);
     });
 
-    await it("finds all matches", () => {
+    await it("finds all matches", async () => {
         const all = new Regex("\\d+").findAll("a1 b22 c333");
         expect(all.length).toBe(3);
         expect(all[0].match).toBe("1");
         expect(all[2].index).toBe(8);
     });
 
-    await it("replaces and splits", () => {
+    await it("replaces and splits", async () => {
         expect(new Regex("\\d+").replaceAll("a1 b2", "X")).toBe("aX bX");
         const parts = new Regex(",\\s*").split("a, b,c");
         expect(parts.length).toBe(3);

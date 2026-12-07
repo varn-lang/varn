@@ -33,27 +33,27 @@ function greet(name: str, punct: str? = null): str {
 }
 
 await describe("defaulted union params keep the declared type", async () => {
-    await it("reads back an object passed for a defaulted union param", () => {
+    await it("reads back an object passed for a defaulted union param", async () => {
         const got = pick(new Bag<float>(3.0));
         expect(got is Bag<float>).toBe(true);
         expect((got as Bag<float>).v).toBe(3.0);
     });
 
-    await it("still fills the default when the argument is missing", () => {
+    await it("still fills the default when the argument is missing", async () => {
         expect(pick()).toBe(8.0);
     });
 
-    await it("narrows a defaulted union param with is", () => {
+    await it("narrows a defaulted union param with is", async () => {
         expect(pickIs(new Bag<float>(2.0))).toBe(2.0);
         expect(pickIs(5.0)).toBe(5.0);
     });
 
-    await it("keeps user reassignment of a defaulted scalar working", () => {
+    await it("keeps user reassignment of a defaulted scalar working", async () => {
         expect(reassign()).toBe(20);
         expect(reassign(2)).toBe(40);
     });
 
-    await it("keeps null defaults working", () => {
+    await it("keeps null defaults working", async () => {
         expect(greet("hola")).toBe("hola");
         expect(greet("hola", "!")).toBe("hola!");
     });

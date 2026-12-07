@@ -44,7 +44,7 @@ function text(x: int | str): str {
 }
 
 await describe("240 is type tests", async () => {
-    await it("a generic class is tested by its class", () => {
+    await it("a generic class is tested by its class", async () => {
         expect(generic(true)).toBe("plain")
         expect(generic(new Sig<bool>(false))).toBe("sig")
         expect(viaInt(3)).toBe("int")
@@ -53,14 +53,14 @@ await describe("240 is type tests", async () => {
         expect(klass(new Plain())).toBe("class")
     })
 
-    await it("an imported generic class is tested by its class", () => {
+    await it("an imported generic class is tested by its class", async () => {
         expect(imported<int>(3)).toBe("plain")
         expect(imported<bool>(true)).toBe("plain")
         expect(imported<str>("s")).toBe("plain")
         expect(imported<int>(signal(3))).toBe("signal")
     })
 
-    await it("builtin shapes are tested by their runtime kind", () => {
+    await it("builtin shapes are tested by their runtime kind", async () => {
         expect(array(3)).toBe("int")
         expect(array([1])).toBe("array")
         expect(fn(3)).toBe("int")
@@ -71,12 +71,12 @@ await describe("240 is type tests", async () => {
         expect(text("a")).toBe("str")
     })
 
-    await it("a ternary may start on the line after the tested type", () => {
+    await it("a ternary may start on the line after the tested type", async () => {
         expect(broken("a")).toBe("str")
         expect(broken(1)).toBe("other")
     })
 
-    await it("a union tests every member", () => {
+    await it("a union tests every member", async () => {
         expect(union(3)).toBe("int-or-str")
         expect(union("s")).toBe("int-or-str")
         expect(union(true)).toBe("bool")

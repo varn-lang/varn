@@ -13,13 +13,13 @@ function recurse(n: int): int {
 }
 
 await describe("262 initialization order", async () => {
-    await it("a function body may read a binding declared after it once it ran", () => {
+    await it("a function body may read a binding declared after it once it ran", async () => {
         expect(readLater()).toBe(5);
         expect(deferred()).toBe(6);
         expect(recurse(4)).toBe(4);
     });
 
-    await it("a block shadows the name it declares for the whole block", () => {
+    await it("a block shadows the name it declares for the whole block", async () => {
         const value = 1;
         {
             const inner = value + 1;

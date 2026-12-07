@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("06 Destructuring", async () => {
-    await it("object patterns", () => {
+    await it("object patterns", async () => {
         const obj1 = #{ a: 1, b: 2, c: 3 };
         const #{ a, b } = obj1;
         expect(a == 1 && b == 2).toBeTruthy();
@@ -15,7 +15,7 @@ await describe("06 Destructuring", async () => {
         expect(nx == 10 && ny == 20).toBeTruthy();
     });
 
-    await it("array patterns", () => {
+    await it("array patterns", async () => {
         const [f1, _f2, f3] = [10, 20, 30];
         expect(f1 == 10 && f3 == 30).toBeTruthy();
         const [skip1, _, skip3] = [100, 200, 300];
@@ -29,7 +29,7 @@ await describe("06 Destructuring", async () => {
         expect(cx == 5 && cy == 6).toBeTruthy();
     });
 
-    await it("spread and rest", () => {
+    await it("spread and rest", async () => {
         const base = #{ x: 1, y: 2 };
         const ext = #{ ...base, z: 3 };
         expect(ext.x).toBe(1);

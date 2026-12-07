@@ -8,7 +8,7 @@ function takesDecimal(x: decimal): decimal {
 }
 
 await describe("26 Numeric Coercion", async () => {
-    await it("an int variable widens to bigint and decimal only through as", () => {
+    await it("an int variable widens to bigint and decimal only through as", async () => {
         const i: int = 42;
         const bi: bigint = i as bigint;
         expect(bi.toString()).toBe("42");
@@ -16,7 +16,7 @@ await describe("26 Numeric Coercion", async () => {
         expect(d.toString()).toBe("42");
     });
 
-    await it("literal adopts context", () => {
+    await it("literal adopts context", async () => {
         const f: float = 5;
         expect(f).toBe(5.0);
         const neg: float = -3;
@@ -28,7 +28,7 @@ await describe("26 Numeric Coercion", async () => {
         expect(takesDecimal(3)).toBe(4.0d);
     });
 
-    await it("explicit and array context", () => {
+    await it("explicit and array context", async () => {
         const i: int = 42;
         const explicit: float = (i as float) + 2.5;
         expect(explicit).toBe(44.5);

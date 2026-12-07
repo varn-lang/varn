@@ -10,7 +10,7 @@ function defaults(): Options {
 }
 
 await describe("342 record optional fields", async () => {
-    await it("a literal may omit an optional field", () => {
+    await it("a literal may omit an optional field", async () => {
         const quiet: Options = #{ retries: 1 }
         const loud: Options = #{ retries: 2, verbose: true }
         expect(quiet.retries).toBe(1)
@@ -18,13 +18,13 @@ await describe("342 record optional fields", async () => {
         expect(loud.verbose).toBe(true)
     })
 
-    await it("a literal is checked against the parameter and the return type", () => {
+    await it("a literal is checked against the parameter and the return type", async () => {
         expect(retriesOf(#{ retries: 4 })).toBe(4)
         expect(retriesOf(#{ retries: 5, verbose: false })).toBe(5)
         expect(defaults().retries).toBe(3)
     })
 
-    await it("a record of the same fields in another order is the same type", () => {
+    await it("a record of the same fields in another order is the same type", async () => {
         const first: #{ id: int; name: str } = #{ id: 1, name: "a" }
         const second: #{ name: str; id: int } = first
         expect(second.id).toBe(1)

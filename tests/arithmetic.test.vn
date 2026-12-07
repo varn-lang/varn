@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("01 Arithmetic", async () => {
-    await it("int arithmetic", () => {
+    await it("int arithmetic", async () => {
         expect(1 + 2).toBe(3);
         expect(3 - 5).toBe(-2);
         expect(42 * 0).toBe(0);
@@ -13,12 +13,12 @@ await describe("01 Arithmetic", async () => {
         expect(9223372036854775807).toBe(0 + 9223372036854775807);
     });
 
-    await it("float arithmetic", () => {
+    await it("float arithmetic", async () => {
         expect(0.1 + 0.2 > 0.29 && 0.1 + 0.2 < 0.31).toBeTruthy();
         expect(1.0 / 3.0 > 0.333 && 1.0 / 3.0 < 0.334).toBeTruthy();
     });
 
-    await it("precedence and bitwise", () => {
+    await it("precedence and bitwise", async () => {
         expect(-(5)).toBe(-5);
         expect(-(-3)).toBe(3);
         expect(2 + 3 * 4).toBe(14);

@@ -208,7 +208,7 @@ function asBool(d: dynamic): bool {
 }
 
 await describe("162 dynamic boundary", async () => {
-    await it("as str accepts strings and rejects everything else", () => {
+    await it("as str accepts strings and rejects everything else", async () => {
         expect(asStr("hola").length).toBe(4)
         expect(asStr("ñandú").length).toBe(5)
         expect(failed(() => {
@@ -225,7 +225,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("as bool accepts booleans and rejects everything else", () => {
+    await it("as bool accepts booleans and rejects everything else", async () => {
         expect(asBool(true)).toBe(true)
         expect(asBool(false)).toBe(false)
         expect(failed(() => {
@@ -239,7 +239,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("a typed declaration checks what it receives from dynamic", () => {
+    await it("a typed declaration checks what it receives from dynamic", async () => {
         expect(declStr("hola")).toBe(4)
         expect(declBool(true)).toBe(true)
         expect(failed(() => {
@@ -253,7 +253,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("assignments and field stores check too", () => {
+    await it("assignments and field stores check too", async () => {
         expect(assignStr("hola")).toBe(4)
         expect(fieldStr("hola")).toBe(4)
         expect(fieldBool(true)).toBe(true)
@@ -268,7 +268,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("a typed return checks what it hands back", () => {
+    await it("a typed return checks what it hands back", async () => {
         expect(retStr("hola").length).toBe(4)
         expect(retBool(false)).toBe(false)
         expect(new Returner().name("ab").length).toBe(2)
@@ -287,7 +287,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("typed parameters check dynamic arguments", () => {
+    await it("typed parameters check dynamic arguments", async () => {
         expect(passStr("hola")).toBe(4)
         expect(passBool(true)).toBe(7)
         expect(failed(() => {
@@ -313,7 +313,7 @@ await describe("162 dynamic boundary", async () => {
         expect(identity(d)).toBe(5)
     })
 
-    await it("nullable targets take null or the type, nothing else", () => {
+    await it("nullable targets take null or the type, nothing else", async () => {
         expect(optStr(null)).toBe("none")
         expect(optStr("ab")).toBe("ab")
         expect(optBool(null)).toBe(false)
@@ -335,7 +335,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("a class target takes instances of the class or a subclass", () => {
+    await it("a class target takes instances of the class or a subclass", async () => {
         expect(declAnimal(new Animal())).toBe(4)
         expect(passAnimal(new Dog())).toBe(4)
         expect(castAnimal(new Animal())).toBe(4)
@@ -364,7 +364,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe("TypeError")
     })
 
-    await it("an int cast takes ints and truncates floats", () => {
+    await it("an int cast takes ints and truncates floats", async () => {
         expect(declInt(7)).toBe(8)
         expect(retInt(9)).toBe(9)
         expect(fieldInt(4)).toBe(4)
@@ -396,7 +396,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("float targets take floats, widen ints and reject null", () => {
+    await it("float targets take floats, widen ints and reject null", async () => {
         expect(declFloat(5.0)).toBe(2.5)
         expect(declFloat(3)).toBe(1.5)
         expect(passFloat(2)).toBe(4.0)
@@ -423,12 +423,12 @@ await describe("162 dynamic boundary", async () => {
         })).toBe(true)
     })
 
-    await it("an explicit numeric cast still converts", () => {
+    await it("an explicit numeric cast still converts", async () => {
         const d: dynamic = 3.7
         expect(d as int).toBe(3)
     })
 
-    await it("the failure is a TypeError", () => {
+    await it("the failure is a TypeError", async () => {
         expect(kindOf(() => {
             asStr(5)
         })).toBe("TypeError")
@@ -443,7 +443,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe("none")
     })
 
-    await it("a class mismatch names the expected class", () => {
+    await it("a class mismatch names the expected class", async () => {
         expect(messageOf(() => {
             declAnimal(new Rock())
         })).toBe("type mismatch: expected 'Animal', got 'object'")
@@ -458,7 +458,7 @@ await describe("162 dynamic boundary", async () => {
         })).toBe("TypeError")
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         let total = 0
         for(let i = 0; i < 5000; i = i + 1) {
             total = total + asStr("abc").length
@@ -475,7 +475,7 @@ await describe("162 dynamic boundary", async () => {
         expect(rejected).toBe(5000)
     })
 
-    await it("a dynamic value is tested explicitly, and interpolation takes any value", () => {
+    await it("a dynamic value is tested explicitly, and interpolation takes any value", async () => {
         const d: dynamic = #{ a: 1 }
         let seen = false
         if(d != null) {

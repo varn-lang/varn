@@ -118,7 +118,7 @@ function keepsLocals(n: int): int {
 }
 
 await describe("185 compiled defaults, try/catch and fixed-bound loops", async () => {
-    await it("defaults fill in and supplied values keep their type, hot", () => {
+    await it("defaults fill in and supplied values keep their type, hot", async () => {
         let acc = 0
         let f = 0.0
         for(let i = 0; i < 20000; i = i + 1) {
@@ -140,7 +140,7 @@ await describe("185 compiled defaults, try/catch and fixed-bound loops", async (
         expect(total([10, 20])).toBe(30)
     })
 
-    await it("calls reach a nullable or defaulted parameter in its declared shape", () => {
+    await it("calls reach a nullable or defaulted parameter in its declared shape", async () => {
         let acc = 0
         for(let i = 0; i < 20000; i = i + 1) {
             acc = acc + orZero(i, 2) + orZero(i, null) + stepInt(i) + extras(i) + extras(i, 1, 2)
@@ -155,7 +155,7 @@ await describe("185 compiled defaults, try/catch and fixed-bound loops", async (
         expect(maybeFormal("hola", null)).toBe("hola")
     })
 
-    await it("a supplied value of the wrong type is rejected", () => {
+    await it("a supplied value of the wrong type is rejected", async () => {
         const loose: dynamic = "tres"
         let caught = ""
         try {
@@ -166,7 +166,7 @@ await describe("185 compiled defaults, try/catch and fixed-bound loops", async (
         expect(caught).toBe("TypeError")
     })
 
-    await it("values defined inside a fixed-bound loop survive it", () => {
+    await it("values defined inside a fixed-bound loop survive it", async () => {
         for(let r = 0; r < 300; r = r + 1) {
             fixedBound()
         }
@@ -177,7 +177,7 @@ await describe("185 compiled defaults, try/catch and fixed-bound loops", async (
         expect(shortArray()).toBe(6)
     })
 
-    await it("try/catch behaves the same once compiled", () => {
+    await it("try/catch behaves the same once compiled", async () => {
         let sum = 0
         for(let i = 1; i <= 3000; i = i + 1) {
             sum = sum + guarded(i)

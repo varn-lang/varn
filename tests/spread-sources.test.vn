@@ -13,7 +13,7 @@ function sumAll(...xs: int[]): int {
 }
 
 await describe("191 spread sources", async () => {
-    await it("an array literal spreads arrays and tuples", () => {
+    await it("an array literal spreads arrays and tuples", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + join([i], #[1, 2]).length
@@ -24,7 +24,7 @@ await describe("191 spread sources", async () => {
         expect([...loose, 5].length).toBe(3)
     })
 
-    await it("an array literal spreads any iterable", () => {
+    await it("an array literal spreads any iterable", async () => {
         const set = new Set([1, 2])
         expect([...set].join(",")).toBe("1,2")
         expect([...set, 3].join(",")).toBe("1,2,3")
@@ -38,7 +38,7 @@ await describe("191 spread sources", async () => {
         expect(entries[0][1]).toBe(1)
     })
 
-    await it("a call spreads any iterable", () => {
+    await it("a call spreads any iterable", async () => {
         const set = new Set([1, 2])
         expect(sumAll(...set)).toBe(3)
         expect(sumAll(...(0..4))).toBe(6)

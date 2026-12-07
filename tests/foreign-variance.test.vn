@@ -27,7 +27,7 @@ function firstName(pipe: Pipe<Animal>): str {
 }
 
 await describe("349 variance through a generic from another module", async () => {
-    await it("an out parameter used through an out generic of another module stays out", () => {
+    await it("an out parameter used through an out generic of another module stays out", async () => {
         expect(firstName(new DogPipe())).toBe("animal")
     })
 })

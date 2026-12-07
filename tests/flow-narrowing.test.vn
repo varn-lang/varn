@@ -76,7 +76,7 @@ function byAlias(node: Node): int {
 }
 
 await describe("flow narrowing", async () => {
-    await it("narrows a field and a chain of fields", () => {
+    await it("narrows a field and a chain of fields", async () => {
         const node = new Node();
         expect(field(node)).toBe(4);
         expect(fieldGuard(node)).toBe(4);
@@ -85,12 +85,12 @@ await describe("flow narrowing", async () => {
         expect(chain(node)).toBe(4);
     });
 
-    await it("narrows through an optional chain", () => {
+    await it("narrows through an optional chain", async () => {
         expect(optionalChain(new Node())).toBe(4);
         expect(optionalChain(null)).toBe(-1);
     });
 
-    await it("narrows a union by its literal discriminant", () => {
+    await it("narrows a union by its literal discriminant", async () => {
         const label: Shape = #{ kind: "label", text: "ab" };
         const circle: Shape = #{ kind: "circle", radius: 3 };
         expect(byEquality(label)).toBe(2);
@@ -99,12 +99,12 @@ await describe("flow narrowing", async () => {
         expect(byMatch(circle)).toBe(3);
     });
 
-    await it("narrows a union of literals", () => {
+    await it("narrows a union of literals", async () => {
         expect(pick("green")).toBe("green");
         expect(pick("red")).toBe("stop");
     });
 
-    await it("narrows through a condition kept in a const", () => {
+    await it("narrows through a condition kept in a const", async () => {
         expect(byAlias(new Node())).toBe(4);
     });
 });

@@ -18,7 +18,7 @@ function matrix(flag: bool): int?[][]? {
 }
 
 await describe("30 Nullable Types", async () => {
-    await it("shapes", () => {
+    await it("shapes", async () => {
         const a: str? = null;
         const b: str? = "hello";
         const c: bool? = true;
@@ -52,7 +52,7 @@ await describe("30 Nullable Types", async () => {
         expect(l[0][0]).toBe(1);
     });
 
-    await it("function signatures", () => {
+    await it("function signatures", async () => {
         expect(identity(null)).toBe(null);
         expect(identity(42)).toBe(42);
         expect(first([])).toBe(null);

@@ -35,7 +35,7 @@ function sum(source: Generator<int>): int {
 }
 
 await describe("194 generator declared yield", async () => {
-    await it("the annotation names what is yielded, written short or long", () => {
+    await it("the annotation names what is yielded, written short or long", async () => {
         expect(sum(short())).toBe(3)
         expect(sum(long())).toBe(7)
         let text = ""
@@ -45,7 +45,7 @@ await describe("194 generator declared yield", async () => {
         expect(text).toBe("ab")
     })
 
-    await it("an integer literal yielded as float arrives as a float", () => {
+    await it("an integer literal yielded as float arrives as a float", async () => {
         let kinds = ""
         for(const value in halves()) {
             kinds = kinds + value::type + " "
@@ -53,7 +53,7 @@ await describe("194 generator declared yield", async () => {
         expect(kinds).toBe("float float ")
     })
 
-    await it("a generator can still yield generators", () => {
+    await it("a generator can still yield generators", async () => {
         const nested = outer().next()!
         expect(nested.next()!).toBe(41)
     })

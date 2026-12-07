@@ -35,7 +35,7 @@ extension<V> on Map<str, V[]> {
 }
 
 await describe("364 extensions match their receiver by pattern", async () => {
-    await it("a nested pattern binds the element type", () => {
+    await it("a nested pattern binds the element type", async () => {
         const nested: int[][] = [[1, 2], [3]]
         const flat = nested.joined()
         expect(flat.length).toBe(3)
@@ -44,14 +44,14 @@ await describe("364 extensions match their receiver by pattern", async () => {
         expect(words.joined()[1]).toBe("b")
     })
 
-    await it("the most specific receiver wins", () => {
+    await it("the most specific receiver wins", async () => {
         const ints: int[] = [1]
         const strs: str[] = ["a"]
         expect(ints.describe()).toBe("int array")
         expect(strs.describe()).toBe("any array")
     })
 
-    await it("a pattern binds a parameter inside a generic receiver", () => {
+    await it("a pattern binds a parameter inside a generic receiver", async () => {
         const groups = new Map<str, int[]>()
         groups.set("a", [1, 2])
         groups.set("b", [3])

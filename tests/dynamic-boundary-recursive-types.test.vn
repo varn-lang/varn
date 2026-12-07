@@ -35,7 +35,7 @@ function folder(d: dynamic): Folder {
 }
 
 await describe("178 dynamic boundary: recursive types", async () => {
-    await it("a recursive object type is checked at every level", () => {
+    await it("a recursive object type is checked at every level", async () => {
         expect(
             count(
                 Json.parse<dynamic>(
@@ -57,7 +57,7 @@ await describe("178 dynamic boundary: recursive types", async () => {
         })).toBe(wanted)
     })
 
-    await it("recursion through an array", () => {
+    await it("recursion through an array", async () => {
         const good =
             "{\"label\":\"a\",\"kids\":[{\"label\":\"b\",\"kids\":[]},{\"label\":\"c\",\"kids\":[{\"label\":\"d\",\"kids\":[]}]}]}"
         expect(folder(Json.parse<dynamic>(good)).kids.length).toBe(2)
@@ -72,7 +72,7 @@ await describe("178 dynamic boundary: recursive types", async () => {
         )
     })
 
-    await it("cyclic class data terminates", () => {
+    await it("cyclic class data terminates", async () => {
         const cycle = new Link()
         cycle.next = cycle
         const loop: dynamic = cycle

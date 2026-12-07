@@ -18,7 +18,7 @@ function arity(p: #[int, str, float]): int {
 }
 
 await describe("183 tuple index typing", async () => {
-    await it("a literal index has the type of its slot", () => {
+    await it("a literal index has the type of its slot", async () => {
         const p: #[int, str, float] = #[1, "a", 2.5]
         const n: int = p[0] + 1
         const s: str = p[1] + "!"
@@ -29,16 +29,16 @@ await describe("183 tuple index typing", async () => {
         expect(describePair(p)).toBe("a12.5")
     })
 
-    await it("a computed index over equal slots keeps their type", () => {
+    await it("a computed index over equal slots keeps their type", async () => {
         const p: #[int, int] = #[7, 9]
         expect(pick(p, 0) + pick(p, 1)).toBe(16)
     })
 
-    await it("length is the arity", () => {
+    await it("length is the arity", async () => {
         expect(arity(#[1, "a", 2.5])).toBe(3)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         expect(sumPair(#[1, 2])).toBe(9000)
     })
 })

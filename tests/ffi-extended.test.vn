@@ -3,7 +3,7 @@ import { Ffi, FfiType } from "std:ffi";
 import { platform } from "std:sys";
 
 await describe("Extended FFI API", async () => {
-    await it("Memory allocation and pointer integer read/write", () => {
+    await it("Memory allocation and pointer integer read/write", async () => {
         const ptr = Ffi.alloc(64);
         expect(ptr.isNull()).toBe(false);
 
@@ -25,7 +25,7 @@ await describe("Extended FFI API", async () => {
         ptr.free();
     });
 
-    await it("Memory allocation and pointer float read/write", () => {
+    await it("Memory allocation and pointer float read/write", async () => {
         const ptr = Ffi.alloc(32);
         ptr.writeF64(123.456, 0);
         const val = ptr.readF64(0);
@@ -38,7 +38,7 @@ await describe("Extended FFI API", async () => {
         ptr.free();
     });
 
-    await it("CString allocation, reading and freeing", () => {
+    await it("CString allocation, reading and freeing", async () => {
         const text = "Varn Foreign Function Interface v2";
         const cstr = Ffi.cStr(text);
         expect(cstr.isNull()).toBe(false);
@@ -52,7 +52,7 @@ await describe("Extended FFI API", async () => {
         cstr.free();
     });
 
-    await it("Dynamic library loading, binding and calling native functions", () => {
+    await it("Dynamic library loading, binding and calling native functions", async () => {
         const os = platform();
         const libName =
             os == "windows" ? "kernel32.dll" : os == "macos" ? "libSystem.B.dylib" : "libc.so.6";

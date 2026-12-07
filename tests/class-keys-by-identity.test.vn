@@ -33,7 +33,7 @@ function churn(): bool {
 const churnOk = churn()
 
 await describe("134 class keys are identity", async () => {
-    await it("a class instance is found by that instance only", () => {
+    await it("a class instance is found by that instance only", async () => {
         const first = new Point(1, 2)
         names.set(first, "a")
         expect(names.get(first)).toBe("a")
@@ -44,7 +44,7 @@ await describe("134 class keys are identity", async () => {
         expect(names.size).toBe(1)
     })
 
-    await it("a set keeps every distinct instance", () => {
+    await it("a set keeps every distinct instance", async () => {
         const origin = new Point(0, 0)
         seen.add(origin)
         seen.add(origin)
@@ -53,7 +53,7 @@ await describe("134 class keys are identity", async () => {
         expect(seen.has(origin)).toBeTruthy()
     })
 
-    await it("a struct is found by value", () => {
+    await it("a struct is found by value", async () => {
         cells.set(new Cell(1, 2), "a")
         cells.set(new Cell(1, 2), "b")
         expect(cells.size).toBe(1)
@@ -61,7 +61,7 @@ await describe("134 class keys are identity", async () => {
         expect(cells.has(new Cell(2, 1))).toBeFalsy()
     })
 
-    await it("struct keys survive collection churn", () => {
+    await it("struct keys survive collection churn", async () => {
         expect(churnOk).toBeTruthy()
     })
 })

@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+function produce(): int {
+    return 1;
+}
+const later: () => Task<int> = produce;

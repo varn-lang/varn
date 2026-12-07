@@ -12,7 +12,7 @@ function count(scores: Map<str, int>): int {
 }
 
 await describe("map entries", async () => {
-    await it("a Map is built from entries", () => {
+    await it("a Map is built from entries", async () => {
         const scores: Map<str, int> = new Map([#["alice", 3], #["bob-2", 4]]);
         expect(scores.size).toBe(2);
         expect(scores.get("alice")).toBe(3);
@@ -20,16 +20,16 @@ await describe("map entries", async () => {
         expect(count(new Map([#["a", 1], #["b", 2], #["c", 3]]))).toBe(3);
     });
 
-    await it("an empty entry list is an empty map", () => {
+    await it("an empty entry list is an empty map", async () => {
         expect(count(new Map([]))).toBe(0);
     });
 
-    await it("nullable map parameters accept a Map", () => {
+    await it("nullable map parameters accept a Map", async () => {
         expect(size(new Map([#["Accept", "text/plain"], #["Content-Type", "x"]]))).toBe(2);
         expect(size(null)).toBe(-1);
     });
 
-    await it("entries nest through a recursive union", () => {
+    await it("entries nest through a recursive union", async () => {
         const tree: Tree = new Map<str, Tree>([
             #["name", "root"],
             #["kids", [new Map<str, Tree>([#["leaf", 1]]), "x"]],
@@ -41,7 +41,7 @@ await describe("map entries", async () => {
         expect(meta.get("depth")).toBe(2);
     });
 
-    await it("JsonValue parameters take a Map", () => {
+    await it("JsonValue parameters take a Map", async () => {
         const text = Json.stringify<JsonValue>(
             new Map<str,
             JsonValue>([#["id", 7], #["tags", ["a", "b"]], #["ok", true], #["none", null]]),
@@ -49,7 +49,7 @@ await describe("map entries", async () => {
         expect(text).toBe("{\"id\":7,\"tags\":[\"a\",\"b\"],\"ok\":true,\"none\":null}");
     });
 
-    await it("the hash literal stays a record", () => {
+    await it("the hash literal stays a record", async () => {
         const point = #{ x: 1, y: 2 };
         expect(point.x + point.y).toBe(3);
     });

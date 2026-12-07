@@ -18,13 +18,13 @@ class Plain {
 }
 
 await describe("277 template uses toString", async () => {
-    await it("a class with toString is interpolated through it", () => {
+    await it("a class with toString is interpolated through it", async () => {
         const a = new Animal();
         expect(`${a}`).toBe("Animal(rex)");
         expect(`<${new Puppy()}>`).toBe("<Puppy(rex)>");
     });
 
-    await it("a class without toString shows its fields", () => {
+    await it("a class without toString shows its fields", async () => {
         expect(`${new Plain()}`).toBe("Plain { v: 1 }");
     });
 });

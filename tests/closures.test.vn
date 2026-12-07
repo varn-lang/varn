@@ -15,7 +15,7 @@ function compose<A, B, C>(f: (a: B) => C, g: (b: A) => B): (c: A) => C {
 }
 
 await describe("07 Closures", async () => {
-    await it("adder factory", () => {
+    await it("adder factory", async () => {
         const add5 = makeAdder(5);
         const add10 = makeAdder(10);
         expect(add5(3)).toBe(8);
@@ -23,7 +23,7 @@ await describe("07 Closures", async () => {
         expect(add5(0) != add10(0)).toBeTruthy();
     });
 
-    await it("counter state", () => {
+    await it("counter state", async () => {
         const cnt1 = makeCounter();
         const cnt2 = makeCounter();
         expect(cnt1()).toBe(1);
@@ -31,7 +31,7 @@ await describe("07 Closures", async () => {
         expect(cnt2()).toBe(1);
     });
 
-    await it("composition", () => {
+    await it("composition", async () => {
         const double = (n: int) => n * 2;
         const inc = (n: int) => n + 1;
         const doubleInc = compose(double, inc);

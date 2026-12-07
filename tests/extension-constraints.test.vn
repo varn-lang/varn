@@ -32,12 +32,12 @@ extension<T extends Sized> on Map<str, T> {
 }
 
 await describe("366 an extension exists only where its constraints hold", async () => {
-    await it("a constrained extension reaches the members of the constraint", () => {
+    await it("a constrained extension reaches the members of the constraint", async () => {
         const boxes: Box[] = [new Box(), new Box()]
         expect(boxes.total()).toBe(6)
     })
 
-    await it("a constraint inside a generic receiver is checked against the bound type", () => {
+    await it("a constraint inside a generic receiver is checked against the bound type", async () => {
         const byName = new Map<str, Box>()
         byName.set("a", new Box())
         expect(byName.biggest()).toBe(3)

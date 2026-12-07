@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("02 Boolean", async () => {
-    await it("short-circuit and negation", () => {
+    await it("short-circuit and negation", async () => {
         const zero = 0;
         expect((false && (1 / zero == 0)) == false).toBeTruthy();
         expect(true || (1 / zero == 0) == true).toBeTruthy();
@@ -12,7 +12,7 @@ await describe("02 Boolean", async () => {
         expect(!(1 == 1)).toBe(false);
     });
 
-    await it("strict equality", () => {
+    await it("strict equality", async () => {
         expect("abc").toBe("abc");
         expect("abc" != "def").toBeTruthy();
         expect(null).toBe(null);

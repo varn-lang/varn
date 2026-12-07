@@ -30,7 +30,7 @@ function nested(o: C): int {
 }
 
 await describe("209 filling a member narrows it", async () => {
-    await it("??= on this narrows until reassigned", () => {
+    await it("??= on this narrows until reassigned", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + new C().fill() + new C().refills()
@@ -40,7 +40,7 @@ await describe("209 filling a member narrows it", async () => {
         expect(total).toBe(300 * (3 + 7))
     })
 
-    await it("??= on another object narrows its path", () => {
+    await it("??= on another object narrows its path", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + ext(new C()) + nested(new C())

@@ -21,7 +21,7 @@ function pick(c: Child, depth: int): str {
 }
 
 await describe("an imported superclass that no type mentions", async () => {
-    await it("keeps the inherited vtable slots", () => {
+    await it("keeps the inherited vtable slots", async () => {
         expect(pick(new Child(), 3)).toBe("own first")
         expect(pick(new Grand(), 3)).toBe("grand first")
     })

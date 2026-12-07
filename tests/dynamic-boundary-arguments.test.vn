@@ -35,7 +35,7 @@ const nums: dynamic = [1, 2, 3]
 const mixed: dynamic = [1, "two"]
 
 await describe("170 dynamic boundary: arguments", async () => {
-    await it("a rest parameter takes an explicitly converted argument", () => {
+    await it("a rest parameter takes an explicitly converted argument", async () => {
         expect(total("s", 1, 2)).toBe(3)
         expect(total("s", five as int)).toBe(5)
         expect(outcome(() => {
@@ -46,14 +46,14 @@ await describe("170 dynamic boundary: arguments", async () => {
         })).toBe("type mismatch: a number conversion needs a number, got 'str'")
     })
 
-    await it("a spread array is cast to its element type first", () => {
+    await it("a spread array is cast to its element type first", async () => {
         expect(total("s", ...(nums as int[]))).toBe(6)
         expect(outcome(() => {
             total("s", ...(mixed as int[]))
         })).toBe("type mismatch: expected 'int[]', got 'Array'")
     })
 
-    await it("methods take a cast spread too", () => {
+    await it("methods take a cast spread too", async () => {
         const p = new Point(1, "a")
         const tail: dynamic = ["a", "b"]
         const badTail: dynamic = ["a", 2]
@@ -63,12 +63,12 @@ await describe("170 dynamic boundary: arguments", async () => {
         })).toBe("type mismatch: expected 'str[]', got 'Array'")
     })
 
-    await it("a typed spread needs no cast", () => {
+    await it("a typed spread needs no cast", async () => {
         const typed: int[] = [4, 5]
         expect(total("s", ...typed)).toBe(9)
     })
 
-    await it("char is checked like the other scalars", () => {
+    await it("char is checked like the other scalars", async () => {
         const z: dynamic = 'z'
         expect(letter(z as char)).toBe('z')
         expect(outcome(() => {
@@ -76,7 +76,7 @@ await describe("170 dynamic boundary: arguments", async () => {
         })).toBe("type mismatch: expected 'char', got 'int'")
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         let n = 0
         for(let i = 0; i < 5000; i = i + 1) {
             n = n + total("s", ...(nums as int[]))

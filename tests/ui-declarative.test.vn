@@ -136,7 +136,7 @@ function PriceLabel(price: float): Widget {
 }
 
 await describe("220 ui declarative", async () => {
-    await it("counter builds a column with one text", () => {
+    await it("counter builds a column with one text", async () => {
         const tree = expanded(Counter());
         expect(tree is FlexNode).toBe(true);
         expect(flex(tree).axis).toBe(Axis.vertical);
@@ -145,7 +145,7 @@ await describe("220 ui declarative", async () => {
         expect(label(expanded(flex(tree).children[0])).text).toBe("Counter");
     });
 
-    await it("dashboard composes title and revenue row", () => {
+    await it("dashboard composes title and revenue row", async () => {
         const tree = expanded(Dashboard());
         expect(flex(tree).axis).toBe(Axis.vertical);
         expect(flex(tree).gap).toBe(16.0);
@@ -159,7 +159,7 @@ await describe("220 ui declarative", async () => {
         expect(label(rowNode.children[1]).text).toBe("$24,500");
     });
 
-    await it("connection status flips on signal", () => {
+    await it("connection status flips on signal", async () => {
         const connected = signal(false);
         const build = (): Widget =>
             Column(children: [Text(connected.value ? "Connected" : "Disconnected")]);
@@ -169,7 +169,7 @@ await describe("220 ui declarative", async () => {
         expect(expanded(ConnectionStatus()) is FlexNode).toBe(true);
     });
 
-    await it("each keeps stable order with keys", () => {
+    await it("each keeps stable order with keys", async () => {
         const todos: Todo[] = [#{ id: 1, title: "a" }, #{ id: 2, title: "b" }];
         const list = Each(todos, (t: Todo): str => t.title, (t: Todo, _index: int) =>
             TodoRow(todo: t));
@@ -180,7 +180,7 @@ await describe("220 ui declarative", async () => {
         expect(label(expanded(PriceLabel(9.5))).text).toBe("9.5");
     });
 
-    await it("disabled button ignores clicks", () => {
+    await it("disabled button ignores clicks", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -226,7 +226,7 @@ await describe("220 ui declarative", async () => {
         expect(hits2.length).toBe(1);
     });
 
-    await it("input echoes typed text into signal", () => {
+    await it("input echoes typed text into signal", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -251,7 +251,7 @@ await describe("220 ui declarative", async () => {
         expect(name.value).toBe("H");
     });
 
-    await it("a component keeps its signals between frames", () => {
+    await it("a component keeps its signals between frames", async () => {
         const seen: str[] = [];
         run(
             "t",
@@ -269,7 +269,7 @@ await describe("220 ui declarative", async () => {
         expect(boots).toBe(1);
     });
 
-    await it("run loop renders declarative trees headless", () => {
+    await it("run loop renders declarative trees headless", async () => {
         const builds: int[] = [];
         run(
             "t",
@@ -284,7 +284,7 @@ await describe("220 ui declarative", async () => {
         expect(builds.length).toBe(1);
     });
 
-    await it("theme and style resolve", () => {
+    await it("theme and style resolve", async () => {
         expect(textSizeFor(TextStyle.title)).toBe(Theme.text.titleSize);
         expect(textSizeFor(TextStyle.body)).toBe(Theme.text.bodySize);
         expect(textColorFor(TextStyle.caption)).toBe(Theme.colors.muted);
@@ -297,7 +297,7 @@ await describe("220 ui declarative", async () => {
         expect(BoxFit.cover == BoxFit.cover).toBe(true);
     });
 
-    await it("layout primitives nest", () => {
+    await it("layout primitives nest", async () => {
         const tree = Box(
             pad: 16.0,
             color: Theme.colors.surface,
@@ -319,7 +319,7 @@ await describe("220 ui declarative", async () => {
         renderTree(win, fr, focus, tree);
         expect(win.drawn().length > 0).toBe(true);
     });
-    await it("component state survives frames", () => {
+    await it("component state survives frames", async () => {
         beginFrame();
         expect(label(expanded(Stable())).text).toBe("1");
         endFrame();
@@ -328,7 +328,7 @@ await describe("220 ui declarative", async () => {
         endFrame();
     });
 
-    await it("typed state handles allow conditional creation", () => {
+    await it("typed state handles allow conditional creation", async () => {
         beginFrame();
         expanded(Reordering());
         endFrame();

@@ -45,7 +45,7 @@ function heavy(step: Step?): bool {
 }
 
 await describe("181 narrowing in expressions", async () => {
-    await it("the conditional operator narrows each branch", () => {
+    await it("the conditional operator narrows each branch", async () => {
         const m = new Map<str, int>()
         m.set("k", 1)
         expect(sizeOf(m)).toBe(1)
@@ -58,16 +58,16 @@ await describe("181 narrowing in expressions", async () => {
         expect(successor(null)).toBe(0)
     })
 
-    await it("an is test opens a conditional whose branch holds a call", () => {
+    await it("an is test opens a conditional whose branch holds a call", async () => {
         expect(widthOf("abc")).toBe(1)
         expect(widthOf([1, 2, 3])).toBe(3)
     })
 
-    await it("an is test narrows the variable in a for-of", () => {
+    await it("an is test narrows the variable in a for-of", async () => {
         expect(widths(["ab", [1, 2, 3]])).toBe(105)
     })
 
-    await it("&& narrows its right side when the left holds", () => {
+    await it("&& narrows its right side when the left holds", async () => {
         expect(nonEmpty("x")).toBe(true)
         expect(nonEmpty("")).toBe(false)
         expect(nonEmpty(null)).toBe(false)
@@ -78,20 +78,20 @@ await describe("181 narrowing in expressions", async () => {
         expect(heavy(null)).toBe(false)
     })
 
-    await it("|| narrows its right side when the left fails", () => {
+    await it("|| narrows its right side when the left fails", async () => {
         expect(blank(null)).toBe(true)
         expect(blank("")).toBe(true)
         expect(blank("x")).toBe(false)
     })
 
-    await it("narrowing reaches a recursive call", () => {
+    await it("narrowing reaches a recursive call", async () => {
         const root = new Step()
         root.next = new Step()
         expect(depth(root)).toBe(2)
         expect(depth(null)).toBe(0)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         let acc = 0
         for(let i = 0; i < 5000; i = i + 1) {
             acc = acc + lengthOf("ab") + lengthOrZero(null) + successor(i)

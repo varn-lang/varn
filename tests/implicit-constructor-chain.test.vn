@@ -74,7 +74,7 @@ function spreadIntoBound(n: int): int {
 }
 
 await describe("163 implicit constructor chain", async () => {
-    await it("a subclass with its own defaults keeps the inherited ones", () => {
+    await it("a subclass with its own defaults keeps the inherited ones", async () => {
         const c = new Child()
         expect(c.x).toBe(7)
         expect(c.label).toBe("base")
@@ -84,12 +84,12 @@ await describe("163 implicit constructor chain", async () => {
         expect(new Shadow().x).toBe(8)
     })
 
-    await it("works when no ancestor declares a constructor", () => {
+    await it("works when no ancestor declares a constructor", async () => {
         const o = new OverPlain()
         expect(o.n + o.five()).toBe(7)
     })
 
-    await it("forwards its arguments to the parent constructor", () => {
+    await it("forwards its arguments to the parent constructor", async () => {
         const c = new SizedChild(5, "tag")
         expect(c.size).toBe(5)
         expect(c.tag).toBe("tag")
@@ -100,14 +100,14 @@ await describe("163 implicit constructor chain", async () => {
         expect(buildMany(5000)).toBe(12547500)
     })
 
-    await it("forwards to a native parent", () => {
+    await it("forwards to a native parent", async () => {
         const e = new Coded("boom")
         expect(e.code).toBe(42)
         expect(e.message).toBe("boom")
         expect(e is Error).toBe(true)
     })
 
-    await it("a bound native method keeps its receiver under spread", () => {
+    await it("a bound native method keeps its receiver under spread", async () => {
         expect(spreadIntoBound(3000)).toBe(3001)
     })
 })

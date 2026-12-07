@@ -39,20 +39,20 @@ function other<U extends Sized>(x: U): int {
 }
 
 await describe("365 members are reached through the constraint of a type parameter", async () => {
-    await it("a method of the constraint is called on a class", () => {
+    await it("a method of the constraint is called on a class", async () => {
         expect(measure(new Box())).toBe(3)
         expect(sum([new Box(), new Box()])).toBe(6)
     })
 
-    await it("a method of the constraint is called on a struct", () => {
+    await it("a method of the constraint is called on a struct", async () => {
         expect(measure(new Pack(5))).toBe(5)
     })
 
-    await it("a field of the constraint is read", () => {
+    await it("a field of the constraint is read", async () => {
         expect(greet(new User())).toBe("hi ann")
     })
 
-    await it("two generic functions keep their own constraints", () => {
+    await it("two generic functions keep their own constraints", async () => {
         expect(other(new Box())).toBe(6)
         expect(measure(new Pack(1))).toBe(1)
     })

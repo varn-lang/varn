@@ -21,7 +21,7 @@ class Box2<T> {
 }
 
 await describe("206 new without a written constructor", async () => {
-    await it("a class with only field initialisers builds empty", () => {
+    await it("a class with only field initialisers builds empty", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + new Bare().count + new Kid().tag.length
@@ -33,7 +33,7 @@ await describe("206 new without a written constructor", async () => {
         expect(total).toBe(300 * (3 + 1))
     })
 
-    await it("a generic without constructor takes no arguments", () => {
+    await it("a generic without constructor takes no arguments", async () => {
         const box = new Box2<int>()
         box.v = 7
         expect(box.v).toBe(7)

@@ -34,14 +34,14 @@ function sumDepths(n: int): int {
 }
 
 await describe("165 optional method call", async () => {
-    await it("a null receiver yields null instead of calling", () => {
+    await it("a null receiver yields null instead of calling", async () => {
         const none: Node? = null
         const some: Node? = new Node()
         expect(none?.depth() ?? -1).toBe(-1)
         expect(some?.depth() ?? -1).toBe(1)
     })
 
-    await it("works on primitives and collections", () => {
+    await it("works on primitives and collections", async () => {
         const noInt: int? = null
         const anInt: int? = 7
         expect(noInt?.toString() ?? "none").toBe("none")
@@ -60,7 +60,7 @@ await describe("165 optional method call", async () => {
         expect(list?.length ?? -1).toBe(1)
     })
 
-    await it("does not evaluate the arguments when the receiver is null", () => {
+    await it("does not evaluate the arguments when the receiver is null", async () => {
         const none: Node? = null
         none?.echo(bump())
         expect(sideEffects).toBe(0)
@@ -69,14 +69,14 @@ await describe("165 optional method call", async () => {
         expect(sideEffects).toBe(1)
     })
 
-    await it("chains through a nullable field", () => {
+    await it("chains through a nullable field", async () => {
         const root = new Node()
         expect(root.child?.depth() ?? -1).toBe(-1)
         root.child = new Node()
         expect(root.child.depth()).toBe(1)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         expect(sumDepths(5000)).toBe(2500)
     })
 })

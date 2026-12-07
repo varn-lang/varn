@@ -12,7 +12,7 @@ function total(m: Map<str, int>): int {
 }
 
 await describe("348 map literals", async () => {
-    await it("new Map builds a Map from entry pairs", () => {
+    await it("new Map builds a Map from entry pairs", async () => {
         const ages = new Map([#["ann", 30], #["bob", 25]])
         expect(ages.size).toBe(2)
         expect(ages.get("ann")).toBe(30)
@@ -21,7 +21,7 @@ await describe("348 map literals", async () => {
         expect("zed" in ages).toBe(false)
     })
 
-    await it("int keys and computed keys", () => {
+    await it("int keys and computed keys", async () => {
         const byId = new Map([#[1, "a"], #[2, "b"]])
         expect(byId.get(2)).toBe("b")
         const name = "dyn"
@@ -34,21 +34,21 @@ await describe("348 map literals", async () => {
         expect(floats.get(1.5)).toBe("x")
     })
 
-    await it("the expected type comes from a return, an argument and a nullable declaration", () => {
+    await it("the expected type comes from a return, an argument and a nullable declaration", async () => {
         expect(table().get("b")).toBe(2)
         expect(total(new Map([#["a", 3], #["b", 4]]))).toBe(7)
         const maybe: Map<str, int>? = new Map([#["a", 1]])
         expect(maybe?.get("a")).toBe(1)
     })
 
-    await it("the value of each entry is checked against the expected value type", () => {
+    await it("the value of each entry is checked against the expected value type", async () => {
         const nested = new Map([#["outer", new Map([#["inner", 5]])]])
         expect(nested.get("outer")?.get("inner")).toBe(5)
         const widened = new Map<str, float>([#["a", 1], #["b", 2.5]])
         expect(widened.get("a")).toBe(1.0)
     })
 
-    await it("new Map builds a fresh Map each time it runs", () => {
+    await it("new Map builds a fresh Map each time it runs", async () => {
         function fresh(): Map<str, int> {
             return new Map([#["a", 1]])
         }

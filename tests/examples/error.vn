@@ -3,7 +3,7 @@ import { StdError, IoError, FsError, FsNotFoundError, ParseError, DecodeError } 
 import { readText } from "std:fs";
 
 await describe("example std:error", async () => {
-    await it("a class is the discriminant and carries typed fields", () => {
+    await it("a class is the discriminant and carries typed fields", async () => {
         const err = new FsNotFoundError("/data/report.csv");
         expect(err.code).toBe("fs.not_found");
         expect(err.path).toBe("/data/report.csv");
@@ -11,7 +11,7 @@ await describe("example std:error", async () => {
         expect(err is Error).toBe(true);
     });
 
-    await it("catching a parent class catches every child", () => {
+    await it("catching a parent class catches every child", async () => {
         let seen = "";
         try {
             throw new FsNotFoundError("/missing");
@@ -21,7 +21,7 @@ await describe("example std:error", async () => {
         expect(seen).toBe("fs.not_found");
     });
 
-    await it("a catch for another class lets the error through", () => {
+    await it("a catch for another class lets the error through", async () => {
         let outer = "";
         try {
             try {
@@ -35,7 +35,7 @@ await describe("example std:error", async () => {
         expect(outer).toBe("parse");
     });
 
-    await it("natives raise the same classes", () => {
+    await it("natives raise the same classes", async () => {
         let path = "";
         try {
             readText("/definitely/not/here");
@@ -45,7 +45,7 @@ await describe("example std:error", async () => {
         expect(path).toBe("/definitely/not/here");
     });
 
-    await it("errors chain their cause", () => {
+    await it("errors chain their cause", async () => {
         const cause = new ParseError("unexpected token", 3);
         const wrapped = new DecodeError("$.user.age", "age is not a number", cause);
         expect(sameValue(wrapped.cause, cause)).toBe(true);

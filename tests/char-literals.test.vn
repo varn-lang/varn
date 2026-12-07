@@ -5,21 +5,21 @@ function same(c: char): char {
 }
 
 await describe("182 char literals", async () => {
-    await it("one character between single quotes is a char whatever its width", () => {
+    await it("one character between single quotes is a char whatever its width", async () => {
         expect('z'::type).toBe("char")
         expect('ñ'::type).toBe("char")
         expect('€'::type).toBe("char")
         expect(same('ñ') == 'ñ').toBe(true)
     })
 
-    await it("one escape between single quotes is a char", () => {
+    await it("one escape between single quotes is a char", async () => {
         expect('\n'::type).toBe("char")
         expect('\t'::type).toBe("char")
         expect('\\'::type).toBe("char")
         expect('\u{1F600}'::type).toBe("char")
     })
 
-    await it("anything else between single quotes is a string", () => {
+    await it("anything else between single quotes is a string", async () => {
         expect('ab'::type).toBe("str")
         expect(''::type).toBe("str")
         expect('ñu'::type).toBe("str")

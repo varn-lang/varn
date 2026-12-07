@@ -94,7 +94,7 @@ function andShort(): int {
 }
 
 await describe("186 conditions are booleans", async () => {
-    await it("presence is tested with != null, whatever the value", () => {
+    await it("presence is tested with != null, whatever the value", async () => {
         for(let r = 0; r < 300; r = r + 1) {
             present(r);
             presentStr("a");
@@ -121,12 +121,12 @@ await describe("186 conditions are booleans", async () => {
         expect(narrowed(0)).toBe(1)
     })
 
-    await it("a dynamic condition is cast to bool", () => {
+    await it("a dynamic condition is cast to bool", async () => {
         expect(fromDynamic(true)).toBe(1)
         expect(fromDynamic(false)).toBe(0)
     })
 
-    await it("defaults are written with ??", () => {
+    await it("defaults are written with ??", async () => {
         for(let r = 0; r < 300; r = r + 1) {
             orDefault(r);
             assignDefault(r);
@@ -147,7 +147,7 @@ await describe("186 conditions are booleans", async () => {
         expect(bools(false, false)).toBe(true)
     })
 
-    await it("&& and || are boolean and evaluate the right side only when needed", () => {
+    await it("&& and || are boolean and evaluate the right side only when needed", async () => {
         for(let r = 0; r < 300; r = r + 1) {
             orShort();
             orBoth();

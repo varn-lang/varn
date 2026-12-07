@@ -10,7 +10,7 @@ interface Profile {
 }
 
 await describe("08 Null Safety", async () => {
-    await it("optional chaining", () => {
+    await it("optional chaining", async () => {
         const p1: Profile? = { name: "Alice", address: { city: "NY" } };
         const p2: Profile? = { name: "Bob" };
         const p3: Profile? = null;
@@ -19,7 +19,7 @@ await describe("08 Null Safety", async () => {
         expect(p3?.name).toBe(null);
     });
 
-    await it("nullish coalescing", () => {
+    await it("nullish coalescing", async () => {
         const p2: Profile? = { name: "Bob" };
         const p3: Profile? = null;
         expect(null ?? 99).toBe(99);

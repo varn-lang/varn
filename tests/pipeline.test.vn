@@ -13,7 +13,7 @@ function clamp2(lo: int, hi: int, v: int): int {
 }
 
 await describe("19 Pipeline", async () => {
-    await it("pipe operator", () => {
+    await it("pipe operator", async () => {
         expect(5 |> double2).toBe(10);
         expect(7 |> addN(_, 3)).toBe(10);
         expect(4 |> addN(_, _)).toBe(8);

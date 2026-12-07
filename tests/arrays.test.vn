@@ -8,7 +8,7 @@ function takeGeneric(arr: Array<str>): int {
 }
 
 await describe("05 Arrays", async () => {
-    await it("basics", () => {
+    await it("basics", async () => {
         const nums = [3, 1, 4, 1, 5, 9, 2, 6];
         const _strs = ["banana", "apple", "cherry"];
         expect(nums.length).toBe(8);
@@ -23,7 +23,7 @@ await describe("05 Arrays", async () => {
         expect([1, 2, 3].join()).toBe("1,2,3");
     });
 
-    await it("higher-order methods", () => {
+    await it("higher-order methods", async () => {
         const nums = [3, 1, 4, 1, 5, 9, 2, 6];
         const doubled = nums.map((n) => n * 2);
         expect(doubled.length).toBe(8);
@@ -42,7 +42,7 @@ await describe("05 Arrays", async () => {
         expect(![2, 4, 5].every((n) => n % 2 == 0)).toBeTruthy();
     });
 
-    await it("mutation and structure", () => {
+    await it("mutation and structure", async () => {
         const strs = ["banana", "apple", "cherry"];
         const sorted = strs.sort();
         expect(sorted[0]).toBe("apple");
@@ -74,7 +74,7 @@ await describe("05 Arrays", async () => {
         expect(spread[2]).toBe(3);
     });
 
-    await it("generic and bracket identity", () => {
+    await it("generic and bracket identity", async () => {
         const explicitGeneric: Array<int> = [10, 20, 30];
         const explicitBracket: int[] = explicitGeneric;
         const crossGeneric: Array<int> = explicitBracket;

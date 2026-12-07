@@ -35,7 +35,7 @@ function tap(win: UiWindow, fr: UiFrame, focus: Focus, tree: Widget, x: int, y: 
 }
 
 await describe("246 ui overlays", async () => {
-    await it("an open dialog blocks clicks on the base tree and its scrim closes it", () => {
+    await it("an open dialog blocks clicks on the base tree and its scrim closes it", async () => {
         using win = UiWindow.open("t", 400, 300);
         const fr = new UiFrame(400, 300);
         const focus = new Focus();
@@ -69,7 +69,7 @@ await describe("246 ui overlays", async () => {
         expect(fr.modal).toBe(false);
     });
 
-    await it("a button inside an open dialog still works", () => {
+    await it("a button inside an open dialog still works", async () => {
         using win = UiWindow.open("t", 400, 300);
         const fr = new UiFrame(400, 300);
         const focus = new Focus();
@@ -100,7 +100,7 @@ await describe("246 ui overlays", async () => {
         expect(presses.length).toBe(0);
     });
 
-    await it("a select opens, and choosing an option sets the value and closes", () => {
+    await it("a select opens, and choosing an option sets the value and closes", async () => {
         using win = UiWindow.open("t", 400, 300);
         const fr = new UiFrame(400, 300);
         const focus = new Focus();
@@ -115,7 +115,7 @@ await describe("246 ui overlays", async () => {
         expect(open.value).toBe(false);
     });
 
-    await it("a non-modal overlay leaves the base tree clickable", () => {
+    await it("a non-modal overlay leaves the base tree clickable", async () => {
         using win = UiWindow.open("t", 400, 300);
         const fr = new UiFrame(400, 300);
         const focus = new Focus();
@@ -139,7 +139,7 @@ await describe("246 ui overlays", async () => {
         expect(presses.length).toBe(1);
     });
 
-    await it("toasts show their text until they expire", () => {
+    await it("toasts show their text until they expire", async () => {
         using win = UiWindow.open("t", 400, 300);
         const fr = new UiFrame(400, 300);
         const focus = new Focus();

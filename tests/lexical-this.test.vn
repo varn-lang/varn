@@ -69,7 +69,7 @@ enum Level {
 }
 
 await describe("237 lexical this", async () => {
-    await it("an arrow keeps the receiver of the method that created it", () => {
+    await it("an arrow keeps the receiver of the method that created it", async () => {
         const counter = new Counter(5);
         const bump = counter.bump();
         expect(bump()).toBe(1);
@@ -77,7 +77,7 @@ await describe("237 lexical this", async () => {
         expect(counter.count).toBe(2);
     });
 
-    await it("an arrow assigned in a constructor mutates its own instance", () => {
+    await it("an arrow assigned in a constructor mutates its own instance", async () => {
         const a = new Counter(2);
         const b = new Counter(10);
         a.onTick();
@@ -87,14 +87,14 @@ await describe("237 lexical this", async () => {
         expect(b.count).toBe(10);
     });
 
-    await it("nested arrows and callbacks see the same receiver", () => {
+    await it("nested arrows and callbacks see the same receiver", async () => {
         const counter = new Counter(1);
         counter.onTick();
         expect(counter.nested()()()).toBe(1);
         expect(counter.each([1, 2, 3])).toBe(9);
     });
 
-    await it("generic and enum receivers work", () => {
+    await it("generic and enum receivers work", async () => {
         expect(new Cell<str>("x").reader()()).toBe("x");
         expect(Level.high.label()()).toBe("high");
     });
@@ -105,11 +105,11 @@ await describe("237 lexical this", async () => {
         expect(await counter.later()).toBe(1);
     });
 
-    await it("super calls inside an arrow reach the parent", () => {
+    await it("super calls inside an arrow reach the parent", async () => {
         expect(new Derived().viaArrow()()).toBe("base/derived");
     });
 
-    await it("a hot arrow keeps its receiver", () => {
+    await it("a hot arrow keeps its receiver", async () => {
         const counter = new Counter(1);
         const bump = counter.bump();
         let last = 0;

@@ -12,7 +12,7 @@ import {
 } from "std:path";
 
 await describe("example std:path", async () => {
-    await it("joins and splits paths", () => {
+    await it("joins and splits paths", async () => {
         expect(join("a", "b", "c.txt")).toBe("a" + SEP + "b" + SEP + "c.txt");
         expect(dirname("/a/b/c.txt")).toBe("/a/b");
         expect(basename("/a/b/c.txt")).toBe("c.txt");
@@ -20,14 +20,14 @@ await describe("example std:path", async () => {
         expect(extname("archive.tar.gz")).toBe(".gz");
     });
 
-    await it("normalizes and classifies", () => {
+    await it("normalizes and classifies", async () => {
         expect(normalize("a//b/../c")).toBe("a" + SEP + "c");
         expect(isAbsolute("/tmp/x")).toBe(true);
         expect(isAbsolute("relative/y")).toBe(false);
         expect(resolve("src").indexOf("src") != null).toBe(true);
     });
 
-    await it("mirrors the Path namespace", () => {
+    await it("mirrors the Path namespace", async () => {
         expect(Path.join("x", "y")).toBe(join("x", "y"));
         expect(Path.extname("a/b.png")).toBe(".png");
         expect(Path.SEP).toBe(SEP);

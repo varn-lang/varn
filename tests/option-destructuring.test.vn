@@ -6,7 +6,7 @@ enum R {
 }
 
 await describe("29 Option Destructuring", async () => {
-    await it("enum match", () => {
+    await it("enum match", async () => {
         const x = R.A(42);
         const v = match (x) {
             A(n) => n,

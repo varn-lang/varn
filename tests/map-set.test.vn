@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("17 Map Set", async () => {
-    await it("map ops", () => {
+    await it("map ops", async () => {
         const map = new Map<str, int>();
         map.set("a", 1);
         map.set("b", 2);
@@ -21,7 +21,7 @@ await describe("17 Map Set", async () => {
         expect(map.size).toBe(0);
     });
 
-    await it("set ops", () => {
+    await it("set ops", async () => {
         const set = new Set<str>();
         set.add("x");
         set.add("y");

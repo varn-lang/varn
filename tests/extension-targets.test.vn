@@ -23,20 +23,20 @@ extension Swap on #[int, str] {
 }
 
 await describe("343 extension targets", async () => {
-    await it("an extension on a record applies to every field order", () => {
+    await it("an extension on a record applies to every field order", async () => {
         const first: #{ x: int; y: int } = #{ x: 3, y: 4 }
         const second: #{ y: int; x: int } = #{ y: 12, x: 5 }
         expect(first.norm()).toBe(25)
         expect(second.norm()).toBe(169)
     })
 
-    await it("an extension on an array applies to that element type", () => {
+    await it("an extension on an array applies to that element type", async () => {
         const values: int[] = [1, 2, 3]
         expect(values.total()).toBe(6)
         expect([4, 5].total()).toBe(9)
     })
 
-    await it("an extension on a tuple applies to that shape", () => {
+    await it("an extension on a tuple applies to that shape", async () => {
         const pair: #[int, str] = #[7, "a"]
         const flipped = pair.flip()
         expect(flipped[0]).toBe("a")

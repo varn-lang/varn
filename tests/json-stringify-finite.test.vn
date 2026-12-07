@@ -11,12 +11,12 @@ function stringifyFails(value: float): bool {
 }
 
 await describe("267 json stringify finite", async () => {
-    await it("NaN and Infinity have no JSON form", () => {
+    await it("NaN and Infinity have no JSON form", async () => {
         expect(stringifyFails(0.0 / 0.0)).toBeTruthy();
         expect(stringifyFails(1.0 / 0.0)).toBeTruthy();
     });
 
-    await it("finite numbers keep their text", () => {
+    await it("finite numbers keep their text", async () => {
         expect(Json.stringify([1.5, 2])).toBe("[1.5,2]");
         expect(Json.stringify(0.25)).toBe("0.25");
     });

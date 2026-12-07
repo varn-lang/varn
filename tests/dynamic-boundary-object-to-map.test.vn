@@ -19,7 +19,7 @@ function size(m: Map<str, int>): int {
 type Config = #{ name: str; limits: Map<str, int> }
 
 await describe("179 explicit collection decoding", async () => {
-    await it("a typed decoder constructs a Map without changing its source", () => {
+    await it("a typed decoder constructs a Map without changing its source", async () => {
         const parsed: dynamic = Json.parse<dynamic>("{\"a\":1,\"b\":2}")
         const m = Json.parse<Map<str, int>>(Json.stringify(parsed))
         expect(m::type).toBe("Map")
@@ -31,7 +31,7 @@ await describe("179 explicit collection decoding", async () => {
         expect(parsed::type).toBe("Object")
     })
 
-    await it("typed decoders check values and construct nested collections", () => {
+    await it("typed decoders check values and construct nested collections", async () => {
         expect(outcome(() => {
             const _m: Map<str, int> = Json.parse<Map<str, int>>("{\"a\":\"x\"}")
         })).toBe("type mismatch: expected 'Map<str, int>', got 'Map'")
@@ -43,7 +43,7 @@ await describe("179 explicit collection decoding", async () => {
         expect(many[1].get("b")).toBe(2)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         const o = Json.parse<Map<str, int>>('{"k":1,"j":2}')
         let n = 0
         for(let i = 0; i < 5000; i = i + 1) {

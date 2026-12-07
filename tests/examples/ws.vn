@@ -4,7 +4,7 @@ import { Process } from "std:process";
 import { delay } from "std:task";
 
 await describe("example std:ws", async () => {
-    await it("exposes the ready-state enum", () => {
+    await it("exposes the ready-state enum", async () => {
         expect(WebSocketReadyState.Connecting as int).toBe(0);
         expect(WebSocketReadyState.Open as int).toBe(1);
         expect(WebSocketReadyState.Closing as int).toBe(2);

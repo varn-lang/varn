@@ -7,7 +7,7 @@ function three(): int? {
 }
 
 await describe("362 nullable equality", async () => {
-    await it("an absent value is not equal to a present one", () => {
+    await it("an absent value is not equal to a present one", async () => {
         const n: int? = null
         expect(n == 0).toBe(false)
         expect(n != 0).toBe(true)
@@ -18,7 +18,7 @@ await describe("362 nullable equality", async () => {
         expect(b == false).toBe(false)
         expect(b != false).toBe(true)
     })
-    await it("a present value compares by its content", () => {
+    await it("a present value compares by its content", async () => {
         const m: int? = 5
         expect(m == 5).toBe(true)
         expect(m != 5).toBe(false)
@@ -26,7 +26,7 @@ await describe("362 nullable equality", async () => {
         const f: float? = 1.5
         expect(f == 1.5).toBe(true)
     })
-    await it("the nullable side is evaluated once", () => {
+    await it("the nullable side is evaluated once", async () => {
         expect(three() == 3).toBe(true)
         expect(calls).toBe(1)
     })

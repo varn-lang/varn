@@ -25,7 +25,7 @@ function sumOdds(max: int): int {
 }
 
 await describe("09 Control Flow", async () => {
-    await it("ternary and while", () => {
+    await it("ternary and while", async () => {
         expect(classify(-1)).toBe("neg");
         expect(classify(0)).toBe("zero");
         expect(classify(1)).toBe("pos");
@@ -33,7 +33,7 @@ await describe("09 Control Flow", async () => {
         expect(sumOdds(10)).toBe(25);
     });
 
-    await it("for loops", () => {
+    await it("for loops", async () => {
         let forOfSum = 0;
         for(const n in [10, 20, 30]) {
             forOfSum = forOfSum + n;

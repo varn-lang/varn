@@ -32,35 +32,35 @@ function sum(p: Pair): int {
 }
 
 await describe("339 record and interface types", async () => {
-    await it("a record satisfies an interface structurally", () => {
+    await it("a record satisfies an interface structurally", async () => {
         const r = #{ name: "bo", extra: 1 }
         expect(nameOf(r)).toBe("bo")
         expect(nameOf({ name: "cy" })).toBe("cy")
     })
 
-    await it("a class satisfies an interface", () => {
+    await it("a class satisfies an interface", async () => {
         expect(nameOf(new Person())).toBe("ana")
     })
 
-    await it("nested literals fit optional interface members", () => {
+    await it("nested literals fit optional interface members", async () => {
         const located: Located = { name: "di", address: { city: "NY" } }
         expect(describe2(located)).toBe("di")
         expect(describe2({ name: "ed" })).toBe("ed")
     })
 
-    await it("a literal omits the optional fields of the expected record", () => {
+    await it("a literal omits the optional fields of the expected record", async () => {
         expect(retriesOf(#{ retries: 3 })).toBe(3)
         expect(retriesOf(#{ retries: 4, verbose: true })).toBe(4)
     })
 
-    await it("records with the same fields are one type whatever the order", () => {
+    await it("records with the same fields are one type whatever the order", async () => {
         const a = #{ left: 1, right: 2 }
         const b = #{ right: 2, left: 1 }
         expect(sum(a)).toBe(3)
         expect(sum(b)).toBe(3)
     })
 
-    await it("the right side of ?? is typed by the left", () => {
+    await it("the right side of ?? is typed by the left", async () => {
         const given: Map<str, str>? = null
         const headers: Map<str, str> = given ?? new Map()
         expect(headers["x"]).toBe(null)
@@ -93,13 +93,13 @@ function replace(s: Slot, a: Animal): void {
 }
 
 await describe("339 read-only and mut interface members", async () => {
-    await it("a read-only member is covariant", () => {
+    await it("a read-only member is covariant", async () => {
         const holder = #{ pet: new Dog() }
         expect(petOf(holder)).toBe("dog")
         expect(petOf(new Kennel())).toBe("animal")
     })
 
-    await it("a mut member writes through the interface", () => {
+    await it("a mut member writes through the interface", async () => {
         const kennel = new Kennel()
         replace(kennel, new Dog())
         expect(kennel.pet.name).toBe("dog")
@@ -138,12 +138,12 @@ function widen(): Result<Animal, Error> {
 }
 
 await describe("339 declared variance", async () => {
-    await it("an out parameter is covariant", () => {
+    await it("an out parameter is covariant", async () => {
         expect(pull(new Counter())).toBe("dog")
         expect(widen().isOk()).toBe(true)
     })
 
-    await it("an in parameter is contravariant", () => {
+    await it("an in parameter is contravariant", async () => {
         const log = new Log()
         push(log)
         expect(log.seen).toBe(1)
@@ -165,7 +165,7 @@ function pickOpt(flag: bool): Opt<int> {
 }
 
 await describe("339 variants take their arguments from the expected type", async () => {
-    await it("an invariant generic enum is built from its context", () => {
+    await it("an invariant generic enum is built from its context", async () => {
         const none: Opt<int> = Opt.None
         expect(noneOf() == Opt.None).toBe(true)
         expect(none == Opt.None).toBe(true)

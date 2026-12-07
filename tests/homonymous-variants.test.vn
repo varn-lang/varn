@@ -24,7 +24,7 @@ function weight(t: Token): int {
 }
 
 await describe("367 two enums can have variants with the same name", async () => {
-    await it("each variant keeps the payload of its own enum", () => {
+    await it("each variant keeps the payload of its own enum", async () => {
         expect(area(Shape.Circle(2.0))).toBe(4.0)
         expect(weight(Token.Circle(4))).toBe(5)
         expect(weight(Token.Word("abc"))).toBe(3)

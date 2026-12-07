@@ -12,21 +12,21 @@ function drain(c: Channel<int>): int[] {
 }
 
 await describe("233 generic heritage", async () => {
-    await it("an instance is assignable to its generic base with the same arguments", () => {
+    await it("an instance is assignable to its generic base with the same arguments", async () => {
         const cell: Source<int> = new Cell<int>(7)
         expect(read(cell)).toBe(7)
         expect(read(new Cell<int>(3))).toBe(3)
     })
-    await it("arguments are renamed along the chain", () => {
+    await it("arguments are renamed along the chain", async () => {
         const lifted: Source<str> = new Lifted<int, str>(new Cell<int>(5), (v: int): str => `n${v}`)
         expect(lifted.current).toBe("n5")
         const twice = new Lifted<int, int>(new Cell<int>(2), (v: int): int => v * 2)
         expect(read(twice)).toBe(4)
     })
-    await it("a non generic class extending a closed generic base is accepted", () => {
+    await it("a non generic class extending a closed generic base is accepted", async () => {
         expect(read(new Doubled())).toBe(2)
     })
-    await it("implemented and extended generic interfaces are reachable", () => {
+    await it("implemented and extended generic interfaces are reachable", async () => {
         const cell = new Cell<str>("a")
         feed(cell, "b")
         expect(cell.current).toBe("b")

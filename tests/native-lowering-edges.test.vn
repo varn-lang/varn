@@ -48,15 +48,15 @@ function pickFloat(i: int): float {
 }
 
 await describe("222 native lowering edges", async () => {
-    await it("extension calls lower the receiver in hot loops", () => {
+    await it("extension calls lower the receiver in hot loops", async () => {
         expect(hotShout("hello", 2000)).toBe("hello!");
     });
 
-    await it("imported class field offsets agree in hot loops", () => {
+    await it("imported class field offsets agree in hot loops", async () => {
         expect(hotCookies(300)).toBe(300 * (6 + 4));
     });
 
-    await it("int literals coerce to float returns in hot loops", () => {
+    await it("int literals coerce to float returns in hot loops", async () => {
         expect(hotIntReturn(10)).toBe(32.5);
     });
 });

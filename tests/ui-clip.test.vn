@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { UiWindow } from "std:ui";
 
 await describe("243 ui clip commands", async () => {
-    await it("clip and unclip are recorded in paint order", () => {
+    await it("clip and unclip are recorded in paint order", async () => {
         using win = UiWindow.open("t", 200, 100);
         win.clear(0xFF000000);
         win.clip(10.0, 20.0, 30.0, 40.0);

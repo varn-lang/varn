@@ -40,41 +40,41 @@ function callDyn(f: dynamic, x: int, y: int): int {
 }
 
 await describe("211 static methods dispatch direct", async () => {
-    await it("each static resolves to its own slot", () => {
+    await it("each static resolves to its own slot", async () => {
         expect(Calc.one()).toBe(1)
         expect(Calc.two()).toBe(2)
         expect(Calc.three()).toBe(3)
         expect(Calc.add(20, 22)).toBe(42)
     })
 
-    await it("defaults are filled", () => {
+    await it("defaults are filled", async () => {
         expect(Calc.greet()).toBe("hi world")
         expect(Calc.greet("mars")).toBe("hi mars")
     })
 
-    await it("dynamic args are shaped", () => {
+    await it("dynamic args are shaped", async () => {
         const d: dynamic = 21
         expect(Calc.add(d as int, 21)).toBe(42)
         expect(callDyn(Calc.add, 21, 21)).toBe(42)
     })
 
-    await it("method as value calls the same closure", () => {
+    await it("method as value calls the same closure", async () => {
         const f = Calc.add
         expect(f(3, 4)).toBe(7)
     })
 
-    await it("state flows through statics", () => {
+    await it("state flows through statics", async () => {
         Calc.step = 1
         expect(Calc.bump()).toBe(2)
         expect(Calc.bump()).toBe(3)
     })
 
-    await it("override from the subclass wins", () => {
+    await it("override from the subclass wins", async () => {
         expect(Kid.who()).toBe("kid")
         expect(Base.who()).toBe("base")
     })
 
-    await it("hot static calls stay exact", () => {
+    await it("hot static calls stay exact", async () => {
         Calc.step = 0
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {

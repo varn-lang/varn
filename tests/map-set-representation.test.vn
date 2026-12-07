@@ -29,7 +29,7 @@ function fillByIndex(n: int): int {
 }
 
 await describe("160 Map/Set representation", async () => {
-    await it("maps built from entries keep their values across GC", () => {
+    await it("maps built from entries keep their values across GC", async () => {
         const maps = buildMaps(50000);
         gcChurn(300000);
         let sum = 0;
@@ -39,7 +39,7 @@ await describe("160 Map/Set representation", async () => {
         expect(sum).toBe(2499950000);
     });
 
-    await it("growth past the linear index keeps insertion order", () => {
+    await it("growth past the linear index keeps insertion order", async () => {
         const m = new Map<str, int>();
         for(let i = 0; i < 40; i = i + 1) {
             m.set(`key-number-${i}`, i);
@@ -55,7 +55,7 @@ await describe("160 Map/Set representation", async () => {
         expect(m.size).toBe(40);
     });
 
-    await it("mutating the map inside forEach visits a snapshot", () => {
+    await it("mutating the map inside forEach visits a snapshot", async () => {
         const m = new Map<str, int>();
         m.set("a", 1);
         m.set("b", 2);
@@ -72,12 +72,12 @@ await describe("160 Map/Set representation", async () => {
         expect(m.get("c-copy")).toBe(3);
     });
 
-    await it("index writes overwrite and grow in a hot loop", () => {
+    await it("index writes overwrite and grow in a hot loop", async () => {
         expect(fillByIndex(20000)).toBe(799180);
         expect(fillByIndex(20000)).toBe(799180);
     });
 
-    await it("runtime-built keys find literal entries", () => {
+    await it("runtime-built keys find literal entries", async () => {
         const m = new Map([#["authorization", "Bearer t"], #["content-type", "json"]]);
         const suffixes = ["type", "length"];
         let hits = 0;
@@ -90,7 +90,7 @@ await describe("160 Map/Set representation", async () => {
         expect(m["author" + "ization"]).toBe("Bearer t");
     });
 
-    await it("sets dedupe, delete and mutate inside forEach", () => {
+    await it("sets dedupe, delete and mutate inside forEach", async () => {
         const s = new Set<str>();
         for(let i = 0; i < 30; i = i + 1) {
             s.add(`value-${(i % 12)}`);

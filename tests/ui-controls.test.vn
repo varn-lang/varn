@@ -73,7 +73,7 @@ function tap(
 }
 
 await describe("241 ui controls", async () => {
-    await it("text shortcuts pick the style", () => {
+    await it("text shortcuts pick the style", async () => {
         expect(text(Title("t")).style).toBe(TextStyle.title);
         expect(text(Headline("h")).style).toBe(TextStyle.headline);
         expect(text(Caption("c")).style).toBe(TextStyle.caption);
@@ -81,7 +81,7 @@ await describe("241 ui controls", async () => {
         expect(text(Text("x", size: 40.0)).size).toBe(40.0);
     });
 
-    await it("a card puts its title first", () => {
+    await it("a card puts its title first", async () => {
         const card = Card([Text("body")], title: "Heading");
         expect(card is BoxNode).toBe(true);
         const inner = flex((card as BoxNode).child as Widget);
@@ -90,7 +90,7 @@ await describe("241 ui controls", async () => {
         expect(text(inner.children[1]).text).toBe("body");
     });
 
-    await it("a switch flips the signal it is bound to", () => {
+    await it("a switch flips the signal it is bound to", async () => {
         using win = UiWindow.open("t", 400, 200);
         const fr = new UiFrame(400, 200);
         const focus = new Focus();
@@ -100,7 +100,7 @@ await describe("241 ui controls", async () => {
         expect(on.value).toBe(true);
     });
 
-    await it("a checkbox calls its callback when it holds a plain value", () => {
+    await it("a checkbox calls its callback when it holds a plain value", async () => {
         using win = UiWindow.open("t", 400, 200);
         const fr = new UiFrame(400, 200);
         const focus = new Focus();
@@ -112,7 +112,7 @@ await describe("241 ui controls", async () => {
         expect(seen).toEqual([true]);
     });
 
-    await it("a click on the checkbox label toggles it once", () => {
+    await it("a click on the checkbox label toggles it once", async () => {
         using win = UiWindow.open("t", 400, 200);
         const fr = new UiFrame(400, 200);
         const focus = new Focus();
@@ -128,7 +128,7 @@ await describe("241 ui controls", async () => {
         expect(seen).toEqual([true]);
     });
 
-    await it("a plain value without a callback is rejected", () => {
+    await it("a plain value without a callback is rejected", async () => {
         let failed = false;
         try {
             Switch(true);
@@ -138,7 +138,7 @@ await describe("241 ui controls", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("a slider follows the pointer", () => {
+    await it("a slider follows the pointer", async () => {
         using win = UiWindow.open("t", 400, 200);
         const fr = new UiFrame(400, 200);
         const focus = new Focus();
@@ -158,7 +158,7 @@ await describe("241 ui controls", async () => {
         expect(ranged.value).toBe(15.0);
     });
 
-    await it("segmented picks the option that was clicked", () => {
+    await it("segmented picks the option that was clicked", async () => {
         using win = UiWindow.open("t", 400, 200);
         const fr = new UiFrame(400, 200);
         const focus = new Focus();
@@ -168,7 +168,7 @@ await describe("241 ui controls", async () => {
         expect(choice.value).toBe(1);
     });
 
-    await it("tabs show the selected page", () => {
+    await it("tabs show the selected page", async () => {
         const at = signal(1);
         const tree = flex(Tabs(["one", "two"], [Text("first"), Text("second")], at));
         expect(tree.children.length).toBe(3);
@@ -179,14 +179,14 @@ await describe("241 ui controls", async () => {
         ).toBe("first");
     });
 
-    await it("an input edits the signal it is bound to", () => {
+    await it("an input edits the signal it is bound to", async () => {
         const name = signal("ada");
         const tree = Field(name, hint: "name");
         expect(tree is Widget).toBe(true);
         expect(name.value).toBe("ada");
     });
 
-    await it("grid wraps children into rows and table lists records", () => {
+    await it("grid wraps children into rows and table lists records", async () => {
         const grid = flex(Grid([Text("1"), Text("2"), Text("3"), Text("4"), Text("5")], 2));
         expect(grid.children.length).toBe(3);
         expect(flex(grid.children[0]).children.length).toBe(2);
@@ -196,7 +196,7 @@ await describe("241 ui controls", async () => {
         expect(flex(table.children[3]).children.length).toBe(2);
     });
 
-    await it("each builds one widget per item with its index", () => {
+    await it("each builds one widget per item with its index", async () => {
         const seen: int[] = [];
         const list = flex(Each(["x", "y", "z"], (item: str): str => item, (item: str, at: int) => {
             seen.push(at);
@@ -206,7 +206,7 @@ await describe("241 ui controls", async () => {
         expect(seen).toEqual([0, 1, 2]);
     });
 
-    await it("a navigator keeps a stack of pages", () => {
+    await it("a navigator keeps a stack of pages", async () => {
         const nav = navigator("home");
         expect(nav.page).toBe("home");
         expect(nav.canGoBack).toBe(false);
@@ -223,7 +223,7 @@ await describe("241 ui controls", async () => {
         expect(nav.page).toBe("home");
     });
 
-    await it("a button kind picks its colors", () => {
+    await it("a button kind picks its colors", async () => {
         using win = UiWindow.open("t", 400, 200);
         const fr = new UiFrame(400, 200);
         const focus = new Focus();

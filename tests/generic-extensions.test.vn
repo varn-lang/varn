@@ -34,7 +34,7 @@ extension<T> on Crate<T> {
 }
 
 await describe("351 generic extensions", async () => {
-    await it("a type parameter of the extension is the type argument of its receiver", () => {
+    await it("a type parameter of the extension is the type argument of its receiver", async () => {
         const names: readonly str[] = ["ann", "bob"]
         expect(names.head()).toBe("ann")
         expect(names.has("bob")).toBe(true)
@@ -43,14 +43,14 @@ await describe("351 generic extensions", async () => {
         expect(first).toBe("ann")
     })
 
-    await it("several type parameters follow the receiver in order", () => {
+    await it("several type parameters follow the receiver in order", async () => {
         const ages: ReadonlyMap<str, int> = new Map([#["ann", 30]])
         expect(ages.anyValue()).toBe(30)
         const empty: ReadonlyMap<str, int> = new Map<str, int>()
         expect(empty.anyValue()).toBe(null)
     })
 
-    await it("an anonymous extension on a generic class", () => {
+    await it("an anonymous extension on a generic class", async () => {
         expect(new Crate<int>(7).unwrap()).toBe(7)
         expect(new Crate<str>("x").unwrap()).toBe("x")
     })

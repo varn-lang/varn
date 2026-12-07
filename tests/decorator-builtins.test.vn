@@ -119,24 +119,24 @@ class WithCtx {
 }
 
 await describe("116 decorator builtins", async () => {
-    await it("deprecated still runs", () => {
+    await it("deprecated still runs", async () => {
         expect(oldAdd(1, 2)).toBe(3);
         expect(add(1, 2)).toBe(3);
         expect((new WithOld()).legacy()).toBe(1);
     });
 
-    await it("pure composes", () => {
+    await it("pure composes", async () => {
         expect(pureMul(6, 7)).toBe(42);
         expect(pureCompose(6)).toBe(42);
         expect((new WithOld()).clean(41)).toBe(42);
     });
 
-    await it("capabilities propagate and top level is ambient", () => {
+    await it("capabilities propagate and top level is ambient", async () => {
         expect(readTwice("/x")).toBe("/x/x");
         expect(readPath("/y")).toBe("/y");
     });
 
-    await it("inline runs", () => {
+    await it("inline runs", async () => {
         expect(triple(14)).toBe(42);
     });
 
@@ -145,7 +145,7 @@ await describe("116 decorator builtins", async () => {
         await builtinAsync();
     });
 
-    await it("typed decorator contexts", () => {
+    await it("typed decorator contexts", async () => {
         const w = new WithCtx();
         expect(w.m()).toBe(1);
         expect(w.v).toBe(2);

@@ -20,7 +20,7 @@ function faults(f: () => int): bool {
 }
 
 await describe("258 shift amount range", async () => {
-    await it("in-range amounts shift as bit operations", () => {
+    await it("in-range amounts shift as bit operations", async () => {
         expect(shl(1, 0)).toBe(1);
         expect(shl(1, 62)).toBe(4611686018427387904);
         expect(shl(1, 63)).toBe(0 - 9223372036854775807 - 1);
@@ -29,14 +29,14 @@ await describe("258 shift amount range", async () => {
         expect(ushr(0 - 1, 63)).toBe(1);
     });
 
-    await it("out-of-range amounts fault instead of wrapping", () => {
+    await it("out-of-range amounts fault instead of wrapping", async () => {
         expect(faults(() => shl(1, 64))).toBeTruthy();
         expect(faults(() => shl(1, 0 - 1))).toBeTruthy();
         expect(faults(() => shr(8, 70))).toBeTruthy();
         expect(faults(() => ushr(8, 64))).toBeTruthy();
     });
 
-    await it("hot path faults like the cold path", () => {
+    await it("hot path faults like the cold path", async () => {
         let acc = 0;
         for(let i = 0; i < 3000; i = i + 1) {
             acc = acc + shl(1, i % 40);

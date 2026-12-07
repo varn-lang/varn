@@ -39,20 +39,20 @@ function caught(f: () => void): str {
 }
 
 await describe("340 is tests identity", async () => {
-    await it("classes with the same fields are different types", () => {
+    await it("classes with the same fields are different types", async () => {
         expect(kind(new A())).toBe("A")
         expect(kind(new B())).toBe("B")
         expect(kind(1)).toBe("none")
     })
 
-    await it("a subclass is its base", () => {
+    await it("a subclass is its base", async () => {
         const d: dynamic = new Derived()
         expect(d is Base).toBe(true)
         expect(d is Derived).toBe(true)
         expect((new Base()) is Derived).toBe(false)
     })
 
-    await it("native error classes are told apart", () => {
+    await it("native error classes are told apart", async () => {
         const zero = 0
         expect(caught(() => {
             1 / zero
@@ -62,7 +62,7 @@ await describe("340 is tests identity", async () => {
         })).toBe("overflow")
     })
 
-    await it("builtin kinds are tested by kind", () => {
+    await it("builtin kinds are tested by kind", async () => {
         const b: dynamic = 100n
         const s: dynamic = "text"
         expect(b is bigint).toBe(true)

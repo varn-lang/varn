@@ -86,7 +86,7 @@ extension IntOps on int {
 }
 
 await describe("28 Extensions Comprehensive", async () => {
-    await it("str extensions", () => {
+    await it("str extensions", async () => {
         expect("hello".shout()).toBe("hello!");
         expect("ab".times(3)).toBe("ababab");
         expect("hello world foo".wordCount()).toBe(3);
@@ -95,7 +95,7 @@ await describe("28 Extensions Comprehensive", async () => {
         expect("ab".repeatChars(2)).toBe("aabb");
     });
 
-    await it("point extensions", () => {
+    await it("point extensions", async () => {
         const p1 = new Point(3, 4);
         const p2 = new Point(0, 0);
         expect(p1.distanceTo(p2) > 4.9 && p1.distanceTo(p2) < 5.1).toBeTruthy();
@@ -106,7 +106,7 @@ await describe("28 Extensions Comprehensive", async () => {
         expect(neg.y).toBe(-4);
     });
 
-    await it("int extensions", () => {
+    await it("int extensions", async () => {
         expect((4).isEven()).toBe(true);
         expect((7).isEven()).toBe(false);
         expect((3).isOdd()).toBe(true);

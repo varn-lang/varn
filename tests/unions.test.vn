@@ -41,14 +41,14 @@ function totalArea(shapes: Shape2[]): float {
 }
 
 await describe("15 Unions", async () => {
-    await it("primitive unions", () => {
+    await it("primitive unions", async () => {
         expect(processValue("hello")).toBe("string: hello");
         expect(processValue(42)).toBe("number: 42");
         expect(orNull(null)).toBe(0);
         expect(orNull("hi")).toBe(2);
     });
 
-    await it("class unions", () => {
+    await it("class unions", async () => {
         const shapes: Shape2[] = [new Square2(2.0), new Circle2(1.0), new Square2(3.0)];
         const ta = totalArea(shapes);
         expect(ta > 16.0 && ta < 20.0).toBeTruthy();

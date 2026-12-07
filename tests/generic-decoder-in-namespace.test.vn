@@ -23,13 +23,13 @@ function readFails(text: str): bool {
 }
 
 await describe("278 generic decoder in a namespace", async () => {
-    await it("a decoder wrapper is checked against the caller's concrete type", () => {
+    await it("a decoder wrapper is checked against the caller's concrete type", async () => {
         const p = Wire.read<Point>("{\"x\":1,\"y\":2}");
         expect(p.x + p.y).toBe(3);
         expect(Wire.readAll<int>("[1,2,3]").length).toBe(3);
     });
 
-    await it("a mismatch is rejected at the concrete call site", () => {
+    await it("a mismatch is rejected at the concrete call site", async () => {
         expect(readFails("{\"x\":1}")).toBeTruthy();
         expect(readFails("{\"x\":1,\"y\":\"2\"}")).toBeTruthy();
     });

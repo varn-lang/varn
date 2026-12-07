@@ -62,7 +62,7 @@ function assertParity(tree: Widget, w: float, h: float): void {
 }
 
 await describe("250 layout parity", async () => {
-    await it("a column stacks colored boxes with a gap", () => {
+    await it("a column stacks colored boxes with a gap", async () => {
         assertParity(
             Column(
                 [
@@ -76,7 +76,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("a row with padding places boxes side by side", () => {
+    await it("a row with padding places boxes side by side", async () => {
         assertParity(
             Row(
                 [
@@ -91,7 +91,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("an expanded child takes the remaining main size", () => {
+    await it("an expanded child takes the remaining main size", async () => {
         assertParity(
             Row([
                 Box(w: 100.0, h: 30.0, color: 0xFFFF0000),
@@ -102,7 +102,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("centered main and cross axes center the content", () => {
+    await it("centered main and cross axes center the content", async () => {
         assertParity(
             Column(
                 [
@@ -120,7 +120,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("buttons are sized by their labels in a column", () => {
+    await it("buttons are sized by their labels in a column", async () => {
         assertParity(
             Column([Button("ok", () => {}), Button("cancel", () => {})], gap: 6.0),
             800.0,
@@ -128,7 +128,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("padding insets its child inside the given rectangle", () => {
+    await it("padding insets its child inside the given rectangle", async () => {
         assertParity(
             Padding(child: Box(w: 40.0, h: 20.0, color: 0xFFFF0000), all: 6.0),
             800.0,
@@ -136,7 +136,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("a stack centers its children over each other", () => {
+    await it("a stack centers its children over each other", async () => {
         assertParity(
             Stack(
                 [
@@ -150,11 +150,11 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("a sized box gives its child the declared size", () => {
+    await it("a sized box gives its child the declared size", async () => {
         assertParity(SizedBox(child: Box(color: 0xFFFF0000), w: 120.0, h: 50.0), 800.0, 600.0);
     });
 
-    await it("a scroll places its content at the current offset", () => {
+    await it("a scroll places its content at the current offset", async () => {
         assertParity(
             Scroll(
                 Column([
@@ -170,7 +170,7 @@ await describe("250 layout parity", async () => {
         );
     });
 
-    await it("the same constraints reuse the cached placement", () => {
+    await it("the same constraints reuse the cached placement", async () => {
         const tree = Column([Box(w: 100.0, h: 40.0, color: 0xFFFF0000)], gap: 4.0);
         const first = tree.layout(Constraints.tight(800.0, 600.0));
         const second = tree.layout(Constraints.tight(800.0, 600.0));

@@ -46,14 +46,14 @@ class Offset {
 }
 
 await describe("emitter: every declaration carries a recorded type", async () => {
-    await it("static accessors", () => {
+    await it("static accessors", async () => {
         Counter.total = 3;
         expect(Counter.total).toBe(3);
         expect(Side.count).toBe(1);
         expect(Side.echo(2) + 1).toBe(3);
     });
 
-    await it("a loop variable without initialiser", () => {
+    await it("a loop variable without initialiser", async () => {
         let runs = 0;
         for(let i: int; runs < 1;) {
             i = 2;
@@ -62,13 +62,13 @@ await describe("emitter: every declaration carries a recorded type", async () =>
         expect(runs).toBe(2);
     });
 
-    await it("destructuring a dynamic value", () => {
+    await it("destructuring a dynamic value", async () => {
         const value: dynamic = [1, 2];
         const [first] = value;
         expect(first as int).toBe(1);
     });
 
-    await it("a method read as a value is bound and virtual", () => {
+    await it("a method read as a value is bound and virtual", async () => {
         expect(greeting(new Greeter())()).toBe("hola ana");
         expect(greeting(new Loud())()).toBe("HOLA");
         expect([1, 2].map(new Offset().add).join(",")).toBe("11,12");

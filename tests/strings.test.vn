@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("03 Strings", async () => {
-    await it("trim and case", () => {
+    await it("trim and case", async () => {
         const s = "  Hello, World!  ";
         expect(s.trim()).toBe("Hello, World!");
         expect(s.trimStart()).toBe("Hello, World!  ");
@@ -10,7 +10,7 @@ await describe("03 Strings", async () => {
         expect("WORLD".toLowerCase()).toBe("world");
     });
 
-    await it("search and slice", () => {
+    await it("search and slice", async () => {
         expect("typescript".includes("script")).toBeTruthy();
         expect(!"typescript".includes("java")).toBeTruthy();
         expect("hello world".startsWith("hello")).toBeTruthy();
@@ -25,7 +25,7 @@ await describe("03 Strings", async () => {
         expect("a,b,c".split(",")[1]).toBe("b");
     });
 
-    await it("padding and char inspection", () => {
+    await it("padding and char inspection", async () => {
         expect("ab".repeat(3)).toBe("ababab");
         expect("5".padStart(3, "0")).toBe("005");
         expect("5".padEnd(3, "0")).toBe("500");
@@ -37,7 +37,7 @@ await describe("03 Strings", async () => {
         expect("abcdef".substr(1)).toBe("bcdef");
     });
 
-    await it("predicates and str helpers", () => {
+    await it("predicates and str helpers", async () => {
         expect("".isEmpty()).toBeTruthy();
         expect(!"hi".isEmpty()).toBeTruthy();
         expect("   ".isBlank()).toBeTruthy();
@@ -58,7 +58,7 @@ await describe("03 Strings", async () => {
         expect(str.join([], ",")).toBe("");
     });
 
-    await it("compare orders strings byte-wise like relational operators", () => {
+    await it("compare orders strings byte-wise like relational operators", async () => {
         expect("a".compare("b")).toBe(-1);
         expect("b".compare("a")).toBe(1);
         expect("a".compare("a")).toBe(0);

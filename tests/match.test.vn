@@ -18,7 +18,7 @@ function httpStatus(code: int): str {
 }
 
 await describe("10 Match", async () => {
-    await it("int patterns", () => {
+    await it("int patterns", async () => {
         expect(describeNum(0)).toBe("zero");
         expect(describeNum(1)).toBe("one");
         expect(describeNum(2)).toBe("two or three");
@@ -26,7 +26,7 @@ await describe("10 Match", async () => {
         expect(describeNum(99)).toBe("other");
     });
 
-    await it("status codes", () => {
+    await it("status codes", async () => {
         expect(httpStatus(200)).toBe("OK");
         expect(httpStatus(404)).toBe("Not Found");
         expect(httpStatus(302)).toBe("dynamic");

@@ -76,7 +76,7 @@ function build(i: int): float {
 }
 
 await describe("189 enum variant slots", async () => {
-    await it("a variant read in a hot function is the declared variant", () => {
+    await it("a variant read in a hot function is the declared variant", async () => {
         let total = 0
         for(let i = 0; i < 600; i = i + 1) {
             total = total + score(pick(i))
@@ -87,12 +87,12 @@ await describe("189 enum variant slots", async () => {
         expect(pick(2)).toBe(Color.Blue)
     })
 
-    await it("a variant read by name and by slot is the same value", () => {
+    await it("a variant read by name and by slot is the same value", async () => {
         expect(Color.Red == Color.Red).toBe(true)
         expect(Level.High == Level.Low).toBe(false)
     })
 
-    await it("payload variants and methods keep working", () => {
+    await it("payload variants and methods keep working", async () => {
         let total = 0.0
         for(let i = 0; i < 400; i = i + 1) {
             total = total + build(i)
@@ -102,7 +102,7 @@ await describe("189 enum variant slots", async () => {
         expect(Shape.Circle(2.0).area()).toBe(12.0)
     })
 
-    await it("an imported enum reads its variants the same way", () => {
+    await it("an imported enum reads its variants the same way", async () => {
         let total = 0
         for(let i = 0; i < 600; i = i + 1) {
             total = total + tone(i).weight()
@@ -114,7 +114,7 @@ await describe("189 enum variant slots", async () => {
         expect(LogLevel.Warn == LogLevel.Error).toBe(false)
     })
 
-    await it("an imported enum under another name builds payload variants", () => {
+    await it("an imported enum under another name builds payload variants", async () => {
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
             total = total + token(i)
@@ -125,13 +125,13 @@ await describe("189 enum variant slots", async () => {
         expect(Tok.End == Tok.End).toBe(true)
     })
 
-    await it("a variant reads as its name when turned into text", () => {
+    await it("a variant reads as its name when turned into text", async () => {
         expect(`${Color.Green}`).toBe("Color.Green")
         expect(`is ${Level.High}`).toBe("is Level.High")
         expect(`${Shape.Circle(1.0)}`).toBe("Shape.Circle(..)")
     })
 
-    await it("an enum declared inside a function has its own variants", () => {
+    await it("an enum declared inside a function has its own variants", async () => {
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
             total = total + nested(i)

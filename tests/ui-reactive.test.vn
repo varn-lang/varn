@@ -35,7 +35,7 @@ function paint(win: UiWindow, fr: UiFrame, focus: Focus, root: Readable<Widget>)
 }
 
 await describe("254 reactive layout", async () => {
-    await it("root rebuilds only when a signal its build read changes", () => {
+    await it("root rebuilds only when a signal its build read changes", async () => {
         using win = UiWindow.open("t", 300, 200);
         const fr = new UiFrame(300, 200);
         const focus = new Focus();
@@ -59,7 +59,7 @@ await describe("254 reactive layout", async () => {
         expect((root.value as TextNode).text).toBe("1");
     });
 
-    await it("a component re-expands when a signal its body reads changes", () => {
+    await it("a component re-expands when a signal its body reads changes", async () => {
         using win = UiWindow.open("t", 300, 200);
         const fr = new UiFrame(300, 200);
         const focus = new Focus();
@@ -71,7 +71,7 @@ await describe("254 reactive layout", async () => {
         paint(win, fr, focus, root);
         expect((expanded((tree as FlexNode).children[0]) as TextNode).text).toBe("b");
     });
-    await it("switching the theme rebuilds the tree with the other palette", () => {
+    await it("switching the theme rebuilds the tree with the other palette", async () => {
         const builds: int[] = [];
         const root = computed((): Widget => {
             builds.push(1);

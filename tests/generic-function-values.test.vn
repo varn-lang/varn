@@ -46,7 +46,7 @@ async function later(): Task<IntFn> {
 }
 
 await describe("a generic function is a value of a concrete function type", async () => {
-    await it("fits declarations, fields and records", () => {
+    await it("fits declarations, fields and records", async () => {
         const direct: IntFn = id;
         const same: (a: str, b: str) => str = pick;
         const boxed: (a: float) => float[] = wrap;
@@ -79,7 +79,7 @@ await describe("a generic function is a value of a concrete function type", asyn
         }
     });
 
-    await it("infers the callee's type arguments from the instance", () => {
+    await it("infers the callee's type arguments from the instance", async () => {
         const numbers = [1, 2, 3].map(id);
         const nested = [1, 2].map(wrap);
         const methods = [4].map(new Holder().same);
@@ -90,7 +90,7 @@ await describe("a generic function is a value of a concrete function type", asyn
         expect([1].map(arrow)[0]).toBe(1);
     });
 
-    await it("stays correct when hot", () => {
+    await it("stays correct when hot", async () => {
         let total = 0;
         for(let i = 0; i < 100000; i++) {
             total += apply(id);

@@ -27,7 +27,7 @@ await describe("extension methods keep their modifiers", async () => {
         expect(await pending).toBe(5.0);
     });
 
-    await it("a generator extension yields", () => {
+    await it("a generator extension yields", async () => {
         let total = 0.0;
         for(const x in new Reading().each()) {
             total += x;
@@ -35,7 +35,7 @@ await describe("extension methods keep their modifiers", async () => {
         expect(total).toBe(5.0);
     });
 
-    await it("accessor extensions convert to their declared types", () => {
+    await it("accessor extensions convert to their declared types", async () => {
         const reading = new Reading();
         expect(reading.half).toBe(1.0);
         reading.doubled = 3;

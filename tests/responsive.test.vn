@@ -26,7 +26,7 @@ function frameAt(win: UiWindow, fr: UiFrame, focus: Focus, tree: Widget, w: floa
 }
 
 await describe("252 responsive", async () => {
-    await it("a responsive inside a narrow box still reads the window class", () => {
+    await it("a responsive inside a narrow box still reads the window class", async () => {
         using win = UiWindow.open("t", 960, 300);
         const fr = new UiFrame(960, 300);
         const focus = new Focus();
@@ -45,7 +45,7 @@ await describe("252 responsive", async () => {
         );
     });
 
-    await it("the branch follows the window class", () => {
+    await it("the branch follows the window class", async () => {
         using win = UiWindow.open("t", 960, 300);
         const fr = new UiFrame(960, 300);
         const focus = new Focus();
@@ -68,7 +68,7 @@ await describe("252 responsive", async () => {
         );
     });
 
-    await it("the builder runs once per class, not once per width", () => {
+    await it("the builder runs once per class, not once per width", async () => {
         using win = UiWindow.open("t", 960, 300);
         const fr = new UiFrame(960, 300);
         const focus = new Focus();
@@ -83,7 +83,7 @@ await describe("252 responsive", async () => {
         expect(builds).toBe(1);
     });
 
-    await it("an adaptive gap changes the spacing between siblings", () => {
+    await it("an adaptive gap changes the spacing between siblings", async () => {
         using win = UiWindow.open("t", 960, 300);
         const fr = new UiFrame(960, 300);
         const focus = new Focus();

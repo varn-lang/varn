@@ -30,18 +30,18 @@ function stepped(value: Fluent): Fluent {
 }
 
 await describe("this as a return type", async () => {
-    await it("keeps the receiver's type along a chain", () => {
+    await it("keeps the receiver's type along a chain", async () => {
         const built = new Named().twice().add();
         expect(built.parts).toBe(3);
         expect(built.label).toBe("n");
     });
 
-    await it("keeps it when the method is read as a value", () => {
+    await it("keeps it when the method is read as a value", async () => {
         const add = new Named().add;
         expect(add().label).toBe("n");
     });
 
-    await it("satisfies an interface that promises it", () => {
+    await it("satisfies an interface that promises it", async () => {
         const built = new Builder();
         stepped(built);
         expect(built.parts).toBe(1);

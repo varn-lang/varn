@@ -9,7 +9,7 @@ extension<T extends Hashable> on Set<T> {
 }
 
 await describe("353 forwarded extension members", async () => {
-    await it("a declared member takes the type of the extension and the behaviour of the receiver", () => {
+    await it("a declared member takes the type of the extension and the behaviour of the receiver", async () => {
         const ro: readonly int[] = [1, 2, 3, 2]
         expect(ro.lastIndexOf(2)).toBe(3)
         expect(ro.lastIndexOf(9)).toBe(null)
@@ -17,7 +17,7 @@ await describe("353 forwarded extension members", async () => {
         expect(names.lastIndexOf("a")).toBe(2)
     })
 
-    await it("the receiver keeps its own member when the extension declares the same name", () => {
+    await it("the receiver keeps its own member when the extension declares the same name", async () => {
         const items = new Set([1, 2])
         expect(items.has(2)).toBe(true)
         expect(items.has(5)).toBe(false)

@@ -5,19 +5,19 @@ function splitHot(text: str, sep: str): str[] {
 }
 
 await describe("257 str split empty separator", async () => {
-    await it("empty separator splits into characters", () => {
+    await it("empty separator splits into characters", async () => {
         expect("abc".split("")).toEqual(["a", "b", "c"]);
         expect("a😀".split("").length).toBe(2);
         expect("".split("").length).toBe(0);
     });
 
-    await it("non-empty separators keep their boundaries", () => {
+    await it("non-empty separators keep their boundaries", async () => {
         expect("a,b,".split(",")).toEqual(["a", "b", ""]);
         expect("".split(",")).toEqual([""]);
         expect("a--b".split("--")).toEqual(["a", "b"]);
     });
 
-    await it("hot path agrees with the cold path", () => {
+    await it("hot path agrees with the cold path", async () => {
         let total = 0;
         for(let i = 0; i < 2000; i = i + 1) {
             total = total + splitHot("héllo", "").length;

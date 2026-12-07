@@ -28,7 +28,7 @@ function ranged(msg: str): bool {
 }
 
 await describe("205 foreign subclass and native new", async () => {
-    await it("a new of an imported subclass allocates direct", () => {
+    await it("a new of an imported subclass allocates direct", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + poly(i % 7).length + dot().length
@@ -42,7 +42,7 @@ await describe("205 foreign subclass and native new", async () => {
         expect(total).toBe(300 * (7 + 7))
     })
 
-    await it("a new of a native error builds and catches", () => {
+    await it("a new of a native error builds and catches", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + thrown("boom").length

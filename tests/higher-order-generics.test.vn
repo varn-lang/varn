@@ -29,7 +29,7 @@ function add(a: int, b: int): int {
 }
 
 await describe("higher-order generic inference", async () => {
-    await it("composes two generic functions into a generic one", () => {
+    await it("composes two generic functions into a generic one", async () => {
         const nested = compose(box, box);
         const ints: int[][] = nested(1);
         const texts: str[][] = nested("a");
@@ -37,19 +37,19 @@ await describe("higher-order generic inference", async () => {
         expect(texts[0][0]).toBe("a");
     });
 
-    await it("composes a generic with a concrete function in either order", () => {
+    await it("composes a generic with a concrete function in either order", async () => {
         const count = compose(box, (values: int[]) => values.length);
         const wrapped = compose(size, box);
         expect(count(5)).toBe(1);
         expect(wrapped("abc")[0]).toBe(3);
     });
 
-    await it("composes compositions", () => {
+    await it("composes compositions", async () => {
         const count = compose(compose(box, box), (values: int[][]) => values.length);
         expect(count(1)).toBe(1);
     });
 
-    await it("passes a generic function where a parameter is generic", () => {
+    await it("passes a generic function where a parameter is generic", async () => {
         expect(twice(identity, 3)).toBe(3);
         expect(curry(add)(1)(2)).toBe(3);
     });

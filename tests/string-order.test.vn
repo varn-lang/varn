@@ -17,7 +17,7 @@ function smallest(words: str[]): str {
 }
 
 await describe("196 string order", async () => {
-    await it("strings compare by their characters, in order", () => {
+    await it("strings compare by their characters, in order", async () => {
         const long = "abcdefghijklmnopqrstuvwxyz0123456789"
         const longer = long + "!"
         expect("a" < "b").toBe(true)
@@ -35,7 +35,7 @@ await describe("196 string order", async () => {
         expect("ñ" > "z").toBe(true)
     })
 
-    await it("the comparison holds in compiled code", () => {
+    await it("the comparison holds in compiled code", async () => {
         let hits = 0
         for(let i = 0; i < 400; i = i + 1) {
             if(before("apple", "banana")) {

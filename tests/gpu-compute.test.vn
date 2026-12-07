@@ -10,7 +10,7 @@ import {
 } from "std:gpu";
 
 await describe("214 gpu compute", async () => {
-    await it("device probe is structural", () => {
+    await it("device probe is structural", async () => {
         const b = backend();
         const n = deviceCount();
         expect(isAvailable()).toBe(true);
@@ -24,7 +24,7 @@ await describe("214 gpu compute", async () => {
         }
     });
 
-    await it("adapter out of range throws", () => {
+    await it("adapter out of range throws", async () => {
         let failed = false;
         try {
             adapterName(deviceCount());
@@ -34,7 +34,7 @@ await describe("214 gpu compute", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("lazy chain single submit", () => {
+    await it("lazy chain single submit", async () => {
         using a = GpuBuffer.upload([1.0, 2.0, 3.0]);
         using b = GpuBuffer.upload([4.0, 5.0, 6.0]);
         using c = a.add(b);
@@ -43,7 +43,7 @@ await describe("214 gpu compute", async () => {
         expect(a.mul(b).download()).toEqual([4.0, 10.0, 18.0]);
     });
 
-    await it("engine routing follows cost model", () => {
+    await it("engine routing follows cost model", async () => {
         using tiny = GpuBuffer.upload([1.0, 2.0]);
         using t2 = tiny.add(tiny);
         t2.download();
@@ -62,7 +62,7 @@ await describe("214 gpu compute", async () => {
             expect(engine()).toBe("cpu");
         }
     });
-    await it("shape mismatch throws", () => {
+    await it("shape mismatch throws", async () => {
         using a = GpuBuffer.upload([1.0, 2.0]);
         using b = GpuBuffer.upload([1.0]);
         let failed = false;
@@ -74,7 +74,7 @@ await describe("214 gpu compute", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("dot and matmul infer shape", () => {
+    await it("dot and matmul infer shape", async () => {
         using a = GpuBuffer.upload([1.0, 2.0, 3.0]);
         using b = GpuBuffer.upload([4.0, 5.0, 6.0]);
         expect(a.dot(b)).toBe(32.0);
@@ -87,7 +87,7 @@ await describe("214 gpu compute", async () => {
         expect(m3.download()).toEqual([19.0, 22.0, 43.0, 50.0]);
     });
 
-    await it("reshape bad product throws", () => {
+    await it("reshape bad product throws", async () => {
         using a = GpuBuffer.upload([1.0, 2.0, 3.0]);
         let failed = false;
         try {
@@ -98,7 +98,7 @@ await describe("214 gpu compute", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("stale handle throws", () => {
+    await it("stale handle throws", async () => {
         const tmp = GpuBuffer.upload([1.0]);
         tmp.dispose();
         let failed = false;

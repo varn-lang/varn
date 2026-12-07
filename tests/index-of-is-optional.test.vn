@@ -8,7 +8,7 @@ function whereLast(items: int[], item: int): int? {
 }
 
 await describe("271 indexOf is optional", async () => {
-    await it("a missing match is null, a match at 0 is 0", () => {
+    await it("a missing match is null, a match at 0 is 0", async () => {
         expect("abcabc".indexOf("c")).toBe(2);
         expect("abcabc".indexOf("z")).toBe(null);
         expect("abc".indexOf("")).toBe(0);
@@ -21,7 +21,7 @@ await describe("271 indexOf is optional", async () => {
         expect([4, 5].findIndex((n: int) => n > 9)).toBe(null);
     });
 
-    await it("the hot path agrees with the cold path", () => {
+    await it("the hot path agrees with the cold path", async () => {
         let found = 0;
         let missing = 0;
         for(let i = 0; i < 2000; i = i + 1) {
@@ -37,7 +37,7 @@ await describe("271 indexOf is optional", async () => {
         expect(whereLast([1, 2, 1], 1)).toBe(2);
     });
 
-    await it("narrowing lets the index be used after a check", () => {
+    await it("narrowing lets the index be used after a check", async () => {
         const at = "key=value".indexOf("=");
         if(at != null) {
             expect("key=value".slice(at + 1)).toBe("value");

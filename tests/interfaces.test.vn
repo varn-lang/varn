@@ -35,14 +35,14 @@ function runWith(opts: Options): str {
 }
 
 await describe("13 Interfaces", async () => {
-    await it("implementation", () => {
+    await it("implementation", async () => {
         const cfg = new Config("timeout", 30);
         expect(cfg.toString()).toBe("timeout=30");
         expect(cfg.serialize()).toBe(`{"timeout":30}`);
         expect(printThing(cfg)).toBe("timeout=30");
     });
 
-    await it("optional fields", () => {
+    await it("optional fields", async () => {
         const res = runWith({ tag: "job1" });
         expect(res).toBe("job1:v=false:r=3");
         expect(runWith({ tag: "job2", verbose: true })).toBe("job2:v=true:r=3");

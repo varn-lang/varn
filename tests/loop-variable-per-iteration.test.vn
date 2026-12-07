@@ -56,18 +56,18 @@ function inside(): int {
 }
 
 await describe("198 loop variable per iteration", async () => {
-    await it("each turn in a for loop has its own variable", () => {
+    await it("each turn in a for loop has its own variable", async () => {
         expect(plain()).toBe(12)
         expect(skipping()).toBe(24)
         expect(nested()).toBe(1011)
     })
 
-    await it("a write inside the turn is seen by that turn's closure and carried on", () => {
+    await it("a write inside the turn is seen by that turn's closure and carried on", async () => {
         expect(mutated()).toBe(4258)
         expect(writer()).toBe(401)
     })
 
-    await it("a closure used inside the turn still sees the counter", () => {
+    await it("a closure used inside the turn still sees the counter", async () => {
         expect(inside()).toBe(80600)
     })
 })

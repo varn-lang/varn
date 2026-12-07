@@ -67,13 +67,13 @@ function stop(limit: int): int {
 }
 
 await describe("197 match as a statement", async () => {
-    await it("an arm runs alone and never falls through to the next", () => {
+    await it("an arm runs alone and never falls through to the next", async () => {
         expect(kind(1)).toBe("one")
         expect(kind(2)).toBe("two")
         expect(kind(3)).toBe("many")
     })
 
-    await it("continue in an arm continues the loop around the match", () => {
+    await it("continue in an arm continues the loop around the match", async () => {
         expect(walk(4)).toBe("0..3.")
         let last = ""
         for(let k = 0; k < 300; k = k + 1) {
@@ -82,11 +82,11 @@ await describe("197 match as a statement", async () => {
         expect(last).toBe("0..3.")
     })
 
-    await it("break in an arm leaves the loop around the match", () => {
+    await it("break in an arm leaves the loop around the match", async () => {
         expect(stop(10)).toBe(3)
     })
 
-    await it("a break inside a loop inside an arm leaves that loop", () => {
+    await it("a break inside a loop inside an arm leaves that loop", async () => {
         expect(inner(1)).toBe(3)
         expect(inner(2)).toBe(9)
     })

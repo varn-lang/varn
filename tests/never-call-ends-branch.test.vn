@@ -42,12 +42,12 @@ const run = (c: bool): int => {
 }
 
 await describe("213 calls to never end the branch", async () => {
-    await it("a trailing never call satisfies the return", () => {
+    await it("a trailing never call satisfies the return", async () => {
         expect(pick(true)).toBe(1)
         expect(pickElse(true)).toBe(1)
     })
 
-    await it("works in static, member and closure bodies", () => {
+    await it("works in static, member and closure bodies", async () => {
         expect(Guard.need(true)).toBe(2)
         expect(new Guard().check(true)).toBe(3)
         expect(run(true)).toBe(4)

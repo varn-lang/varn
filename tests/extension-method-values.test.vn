@@ -40,7 +40,7 @@ function apply(f: (value: int) => int): int {
 }
 
 await describe("extension methods read as values", async () => {
-    await it("bind their receiver", () => {
+    await it("bind their receiver", async () => {
         const plus = 4.plus;
         expect(plus(2)).toBe(6);
         expect(plus()).toBe(5);
@@ -61,13 +61,13 @@ await describe("extension methods read as values", async () => {
         }
     });
 
-    await it("a bounded type parameter reads its bound", () => {
+    await it("a bounded type parameter reads its bound", async () => {
         const read = 2.read;
         expect(1.read(new Box())).toBe(8);
         expect(read(new Box())).toBe(9);
     });
 
-    await it("work when hot", () => {
+    await it("work when hot", async () => {
         let total = 0;
         for (let i = 0; i < 20000; i++) {
             const plus = i.plus;
@@ -76,7 +76,7 @@ await describe("extension methods read as values", async () => {
         expect(total).toBe(200010000);
     });
 
-    await it("through optional access", () => {
+    await it("through optional access", async () => {
         const missing: Box? = null;
         const present: Box? = new Box();
         expect(missing?.read == null).toBe(true);

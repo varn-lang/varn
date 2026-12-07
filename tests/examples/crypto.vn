@@ -13,7 +13,7 @@ import {
 } from "std:crypto";
 
 await describe("example std:crypto", async () => {
-    await it("hashes and hmac", () => {
+    await it("hashes and hmac", async () => {
         expect(sha256("hello")).toBe(
             "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
         );
@@ -21,7 +21,7 @@ await describe("example std:crypto", async () => {
         expect(randomHex(16).length).toBe(32);
     });
 
-    await it("uuid v4/v7 roundtrip", () => {
+    await it("uuid v4/v7 roundtrip", async () => {
         const id = Uuid.v4();
         expect(Uuid.isValid(id)).toBe(true);
         expect(Uuid.isValid("not-a-uuid")).toBe(false);
@@ -29,20 +29,20 @@ await describe("example std:crypto", async () => {
         expect(Uuid.isValid(uuid())).toBe(true);
     });
 
-    await it("password hashing verifies", () => {
+    await it("password hashing verifies", async () => {
         const hash = hashPassword("s3cret", 1000);
         expect(verifyPassword("s3cret", hash)).toBe(true);
         expect(verifyPassword("wrong", hash)).toBe(false);
     });
 
-    await it("jwt signs and verifies", () => {
+    await it("jwt signs and verifies", async () => {
         const token = Jwt.sign(new Map<str, JsonValue>([#["sub", "u1"]]), "secret");
         const payload = Jwt.verify(token, "secret");
         expect(payload != null).toBe(true);
         expect(Jwt.verify(token, "other-secret") == null).toBe(true);
     });
 
-    await it("totp generates and verifies", () => {
+    await it("totp generates and verifies", async () => {
         const secret = "JBSWY3DPEHPK3PXP";
         const code = Totp.generate(secret);
         expect(code.length).toBe(6);

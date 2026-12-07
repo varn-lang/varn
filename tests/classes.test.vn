@@ -103,7 +103,7 @@ class Rect extends Shape {
 }
 
 await describe("12 Classes", async () => {
-    await it("getters and setters", () => {
+    await it("getters and setters", async () => {
         const t = new Temperature(100.0);
         expect(t.celsius).toBe(100.0);
         expect(t.fahrenheit).toBe(212.0);
@@ -112,7 +112,7 @@ await describe("12 Classes", async () => {
         expect(t.fahrenheit).toBe(32.0);
     });
 
-    await it("inheritance", () => {
+    await it("inheritance", async () => {
         const a = new Animal("generic");
         const d = new Dog("Rex");
         const pd = new PoliceDog("K9", 42);
@@ -127,7 +127,7 @@ await describe("12 Classes", async () => {
         expect(!(d is PoliceDog)).toBeTruthy();
     });
 
-    await it("static state", () => {
+    await it("static state", async () => {
         IdGen.reset();
         expect(IdGen.next()).toBe(1);
         expect(IdGen.next()).toBe(2);
@@ -136,7 +136,7 @@ await describe("12 Classes", async () => {
         expect(IdGen.next()).toBe(1);
     });
 
-    await it("abstract shapes", () => {
+    await it("abstract shapes", async () => {
         const circ = new Circle(1.0);
         const rect2 = new Rect(3.0, 4.0);
         expect(circ.area() > 3.14 && circ.area() < 3.15).toBeTruthy();
@@ -144,7 +144,7 @@ await describe("12 Classes", async () => {
         expect(circ.describe().startsWith("shape with area")).toBeTruthy();
     });
 
-    await it("super getters and torn-off methods", () => {
+    await it("super getters and torn-off methods", async () => {
         const p = new PoliteGreeter();
         expect(p.readTitle()).toBe("Mister");
         expect(p.tearGreet()()).toBe("hey");

@@ -3,15 +3,15 @@ import { describe, it, expect, beforeEach, afterEach } from "std:test";
 let hookCounter = 0;
 
 await describe("Math & Assertions Subsuite", async () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         hookCounter = hookCounter + 1;
     });
 
-    afterEach(() => {
+    afterEach(async () => {
         hookCounter = hookCounter * 2;
     });
 
-    await it("runs test with lifecycle hooks", () => {
+    await it("runs test with lifecycle hooks", async () => {
         expect(hookCounter).toBe(1);
         expect(false).toBeFalsy();
         expect(null).toBeNull();
@@ -22,7 +22,7 @@ await describe("Math & Assertions Subsuite", async () => {
         expect(3.14159).toBeCloseTo(3.14160, 0.001);
     });
 
-    await it("verifies assertThrows", () => {
+    await it("verifies assertThrows", async () => {
         expect(() => {
             throw new Error("Custom Error Message");
         }).toThrow("Custom Error");

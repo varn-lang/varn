@@ -2,7 +2,7 @@ import { describe, it, expect, summary } from "std:test";
 import { Logger, LogLevel, getLogger, info } from "std:log";
 
 await describe("example std:log", async () => {
-    await it("filters by level", () => {
+    await it("filters by level", async () => {
         const lines: str[] = [];
         const log = getLogger("filter", LogLevel.Warn);
         log.setSink((line: str) => {
@@ -15,7 +15,7 @@ await describe("example std:log", async () => {
         expect(lines[0].indexOf("kept") != null).toBe(true);
     });
 
-    await it("child loggers inherit the sink", () => {
+    await it("child loggers inherit the sink", async () => {
         const lines: str[] = [];
         const log = new Logger("svc", LogLevel.Info, false, false, (line: str) => {
             lines.push(line);
@@ -26,7 +26,7 @@ await describe("example std:log", async () => {
         expect(lines[0].indexOf("svc.db") != null).toBe(true);
     });
 
-    await it("global helpers emit", () => {
+    await it("global helpers emit", async () => {
         info("global info line");
         expect(true).toBe(true);
     });

@@ -12,17 +12,17 @@ function clean(path: str): void {
 }
 
 await describe("example std:compress", async () => {
-    await it("gzip roundtrip", () => {
+    await it("gzip roundtrip", async () => {
         const gz = Compress.gzip("hello varn");
         expect(Compress.gunzip(gz).toString()).toBe("hello varn");
     });
 
-    await it("deflate roundtrip", () => {
+    await it("deflate roundtrip", async () => {
         const raw = Compress.deflate("payload-123");
         expect(Compress.inflate(raw).toString()).toBe("payload-123");
     });
 
-    await it("tar packs and unpacks a directory", () => {
+    await it("tar packs and unpacks a directory", async () => {
         const base = join(tempDir(), "ex-compress-tar");
         clean(base);
         mkdirAll(join(base, "data"));
@@ -34,7 +34,7 @@ await describe("example std:compress", async () => {
         clean(base);
     });
 
-    await it("zip packs and unpacks a directory", () => {
+    await it("zip packs and unpacks a directory", async () => {
         const base = join(tempDir(), "ex-compress-zip");
         clean(base);
         mkdirAll(join(base, "data"));

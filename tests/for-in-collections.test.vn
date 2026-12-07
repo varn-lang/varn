@@ -40,7 +40,7 @@ function countChars(text: str): int {
 }
 
 await describe("180 for-in over collections", async () => {
-    await it("a Map yields key/value tuples in insertion order", () => {
+    await it("a Map yields key/value tuples in insertion order", async () => {
         expect(totalAges()).toBe(39)
         const seen: str[] = []
         for(const entry in ages) {
@@ -56,16 +56,16 @@ await describe("180 for-in over collections", async () => {
         expect(names[1]).toBe("bo")
     })
 
-    await it("a Set yields its values", () => {
+    await it("a Set yields its values", async () => {
         expect(sumPrimes()).toBe(10)
     })
 
-    await it("a string yields its characters", () => {
+    await it("a string yields its characters", async () => {
         expect(countA("banana")).toBe(3)
         expect(countChars("ñandú")).toBe(5)
     })
 
-    await it("a tuple yields its slots", () => {
+    await it("a tuple yields its slots", async () => {
         const mixed = #[1, "x", true]
         let slots = 0
         for(const _slot in mixed) {
@@ -74,7 +74,7 @@ await describe("180 for-in over collections", async () => {
         expect(slots).toBe(3)
     })
 
-    await it("a map built from entries iterates over its entries", () => {
+    await it("a map built from entries iterates over its entries", async () => {
         const dict = new Map([#["x", 1], #["y", 2]])
         let total = 0
         for(const #[_k, v] in dict) {
@@ -83,7 +83,7 @@ await describe("180 for-in over collections", async () => {
         expect(total).toBe(3)
     })
 
-    await it("mutating the collection inside the loop does not disturb it", () => {
+    await it("mutating the collection inside the loop does not disturb it", async () => {
         const live = new Map<str, int>()
         live.set("a", 1)
         let rounds = 0
@@ -95,7 +95,7 @@ await describe("180 for-in over collections", async () => {
         expect(live.size).toBe(2)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         let acc = 0
         for(let i = 0; i < 3000; i = i + 1) {
             acc = acc + totalAges() + sumPrimes() + countA("ab")
@@ -103,7 +103,7 @@ await describe("180 for-in over collections", async () => {
         expect(acc).toBe(150000)
     })
 
-    await it("a union of the same iterable kind walks its members", () => {
+    await it("a union of the same iterable kind walks its members", async () => {
         const xs: Set<int> | ReadonlySet<int> = new Set([1, 2])
         let total = 0
         for(const x in xs) {

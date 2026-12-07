@@ -154,7 +154,7 @@ function build(i: int): int {
 }
 
 await describe("188 call shape and optional parameters", async () => {
-    await it("methods take arguments in the shape they declare", () => {
+    await it("methods take arguments in the shape they declare", async () => {
         const a = new Acc(1)
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
@@ -172,7 +172,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(total).toBe(322000)
     })
 
-    await it("an override keeps the same call shape", () => {
+    await it("an override keeps the same call shape", async () => {
         const w: Acc = new Wide(1)
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
@@ -183,7 +183,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(total).toBe(159600)
     })
 
-    await it("constructors and function values follow the same rule", () => {
+    await it("constructors and function values follow the same rule", async () => {
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
             total = total + build(i) + callValues(freeMaybe, i)
@@ -197,7 +197,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(total).toBe(241800)
     })
 
-    await it("an imported class brings its constructor signature", () => {
+    await it("an imported class brings its constructor signature", async () => {
         const given = new Map([#["a", "1"]])
         for(let i = 0; i < 300; i = i + 1) {
             imported(given)
@@ -210,7 +210,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(new Headers().get("a")).toBe(null)
     })
 
-    await it("an int accepted where a float is declared arrives as a float", () => {
+    await it("an int accepted where a float is declared arrives as a float", async () => {
         const count = 3
         const box = new Box<float>(2)
         const held = new Box<float?>(4)
@@ -225,7 +225,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(table.get("a")::type).toBe("float")
     })
 
-    await it("a default value has the declared type of its parameter", () => {
+    await it("a default value has the declared type of its parameter", async () => {
         const scaled = (x: float = 1): str => x::type
         const base = 4
         const offset = (n: int, by: int = n + 1): int => by
@@ -244,7 +244,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(offset(base, 9)).toBe(9)
     })
 
-    await it("a constructor fills its defaults whether or not it is inlined", () => {
+    await it("a constructor fills its defaults whether or not it is inlined", async () => {
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
             total = total + spans(i, null) + spans(i, 5)
@@ -256,7 +256,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(total).toBe(169200 + 87400)
     })
 
-    await it("a method of an imported class takes arguments in its declared shape", () => {
+    await it("a method of an imported class takes arguments in its declared shape", async () => {
         const t = new Tally(10)
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
@@ -270,7 +270,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(new Tally().add(4)).toBe(4)
     })
 
-    await it("an imported class is built like a local one", () => {
+    await it("an imported class is built like a local one", async () => {
         let total = 0
         for(let i = 0; i < 400; i = i + 1) {
             total = total + made(i)
@@ -282,7 +282,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(new Holder(2.5).held::type).toBe("float")
     })
 
-    await it("an assignment takes an integer literal the way an initialiser does", () => {
+    await it("an assignment takes an integer literal the way an initialiser does", async () => {
         const box = new Box<float>(2.5)
         const table = new Map<str, float>()
         const values: float[] = [1.5]
@@ -304,7 +304,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(plain + values[0]).toBe(6.0)
     })
 
-    await it("a call to super fills the arguments it leaves out", () => {
+    await it("a call to super fills the arguments it leaves out", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + new Leaf().plus()
@@ -317,7 +317,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(total).toBe(3000)
     })
 
-    await it("an omitted argument and a null one are the same thing", () => {
+    await it("an omitted argument and a null one are the same thing", async () => {
         const absent: int? = null
         const missing: str? = null
         for(let i = 0; i < 300; i = i + 1) {

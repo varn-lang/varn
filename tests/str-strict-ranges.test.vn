@@ -14,19 +14,19 @@ function cut(text: str, start: int, end: int): str {
 }
 
 await describe("268 str strict ranges", async () => {
-    await it("substring takes an ordered range inside the string", () => {
+    await it("substring takes an ordered range inside the string", async () => {
         expect("héllo".substring(1, 3)).toBe("él");
         expect("abc".substring(0, 3)).toBe("abc");
         expect("abc".substring(2)).toBe("c");
     });
 
-    await it("substring rejects swapped and out-of-range bounds", () => {
+    await it("substring rejects swapped and out-of-range bounds", async () => {
         expect(fails(() => "hello".substring(3, 1))).toBeTruthy();
         expect(fails(() => "hello".substring(0 - 2, 3))).toBeTruthy();
         expect(fails(() => "hello".substring(0, 9))).toBeTruthy();
     });
 
-    await it("the hot path agrees with the cold path", () => {
+    await it("the hot path agrees with the cold path", async () => {
         let total = 0;
         for(let i = 0; i < 2000; i = i + 1) {
             total = total + cut("héllo", 1, 3).length
@@ -35,7 +35,7 @@ await describe("268 str strict ranges", async () => {
         expect(fails(() => cut("hello", 3, 1))).toBeTruthy();
     });
 
-    await it("repeat rejects a negative count", () => {
+    await it("repeat rejects a negative count", async () => {
         expect("ab".repeat(2)).toBe("abab");
         expect("ab".repeat(0)).toBe("");
         expect(fails(() => "a".repeat(0 - 1))).toBeTruthy();

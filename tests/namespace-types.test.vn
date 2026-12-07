@@ -72,7 +72,7 @@ function width(box: Shapes.Box): int {
 }
 
 await describe("203 namespace types", async () => {
-    await it("two namespaces can declare a type with the same name", () => {
+    await it("two namespaces can declare a type with the same name", async () => {
         expect(Metric.make().v).toBe(1)
         expect(Imperial.make().v).toBe("inch")
         expect(Metric.shape().w).toBe(7)
@@ -82,7 +82,7 @@ await describe("203 namespace types", async () => {
         expect(Metric.Unit.Mile == Metric.Unit.Mile).toBe(true)
     })
 
-    await it("a type is named through its namespace", () => {
+    await it("a type is named through its namespace", async () => {
         const item: Metric.Item = new Metric.Item()
         const other: Imperial.Item = new Imperial.Item()
         const id: Metric.Id = 4
@@ -95,14 +95,14 @@ await describe("203 namespace types", async () => {
         expect(unit == Imperial.Unit.Foot).toBe(false)
     })
 
-    await it("a class in a namespace sees its neighbours and its parent", () => {
+    await it("a class in a namespace sees its neighbours and its parent", async () => {
         const big: Metric.Item = new Metric.Big()
         expect(big.total()).toBe(111)
         expect(Metric.isItem(big)).toBe(true)
         expect(Metric.isItem(Imperial.make())).toBe(false)
     })
 
-    await it("the types of an imported namespace work the same", () => {
+    await it("the types of an imported namespace work the same", async () => {
         const box: Geo.Box = new Geo.Box(4)
         const kind: Geo.Kind = Geo.Kind.Deep
         const crate = new Crate(2)

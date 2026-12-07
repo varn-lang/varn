@@ -68,13 +68,13 @@ extension IntUtils on int {
 }
 
 await describe("25 Extensions", async () => {
-    await it("str extensions", () => {
+    await it("str extensions", async () => {
         expect("hello".shout()).toBe("hello!");
         expect("ab".times(3)).toBe("ababab");
         expect("hello world foo".wordCount()).toBe(3);
     });
 
-    await it("slot extensions", () => {
+    await it("slot extensions", async () => {
         const slot = new Slot(5);
         expect(slot.doubled()).toBe(10);
         expect(slot.add(3)).toBe(8);
@@ -84,7 +84,7 @@ await describe("25 Extensions", async () => {
         expect(slot.label).toBe("Slot(6)");
     });
 
-    await it("int extensions", () => {
+    await it("int extensions", async () => {
         expect((4).isEven()).toBe(true);
         expect((7).isEven()).toBe(false);
         expect((2).clamp(5, 10)).toBe(5);

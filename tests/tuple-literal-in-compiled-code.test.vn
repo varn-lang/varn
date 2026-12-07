@@ -25,11 +25,11 @@ function sumFirsts(count: int): int {
 }
 
 await describe("166 tuple literal in compiled code", async () => {
-    await it("a tuple literal stays a tuple in a function with a loop", () => {
+    await it("a tuple literal stays a tuple in a function with a loop", async () => {
         expect(kindInLoopFunction()).toBe("Tuple")
     })
 
-    await it("a tuple built in a hot callee stays a tuple", () => {
+    await it("a tuple built in a hot callee stays a tuple", async () => {
         expect(sumFirsts(3000)).toBe(4498500)
     })
 })

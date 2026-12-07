@@ -46,7 +46,7 @@ function applyFunc<T, U>(f: (T) => U, val: T): U {
 }
 
 await describe("14 Generics", async () => {
-    await it("generic functions", () => {
+    await it("generic functions", async () => {
         expect(identity<int>(42)).toBe(42);
         expect(identity<str>("hi")).toBe("hi");
         expect(identity<bool>(true)).toBe(true);
@@ -54,7 +54,7 @@ await describe("14 Generics", async () => {
         expect(applyFunc((x: int) => x.toString(), 123)).toBe("123");
     });
 
-    await it("generic box", () => {
+    await it("generic box", async () => {
         const intBox = new Box<int>(10);
         expect(intBox.get()).toBe(10);
         const strBox = intBox.map((n) => `value=${n}`);
@@ -65,7 +65,7 @@ await describe("14 Generics", async () => {
         expect(blockStrBox.get()).toBe("val=10");
     });
 
-    await it("generic stack", () => {
+    await it("generic stack", async () => {
         const stk = new GenericStack<int>();
         expect(stk.isEmpty).toBeTruthy();
         stk.push(1);

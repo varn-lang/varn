@@ -15,13 +15,13 @@ import {
 } from "std:encoding";
 
 await describe("example std:encoding", async () => {
-    await it("json parses and stringifies", () => {
+    await it("json parses and stringifies", async () => {
         const value = Json.parse("{\"a\":1,\"b\":[true,null]}");
         expect(Json.stringify(value).indexOf("\"a\":1") != null).toBe(true);
         expect(Json.tryParse("not json {") == null).toBe(true);
     });
 
-    await it("csv parses with header row by default", () => {
+    await it("csv parses with header row by default", async () => {
         const rows = Csv.parse("a,b\n1,2\n3,4");
         expect(rows.length).toBe(2);
         expect(rows[0]["a"]).toBe(1);
@@ -30,22 +30,22 @@ await describe("example std:encoding", async () => {
         expect(noHeader.length).toBe(2);
     });
 
-    await it("base64 and base32 roundtrip", () => {
+    await it("base64 and base32 roundtrip", async () => {
         expect(Base64.decode(Base64.encode("hello"))).toBe("hello");
         const raw = Bytes.fromString("hello");
         expect(Base32.decode(Base32.encode(raw)).toString()).toBe("hello");
     });
 
-    await it("hex roundtrip", () => {
+    await it("hex roundtrip", async () => {
         expect(Hex.decode(Hex.encode("data"))).toBe("data");
     });
 
-    await it("html escapes", () => {
+    await it("html escapes", async () => {
         expect(Html.escape("<b>a&b</b>")).toBe("&lt;b&gt;a&amp;b&lt;/b&gt;");
         expect(Html.unescape("&lt;b&gt;")).toBe("<b>");
     });
 
-    await it("toml parses and stringifies", () => {
+    await it("toml parses and stringifies", async () => {
         const parsed = Toml.parse("[server]\nhost = \"localhost\"\nport = 8080\n");
         const server = parsed.get("server");
         expect(server is Map<str, TomlValue>).toBe(true);
@@ -55,7 +55,7 @@ await describe("example std:encoding", async () => {
         expect(Toml.stringify(parsed).indexOf("localhost") != null).toBe(true);
     });
 
-    await it("msgpack roundtrip", () => {
+    await it("msgpack roundtrip", async () => {
         const back = MsgPack.decode(
             MsgPack.encode(new Map<str, MsgPackValue>([#["a", 1], #["b", "x"]])),
         );

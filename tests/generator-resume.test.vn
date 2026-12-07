@@ -85,13 +85,13 @@ function drain(values: Generator<int>): str {
 }
 
 await describe("generator resumption", async () => {
-    await it("runs finally once after the last value", () => {
+    await it("runs finally once after the last value", async () => {
         const log: str[] = []
         expect(drain(guarded(log))).toBe("1;2;3;")
         expect(log.join(",")).toBe("closed")
     })
 
-    await it("runs finally when a loop leaves early", () => {
+    await it("runs finally when a loop leaves early", async () => {
         const log: str[] = []
         for(const v in guarded(log)) {
             if(v == 2) {
@@ -101,19 +101,19 @@ await describe("generator resumption", async () => {
         expect(log.join(",")).toBe("closed")
     })
 
-    await it("keeps handlers across a yield inside a loop", () => {
+    await it("keeps handlers across a yield inside a loop", async () => {
         expect(drain(recovers())).toBe("1;2;-2;3;4;-4;")
     })
 
-    await it("sees writes to a captured local between yields", () => {
+    await it("sees writes to a captured local between yields", async () => {
         expect(drain(captured())).toBe("10;15;")
     })
 
-    await it("delegates, also inside a loop", () => {
+    await it("delegates, also inside a loop", async () => {
         expect(drain(delegating())).toBe("1;2;10;11;20;21;")
     })
 
-    await it("throws from the resume that fails", () => {
+    await it("throws from the resume that fails", async () => {
         const gen = failsAfterResume()
         expect(gen.next()).toBe(1)
         expect(() => gen.next()).toThrow()
@@ -140,7 +140,7 @@ await describe("generator resumption", async () => {
         expect(log.join(",")).toBe("closed")
     })
 
-    await it("keeps many suspended generators apart", () => {
+    await it("keeps many suspended generators apart", async () => {
         const open: Generator<int>[] = []
         for(let i = 0; i < 500; i = i + 1) {
             open.push(inner(i))

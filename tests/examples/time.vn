@@ -10,28 +10,28 @@ import {
 } from "std:time";
 
 await describe("example std:time", async () => {
-    await it("reads the wall clock", () => {
+    await it("reads the wall clock", async () => {
         const at = now();
         expect(at.toNanos() > 0).toBe(true);
         expect(todayOf(at).year() >= 2026).toBe(true);
         expect(todayOf(at).month() >= 1 && todayOf(at).month() <= 12).toBe(true);
     });
 
-    await it("measures elapsed time monotonically", () => {
+    await it("measures elapsed time monotonically", async () => {
         const t0 = monoNanos();
         const t1 = monoNanos();
         expect(t1 >= t0).toBe(true);
         expect(Span.fromNanos(t1 - t0).isNegative()).toBe(false);
     });
 
-    await it("roundtrips calendar dates", () => {
+    await it("roundtrips calendar dates", async () => {
         const back = Date.of(2026, 1, 15);
         expect(back.year()).toBe(2026);
         expect(back.day()).toBe(15);
         expect(Date.parse(back.toString()).days).toBe(back.days);
     });
 
-    await it("formats spans", () => {
+    await it("formats spans", async () => {
         expect(Span.fromMillis(90000).toString()).toBe("PT1M30S");
         expect(Span.fromMillis(90000).toMillis()).toBe(90000);
         const span = Span.parse("PT1H30M");
@@ -40,7 +40,7 @@ await describe("example std:time", async () => {
         );
     });
 
-    await it("adds calendar time without DST traps", () => {
+    await it("adds calendar time without DST traps", async () => {
         const start = DateTime.of(2026, 1, 1, 0, 0, 0);
         const later = start.plusDays(1).plusHours(2);
         expect(later.until(start).negated().toNanos()).toBe(26 * 3600000000000);
@@ -48,7 +48,7 @@ await describe("example std:time", async () => {
         expect(Date.parse("2026-01-15").days).toBe(Date.of(2026, 1, 15).days);
     });
 
-    await it("keeps civil periods apart from exact spans", () => {
+    await it("keeps civil periods apart from exact spans", async () => {
         const p = Period.of(0, 1, 0);
         expect(Date.of(2026, 1, 31).plusPeriod(p).toString()).toBe("2026-02-28");
         expect(Date.of(2026, 1, 31).until(Date.of(2026, 2, 28)).toString()).toBe("P28D");

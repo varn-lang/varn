@@ -27,7 +27,7 @@ function clean(path: str): void {
 }
 
 await describe("example std:fs", async () => {
-    await it("writes, reads and stats a file", () => {
+    await it("writes, reads and stats a file", async () => {
         const base = join(tempDir(), "ex-fs");
         clean(base);
         mkdirAll(base);
@@ -43,7 +43,7 @@ await describe("example std:fs", async () => {
         expect(exists(base)).toBe(false);
     });
 
-    await it("lists directories and globs", () => {
+    await it("lists directories and globs", async () => {
         const base = join(tempDir(), "ex-fs-glob");
         clean(base);
         mkdirAll(join(base, "sub"));
@@ -55,7 +55,7 @@ await describe("example std:fs", async () => {
         clean(base);
     });
 
-    await it("renames and copies", () => {
+    await it("renames and copies", async () => {
         const base = join(tempDir(), "ex-fs-mv");
         clean(base);
         mkdirAll(base);
@@ -69,7 +69,7 @@ await describe("example std:fs", async () => {
         clean(base);
     });
 
-    await it("reads lines and streams a file", () => {
+    await it("reads lines and streams a file", async () => {
         const base = join(tempDir(), "ex-fs-lines");
         clean(base);
         mkdirAll(base);

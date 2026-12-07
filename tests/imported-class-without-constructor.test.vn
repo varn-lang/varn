@@ -4,15 +4,15 @@ import { Marker, Lone, Concrete, Grandchild } from "./helpers/imported-ctorless-
 const shared = new Marker();
 
 await describe("234 an imported class without a constructor", async () => {
-    await it("is constructed by the importer", () => {
+    await it("is constructed by the importer", async () => {
         expect(shared is Marker).toBe(true)
         expect(new Lone().peek()).toBe(4)
     })
-    await it("keeps working when it inherits from a generic base", () => {
+    await it("keeps working when it inherits from a generic base", async () => {
         expect(new Concrete().take()).toBe(3)
         expect(new Grandchild().take()).toBe(3)
     })
-    await it("is constructed repeatedly", () => {
+    await it("is constructed repeatedly", async () => {
         let sum = 0
         for(let i = 0; i < 50; i = i + 1) {
             sum = sum + new Lone().peek()

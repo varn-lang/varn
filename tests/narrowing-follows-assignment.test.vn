@@ -70,7 +70,7 @@ function reset(x: str?): int {
 }
 
 await describe("192 narrowing follows assignment", async () => {
-    await it("filling a nullable variable makes it present", () => {
+    await it("filling a nullable variable makes it present", async () => {
         let sum = 0
         for(let i = 0; i < 300; i = i + 1) {
             sum = sum + filled(null) + filled(i) + assigned(null)
@@ -81,14 +81,14 @@ await describe("192 narrowing follows assignment", async () => {
         expect(listed(new Map<str, int[]>(), "k").length).toBe(0)
     })
 
-    await it("a loop that advances a nullable cursor keeps its checks", () => {
+    await it("a loop that advances a nullable cursor keeps its checks", async () => {
         const chain = new Node(1, new Node(2, new Node(3)))
         expect(total(chain)).toBe(6)
         expect(total(null)).toBe(0)
         expect(lastValue(chain)).toBe(3)
     })
 
-    await it("ruling a type out with leaves::type the others", () => {
+    await it("ruling a type out with leaves::type the others", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + size(i) + size("ab")
@@ -97,7 +97,7 @@ await describe("192 narrowing follows assignment", async () => {
         expect(name("s") + name(true) + name(false) + name(4)).toBe("syesno5")
     })
 
-    await it("assigning null undoes an earlier check", () => {
+    await it("assigning null undoes an earlier check", async () => {
         expect(reset("abc")).toBe(103)
         expect(reset(null)).toBe(0)
     })

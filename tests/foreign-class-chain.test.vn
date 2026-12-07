@@ -19,7 +19,7 @@ function describeAll(shapes: Shape[]): str[] {
 }
 
 await describe("230 a foreign class keeps its whole ancestry", async () => {
-    await it("a grandchild of an imported class is an instance of the root", () => {
+    await it("a grandchild of an imported class is an instance of the root", async () => {
         expect(asShape().describe()).toBe("square")
         expect(asAlias().sides).toBe(4)
         expect(makeSquare() is Shape).toBe(true)

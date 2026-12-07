@@ -31,7 +31,7 @@ function counter<K extends Hashable>(keys: K[]): Map<K, int> {
 }
 
 await describe("341 map and set keys", async () => {
-    await it("scalars, enums and classes are keys", () => {
+    await it("scalars, enums and classes are keys", async () => {
         const byInt = new Map<int, str>()
         byInt.set(1, "one")
         const byStr = new Map<str, int>()
@@ -53,7 +53,7 @@ await describe("341 map and set keys", async () => {
         expect(byAccount.get(account)).toBe(3)
     })
 
-    await it("tuples and structs of keys are keys", () => {
+    await it("tuples and structs of keys are keys", async () => {
         const byTuple = new Map<#[int, str], int>()
         byTuple.set(#[1, "a"], 10)
         const byStruct = new Map<Point, int>()
@@ -65,7 +65,7 @@ await describe("341 map and set keys", async () => {
         expect(byLabeled.size).toBe(1)
     })
 
-    await it("enums whose payloads are keys are keys", () => {
+    await it("enums whose payloads are keys are keys", async () => {
         const byTag = new Map<Tagged, int>()
         byTag.set(Tagged.Id(1), 10)
         byTag.set(Tagged.Name("a"), 20)
@@ -79,7 +79,7 @@ await describe("341 map and set keys", async () => {
         expect(outcomes.size).toBe(2)
     })
 
-    await it("a float is a key with SameValueZero equality", () => {
+    await it("a float is a key with SameValueZero equality", async () => {
         const nan = 0.0 / 0.0
         const byFloat = new Map<float, str>()
         byFloat.set(1.5, "a")
@@ -97,7 +97,7 @@ await describe("341 map and set keys", async () => {
         expect(seen.size).toBe(2)
     })
 
-    await it("a generic key that declares Hashable is a key", () => {
+    await it("a generic key that declares Hashable is a key", async () => {
         const counts = counter(["a", "b", "a"])
         const keyed: Index<str> = counts
         expect(keyed.get("a")).toBe(2)

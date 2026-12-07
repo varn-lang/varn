@@ -49,20 +49,20 @@ function many(x: Mid): int {
 }
 
 await describe("200 super reaches the parent", async () => {
-    await it("a getter, a field and a method value of the parent", () => {
+    await it("a getter, a field and a method value of the parent", async () => {
         const m = new Mid()
         expect(m.size).toBe(101)
         expect(m.held()).toBe(6)
         expect(m.borrowed()).toBe(10)
     })
 
-    await it("an arrow inside a method reaches the same parent", () => {
+    await it("an arrow inside a method reaches the same parent", async () => {
         const m = new Mid()
         expect(m.count()).toBe(1022)
         expect(m.named()).toBe("BaBz")
     })
 
-    await it("inherited further down, super still means the parent of where it is written", () => {
+    await it("inherited further down, super still means the parent of where it is written", async () => {
         expect(new Leaf().count()).toBe(1022)
         expect(new Tip().count()).toBe(101022)
         expect(new Tip().size).toBe(101)

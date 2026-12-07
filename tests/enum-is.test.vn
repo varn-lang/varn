@@ -17,13 +17,13 @@ function asHue(d: dynamic): Hue {
 }
 
 await describe("175 enum is", async () => {
-    await it("a variant is an instance of its own enum", () => {
+    await it("a variant is an instance of its own enum", async () => {
         expect(Hue.Red is Hue).toBe(true)
         expect(Figure.Square is Figure).toBe(true)
         expect(Figure.Circle(1.0) is Figure).toBe(true)
     })
 
-    await it("and of no other enum", () => {
+    await it("and of no other enum", async () => {
         expect(isHue(Figure.Square)).toBe(false)
         expect(isHue(Figure.Circle(2.0))).toBe(false)
         expect(isHue(Hue.Green)).toBe(true)
@@ -31,7 +31,7 @@ await describe("175 enum is", async () => {
         expect(isHue(null)).toBe(false)
     })
 
-    await it("the dynamic boundary uses the same identity", () => {
+    await it("the dynamic boundary uses the same identity", async () => {
         expect(asHue(Hue.Green) == Hue.Green).toBe(true)
         let caught = ""
         try {
@@ -42,7 +42,7 @@ await describe("175 enum is", async () => {
         expect(caught).toBe("type mismatch: expected 'Hue', got 'enum'")
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         let n = 0
         for(let i = 0; i < 5000; i = i + 1) {
             if(isHue(Hue.Red)) {

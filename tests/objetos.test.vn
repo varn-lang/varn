@@ -22,30 +22,30 @@ function suma(p: PuntoI): int {
 }
 
 await describe("objetos: semantica unificada", async () => {
-    await it("record es valor estructural anonimo", () => {
+    await it("record es valor estructural anonimo", async () => {
         const r = #{ x: 1, y: 2 };
         expect(r == #{ x: 1, y: 2 }).toBe(true);
         expect(r.x).toBe(1);
     });
 
-    await it("struct es nominal con igualdad estructural", () => {
+    await it("struct es nominal con igualdad estructural", async () => {
         const a = new Punto(1, 2);
         const b = new Punto(1, 2);
         expect(a == b).toBe(true);
         expect(a is Punto).toBe(true);
     });
 
-    await it("record no es instancia nominal", () => {
+    await it("record no es instancia nominal", async () => {
         const r = #{ x: 1, y: 2 };
         expect(r is Punto).toBe(false);
     });
 
-    await it("interface acepta literales objeto y nominales que la implementan", () => {
+    await it("interface acepta literales objeto y nominales que la implementan", async () => {
         expect(suma({ x: 1, y: 2 })).toBe(3);
         expect(suma(new Punto(10, 20))).toBe(30);
     });
 
-    await it("class es referencia con identidad", () => {
+    await it("class es referencia con identidad", async () => {
         const c1 = new Caja(1);
         const c2 = new Caja(1);
         expect(sameValue(c1, c1)).toBe(true);
@@ -53,7 +53,7 @@ await describe("objetos: semantica unificada", async () => {
         expect(c1 is Caja).toBe(true);
     });
 
-    await it("const congela valores, no referencias", () => {
+    await it("const congela valores, no referencias", async () => {
         const r = #{ n: 1 };
         const s = r with { n: 2 };
         expect(s.n).toBe(2);
@@ -63,7 +63,7 @@ await describe("objetos: semantica unificada", async () => {
         expect(c.v).toBe(6);
     });
 
-    await it("spread mezcla y el ultimo gana", () => {
+    await it("spread mezcla y el ultimo gana", async () => {
         const base = #{ x: 1, y: 2 };
         const mov = #{ ...base, ...#{ y: 20, z: 30 } };
         expect(mov.x).toBe(1);
@@ -71,14 +71,14 @@ await describe("objetos: semantica unificada", async () => {
         expect(mov.z).toBe(30);
     });
 
-    await it("tupla indexa por posicion y compara estructural", () => {
+    await it("tupla indexa por posicion y compara estructural", async () => {
         const t = #[1, "uno"];
         expect(t[0]).toBe(1);
         expect(t == #[1, "uno"]).toBe(true);
         expect(t is #[int, str]).toBe(true);
     });
 
-    await it("map y set van con new, nunca con literal", () => {
+    await it("map y set van con new, nunca con literal", async () => {
         const m = new Map([#["a", 1]]);
         m.set("b", 2);
         expect(m.get("a")).toBe(1);

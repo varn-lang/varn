@@ -11,7 +11,7 @@ function chips(): Widget[] {
 }
 
 await describe("255 wrap, bounds and flex", async () => {
-    await it("box clamps its size to minW and maxW", () => {
+    await it("box clamps its size to minW and maxW", async () => {
         expect(Box(minW: 120.0).layout(Constraints.loose(400.0, 100.0)).size.w).toBe(120.0);
         expect(
             Box(Box(w: 300.0, h: 10.0), maxW: 200.0).layout(Constraints.loose(400.0, 100.0)).size.w,
@@ -21,7 +21,7 @@ await describe("255 wrap, bounds and flex", async () => {
         ).toBe(4.0);
     });
 
-    await it("expanded children share the leftover room by flex weight", () => {
+    await it("expanded children share the leftover room by flex weight", async () => {
         const row = Row([Expanded(Box(h: 10.0), 1.0), Expanded(Box(h: 10.0), 2.0)], gap: 0.0);
         const p = row.layout(Constraints.loose(300.0, 50.0));
         expect(p.children[0].size.w).toBe(100.0);
@@ -29,7 +29,7 @@ await describe("255 wrap, bounds and flex", async () => {
         expect(p.children[1].x).toBe(100.0);
     });
 
-    await it("a flexible button never shrinks below its label", () => {
+    await it("a flexible button never shrinks below its label", async () => {
         const label = "a long label here";
         const row = Row(
             [Expanded(Button(label, () => {}), 1.0), Expanded(Box(h: 10.0), 1.0)],
@@ -39,7 +39,7 @@ await describe("255 wrap, bounds and flex", async () => {
         expect(p.children[0].size.w).toBe(measure(label, 17.0) + 40.0);
     });
 
-    await it("wrap breaks lines at the available width", () => {
+    await it("wrap breaks lines at the available width", async () => {
         const narrow = Wrap(chips(), gap: 10.0, runGap: 10.0).layout(
             Constraints.loose(130.0, 500.0),
         );

@@ -11,7 +11,7 @@ function outcome(f: () => void): str {
 }
 
 await describe("370 decoding keeps the width of the target type", async () => {
-    await it("an array element outside the width is rejected", () => {
+    await it("an array element outside the width is rejected", async () => {
         expect(outcome(() => {
             Json.parse<u8[]>("[300]")
         })).toBe("rejected")
@@ -26,7 +26,7 @@ await describe("370 decoding keeps the width of the target type", async () => {
         })).toBe("rejected")
     })
 
-    await it("a scalar outside the width is rejected", () => {
+    await it("a scalar outside the width is rejected", async () => {
         expect(outcome(() => {
             Json.parse<u8>("300")
         })).toBe("rejected")
@@ -38,7 +38,7 @@ await describe("370 decoding keeps the width of the target type", async () => {
         })).toBe("rejected")
     })
 
-    await it("a nullable narrow scalar checks its width", () => {
+    await it("a nullable narrow scalar checks its width", async () => {
         expect(outcome(() => {
             Json.parse<u8?>("256")
         })).toBe("rejected")
@@ -46,7 +46,7 @@ await describe("370 decoding keeps the width of the target type", async () => {
         expect(Json.parse<u8?>("7")).toBe(7)
     })
 
-    await it("values inside the width are kept", () => {
+    await it("values inside the width are kept", async () => {
         const xs = Json.parse<u8[]>("[0, 255]")
         expect(xs[0]).toBe(0)
         expect(xs[1]).toBe(255)
@@ -54,7 +54,7 @@ await describe("370 decoding keeps the width of the target type", async () => {
         expect(Json.parse<u64>("5")).toBe(5)
     })
 
-    await it("an object field checks its width", () => {
+    await it("an object field checks its width", async () => {
         expect(outcome(() => {
             Json.parse<#{ level: u8 }>("{\"level\": 999}")
         })).toBe("rejected")

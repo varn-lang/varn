@@ -2,7 +2,7 @@ import { describe, it, expect, summary } from "std:test";
 import { Ffi, FfiType } from "std:ffi";
 
 await describe("example std:ffi", async () => {
-    await it("allocates and reads/writes integers", () => {
+    await it("allocates and reads/writes integers", async () => {
         const ptr = Ffi.alloc(16);
         expect(ptr.isNull()).toBe(false);
         ptr.writeI64(42);
@@ -14,7 +14,7 @@ await describe("example std:ffi", async () => {
         ptr.free();
     });
 
-    await it("offsets address within a block", () => {
+    await it("offsets address within a block", async () => {
         const ptr = Ffi.alloc(16);
         const second = ptr.offset(8);
         second.writeI64(99);
@@ -22,21 +22,21 @@ await describe("example std:ffi", async () => {
         ptr.free();
     });
 
-    await it("roundtrips c strings", () => {
+    await it("roundtrips c strings", async () => {
         const str = Ffi.cStr("hello-ffi");
         expect(Ffi.readCString(str)).toBe("hello-ffi");
         expect(str.readCString()).toBe("hello-ffi");
         Ffi.free(str);
     });
 
-    await it("reads/writes doubles", () => {
+    await it("reads/writes doubles", async () => {
         const ptr = Ffi.alloc(8);
         ptr.writeF64(3.5);
         expect(ptr.readF64()).toBe(3.5);
         ptr.free();
     });
 
-    await it("exposes the type enum", () => {
+    await it("exposes the type enum", async () => {
         expect(FfiType.Int as int).toBe(1);
         expect(FfiType.Str as int).toBe(3);
         expect(FfiType.Ptr as int).toBe(4);

@@ -5,7 +5,7 @@ type Segment = #{ from: Point; to: Point }
 type Named = #{ id: int; label: str; note?: str }
 
 await describe("354 records are values", async () => {
-    await it("two records are equal when their fields are, in any order", () => {
+    await it("two records are equal when their fields are, in any order", async () => {
         const a: Point = #{ x: 1, y: 2 }
         const b: Point = #{ y: 2, x: 1 }
         expect(a == b).toBe(true)
@@ -13,14 +13,14 @@ await describe("354 records are values", async () => {
         expect(a == #{ x: 1, y: 3 }).toBe(false)
     })
 
-    await it("a nested record compares by its fields", () => {
+    await it("a nested record compares by its fields", async () => {
         const s: Segment = #{ from: #{ x: 0, y: 0 }, to: #{ x: 1, y: 1 } }
         const t: Segment = #{ to: #{ y: 1, x: 1 }, from: #{ y: 0, x: 0 } }
         expect(s == t).toBe(true)
         expect(s == #{ from: #{ x: 0, y: 0 }, to: #{ x: 2, y: 1 } }).toBe(false)
     })
 
-    await it("an optional field takes part in the comparison", () => {
+    await it("an optional field takes part in the comparison", async () => {
         const a: Named = #{ id: 1, label: "a" }
         const b: Named = #{ id: 1, label: "a", note: "n" }
         expect(a == b).toBe(false)
@@ -28,20 +28,20 @@ await describe("354 records are values", async () => {
         expect(b == #{ note: "n", label: "a", id: 1 }).toBe(true)
     })
 
-    await it("with builds a record equal to the one written out", () => {
+    await it("with builds a record equal to the one written out", async () => {
         const base: Point = #{ x: 1, y: 2 }
         expect(base with { x: 5 } == #{ x: 5, y: 2 }).toBe(true)
         expect(base == #{ x: 1, y: 2 }).toBe(true)
     })
 
-    await it("an array finds a record by value", () => {
+    await it("an array finds a record by value", async () => {
         const points: Point[] = [#{ x: 1, y: 2 }, #{ y: 4, x: 3 }]
         expect(points.includes(#{ x: 3, y: 4 })).toBe(true)
         expect(points.indexOf(#{ y: 4, x: 3 })).toBe(1)
         expect(points.includes(#{ x: 9, y: 9 })).toBe(false)
     })
 
-    await it("a record is a key of a Map and an element of a Set", () => {
+    await it("a record is a key of a Map and an element of a Set", async () => {
         const heights = new Map<Point, str>()
         heights.set(#{ x: 1, y: 2 }, "a")
         heights.set(#{ y: 2, x: 1 }, "b")
@@ -56,7 +56,7 @@ await describe("354 records are values", async () => {
         expect(seen.size).toBe(1)
     })
 
-    await it("a record key built in a hot loop stays a single key", () => {
+    await it("a record key built in a hot loop stays a single key", async () => {
         const counts = new Map<Point, int>()
         for(let i = 0; i < 3000; i++) {
             const key: Point = #{ x: i % 10, y: i % 7 }
@@ -66,7 +66,7 @@ await describe("354 records are values", async () => {
         expect(counts.get(#{ y: 0, x: 0 })).toBe(43)
     })
 
-    await it("updating a field through its place gives a different key", () => {
+    await it("updating a field through its place gives a different key", async () => {
         let p: Point = #{ x: 1, y: 2 }
         const seen = new Set<Point>()
         seen.add(p)

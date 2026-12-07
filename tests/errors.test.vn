@@ -37,7 +37,7 @@ function inner(): int {
 }
 
 await describe("11 Errors", async () => {
-    await it("try catch basics", () => {
+    await it("try catch basics", async () => {
         expect(safeDivide(10, 2)).toBe(5);
         expect(safeDivide(10, 0)).toBe(-1);
         let caughtName = "";
@@ -56,7 +56,7 @@ await describe("11 Errors", async () => {
         expect(isRangeError).toBeTruthy();
     });
 
-    await it("nested and custom errors", () => {
+    await it("nested and custom errors", async () => {
         let innerCaught = false;
         let outerCaught = false;
         try {
@@ -85,13 +85,13 @@ await describe("11 Errors", async () => {
         expect(ve is Error).toBeTruthy();
     });
 
-    await it("finally", () => {
+    await it("finally", async () => {
         const fres = withFinally();
         expect(fres).toBe(42);
         expect(finallyRan).toBeTruthy();
     });
 
-    await it("runtime errors are catchable", () => {
+    await it("runtime errors are catchable", async () => {
         const zeros: int[] = [0];
         let divCaught = false;
         let divMsg = "";

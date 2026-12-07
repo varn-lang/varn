@@ -22,7 +22,7 @@ function decodeFails(decode: () => dynamic): bool {
 }
 
 await describe("273 json decode interface", async () => {
-    await it("an interface shape is validated like a type alias", () => {
+    await it("an interface shape is validated like a type alias", async () => {
         const p = Json.parse<Person>(
             "{\"name\":\"ann\",\"address\":{\"city\":\"NY\"},\"tags\":[\"a\"]}"
         );
@@ -31,7 +31,7 @@ await describe("273 json decode interface", async () => {
         expect(p.tags.length).toBe(1);
     });
 
-    await it("a missing or mistyped member is rejected", () => {
+    await it("a missing or mistyped member is rejected", async () => {
         expect(decodeFails(() => Json.parse<Person>("{\"name\":1}"))).toBeTruthy();
         expect(
             decodeFails(() =>

@@ -21,18 +21,18 @@ const mixed: #[int, str] = #[1, "x"]
 const numbers: #[int, int] = #[2, 3]
 
 await describe("176 tuple spread in arguments", async () => {
-    await it("a tuple fills the parameters by position", () => {
+    await it("a tuple fills the parameters by position", async () => {
         expect(pair(...mixed)).toBe("1:x")
         expect(new Point(...mixed).b).toBe("x")
         expect(new Point(1, "q").join(...mixed)).toBe("x1")
     })
 
-    await it("a tuple can feed a rest parameter and sit between arguments", () => {
+    await it("a tuple can feed a rest parameter and sit between arguments", async () => {
         expect(sum("l", ...numbers)).toBe(5)
         expect(sum("l", 1, ...numbers, 4)).toBe(10)
     })
 
-    await it("holds in a hot loop", () => {
+    await it("holds in a hot loop", async () => {
         let k = 0
         for(let i = 0; i < 5000; i = i + 1) {
             k = k + pair(...mixed).length + sum("l", ...numbers)

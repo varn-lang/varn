@@ -57,13 +57,13 @@ function typeKey(win: UiWindow, fr: UiFrame, focus: Focus, tree: Widget, code: i
 }
 
 await describe("215 ui headless", async () => {
-    await it("open reports size", () => {
+    await it("open reports size", async () => {
         using win = UiWindow.open("t", 800, 600);
         expect(win.size()).toEqual([800, 600]);
         expect(win.shouldClose()).toBe(false);
     });
 
-    await it("bad size throws", () => {
+    await it("bad size throws", async () => {
         let failed = false;
         try {
             UiWindow.open("t", 0, 600);
@@ -73,7 +73,7 @@ await describe("215 ui headless", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("events round trip", () => {
+    await it("events round trip", async () => {
         using win = UiWindow.open("t", 800, 600);
         win.inject(UiInjectKind.Key, 65, 1, 0);
         win.inject(UiInjectKind.Mouse, 10, 20, 1);
@@ -91,7 +91,7 @@ await describe("215 ui headless", async () => {
         expect(win.poll().length).toBe(0);
     });
 
-    await it("draw log and present drains", () => {
+    await it("draw log and present drains", async () => {
         using win = UiWindow.open("t", 800, 600);
         win.clear(0);
         win.rect(10.0, 20.0, 100.0, 50.0, 4278190335);
@@ -109,7 +109,7 @@ await describe("215 ui headless", async () => {
         expect(win.drawn().length).toBe(0);
     });
 
-    await it("close event and destroyed handle", () => {
+    await it("close event and destroyed handle", async () => {
         const win = UiWindow.open("t", 800, 600);
         win.inject(UiInjectKind.Close, 0, 0, 0);
         expect(win.shouldClose()).toBe(true);
@@ -124,7 +124,7 @@ await describe("215 ui headless", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("key table matches native and ascii", () => {
+    await it("key table matches native and ascii", async () => {
         expect(keyCode("escape")).toBe(KEY_ESCAPE);
         expect(keyCode("enter")).toBe(KEY_ENTER);
         expect(keyCode("tab")).toBe(KEY_TAB);
@@ -152,7 +152,7 @@ await describe("215 ui headless", async () => {
         expect(failed).toBe(true);
     });
 
-    await it("key events carry codes end to end", () => {
+    await it("key events carry codes end to end", async () => {
         using win = UiWindow.open("t", 800, 600);
         win.inject(UiInjectKind.Key, keyCode("escape"), 1, 0);
         win.inject(UiInjectKind.Key, keyCode("left"), 1, 0);
@@ -163,7 +163,7 @@ await describe("215 ui headless", async () => {
         expect(evs[1].key).toBe(KEY_ARROW_LEFT);
     });
 
-    await it("hit tests rect edges", () => {
+    await it("hit tests rect edges", async () => {
         expect(hit(10.0, 10.0, 10.0, 10.0, 100.0, 50.0)).toBe(true);
         expect(hit(109.9, 59.9, 10.0, 10.0, 100.0, 50.0)).toBe(true);
         expect(hit(110.0, 10.0, 10.0, 10.0, 100.0, 50.0)).toBe(false);
@@ -172,7 +172,7 @@ await describe("215 ui headless", async () => {
         expect(hit(10.0, 9.9, 10.0, 10.0, 100.0, 50.0)).toBe(false);
     });
 
-    await it("frame aggregates key edges", () => {
+    await it("frame aggregates key edges", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         win.inject(UiInjectKind.Key, KEY_ESCAPE, 1, 0);
@@ -190,7 +190,7 @@ await describe("215 ui headless", async () => {
         expect(fr.held(KEY_ESCAPE)).toBe(false);
     });
 
-    await it("button fires once when press and release both land on it", () => {
+    await it("button fires once when press and release both land on it", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();
@@ -215,7 +215,7 @@ await describe("215 ui headless", async () => {
         expect(hits.length).toBe(1);
     });
 
-    await it("frame tracks resize and close", () => {
+    await it("frame tracks resize and close", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         win.inject(UiInjectKind.Resize, 1024, 768, 0);
@@ -231,7 +231,7 @@ await describe("215 ui headless", async () => {
         expect(win.shouldClose()).toBe(true);
     });
 
-    await it("focus claims and cycles", () => {
+    await it("focus claims and cycles", async () => {
         const f = new Focus();
         expect(f.current()).toBe(-1);
         expect(f.size).toBe(0);
@@ -257,7 +257,7 @@ await describe("215 ui headless", async () => {
         expect(f.current()).toBe(-1);
     });
 
-    await it("layout distributes rects", () => {
+    await it("layout distributes rects", async () => {
         expect(pad(10.0, 20.0, 100.0, 50.0, 5.0)).toEqual([15.0, 25.0, 90.0, 40.0]);
         expect(row(0.0, 0.0, 200.0, 50.0, [1.0, 1.0], 10.0)).toEqual([
             [0.0, 0.0, 95.0, 50.0],
@@ -280,7 +280,7 @@ await describe("215 ui headless", async () => {
         expect(col(0.0, 0.0, 100.0, 120.0, [], 10.0)).toEqual([]);
     });
 
-    await it("text placement centers in boxes", () => {
+    await it("text placement centers in boxes", async () => {
         const w = measure("Añadir", 22.0);
         expect(textX(660.0, 120.0, "Añadir", 22.0)).toBe(660.0 + (120.0 - w) / 2.0);
         const a = ascent(22.0);
@@ -291,7 +291,7 @@ await describe("215 ui headless", async () => {
         expect(ty + a + d <= 96.0 + 44.0).toBe(true);
     });
 
-    await it("ellipsize shortens only on overflow", () => {
+    await it("ellipsize shortens only on overflow", async () => {
         expect(ellipsize("hola", 20.0, 1000.0)).toBe("hola");
         const narrow = ellipsize("hola mundo", 20.0, 1.0);
         expect(narrow == "" || narrow == "…").toBe(true);
@@ -300,7 +300,7 @@ await describe("215 ui headless", async () => {
         expect(measure(mid, 20.0) <= measure("hola", 20.0) + measure("…", 20.0) + 1.0).toBe(true);
     });
 
-    await it("named keys are classified", () => {
+    await it("named keys are classified", async () => {
         expect(isNamedKey(KEY_ESCAPE)).toBe(true);
         expect(isNamedKey(KEY_SPACE)).toBe(true);
         expect(isNamedKey(KEY_ARROW_UP)).toBe(true);
@@ -309,7 +309,7 @@ await describe("215 ui headless", async () => {
         expect(isNamedKey(0)).toBe(false);
     });
 
-    await it("frame separates press edge from repeat", () => {
+    await it("frame separates press edge from repeat", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         win.inject(UiInjectKind.Key, 65, 1, 0);
@@ -327,7 +327,7 @@ await describe("215 ui headless", async () => {
         expect(fr.repeated).toEqual([]);
     });
 
-    await it("a click focuses a field and typed keys fill its text", () => {
+    await it("a click focuses a field and typed keys fill its text", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();
@@ -342,7 +342,7 @@ await describe("215 ui headless", async () => {
         expect(ed.text).toBe("H");
     });
 
-    await it("keys without focus are ignored and a click outside blurs", () => {
+    await it("keys without focus are ignored and a click outside blurs", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();
@@ -358,7 +358,7 @@ await describe("215 ui headless", async () => {
         expect(ed.text).toBe("");
     });
 
-    await it("enter in a single-line field submits its text", () => {
+    await it("enter in a single-line field submits its text", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();
@@ -375,7 +375,7 @@ await describe("215 ui headless", async () => {
         expect(submitted).toEqual(["a"]);
     });
 
-    await it("enter in a text area splits lines", () => {
+    await it("enter in a text area splits lines", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();
@@ -389,7 +389,7 @@ await describe("215 ui headless", async () => {
         expect(ed.lines()).toEqual(["a", "b"]);
     });
 
-    await it("an input writes what is typed into its signal", () => {
+    await it("an input writes what is typed into its signal", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();
@@ -400,7 +400,7 @@ await describe("215 ui headless", async () => {
         expect(name.value).toBe("Z");
     });
 
-    await it("a value written to the signal reaches the field and typing continues from it", () => {
+    await it("a value written to the signal reaches the field and typing continues from it", async () => {
         using win = UiWindow.open("t", 300, 120);
         const fr = new UiFrame(300, 120);
         const focus = new Focus();

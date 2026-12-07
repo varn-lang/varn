@@ -17,7 +17,7 @@ import { Process } from "std:process";
 import { delay } from "std:task";
 
 await describe("example std:http", async () => {
-    await it("headers are case-insensitive", () => {
+    await it("headers are case-insensitive", async () => {
         const headers = new Headers(new Map([#["Content-Type", "application/json"]]));
         expect(headers.get("content-type")).toBe("application/json");
         headers.set("X-Token", "abc");
@@ -26,7 +26,7 @@ await describe("example std:http", async () => {
         expect(headers.has("x-token")).toBe(false);
     });
 
-    await it("builds requests and responses", () => {
+    await it("builds requests and responses", async () => {
         const req = new Request(
             "http://localhost:8080/items",
             new RequestInit(
@@ -56,14 +56,14 @@ await describe("example std:http", async () => {
         proc.kill();
     });
 
-    await it("registers routes with params", () => {
+    await it("registers routes with params", async () => {
         const app = new HttpServer();
         app.get("/users/:id", async (req: Request) => json(#{ id: req.params["id"] }));
         app.post("/users", async (_req: Request) => json(#{ created: true }, 201));
         expect(app.isListening).toBe(false);
     });
 
-    await it("mime, auth and multipart helpers", () => {
+    await it("mime, auth and multipart helpers", async () => {
         expect(Mime.detect("photo.png")).toBe("image/png");
         expect(Auth.bearer("Bearer abc123")).toBe("abc123");
         expect(Auth.basic("Basic dXNlcjpwYXNz") != null).toBe(true);

@@ -17,7 +17,7 @@ class WithInstance {
 }
 
 await describe("210 static fields use slots", async () => {
-    await it("reads and writes each static in order", () => {
+    await it("reads and writes each static in order", async () => {
         Counter.total = 0
         Counter.step = 1
         Counter.label = "c"
@@ -36,7 +36,7 @@ await describe("210 static fields use slots", async () => {
         expect(Counter.maybe).toBe(5)
     })
 
-    await it("compound assign and update go through the slot", () => {
+    await it("compound assign and update go through the slot", async () => {
         Counter.total = 10
         Counter.total += 5
         expect(Counter.total).toBe(15)
@@ -44,14 +44,14 @@ await describe("210 static fields use slots", async () => {
         expect(Counter.total).toBe(16)
     })
 
-    await it("static methods still dispatch", () => {
+    await it("static methods still dispatch", async () => {
         Counter.total = 0
         Counter.step = 3
         expect(Counter.bump()).toBe(3)
         expect(Counter.bump()).toBe(6)
     })
 
-    await it("instance fields keep their own slots", () => {
+    await it("instance fields keep their own slots", async () => {
         const w = new WithInstance()
         expect(w.total).toBe(7)
         expect(WithInstance.total).toBe(100)
@@ -61,7 +61,7 @@ await describe("210 static fields use slots", async () => {
         expect(WithInstance.total).toBe(101)
     })
 
-    await it("hot static loop stays exact", () => {
+    await it("hot static loop stays exact", async () => {
         Counter.total = 0
         Counter.step = 1
         let total = 0

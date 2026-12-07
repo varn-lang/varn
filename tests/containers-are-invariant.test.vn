@@ -28,7 +28,7 @@ function* numbers(): int {
 }
 
 await describe("199 containers are invariant", async () => {
-    await it("a literal is checked piece by piece against the type it lands in", () => {
+    await it("a literal is checked piece by piece against the type it lands in", async () => {
         const mixed: (int | str)[] = [1, "two", 3]
         const holes: int?[] = [1, null]
         const ratios: float[] = [1, 2.5]
@@ -42,7 +42,7 @@ await describe("199 containers are invariant", async () => {
         expect(widest([1, 2, "three"])).toBe(3)
     })
 
-    await it("a recursive shape accepts a literal built from typed parts", () => {
+    await it("a recursive shape accepts a literal built from typed parts", async () => {
         const name = "ada"
         const tags: str[] = ["a", "b"]
         expect(count([new Map<str, Json>([#["id", 1], #["name", name]])])).toBe(1)

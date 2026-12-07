@@ -8,7 +8,7 @@ type Lines = #{
 }
 
 await describe("345 type member separators", async () => {
-    await it("commas, semicolons and line breaks separate the members of a record type", () => {
+    await it("commas, semicolons and line breaks separate the members of a record type", async () => {
         const a: WithCommas = #{ x: 1, y: 2 }
         const b: WithSemicolons = a
         const c: Lines = b

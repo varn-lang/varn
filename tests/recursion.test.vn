@@ -18,7 +18,7 @@ function power(base: int, exp: int): int {
 }
 
 await describe("22 Recursion", async () => {
-    await it("fibonacci and power", () => {
+    await it("fibonacci and power", async () => {
         expect(fib(0)).toBe(0);
         expect(fib(1)).toBe(1);
         expect(fib(10)).toBe(55);
@@ -27,7 +27,7 @@ await describe("22 Recursion", async () => {
         expect(power(0, 5)).toBe(0);
     });
 
-    await it("mutual recursion", () => {
+    await it("mutual recursion", async () => {
         expect(isEven2(4)).toBeTruthy();
         expect(isOdd2(7)).toBeTruthy();
         expect(isEven2(0)).toBeTruthy();

@@ -33,12 +33,12 @@ function inFunction(n: int): int {
 }
 
 await describe("164 inline callee locals", async () => {
-    await it("a module-level loop keeps its counter when the callee uses a temporary", () => {
+    await it("a module-level loop keeps its counter when the callee uses a temporary", async () => {
         expect(moduleTotal).toBe(5)
         expect(moduleNulls).toBe(5)
     })
 
-    await it("the same callee inside a function loop", () => {
+    await it("the same callee inside a function loop", async () => {
         expect(inFunction(5000)).toBe(2500)
     })
 })

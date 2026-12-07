@@ -39,7 +39,7 @@ function paintAt(tree: Widget, w: float, h: float): float[][] {
 }
 
 await describe("232 ui layout", async () => {
-    await it("a button is as wide as its label, not as its parent", () => {
+    await it("a button is as wide as its label, not as its parent", async () => {
         const drawn = paintAt(Column([Button("ok", onPress: () => {})]), 800.0, 600.0);
         expect(drawn.length).toBe(1);
         expect(drawn[0][0]).toBe(0.0);
@@ -47,7 +47,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[0][3]).toBe(40.0);
     });
 
-    await it("a column stacks children by their own height", () => {
+    await it("a column stacks children by their own height", async () => {
         const drawn = paintAt(
             Column(
                 [
@@ -64,7 +64,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][3]).toBe(50.0);
     });
 
-    await it("spaceBetween pushes the last child to the end", () => {
+    await it("spaceBetween pushes the last child to the end", async () => {
         const drawn = paintAt(
             Row(
                 [
@@ -80,7 +80,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][0]).toBe(350.0);
     });
 
-    await it("an expanded child takes what the others leave", () => {
+    await it("an expanded child takes what the others leave", async () => {
         const drawn = paintAt(
             Row(
                 [
@@ -98,7 +98,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[2][0]).toBe(400.0);
     });
 
-    await it("a spacer pushes siblings apart like an expanded gap", () => {
+    await it("a spacer pushes siblings apart like an expanded gap", async () => {
         const drawn = paintAt(
             Row([
                 Box(w: 40.0, h: 20.0, color: 0xFFFFFFFF),
@@ -111,7 +111,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][0]).toBe(260.0);
     });
 
-    await it("cross axis centers or stretches", () => {
+    await it("cross axis centers or stretches", async () => {
         const centered = paintAt(
             Column([Box(w: 100.0, h: 20.0, color: 0xFFFFFFFF)], crossAxis: CrossAxis.center),
             300.0,
@@ -126,7 +126,7 @@ await describe("232 ui layout", async () => {
         expect(stretched[0][2]).toBe(300.0);
     });
 
-    await it("a box wraps its content and pads it", () => {
+    await it("a box wraps its content and pads it", async () => {
         const drawn = paintAt(
             Column([Box(Box(w: 80.0, h: 30.0, color: 0xFFFFFFFF), pad: 10.0, color: 0xFF202020)]),
             800.0,
@@ -138,7 +138,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][1]).toBe(10.0);
     });
 
-    await it("a card fills the width of its column", () => {
+    await it("a card fills the width of its column", async () => {
         const drawn = paintAt(
             Column([Card([Box(w: 80.0, h: 30.0, color: 0xFFFFFFFF)], pad: 10.0)]),
             800.0,
@@ -149,7 +149,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][0]).toBe(10.0);
     });
 
-    await it("a row with a spacer fills the width of its parent", () => {
+    await it("a row with a spacer fills the width of its parent", async () => {
         const drawn = paintAt(
             Column([
                 Row([
@@ -165,7 +165,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][0]).toBe(750.0);
     });
 
-    await it("a stack aligns children inside its box", () => {
+    await it("a stack aligns children inside its box", async () => {
         const drawn = paintAt(
             Stack(
                 alignment: Alignment.bottomRight,
@@ -181,7 +181,7 @@ await describe("232 ui layout", async () => {
         expect(drawn[1][1]).toBe(80.0);
     });
 
-    await it("a divider fills the width", () => {
+    await it("a divider fills the width", async () => {
         const drawn = paintAt(Column([Divider()], crossAxis: CrossAxis.stretch), 640.0, 100.0);
         expect(drawn[0][2]).toBe(640.0);
         expect(drawn[0][3]).toBe(1.0);

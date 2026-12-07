@@ -30,19 +30,19 @@ function sumTo(n: int): int {
 }
 
 await describe("265 unbounded recursion", async () => {
-    await it("self recursion without a base case raises instead of crashing", () => {
+    await it("self recursion without a base case raises instead of crashing", async () => {
         expect(overflows(() => selfLoop(0))).toBeTruthy();
     });
 
-    await it("mutual recursion raises", () => {
+    await it("mutual recursion raises", async () => {
         expect(overflows(() => ping(0))).toBeTruthy();
     });
 
-    await it("a recursive method raises", () => {
+    await it("a recursive method raises", async () => {
         expect(overflows(() => new Walker().depth(0))).toBeTruthy();
     });
 
-    await it("bounded recursion is unaffected", () => {
+    await it("bounded recursion is unaffected", async () => {
         expect(sumTo(5000)).toBe(12502500);
     });
 });

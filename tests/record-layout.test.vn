@@ -17,7 +17,7 @@ function sparseTail(s: Sparse): str {
 }
 
 await describe("record layout", async () => {
-    await it("every producer lands the same field in the same place", () => {
+    await it("every producer lands the same field in the same place", async () => {
         const written: Row = #{ z: 1, a: "x", m: 2.5 }
         const reordered: Row = #{ m: 2.5, a: "x", z: 1 }
         const decoded = Json.parse<Row>("{\"m\": 2.5, \"z\": 1, \"a\": \"x\"}")
@@ -30,18 +30,18 @@ await describe("record layout", async () => {
         }
     })
 
-    await it("the written order stays visible", () => {
+    await it("the written order stays visible", async () => {
         const row: Row = #{ z: 1, a: "x", m: 2.5 }
         expect(Json.stringify(row)).toBe("{\"z\":1,\"a\":\"x\",\"m\":2.5}")
         expect(row == #{ a: "x", m: 2.5, z: 1 }).toBe(true)
     })
 
-    await it("a record that may lack a field is read by name", () => {
+    await it("a record that may lack a field is read by name", async () => {
         const decoded = Json.parse<Sparse>("{\"a\": 1, \"c\": \"tail\"}")
         expect(sparseTail(decoded)).toBe("tail")
     })
 
-    await it("a mutable record writes through its slot", () => {
+    await it("a mutable record writes through its slot", async () => {
         let row: Row = #{ z: 1, a: "x", m: 2.5 }
         row.z = 7
         row.a = "yy"

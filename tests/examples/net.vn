@@ -40,7 +40,7 @@ await describe("example std:net", async () => {
         srv.close();
     });
 
-    await it("parses urls and query strings", () => {
+    await it("parses urls and query strings", async () => {
         const url = parseUrl("https://example.com:8080/docs?q=varn#top");
         expect(url.protocol).toBe("https");
         expect(url.host).toBe("example.com");
@@ -52,7 +52,7 @@ await describe("example std:net", async () => {
         expect(query.get("b")).toBe("3");
     });
 
-    await it("validates ips and uri components", () => {
+    await it("validates ips and uri components", async () => {
         expect(isIPv4("127.0.0.1")).toBe(true);
         expect(isIPv4("999.1.1.1")).toBe(false);
         expect(isIPv6("::1")).toBe(true);

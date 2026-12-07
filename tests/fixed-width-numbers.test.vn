@@ -69,7 +69,7 @@ while(rounds < 400) {
 }
 
 await describe("359 fixed-width numbers", async () => {
-    await it("arithmetic stays inside the width", () => {
+    await it("arithmetic stays inside the width", async () => {
         expect(addU8(200, 55)).toBe(255);
         expect(subU8(255, 255)).toBe(0);
         expect(mulI16(-128, 255)).toBe(-32640);
@@ -79,7 +79,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(big - 1).toBe(4294967294);
     });
 
-    await it("leaving the width is an IntegerOverflow", () => {
+    await it("leaving the width is an IntegerOverflow", async () => {
         expect(overflows(() => addU8(200, 56) == 0)).toBe(true);
         expect(overflows(() => subU8(0, 1) == 0)).toBe(true);
         expect(overflows(() => mulI16(300, 300) == 0)).toBe(true);
@@ -92,7 +92,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(overflows(() => top + 1 == 0)).toBe(true);
     });
 
-    await it("the same operation behaves the same when hot", () => {
+    await it("the same operation behaves the same when hot", async () => {
         for(let i = 0; i < 300; i += 1) {
             expect(addU8(1, 2)).toBe(3);
         }
@@ -100,7 +100,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(hot).toBe(0);
     });
 
-    await it("as converts explicitly and checks the range", () => {
+    await it("as converts explicitly and checks the range", async () => {
         expect(300 as u16).toBe(300);
         expect(overflows(() => (300 as u8) == 0)).toBe(true);
         expect(overflows(() => (-1 as u8) == 0)).toBe(true);
@@ -114,7 +114,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(7 as u8 as float).toBe(7.0);
     });
 
-    await it("bitwise operators keep the width", () => {
+    await it("bitwise operators keep the width", async () => {
         const a: u8 = 0b1100_1100;
         const b: u8 = 0b1010_1010;
         expect(a & b).toBe(0b1000_1000);
@@ -126,7 +126,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(a >> 2).toBe(0b0011_0011);
     });
 
-    await it("comparisons are by value", () => {
+    await it("comparisons are by value", async () => {
         const a: u8 = 10;
         const b: u8 = 200;
         expect(a < b).toBe(true);
@@ -136,7 +136,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(c < 0).toBe(true);
     });
 
-    await it("f32 rounds every result to 32 bits", () => {
+    await it("f32 rounds every result to 32 bits", async () => {
         const tenth: f32 = 0.1;
         expect(tenth as float).toBe(0.10000000149011612);
         const million: f32 = 16777216.0;
@@ -147,7 +147,7 @@ await describe("359 fixed-width numbers", async () => {
         expect((half / 2) as float).toBe(1.5);
     });
 
-    await it("fields and parameters keep the width", () => {
+    await it("fields and parameters keep the width", async () => {
         const p = new Pixel(250, 7);
         p.brighten(5);
         expect(p.r).toBe(255);
@@ -157,7 +157,7 @@ await describe("359 fixed-width numbers", async () => {
         })).toBe(true);
         expect(p.g + 1).toBe(8);
     });
-    await it("u64 holds the whole unsigned range", () => {
+    await it("u64 holds the whole unsigned range", async () => {
         const edge: u64 = 9223372036854775807;
         expect(edge + 1).toBe(9223372036854775808n as u64);
         expect(addU64(TOP - 1, 1)).toBe(TOP);
@@ -170,7 +170,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(TOP % 10).toBe(5);
     });
 
-    await it("u64 compares and prints as unsigned", () => {
+    await it("u64 compares and prints as unsigned", async () => {
         const big: u64 = 9223372036854775808n as u64;
         expect(big > 1).toBe(true);
         expect(big > 9223372036854775807).toBe(true);
@@ -180,7 +180,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(`${big}`).toBe("9223372036854775808");
     });
 
-    await it("u64 bit operators work on the 64 bit pattern", () => {
+    await it("u64 bit operators work on the 64 bit pattern", async () => {
         expect(TOP & 255).toBe(255);
         expect(TOP ^ TOP).toBe(0);
         expect(TOP >> 60).toBe(15);
@@ -190,7 +190,7 @@ await describe("359 fixed-width numbers", async () => {
         expect((TOP | 0) == TOP).toBe(true);
     });
 
-    await it("u64 converts explicitly and checks the range", () => {
+    await it("u64 converts explicitly and checks the range", async () => {
         expect(5 as u64).toBe(5);
         expect(overflows(() => (-1 as u64) == 0)).toBe(true);
         expect(TOP as float).toBe(18446744073709551615.0);
@@ -201,7 +201,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(overflows(() => (18446744073709551616n as u64) == 0)).toBe(true);
     });
 
-    await it("u64 fields, parameters and hot loops keep the value", () => {
+    await it("u64 fields, parameters and hot loops keep the value", async () => {
         const c = new Counter(TOP - 10);
         c.add(10);
         expect(c.total).toBe(TOP);
@@ -217,7 +217,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(sums[49]).toBe(TOP - 49);
         expect(`${sums[0]}`).toBe("18446744073709551615");
     });
-    await it("every width states its limits", () => {
+    await it("every width states its limits", async () => {
         expect(u8.MAX_VALUE).toBe(255);
         expect(u8.MIN_VALUE).toBe(0);
         expect(i8.MIN_VALUE).toBe(-128);
@@ -230,7 +230,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(f32.EPSILON as float).toBe(1.1920928955078125e-7);
     });
 
-    await it("wrapping, saturating and checked arithmetic are explicit", () => {
+    await it("wrapping, saturating and checked arithmetic are explicit", async () => {
         const a: u8 = 200;
         expect(a.wrappingAdd(100)).toBe(44);
         expect(a.saturatingAdd(100)).toBe(255);
@@ -246,7 +246,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(top.saturatingAdd(1)).toBe(top);
     });
 
-    await it("division and remainder follow the declared rounding", () => {
+    await it("division and remainder follow the declared rounding", async () => {
         const a: i32 = -7;
         expect(a.div(2)).toBe(-3);
         expect(a.floorDiv(2)).toBe(-4);
@@ -258,7 +258,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(overflows(() => edge.div(-1) == 0)).toBe(true);
     });
 
-    await it("bit intrinsics act on the stored width", () => {
+    await it("bit intrinsics act on the stored width", async () => {
         const a: u8 = 0b1011_0001;
         expect(a.countOnes()).toBe(4);
         expect(a.leadingZeros()).toBe(0);
@@ -270,7 +270,7 @@ await describe("359 fixed-width numbers", async () => {
         expect((1 as u16).leadingZeros()).toBe(15);
     });
 
-    await it("conversion and text methods", () => {
+    await it("conversion and text methods", async () => {
         const a: u8 = 200;
         expect(a.toString()).toBe("200");
         expect(a.toHex()).toBe("c8");

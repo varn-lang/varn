@@ -13,7 +13,7 @@ function decodeFails(decode: () => dynamic): bool {
 }
 
 await describe("260 json decode validates", async () => {
-    await it("a value of the declared shape decodes", () => {
+    await it("a value of the declared shape decodes", async () => {
         const p = Json.parse<#{ name: str, age: int, tags: str[] }>(
             "{\"name\":\"ann\",\"age\":7,\"tags\":[\"a\",\"b\"]}"
         );
@@ -22,7 +22,7 @@ await describe("260 json decode validates", async () => {
         expect(p.tags.length).toBe(2);
     });
 
-    await it("unknown fields are rejected and key order does not matter", () => {
+    await it("unknown fields are rejected and key order does not matter", async () => {
         expect(
             decodeFails(() =>
                 Json.parse<Profile>("{\"tags\":[],\"extra\":true,\"age\":3,\"name\":\"ann\"}")),
@@ -32,7 +32,7 @@ await describe("260 json decode validates", async () => {
         expect(p.age).toBe(3);
     });
 
-    await it("a missing or mistyped field is rejected", () => {
+    await it("a missing or mistyped field is rejected", async () => {
         expect(decodeFails(() => Json.parse<Profile>("{}"))).toBeTruthy();
         expect(
             decodeFails(() => Json.parse<Profile>("{\"name\":\"wrong\",\"age\":3,\"tags\":[]}")),
@@ -42,19 +42,19 @@ await describe("260 json decode validates", async () => {
         ).toBeTruthy();
     });
 
-    await it("arrays and scalars are validated element by element", () => {
+    await it("arrays and scalars are validated element by element", async () => {
         expect(Json.parse<int[]>("[1,2,3]").length).toBe(3);
         expect(decodeFails(() => Json.parse<int[]>("[1,\"x\"]"))).toBeTruthy();
         expect(decodeFails(() => Json.parse<str[]>("[5]"))).toBeTruthy();
         expect(Json.parse<float>("1")).toBe(1.0);
     });
 
-    await it("literal mismatches and numbers outside int are rejected", () => {
+    await it("literal mismatches and numbers outside int are rejected", async () => {
         expect(decodeFails(() => Json.parse<1>("2"))).toBeTruthy();
         expect(decodeFails(() => Json.parse<int>("99999999999999999999"))).toBeTruthy();
     });
 
-    await it("tryParse returns null for invalid text", () => {
+    await it("tryParse returns null for invalid text", async () => {
         expect(Json.tryParse("not json {")).toBe(null);
         expect(Json.tryParse("[1]")).toEqual([1]);
     });

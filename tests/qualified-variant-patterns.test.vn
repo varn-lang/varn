@@ -23,17 +23,17 @@ function short(s: Shape): str {
 }
 
 await describe("360 qualified variant patterns", async () => {
-    await it("a pattern names its enum the way a construction does", () => {
+    await it("a pattern names its enum the way a construction does", async () => {
         expect(area(Shape.Circle(2.0))).toBe(4.0)
         expect(area(Shape.Rect(2.0, 3.0))).toBe(6.0)
         expect(area(Shape.Empty)).toBe(0.0)
     })
-    await it("the short form still resolves against the matched type", () => {
+    await it("the short form still resolves against the matched type", async () => {
         expect(short(Shape.Circle(1.0))).toBe("circle")
         expect(short(Shape.Rect(1.0, 1.0))).toBe("rect")
         expect(short(Shape.Empty)).toBe("empty")
     })
-    await it("a tuple subject matches tuple patterns", () => {
+    await it("a tuple subject matches tuple patterns", async () => {
         const a = 1
         const b = 2
         expect(match (#[a, b]) {

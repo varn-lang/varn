@@ -21,7 +21,7 @@ function lastOfRows(): int {
 }
 
 await describe("229 jit loop-variant views", async () => {
-    await it("an array read inside a loop is re-read on every iteration", () => {
+    await it("an array read inside a loop is re-read on every iteration", async () => {
         for(let round = 0; round < 3; round++) {
             expect(secondOfEach()).toBe(41)
             expect(lastOfRows()).toBe(12)

@@ -2,7 +2,7 @@ import { describe, it, expect, summary } from "std:test";
 import { Database } from "std:sqlite";
 
 await describe("example std:sqlite", async () => {
-    await it("creates tables and inserts rows", () => {
+    await it("creates tables and inserts rows", async () => {
         const db = new Database(":memory:");
         expect(db.exec("CREATE TABLE users (id INT, name STR)")).toBe(0);
         expect(db.exec("INSERT INTO users VALUES (?, ?)", 1, "ana")).toBe(1);
@@ -10,7 +10,7 @@ await describe("example std:sqlite", async () => {
         db.close();
     });
 
-    await it("queries with all/get", () => {
+    await it("queries with all/get", async () => {
         const db = new Database(":memory:");
         db.exec("CREATE TABLE t (id INT, name STR)");
         db.exec("INSERT INTO t VALUES (?, ?)", 1, "ana");
@@ -24,7 +24,7 @@ await describe("example std:sqlite", async () => {
         db.close();
     });
 
-    await it("interpolates with tagged templates", () => {
+    await it("interpolates with tagged templates", async () => {
         const db = new Database(":memory:");
         db.exec("CREATE TABLE t (id INT, name STR)");
         db.exec("INSERT INTO t VALUES (?, ?)", 7, "kim");

@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+function schedule(job: () => Task<void>): void {}
+schedule(() => {
+    print("sync");
+});

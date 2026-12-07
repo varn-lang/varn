@@ -6,13 +6,13 @@ class Point {
 }
 
 await describe("266 value display", async () => {
-    await it("objects show their fields", () => {
+    await it("objects show their fields", async () => {
         const o = #{ a: 1, b: "x", c: [1, 2] };
         expect(`${o}`).toBe('#{ a: 1, b: "x", c: [1, 2] }');
         expect(`${new Point()}`).toBe('Point { x: 1, label: "p" }');
     });
 
-    await it("collections show their entries", () => {
+    await it("collections show their entries", async () => {
         const m: Map<str, int> = new Map();
         m.set("a", 1);
         m.set("b", 2);
@@ -23,13 +23,13 @@ await describe("266 value display", async () => {
         expect(`${1..4}`).toBe("1..4");
     });
 
-    await it("a cyclic value does not recurse forever", () => {
+    await it("a cyclic value does not recurse forever", async () => {
         const loop: dynamic[] = [];
         loop.push(loop);
         expect(`${loop}`).toBe("[[Circular]]");
     });
 
-    await it("floats print the same everywhere", () => {
+    await it("floats print the same everywhere", async () => {
         const inf: float = 1.0 / 0.0;
         const nan: float = 0.0 / 0.0;
         expect(`${inf} ${0.0 - inf} ${nan}`).toBe("Infinity -Infinity NaN");

@@ -37,7 +37,7 @@ class ToggleState {
 }
 
 await describe("219 widgets", async () => {
-    await it("renders a tree headless", () => {
+    await it("renders a tree headless", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -57,7 +57,7 @@ await describe("219 widgets", async () => {
         expect(cmds[0].kind).toBe("clear");
     });
 
-    await it("button fires onPress on click", () => {
+    await it("button fires onPress on click", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -81,7 +81,7 @@ await describe("219 widgets", async () => {
         expect(hits.length).toBe(1);
     });
 
-    await it("field types through render", () => {
+    await it("field types through render", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -108,7 +108,7 @@ await describe("219 widgets", async () => {
         fr.update(win);
     });
 
-    await it("row distributes widget widths", () => {
+    await it("row distributes widget widths", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -137,7 +137,7 @@ await describe("219 widgets", async () => {
         expect(right.length).toBe(0);
     });
 
-    await it("checkbox toggles on click", () => {
+    await it("checkbox toggles on click", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -159,7 +159,7 @@ await describe("219 widgets", async () => {
         expect(state.on).toBe(true);
     });
 
-    await it("each builds one row per item", () => {
+    await it("each builds one row per item", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
@@ -180,7 +180,7 @@ await describe("219 widgets", async () => {
         expect(n > 0).toBe(true);
     });
 
-    await it("spacer divider and run own the loop, building once", () => {
+    await it("spacer divider and run own the loop, building once", async () => {
         const builds: int[] = [];
         run(
             "t",
@@ -195,7 +195,7 @@ await describe("219 widgets", async () => {
         expect(builds.length).toBe(1);
     });
 
-    await it("field submits and clears on enter", () => {
+    await it("field submits and clears on enter", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();

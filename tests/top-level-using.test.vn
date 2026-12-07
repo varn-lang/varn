@@ -20,12 +20,12 @@ function bumpHeld(): void {
 }
 
 await describe("247 top-level using", async () => {
-    await it("a top-level using binding is visible to functions", () => {
+    await it("a top-level using binding is visible to functions", async () => {
         expect(readHeld()).toBe(7);
         bumpHeld();
         expect(readHeld()).toBe(8);
     });
-    await it("one using statement binds several declarators", () => {
+    await it("one using statement binds several declarators", async () => {
         expect(readSecond()).toBe(7);
     });
 });

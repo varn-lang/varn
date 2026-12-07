@@ -17,19 +17,19 @@ const mathLib =
     os == "windows" ? "ucrtbase.dll" : os == "macos" ? "libSystem.B.dylib" : "libm.so.6";
 
 await describe("282 ffi typed calls", async () => {
-    await it("floats travel in float registers", () => {
+    await it("floats travel in float registers", async () => {
         const sqrt = Ffi.open(mathLib).bind("sqrt", FfiType.Float, [FfiType.Float]);
         expect(sqrt.call(2.0)).toBe(1.4142135623730951);
         const pow = Ffi.open(mathLib).bind("pow", FfiType.Float, [FfiType.Float, FfiType.Float]);
         expect(pow.call(2.0, 10.0)).toBe(1024.0);
     });
 
-    await it("strings are marshalled as C strings", () => {
+    await it("strings are marshalled as C strings", async () => {
         const strlen = Ffi.open(cLib).bind("strlen", FfiType.Int, [FfiType.Str]);
         expect(strlen.call("hello")).toBe(5);
     });
 
-    await it("arguments must match the declared parameter types", () => {
+    await it("arguments must match the declared parameter types", async () => {
         const sqrt = Ffi.open(mathLib).bind("sqrt", FfiType.Float, [FfiType.Float]);
         expect(failsWith(() => sqrt.call(2), "argument 0 must be float")).toBeTruthy();
         expect(
@@ -38,7 +38,7 @@ await describe("282 ffi typed calls", async () => {
         ).toBeTruthy();
     });
 
-    await it("allocations are bounds checked and freed once", () => {
+    await it("allocations are bounds checked and freed once", async () => {
         const ptr = Ffi.alloc(8);
         expect(failsWith(() => ptr.writeI64(1, 4), "outside the 8-byte allocation")).toBeTruthy();
         expect(failsWith(() => ptr.readI8(8), "outside the 8-byte allocation")).toBeTruthy();
@@ -48,7 +48,7 @@ await describe("282 ffi typed calls", async () => {
         expect(failsWith(() => ptr.free(), "already freed")).toBeTruthy();
     });
 
-    await it("a C string without terminator is reported, not overread", () => {
+    await it("a C string without terminator is reported, not overread", async () => {
         const ptr = Ffi.alloc(4);
         ptr.writeI8(65, 0);
         ptr.writeI8(66, 1);
@@ -57,7 +57,7 @@ await describe("282 ffi typed calls", async () => {
         expect(failsWith(() => ptr.readCString(0), "not NUL-terminated")).toBeTruthy();
         ptr.free();
     });
-    await it("the FfiType numbers match the table the host decodes", () => {
+    await it("the FfiType numbers match the table the host decodes", async () => {
         expect(Ffi.typeName(FfiType.Void)).toBe("Void");
         expect(Ffi.typeName(FfiType.Int)).toBe("Int");
         expect(Ffi.typeName(FfiType.Float)).toBe("Float");
@@ -68,7 +68,7 @@ await describe("282 ffi typed calls", async () => {
         expect(Ffi.typeName(FfiType.Float32)).toBe("Float32");
     });
 
-    await it("int32 arguments and results keep their sign", () => {
+    await it("int32 arguments and results keep their sign", async () => {
         const atoi = Ffi.open(cLib).bind("atoi", FfiType.Int32, [FfiType.Str]);
         expect(atoi.call("-12")).toBe(-12);
         const abs = Ffi.open(cLib).bind("abs", FfiType.Int32, [FfiType.Int32]);
@@ -76,7 +76,7 @@ await describe("282 ffi typed calls", async () => {
         expect(failsWith(() => abs.call(2147483648), "does not fit in int32")).toBeTruthy();
     });
 
-    await it("float32 arguments and results travel as single precision", () => {
+    await it("float32 arguments and results travel as single precision", async () => {
         const sqrtf = Ffi.open(mathLib).bind("sqrtf", FfiType.Float32, [FfiType.Float32]);
         expect(sqrtf.call(2.25)).toBe(1.5);
         expect(sqrtf.call(2.0)).toBe(1.4142135381698608);

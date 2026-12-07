@@ -73,7 +73,7 @@ function read(value: Boxed): str {
 }
 
 await describe("callables: argument shapes", async () => {
-    await it("function, arrow, function expression", () => {
+    await it("function, arrow, function expression", async () => {
         const arrow = (a: int, b: str = "d", c: bool = false): str => show(a, b, c);
         const expression = function (a: int, b: str = "d", c: bool = false): str {
             return show(a, b, c);
@@ -86,7 +86,7 @@ await describe("callables: argument shapes", async () => {
         expect(show(1, null)).toBe("1|d|false");
     });
 
-    await it("methods, statics, constructors and super", () => {
+    await it("methods, statics, constructors and super", async () => {
         expect(new Shapes().show(b: "y", a: 2)).toBe("2|y|false");
         expect(Shapes.make(...#[1], c: true)).toBe("1|d|true");
         expect(new Built(c: true, a: 2).out).toBe("2|d|true");
@@ -94,7 +94,7 @@ await describe("callables: argument shapes", async () => {
         expect(new FromTuple().out).toBe("7|t|false");
     });
 
-    await it("extension, enum method, namespace, imports", () => {
+    await it("extension, enum method, namespace, imports", async () => {
         expect(3.tagged(b: "z", a: 1)).toBe("3:1z");
         expect(3.tagged(...#[1])).toBe("3:1d");
         expect(1.patterned(#{ a: 4 })).toBe(5);
@@ -104,7 +104,7 @@ await describe("callables: argument shapes", async () => {
         expect(lib.labelled(...#[1, "t"])).toBe("1|t|false");
     });
 
-    await it("bound methods and function values", () => {
+    await it("bound methods and function values", async () => {
         const bound = new Shapes().gather;
         expect(bound(1)).toBe("1:");
         expect(bound(1, 2)).toBe("1:2");
@@ -114,7 +114,7 @@ await describe("callables: argument shapes", async () => {
         expect([show][0](1)).toBe("1|d|false");
     });
 
-    await it("rest and spread", () => {
+    await it("rest and spread", async () => {
         expect(gather(1, ...[])).toBe("1:");
         expect(gather(...#[1, 2])).toBe("1:2");
         expect(gather(a: 1, ...[2])).toBe("1:2");
@@ -128,7 +128,7 @@ await describe("callables: argument shapes", async () => {
         expect(source.length).toBe(1);
     });
 
-    await it("enum variants take every argument shape", () => {
+    await it("enum variants take every argument shape", async () => {
         expect(read(Boxed.Pair(1, "a"))).toBe("1a");
         expect(read(Boxed.Pair(y: "a", x: 1))).toBe("1a");
         expect(read(Boxed.Pair(...#[1, "a"]))).toBe("1a");
@@ -148,14 +148,14 @@ await describe("callables: evaluation order", async () => {
     };
     const three = (a: int = 0, b: int = 0, c: int = 0): str => `${a},${b},${c}`;
 
-    await it("follows the source, not the parameters", () => {
+    await it("follows the source, not the parameters", async () => {
         expect(three(c: note("c", 3), a: note("a", 1), b: note("b", 2))).toBe("1,2,3");
         expect(trace()).toBe("cab");
         expect(three(note("a", 1), c: note("c", 3), b: note("b", 2))).toBe("1,2,3");
         expect(trace()).toBe("acb");
     });
 
-    await it("evaluates the callee before the arguments", () => {
+    await it("evaluates the callee before the arguments", async () => {
         const pick = (): Three => {
             seen.push("p");
             return three;
@@ -164,7 +164,7 @@ await describe("callables: evaluation order", async () => {
         expect(trace()).toBe("pa");
     });
 
-    await it("evaluates a spread once and in place", () => {
+    await it("evaluates a spread once and in place", async () => {
         const pair = (): #[int, int] => {
             seen.push("t");
             return #[1, 2];
@@ -177,7 +177,7 @@ await describe("callables: evaluation order", async () => {
 });
 
 await describe("callables: defaults and function types", async () => {
-    await it("a default reads earlier parameters and runs per call", () => {
+    await it("a default reads earlier parameters and runs per call", async () => {
         const next = (a: int, b: int = a + 1): int => b;
         expect(next(4)).toBe(5);
         const fresh = (items: int[] = []): int => {
@@ -190,7 +190,7 @@ await describe("callables: defaults and function types", async () => {
         expect(leading(b: 2)).toBe("1,2");
     });
 
-    await it("optional parameters in a function type", () => {
+    await it("optional parameters in a function type", async () => {
         type Join = (a: int, b?: str) => str;
         const written: Join = (a: int, b?: str): str => `${a}:${b}`;
         const defaulted: Join = show;
@@ -203,18 +203,18 @@ await describe("callables: defaults and function types", async () => {
         expect(nullable(1)).toBe("1:null");
     });
 
-    await it("a defaulted function stands in where fewer are passed", () => {
+    await it("a defaulted function stands in where fewer are passed", async () => {
         const exact: (x: int) => str = show;
         expect(exact(3)).toBe("3|d|false");
     });
 
-    await it("names come from the static type", () => {
+    await it("names come from the static type", async () => {
         const minus = (p: int, q: int): int => p - q;
         const renamed: (x: int, y: int) => int = minus;
         expect(renamed(y: 1, x: 10)).toBe(9);
     });
 
-    await it("an override may add an optional parameter", () => {
+    await it("an override may add an optional parameter", async () => {
         class Base {
             f(a: int): int {
                 return a;
@@ -229,7 +229,7 @@ await describe("callables: defaults and function types", async () => {
         expect(value.f(1)).toBe(6);
     });
 
-    await it("optional call guards the arguments", () => {
+    await it("optional call guards the arguments", async () => {
         let calls = 0;
         const count = (): int => {
             calls += 1;
@@ -240,7 +240,7 @@ await describe("callables: defaults and function types", async () => {
         expect(calls).toBe(0);
     });
 
-    await it("generics infer from named, spread and rest arguments", () => {
+    await it("generics infer from named, spread and rest arguments", async () => {
         expect(second(b: "x", a: 1).length).toBe(1);
         expect(second(...#[1, "xy"]).length).toBe(2);
         expect(first(1, 2) + 1).toBe(2);
@@ -248,7 +248,7 @@ await describe("callables: defaults and function types", async () => {
         expect(padded(1, ...[])).toBe(0);
     });
 
-    await it("pipeline passes into any position", () => {
+    await it("pipeline passes into any position", async () => {
         const add = (a: int, by: int = 1): int => a + by;
         expect(1 |> add(_)).toBe(2);
         expect(1 |> add(_, by: 10)).toBe(11);
@@ -286,12 +286,12 @@ await describe("callables: generic expressions and returned functions", async ()
         expect(await later(2)).toBe(2);
     });
 
-    await it("a type parameter is bounded", () => {
+    await it("a type parameter is bounded", async () => {
         const read = <T extends Counted>(value: T): int => value.n;
         expect(read(new Seven())).toBe(7);
     });
 
-    await it("an arrow returns a parenthesized function type", () => {
+    await it("an arrow returns a parenthesized function type", async () => {
         const plain = (): ((int, int, int) => str) => show3;
         const block = (): ((int, int, int) => str) => {
             return show3;
@@ -306,7 +306,7 @@ function show3(a: int, b: int, c: int): str {
 }
 
 await describe("callables: a local hides a module function", async () => {
-    await it("calls the local one", () => {
+    await it("calls the local one", async () => {
         const show3 = (value: int): int => value + 1;
         expect(show3(1)).toBe(2);
     });

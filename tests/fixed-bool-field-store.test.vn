@@ -34,7 +34,7 @@ class Txt2 extends Wrapper {
 }
 
 await describe("248 bool field store on a long-lived instance", async () => {
-    await it("a bool field of an old-generation holder keeps its value across frames", () => {
+    await it("a bool field of an old-generation holder keeps its value across frames", async () => {
         const holder = new Holder();
         for(let frame = 0; frame < 300; frame = frame + 1) {
             for(let i = 0; i < 300; i = i + 1) {

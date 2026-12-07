@@ -25,14 +25,14 @@ function pick(s: Shape | Token): int {
 }
 
 await describe("368 a qualified variant pattern tests the enum of an open subject", async () => {
-    await it("a dynamic subject is tested against the named enum", () => {
+    await it("a dynamic subject is tested against the named enum", async () => {
         expect(size(Shape.Circle(1.5))).toBe(1.5)
         expect(size(Shape.Square(2.0))).toBe(4.0)
         expect(size(Token.Circle(3))).toBe(-1.0)
         expect(size(7)).toBe(-1.0)
     })
 
-    await it("a union of enums tells same-named variants apart", () => {
+    await it("a union of enums tells same-named variants apart", async () => {
         expect(pick(Token.Circle(4))).toBe(4)
         expect(pick(Shape.Circle(1.0))).toBe(100)
         expect(pick(Shape.Square(1.0))).toBe(0)

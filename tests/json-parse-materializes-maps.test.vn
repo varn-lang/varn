@@ -18,7 +18,7 @@ function rejects(f: () => void): bool {
 }
 
 await describe("Json.parse decodes a JSON object to the Map its static type promises", async () => {
-    await it("an untyped parse of an object is a Map<str, JsonValue>", () => {
+    await it("an untyped parse of an object is a Map<str, JsonValue>", async () => {
         const parsed = Json.parse("{\"a\":1,\"b\":[true,null]}");
         expect(parsed is Map<str, JsonValue>).toBe(true);
         const map = parsed as Map<str, JsonValue>;
@@ -26,7 +26,7 @@ await describe("Json.parse decodes a JSON object to the Map its static type prom
         expect(map.get("a")).toBe(1);
     });
 
-    await it("nested objects inside arrays and objects are Maps too", () => {
+    await it("nested objects inside arrays and objects are Maps too", async () => {
         const parsed = Json.parse("{\"rows\":[{\"id\":1},{\"id\":2}],\"meta\":{\"ok\":true}}");
         const root = parsed as Map<str, JsonValue>;
         const rows = root.get("rows") as JsonValue[];
@@ -36,26 +36,26 @@ await describe("Json.parse decodes a JSON object to the Map its static type prom
         expect(meta.get("ok")).toBe(true);
     });
 
-    await it("scalars and arrays keep their kind", () => {
+    await it("scalars and arrays keep their kind", async () => {
         expect(Json.parse("3") is int).toBe(true);
         expect(Json.parse("\"x\"") is str).toBe(true);
         expect(Json.parse("[1,2]") is JsonValue[]).toBe(true);
         expect(Json.parse("null") == null).toBe(true);
     });
 
-    await it("an explicit dynamic parse still yields an object", () => {
+    await it("an explicit dynamic parse still yields an object", async () => {
         const parsed: dynamic = Json.parse<dynamic>("{\"a\":1}");
         expect(parsed::type).toBe("Object");
     });
 
-    await it("Jwt.verify returns the payload of a token signed with the same secret", () => {
+    await it("Jwt.verify returns the payload of a token signed with the same secret", async () => {
         const token = Jwt.sign(new Map<str, JsonValue>([#["sub", "ana"]]), "secret");
         const payload = Jwt.verify(token, "secret");
         expect(payload != null).toBe(true);
         expect(Jwt.verify(token, "other") == null).toBe(true);
     });
 
-    await it("a union parameter rejects a value outside its alternatives", () => {
+    await it("a union parameter rejects a value outside its alternatives", async () => {
         expect(describeScalar(1)).toBe("int");
         expect(describeScalar("a")).toBe("str");
         const stray: dynamic = true;

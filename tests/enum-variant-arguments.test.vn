@@ -14,11 +14,11 @@ enum Level {
 }
 
 await describe("enum variant arguments", async () => {
-    await it("are expressions handed to the constructor", () => {
+    await it("are expressions handed to the constructor", async () => {
         expect(Level.Low.v).toBe(-1)
         expect(Level.High.v).toBe(42)
     })
-    await it("take the constructor default when omitted", () => {
+    await it("take the constructor default when omitted", async () => {
         expect(Level.Zero.v).toBe(7)
     })
 })

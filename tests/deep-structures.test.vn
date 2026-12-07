@@ -31,17 +31,17 @@ function stringifyFails(value: dynamic): bool {
 }
 
 await describe("272 deep structures", async () => {
-    await it("equality of very deep structs does not exhaust the native stack", () => {
+    await it("equality of very deep structs does not exhaust the native stack", async () => {
         expect(sameValue(chain(500000), chain(500000))).toBeTruthy();
         expect(sameValue(chain(500000), chain(499999))).toBeFalsy();
     });
 
-    await it("stringify refuses a value nested deeper than the limit", () => {
+    await it("stringify refuses a value nested deeper than the limit", async () => {
         expect(stringifyFails(nest(1000000))).toBeTruthy();
         expect(Json.stringify(nest(3))).toBe("{\"next\":{\"next\":{\"next\":{\"next\":null}}}}");
     });
 
-    await it("stringify refuses a cycle", () => {
+    await it("stringify refuses a cycle", async () => {
         const loop: dynamic[] = [];
         loop.push(loop);
         expect(stringifyFails(loop)).toBeTruthy();

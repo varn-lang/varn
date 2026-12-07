@@ -22,26 +22,26 @@ function next(): int {
 }
 
 await describe("361 struct literals", async () => {
-    await it("an object literal with a struct type builds the struct", () => {
+    await it("an object literal with a struct type builds the struct", async () => {
         const p: Point = { x: 1, y: 2 }
         expect(p.x + p.y).toBe(3)
         expect(p == new Point(1, 2)).toBe(true)
     })
-    await it("a literal argument builds the parameter's struct", () => {
+    await it("a literal argument builds the parameter's struct", async () => {
         expect(sum({ x: 4, y: 5 })).toBe(9)
     })
-    await it("omitted fields take their defaults", () => {
+    await it("omitted fields take their defaults", async () => {
         const s: Settings = { label: "x" }
         expect(s.retries).toBe(3)
         expect(s.label).toBe("x")
         expect(s.verbose).toBe(false)
     })
-    await it("fields are evaluated in the order they are written", () => {
+    await it("fields are evaluated in the order they are written", async () => {
         const p: Point = { y: next(), x: next() }
         expect(p.y).toBe(1)
         expect(p.x).toBe(2)
     })
-    await it("array elements build their structs", () => {
+    await it("array elements build their structs", async () => {
         const ps: Point[] = [{ x: 1, y: 2 }, { x: 3, y: 4 }]
         expect(ps[1].y).toBe(4)
     })

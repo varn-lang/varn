@@ -14,7 +14,7 @@ class Local extends Host {
 }
 
 await describe("236 a generic method overrides an imported generic method", async () => {
-    await it("keeps its own type parameter names", () => {
+    await it("keeps its own type parameter names", async () => {
         const host: Host = new Local()
         expect(host.adopt<int>(() => 4)).toBe(4)
         expect(host.same<str>("s")).toBe("s")

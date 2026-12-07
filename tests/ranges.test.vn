@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 await describe("18 Ranges", async () => {
-    await it("bounds", () => {
+    await it("bounds", async () => {
         const r1 = 0..5;
         const r2 = 1..=5;
         expect(r1.start).toBe(0);
@@ -13,7 +13,7 @@ await describe("18 Ranges", async () => {
         expect(r2.contains(5)).toBeTruthy();
     });
 
-    await it("conversion", () => {
+    await it("conversion", async () => {
         const arr2 = (0..4).toArray();
         expect(arr2.length).toBe(4);
         expect(arr2[0]).toBe(0);
@@ -24,7 +24,7 @@ await describe("18 Ranges", async () => {
         expect(stepped.toArray().join(",")).toBe("0,3,6,9");
     });
 
-    await it("iteration and from", () => {
+    await it("iteration and from", async () => {
         let rangeSum = 0;
         for(const i in 1..=10) {
             rangeSum = rangeSum + i;

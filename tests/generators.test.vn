@@ -19,7 +19,7 @@ function* fibGen() {
 }
 
 await describe("20 Generators", async () => {
-    await it("range generator", () => {
+    await it("range generator", async () => {
         const gen = rangeGen(0, 5);
         const g0 = gen.next();
         expect(g0!).toBe(0);
@@ -34,7 +34,7 @@ await describe("20 Generators", async () => {
         expect(gend == null).toBeTruthy();
     });
 
-    await it("fibonacci generator", () => {
+    await it("fibonacci generator", async () => {
         const fib2 = fibGen();
         const fibs: int[] = [];
         for(let i = 0; i < 8; i = i + 1) {

@@ -2,19 +2,19 @@ import { describe, it, expect, summary } from "std:test";
 import { Markdown } from "std:markdown";
 
 await describe("example std:markdown", async () => {
-    await it("renders markdown to html", () => {
+    await it("renders markdown to html", async () => {
         const html = Markdown.render("# Title\n\nHello **bold** and *italic*.");
         expect(html.indexOf("<h1>") != null).toBe(true);
         expect(html.indexOf("<strong>bold</strong>") != null).toBe(true);
     });
 
-    await it("renders lists and code", () => {
+    await it("renders lists and code", async () => {
         const html = Markdown.render("- one\n- two\n\n`code`");
         expect(html.indexOf("<li>one</li>") != null).toBe(true);
         expect(html.indexOf("<code>code</code>") != null).toBe(true);
     });
 
-    await it("parses an ast and extracts structure", () => {
+    await it("parses an ast and extracts structure", async () => {
         const source = "# A\n## B\nSee [x](https://example.com).";
         const ast = Markdown.parse(source);
         expect(Markdown.renderAst(ast).indexOf("<h1>") != null).toBe(true);
@@ -27,7 +27,7 @@ await describe("example std:markdown", async () => {
         expect(links[0].url).toBe("https://example.com");
     });
 
-    await it("converts to plain text", () => {
+    await it("converts to plain text", async () => {
         expect(Markdown.toPlainText("# Hi **there**").indexOf("Hi") != null).toBe(true);
         expect(Markdown.slugify("Hello World!")).toBe("hello-world");
     });

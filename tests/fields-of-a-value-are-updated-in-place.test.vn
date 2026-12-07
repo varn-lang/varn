@@ -22,7 +22,7 @@ function shifted(p: Pt): Pt {
 }
 
 await describe("346 fields of a value are updated through their place", async () => {
-    await it("assigning a field of a let record replaces the value and leaves every alias alone", () => {
+    await it("assigning a field of a let record replaces the value and leaves every alias alone", async () => {
         let a: Pt = #{ x: 1, y: 2 }
         const alias = a
         a.x = 5
@@ -31,7 +31,7 @@ await describe("346 fields of a value are updated through their place", async ()
         expect(alias.x).toBe(1)
     })
 
-    await it("compound assignment and increments update a field", () => {
+    await it("compound assignment and increments update a field", async () => {
         let p: Pt = #{ x: 1, y: 2 }
         p.x += 4
         p.y *= 3
@@ -48,7 +48,7 @@ await describe("346 fields of a value are updated through their place", async ()
         expect(p.x).toBe(7)
     })
 
-    await it("nested records are rebuilt from the root", () => {
+    await it("nested records are rebuilt from the root", async () => {
         let line: Line = #{ from: #{ x: 0, y: 0 }, to: #{ x: 1, y: 1 }, width: 2 }
         const original = line
         line.to.x = 8
@@ -61,7 +61,7 @@ await describe("346 fields of a value are updated through their place", async ()
         expect(original.from.y).toBe(0)
     })
 
-    await it("a record held in a class field is updated through the instance", () => {
+    await it("a record held in a class field is updated through the instance", async () => {
         const canvas = new Canvas()
         canvas.cursor.x = 4
         canvas.move(3)
@@ -69,7 +69,7 @@ await describe("346 fields of a value are updated through their place", async ()
         expect(canvas.cursor.y).toBe(0)
     })
 
-    await it("a record inside an array element is updated through the element", () => {
+    await it("a record inside an array element is updated through the element", async () => {
         const canvas = new Canvas()
         canvas.marks[1].y = 9
         expect(canvas.marks[1].y).toBe(9)
@@ -77,14 +77,14 @@ await describe("346 fields of a value are updated through their place", async ()
         expect(canvas.marks[0].y).toBe(1)
     })
 
-    await it("a parameter is a variable and its record is a copy", () => {
+    await it("a parameter is a variable and its record is a copy", async () => {
         const base: Pt = #{ x: 1, y: 2 }
         const moved = shifted(base)
         expect(moved.x).toBe(11)
         expect(base.x).toBe(1)
     })
 
-    await it("a struct held in a let is updated the same way", () => {
+    await it("a struct held in a let is updated the same way", async () => {
         let price = new Money(5, "EUR")
         const snapshot = price
         price.amount = 8
@@ -93,7 +93,7 @@ await describe("346 fields of a value are updated through their place", async ()
         expect(snapshot.amount).toBe(5)
     })
 
-    await it("a map keeps the record it was given when the variable changes", () => {
+    await it("a map keeps the record it was given when the variable changes", async () => {
         let key: Pt = #{ x: 1, y: 1 }
         const seen = new Map<str, Pt>()
         seen.set("k", key)

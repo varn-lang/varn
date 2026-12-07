@@ -52,7 +52,7 @@ function sumBoxes(n: int): int {
 }
 
 await describe("190 generic instantiation from new", async () => {
-    await it("the arguments of new decide the type arguments", () => {
+    await it("the arguments of new decide the type arguments", async () => {
         const b = new Box(1)
         const n: int = b.value
         const s: str = new Box("x").value
@@ -64,7 +64,7 @@ await describe("190 generic instantiation from new", async () => {
         expect(sumBoxes(300)).toBe(90000)
     })
 
-    await it("a nullable parameter still names its type argument", () => {
+    await it("a nullable parameter still names its type argument", async () => {
         const t = new Tagged(5, 7)
         const label: int? = t.label
         const none = new Tagged<int, int>(5)
@@ -72,7 +72,7 @@ await describe("190 generic instantiation from new", async () => {
         expect(none.label).toBe(null)
     })
 
-    await it("a type parameter left open takes its declared default", () => {
+    await it("a type parameter left open takes its declared default", async () => {
         const t = new Tagged(5)
         const label: str? = t.label
         const c = new Cell()
@@ -84,7 +84,7 @@ await describe("190 generic instantiation from new", async () => {
         expect(imported.items.length).toBe(0)
     })
 
-    await it("a nullable of a type parameter falls back inside a generic body", () => {
+    await it("a nullable of a type parameter falls back inside a generic body", async () => {
         let total = 0
         for(let i = 0; i < 300; i = i + 1) {
             total = total + orElse(null, i) + orElse(1, i)
@@ -94,7 +94,7 @@ await describe("190 generic instantiation from new", async () => {
         expect(either(null, 3)).toBe(3)
     })
 
-    await it("written type arguments and the expected type still win", () => {
+    await it("written type arguments and the expected type still win", async () => {
         const wide = new Box<int?>(1)
         wide.value = null
         const typed: Box<float> = new Box(2)
