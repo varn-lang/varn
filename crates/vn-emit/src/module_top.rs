@@ -24,7 +24,8 @@ pub(super) fn lower_top_level(
     let mut top =
         FnEmitter::new(ast_arena, expr_table, types, *ctx, closures, base, vec![]).into_top_level();
     let mut class_ord: u32 = 0;
-    top.push_dispose_frame();
+    top.open_disposal_frame();
+    let mut guards = Vec::new();
     for &stmt in &program.body {
         match &ast_arena.stmt(stmt).kind {
             StmtKind::Decl(d) if class_decl(d).is_some() || enum_decl(d).is_some() => {
@@ -78,10 +79,10 @@ pub(super) fn lower_top_level(
             | StmtKind::Try { .. }
             | StmtKind::Using { .. }
             | StmtKind::Labeled { .. }
-            | StmtKind::Debugger => top_body.extend(top.lower_stmt_as_block(stmt)),
+            | StmtKind::Debugger => top.lower_guarded_stmt(stmt, &mut top_body, &mut guards),
         }
     }
-    top_body.extend(top.drain_dispose_frame());
+    let top_body = top.close_disposal_frame(top_body, guards);
     let saw_await = top.saw_await();
     (top.take_frame(), saw_await, top_body)
 }

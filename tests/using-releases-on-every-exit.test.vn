@@ -1,0 +1,126 @@
+import { describe, it, expect } from "std:test";
+
+let log: str[] = [];
+
+class Resource {
+    constructor(public name: str) {}
+
+    dispose(): void {
+        log.push(`free ${this.name}`);
+    }
+}
+
+function leaveByReturn(): int {
+    using held = new Resource("return");
+    return 1;
+}
+
+function leaveByThrow(): void {
+    using held = new Resource("throw");
+    throw new Error("boom");
+}
+
+function leaveByFallThrough(): void {
+    using held = new Resource("fall");
+    log.push("body");
+}
+
+function leaveLoopByBreak(): void {
+    for (const i in [1, 2, 3]) {
+        using held = new Resource(`break${i}`);
+        if (i == 2) {
+            break;
+        }
+    }
+}
+
+function leaveLoopByContinue(): void {
+    for (const i in [1, 2]) {
+        using held = new Resource(`continue${i}`);
+        if (i == 1) {
+            continue;
+        }
+        log.push("after");
+    }
+}
+
+function nested(): void {
+    using first = new Resource("first");
+    using second = new Resource("second");
+    log.push("nested body");
+}
+
+function resourceAfterTry(): void {
+    using held = new Resource("outer");
+    try {
+        throw new Error("inner");
+    } catch (e) {
+        log.push("caught");
+    }
+}
+
+function thrownWhileAnotherResourceIsLive(): void {
+    using outer = new Resource("outer");
+    {
+        using inner = new Resource("inner");
+        throw new Error("deep");
+    }
+}
+
+await describe("using releases the resource on every way out of its block", async () => {
+    await it("return", async () => {
+        log = [];
+        expect(leaveByReturn()).toBe(1);
+        expect(log).toEqual(["free return"]);
+    });
+
+    await it("throw", async () => {
+        log = [];
+        try {
+            leaveByThrow();
+        } catch (e) {
+            log.push("caught");
+        }
+        expect(log).toEqual(["free throw", "caught"]);
+    });
+
+    await it("falling off the end", async () => {
+        log = [];
+        leaveByFallThrough();
+        expect(log).toEqual(["body", "free fall"]);
+    });
+
+    await it("break releases only the iteration that breaks", async () => {
+        log = [];
+        leaveLoopByBreak();
+        expect(log).toEqual(["free break1", "free break2"]);
+    });
+
+    await it("continue releases and moves on", async () => {
+        log = [];
+        leaveLoopByContinue();
+        expect(log).toEqual(["free continue1", "after", "free continue2"]);
+    });
+
+    await it("several resources are released in reverse order", async () => {
+        log = [];
+        nested();
+        expect(log).toEqual(["nested body", "free second", "free first"]);
+    });
+
+    await it("an exception handled inside the block does not release early", async () => {
+        log = [];
+        resourceAfterTry();
+        expect(log).toEqual(["caught", "free outer"]);
+    });
+
+    await it("an exception unwinds every live resource inside out", async () => {
+        log = [];
+        try {
+            thrownWhileAnotherResourceIsLive();
+        } catch (e) {
+            log.push("caught");
+        }
+        expect(log).toEqual(["free inner", "free outer", "caught"]);
+    });
+});

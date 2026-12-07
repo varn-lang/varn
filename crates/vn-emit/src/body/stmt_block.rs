@@ -8,64 +8,17 @@ use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 impl<'a> FnEmitter<'a> {
     pub fn lower_block(&mut self, stmts: &[StmtId]) -> Vec<TirStmt> {
         self.open_scope();
-        self.push_dispose_frame();
+        self.open_disposal_frame();
         let mut out = Vec::new();
+        let mut guards = Vec::new();
         for &s in stmts {
-            out.extend(self.lower_stmt(s));
+            self.lower_guarded_stmt(s, &mut out, &mut guards);
         }
-
-        out.extend(self.drain_dispose_frame());
+        let out = self.close_disposal_frame(out, guards);
         let end = stmts
             .last()
             .map_or(self.cursor, |&s| self.ast_arena.stmt(s).range.end.offset);
         self.close_scope(end);
-        out
-    }
-
-    pub fn push_dispose_frame(&mut self) {
-        self.disposables.push(Vec::new());
-    }
-
-    pub fn drain_dispose_frame(&mut self) -> Vec<TirStmt> {
-        let mut out = Vec::new();
-        for pending in self.disposables.pop().unwrap_or_default().into_iter().rev() {
-            let name: Arc<str> = Arc::from(if pending.is_async {
-                vn_core::well_known::ASYNC_DISPOSE_METHOD
-            } else {
-                vn_core::well_known::DISPOSE_METHOD
-            });
-            let res = self.method_resolution(pending.resource.ty, &name, 0, true, false);
-            let result = if pending.is_async {
-                BackendTy::Task(self.tt.intern(BackendTy::Void))
-            } else {
-                BackendTy::Void
-            };
-            let call = TirExpr {
-                kind: TirExprKind::MethodCall {
-                    recv: Box::new(pending.resource),
-                    name,
-                    args: vec![],
-                },
-                ty: result,
-                res,
-                span: Span::EMPTY,
-            };
-            if pending.is_async {
-                if self.top_level {
-                    self.saw_await = true;
-                }
-                out.push(TirStmt::Expr(TirExpr {
-                    kind: TirExprKind::Await {
-                        future: Box::new(call),
-                    },
-                    ty: BackendTy::Void,
-                    res: Resolution::None,
-                    span: Span::EMPTY,
-                }));
-            } else {
-                out.push(TirStmt::Expr(call));
-            }
-        }
         out
     }
 

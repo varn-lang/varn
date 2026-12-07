@@ -4,6 +4,7 @@ mod call_contract;
 mod call_verify;
 mod context;
 mod destructure_assign;
+mod disposal;
 mod enum_variant;
 mod expr_assign;
 mod expr_async;
