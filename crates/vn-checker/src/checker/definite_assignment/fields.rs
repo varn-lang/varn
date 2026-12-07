@@ -34,7 +34,23 @@ struct Field {
     required: bool,
 }
 
-fn instance_fields(class: &ClassDecl) -> Vec<Field> {
+#[derive(Clone, Copy)]
+enum Receiver {
+    This,
+    Class(Atom),
+}
+
+impl Receiver {
+    fn is_object(self, arena: &vn_core::ast::AstArena, object: ExprId) -> bool {
+        match (self, &arena.expr(object).kind) {
+            (Receiver::This, ExprKind::This) => true,
+            (Receiver::Class(class), ExprKind::Identifier { name }) => *name == class,
+            (Receiver::This, _) | (Receiver::Class(_), _) => false,
+        }
+    }
+}
+
+fn fields_of(class: &ClassDecl, is_static: bool) -> Vec<Field> {
     class
         .body
         .iter()
@@ -50,7 +66,7 @@ fn instance_fields(class: &ClassDecl) -> Vec<Field> {
             else {
                 return None;
             };
-            if modifiers.is_static || modifiers.is_abstract || modifiers.is_declare {
+            if modifiers.is_static != is_static || modifiers.is_abstract || modifiers.is_declare {
                 return None;
             }
             let ann: Option<&TypeNode> = type_ann.as_ref();
@@ -70,8 +86,11 @@ impl<'r> Checker<'r> {
         if class.modifiers.is_declare || class.modifiers.is_native {
             return;
         }
-        let fields = instance_fields(class);
-        self.check_initializer_order(&fields, bind);
+        let fields = fields_of(class, false);
+        self.check_initializer_order(&fields, Receiver::This, bind);
+        if let Some(id) = class.id {
+            self.check_initializer_order(&fields_of(class, true), Receiver::Class(id), bind);
+        }
 
         let required: FxHashSet<Atom> = fields
             .iter()
@@ -128,7 +147,7 @@ impl<'r> Checker<'r> {
         }
     }
 
-    fn check_initializer_order(&mut self, fields: &[Field], bind: &BindResult) {
+    fn check_initializer_order(&mut self, fields: &[Field], receiver: Receiver, bind: &BindResult) {
         for (at, field) in fields.iter().enumerate() {
             let Some(init) = field.init else {
                 continue;
@@ -140,7 +159,7 @@ impl<'r> Checker<'r> {
                 .collect();
             let declared: FxHashSet<Atom> = fields.iter().map(|f| f.name).collect();
             let mut reads = Vec::new();
-            self.collect_this_reads(init, &mut reads);
+            self.collect_member_reads(init, receiver, &mut reads);
             for (name, range) in reads {
                 let nullable_later = fields
                     .iter()
@@ -161,7 +180,12 @@ impl<'r> Checker<'r> {
         }
     }
 
-    fn collect_this_reads(&self, e: ExprId, out: &mut Vec<(Atom, SourceRange)>) {
+    fn collect_member_reads(
+        &self,
+        e: ExprId,
+        receiver: Receiver,
+        out: &mut Vec<(Atom, SourceRange)>,
+    ) {
         let arena = self.ast_arena;
         match &arena.expr(e).kind {
             ExprKind::Function { .. } | ExprKind::Arrow { .. } | ExprKind::ClassExpr { .. } => {}
@@ -170,7 +194,7 @@ impl<'r> Checker<'r> {
                 property,
                 computed: false,
                 ..
-            } if matches!(arena.expr(*object).kind, ExprKind::This) => {
+            } if receiver.is_object(arena, *object) => {
                 if let ExprKind::Identifier { name } = &arena.expr(*property).kind {
                     out.push((*name, arena.expr(e).range));
                 }
@@ -216,9 +240,9 @@ impl<'r> Checker<'r> {
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
-            | ExprKind::MetaAccess { .. } => {
-                walk_expr_children(e, arena, &mut |c| self.collect_this_reads(c, out))
-            }
+            | ExprKind::MetaAccess { .. } => walk_expr_children(e, arena, &mut |c| {
+                self.collect_member_reads(c, receiver, out)
+            }),
         }
     }
 }

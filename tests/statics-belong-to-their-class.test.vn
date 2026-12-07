@@ -18,6 +18,11 @@ class Square extends Shape {
 
 class Circle extends Shape {}
 
+class Limits {
+    static narrowest: int = 3;
+    static widest: int = Limits.narrowest * 2;
+}
+
 await describe("a static belongs to the class that declares it", async () => {
     await it("a subclass with its own static does not touch the parent's", async () => {
         Square.sides = 5;
@@ -28,6 +33,10 @@ await describe("a static belongs to the class that declares it", async () => {
     await it("the same name in both classes is two members", async () => {
         expect(Shape.describe()).toBe("shape");
         expect(Square.describe()).toBe("square");
+    });
+
+    await it("a static initializer reads the statics declared before it", async () => {
+        expect(Limits.widest).toBe(6);
     });
 
     await it("the parent's static is reached through the parent", async () => {
