@@ -97,6 +97,7 @@ crate::named_enum! {
         ThisBeforeSuper = 4122 => "this-before-super",
         InvalidEnumValue = 4123 => "invalid-enum-value",
         YieldOutsideGenerator = 4124 => "yield-outside-generator",
+        InvalidModifier = 4125 => "invalid-modifier",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",

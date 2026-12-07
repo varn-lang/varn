@@ -1,0 +1,4 @@
+// expect: error[VN4125]
+abstract class Shape {
+    static abstract area(): int;
+}

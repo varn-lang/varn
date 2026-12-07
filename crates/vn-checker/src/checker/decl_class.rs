@@ -50,6 +50,7 @@ impl<'r> Checker<'r> {
 
         self.check_class_type_names(c, bind);
         self.check_class_decorators(rec, c, bind);
+        self.check_member_modifiers(c, bind);
         self.check_class_overrides(c, &superclass_members, bind);
         self.check_implements(c, bind);
         self.check_construction_dispatch(c, &superclass_members, bind);
@@ -214,5 +215,93 @@ impl<'r> Checker<'r> {
             )
             .with_range(*range),
         );
+    }
+
+    fn check_member_modifiers(&mut self, c: &vn_core::ast::ClassDecl, bind: &BindResult) {
+        if c.modifiers.is_declare || c.modifiers.is_native {
+            return;
+        }
+        let mut constructors = 0usize;
+        for member in &c.body {
+            let (key, modifiers, range, is_method_like, has_value) = match member {
+                ClassMember::Method {
+                    key,
+                    modifiers,
+                    range,
+                    ..
+                }
+                | ClassMember::Getter {
+                    key,
+                    modifiers,
+                    range,
+                    ..
+                }
+                | ClassMember::Setter {
+                    key,
+                    modifiers,
+                    range,
+                    ..
+                } => (key, modifiers, range, true, false),
+                ClassMember::Property {
+                    key,
+                    modifiers,
+                    range,
+                    init,
+                    ..
+                } => (key, modifiers, range, false, init.is_some()),
+                ClassMember::Constructor { range, .. } => {
+                    constructors += 1;
+                    if constructors == 2 {
+                        self.emit(
+                            Diagnostic::error(
+                                ErrorCode::InvalidModifier,
+                                "a class has one constructor: merge the two, using optional or default parameters",
+                            )
+                            .with_range(*range),
+                        );
+                    }
+                    continue;
+                }
+                ClassMember::Field { .. } => continue,
+            };
+            let name = bind.interner.resolve(*key);
+            let refuse = |this: &mut Self, message: String| {
+                this.emit(
+                    Diagnostic::error(ErrorCode::InvalidModifier, message).with_range(*range),
+                );
+            };
+            if modifiers.is_abstract && !c.modifiers.is_abstract {
+                refuse(
+                    self,
+                    format!("'{name}' is abstract, so its class must be declared `abstract`"),
+                );
+            }
+            if modifiers.is_abstract && modifiers.is_static {
+                refuse(
+                    self,
+                    format!("'{name}' cannot be both `abstract` and `static`"),
+                );
+            }
+            if modifiers.is_abstract
+                && modifiers.visibility == Some(vn_core::ast::Visibility::Private)
+            {
+                refuse(
+                    self,
+                    format!("'{name}' cannot be both `abstract` and `private`: nothing could implement it"),
+                );
+            }
+            if modifiers.is_abstract && has_value {
+                refuse(
+                    self,
+                    format!("'{name}' is abstract and cannot have an initializer"),
+                );
+            }
+            if modifiers.is_readonly && is_method_like {
+                refuse(
+                    self,
+                    format!("'{name}' is not a field: `readonly` applies only to fields"),
+                );
+            }
+        }
     }
 }

@@ -1,0 +1,6 @@
+// expect: error[VN4125]
+class Shape {
+    readonly area(): int {
+        return 1;
+    }
+}
