@@ -233,11 +233,9 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
             walk_expr(m, f, cond, errors);
             walk_expr(m, f, then_val, errors);
             walk_expr(m, f, else_val, errors);
-            if then_val.ty != else_val.ty
-                && !matches!(e.ty, BackendTy::Dynamic(crate::ty::DynReason::Union(_)))
-            {
+            if then_val.ty != else_val.ty && !matches!(e.ty, BackendTy::Dynamic(_)) {
                 errors.push(VerifyError::new(
-                    "Select arms have different types and the result is not a union",
+                    "Select arms have different types and the result is not dynamic",
                     e.span,
                 ));
             }

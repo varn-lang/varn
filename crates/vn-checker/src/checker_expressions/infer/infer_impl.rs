@@ -107,9 +107,11 @@ impl<'r> Checker<'r> {
                     f_ty
                 } else if is_empty_object(alternate) && !is_empty_object(consequent) {
                     t_ty
-                } else if t_ty.is_unresolved() {
+                } else if t_ty.is_dynamic() || f_ty.is_dynamic() {
+                    Type::Dynamic
+                } else if t_ty.is_error() {
                     f_ty
-                } else if f_ty.is_unresolved() || t_ty == f_ty {
+                } else if f_ty.is_error() || t_ty == f_ty {
                     t_ty
                 } else {
                     Type::union(

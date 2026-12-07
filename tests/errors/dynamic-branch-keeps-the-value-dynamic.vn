@@ -1,0 +1,5 @@
+// expect: error[VN3033]
+function pick(loose: dynamic, flag: bool): int {
+    const chosen = flag ? loose : 1;
+    return chosen + 1;
+}
