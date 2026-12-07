@@ -39,6 +39,9 @@ impl<'r> Checker<'r> {
                 if let Some(id) = c.id {
                     flow.declare(&id, true);
                 }
+                if let Some(parent) = c.super_class {
+                    self.da_expr(parent, flow, bind);
+                }
                 for member in &c.body {
                     match member {
                         ClassMember::Property {
