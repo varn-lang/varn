@@ -1,0 +1,8 @@
+// expect: error[VN3004]
+interface Named {
+    name: str;
+}
+function greet(who: Named): str {
+    return who.name;
+}
+const text = greet({ name: "a", nmae: "b" });

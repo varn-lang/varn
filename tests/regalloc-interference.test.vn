@@ -38,7 +38,7 @@ function threeFields() {
 }
 
 function literalAtCallSite() {
-    expect(readId({ id: 5, extra: "q" }).toString()).toBe("5")
+    expect(readId({ id: 5 }).toString()).toBe("5")
 }
 
 function receiverOutlivesTheCall() {

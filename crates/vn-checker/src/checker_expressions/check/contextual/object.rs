@@ -176,10 +176,35 @@ impl<'r> Checker<'r> {
             Vec::new()
         };
 
+        let struct_literal = !is_hash
+            && expected_is_nominal
+            && !expected_members.is_empty()
+            && expected.is_some_and(|t| t.builtin_of(&self.ty_table).is_none());
         for prop in properties {
             match prop {
                 ObjectProp::Property { key, value, .. } => {
                     let key_str = prop_key_str(key);
+                    if struct_literal
+                        && let Some(name) = key_str
+                        && !expected_members.iter().any(|m| match m {
+                            ObjectTypeMember::Property { name: member, .. }
+                            | ObjectTypeMember::Method { name: member, .. } => {
+                                member.as_ref() == name
+                            }
+                            ObjectTypeMember::Callable { .. } => false,
+                        })
+                    {
+                        let owner = expected.map_or_else(String::new, |t| {
+                            t.display(&self.ty_table, &bind.interner).to_string()
+                        });
+                        self.emit(
+                            Diagnostic::error(
+                                ErrorCode::MissingProperty,
+                                format!("property '{name}' does not exist on type '{owner}'"),
+                            )
+                            .with_range(self.ast_arena.expr(*value).range),
+                        );
+                    }
                     let prop_expected = key_str.and_then(|k| {
                         expected_members.iter().find_map(|m| match m {
                             ObjectTypeMember::Property { name, ty, .. } if name.as_ref() == k => {
@@ -213,7 +238,18 @@ impl<'r> Checker<'r> {
                         }
                     }
                 }
-                ObjectProp::Spread { argument, .. } => self.check_expr(rec, *argument, bind),
+                ObjectProp::Spread { argument, .. } => {
+                    if struct_literal {
+                        self.emit(
+                            Diagnostic::error(
+                                ErrorCode::RecordRequiresHash,
+                                "a struct literal has a fixed layout and cannot spread another value: write every field, or copy with `value with { field: x }`",
+                            )
+                            .with_range(self.ast_arena.expr(*argument).range),
+                        );
+                    }
+                    self.check_expr(rec, *argument, bind)
+                }
             }
         }
     }

@@ -1,0 +1,6 @@
+// expect: error[VN3004]
+struct Point { x: int; y: int }
+function norm(p: Point): int {
+    return p.x + p.y;
+}
+const n = norm({ x: 1, y: 2, label: "p" });
