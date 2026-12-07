@@ -230,8 +230,8 @@ impl Checker<'_> {
             self.check_reassignable(*name, range, bind);
         }
         let target_ty = self.assign_target_type(rec, leaf, bind);
-        if !target_ty.is_unresolved()
-            && !item_ty.is_unresolved()
+        if !target_ty.is_error()
+            && !item_ty.is_error()
             && !self.types_compatible_cached(&target_ty, &item_ty, Some(bind))
         {
             self.emit(
