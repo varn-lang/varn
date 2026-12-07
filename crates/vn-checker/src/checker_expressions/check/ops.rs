@@ -60,6 +60,11 @@ impl<'r> Checker<'r> {
         let (reason, faults) = match op {
             BinOp::Div | BinOp::Mod => ("division by zero", operand == 0),
             BinOp::Pow => ("a negative integer exponent", operand < 0),
+            BinOp::Shl | BinOp::Shr | BinOp::Ushr => (
+                "a shift amount outside 0..=63",
+                !(0..=63).contains(&operand)
+                    && self.infer_type(rec, left, bind) == vn_sem::types::Type::Int,
+            ),
             BinOp::Add
             | BinOp::Sub
             | BinOp::Mul
@@ -72,9 +77,6 @@ impl<'r> Checker<'r> {
             | BinOp::BitAnd
             | BinOp::BitOr
             | BinOp::BitXor
-            | BinOp::Shl
-            | BinOp::Shr
-            | BinOp::Ushr
             | BinOp::In => return,
         };
         if !faults || !self.infer_type(rec, left, bind).is_integer() {

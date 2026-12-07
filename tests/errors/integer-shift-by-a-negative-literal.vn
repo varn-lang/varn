@@ -1,0 +1,3 @@
+// expect: error[VN3042]
+const count: int = 8;
+print(count >> -1);

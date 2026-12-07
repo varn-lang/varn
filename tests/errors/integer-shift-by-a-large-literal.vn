@@ -1,0 +1,3 @@
+// expect: error[VN3042]
+const mask: int = 1 << 64;
+print(mask);

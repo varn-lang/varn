@@ -49,7 +49,7 @@ manda el código (Ley 12).
 
 ## 3. Números
 
-- Dividir, hacer módulo por el literal `0`, elevar un entero a un exponente literal
+- Dividir, hacer módulo por el literal `0`, desplazar fuera de 0..=63, elevar un entero a un exponente literal
   negativo o indexar con un literal negativo es un error de compilación
   (`integer-division-by-literal-zero.vn`, `integer-modulo-by-literal-zero.vn`,
   `integer-power-with-negative-literal-exponent.vn`,
