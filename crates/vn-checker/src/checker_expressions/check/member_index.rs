@@ -108,7 +108,8 @@ impl<'r> Checker<'r> {
                 || matches!(check_kind, TypeKind::Primitive(vn_core::LangPrimitive::Str))
                 || builtin == Some(vn_core::BuiltinType::Bytes))
                 && actual_k.is_range(&self.ty_table);
-            if !actual_k.is_unresolved()
+            if !actual_k.is_error()
+                && !self.reject_dynamic_operand(&actual_k, "index with", property_range)
                 && !is_range_slice
                 && !self.types_compatible_cached(&expected_k, &actual_k, Some(bind))
             {
@@ -136,7 +137,8 @@ impl<'r> Checker<'r> {
             self.check_expr(rec, property, bind);
             if matches!(check_kind, TypeKind::Primitive(vn_core::LangPrimitive::Str)) {
                 let key = self.infer_type(rec, property, bind);
-                if !key.is_unresolved()
+                if !key.is_error()
+                    && !self.reject_dynamic_operand(&key, "index with", property_range)
                     && !key.is_range(&self.ty_table)
                     && !self.types_compatible_cached(&Type::Int, &key, Some(bind))
                 {

@@ -1,0 +1,5 @@
+// expect: error[VN3033]
+function read(at: dynamic): void {
+    const items = [1];
+    items[at] = 2;
+}
