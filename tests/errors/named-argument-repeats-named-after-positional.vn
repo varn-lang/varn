@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+function area(width: int, height: int): int {
+    return width * height;
+}
+const value = area(width: 3, 2, width: 4);

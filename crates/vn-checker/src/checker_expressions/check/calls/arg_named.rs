@@ -102,14 +102,6 @@ impl<'r> Checker<'r> {
                     (None, None)
                 }
             } else {
-                while positional_param_idx < params.len()
-                    && params[positional_param_idx]
-                        .name
-                        .as_deref()
-                        .is_some_and(|name| named_labels.contains(name))
-                {
-                    positional_param_idx += 1;
-                }
                 let index = positional_param_idx;
                 positional_param_idx += 1;
                 let rest = params
