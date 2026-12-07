@@ -1,0 +1,7 @@
+// expect: error[VN3005]
+class Counter {
+    total: int = 0;
+}
+function reset(counter: Counter?): void {
+    counter?.total = 0;
+}

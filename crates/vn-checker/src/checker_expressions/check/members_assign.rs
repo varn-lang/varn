@@ -10,6 +10,22 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::{ClassMemberKind, ObjectTypeMember};
 
 impl<'r> Checker<'r> {
+    fn assigns_through_optional_chain(&self, target: ExprId) -> bool {
+        let arena = self.ast_arena;
+        let mut current = target;
+        loop {
+            match &arena.expr(current).kind {
+                ExprKind::Member { optional: true, .. } => return true,
+                ExprKind::Member { object, .. } => current = *object,
+                ExprKind::Call { callee, .. } => current = *callee,
+                ExprKind::Paren { expression } | ExprKind::NonNull { expression } => {
+                    current = *expression
+                }
+                _ => return false,
+            }
+        }
+    }
+
     pub(super) fn check_extension_assignment(
         &mut self,
         rec: &mut Recorder,
@@ -18,6 +34,16 @@ impl<'r> Checker<'r> {
     ) {
         let arena = self.ast_arena;
         let target_range = arena.expr(target).range;
+        if self.assigns_through_optional_chain(target) {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::NotAssignable,
+                    "cannot assign through an optional chain: `a?.b = v` would skip the write when `a` is null, so test `a != null` first",
+                )
+                .with_range(target_range),
+            );
+            return;
+        }
         if let ExprKind::Member {
             object,
             computed: true,

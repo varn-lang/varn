@@ -1,0 +1,4 @@
+// expect: error[VN3005]
+function clear(values: int[]?): void {
+    values?.[0] = 0;
+}
