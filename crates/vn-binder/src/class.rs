@@ -92,6 +92,22 @@ impl<'r> super::Binder<'r> {
             extends.map(|(n, o, args)| (self.name_text(n), o.map(|o| self.name_text(o)), args));
 
         let mut final_members = members.clone();
+        let extends = extends.filter(|(parent_name, parent_origin, _)| {
+            let is_local = parent_origin
+                .as_deref()
+                .is_none_or(|o| o == self.source_file.as_ref());
+            let closes_cycle = is_local && self.ancestry_reaches(parent_name, &name);
+            if closes_cycle {
+                self.emit(
+                    vn_core::Diagnostic::error(
+                        vn_core::ErrorCode::CircularTypeReference,
+                        format!("class '{name}' extends itself, directly or through its ancestors"),
+                    )
+                    .with_range(c.range),
+                );
+            }
+            !closes_cycle
+        });
         if let Some((parent_name, parent_origin, parent_args)) = extends {
             let parent_is_local = parent_origin
                 .as_deref()
@@ -189,5 +205,23 @@ impl<'r> super::Binder<'r> {
 
     pub(crate) fn local_interface_members(&self, name: &str) -> Option<&Vec<ClassMemberInfo>> {
         self.type_members.interfaces.get(name)
+    }
+
+    fn ancestry_reaches(&self, start: &str, target: &str) -> bool {
+        let mut seen: Vec<&str> = Vec::new();
+        let mut current = start;
+        loop {
+            if current == target {
+                return true;
+            }
+            if seen.contains(&current) {
+                return false;
+            }
+            seen.push(current);
+            match self.class_parents.get(current) {
+                Some(parent) if parent.origin.is_none() => current = parent.name.as_ref(),
+                Some(_) | None => return false,
+            }
+        }
     }
 }

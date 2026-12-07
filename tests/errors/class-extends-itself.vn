@@ -1,0 +1,2 @@
+// expect: error[VN3009]
+class Node extends Node {}
