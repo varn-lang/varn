@@ -196,9 +196,9 @@ impl fmt::Display for TypeDisplay<'_> {
                 }
                 write!(f, " }}")
             }
-            TypeKind::Tuple(list) if table.get_list(list).is_empty() => write!(f, "#[]"),
+            TypeKind::Tuple(list) if table.get_list(list).is_empty() => write!(f, "[]"),
             TypeKind::Tuple(list) => {
-                write!(f, "#[")?;
+                write!(f, "[")?;
                 let members = table.get_list(list);
                 for (i, m) in members.iter().enumerate() {
                     if i > 0 {

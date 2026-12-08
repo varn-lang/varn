@@ -51,9 +51,6 @@ pub enum ExprKind {
     Object {
         properties: Vec<ObjectProp>,
     },
-    Tuple {
-        elements: Vec<ExprId>,
-    },
     Unary {
         op: super::operators::UnaryOp,
         prefix: bool,

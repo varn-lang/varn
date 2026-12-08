@@ -17,7 +17,7 @@ const reqWithCookies = new Request(
     new RequestInit(
         method: HttpMethod.GET,
         headers: new Map<str,
-        str>([#["cookie", "session_id=xyz789; theme=dark; logged_in=true"]]),
+        str>([["cookie", "session_id=xyz789; theme=dark; logged_in=true"]]),
     ),
 );
 
@@ -27,7 +27,7 @@ const reqJson = new Request(
     new RequestInit(
         method: HttpMethod.POST,
         headers: new Map<str,
-        str>([#["content-type", "application/json"]]),
+        str>([["content-type", "application/json"]]),
         body: "{\"name\":\"Varn\",\"version\":1}",
     ),
 );
@@ -39,7 +39,7 @@ const reqForm = new Request(
     new RequestInit(
         method: HttpMethod.POST,
         headers: new Map<str,
-        str>([#["content-type", "application/x-www-form-urlencoded"]]),
+        str>([["content-type", "application/x-www-form-urlencoded"]]),
         body: "user=alice&action=login",
     ),
 );

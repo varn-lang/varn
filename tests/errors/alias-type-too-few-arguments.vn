@@ -1,5 +1,4 @@
 // expect: error[VN3203]
-// expect: error[VN3001]
-type Pair<A, B> = #[A, B];
-const pair: Pair<int> = #[1, 2];
+type Pair<A, B> = [A, B];
+const pair: Pair<int> = [1, 2];
 print(pair);

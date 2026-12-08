@@ -44,7 +44,6 @@ fn hoist_decl(arena: &AstArena, decl: &Decl, out: &mut Vec<Hoisted>) {
                         | ExprKind::ImportMeta(_)
                         | ExprKind::Array { .. }
                         | ExprKind::Object { .. }
-                        | ExprKind::Tuple { .. }
                         | ExprKind::Unary { .. }
                         | ExprKind::Update { .. }
                         | ExprKind::Binary { .. }
@@ -71,7 +70,6 @@ fn hoist_decl(arena: &AstArena, decl: &Decl, out: &mut Vec<Hoisted>) {
                     },
                     (Pattern::Identifier { .. }, None)
                     | (Pattern::Array { .. }, _)
-                    | (Pattern::Tuple { .. }, _)
                     | (Pattern::Object { .. }, _)
                     | (Pattern::Assignment { .. }, _)
                     | (Pattern::Rest { .. }, _) => None,

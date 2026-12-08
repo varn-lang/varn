@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+const rest: int[] = [2, 3]
+const triple: [int, int, int] = [1, ...rest]
+print(triple)

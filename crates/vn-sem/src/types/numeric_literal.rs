@@ -39,7 +39,6 @@ pub fn const_int_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprId>
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }
@@ -104,7 +103,6 @@ pub fn const_float_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprI
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

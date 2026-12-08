@@ -135,7 +135,7 @@ fn parse_prop_key(s: &mut TokenStream) -> PResult<PropKey> {
             Ok(PropKey::Int(v))
         }
         TokenKind::LBracket => Err(ParseError::invalid(String::from(
-            "a computed key is not statically known: build a Map with `new Map([#[key, value]])`",
+            "a computed key is not statically known: build a Map with `new Map([[key, value]])`",
         ))),
         _ if s.kind().can_be_identifier() || s.kind().is_keyword() => {
             let atom = s.consume_name();

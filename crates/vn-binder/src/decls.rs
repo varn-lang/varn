@@ -244,11 +244,6 @@ impl<'r> super::Binder<'r> {
                     }
                 }
             }
-            ExprKind::Tuple { elements } => {
-                for &e in elements {
-                    self.bind_expr(e);
-                }
-            }
             ExprKind::Object { properties, .. } => {
                 for prop in properties {
                     match prop {

@@ -72,14 +72,14 @@ await describe("objetos: semantica unificada", async () => {
     });
 
     await it("tupla indexa por posicion y compara estructural", async () => {
-        const t = #[1, "uno"];
+        const t: [int, str] = [1, "uno"];
         expect(t[0]).toBe(1);
-        expect(t == #[1, "uno"]).toBe(true);
-        expect(t is #[int, str]).toBe(true);
+        expect(t == [1, "uno"]).toBe(true);
+        expect(t is [int, str]).toBe(true);
     });
 
     await it("map y set van con new, nunca con literal", async () => {
-        const m = new Map([#["a", 1]]);
+        const m = new Map([["a", 1]]);
         m.set("b", 2);
         expect(m.get("a")).toBe(1);
         expect("b" in m).toBe(true);

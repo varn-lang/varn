@@ -1,6 +1,6 @@
 // expect: error[VN3001]
 function take(loose: dynamic): void {
     let first = 0;
-    #[first] = #[loose];
+    [first] = [loose];
     print(first);
 }

@@ -40,11 +40,6 @@ impl<'a> Scopes<'a> {
                     }
                 }
             }
-            ExprKind::Tuple { elements } => {
-                for element in elements {
-                    self.assign_target(*element, also_read);
-                }
-            }
             ExprKind::Object { properties, .. } => {
                 for property in properties {
                     match property {
@@ -118,11 +113,6 @@ impl<'a> Scopes<'a> {
             MatchPattern::Wildcard => {}
             MatchPattern::Literal(expression) => self.expr(*expression),
             MatchPattern::Identifier { name, range } => self.match_binding(*name, *range),
-            MatchPattern::Tuple(items) => {
-                for item in items {
-                    self.match_pattern(item);
-                }
-            }
             MatchPattern::Array { elements, rest } => {
                 for element in elements {
                     self.match_pattern(element);
@@ -198,8 +188,7 @@ impl<'a> Scopes<'a> {
                 }
             }
             ExprKind::Object { properties, .. } => self.properties(properties),
-            ExprKind::Tuple { elements }
-            | ExprKind::Sequence {
+            ExprKind::Sequence {
                 expressions: elements,
             } => {
                 for element in elements {

@@ -246,14 +246,7 @@ pub(crate) fn infer_mapping_from_args(
 
     let mut deferred: Vec<(Type, Type)> = Vec::new();
     for (param, arg) in aligned.iter().copied() {
-        let is_arrow = match arg {
-            Arg::Positional(e) => matches!(checker.ast_arena.expr(*e).kind, ExprKind::Arrow { .. }),
-            Arg::Named { value, .. } => {
-                matches!(checker.ast_arena.expr(*value).kind, ExprKind::Arrow { .. })
-            }
-            Arg::Spread(_) => false,
-        };
-        if is_arrow {
+        if takes_context(arg, checker) {
             continue;
         }
         let arg_ty = match arg {
@@ -277,19 +270,17 @@ pub(crate) fn infer_mapping_from_args(
     }
 
     for (param, arg) in aligned.iter().copied() {
-        let is_arrow = match arg {
-            Arg::Positional(e) => matches!(checker.ast_arena.expr(*e).kind, ExprKind::Arrow { .. }),
-            Arg::Named { value, .. } => {
-                matches!(checker.ast_arena.expr(*value).kind, ExprKind::Arrow { .. })
-            }
-            Arg::Spread(_) => false,
-        };
-        if !is_arrow {
+        if !takes_context(arg, checker) {
             continue;
         }
 
         let mapped_param_ty = map_generics_cached(checker, &param, &mapping);
         let arg_ty = match arg {
+            Arg::Positional(e) | Arg::Named { value: e, .. }
+                if matches!(checker.ast_arena.expr(*e).kind, ExprKind::Array { .. }) =>
+            {
+                checker.infer_expecting(rec, *e, mapped_param_ty, bind)
+            }
             Arg::Positional(e) | Arg::Named { value: e, .. } => {
                 let mapped_kind = checker.ty_table.get(mapped_param_ty.0);
                 if let TypeKind::Fn(fid) = mapped_kind {
@@ -325,6 +316,17 @@ pub(crate) fn infer_mapping_from_args(
     checker.infer_from_generic_values(&deferred, type_params, &mut mapping, bind);
 
     mapping
+}
+
+fn takes_context(arg: &Arg, checker: &Checker) -> bool {
+    let value = match arg {
+        Arg::Positional(e) | Arg::Named { value: e, .. } => *e,
+        Arg::Spread(_) => return false,
+    };
+    matches!(
+        checker.ast_arena.expr(value).kind,
+        ExprKind::Arrow { .. } | ExprKind::Array { .. }
+    )
 }
 
 fn infer_arrow_with_context(

@@ -22,7 +22,6 @@ impl Binder<'_> {
             let is_literal = variable.declarators.iter().any(|d| match &d.id {
                 Pattern::Identifier { origin, .. } => *origin == BindingOrigin::RegexLiteral,
                 Pattern::Array { .. }
-                | Pattern::Tuple { .. }
                 | Pattern::Object { .. }
                 | Pattern::Assignment { .. }
                 | Pattern::Rest { .. } => false,

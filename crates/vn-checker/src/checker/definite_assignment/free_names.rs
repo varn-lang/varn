@@ -82,7 +82,6 @@ impl Collector<'_> {
                 self.declared.insert(*name);
             }
             MatchPattern::Record { fields, .. } => self.match_fields(fields),
-            MatchPattern::Tuple(items) => items.iter().for_each(|p| self.match_bindings(p)),
             MatchPattern::Array { elements, rest } => {
                 elements.iter().for_each(|p| self.match_bindings(p));
                 if let vn_core::ast::SequenceRest::Bind { name, .. } = rest {
@@ -159,7 +158,6 @@ impl Collector<'_> {
             | ExprKind::Super
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Binary { .. }

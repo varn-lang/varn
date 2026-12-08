@@ -32,8 +32,7 @@ fn parse_match_subject_tuple(s: &mut TokenStream, open: vn_core::SourceRange) ->
     let first = super::super::super::parse_expr(s)?;
     if s.check(TokenKind::Comma) {
         return Err(ParseError::invalid(
-            "a tuple subject is written `#[a, b]`: `match (a, b)` only takes one subject"
-                .to_owned(),
+            "a tuple subject is written `[a, b]`: `match (a, b)` only takes one subject".to_owned(),
         ));
     }
     s.expect(TokenKind::RParen)?;

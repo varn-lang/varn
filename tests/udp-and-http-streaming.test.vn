@@ -32,7 +32,7 @@ function testHttpResponseStreamShape(): void {
         "first chunk\n",
         200,
         new Map<str,
-        str>([#["Content-Type", "text/plain"]]),
+        str>([["Content-Type", "text/plain"]]),
     );
     res.stream(reader);
     expect(res.status).toBe(200);

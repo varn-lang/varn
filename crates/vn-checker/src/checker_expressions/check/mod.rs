@@ -233,12 +233,16 @@ impl<'r> Checker<'r> {
 
             ExprKind::Array { elements } => {
                 let elements = elements.clone();
-                self.check_array_with_context(rec, expr, &elements, bind)
-            }
-
-            ExprKind::Tuple { elements } => {
-                let elements = elements.clone();
-                self.check_tuple_with_context(rec, expr, &elements, bind)
+                let adopted_tuple = rec.adopted_literals.get(&expr.index()).is_some_and(|ty| {
+                    matches!(self.ty_table.get(ty.0), vn_core::TypeKind::Tuple(_))
+                });
+                let decided = self
+                    .sequence_is_tuple(expr, bind)
+                    .or_else(|| adopted_tuple.then_some(None));
+                match decided {
+                    Some(slots) => self.check_tuple_with_context(rec, expr, &elements, slots, bind),
+                    None => self.check_array_with_context(rec, expr, &elements, bind),
+                }
             }
 
             ExprKind::Object { properties } => {

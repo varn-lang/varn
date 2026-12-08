@@ -48,10 +48,10 @@ impl<'a> FnEmitter<'a> {
                 let l = self.lower_expr(*lit);
                 (self.equality(BinOp::Eq, s.clone(), l, s.span), vec![])
             }
-            MatchPattern::Tuple(items) => {
+            MatchPattern::Array { elements, .. } if matches!(s.ty, BackendTy::Tuple(_)) => {
                 let mut cond = self.present_guard(s);
                 let mut binds = Vec::new();
-                for (at, item) in items.iter().enumerate() {
+                for (at, item) in elements.iter().enumerate() {
                     let element = self.element_read(s, at);
                     let (test, mut bound) = self.match_pattern(&element, item);
                     cond = self.and_cond(cond, test);

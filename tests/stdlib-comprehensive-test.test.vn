@@ -124,7 +124,7 @@ async function runComprehensiveTest(): Task<void> {
     expect(getMetadata<str, str, List<str>>("my_key", list)).toBe("my_val");
     expect(hasMetadata("my_key", list)).toBeTruthy();
 
-    const _mkey = MetaKey.create<#[int, int], str>();
+    const _mkey = MetaKey.create<[int, int], str>();
     expect(getMetadata<str, str, List<str>>("my_key", list)).toBe("my_val");
     expect(hasMetadata("my_key", list)).toBeTruthy();
 
@@ -218,7 +218,7 @@ async function runComprehensiveTest(): Task<void> {
     const readonlyVar: { readonly a: bool } = { a: true };
     const requiredVar: { x: int; y: str } = { x: 10, y: "yes" };
     const mutableVar: { a: bool } = { a: false };
-    const recordVar = new Map([#["tested", 100]]);
+    const recordVar = new Map([["tested", 100]]);
 
     expect(partialVar.x).toBe(42);
     expect(readonlyVar.a).toBe(true);

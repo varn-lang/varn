@@ -44,7 +44,6 @@ fn this_field_target(e: ExprId, arena: &AstArena, interner: &AtomInterner) -> Op
                 | ExprKind::Super
                 | ExprKind::Array { .. }
                 | ExprKind::Object { .. }
-                | ExprKind::Tuple { .. }
                 | ExprKind::Unary { .. }
                 | ExprKind::Update { .. }
                 | ExprKind::Binary { .. }
@@ -89,7 +88,6 @@ fn this_field_target(e: ExprId, arena: &AstArena, interner: &AtomInterner) -> Op
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

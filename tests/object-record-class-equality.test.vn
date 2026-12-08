@@ -17,13 +17,13 @@ struct Cell {
 }
 struct Holder {
     p: Cell;
-    t: #[int, #[int, int]]
+    t: [int, [int, int]]
 }
 struct Bag {
-    a: #[int, int]
+    a: [int, int]
 }
-const r1 = new Holder(new Cell(1), #[1, #[2, 3]])
-const r2 = new Holder(new Cell(1), #[1, #[2, 3]])
+const r1 = new Holder(new Cell(1), [1, [2, 3]])
+const r2 = new Holder(new Cell(1), [1, [2, 3]])
 
 enum Shape {
     Circle(float),
@@ -43,9 +43,11 @@ await describe("131 object struct class equality", async () => {
     });
 
     await it("group 1 part 2", async () => {
-        expect(#[1, "a"] == #[1, "a"] && !(#[1, 2] == #[1, 3])).toBeTruthy();
-        expect(new Bag(#[1, 2]) == new Bag(#[1, 2])).toBeTruthy();
-        expect(!(new Bag(#[1, 2]) == new Bag(#[1, 3]))).toBeTruthy();
+        const left: [int, str] = [1, "a"];
+        const pair: [int, int] = [1, 2];
+        expect(left == [1, "a"] && !(pair == [1, 3])).toBeTruthy();
+        expect(new Bag([1, 2]) == new Bag([1, 2])).toBeTruthy();
+        expect(!(new Bag([1, 2]) == new Bag([1, 3]))).toBeTruthy();
         expect(!(sameValue([1], [1]))).toBeTruthy();
         expect(Shape.Circle(1.0) == Shape.Circle(1.0)).toBeTruthy();
     });

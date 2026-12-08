@@ -74,7 +74,6 @@ impl<'r> Checker<'r> {
             | ExprKind::Super
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Binary { .. }

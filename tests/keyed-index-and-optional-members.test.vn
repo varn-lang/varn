@@ -45,7 +45,7 @@ function describeValue(value: str | str[] | null): int {
 }
 function afterContinue(q: Map<str, str | str[]>): int {
     let n = 0
-    for(const #[_key, value] in q) {
+    for(const [_key, value] in q) {
         if(value is str[]) {
             for(const item in value) {
                 n = n + size(item)
@@ -108,7 +108,7 @@ await describe("187 keyed index and optional members", async () => {
     })
 
     await it("a map built from entries reads a missing key as null", async () => {
-        const d = new Map([#["x", "1"]])
+        const d = new Map([["x", "1"]])
         expect(entryRead(d, "x")).toBe("1")
         expect(entryRead(d, "nope")).toBe("missing")
     })
@@ -126,7 +126,7 @@ await describe("187 keyed index and optional members", async () => {
         expect(describeValue(null)).toBe(-1)
         expect(describeValue("abc")).toBe(3)
         expect(describeValue(["a", "b"])).toBe(2)
-        expect(afterContinue(new Map<str, str | str[]>([#["a", "xx"], #["b", ["y", "zzz"]]]))).toBe(
+        expect(afterContinue(new Map<str, str | str[]>([["a", "xx"], ["b", ["y", "zzz"]]]))).toBe(
             6,
         )
         expect(parenthesised("four")).toBe(4)

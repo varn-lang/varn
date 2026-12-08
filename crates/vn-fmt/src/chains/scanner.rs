@@ -105,7 +105,6 @@ impl Scanner<'_> {
                 | ExprKind::ImportMeta(_)
                 | ExprKind::Array { .. }
                 | ExprKind::Object { .. }
-                | ExprKind::Tuple { .. }
                 | ExprKind::Unary { .. }
                 | ExprKind::Update { .. }
                 | ExprKind::Member { .. }
@@ -283,7 +282,6 @@ impl Scanner<'_> {
             | ExprKind::ImportMeta(_)
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Assign { .. }

@@ -1,4 +1,4 @@
 // expect: error[VN3001]
-const t = #[1, "a", true]
-const #[x, ...r] = t
+const t: [int, str, bool] = [1, "a", true]
+const [x, ...r] = t
 const n: int = r[0]

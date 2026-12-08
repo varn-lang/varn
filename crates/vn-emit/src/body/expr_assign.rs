@@ -78,7 +78,6 @@ impl<'a> FnEmitter<'a> {
             | vn_core::ast::ExprKind::Super
             | vn_core::ast::ExprKind::Array { .. }
             | vn_core::ast::ExprKind::Object { .. }
-            | vn_core::ast::ExprKind::Tuple { .. }
             | vn_core::ast::ExprKind::Unary { .. }
             | vn_core::ast::ExprKind::Update { .. }
             | vn_core::ast::ExprKind::Binary { .. }

@@ -37,22 +37,19 @@ impl<'r> Checker<'r> {
                     self.record_type_with_symbol(rec, 0, *value_ty, id);
                 }
             }
-            MatchPattern::Tuple(items) => {
-                let present = self.present_subject(value_ty);
-                let shape = self.sequence_shape(&present, true, items.len(), false, range, bind);
-                for (at, item) in items.iter().enumerate() {
-                    let item_ty = match &shape.fixed {
-                        Some(fixed) => fixed.get(at).copied().unwrap_or(Type::Error),
-                        None => shape.element,
-                    };
-                    self.check_pattern_match(rec, item, &item_ty, range, bind);
-                }
-            }
             MatchPattern::Array { elements, rest } => {
                 let present = self.present_subject(value_ty);
+                if !matches!(rest, SequenceRest::Closed) && self.tuple_subject(&present) {
+                    self.emit(
+                        vn_core::Diagnostic::error(
+                            vn_core::ErrorCode::MatchPatternTypeMismatch,
+                            "a tuple pattern in a `match` lists each element: `...` takes the rest of an array",
+                        )
+                        .with_range(range),
+                    );
+                }
                 let shape = self.sequence_shape(
                     &present,
-                    false,
                     elements.len(),
                     !matches!(rest, SequenceRest::Closed),
                     range,

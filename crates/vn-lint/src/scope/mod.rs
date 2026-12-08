@@ -78,10 +78,7 @@ pub(super) struct Declare {
 }
 
 pub(super) fn positional(pattern: &Pattern) -> bool {
-    matches!(
-        pattern,
-        Pattern::Identifier { .. } | Pattern::Array { .. } | Pattern::Tuple { .. }
-    )
+    matches!(pattern, Pattern::Identifier { .. } | Pattern::Array { .. })
 }
 
 mod decl;
@@ -351,7 +348,7 @@ impl<'a> Scopes<'a> {
                     import: how.import,
                 },
             ),
-            Pattern::Array { elements, rest, .. } | Pattern::Tuple { elements, rest, .. } => {
+            Pattern::Array { elements, rest, .. } => {
                 for element in elements.iter().flatten() {
                     self.declare_pattern(&element.pattern, how);
                 }

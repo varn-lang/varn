@@ -201,7 +201,6 @@ fn collect_in_expr(a: &AstArena, expr: ExprId, line: u32, col: u32, ranges: &mut
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Update { .. }
         | ExprKind::Logical { .. }
         | ExprKind::Assign { .. }

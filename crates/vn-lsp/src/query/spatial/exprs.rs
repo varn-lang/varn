@@ -38,8 +38,7 @@ pub(super) fn collect_expr(a: &AstArena, id: &ExprId, out: &mut Vec<SpatialEntry
                 collect_object_prop(a, prop, out);
             }
         }
-        ExprKind::Tuple { elements }
-        | ExprKind::Sequence {
+        ExprKind::Sequence {
             expressions: elements,
         } => {
             for el in elements {

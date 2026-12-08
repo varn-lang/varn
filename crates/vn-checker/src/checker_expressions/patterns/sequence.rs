@@ -13,7 +13,6 @@ impl Checker<'_> {
     pub(crate) fn sequence_shape(
         &mut self,
         value_ty: &Type,
-        tuple_pattern: bool,
         element_count: usize,
         has_rest: bool,
         range: vn_core::SourceRange,
@@ -31,7 +30,6 @@ impl Checker<'_> {
             } else {
                 None
             };
-        let value_is_array = matches!(self.ty_table.get(value_ty.0), vn_core::TypeKind::Array(_));
         let element = match &fixed {
             Some(_) => Some(Type::Error),
             None => self.positional_element(value_ty),
@@ -54,29 +52,6 @@ impl Checker<'_> {
                 sequence: false,
             };
         };
-        if tuple_pattern && value_is_array {
-            self.emit(
-                vn_core::Diagnostic::error(
-                    vn_core::ErrorCode::TypeMismatch,
-                    format!(
-                        "'{}' is an array: destructure it with [a, b], not #[a, b]",
-                        value_ty.display(&self.ty_table, &bind.interner)
-                    ),
-                )
-                .with_range(range),
-            );
-        } else if !tuple_pattern && fixed.is_some() {
-            self.emit(
-                vn_core::Diagnostic::error(
-                    vn_core::ErrorCode::TypeMismatch,
-                    format!(
-                        "'{}' is a tuple: destructure it with #[a, b], not [a, b]",
-                        value_ty.display(&self.ty_table, &bind.interner)
-                    ),
-                )
-                .with_range(range),
-            );
-        }
         if let Some(items) = &fixed {
             let arity_ok = if has_rest {
                 element_count <= items.len()

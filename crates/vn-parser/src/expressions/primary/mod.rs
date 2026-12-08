@@ -135,13 +135,13 @@ pub fn parse_primary_expr(s: &mut TokenStream) -> PResult<ExprId> {
             s.advance();
             if s.eat(TokenKind::RParen) {
                 return Err(ParseError::invalid(
-                    "unit is written `#[ ]`: `()` only groups an expression".to_owned(),
+                    "unit is written `[]`: `()` only groups an expression".to_owned(),
                 ));
             }
             let expr = parse_expr(s)?;
             if s.check(TokenKind::Comma) {
                 return Err(ParseError::invalid(
-                    "a tuple is written `#[a, b]`: `(a, b)` only groups an expression".to_owned(),
+                    "a tuple is written `[a, b]`: `(a, b)` only groups an expression".to_owned(),
                 ));
             }
             s.expect(TokenKind::RParen)?;
@@ -309,38 +309,13 @@ pub fn parse_primary_expr(s: &mut TokenStream) -> PResult<ExprId> {
 }
 
 fn parse_hash_expr(s: &mut TokenStream) -> PResult<ExprId> {
-    let start_range = s.range();
     s.advance();
-    if s.check(TokenKind::LBracket) {
-        s.advance();
-        let mut elements = vec![];
-        while !s.check(TokenKind::RBracket) && !s.is_eof() {
-            if s.check(TokenKind::Comma) {
-                s.advance();
-                continue;
-            }
-            if s.check(TokenKind::DotDotDot) {
-                s.advance();
-                let inner = super::parse_assign_expr(s)?;
-                let spread_range = s.span_from(start_range);
-                elements.push(s.expr(spread_range, ExprKind::Spread { argument: inner }));
-            } else {
-                elements.push(super::parse_assign_expr(s)?);
-            }
-            if !s.eat(TokenKind::Comma) {
-                break;
-            }
-        }
-        s.expect(TokenKind::RBracket)?;
-        let full_range = s.span_from(start_range);
-        return Ok(s.expr(full_range, ExprKind::Tuple { elements }));
-    }
-    if s.check(TokenKind::LBrace) {
-        return Err(ParseError::invalid(
-            vn_core::ForeignForm::HashRecord.message(),
-        ));
-    }
-    Err(ParseError::invalid(
-        "expected `#[...]` for a tuple or `#name(...)` for a macro".to_owned(),
-    ))
+    let form = if s.check(TokenKind::LBrace) {
+        vn_core::ForeignForm::HashRecord.message()
+    } else if s.check(TokenKind::LBracket) {
+        vn_core::ForeignForm::HashTuple.message()
+    } else {
+        "expected `#name(...)` for a macro".to_owned()
+    };
+    Err(ParseError::invalid(form))
 }

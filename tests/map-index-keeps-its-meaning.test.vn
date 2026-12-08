@@ -16,7 +16,7 @@ function describeAny(_animal: Animal): int {
 
 await describe("264 index by name", async () => {
     await it("a map index yields an optional value", async () => {
-        const settings: Settings = new Map([#["retries", 3]]);
+        const settings: Settings = new Map([["retries", 3]]);
         const retries: int? = settings["retries"];
         const missing: int? = settings["timeout"];
         expect(retries).toBe(3);

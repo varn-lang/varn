@@ -24,26 +24,11 @@ pub(super) fn parse_match_list(
 
 pub(super) fn parse_hash_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {
     s.expect(TokenKind::Hash)?;
-    if s.check(TokenKind::LBracket) {
-        s.expect(TokenKind::LBracket)?;
-        let mut items = vec![];
-        while !s.check(TokenKind::RBracket) && !s.is_eof() {
-            items.push(parse_match_pattern(s)?);
-            if !s.eat(TokenKind::Comma) {
-                break;
-            }
-        }
-        s.expect(TokenKind::RBracket)?;
-        return Ok(MatchPattern::Tuple(items));
-    }
-    if s.check(TokenKind::LBrace) {
-        return Err(ParseError::invalid(
-            vn_core::ForeignForm::HashRecord.message(),
-        ));
-    }
-    Err(ParseError::invalid(
-        "expected `#[...]` for a tuple pattern".to_owned(),
-    ))
+    Err(ParseError::invalid(if s.check(TokenKind::LBrace) {
+        vn_core::ForeignForm::HashRecord.message()
+    } else {
+        vn_core::ForeignForm::HashTuple.message()
+    }))
 }
 
 pub(super) fn parse_array_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> {

@@ -351,7 +351,6 @@ impl AstJson<'_> {
             | ExprKind::Super
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Update { .. }
             | ExprKind::Logical { .. }
             | ExprKind::Conditional { .. }

@@ -173,6 +173,13 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 - `#{ ... }` de la propuesta de Records y Tuples: un record se escribe `{ x: 1 }`
   y su tipo `{ x: int }` (`hash-record-is-not-varn.vn`,
   `hash-record-type-is-not-varn.vn`).
+- `#[ ... ]` de la misma propuesta: una tupla se escribe `[1, "a"]` y su tipo
+  `[int, str]` (`hash-tuple-is-not-varn.vn`). Un literal `[...]` es tupla cuando
+  su contexto la pide (tipo esperado tupla, sujeto de `match`, destructuración
+  posicional, comparación con una tupla) y array en cualquier otro caso. Una
+  tupla enumera sus elementos: `...` dentro de ella es un error
+  (`tuple-literal-cannot-spread.vn`), y un patrón de `match` sobre una tupla no
+  toma resto (`match-rest-on-a-tuple.vn`).
 
 ## Pendiente
 

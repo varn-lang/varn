@@ -38,11 +38,6 @@ pub enum Pattern {
         rest: Option<Box<Pattern>>,
         range: SourceRange,
     },
-    Tuple {
-        elements: Vec<Option<ArrayPatternEl>>,
-        rest: Option<Box<Pattern>>,
-        range: SourceRange,
-    },
     Object {
         properties: Vec<ObjPatternProp>,
         rest: Option<Box<Pattern>>,
@@ -70,7 +65,7 @@ impl Pattern {
     fn collect_bound_names(&self, out: &mut Vec<Atom>) {
         match self {
             Pattern::Identifier { name, .. } => out.push(*name),
-            Pattern::Array { elements, rest, .. } | Pattern::Tuple { elements, rest, .. } => {
+            Pattern::Array { elements, rest, .. } => {
                 for element in elements.iter().flatten() {
                     element.pattern.collect_bound_names(out);
                 }
@@ -97,7 +92,6 @@ impl Pattern {
         match self {
             Pattern::Identifier { range, .. } => range,
             Pattern::Array { range, .. } => range,
-            Pattern::Tuple { range, .. } => range,
             Pattern::Object { range, .. } => range,
             Pattern::Assignment { range, .. } => range,
             Pattern::Rest { range, .. } => range,
@@ -137,7 +131,6 @@ pub enum MatchPattern {
         name: Atom,
         range: SourceRange,
     },
-    Tuple(Vec<MatchPattern>),
     Array {
         elements: Vec<MatchPattern>,
         rest: SequenceRest,
@@ -195,7 +188,6 @@ pub fn literal_variant_name(arena: &super::AstArena, expr: ExprId) -> Option<Ato
             | ExprKind::ImportMeta(_)
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Binary { .. }
@@ -239,7 +231,6 @@ pub fn literal_variant_name(arena: &super::AstArena, expr: ExprId) -> Option<Ato
         | ExprKind::ImportMeta(_)
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

@@ -30,7 +30,6 @@ pub(super) fn infer_member(c: &mut CallTypeCtx, object: ExprId, property: ExprId
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

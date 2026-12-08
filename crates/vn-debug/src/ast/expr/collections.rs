@@ -115,7 +115,6 @@ pub(super) fn try_print(
         | ExprKind::This
         | ExprKind::ImportMeta(_)
         | ExprKind::Super
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

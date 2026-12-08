@@ -84,11 +84,17 @@ impl<'a> FnEmitter<'a> {
 
     pub(super) fn lower_tuple(
         &mut self,
-        elements: &[ExprId],
+        elements: &[ArrayEl],
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
-        let xs = elements.iter().map(|&e| self.lower_expr(e)).collect();
+        let xs = elements
+            .iter()
+            .filter_map(|el| match el {
+                ArrayEl::Expr(e) => Some(self.lower_expr(*e)),
+                ArrayEl::Spread(_) | ArrayEl::Hole => None,
+            })
+            .collect();
         TirExpr {
             kind: TirExprKind::TupleLit(xs),
             ty,

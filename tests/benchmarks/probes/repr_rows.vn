@@ -58,15 +58,15 @@ row("arraylit3", () => {
 row("map3", () => {
     const k: Map<str, int>[] = [];
     for(let i = 0; i < N; i = i + 1) {
-        k.push(new Map([#["a", i], #["b", 2], #["c", 3]]));
+        k.push(new Map([["a", i], ["b", 2], ["c", 3]]));
     }
     return k.length;
 });
 row("map_get_heapkey", () => {
     const m = new Map([
-        #["authorization", "Bearer x"],
-        #["content-type", "json"],
-        #["user-agent", "probe"],
+        ["authorization", "Bearer x"],
+        ["content-type", "json"],
+        ["user-agent", "probe"],
     ]);
     const keys = ["authorization", "content-type", "user-agent"];
     let total = 0;

@@ -1,7 +1,6 @@
 use super::Checker;
 use crate::checker::recorder::Recorder;
 use crate::checker_expressions::check::calls::Supplied;
-use vn_core::ast::ExprId;
 use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
@@ -15,10 +14,25 @@ impl<'r> Checker<'r> {
     ) -> Type {
         let mut elem_tys = Vec::new();
         let mut holds_dynamic = false;
+        let element_expected = self.expected_for(expr).and_then(|expected| {
+            let element = expected
+                .non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table))
+                .get_array_element_type(&self.ty_table);
+            (!element.is_error()).then_some(element)
+        });
         for el in elements {
             match el {
                 vn_core::ast::ArrayEl::Expr(e) => {
-                    let ty = self.infer_type(rec, *e, bind);
+                    let nested_sequence = matches!(
+                        self.ast_arena.expr(*e).kind,
+                        vn_core::ast::ExprKind::Array { .. }
+                    );
+                    let ty = match element_expected {
+                        Some(expected) if nested_sequence => {
+                            self.infer_expecting(rec, *e, expected, bind)
+                        }
+                        Some(_) | None => self.infer_type(rec, *e, bind),
+                    };
                     if ty.is_dynamic() {
                         holds_dynamic = true;
                     } else if !ty.is_error() {
@@ -82,16 +96,29 @@ impl<'r> Checker<'r> {
         }
     }
 
-    pub(super) fn infer_tuple(
+    pub(crate) fn infer_tuple(
         &mut self,
         rec: &mut Recorder,
-        elements: &[ExprId],
+        elements: &[vn_core::ast::ArrayEl],
+        slots: Option<&[Type]>,
         bind: &BindResult,
     ) -> Type {
-        let elem_tys: Vec<Type> = elements
-            .iter()
-            .map(|e| self.infer_type(rec, *e, bind))
-            .collect();
+        let mut elem_tys: Vec<Type> = Vec::with_capacity(elements.len());
+        for (index, element) in elements.iter().enumerate() {
+            let vn_core::ast::ArrayEl::Expr(e) = element else {
+                continue;
+            };
+            let slot = slots.and_then(|slots| slots.get(index).copied());
+            let nested_sequence = matches!(
+                self.ast_arena.expr(*e).kind,
+                vn_core::ast::ExprKind::Array { .. }
+            );
+            let ty = match slot {
+                Some(slot) if nested_sequence => self.infer_expecting(rec, *e, slot, bind),
+                Some(_) | None => self.infer_type(rec, *e, bind),
+            };
+            elem_tys.push(ty);
+        }
         let ids: Vec<vn_sem::types::CheckerTyId> = elem_tys.iter().map(|t| t.0).collect();
         let list = std::sync::Arc::make_mut(&mut self.ty_table).intern_list(&ids);
         Type::resolved(

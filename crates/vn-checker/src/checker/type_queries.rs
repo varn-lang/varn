@@ -14,7 +14,7 @@ impl<'r> Checker<'r> {
     ) -> Type {
         if matches!(
             self.ast_arena.expr(expr).kind,
-            vn_core::ast::ExprKind::Object { .. }
+            vn_core::ast::ExprKind::Object { .. } | vn_core::ast::ExprKind::Array { .. }
         ) && let Some(built) = rec.adopted_literals.get(&expr.index())
         {
             return *built;

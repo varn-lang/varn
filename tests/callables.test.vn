@@ -35,7 +35,7 @@ class Forwarded extends Built {
 }
 class FromTuple extends Built {
     constructor() {
-        super(...#[7, "t"]);
+        super(...([7, "t"] as [int, str]));
     }
 }
 
@@ -81,14 +81,14 @@ await describe("callables: argument shapes", async () => {
         expect(show(1)).toBe("1|d|false");
         expect(arrow(c: true, a: 1)).toBe("1|d|true");
         expect(expression(1, c: true)).toBe("1|d|true");
-        expect(show(...#[1, "t"], c: true)).toBe("1|t|true");
-        expect(show(1, ...#["s", true])).toBe("1|s|true");
+        expect(show(...([1, "t"] as [int, str]), c: true)).toBe("1|t|true");
+        expect(show(1, ...(["s", true] as [str, bool]))).toBe("1|s|true");
         expect(show(1, null)).toBe("1|d|false");
     });
 
     await it("methods, statics, constructors and super", async () => {
         expect(new Shapes().show(b: "y", a: 2)).toBe("2|y|false");
-        expect(Shapes.make(...#[1], c: true)).toBe("1|d|true");
+        expect(Shapes.make(...([1] as [int]), c: true)).toBe("1|d|true");
         expect(new Built(c: true, a: 2).out).toBe("2|d|true");
         expect(new Forwarded().out).toBe("7|d|true");
         expect(new FromTuple().out).toBe("7|t|false");
@@ -96,12 +96,12 @@ await describe("callables: argument shapes", async () => {
 
     await it("extension, enum method, namespace, imports", async () => {
         expect(3.tagged(b: "z", a: 1)).toBe("3:1z");
-        expect(3.tagged(...#[1])).toBe("3:1d");
+        expect(3.tagged(...([1] as [int]))).toBe("3:1d");
         expect(1.patterned({ a: 4 })).toBe(5);
         expect(Pick.One.show(b: "z", a: 1)).toBe("1z");
         expect(Spaced.show(1)).toBe("1d");
         expect(labelled(c: true, a: 1)).toBe("1|d|true");
-        expect(lib.labelled(...#[1, "t"])).toBe("1|t|false");
+        expect(lib.labelled(...([1, "t"] as [int, str]))).toBe("1|t|false");
     });
 
     await it("bound methods and function values", async () => {
@@ -116,7 +116,7 @@ await describe("callables: argument shapes", async () => {
 
     await it("rest and spread", async () => {
         expect(gather(1, ...[])).toBe("1:");
-        expect(gather(...#[1, 2])).toBe("1:2");
+        expect(gather(...([1, 2] as [int, int]))).toBe("1:2");
         expect(gather(a: 1, ...[2])).toBe("1:2");
         expect(gather(1, ...[2], ...[3])).toBe("1:2,3");
         const source = [1];
@@ -131,7 +131,7 @@ await describe("callables: argument shapes", async () => {
     await it("enum variants take every argument shape", async () => {
         expect(read(Boxed.Pair(1, "a"))).toBe("1a");
         expect(read(Boxed.Pair(y: "a", x: 1))).toBe("1a");
-        expect(read(Boxed.Pair(...#[1, "a"]))).toBe("1a");
+        expect(read(Boxed.Pair(...([1, "a"] as [int, str])))).toBe("1a");
     });
 });
 
@@ -165,9 +165,9 @@ await describe("callables: evaluation order", async () => {
     });
 
     await it("evaluates a spread once and in place", async () => {
-        const pair = (): #[int, int] => {
+        const pair = (): [int, int] => {
             seen.push("t");
-            return #[1, 2];
+            return [1, 2];
         };
         expect(three(note("a", 0), ...pair())).toBe("0,1,2");
         expect(trace()).toBe("at");
@@ -242,7 +242,7 @@ await describe("callables: defaults and function types", async () => {
 
     await it("generics infer from named, spread and rest arguments", async () => {
         expect(second(b: "x", a: 1).length).toBe(1);
-        expect(second(...#[1, "xy"]).length).toBe(2);
+        expect(second(...([1, "xy"] as [int, str])).length).toBe(2);
         expect(first(1, 2) + 1).toBe(2);
         expect(first(...[3]) + 1).toBe(4);
         expect(padded(1, ...[])).toBe(0);

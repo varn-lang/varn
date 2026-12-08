@@ -3,7 +3,7 @@ use super::{ArrayEl, AstArena, ExprId, ExprKind, ObjectProp};
 
 pub fn is_destructure_target(arena: &AstArena, target: ExprId) -> bool {
     match &arena.expr(target).kind {
-        ExprKind::Array { .. } | ExprKind::Tuple { .. } | ExprKind::Object { .. } => true,
+        ExprKind::Array { .. } | ExprKind::Object { .. } => true,
         ExprKind::IntLiteral { .. }
         | ExprKind::FloatLiteral { .. }
         | ExprKind::BigIntLiteral { .. }
@@ -71,11 +71,6 @@ fn collect_parts(arena: &AstArena, target: ExprId, out: &mut DestructureParts) {
                     ArrayEl::Expr(e) | ArrayEl::Spread(e) => collect_parts(arena, *e, out),
                     ArrayEl::Hole => {}
                 }
-            }
-        }
-        ExprKind::Tuple { elements } => {
-            for e in elements {
-                collect_parts(arena, *e, out);
             }
         }
         ExprKind::Object { properties, .. } => {

@@ -102,8 +102,25 @@ impl<'r> Checker<'r> {
         arena: &vn_core::ast::AstArena,
         bind: &BindResult,
     ) {
-        self.check_expr(rec, left, bind);
-        self.check_expr(rec, right, bind);
+        let is_sequence =
+            |e: ExprId| matches!(arena.expr(e).kind, vn_core::ast::ExprKind::Array { .. });
+        let compared = matches!(op, BinOp::Eq | BinOp::Ne);
+        match (compared, is_sequence(left), is_sequence(right)) {
+            (true, true, false) => {
+                self.check_expr(rec, right, bind);
+                let other = self.infer_type(rec, right, bind);
+                self.with_expected(Some(other), |c| c.check_expr(rec, left, bind));
+            }
+            (true, false, true) => {
+                self.check_expr(rec, left, bind);
+                let other = self.infer_type(rec, left, bind);
+                self.with_expected(Some(other), |c| c.check_expr(rec, right, bind));
+            }
+            (true, true, true) | (true, false, false) | (false, _, _) => {
+                self.check_expr(rec, left, bind);
+                self.check_expr(rec, right, bind);
+            }
+        }
 
         if overflows_int_literal(expr, arena)
             && !overflows_int_literal(left, arena)
@@ -162,7 +179,6 @@ impl<'r> Checker<'r> {
                 | ExprKind::Super
                 | ExprKind::Array { .. }
                 | ExprKind::Object { .. }
-                | ExprKind::Tuple { .. }
                 | ExprKind::Unary { .. }
                 | ExprKind::Update { .. }
                 | ExprKind::Binary { .. }
@@ -205,7 +221,6 @@ impl<'r> Checker<'r> {
             | ExprKind::Super
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Binary { .. }

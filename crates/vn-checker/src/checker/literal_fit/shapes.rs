@@ -57,6 +57,26 @@ impl Checker<'_> {
         let arena = self.ast_arena;
         let shape_kind = self.ty_table.get(shape.0);
         if let ExprKind::Array { elements } = &arena.expr(literal).kind {
+            if let TypeKind::Tuple(list) = shape_kind {
+                let slots: Vec<Type> = self
+                    .ty_table
+                    .get_list(list)
+                    .iter()
+                    .map(|id| Type::resolved(*id))
+                    .collect();
+                let fits = slots.len() == elements.len()
+                    && elements
+                        .iter()
+                        .zip(&slots)
+                        .all(|(element, slot)| match element {
+                            ArrayEl::Expr(e) => self.part_fits(rec, slot, *e, bind, depth),
+                            ArrayEl::Spread(_) | ArrayEl::Hole => false,
+                        });
+                if fits {
+                    rec.adopt_literal(literal.index(), *shape);
+                }
+                return fits;
+            }
             if !matches!(shape_kind, TypeKind::Array(_) | TypeKind::Generic(..)) {
                 return false;
             }
@@ -71,22 +91,6 @@ impl Checker<'_> {
                     ArrayEl::Hole => true,
                 });
             }
-        }
-        if let ExprKind::Tuple { elements } = &arena.expr(literal).kind {
-            let TypeKind::Tuple(list) = shape_kind else {
-                return false;
-            };
-            let slots: Vec<Type> = self
-                .ty_table
-                .get_list(list)
-                .iter()
-                .map(|id| Type::resolved(*id))
-                .collect();
-            return slots.len() == elements.len()
-                && elements
-                    .iter()
-                    .zip(&slots)
-                    .all(|(element, slot)| self.part_fits(rec, slot, *element, bind, depth));
         }
         if let (
             ExprKind::Object { properties, .. },

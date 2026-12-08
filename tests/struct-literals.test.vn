@@ -81,7 +81,7 @@ await describe("361 struct literals", async () => {
         expect(defaulted() == new Point(9, 10)).toBe(true)
         expect(new Holder().at == new Point(1, 1)).toBe(true)
         expect((absent() ?? { x: 2, y: 2 }) == new Point(2, 2)).toBe(true)
-        const t: #[Point, int] = #[{ x: 4, y: 4 }, 1]
+        const t: [Point, int] = [{ x: 4, y: 4 }, 1]
         expect(t[0] == new Point(4, 4)).toBe(true)
         const grid: Point[][] = [[{ x: 6, y: 6 }]]
         grid[0].push({ x: 7, y: 7 })

@@ -41,6 +41,7 @@ pub(crate) struct InferState {
     pub(crate) compat_cache: FxHashMap<(Type, Type, usize), bool>,
     pub(crate) type_node_cache: FxHashMap<(u32, usize), Type>,
     pub(crate) unknown_type_names: FxHashSet<vn_core::Atom>,
+    pub(crate) positional_tuples: FxHashSet<u32>,
 }
 
 impl InferState {
@@ -51,6 +52,7 @@ impl InferState {
             compat_cache: FxHashMap::default(),
             type_node_cache: FxHashMap::default(),
             unknown_type_names: FxHashSet::default(),
+            positional_tuples: FxHashSet::default(),
         }
     }
 }

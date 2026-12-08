@@ -238,7 +238,6 @@ pub fn collect(stream: &TokenStream, program: &Program, arena: &AstArena) -> Fac
             | ExprKind::ImportMeta(_)
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Binary { .. }

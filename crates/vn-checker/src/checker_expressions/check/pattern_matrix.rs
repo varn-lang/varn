@@ -344,7 +344,10 @@ impl Checker<'_> {
                     Some(_) | None => Head::Other,
                 }
             }
-            MatchPattern::Tuple(items) => Head::Tuple(items.iter().map(Cell::Pat).collect()),
+            MatchPattern::Array {
+                elements,
+                rest: vn_core::ast::SequenceRest::Closed,
+            } if self.tuple_subject(ty) => Head::Tuple(elements.iter().map(Cell::Pat).collect()),
             MatchPattern::Record { .. } if self.irrefutable_for(pattern, ty, bind) => Head::Wild,
             MatchPattern::Array { .. } | MatchPattern::Record { .. } => Head::Other,
         }

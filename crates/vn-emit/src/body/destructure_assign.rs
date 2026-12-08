@@ -16,17 +16,6 @@ impl<'a> FnEmitter<'a> {
     fn assign_destructured(&mut self, target: ExprId, src: &TirExpr) {
         let arena = self.ast_arena;
         match &arena.expr(target).kind {
-            ExprKind::Tuple { elements } => {
-                for (at, element) in elements.iter().enumerate() {
-                    if let ExprKind::Spread { argument } = &arena.expr(*element).kind {
-                        let tail = self.tail_read(src, at);
-                        self.assign_destructured(*argument, &tail);
-                    } else {
-                        let item = self.element_read(src, at);
-                        self.assign_destructured(*element, &item);
-                    }
-                }
-            }
             ExprKind::Array { elements } => {
                 for (at, element) in elements.iter().enumerate() {
                     match element {

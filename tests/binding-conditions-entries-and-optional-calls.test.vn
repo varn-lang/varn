@@ -76,7 +76,7 @@ await describe("318 binding conditions, entries and optional calls", async () =>
     await it("entries pairs every element with its index", async () => {
         const xs = ["a", "b", "c"];
         let joined = "";
-        for(const #[i, v] in xs.entries()) {
+        for(const [i, v] in xs.entries()) {
             joined = joined + i.toString() + v;
         }
         expect(joined).toBe("0a1b2c");
@@ -98,7 +98,7 @@ await describe("318 binding conditions, entries and optional calls", async () =>
     });
 
     await it("a map and a range answer whether they hold a key or a value", async () => {
-        const dict = new Map([#["a", 1]]);
+        const dict = new Map([["a", 1]]);
         expect("a" in dict).toBe(true);
         expect("z" in dict).toBe(false);
         expect(dict.has("a")).toBe(true);

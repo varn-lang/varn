@@ -115,7 +115,7 @@ class Router {
             return new ResContext(
                 401,
                 Json.stringify({ error: "Unauthorized" }),
-                new Map([#["Content-Type", "application/json"]]),
+                new Map([["Content-Type", "application/json"]]),
             );
         }
         req.user = "user_" + auth.slice(7, 12);
@@ -143,7 +143,7 @@ class Router {
         return new ResContext(
             404,
             Json.stringify({ error: "Not Found" }),
-            new Map([#["Content-Type", "application/json"]]),
+            new Map([["Content-Type", "application/json"]]),
         );
     }
 }
@@ -155,7 +155,7 @@ function jsonRes<T>(status: int, data: T): ResContext {
     return new ResContext(
         status,
         Json.stringify(data),
-        new Map([#["Content-Type", "application/json"], #["X-Powered-By", "Varn-Native-Router"]]),
+        new Map([["Content-Type", "application/json"], ["X-Powered-By", "Varn-Native-Router"]]),
     );
 }
 
@@ -217,9 +217,9 @@ const reqs: ReqContext[] = [];
 for(let i = 0; i < 100000; i = i + 1) {
     const idx = i % 10;
     const hdrs = new Map([
-        #["authorization", `Bearer token_secret_${(i % 1000)}`],
-        #["content-type", "application/json"],
-        #["user-agent", "VarnBench/1.0"],
+        ["authorization", `Bearer token_secret_${(i % 1000)}`],
+        ["content-type", "application/json"],
+        ["user-agent", "VarnBench/1.0"],
     ]);
     reqs.push(new ReqContext(methods[idx], samplePaths[idx], hdrs));
 }

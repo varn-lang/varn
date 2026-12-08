@@ -1,3 +1,0 @@
-// expect: error[VN3001]
-const t = [1, 2]
-const r = match (t) { #[a, b] => a, _ => 0 }

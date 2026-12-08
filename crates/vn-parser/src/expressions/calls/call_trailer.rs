@@ -91,7 +91,6 @@ pub(super) fn parse_call_expr(s: &mut TokenStream) -> PResult<ExprId> {
                     | ExprKind::ImportMeta(_)
                     | ExprKind::Array { .. }
                     | ExprKind::Object { .. }
-                    | ExprKind::Tuple { .. }
                     | ExprKind::Unary { .. }
                     | ExprKind::Update { .. }
                     | ExprKind::Binary { .. }

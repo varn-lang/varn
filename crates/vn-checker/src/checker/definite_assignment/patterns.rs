@@ -30,7 +30,6 @@ pub(crate) fn walk_expr_children(e: ExprId, arena: &AstArena, f: &mut dyn FnMut(
                 }
             }
         }
-        ExprKind::Tuple { elements } => elements.iter().for_each(|x| f(*x)),
         ExprKind::Unary { operand, .. }
         | ExprKind::Update { operand, .. }
         | ExprKind::Paren {

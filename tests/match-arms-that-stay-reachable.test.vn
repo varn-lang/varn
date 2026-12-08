@@ -24,11 +24,11 @@ function band(score: int): str {
     };
 }
 
-function pairs(p: #[int, int]): int {
+function pairs(p: [int, int]): int {
     return match (p) {
-        #[0, b] => b,
-        #[a, 0] => a,
-        #[a, b] => a + b,
+        [0, b] => b,
+        [a, 0] => a,
+        [a, b] => a + b,
     };
 }
 
@@ -56,9 +56,9 @@ await describe("a more specific arm before a general one is reachable", async ()
     });
 
     await it("tuples narrow position by position", async () => {
-        expect(pairs(#[0, 5])).toBe(5);
-        expect(pairs(#[4, 0])).toBe(4);
-        expect(pairs(#[2, 3])).toBe(5);
+        expect(pairs([0, 5])).toBe(5);
+        expect(pairs([4, 0])).toBe(4);
+        expect(pairs([2, 3])).toBe(5);
     });
 
     await it("null before a value", async () => {

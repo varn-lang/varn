@@ -23,7 +23,7 @@ function hotCookies(n: int): int {
             new RequestInit(
                 method: HttpMethod.GET,
                 headers: new Map<str,
-                str>([#["cookie", "session_id=xyz789; theme=dark"]]),
+                str>([["cookie", "session_id=xyz789; theme=dark"]]),
             ),
         );
         total =

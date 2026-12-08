@@ -87,7 +87,6 @@ pub fn generate_interface_impl_action(
                                 format!("{}{}", state.name(*name), ty_str)
                             }
                             vn_core::ast::Pattern::Array { .. }
-                            | vn_core::ast::Pattern::Tuple { .. }
                             | vn_core::ast::Pattern::Object { .. }
                             | vn_core::ast::Pattern::Assignment { .. }
                             | vn_core::ast::Pattern::Rest { .. } => format!("arg{}", ty_str),

@@ -123,7 +123,6 @@ impl<'a> CallTypeCtx<'a> {
             | ExprKind::Missing
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Update { .. }
             | ExprKind::Logical { .. }

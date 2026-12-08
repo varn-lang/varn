@@ -40,7 +40,6 @@ pub(crate) fn format_expr_short(
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }
@@ -72,7 +71,6 @@ pub(crate) fn format_pattern(pat: &Pattern, interner: &AtomInterner) -> String {
     match pat {
         Pattern::Identifier { name, .. } => interner.resolve(*name).to_owned(),
         Pattern::Array { .. }
-        | Pattern::Tuple { .. }
         | Pattern::Object { .. }
         | Pattern::Assignment { .. }
         | Pattern::Rest { .. } => "{...}".to_owned(),

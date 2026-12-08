@@ -121,7 +121,7 @@ impl<'a> FnEmitter<'a> {
                     self.bind_pattern(rest_pat, rest_obj, out);
                 }
             }
-            Pattern::Array { elements, rest, .. } | Pattern::Tuple { elements, rest, .. } => {
+            Pattern::Array { elements, rest, .. } => {
                 for (i, slot) in elements.iter().enumerate() {
                     let Some(el) = slot else { continue };
                     let idx = self.element_read(&src, i);

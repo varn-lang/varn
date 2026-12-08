@@ -17,9 +17,11 @@ superficie sea la de TypeScript donde Varn no gana nada alejándose.
   mismo nombre.
 - `{ ... }` en un valor es un literal de struct o de clase cuando el tipo esperado
   es nominal, y un record en cualquier otro caso. En un tipo es siempre un record.
-- `[a, b]` en un valor es una tupla cuando el tipo esperado es una tupla o cuando
-  es el sujeto de un `match`, y un array en cualquier otro caso. `[A, B]` en un
-  tipo es siempre una tupla; `T[]` es el array.
+- `[a, b]` en un valor es una tupla cuando el tipo esperado es una tupla, cuando
+  es el sujeto de un `match`, cuando se destructura por posición sin resto
+  (`const [a, b] = [x, y]`, `[a, b] = [x, y]`) o cuando se compara con una tupla,
+  y un array en cualquier otro caso. Un tipo esperado de array gana siempre.
+  `[A, B]` en un tipo es siempre una tupla; `T[]` es el array.
 - Un patrón `[a, b]` o `{ a }` toma su forma del tipo que destructura.
 
 ## Por qué
@@ -59,9 +61,12 @@ Un commit por paso, cada uno con el corpus migrado y la suite en verde.
 
 ## Encontrado en el camino
 
-- Todo `match` dentro de un cierre baja su caso de agotamiento
-  (`no_match_arm`, `vn-emit/src/body/stmt_match.rs`) como una llamada a
-  `MatchError` tipada `Dynamic(Runtime)`, aunque el último brazo sea `_`. Repro:
-  `const run = (f: () => void) => f(); run(() => { const y = match (3) { 1 => 2, _ => 0 } })`
-  da 2 nodos `runtime` en `tir:check`. No depende de records: un `match` sobre
-  literales da lo mismo. Pertenece a la bajada de `match`.
+- Un `match` baja su caso de agotamiento (`no_match_arm`,
+  `vn-emit/src/body/stmt_match.rs`) como una llamada a `MatchError` tipada
+  `Dynamic(Runtime)`, aunque el último brazo sea `_`. Repro:
+  `const y = match (3) { 1 => 2, _ => 0 }` da 2 nodos `runtime` en `tir:check`,
+  dentro o fuera de un cierre. No depende de records ni de tuplas. Pertenece a la
+  bajada de `match`.
+- El resto de un patrón de array (`const [a, ...rest] = xs`) se lee con
+  `tail_read` (`vn-emit/src/body/pattern_bind.rs`), que llama a `slice` por
+  nombre. Entra en el paso 4.

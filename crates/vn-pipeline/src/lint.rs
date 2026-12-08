@@ -73,7 +73,6 @@ fn assigned_places(arena: &AstArena) -> Vec<ExprId> {
             | ExprKind::ImportMeta(_)
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Unary { .. }
             | ExprKind::Binary { .. }
             | ExprKind::Logical { .. }
@@ -126,7 +125,6 @@ fn member_objects(arena: &AstArena, place: ExprId, out: &mut Vec<ExprId>) {
         | ExprKind::ImportMeta(_)
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

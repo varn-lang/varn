@@ -16,7 +16,6 @@ pub fn wraps_after_arrow(kind: &ExprKind) -> bool {
         kind,
         ExprKind::Object { .. }
             | ExprKind::Array { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Template { .. }
             | ExprKind::TaggedTemplate { .. }
             | ExprKind::Match { .. }

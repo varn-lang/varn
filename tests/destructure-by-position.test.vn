@@ -8,8 +8,8 @@ await describe("destructuring by position", async () => {
     })
 
     await it("a tuple rest is the tuple of what is left", async () => {
-        const t = #[1, "a", true]
-        const #[head, ...tail] = t
+        const t: [int, str, bool] = [1, "a", true]
+        const [head, ...tail] = t
         const second: str = tail[0]
         expect(head).toBe(1)
         expect(second).toBe("a")

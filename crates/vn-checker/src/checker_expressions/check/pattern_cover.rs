@@ -63,6 +63,14 @@ impl Checker<'_> {
         )
     }
 
+    pub(crate) fn tuple_subject(&mut self, ty: &Type) -> bool {
+        if ty.is_error() {
+            return false;
+        }
+        let present = ty.non_nullified(std::sync::Arc::make_mut(&mut self.ty_table));
+        matches!(self.ty_table.get(present.0), TypeKind::Tuple(_))
+    }
+
     pub(super) fn irrefutable_for(
         &mut self,
         pattern: &MatchPattern,
@@ -75,7 +83,10 @@ impl Checker<'_> {
                 Some(variants) => !variants.iter().any(|v| v == bind.interner.resolve(*name)),
                 None => true,
             },
-            MatchPattern::Tuple(items) => {
+            MatchPattern::Array {
+                elements: items,
+                rest: vn_core::ast::SequenceRest::Closed,
+            } if self.tuple_subject(ty) => {
                 if !ty.is_error() && ty.is_nullable(&self.ty_table) {
                     return false;
                 }
@@ -169,6 +180,7 @@ impl Checker<'_> {
                     None => Cover::Nothing,
                 }
             }
+            MatchPattern::Array { .. } if self.tuple_subject(subject_ty) => Cover::Nothing,
             MatchPattern::Array { elements, rest } => {
                 let present = if subject_ty.is_error() {
                     *subject_ty
@@ -188,7 +200,7 @@ impl Checker<'_> {
                     ) => Cover::AtLeast(elements.len()),
                 }
             }
-            MatchPattern::Tuple(_) | MatchPattern::Record { .. } => Cover::Nothing,
+            MatchPattern::Record { .. } => Cover::Nothing,
         }
     }
 

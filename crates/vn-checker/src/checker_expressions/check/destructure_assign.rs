@@ -31,35 +31,19 @@ impl Checker<'_> {
         let range = arena.expr(target).range;
         if matches!(
             arena.expr(target).kind,
-            ExprKind::Tuple { .. } | ExprKind::Array { .. } | ExprKind::Object { .. }
+            ExprKind::Array { .. } | ExprKind::Object { .. }
         ) && self.reject_dynamic_operand(&ty, "destructure", range)
         {
             return;
         }
         match &arena.expr(target).kind {
-            ExprKind::Tuple { elements } => {
-                let fixed_count = elements
-                    .iter()
-                    .filter(|e| !matches!(arena.expr(**e).kind, ExprKind::Spread { .. }))
-                    .count();
-                let has_rest = fixed_count != elements.len();
-                let shape = self.sequence_shape(&ty, true, fixed_count, has_rest, range, bind);
-                for (at, element) in elements.iter().enumerate() {
-                    if let ExprKind::Spread { argument } = &arena.expr(*element).kind {
-                        self.check_destructure_target(rec, *argument, shape.rest, bind);
-                    } else {
-                        let item = Self::sequence_item(&shape, at);
-                        self.check_destructure_target(rec, *element, item, bind);
-                    }
-                }
-            }
             ExprKind::Array { elements } => {
                 let fixed_count = elements
                     .iter()
                     .filter(|e| !matches!(e, ArrayEl::Spread(_)))
                     .count();
                 let has_rest = fixed_count != elements.len();
-                let shape = self.sequence_shape(&ty, false, fixed_count, has_rest, range, bind);
+                let shape = self.sequence_shape(&ty, fixed_count, has_rest, range, bind);
                 for (at, element) in elements.iter().enumerate() {
                     match element {
                         ArrayEl::Expr(e) => {

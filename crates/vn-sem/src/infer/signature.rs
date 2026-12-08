@@ -156,9 +156,6 @@ pub fn pattern_to_rc_str(p: &Pattern, interner: Option<&vn_core::AtomInterner>) 
         Pattern::Array { elements, rest, .. } => {
             sequence_pattern_str(("[", "]"), elements, rest.as_deref(), interner)
         }
-        Pattern::Tuple { elements, rest, .. } => {
-            sequence_pattern_str(("(", ")"), elements, rest.as_deref(), interner)
-        }
         Pattern::Object {
             properties, rest, ..
         } => {
@@ -206,7 +203,6 @@ pub fn pattern_lead_name<'a>(p: &Pattern, interner: &'a vn_core::AtomInterner) -
     match p {
         Pattern::Identifier { name, .. } => interner.resolve(*name),
         Pattern::Array { .. } => "<array>",
-        Pattern::Tuple { .. } => "<tuple>",
         Pattern::Object { .. } => "<object>",
         Pattern::Rest { .. } => "<rest>",
         Pattern::Assignment { left, .. } => pattern_lead_name(left, interner),

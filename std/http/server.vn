@@ -328,7 +328,7 @@ export class HttpServer {
         if(finalResp != null) {
             await self._sendWebResponse(connId, finalResp);
         } else {
-            const notFoundHeaders = new Map<str, str>([#["Content-Type", "text/plain"]]);
+            const notFoundHeaders = new Map<str, str>([["Content-Type", "text/plain"]]);
             await sendHttpResponse$(connId, 404, "Not Found", notFoundHeaders, "Not Found", []);
         }
     }
@@ -345,8 +345,8 @@ export class HttpServer {
                 );
             } catch(_err: TimeoutError) {
                 const errHeaders = new Map<str, str>([
-                    #["Content-Type", "text/plain"],
-                    #["Connection", "close"],
+                    ["Content-Type", "text/plain"],
+                    ["Connection", "close"],
                 ]);
                 await this._sendBestEffort(
                     connId,
@@ -358,8 +358,8 @@ export class HttpServer {
                 break;
             } catch(err: HttpRejection) {
                 const errHeaders = new Map<str, str>([
-                    #["Content-Type", "text/plain"],
-                    #["Connection", "close"],
+                    ["Content-Type", "text/plain"],
+                    ["Connection", "close"],
                 ]);
                 await this._sendBestEffort(connId, err.status, err.reason, errHeaders, err.reason);
                 break;
@@ -376,8 +376,8 @@ export class HttpServer {
             const method = rawReq.method;
             if(method == null) {
                 const errHeaders = new Map<str, str>([
-                    #["Content-Type", "text/plain"],
-                    #["Connection", "close"],
+                    ["Content-Type", "text/plain"],
+                    ["Connection", "close"],
                 ]);
                 await sendHttpResponse$(
                     connId,
@@ -393,8 +393,8 @@ export class HttpServer {
                 await this._respond(connId, rawReq, method);
             } catch {
                 const errHeaders = new Map<str, str>([
-                    #["Content-Type", "text/plain"],
-                    #["Connection", "close"],
+                    ["Content-Type", "text/plain"],
+                    ["Connection", "close"],
                 ]);
                 await this._sendBestEffort(
                     connId,

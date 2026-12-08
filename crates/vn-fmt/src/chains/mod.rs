@@ -69,7 +69,6 @@ pub(super) fn class_of(kind: &ExprKind) -> Option<u32> {
         | ExprKind::ImportMeta(_)
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Assign { .. }
@@ -132,7 +131,6 @@ pub(super) fn descend(kind: &ExprKind) -> Option<vn_core::ast::ExprId> {
         | ExprKind::ImportMeta(_)
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Unary { .. }
         | ExprKind::Update { .. }
         | ExprKind::Binary { .. }

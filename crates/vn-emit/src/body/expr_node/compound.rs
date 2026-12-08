@@ -10,9 +10,11 @@ impl<'a> FnEmitter<'a> {
         span: Span,
     ) -> Option<TirExpr> {
         match &self.ast_arena.expr(e).kind {
-            ExprKind::Array { elements } => Some(self.lower_array(elements, ty, span)),
+            ExprKind::Array { elements } if matches!(ty, BackendTy::Tuple(_)) => {
+                Some(self.lower_tuple(elements, ty, span))
+            }
 
-            ExprKind::Tuple { elements } => Some(self.lower_tuple(elements, ty, span)),
+            ExprKind::Array { elements } => Some(self.lower_array(elements, ty, span)),
 
             ExprKind::Object { properties, .. } => Some(self.lower_object(properties, ty, span)),
 

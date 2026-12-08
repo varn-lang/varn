@@ -17,7 +17,7 @@ await describe("193 toEqual compares contents", async () => {
         same.add(1)
         expect([1, 2, 3]).toEqual([1, 2, 3])
         expect([[1], [2, 3]]).toEqual([[1], [2, 3]])
-        expect(#[1, "a"]).toEqual(#[1, "a"])
+        expect([1, "a"] as [int, str]).toEqual([1, "a"] as [int, str])
         expect({ a: 1, b: [1, { c: null }] } as dynamic).toEqual({ a: 1, b: [1, { c: null }] })
         expect(left).toEqual(right)
         expect(seen).toEqual(same)
@@ -31,7 +31,8 @@ await describe("193 toEqual compares contents", async () => {
         expect(deepEq(one, two)).toBe(false)
         expect(deepEq(two, one)).toBe(false)
         expect(deepEq(new Point(), new Point())).toBe(false)
-        expect(deepEq([1, 2], #[1, 2])).toBe(false)
+        const list: int[] = [1, 2]
+        expect(deepEq(list, [1, 2] as [int, int])).toBe(false)
         expect(deepEq([1, 2], [1, 2])).toBe(true)
     })
 })

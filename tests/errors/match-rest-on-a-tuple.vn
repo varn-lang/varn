@@ -1,0 +1,4 @@
+// expect: error[VN4015]
+const t: [int, int, int] = [1, 2, 3]
+const r = match (t) { [a, ...more] => a, _ => 0 }
+print(r)

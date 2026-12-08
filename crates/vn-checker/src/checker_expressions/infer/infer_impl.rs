@@ -177,7 +177,6 @@ impl<'r> Checker<'r> {
                 let properties = properties.clone();
                 self.infer_object_type(rec, &properties, bind, expr)
             }
-            ExprKind::Tuple { elements } => self.infer_tuple(rec, elements, bind),
             ExprKind::As {
                 expression,
                 type_ann,
@@ -233,7 +232,15 @@ impl<'r> Checker<'r> {
             }
             ExprKind::Update { operand, .. } => self.infer_type(rec, *operand, bind),
             ExprKind::Assign { value, .. } => self.infer_type(rec, *value, bind),
-            ExprKind::Array { elements } => self.infer_array(rec, expr, elements, bind),
+            ExprKind::Array { elements } => {
+                if let Some(slots) = self.sequence_is_tuple(expr, bind) {
+                    let tuple = self.infer_tuple(rec, elements, slots.as_deref(), bind);
+                    rec.adopt_literal(expr.index(), tuple);
+                    tuple
+                } else {
+                    self.infer_array(rec, expr, elements, bind)
+                }
+            }
             ExprKind::Template { .. } => Type::Str,
             ExprKind::Paren { expression } => self.infer_type(rec, *expression, bind),
             ExprKind::IntLiteral { .. } => Type::Int,

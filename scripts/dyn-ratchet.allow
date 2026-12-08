@@ -742,6 +742,9 @@ tests/runtime-error-across-await.test.vn|runtime|4|0|1
 tests/safepoint-roots.test.vn|declared|0|0|1
 tests/safepoint-roots.test.vn|runtime|2|0|1
 tests/self-recursion-return-kind.test.vn|declared|0|0|1
+tests/sequence-literals-take-their-context.test.vn|core member|0|1|0
+tests/sequence-literals-take-their-context.test.vn|declared|0|0|1
+tests/sequence-literals-take-their-context.test.vn|runtime|2|0|0
 tests/server-client-http.test.vn|declared|0|0|1
 tests/shift-amount-range.test.vn|declared|0|0|1
 tests/shift-amount-range.test.vn|runtime|0|0|1

@@ -287,8 +287,7 @@ fn pattern_covers(
                 }
             }
         }
-        MatchPattern::Tuple(_)
-        | MatchPattern::Array { .. }
+        MatchPattern::Array { .. }
         | MatchPattern::Record { .. }
         | MatchPattern::EnumVariant { .. } => false,
     }

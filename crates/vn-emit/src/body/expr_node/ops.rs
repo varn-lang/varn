@@ -53,7 +53,6 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::ImportMeta(_)
             | ExprKind::Array { .. }
             | ExprKind::Object { .. }
-            | ExprKind::Tuple { .. }
             | ExprKind::Update { .. }
             | ExprKind::Assign { .. }
             | ExprKind::Conditional { .. }

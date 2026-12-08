@@ -182,7 +182,6 @@ pub(super) fn try_print(
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Member { .. }
         | ExprKind::Call { .. }
         | ExprKind::New { .. }

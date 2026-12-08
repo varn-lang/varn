@@ -29,10 +29,9 @@ impl<'r> Checker<'r> {
                     self.record_type(rec, range.start.offset, *value_ty);
                 }
             }
-            Pattern::Array { elements, rest, .. } | Pattern::Tuple { elements, rest, .. } => {
+            Pattern::Array { elements, rest, .. } => {
                 let shape = self.sequence_shape(
                     value_ty,
-                    matches!(pattern, Pattern::Tuple { .. }),
                     elements.len(),
                     rest.is_some(),
                     *pattern.range(),
@@ -84,7 +83,6 @@ impl<'r> Checker<'r> {
                         }
                         Pattern::Identifier { .. }
                         | Pattern::Array { .. }
-                        | Pattern::Tuple { .. }
                         | Pattern::Object { .. }
                         | Pattern::Rest { .. } => None,
                     };

@@ -16,9 +16,9 @@ extension Sum on int[] {
     }
 }
 
-extension Swap on #[int, str] {
-    flip(): #[str, int] {
-        return #[this[1], this[0]]
+extension Swap on [int, str] {
+    flip(): [str, int] {
+        return [this[1], this[0]]
     }
 }
 
@@ -37,7 +37,7 @@ await describe("343 extension targets", async () => {
     })
 
     await it("an extension on a tuple applies to that shape", async () => {
-        const pair: #[int, str] = #[7, "a"]
+        const pair: [int, str] = [7, "a"]
         const flipped = pair.flip()
         expect(flipped[0]).toBe("a")
         expect(flipped[1]).toBe(7)

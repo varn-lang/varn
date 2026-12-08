@@ -122,7 +122,6 @@ pub(super) fn const_int_expr(e: ExprId, arena: &vn_core::ast::AstArena) -> Const
         | ExprKind::Super
         | ExprKind::Array { .. }
         | ExprKind::Object { .. }
-        | ExprKind::Tuple { .. }
         | ExprKind::Update { .. }
         | ExprKind::Logical { .. }
         | ExprKind::Assign { .. }

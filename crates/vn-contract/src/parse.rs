@@ -85,7 +85,6 @@ fn declare(
                 .filter_map(|d| match &d.id {
                     Pattern::Identifier { name: n, .. } => Some(name(*n)),
                     Pattern::Array { .. }
-                    | Pattern::Tuple { .. }
                     | Pattern::Object { .. }
                     | Pattern::Assignment { .. }
                     | Pattern::Rest { .. } => None,
@@ -123,10 +122,9 @@ fn params(params: &[AstParam], interner: &AtomInterner) -> Vec<Param> {
             let (name, rest) = match &p.pattern {
                 Pattern::Identifier { name, .. } => (interner.resolve(*name).to_string(), false),
                 Pattern::Rest { .. } => (String::new(), true),
-                Pattern::Array { .. }
-                | Pattern::Tuple { .. }
-                | Pattern::Object { .. }
-                | Pattern::Assignment { .. } => (String::new(), false),
+                Pattern::Array { .. } | Pattern::Object { .. } | Pattern::Assignment { .. } => {
+                    (String::new(), false)
+                }
             };
             Param {
                 name,

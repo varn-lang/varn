@@ -15,7 +15,7 @@ pub(super) fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
         }
         TokenKind::Identifier => parse_identifier_match_pattern(s),
         TokenKind::LParen => Err(ParseError::invalid(
-            "a tuple pattern is written `#[...]`: `(...)` in pattern position groups".to_owned(),
+            "a tuple pattern is written `[...]`: `(...)` in pattern position groups".to_owned(),
         )),
         TokenKind::LBracket => parse_array_match_pattern(s),
         TokenKind::LBrace => {

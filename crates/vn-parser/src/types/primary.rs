@@ -84,7 +84,7 @@ pub(crate) fn parse_primary_type(
                     return Ok(s.type_node(full_range, TypeKind::Fn((vec![], Box::new(ret)))));
                 }
                 return Err(ParseError::invalid(
-                    "unit is written `#[ ]`: `()` only groups a type".to_owned(),
+                    "unit is written `[]`: `()` only groups a type".to_owned(),
                 ));
             }
 
@@ -123,7 +123,7 @@ pub(crate) fn parse_primary_type(
                     return Ok(s.type_node(full_range, TypeKind::Fn((params, Box::new(ret)))));
                 }
                 return Err(ParseError::invalid(
-                    "a tuple type is written `#[A, B]`: `(A, B)` only groups a type".to_owned(),
+                    "a tuple type is written `[A, B]`: `(A, B)` only groups a type".to_owned(),
                 ));
             }
 
@@ -150,7 +150,13 @@ pub(crate) fn parse_primary_type(
             Ok(first)
         }
 
-        TokenKind::Hash => parse_hash_type(s, range),
+        TokenKind::Hash => Err(ParseError::invalid(
+            if s.peek_kind(1) == TokenKind::LBrace {
+                vn_core::ForeignForm::HashRecord.message()
+            } else {
+                vn_core::ForeignForm::HashTuple.message()
+            },
+        )),
 
         TokenKind::LBrace => parse_record_type(s, range),
 
@@ -317,39 +323,22 @@ pub(crate) fn parse_primary_type(
             "unexpected {} in a type",
             s.describe_current()
         ))),
-        TokenKind::LBracket => Err(ParseError::invalid(
-            vn_core::ForeignForm::TupleBrackets.message(),
-        )),
+        TokenKind::LBracket => parse_tuple_type(s, range),
     }
 }
 
-fn parse_hash_type(s: &mut TokenStream, hash_range: vn_core::SourceRange) -> PResult<TypeNode> {
+fn parse_tuple_type(s: &mut TokenStream, bracket_range: vn_core::SourceRange) -> PResult<TypeNode> {
     s.advance();
-    if s.check(TokenKind::LBracket) {
-        s.advance();
-        if s.eat(TokenKind::RBracket) {
-            let full_range = s.span_from(hash_range);
-            return Ok(s.type_node(full_range, TypeKind::Tuple(vec![])));
+    let mut members = vec![];
+    while !s.check(TokenKind::RBracket) && !s.is_eof() {
+        members.push(super::entry::parse_type(s)?);
+        if !s.eat(TokenKind::Comma) {
+            break;
         }
-        let mut members = vec![];
-        while !s.check(TokenKind::RBracket) && !s.is_eof() {
-            members.push(super::entry::parse_type(s)?);
-            if !s.eat(TokenKind::Comma) {
-                break;
-            }
-        }
-        s.expect(TokenKind::RBracket)?;
-        let full_range = s.span_from(hash_range);
-        return Ok(s.type_node(full_range, TypeKind::Tuple(members)));
     }
-    if s.check(TokenKind::LBrace) {
-        return Err(ParseError::invalid(
-            vn_core::ForeignForm::HashRecord.message(),
-        ));
-    }
-    Err(ParseError::invalid(
-        "expected `#[...]` for a tuple type".to_owned(),
-    ))
+    s.expect(TokenKind::RBracket)?;
+    let full_range = s.span_from(bracket_range);
+    Ok(s.type_node(full_range, TypeKind::Tuple(members)))
 }
 
 fn parse_record_type(s: &mut TokenStream, brace_range: vn_core::SourceRange) -> PResult<TypeNode> {

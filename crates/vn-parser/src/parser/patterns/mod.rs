@@ -16,10 +16,10 @@ pub fn parse_pattern(s: &mut TokenStream) -> PResult<Pattern> {
     }
     let range = s.range();
     match s.kind() {
-        TokenKind::LBracket => parse_sequence_pattern(s, Sequence::Array),
+        TokenKind::LBracket => parse_sequence_pattern(s),
         TokenKind::LBrace => parse_object_pattern(s),
         TokenKind::LParen => Err(ParseError::invalid(
-            "a tuple pattern is written `#[a, b]`: `(a, b)` only groups an expression".to_owned(),
+            "a tuple pattern is written `[a, b]`: `(a, b)` only groups an expression".to_owned(),
         )),
         TokenKind::DotDotDot => {
             s.advance();
@@ -194,21 +194,6 @@ pub fn parse_pattern(s: &mut TokenStream) -> PResult<Pattern> {
                 range: full_range,
                 origin: vn_core::ast::BindingOrigin::Written,
             })
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Sequence {
-    Array,
-    Tuple,
-}
-
-impl Sequence {
-    pub(super) fn closing(self) -> TokenKind {
-        match self {
-            Self::Array => TokenKind::RBracket,
-            Self::Tuple => TokenKind::RBracket,
         }
     }
 }

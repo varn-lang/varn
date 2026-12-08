@@ -155,11 +155,6 @@ fn bind_typed_pattern_vars(b: &mut Binder, pattern: &MatchPattern, ty: Option<Ty
         MatchPattern::Identifier { name, range } => {
             define_pattern_var(b, *name, Some(*range), ty.unwrap_or(Type::Error));
         }
-        MatchPattern::Tuple(items) => {
-            for item in items {
-                bind_typed_pattern_vars(b, item, None);
-            }
-        }
         MatchPattern::Array { elements, rest } => {
             for element in elements {
                 bind_typed_pattern_vars(b, element, None);

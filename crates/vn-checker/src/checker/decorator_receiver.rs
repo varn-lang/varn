@@ -132,7 +132,6 @@ fn expr_uses_receiver(arena: &AstArena, id: ExprId) -> bool {
         ExprKind::Object { properties, .. } => {
             properties.iter().any(|p| prop_uses_receiver(arena, p))
         }
-        ExprKind::Tuple { elements } => elements.iter().any(|e| expr_uses_receiver(arena, *e)),
         ExprKind::Unary { operand, .. } | ExprKind::Update { operand, .. } => {
             expr_uses_receiver(arena, *operand)
         }
@@ -210,7 +209,6 @@ fn match_pattern_uses_receiver(arena: &AstArena, p: &MatchPattern) -> bool {
     match p {
         MatchPattern::Literal(e) => expr_uses_receiver(arena, *e),
         MatchPattern::Wildcard | MatchPattern::Identifier { .. } => false,
-        MatchPattern::Tuple(items) => items.iter().any(|i| match_pattern_uses_receiver(arena, i)),
         MatchPattern::Array { elements, .. } => elements
             .iter()
             .any(|i| match_pattern_uses_receiver(arena, i)),
@@ -244,7 +242,7 @@ fn match_case_uses_receiver(arena: &AstArena, c: &MatchCase) -> bool {
 fn pattern_default_uses_receiver(arena: &AstArena, p: &Pattern) -> bool {
     match p {
         Pattern::Identifier { .. } => false,
-        Pattern::Array { elements, rest, .. } | Pattern::Tuple { elements, rest, .. } => {
+        Pattern::Array { elements, rest, .. } => {
             elements.iter().any(|el| {
                 el.as_ref()
                     .is_some_and(|e| pattern_default_uses_receiver(arena, &e.pattern))

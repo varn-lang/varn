@@ -198,7 +198,7 @@ await describe("188 call shape and optional parameters", async () => {
     })
 
     await it("an imported class brings its constructor signature", async () => {
-        const given = new Map([#["a", "1"]])
+        const given = new Map([["a", "1"]])
         for(let i = 0; i < 300; i = i + 1) {
             imported(given)
         }

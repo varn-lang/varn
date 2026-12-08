@@ -1,0 +1,73 @@
+import { describe, it, expect } from "std:test";
+
+function swap(pair: [int, str]): [str, int] {
+    return [pair[1], pair[0]]
+}
+
+await describe("sequence literals take their context", async () => {
+    await it("a literal without a tuple type in context is an array", async () => {
+        const xs = [1, 2, 3]
+        xs.push(4)
+        expect(xs::type).toBe("Array")
+        expect(xs.length).toBe(4)
+    })
+
+    await it("a declared, returned or passed tuple type makes the literal a tuple", async () => {
+        const pair: [int, str] = [1, "a"]
+        expect(pair::type).toBe("Tuple")
+        const swapped = swap([2, "b"])
+        expect(swapped::type).toBe("Tuple")
+        expect(swapped[0]).toBe("b")
+        expect(([3, "c"] as [int, str])::type).toBe("Tuple")
+    })
+
+    await it("a literal destructured by position is a tuple", async () => {
+        const [n, label] = [1, "one"]
+        expect(n + 1).toBe(2)
+        expect(label.length).toBe(3)
+        let a = 0
+        let b = ""
+        ;[a, b] = [5, "five"]
+        expect(a).toBe(5)
+        expect(b).toBe("five")
+    })
+
+    await it("a literal compared with a tuple is a tuple", async () => {
+        const pair: [int, str] = [1, "a"]
+        expect(pair == [1, "a"]).toBe(true)
+        expect([1, "b"] != pair).toBe(true)
+    })
+
+    await it("a match subject literal is a tuple", async () => {
+        const x = 1
+        const y = "b"
+        const r = match ([x, y]) {
+            [1, "a"] => "first",
+            [1, _] => "second",
+            _ => "other",
+        }
+        expect(r).toBe("second")
+    })
+
+    await it("one pattern takes a tuple or an array apart", async () => {
+        const pair: [int, str] = [7, "x"]
+        const [p, q] = pair
+        const xs: int[] = [4, 5, 6]
+        const [first, ...rest] = xs
+        expect(p).toBe(7)
+        expect(q).toBe("x")
+        expect(first).toBe(4)
+        expect(rest.length).toBe(2)
+        const sum = ([u, v]: [int, int]) => u + v
+        expect(sum([2, 3])).toBe(5)
+    })
+
+    await it("nested literals follow the element and slot types", async () => {
+        const grid = new Map<[int, int], str>([[[0, 0], "origin"], [[1, 2], "p"]])
+        expect(grid[[1, 2]]).toBe("p")
+        const pairs: readonly [int, int][] = [[1, 2], [3, 4]]
+        expect(pairs[1]::type).toBe("Tuple")
+        const nested: [[int, int], int] = [[1, 2], 3]
+        expect(sameValue(nested, [[1, 2], 3])).toBe(true)
+    })
+})

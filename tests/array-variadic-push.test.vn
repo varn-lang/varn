@@ -7,7 +7,7 @@ await describe("Array push and unshift are variadic", async () => {
         items.push(1);
         items.push(2, 3);
         items.push(...[4, 5]);
-        items.push(...#[6, 7]);
+        items.push(...([6, 7] as [int, int]));
         items.unshift(-1, 0);
         items.unshift();
         items.unshift(...[-3, -2]);
@@ -26,10 +26,10 @@ await describe("Array push and unshift are variadic", async () => {
     });
 
     await it("a tuple element is one item, not a parameter pack", async () => {
-        const pairs: #[str, int][] = [];
-        pairs.push(#["a", 1]);
-        pairs.push(#["b", 2], #["c", 3]);
-        pairs.splice(0, 0, #["z", 0]);
+        const pairs: [str, int][] = [];
+        pairs.push(["a", 1]);
+        pairs.push(["b", 2], ["c", 3]);
+        pairs.splice(0, 0, ["z", 0]);
         expect(pairs.length).toBe(4);
     });
 });

@@ -102,7 +102,7 @@ impl Checker<'_> {
             ExprKind::Paren { expression } => {
                 return self.literal_fits(rec, target, *expression, bind, depth + 1)
             }
-            ExprKind::Array { .. } | ExprKind::Object { .. } | ExprKind::Tuple { .. } => expr,
+            ExprKind::Array { .. } | ExprKind::Object { .. } => expr,
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }

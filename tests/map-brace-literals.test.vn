@@ -13,11 +13,11 @@ function count(scores: Map<str, int>): int {
 
 await describe("map entries", async () => {
     await it("a Map is built from entries", async () => {
-        const scores: Map<str, int> = new Map([#["alice", 3], #["bob-2", 4]]);
+        const scores: Map<str, int> = new Map([["alice", 3], ["bob-2", 4]]);
         expect(scores.size).toBe(2);
         expect(scores.get("alice")).toBe(3);
         expect(scores.get("bob-2")).toBe(4);
-        expect(count(new Map([#["a", 1], #["b", 2], #["c", 3]]))).toBe(3);
+        expect(count(new Map([["a", 1], ["b", 2], ["c", 3]]))).toBe(3);
     });
 
     await it("an empty entry list is an empty map", async () => {
@@ -25,15 +25,15 @@ await describe("map entries", async () => {
     });
 
     await it("nullable map parameters accept a Map", async () => {
-        expect(size(new Map([#["Accept", "text/plain"], #["Content-Type", "x"]]))).toBe(2);
+        expect(size(new Map([["Accept", "text/plain"], ["Content-Type", "x"]]))).toBe(2);
         expect(size(null)).toBe(-1);
     });
 
     await it("entries nest through a recursive union", async () => {
         const tree: Tree = new Map<str, Tree>([
-            #["name", "root"],
-            #["kids", [new Map<str, Tree>([#["leaf", 1]]), "x"]],
-            #["meta", new Map<str, Tree>([#["depth", 2]])],
+            ["name", "root"],
+            ["kids", [new Map<str, Tree>([["leaf", 1]]), "x"]],
+            ["meta", new Map<str, Tree>([["depth", 2]])],
         ]);
         const root = tree as Map<str, Tree>;
         expect(root.size).toBe(3);
@@ -44,7 +44,7 @@ await describe("map entries", async () => {
     await it("JsonValue parameters take a Map", async () => {
         const text = Json.stringify<JsonValue>(
             new Map<str,
-            JsonValue>([#["id", 7], #["tags", ["a", "b"]], #["ok", true], #["none", null]]),
+            JsonValue>([["id", 7], ["tags", ["a", "b"]], ["ok", true], ["none", null]]),
         );
         expect(text).toBe("{\"id\":7,\"tags\":[\"a\",\"b\"],\"ok\":true,\"none\":null}");
     });

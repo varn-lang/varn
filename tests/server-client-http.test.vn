@@ -34,7 +34,7 @@ async function runHttpVerification() {
         new RequestInit(
             method: HttpMethod.POST,
             headers: new Map<str,
-            str>([#["Content-Type", "application/json"]]),
+            str>([["Content-Type", "application/json"]]),
             body: '{"message":"hello"}',
         ),
     );
@@ -45,7 +45,7 @@ async function runHttpVerification() {
     // 3. Web Standard Headers
     const hdrs = new Headers(
         new Map<str,
-        str>([#["Content-Type", "application/json"], #["X-Varn-Engine", "v1"]]),
+        str>([["Content-Type", "application/json"], ["X-Varn-Engine", "v1"]]),
     );
     expect(hdrs.get("content-type")).toBe("application/json");
     expect(hdrs.has("x-varn-engine")).toBe(true);
@@ -60,7 +60,7 @@ async function runHttpVerification() {
         new RequestInit(
             method: HttpMethod.POST,
             headers: new Map<str,
-            str>([#["Accept", "application/json"]]),
+            str>([["Accept", "application/json"]]),
             body: '{"name":"Varn"}',
         ),
     );
@@ -95,7 +95,7 @@ async function runHttpVerification() {
                 "<h1>User Profile</h1>",
                 200,
                 new Map<str,
-                str>([#["Content-Type", "text/html"]]),
+                str>([["Content-Type", "text/html"]]),
             );
         });
 

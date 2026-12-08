@@ -292,7 +292,7 @@ impl fmt::Display for TypeDesc {
             TypeDesc::Map(k, v) => write!(f, "Map<{k}, {v}>"),
             TypeDesc::Set(el) => write!(f, "Set<{el}>"),
             TypeDesc::Tuple(els) => {
-                f.write_str("#[")?;
+                f.write_str("[")?;
                 for (i, el) in els.iter().enumerate() {
                     if i > 0 {
                         f.write_str(", ")?;

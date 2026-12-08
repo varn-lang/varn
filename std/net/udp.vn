@@ -35,7 +35,7 @@ export class UdpSocket {
         if(!this._isOpen) throw new ClosedError("UdpSocket is closed");
         const raw = await udpRecvFrom$(this._id, maxLen ?? 65536);
         if(raw == null) return null;
-        const parts = raw as #[Bytes, str, int];
+        const parts = raw as [Bytes, str, int];
         return new UdpPacket(data: parts[0], host: parts[1], port: parts[2]);
     }
 
