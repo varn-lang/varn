@@ -1,9 +1,9 @@
 # Workspace crate -> workspace crates it may depend on (transitively).
 # Checked by scripts/layers.ps1; regenerate with -Update after a deliberate change.
 vn-aot: vn-aot-rt vn-aot-set-full vn-aot-set-min vn-aot-set-net vn-binder vn-builtins vn-checker vn-compiler vn-contract vn-core vn-emit vn-gpu vn-jit vn-jit-image vn-lexer vn-lint vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-pipeline vn-sem vn-tir vn-types vn-ui vn-vm
-vn-aot-full: vn-aot-rt vn-aot-set-full vn-builtins vn-contract vn-core vn-gpu vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-types vn-ui vn-vm
-vn-aot-min: vn-aot-rt vn-aot-set-min vn-builtins vn-contract vn-core vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-core vn-parser vn-types vn-vm
-vn-aot-net: vn-aot-rt vn-aot-set-net vn-builtins vn-contract vn-core vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-core vn-native-net vn-parser vn-types vn-vm
+vn-aot-full: vn-aot-rt vn-aot-set-full vn-builtins vn-contract vn-core vn-gpu vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-toolchain vn-types vn-ui vn-vm
+vn-aot-min: vn-aot-rt vn-aot-set-min vn-builtins vn-contract vn-core vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-core vn-parser vn-toolchain vn-types vn-vm
+vn-aot-net: vn-aot-rt vn-aot-set-net vn-builtins vn-contract vn-core vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-core vn-native-net vn-parser vn-toolchain vn-types vn-vm
 vn-aot-rt: vn-builtins vn-contract vn-core vn-jit-image vn-lexer vn-machine vn-macros vn-modules vn-native-core vn-parser vn-types vn-vm
 vn-aot-set-full: vn-builtins vn-contract vn-core vn-gpu vn-lexer vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-types vn-ui
 vn-aot-set-min: vn-builtins vn-contract vn-core vn-lexer vn-macros vn-modules vn-native-core vn-parser vn-types
@@ -11,7 +11,7 @@ vn-aot-set-net: vn-builtins vn-contract vn-core vn-lexer vn-macros vn-modules vn
 vn-binder: vn-core vn-modules vn-sem
 vn-builtins: vn-core vn-modules
 vn-checker: vn-binder vn-core vn-modules vn-sem
-vn-cli: vn-aot vn-aot-rt vn-aot-set-full vn-aot-set-min vn-aot-set-net vn-binder vn-builtins vn-checker vn-compiler vn-contract vn-core vn-dap vn-debug vn-emit vn-fmt vn-gpu vn-interp vn-jit vn-jit-image vn-lexer vn-lint vn-lsp vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-pipeline vn-runtime vn-sem vn-tier vn-tir vn-types vn-ui vn-vm
+vn-cli: vn-aot vn-aot-rt vn-aot-set-full vn-aot-set-min vn-aot-set-net vn-binder vn-builtins vn-checker vn-compiler vn-contract vn-core vn-dap vn-debug vn-emit vn-fmt vn-gpu vn-interp vn-jit vn-jit-image vn-lexer vn-lint vn-lsp vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-pipeline vn-runtime vn-sem vn-tier vn-tir vn-toolchain vn-types vn-ui vn-vm
 vn-compiler: vn-core vn-tir vn-types
 vn-contract: vn-core vn-lexer vn-parser
 vn-core:
@@ -25,7 +25,7 @@ vn-jit: vn-core vn-jit-image vn-types
 vn-jit-image: vn-core vn-types
 vn-lexer: vn-core
 vn-lint: vn-core
-vn-lsp: vn-binder vn-builtins vn-checker vn-compiler vn-core vn-emit vn-fmt vn-lexer vn-lint vn-modules vn-parser vn-pipeline vn-sem vn-tir vn-types
+vn-lsp: vn-binder vn-checker vn-compiler vn-core vn-emit vn-fmt vn-lexer vn-lint vn-modules vn-parser vn-pipeline vn-sem vn-tir vn-types
 vn-machine: vn-contract vn-core vn-jit-image vn-lexer vn-macros vn-modules vn-parser vn-types vn-vm
 vn-macros: vn-contract vn-core vn-lexer vn-parser
 vn-modules: vn-core
@@ -39,10 +39,11 @@ vn-native-ui: vn-contract vn-core vn-lexer vn-macros vn-parser vn-types vn-ui
 vn-parser: vn-core
 vn-pipeline: vn-binder vn-checker vn-compiler vn-core vn-emit vn-lexer vn-lint vn-modules vn-parser vn-sem vn-tir vn-types
 vn-runtime: vn-binder vn-builtins vn-checker vn-compiler vn-contract vn-core vn-emit vn-gpu vn-interp vn-jit vn-jit-image vn-lexer vn-lint vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-pipeline vn-sem vn-tier vn-tir vn-types vn-ui vn-vm
-vn-sem: vn-core
+vn-sem: vn-core vn-modules
 vn-shadow:
 vn-tier: vn-contract vn-core vn-jit vn-jit-image vn-lexer vn-macros vn-modules vn-parser vn-types vn-vm
 vn-tir: vn-core
+vn-toolchain: vn-core vn-modules
 vn-types: vn-core
 vn-ui:
 vn-vm: vn-contract vn-core vn-jit-image vn-lexer vn-macros vn-modules vn-parser vn-types
