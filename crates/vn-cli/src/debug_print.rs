@@ -119,7 +119,20 @@ fn compiled(
     }
 
     if debug.typeloss {
-        vn_debug::typeloss::debug_typeloss(proto, debug, None);
+        let module = vn_emit::emit_module(
+            library,
+            program,
+            arena,
+            &checked.bind,
+            &checked.expr_table,
+            &checked.call_mappings,
+            &checked.desugar,
+        );
+        let entry = vn_debug::typeloss::EntrySource {
+            module: &module,
+            source,
+        };
+        vn_debug::typeloss::debug_typeloss(proto, Some(entry), debug, None);
     }
 
     if debug.summary {
@@ -216,7 +229,7 @@ fn compiled(
         paths.sort_unstable();
         for path in paths {
             if path != &graph.entry_path {
-                vn_debug::typeloss::debug_typeloss(&graph.modules[path], debug, Some(path));
+                vn_debug::typeloss::debug_typeloss(&graph.modules[path], None, debug, Some(path));
             }
         }
     }

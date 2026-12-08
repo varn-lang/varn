@@ -28,6 +28,7 @@ vn-native-core = { path = "../vn-native-core" }
 vn-types    = { path = "../vn-types" }
 vn-sem      = { path = "../vn-sem" }
 vn-debug    = { path = "../vn-debug" }
+vn-emit     = { path = "../vn-emit" }
 vn-lsp      = { path = "../vn-lsp" }
 vn-fmt      = { path = "../vn-fmt" }
 vn-modules  = { path = "../vn-modules" }

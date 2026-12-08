@@ -127,7 +127,7 @@ static SUMMARY: Info = Info {
 static TYPELOSS: Info = Info {
     id: "typeloss",
     aliases: &[],
-    title: "dónde deja de ser estático: opcodes genéricos con equivalente tipado",
+    title: "dónde deja de ser estático: tipos dinámicos e instrucciones de enlace tardío",
     stage: Stage::Compile,
     per_module: PerModule::No,
     in_all: false,

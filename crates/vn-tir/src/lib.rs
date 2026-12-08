@@ -29,7 +29,7 @@ mod verify;
 pub use verify::{verify_module, VerifyError};
 
 mod coverage;
-pub use coverage::Coverage;
+pub use coverage::{Coverage, Loss};
 
 pub mod children;
 pub mod inlinable;

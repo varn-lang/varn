@@ -1,11 +1,23 @@
+use std::sync::Arc;
+
 use crate::node::{TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt};
 use crate::resolution::Resolution;
 use crate::ty::{BackendTy, DynReason};
 use crate::{TirFunction, TirModule};
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Loss {
+    pub function: Arc<str>,
+    pub at: Option<u32>,
+    pub reason: &'static str,
+    pub by_name: bool,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct Coverage {
     pub nodes: u32,
+    pub losses: Vec<Loss>,
+    function: Arc<str>,
 
     dynamics: [u32; REASON_COUNT],
     by_name: [u32; REASON_COUNT],
@@ -30,34 +42,36 @@ fn reason_index(r: DynReason) -> usize {
     }
 }
 
-const REASON_COUNT: usize = 12;
+const REASON_COUNT: usize = 11;
 
 const REASON_LABELS: [&str; REASON_COUNT] = [
     "host boundary",
     "union",
     "index signature",
     "declared",
-    "object type",
+    "record type",
     "boxed",
     "runtime",
     "type parameter",
     "interface",
     "core member",
     "spread",
-    "record type",
 ];
 
 impl Coverage {
     pub fn of(m: &TirModule) -> Coverage {
         let mut c = Coverage::default();
         c.walk_function(&m.top_level);
+        let top_level = c.function.clone();
         for f in &m.functions {
             c.walk_function(f);
         }
+        c.function = top_level;
         for ty in &m.globals {
             c.slot(*ty);
         }
         for class in &m.classes {
+            c.function = class.name.clone();
             for field in &class.fields {
                 c.slot(field.ty);
             }
@@ -65,7 +79,18 @@ impl Coverage {
                 c.slot(entry.ty);
             }
         }
+        c.losses.sort();
+        c.losses.dedup();
         c
+    }
+
+    fn lose(&mut self, at: Option<u32>, why: DynReason, by_name: bool) {
+        self.losses.push(Loss {
+            function: self.function.clone(),
+            at,
+            reason: REASON_LABELS[reason_index(why)],
+            by_name,
+        });
     }
 
     pub fn static_ratio(&self) -> f64 {
@@ -101,10 +126,12 @@ impl Coverage {
     fn slot(&mut self, ty: BackendTy) {
         if let BackendTy::Dynamic(r) = ty {
             self.slots[reason_index(r)] += 1;
+            self.lose(None, r, false);
         }
     }
 
     fn walk_function(&mut self, f: &TirFunction) {
+        self.function = f.name.clone();
         for ty in f.params.iter().chain(&f.locals) {
             self.slot(*ty);
         }
@@ -162,6 +189,7 @@ impl Coverage {
 
         if let BackendTy::Dynamic(r) = e.ty {
             self.dynamics[reason_index(r)] += 1;
+            self.lose(Some(e.span.start), r, false);
         }
 
         match &e.res {
@@ -169,6 +197,7 @@ impl Coverage {
             Resolution::ByName { why, .. } => {
                 self.name_dispatch += 1;
                 self.by_name[reason_index(*why)] += 1;
+                self.lose(Some(e.span.start), *why, true);
             }
             Resolution::Local(_)
             | Resolution::Param(_)

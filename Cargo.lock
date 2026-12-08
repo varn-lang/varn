@@ -3853,6 +3853,7 @@ dependencies = [
  "vn-core",
  "vn-dap",
  "vn-debug",
+ "vn-emit",
  "vn-fmt",
  "vn-jit-image",
  "vn-lsp",
