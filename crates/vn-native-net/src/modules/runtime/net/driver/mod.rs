@@ -254,6 +254,7 @@ impl IoDriver {
     }
 }
 
+mod dial;
 mod event_loop;
 mod tcp;
 mod tls;

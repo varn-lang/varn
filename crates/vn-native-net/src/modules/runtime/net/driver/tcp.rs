@@ -148,25 +148,20 @@ impl IoDriver {
                         pending.reject(resolve_failure(&host, port16));
                         return;
                     }
-                    let mut last = String::new();
-                    for addr in addrs {
-                        match std::net::TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT)
-                            .and_then(|stream| stream.set_nonblocking(true).map(|()| stream))
-                        {
-                            Ok(stream) => {
-                                driver().adopt(
-                                    TcpStream::from_std(stream),
-                                    &host,
-                                    port16,
-                                    pending,
-                                    tls,
-                                );
-                                return;
-                            }
-                            Err(e) => last = format!("{addr}: {e}"),
+                    let connected = dial::first_to_answer(addrs, CONNECT_TIMEOUT).and_then(
+                        |stream| match stream.set_nonblocking(true) {
+                            Ok(()) => Ok(stream),
+                            Err(e) => Err(e.to_string()),
+                        },
+                    );
+                    match connected {
+                        Ok(stream) => {
+                            driver().adopt(TcpStream::from_std(stream), &host, port16, pending, tls)
+                        }
+                        Err(failure) => {
+                            pending.reject(connect_failure(&host, port16, failure));
                         }
                     }
-                    pending.reject(connect_failure(&host, port16, last));
                 });
             }
         }
