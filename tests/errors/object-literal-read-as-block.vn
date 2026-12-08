@@ -1,0 +1,9 @@
+// expect: error[VN2007]
+struct Point { x: int; y: int }
+function pick(n: int): Point {
+    return match (n) {
+        0 => { x: 4, y: 4 },
+        _ => ({ x: 5, y: 5 }),
+    };
+}
+print(pick(0))

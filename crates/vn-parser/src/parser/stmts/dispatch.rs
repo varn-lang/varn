@@ -73,8 +73,19 @@ pub fn parse_stmt_or_decl_inner(s: &mut TokenStream) -> PResult<StmtId> {
             ))
         }
 
+        TokenKind::Identifier
+            if next_kind == TokenKind::Colon
+                && matches!(
+                    s.peek_kind(2),
+                    TokenKind::For | TokenKind::While | TokenKind::Do | TokenKind::LBrace
+                ) =>
+        {
+            Err(ParseError::invalid(
+                vn_core::ForeignForm::LabeledJump.message(),
+            ))
+        }
         TokenKind::Identifier if next_kind == TokenKind::Colon => Err(ParseError::invalid(
-            vn_core::ForeignForm::LabeledJump.message(),
+            "`name: value` is not a statement: a `{` here opens a block, so write an object literal in parentheses, `({ ... })`",
         )),
 
         TokenKind::EOF
