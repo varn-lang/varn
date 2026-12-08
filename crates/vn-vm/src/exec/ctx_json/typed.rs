@@ -1,9 +1,7 @@
-use super::fast::FastJsonParser;
+use super::fast::{leading, FastJsonParser, Run};
 use super::*;
 use vn_core::type_desc::FieldDesc;
 use vn_core::TypeDesc;
-
-const MAX_TYPED_FIELDS: usize = 16;
 
 impl ExecCtx {
     pub(crate) fn json_parse_typed(&mut self, text: &str, desc: &TypeDesc) -> Option<VmValue> {
@@ -98,18 +96,41 @@ impl FastJsonParser<'_, '_> {
     }
 
     fn parse_typed_object(&mut self, desc: &TypeDesc, fields: &[FieldDesc]) -> Option<VmValue> {
-        if self.peek()? != b'{' || fields.len() > MAX_TYPED_FIELDS {
+        if self.peek()? != b'{' || fields.len() > INLINE_FIELDS {
             return None;
         }
         self.advance(1);
-        let mut slots = [VmValue::null(); MAX_TYPED_FIELDS];
-        let mut present: u64 = 0;
-        let mut expected = 0usize;
+        let mut slots = [VmValue::null(); INLINE_FIELDS];
+        let declared = self.declared_object(desc, fields)?;
+        let run = self.read_expected(
+            &mut slots[..fields.len()],
+            |_, at, rest| leading(rest, declared.tokens[at].as_deref()),
+            |parser, at| parser.parse_typed(&fields[at].ty),
+        )?;
+        let (mut expected, mut after_value) = match run {
+            Run::Closed => {
+                return Some(
+                    self.ctx
+                        .heap
+                        .alloc_object_with_shape_slice(&declared.shape, &slots[..fields.len()]),
+                );
+            }
+            Run::BeforeKey(matched) => (matched, false),
+            Run::AfterValue(matched) => (matched, true),
+        };
+        let mut present: u64 = (1 << expected) - 1;
         self.skip_whitespace();
-        if self.peek_raw()? == b'}' {
+        if self.peek_raw()? == b'}' && (after_value || expected == 0) {
             self.advance(1);
         } else {
             loop {
+                if after_value {
+                    after_value = false;
+                    match self.peek_raw()? {
+                        b',' => self.advance(1),
+                        _ => return None,
+                    }
+                }
                 self.skip_whitespace();
                 if self.peek_raw()? != b'"' {
                     return None;
@@ -151,11 +172,10 @@ impl FastJsonParser<'_, '_> {
         if present == 0 {
             return Some(self.ctx.alloc_object());
         }
-        let mut ordered = [VmValue::null(); MAX_TYPED_FIELDS];
         let mut count = 0;
-        for (index, slot) in slots.iter().enumerate().take(fields.len()) {
+        for index in 0..fields.len() {
             if present & (1 << index) != 0 {
-                ordered[count] = *slot;
+                slots[count] = slots[index];
                 count += 1;
             }
         }
@@ -163,8 +183,28 @@ impl FastJsonParser<'_, '_> {
         Some(
             self.ctx
                 .heap
-                .alloc_object_with_shape_slice(&shape, &ordered[..count]),
+                .alloc_object_with_shape_slice(&shape, &slots[..count]),
         )
+    }
+
+    fn declared_object(
+        &mut self,
+        desc: &TypeDesc,
+        fields: &[FieldDesc],
+    ) -> Option<std::rc::Rc<DeclaredObject>> {
+        let key = desc as *const TypeDesc as usize;
+        if let Some(declared) = self.ctx.declared_objects.get(&key) {
+            return Some(std::rc::Rc::clone(declared));
+        }
+        let every_field = (1 << fields.len()) - 1;
+        let declared = std::rc::Rc::new(DeclaredObject {
+            tokens: fields.iter().map(|field| key_token(&field.name)).collect(),
+            shape: self.typed_shape(desc, fields, every_field)?,
+        });
+        self.ctx
+            .declared_objects
+            .insert(key, std::rc::Rc::clone(&declared));
+        Some(declared)
     }
 
     fn typed_shape(

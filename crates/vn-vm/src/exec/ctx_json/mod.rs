@@ -45,13 +45,7 @@ pub(crate) struct CacheEntry {
 
 impl CacheEntry {
     pub(super) fn new(keys: Vec<String>, shape: std::rc::Rc<vn_types::Shape>) -> Self {
-        let tokens = keys
-            .iter()
-            .map(|key| {
-                let plain = key.bytes().all(|b| b >= 0x20 && b != b'"' && b != b'\\');
-                plain.then(|| format!("\"{key}\":").into_bytes().into_boxed_slice())
-            })
-            .collect();
+        let tokens = keys.iter().map(|key| key_token(key)).collect();
         CacheEntry {
             keys: std::rc::Rc::new(keys),
             shape,
@@ -61,3 +55,14 @@ impl CacheEntry {
 }
 
 pub(super) const JSON_SHAPE_CAP: usize = 64;
+pub(super) const INLINE_FIELDS: usize = 16;
+
+pub(super) fn key_token(key: &str) -> Option<Box<[u8]>> {
+    let verbatim = key.bytes().all(|b| b >= 0x20 && b != b'"' && b != b'\\');
+    verbatim.then(|| format!("\"{key}\":").into_bytes().into_boxed_slice())
+}
+
+pub(crate) struct DeclaredObject {
+    pub(super) tokens: Box<[Option<Box<[u8]>>]>,
+    pub(super) shape: std::rc::Rc<vn_types::Shape>,
+}

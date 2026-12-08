@@ -1,5 +1,5 @@
 use super::super::*;
-use super::FastJsonParser;
+use super::{leading, FastJsonParser, Run};
 
 impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
     #[inline]
@@ -55,7 +55,6 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
     }
 
     pub(super) fn parse_object_fields(&mut self, depth: usize) -> Option<VmValue> {
-        const INLINE_FIELDS: usize = 16;
         let mut inline = [VmValue::null(); INLINE_FIELDS];
         let mut spilled: Vec<VmValue> = Vec::new();
         let mut n = 0usize;
@@ -70,34 +69,24 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             .filter(|&h| self.ctx.json_shapes[h].tokens.len() <= INLINE_FIELDS);
         if let Some(h) = predicted {
             let entry_len = self.ctx.json_shapes[h].tokens.len();
-            while n < entry_len {
-                self.skip_whitespace();
-                let Some(token) = self.ctx.json_shapes[h].tokens[n].as_deref() else {
-                    break;
-                };
-                if !self.bytes[self.pos..].starts_with(token) {
-                    break;
+            let run = self.read_expected(
+                &mut inline[..entry_len],
+                |parser, at, rest| leading(rest, parser.ctx.json_shapes[h].tokens[at].as_deref()),
+                |parser, _| parser.parse_value(),
+            )?;
+            match run {
+                Run::Closed => {
+                    let shape = std::rc::Rc::clone(&self.ctx.json_shapes[h].shape);
+                    return Some(
+                        self.ctx
+                            .heap
+                            .alloc_object_with_shape_slice(&shape, &inline[..entry_len]),
+                    );
                 }
-                self.pos += token.len();
-                let val = self.parse_value()?;
-                inline[n] = val;
-                n += 1;
-                self.skip_whitespace();
-                match self.bytes.get(self.pos) {
-                    Some(b',') if n < entry_len => self.pos += 1,
-                    Some(b'}') if n == entry_len => {
-                        self.pos += 1;
-                        let shape = std::rc::Rc::clone(&self.ctx.json_shapes[h].shape);
-                        return Some(
-                            self.ctx
-                                .heap
-                                .alloc_object_with_shape_slice(&shape, &inline[..n]),
-                        );
-                    }
-                    _ => {
-                        resume_after_value = true;
-                        break;
-                    }
+                Run::BeforeKey(matched) => n = matched,
+                Run::AfterValue(matched) => {
+                    n = matched;
+                    resume_after_value = true;
                 }
             }
         }

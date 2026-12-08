@@ -1,0 +1,49 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+type Row = #{ id: int, name: str, tag: str?, ok: bool };
+
+function fails(text: str): bool {
+    try {
+        Json.parse<Row>(text);
+        return false;
+    } catch(e) {
+        return true;
+    }
+}
+
+function canonical(text: str): str {
+    return Json.stringify(Json.parse<Row>(text));
+}
+
+await describe("typed json reads keys in any order", async () => {
+    const full = "{\"id\":1,\"name\":\"a\",\"tag\":\"t\",\"ok\":true}";
+
+    await it("the declared order, with or without spaces", async () => {
+        expect(canonical(full)).toBe(full);
+        expect(canonical("{ \"id\" : 1 , \"name\":\"a\" ,\n \"tag\" :\"t\", \"ok\": true }")).toBe(
+            full,
+        );
+    });
+
+    await it("an order that diverges at the start, in the middle or at the end", async () => {
+        expect(canonical("{\"ok\":true,\"tag\":\"t\",\"name\":\"a\",\"id\":1}")).toBe(full);
+        expect(canonical("{\"id\":1,\"tag\":\"t\",\"name\":\"a\",\"ok\":true}")).toBe(full);
+        expect(canonical("{\"id\":1,\"name\":\"a\",\"ok\":true,\"tag\":\"t\"}")).toBe(full);
+    });
+
+    await it("a nullable field that is absent in the middle or at the end", async () => {
+        expect(Json.parse<Row>("{\"id\":1,\"name\":\"a\",\"ok\":true}").name).toBe("a");
+        expect(Json.parse<Row>("{\"ok\":false,\"id\":2,\"name\":\"b\"}").id).toBe(2);
+    });
+
+    await it("what is not that record is rejected wherever it appears", async () => {
+        expect(fails("{\"id\":1,\"name\":\"a\",\"tag\":\"t\",\"ok\":true,}")).toBe(true);
+        expect(fails("{\"id\":1,\"name\":\"a\",}")).toBe(true);
+        expect(fails("{\"id\":1 \"name\":\"a\",\"ok\":true}")).toBe(true);
+        expect(fails("{\"id\":1,\"name\":\"a\",\"tag\":\"t\",\"ok\":true \"x\":1}")).toBe(true);
+        expect(fails("{\"id\":1,\"name\":\"a\"}")).toBe(true);
+        expect(fails("{}")).toBe(true);
+        expect(fails("{\"id\":\"1\",\"name\":\"a\",\"ok\":true}")).toBe(true);
+    });
+});

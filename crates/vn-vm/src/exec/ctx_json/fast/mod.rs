@@ -1,6 +1,7 @@
 use super::*;
 
 mod containers;
+mod expected;
 mod literals;
 mod numbers;
 mod strings;
@@ -46,6 +47,8 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         self.bytes.get(self.pos).copied()
     }
 }
+
+pub(super) use expected::{leading, Run};
 
 pub(super) fn fast_parse_json(ctx: &mut ExecCtx, text: &str) -> Option<VmValue> {
     let mut parser = FastJsonParser {
