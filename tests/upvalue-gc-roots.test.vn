@@ -1,0 +1,76 @@
+import { describe, it, expect } from "std:test";
+import { spawn, sleep } from "std:task";
+
+class Shared {
+    get: (() => str)?;
+    set: ((v: str) => void)?;
+    extra: (() => int)?;
+    log: str;
+    constructor() {
+        this.get = null;
+        this.set = null;
+        this.extra = null;
+        this.log = "";
+    }
+}
+
+function churn(): int {
+    let junk: Array<Array<str>> = [];
+    for (let i = 0; i < 1500; i = i + 1) {
+        junk.push([`j${i}`]);
+        if (junk.length > 8) {
+            junk = [];
+        }
+    }
+    return junk.length;
+}
+
+function share(h: Shared): void {
+    let x: Array<str> = ["a"];
+    h.get = () => x[0];
+    h.set = (v: str) => { x = [v]; };
+    h.extra = () => x.length;
+}
+
+function readBack(h: Shared): Array<str> {
+    const set = h.set;
+    const get = h.get;
+    const seen: Array<str> = [];
+    if (set == null || get == null) {
+        return seen;
+    }
+    for (let i = 0; i < 3; i = i + 1) {
+        set(`z${i}`);
+        churn();
+        seen.push(get());
+    }
+    return seen;
+}
+
+function startOrphan(h: Shared, n: int): void {
+    const word = [`ga${n}`, `de${n}`];
+    spawn((async () => {
+        await sleep(1);
+        churn();
+        h.log = `${h.log}${word[0]}-${word[1]};`;
+    })());
+}
+
+await describe("captured variables survive collection", async () => {
+    await it("keeps a value written through a closure after a sibling closure died", async () => {
+        const h = new Shared();
+        share(h);
+        h.extra = null;
+        churn();
+        churn();
+        expect(readBack(h)).toEqual(["z0", "z1", "z2"]);
+    });
+
+    await it("keeps the captures of a running task whose closure nobody holds", async () => {
+        const h = new Shared();
+        startOrphan(h, 1);
+        startOrphan(h, 2);
+        await sleep(100);
+        expect(h.log).toBe("ga1-de1;ga2-de2;");
+    });
+});

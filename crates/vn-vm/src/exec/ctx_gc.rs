@@ -132,7 +132,15 @@ impl ExecCtx {
         }
         self.for_each_jit_slot(|slot| value(unsafe { *slot }));
         for frame in &self.frames {
-            frame.closure().constants.iter().for_each(|&c| value(c));
+            let closure = frame.closure();
+            closure.constants.iter().for_each(|&c| value(c));
+            closure
+                .upvalues
+                .iter()
+                .for_each(|uv| value(uv.traced_value()));
+        }
+        for (_, uv) in &self.detached_upvalues {
+            value(uv.traced_value());
         }
         for (_, v) in &self.pending_constructors {
             value(*v);

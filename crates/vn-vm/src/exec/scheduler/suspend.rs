@@ -117,7 +117,7 @@ fn freeze_frame(
     if !ctx.open_upvalues.is_empty() {
         for (s, uv) in &ctx.open_upvalues {
             if owns(s) {
-                uv.close(&ctx.stack);
+                uv.close(&ctx.stack, &mut ctx.heap);
                 sf.open
                     .push((s.class, s.idx - bases[s.class.index()], uv.clone()));
             }

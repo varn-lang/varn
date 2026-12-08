@@ -117,9 +117,7 @@ pub(crate) fn exec_literals_vars_op(
             *ip += 1;
             let (uv, src) = (hi(w1), lo(w1));
             let val = cx.stack.box_reg(base, src);
-            closure.upvalues[uv].write(val, &mut cx.stack)?;
-            let owner = closure.upvalues[uv].owner();
-            cx.heap.write_upvalue_barrier(owner, val);
+            closure.upvalues[uv].write(val, &mut cx.stack, &mut cx.heap)?;
         }
         OpCode::CloseUpvalue => {
             let w1 = vn_vm::exec::fetch::peek_word(code, *ip);

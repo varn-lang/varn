@@ -55,6 +55,11 @@ impl HeapInner {
         for lazy in &lazies {
             lazy.trace_values(&mut |v| mark_young_value(v, &mut work));
         }
+        let mut upvalues = std::mem::take(&mut self.young_upvalues);
+        upvalues.retain(|upvalue| std::rc::Rc::strong_count(&upvalue.inner) > 1);
+        for upvalue in &upvalues {
+            mark_young_value(upvalue.traced_value(), &mut work);
+        }
 
         while let Some(r) = work.pop() {
             self.mark_children(r, &mut work);
@@ -83,6 +88,13 @@ impl HeapInner {
                 young
             })
             .collect();
+        for upvalue in upvalues {
+            if self.is_young(upvalue.traced_value()) {
+                self.young_upvalues.push(upvalue);
+            } else {
+                upvalue.inner.borrow().remembered.set(false);
+            }
+        }
         if self.verify_gc && !self.young.born.is_empty() {
             panic!(
                 "{} cells were born during a minor sweep",

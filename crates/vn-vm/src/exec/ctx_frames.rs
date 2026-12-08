@@ -145,15 +145,17 @@ impl ExecCtx {
         up
     }
 
-    pub(crate) fn detach_upvalues(&mut self) -> Vec<(SlotAddr, VmUpvalue)> {
-        let detached = std::mem::take(&mut self.open_upvalues);
-        for (_, uv) in &detached {
-            uv.close(&self.stack);
+    pub(crate) fn detach_upvalues(&mut self) -> usize {
+        let mark = self.detached_upvalues.len();
+        for (_, uv) in &self.open_upvalues {
+            uv.close(&self.stack, &mut self.heap);
         }
-        detached
+        self.detached_upvalues.append(&mut self.open_upvalues);
+        mark
     }
 
-    pub(crate) fn reattach_upvalues(&mut self, detached: Vec<(SlotAddr, VmUpvalue)>) {
+    pub(crate) fn reattach_upvalues(&mut self, mark: usize) {
+        let detached = self.detached_upvalues.split_off(mark);
         for (slot, uv) in &detached {
             uv.reopen(*slot, &mut self.stack);
         }
@@ -175,7 +177,7 @@ impl ExecCtx {
         let bases = self.stack.alloc_bases(alloc);
         for (s, uv) in self.open_upvalues.iter().rev() {
             if s.idx >= bases[s.class.index()] {
-                uv.close(&self.stack);
+                uv.close(&self.stack, &mut self.heap);
             }
         }
         self.open_upvalues
@@ -196,7 +198,7 @@ impl ExecCtx {
         }
         for s in &to_close {
             if let Some((_, uv)) = self.open_upvalues.iter().find(|(a, _)| a == s) {
-                uv.close(&self.stack);
+                uv.close(&self.stack, &mut self.heap);
             }
         }
         self.open_upvalues.retain(|(s, _)| !to_close.contains(s));

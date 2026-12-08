@@ -321,7 +321,7 @@ impl ExecCtx {
         open.clear();
         for (slot, upvalue) in &self.open_upvalues {
             if owns(slot) {
-                upvalue.close(&self.stack);
+                upvalue.close(&self.stack, &mut self.heap);
                 open.push((
                     slot.class,
                     slot.idx - bases[slot.class.index()],

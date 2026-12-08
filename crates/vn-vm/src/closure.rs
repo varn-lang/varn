@@ -1,4 +1,5 @@
 use crate::frame_store::{FrameStore, SlotAddr};
+use crate::heap::Heap;
 use crate::value::VmValue;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -14,7 +15,7 @@ pub struct VmUpvalue {
 pub struct VmUpvalueInner {
     pub value: VmValue,
     pub stack_slot: Option<SlotAddr>,
-    pub owner: std::cell::Cell<u64>,
+    pub(crate) remembered: std::cell::Cell<bool>,
 }
 
 impl VmUpvalue {
@@ -23,19 +24,9 @@ impl VmUpvalue {
             inner: Rc::new(RefCell::new(VmUpvalueInner {
                 value: VmValue::null(),
                 stack_slot: Some(stack_slot),
-                owner: std::cell::Cell::new(0),
+                remembered: std::cell::Cell::new(false),
             })),
         }
-    }
-
-    pub(crate) fn set_owner(&self, owner: vn_types::HeapRef) {
-        self.inner.borrow().owner.set(owner.addr());
-    }
-
-    /// The owning closure address, or 0 when none. Non-zero values always come
-    /// from `set_owner` with a live `HeapRef`, so they stay valid heap addresses.
-    pub fn owner(&self) -> u64 {
-        self.inner.borrow().owner.get()
     }
 
     pub(crate) fn traced_value(&self) -> VmValue {
@@ -53,27 +44,37 @@ impl VmUpvalue {
         }
     }
 
-    pub fn write(&self, val: VmValue, store: &mut FrameStore) -> crate::error::VmResult<()> {
-        let mut g = self.inner.borrow_mut();
-        match g.stack_slot {
+    pub fn write(
+        &self,
+        val: VmValue,
+        store: &mut FrameStore,
+        heap: &mut Heap,
+    ) -> crate::error::VmResult<()> {
+        let open = self.inner.borrow().stack_slot;
+        match open {
             Some(slot) => store.set_addr(slot, val),
             None => {
-                g.value = val;
+                self.inner.borrow_mut().value = val;
+                heap.remember_upvalue(self);
                 Ok(())
             }
         }
     }
 
-    pub(crate) fn close(&self, store: &FrameStore) {
-        let mut g = self.inner.borrow_mut();
-        if let Some(slot) = g.stack_slot.take() {
-            g.value = store.get_addr(slot);
+    pub(crate) fn close(&self, store: &FrameStore, heap: &mut Heap) {
+        {
+            let mut g = self.inner.borrow_mut();
+            if let Some(slot) = g.stack_slot.take() {
+                g.value = store.get_addr(slot);
+            }
         }
+        heap.remember_upvalue(self);
     }
 
     pub(crate) fn reopen(&self, slot: SlotAddr, store: &mut FrameStore) {
         let mut g = self.inner.borrow_mut();
         let _ = store.set_addr(slot, g.value);
+        g.value = VmValue::null();
         g.stack_slot = Some(slot);
     }
 }
