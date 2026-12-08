@@ -1,0 +1,29 @@
+import { describe, it, expect } from "std:test";
+
+function churn(rounds: int): int {
+    let total = 0;
+    for(let i = 0; i < rounds; i = i + 1) {
+        const garbage = "churned string number " + i.toString();
+        total = total + garbage.length;
+    }
+    return total;
+}
+
+function stackAfterLateThrow(): str {
+    const error = new Error("made early, thrown late");
+    churn(1500000);
+    try {
+        throw error;
+    } catch(caught) {
+        churn(1500000);
+        return error.stack;
+    }
+}
+
+await describe("an old error keeps the stack it is given when thrown", async () => {
+    await it("survives the collections that follow", async () => {
+        const stack = stackAfterLateThrow();
+        expect(stack.includes("stackAfterLateThrow")).toBe(true);
+        expect(stack.includes("churned")).toBe(false);
+    });
+});

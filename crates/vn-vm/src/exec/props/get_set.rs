@@ -140,9 +140,8 @@ pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> V
         let layout = cls.as_ref().map(|c| c.layout());
         let field = layout.as_ref().and_then(|l| l.get_field(key));
         if let Some(f) = field
-            && inst.write_field(f, val).is_ok()
+            && heap.store_field(idx, f, val)
         {
-            heap.write_barrier(idx, val);
             return Ok(());
         }
         return Err(RuntimeError::new(format!(

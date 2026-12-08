@@ -82,10 +82,8 @@ impl ExecCtx {
                 let field = ClassObj::find_by_id(inst.class_id)
                     .map(|cls| cls.layout())
                     .and_then(|layout| layout.get_field(key).cloned());
-                if let Some(f) = field
-                    && inst.write_field(&f, val).is_ok()
-                {
-                    self.heap.write_barrier(idx, val);
+                if let Some(f) = field {
+                    self.heap.store_field(idx, &f, val);
                 }
             } else if let Some(HeapObj::Module(m)) = self.heap.get_mut(idx) {
                 if let Some(s) = m.export_map.get(key).copied() {

@@ -210,9 +210,7 @@ fn stamp_stack(heap: &mut Heap, val: VmValue, frames: &StackTrace) {
         return;
     }
     let text = heap.alloc_str_dynamic(format_stack(frames));
-    if let Some(inst) = heap.instance(val.as_heap()) {
-        let _ = inst.write_field(field, text);
-    }
+    heap.store_field(val.as_heap(), field, text);
 }
 
 const MAX_CAUSE_DEPTH: usize = 8;
@@ -288,11 +286,8 @@ pub(crate) fn thrown_value_for(err: &RuntimeError, heap: &mut Heap) -> VmValue {
         }
     }
     for (key, value) in entries {
-        if let Some(f) = layout.get_field(key)
-            && let Some(inst) = heap.instance(err_obj.as_heap())
-            && inst.write_field(f, value).is_ok()
-        {
-            heap.write_barrier(err_obj.as_heap(), value);
+        if let Some(f) = layout.get_field(key) {
+            heap.store_field(err_obj.as_heap(), f, value);
         }
     }
     err_obj

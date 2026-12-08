@@ -31,11 +31,7 @@ pub fn set_fixed_field_at(
     val: VmValue,
     heap: &mut Heap,
 ) -> VmResult<()> {
-    if obj.is_heap()
-        && let Some(inst) = heap.instance(obj.as_heap())
-        && inst.write_field_at(offset, tag, val).is_ok()
-    {
-        heap.write_barrier(obj.as_heap(), val);
+    if obj.is_heap() && heap.store_field_at(obj.as_heap(), offset, tag, val) {
         return Ok(());
     }
     Err(RuntimeError::new(format!(

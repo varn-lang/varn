@@ -31,6 +31,39 @@ impl HeapInner {
         )
     }
 
+    #[inline]
+    pub(crate) fn store_field(
+        &mut self,
+        target: HeapRef,
+        field: &vn_core::layout::FieldLayout,
+        value: VmValue,
+    ) -> bool {
+        let stored = self
+            .instance(target)
+            .is_some_and(|instance| instance.write_field(field, value).is_ok());
+        if stored {
+            self.write_barrier(target, value);
+        }
+        stored
+    }
+
+    #[inline]
+    pub(crate) fn store_field_at(
+        &mut self,
+        target: HeapRef,
+        offset: u32,
+        tag: Option<vn_core::FieldKind>,
+        value: VmValue,
+    ) -> bool {
+        let stored = self
+            .instance(target)
+            .is_some_and(|instance| instance.write_field_at(offset, tag, value).is_ok());
+        if stored {
+            self.write_barrier(target, value);
+        }
+        stored
+    }
+
     #[inline(always)]
     pub fn write_barrier(&mut self, parent: HeapRef, new_val: VmValue) {
         if !new_val.is_heap() {
