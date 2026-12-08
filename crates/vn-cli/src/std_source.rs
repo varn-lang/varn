@@ -57,15 +57,22 @@ fn image_for_tree(root: &Path) -> Result<StdImage, String> {
         vn_modules::store::mark_used(&path);
         return Ok(image);
     }
-    let bytes =
-        vn_pipeline::stdlib_image::seal(vn_toolchain::TOOLCHAIN, vn_builtins::natives(), root)
-            .map_err(|e| format!("cannot build the std image from {}:{e}", root.display()))?;
+    let previous = crate::std_stamp::last_image(root, &store)
+        .and_then(|last| read_image(&store.entry_path(ArtifactKind::StdBundle, last)).ok());
+    let bytes = vn_pipeline::stdlib_image::seal(
+        vn_toolchain::TOOLCHAIN,
+        vn_builtins::natives(),
+        root,
+        previous.as_ref(),
+    )
+    .map_err(|e| format!("cannot build the std image from {}:{e}", root.display()))?;
     let staged = store
         .stage(ArtifactKind::StdBundle, key)
         .map_err(|e| format!("cannot prepare the std image cache: {e}"))?;
     std::fs::write(&staged, &bytes)
         .and_then(|()| store.commit(&staged, ArtifactKind::StdBundle, key))
         .map_err(|e| format!("cannot store the std image at {}: {e}", path.display()))?;
+    crate::std_stamp::remember_image(root, &store, key);
     parse_image(bytes)
 }
 

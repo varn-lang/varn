@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
+
 use vn_modules::artifact::Toolchain;
 use vn_modules::library::{Distribution, Library, NativeCatalog};
+use vn_modules::std_image::{ImageModule, StdImage};
 use vn_modules::std_root::StdProvenance;
 use vn_sem::resolver::ImportResolver;
 use vn_types::FunctionProto;
@@ -53,27 +56,42 @@ fn compile_source_inner(
     .map_err(|e| e.to_string())
 }
 
-fn std_imports_are_pure(id: &str, source: &str) -> Result<bool, String> {
+pub fn seal(
+    toolchain: Toolchain,
+    natives: NativeCatalog,
+    std_dir: &std::path::Path,
+    previous: Option<&StdImage>,
+) -> Result<Vec<u8>, String> {
+    let library = Library::from_sources(natives, std_dir.to_path_buf(), StdProvenance::Env);
+    let resolver = crate::ModuleResolver::hermetic(Distribution {
+        toolchain,
+        library: std::sync::Arc::new(library),
+    });
+    compile_stdlib_image(std_dir, &resolver, previous)
+}
+
+fn imports_of(id: &str, source: &str) -> Result<Vec<String>, String> {
     let (program, arena, interner) =
         crate::stages::quiet_parse::parse_module(source, id).map_err(|f| f.to_string())?;
-    let mut pure = true;
-    for site in crate::stages::imports::collect_imports(&program, &arena, &interner) {
-        let spec = site.specifier;
-        vn_modules::layer::check_import(vn_modules::layer::Layer::Std, &spec)
-            .map_err(|message| format!("{id}: {message}"))?;
-        pure &= !vn_core::ModuleKind::Runtime.owns(&spec);
-    }
-    Ok(pure)
+    crate::stages::imports::collect_imports(&program, &arena, &interner)
+        .into_iter()
+        .map(|site| {
+            vn_modules::layer::check_import(vn_modules::layer::Layer::Std, &site.specifier)
+                .map_err(|message| format!("{id}: {message}"))?;
+            Ok(site.specifier)
+        })
+        .collect()
 }
 
 struct ImageUnit {
     id: String,
     path: String,
     source: String,
-    pure: Option<bool>,
+    pure: bool,
+    imports: Vec<String>,
 }
 
-fn core_units(library: &vn_modules::library::Library) -> Result<Vec<ImageUnit>, String> {
+fn core_units(library: &Library) -> Result<Vec<ImageUnit>, String> {
     library
         .core_module_ids()
         .into_iter()
@@ -89,108 +107,131 @@ fn core_units(library: &vn_modules::library::Library) -> Result<Vec<ImageUnit>, 
                 id: id.to_owned(),
                 path: spec.vn_source.to_owned(),
                 source: source.to_owned(),
-                pure: Some(spec.pure),
+                pure: spec.pure,
+                imports: Vec::new(),
             })
         })
         .collect()
 }
 
 fn std_units(std_dir: &std::path::Path) -> Result<Vec<ImageUnit>, String> {
-    vn_modules::std_root::tree_modules(std_dir)
-        .into_iter()
-        .map(|m| {
-            let file = std_dir.join(&m.path);
-            let source = std::fs::read_to_string(&file)
-                .map_err(|e| format!("cannot read {}: {e}", file.display()))?;
-            Ok(ImageUnit {
-                id: m.id,
-                path: m.path,
+    let mut units = Vec::new();
+    let mut failures = String::new();
+    for module in vn_modules::std_root::tree_modules(std_dir) {
+        let file = std_dir.join(&module.path);
+        let source = std::fs::read_to_string(&file)
+            .map_err(|e| format!("cannot read {}: {e}", file.display()))?;
+        match imports_of(&module.id, &source) {
+            Ok(imports) => units.push(ImageUnit {
+                pure: !imports
+                    .iter()
+                    .any(|spec| vn_core::ModuleKind::Runtime.owns(spec)),
+                id: module.id,
+                path: module.path,
                 source,
-                pure: None,
-            })
-        })
-        .collect()
+                imports,
+            }),
+            Err(e) => failures.push_str(&format!("\n{e}")),
+        }
+    }
+    if failures.is_empty() {
+        Ok(units)
+    } else {
+        Err(failures)
+    }
 }
 
-pub fn seal(
-    toolchain: Toolchain,
-    natives: NativeCatalog,
-    std_dir: &std::path::Path,
-) -> Result<Vec<u8>, String> {
-    let library = Library::from_sources(natives, std_dir.to_path_buf(), StdProvenance::Env);
-    let resolver = crate::ModuleResolver::hermetic(Distribution {
-        toolchain,
-        library: std::sync::Arc::new(library),
-    });
-    compile_stdlib_image(std_dir, &resolver)
+fn inputs_of(unit: &ImageUnit, units: &BTreeMap<&str, &ImageUnit>) -> u64 {
+    let mut reached: BTreeMap<&str, &ImageUnit> = BTreeMap::new();
+    reached.insert(&unit.id, unit);
+    let mut pending: Vec<&str> = unit.imports.iter().map(String::as_str).collect();
+    while let Some(specifier) = pending.pop() {
+        if reached.contains_key(specifier)
+            || vn_core::ModuleKind::Runtime.owns(specifier)
+            || vn_core::ModuleKind::Core.owns(specifier)
+        {
+            continue;
+        }
+        let Some(dependency) = units.get(specifier) else {
+            reached.extend(units.iter().map(|(id, unit)| (*id, *unit)));
+            break;
+        };
+        reached.insert(&dependency.id, dependency);
+        pending.extend(dependency.imports.iter().map(String::as_str));
+    }
+    let mut stamp = unit.id.clone().into_bytes();
+    for (id, dependency) in reached {
+        stamp.extend_from_slice(id.as_bytes());
+        stamp.extend_from_slice(
+            &vn_core::fingerprint::fingerprint(dependency.source.as_bytes()).to_le_bytes(),
+        );
+    }
+    vn_core::fingerprint::fingerprint(&stamp)
+}
+
+struct Compiled {
+    interface: Vec<u8>,
+    bytecode: Vec<u8>,
+    templates: Vec<u8>,
+}
+
+impl Compiled {
+    fn carried_from(module: &ImageModule<'_>) -> Self {
+        Self {
+            interface: module.interface.to_vec(),
+            bytecode: module.bytecode.to_vec(),
+            templates: module.templates.to_vec(),
+        }
+    }
+}
+
+fn compile_unit(unit: &ImageUnit, session: &crate::ModuleResolver) -> Result<Compiled, String> {
+    let id = unit.id.as_str();
+    let interface = if vn_sem::codec::has_portable_interface(id) {
+        let exports = session.stdlib_exports(id);
+        let Some(bind) = session.stdlib_bind(id) else {
+            return Err(match compile_source_checked(&unit.source, id, session) {
+                Ok(_) => format!("cannot bind {id}"),
+                Err(e) => format!("cannot bind {id}: {e}"),
+            });
+        };
+        vn_sem::codec::serialize_module_interface(&exports, &bind)
+            .map_err(|e| format!("interface serialization failed for {id}: {e}"))?
+    } else {
+        Vec::new()
+    };
+    let (proto, templates) = compile_source_inner(&unit.source, id, true, session)?;
+    Ok(Compiled {
+        interface,
+        bytecode: postcard::to_allocvec(&proto)
+            .map_err(|e| format!("bytecode serialization failed for {id}: {e}"))?,
+        templates: postcard::to_allocvec(&templates)
+            .map_err(|e| format!("template serialization failed for {id}: {e}"))?,
+    })
 }
 
 fn compile_stdlib_image(
     std_dir: &std::path::Path,
     session: &crate::ModuleResolver,
+    previous: Option<&StdImage>,
 ) -> Result<Vec<u8>, String> {
-    struct Compiled {
-        unit: ImageUnit,
-        pure: bool,
-        interface: Vec<u8>,
-        bytecode: Vec<u8>,
-        templates: Vec<u8>,
-    }
-
     let mut units = core_units(session.library())?;
     units.extend(std_units(std_dir)?);
+    let by_id: BTreeMap<&str, &ImageUnit> =
+        units.iter().map(|unit| (unit.id.as_str(), unit)).collect();
 
-    let mut compiled = Vec::new();
+    let mut compiled = Vec::with_capacity(units.len());
     let mut failures = String::new();
-    for unit in units {
-        let id = unit.id.as_str();
-        let pure = match unit.pure {
-            Some(pure) => pure,
-            None => match std_imports_are_pure(id, &unit.source) {
-                Ok(pure) => pure,
-                Err(e) => {
-                    failures.push_str(&format!("\n{e}"));
-                    continue;
-                }
-            },
-        };
-
-        let resolver = session;
-        let interface = if vn_sem::codec::has_portable_interface(id) {
-            let exports = resolver.stdlib_exports(id);
-            let Some(bind) = resolver.stdlib_bind(id) else {
-                let err_msg = match compile_source_checked(&unit.source, id, session) {
-                    Ok(_) => "unknown bind failure".to_string(),
-                    Err(e) => e,
-                };
-                return Err(format!("cannot bind {id}: {err_msg}"));
-            };
-            vn_sem::codec::serialize_module_interface(&exports, &bind)
-                .map_err(|e| format!("interface serialization failed for {id}: {e}"))?
-        } else {
-            Vec::new()
-        };
-
-        let (proto, templates) = match compile_source_inner(&unit.source, id, true, session) {
-            Ok(done) => done,
-            Err(e) => {
-                failures.push_str(&format!("\n{e}"));
-                continue;
-            }
-        };
-        let bytecode = postcard::to_allocvec(&proto)
-            .map_err(|e| format!("bytecode serialization failed for {id}: {e}"))?;
-
-        let templates = postcard::to_allocvec(&templates)
-            .map_err(|e| format!("template serialization failed for {id}: {e}"))?;
-
-        compiled.push(Compiled {
-            unit,
-            pure,
-            interface,
-            bytecode,
-            templates,
-        });
+    for unit in &units {
+        let inputs = inputs_of(unit, &by_id);
+        let carried = previous
+            .and_then(|image| image.module(&unit.id))
+            .filter(|module| module.inputs == inputs)
+            .map(Compiled::carried_from);
+        match carried.map_or_else(|| compile_unit(unit, session), Ok) {
+            Ok(done) => compiled.push((unit, inputs, done)),
+            Err(e) => failures.push_str(&format!("\n{e}")),
+        }
     }
     if !failures.is_empty() {
         return Err(failures);
@@ -198,14 +239,15 @@ fn compile_stdlib_image(
 
     let modules = compiled
         .iter()
-        .map(|m| vn_modules::std_image::ImageModule {
-            id: &m.unit.id,
-            path: &m.unit.path,
-            pure: m.pure,
-            interface: &m.interface,
-            bytecode: &m.bytecode,
-            templates: &m.templates,
-            source: &m.unit.source,
+        .map(|(unit, inputs, done)| ImageModule {
+            id: &unit.id,
+            path: &unit.path,
+            pure: unit.pure,
+            interface: &done.interface,
+            bytecode: &done.bytecode,
+            templates: &done.templates,
+            source: &unit.source,
+            inputs: *inputs,
         })
         .collect();
     Ok(vn_modules::std_image::write_image(

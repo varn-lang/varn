@@ -14,6 +14,7 @@ pub fn execute(session: &vn_pipeline::Session, args: StdBundleArgs) -> Result<()
         session.distribution().toolchain,
         vn_builtins::natives(),
         &std_dir,
+        None,
     )
     .map_err(CliError::fatal)?;
     std::fs::write(&out, &bytes)

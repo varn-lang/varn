@@ -10,7 +10,7 @@ const MTIME_RACY_WINDOW: Duration = Duration::from_secs(2);
 pub fn content_stamp(root: &Path, store: &ArtifactStore) -> std::io::Result<u64> {
     let modules = std_root::tree_modules(root);
     let listing = listing_stamp(root, &modules);
-    if let Some(known) = remembered(store, listing) {
+    if let Some(known) = recall(store, listing) {
         return Ok(known);
     }
     let mut contents = Vec::new();
@@ -21,14 +21,30 @@ pub fn content_stamp(root: &Path, store: &ArtifactStore) -> std::io::Result<u64>
     }
     let stamp = vn_core::fingerprint::fingerprint(&contents);
     if settled(&modules) {
-        let _ = store.write(
-            ArtifactKind::SourceStamps,
-            ArtifactClass::Portable,
-            listing,
-            &stamp.to_le_bytes(),
-        );
+        remember(store, listing, stamp);
     }
     Ok(stamp)
+}
+
+pub fn last_image(root: &Path, store: &ArtifactStore) -> Option<u64> {
+    recall(store, tree_key(root))
+}
+
+pub fn remember_image(root: &Path, store: &ArtifactStore, image: u64) {
+    remember(store, tree_key(root), image);
+}
+
+fn tree_key(root: &Path) -> u64 {
+    vn_core::fingerprint::fingerprint(root.to_string_lossy().as_bytes())
+}
+
+fn remember(store: &ArtifactStore, key: u64, value: u64) {
+    let _ = store.write(
+        ArtifactKind::SourceStamps,
+        ArtifactClass::Portable,
+        key,
+        &value.to_le_bytes(),
+    );
 }
 
 fn listing_stamp(root: &Path, modules: &[TreeModule]) -> u64 {
@@ -45,11 +61,8 @@ fn listing_stamp(root: &Path, modules: &[TreeModule]) -> u64 {
     vn_core::fingerprint::fingerprint(&listing)
 }
 
-fn remembered(store: &ArtifactStore, listing: u64) -> Option<u64> {
-    let bytes = store
-        .read(ArtifactKind::SourceStamps, listing)
-        .ok()
-        .flatten()?;
+fn recall(store: &ArtifactStore, key: u64) -> Option<u64> {
+    let bytes = store.read(ArtifactKind::SourceStamps, key).ok().flatten()?;
     Some(u64::from_le_bytes(bytes.try_into().ok()?))
 }
 
