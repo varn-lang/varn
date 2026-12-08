@@ -73,6 +73,11 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::AssertNotNull { .. }

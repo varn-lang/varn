@@ -33,6 +33,23 @@ pub(super) fn emit_effect(
             );
             return Ok(true);
         }
+        SsaOp::GenStore { frame, slot, value } => {
+            chunk.emit1(
+                OpCode::GenStore,
+                Chunk::pack(reg[frame.0 as usize], reg[value.0 as usize]),
+                inst.line,
+            );
+            chunk.write(*slot, inst.line);
+            return Ok(true);
+        }
+        SsaOp::GenSave => {
+            chunk.emit(OpCode::GenSave, inst.line);
+            return Ok(true);
+        }
+        SsaOp::GenRestore => {
+            chunk.emit(OpCode::GenRestore, inst.line);
+            return Ok(true);
+        }
         SsaOp::SetFixedField {
             object,
             value,
@@ -260,6 +277,8 @@ pub(super) fn emit_effect(
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::GetPropertyMaybe { .. }

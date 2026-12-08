@@ -149,6 +149,11 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::StoreModuleSlot { .. }
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
-        | SsaOp::Yield { .. } => false,
+        | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore => false,
     }
 }

@@ -16,6 +16,8 @@ macro_rules! fill_tail {
             young_limit_offset: crate::heap::Heap::young_limit_byte_offset_from_rcbox(),
             jit_native_result_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, native_result),
+            generator_frame_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, generator_frame),
             jit_error_flag_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, error_flag),
             jit_site_ip_offset: std::mem::offset_of!(ctx::ExecCtx, frames)

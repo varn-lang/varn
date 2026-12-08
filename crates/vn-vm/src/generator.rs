@@ -1,11 +1,14 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use crate::closure::VmClosure;
+use vn_types::register_meta::SlotClass;
+use vn_types::ssa::generator_slot;
+
+use crate::closure::{VmClosure, VmUpvalue};
 use crate::error::{RuntimeError, VmResult};
-use crate::exec::scheduler::{freeze_into, thaw_from, FrozenFrame};
 use crate::exec::{ExecCtx, VmSuspend};
 use crate::frame::CallFrame;
+use crate::frame_store::SlotAddr;
 use crate::value::VmValue;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -16,7 +19,7 @@ enum Status {
     Done,
 }
 
-struct Start {
+struct Body {
     closure: Rc<VmClosure>,
     args: Vec<VmValue>,
     current_class: Option<Rc<vn_types::ClassObj>>,
@@ -24,9 +27,10 @@ struct Start {
 
 pub struct GenState {
     status: Cell<Status>,
-    start: RefCell<Option<Start>>,
-    saved: RefCell<FrozenFrame>,
-    resume_reg: Cell<u8>,
+    body: RefCell<Option<Body>>,
+    slots: Box<[Cell<VmValue>]>,
+    homes: RefCell<Vec<VmValue>>,
+    open: RefCell<Vec<(SlotClass, u32, VmUpvalue)>>,
     pub(crate) is_async: bool,
     closing: Cell<bool>,
     owner: Cell<u64>,
@@ -45,15 +49,17 @@ impl GenState {
         current_class: Option<Rc<vn_types::ClassObj>>,
     ) -> Rc<Self> {
         let is_async = closure.proto.is_async;
+        let size = closure.proto.state_size.max(generator_slot::FIRST_VALUE);
         Rc::new(GenState {
             status: Cell::new(Status::Fresh),
-            start: RefCell::new(Some(Start {
+            slots: (0..size).map(|_| Cell::new(VmValue::null())).collect(),
+            body: RefCell::new(Some(Body {
                 closure,
                 args,
                 current_class,
             })),
-            saved: RefCell::new(FrozenFrame::empty()),
-            resume_reg: Cell::new(0),
+            homes: RefCell::new(Vec::new()),
+            open: RefCell::new(Vec::new()),
             is_async,
             closing: Cell::new(false),
             owner: Cell::new(0),
@@ -83,42 +89,49 @@ impl GenState {
     }
 
     pub(crate) fn close(&self) {
-        self.finish();
-    }
-
-    fn finish(&self) {
         self.status.set(Status::Done);
-        if let Ok(mut start) = self.start.try_borrow_mut() {
-            *start = None;
+        if let Ok(mut body) = self.body.try_borrow_mut() {
+            *body = None;
         }
-        if let Ok(mut saved) = self.saved.try_borrow_mut() {
-            *saved = FrozenFrame::empty();
-        }
+        self.slots.iter().for_each(|slot| slot.set(VmValue::null()));
+        self.homes.borrow_mut().clear();
+        self.open.borrow_mut().clear();
     }
 
     pub(crate) fn trace(&self, value: &mut dyn FnMut(VmValue)) {
-        match self.status.get() {
-            Status::Fresh => {
-                let start = self
-                    .start
-                    .try_borrow()
-                    .expect("a generator start is never borrowed across a collection safepoint");
-                if let Some(start) = &*start {
-                    start.args.iter().for_each(|&v| value(v));
-                    for uv in &start.closure.upvalues {
-                        value(uv.traced_value());
-                    }
-                }
-            }
-            Status::Suspended => {
-                self.saved
-                    .try_borrow()
-                    .expect("a generator frame is never borrowed across a collection safepoint")
-                    .trace(value);
-            }
-            Status::Running | Status::Done => {}
+        let body = self
+            .body
+            .try_borrow()
+            .expect("a generator body is never borrowed across a collection safepoint");
+        let Some(body) = &*body else {
+            return;
+        };
+        body.args.iter().for_each(|&v| value(v));
+        for upvalue in &body.closure.upvalues {
+            value(upvalue.traced_value());
+        }
+        self.slots.iter().for_each(|slot| value(slot.get()));
+        self.homes.borrow().iter().for_each(|&v| value(v));
+        for (_, _, upvalue) in self.open.borrow().iter() {
+            value(upvalue.traced_value());
         }
     }
+
+    fn slot(&self, index: u16) -> &Cell<VmValue> {
+        &self.slots[usize::from(index)]
+    }
+}
+
+/// # Safety
+/// `frame` must be the slot array of a running generator and `slot` inside it.
+pub unsafe fn generator_slot_read(frame: i64, slot: u16) -> VmValue {
+    unsafe { (*(frame as *const Cell<VmValue>).add(usize::from(slot))).get() }
+}
+
+/// # Safety
+/// `frame` must be the slot array of a running generator and `slot` inside it.
+pub unsafe fn generator_slot_write(frame: i64, slot: u16, value: VmValue) {
+    unsafe { (*(frame as *const Cell<VmValue>).add(usize::from(slot))).set(value) }
 }
 
 pub(crate) enum Entry {
@@ -134,7 +147,7 @@ impl ExecCtx {
     ) -> VmResult<VmValue> {
         match self.enter_generator(generator, input)? {
             Entry::Done(v) => Ok(v),
-            Entry::Mounted(depth) => self.run_generator(generator, depth),
+            Entry::Mounted(depth) => self.run_generator(depth),
         }
     }
 
@@ -143,75 +156,69 @@ impl ExecCtx {
         generator: &Rc<GenState>,
         input: VmValue,
     ) -> VmResult<Entry> {
-        let status = generator.status.replace(Status::Running);
-        let depth = self.frames.len();
-        match status {
-            Status::Done => {
-                generator.status.set(Status::Done);
-                Ok(Entry::Done(VmValue::null()))
-            }
-            Status::Running => Err(RuntimeError::new("generator is already running")),
-            Status::Fresh => {
-                let Some(Start {
-                    closure,
-                    args,
-                    current_class,
-                }) = generator.start.borrow_mut().take()
-                else {
-                    generator.status.set(Status::Done);
-                    return Ok(Entry::Done(VmValue::null()));
-                };
-                if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
-                    generator.finish();
-                    return Err(crate::frame::call_depth_exceeded());
-                }
-                let alloc = self.stack.push_frame(&closure.proto);
-                let nregs = closure.proto.register_count as usize;
-                self.stack.adopt_values(alloc, 0, &args, nregs);
-                let mut frame = CallFrame::new_owned(closure, alloc);
-                frame.current_class = current_class;
-                self.frames.push(frame);
-                Ok(Entry::Mounted(depth))
-            }
-            Status::Suspended => {
-                thaw_from(self, &mut generator.saved.borrow_mut());
-                let base = self.frames[depth].base;
-                let _ = self
-                    .stack
-                    .unbox_into_reg(base, generator.resume_reg.get() as usize, input);
-                Ok(Entry::Mounted(depth))
-            }
+        let point = match generator.status.get() {
+            Status::Done => return Ok(Entry::Done(VmValue::null())),
+            Status::Running => return Err(RuntimeError::new("generator is already running")),
+            Status::Fresh => VmValue::from_int(0),
+            Status::Suspended => generator.slot(generator_slot::NEXT).get(),
+        };
+        if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
+            generator.close();
+            return Err(crate::frame::call_depth_exceeded());
         }
+        let depth = self.frames.len();
+        {
+            let body = generator.body.borrow();
+            let Some(body) = &*body else {
+                return Ok(Entry::Done(VmValue::null()));
+            };
+            let alloc = self.stack.push_frame(&body.closure.proto);
+            self.stack
+                .adopt_values(alloc, 0, &body.args, body.args.len());
+            let mut frame = CallFrame::new_owned(Rc::clone(&body.closure), alloc);
+            frame.current_class = body.current_class.clone();
+            self.frames.push(frame);
+        }
+        generator.status.set(Status::Running);
+        generator.slot(generator_slot::RESUME).set(point);
+        generator
+            .slot(generator_slot::NEXT)
+            .set(VmValue::from_int(0));
+        generator.slot(generator_slot::INPUT).set(input);
+        self.jit.generator_frame = generator.slots.as_ptr();
+        self.running_generators.push(Rc::clone(generator));
+        Ok(Entry::Mounted(depth))
     }
 
-    pub(crate) fn run_generator(
-        &mut self,
-        generator: &Rc<GenState>,
-        depth: usize,
-    ) -> VmResult<VmValue> {
-        crate::exec::scheduler::request_osr(self, vn_types::ssa::OsrMode::Resume);
+    pub(crate) fn run_generator(&mut self, depth: usize) -> VmResult<VmValue> {
         let outer = std::mem::replace(&mut self.jit.suspend_buf, std::ptr::null_mut());
         let ran = self.run_until(depth);
         self.jit.suspend_buf = outer;
-        if let Err(e) = ran {
-            self.abandon_generator(generator, depth);
-            return Err(e);
+        match ran {
+            Err(e) => {
+                self.abandon_generator(depth);
+                Err(e)
+            }
+            Ok(returned) => match self.vm_suspend.take() {
+                Some(VmSuspend::Await { .. }) => {
+                    self.abandon_generator(depth);
+                    Err(RuntimeError::new(
+                        "cannot use `await` inside a sync generator — declare it `async function*`",
+                    ))
+                }
+                None => self.leave_generator(depth, returned),
+            },
         }
-        match self.vm_suspend.take() {
-            Some(VmSuspend::Yield { value, dest_reg }) => {
-                self.park_generator(generator, depth, value, dest_reg)
-            }
-            Some(VmSuspend::Await { .. }) => {
-                self.abandon_generator(generator, depth);
-                Err(RuntimeError::new(
-                    "cannot use `await` inside a sync generator — declare it `async function*`",
-                ))
-            }
-            None => {
-                generator.finish();
-                Ok(VmValue::null())
-            }
+    }
+
+    pub(crate) fn compiled_generator(&mut self, depth: usize) -> Option<usize> {
+        if !self.engine.tiering.tiers() {
+            return None;
         }
+        self.frames[depth]
+            .closure()
+            .hot_jit_fn(self.engine, &self.settings)
+            .map(|entry| entry as usize)
     }
 
     pub(crate) fn close_generator_state(&mut self, generator: &Rc<GenState>) -> VmResult<()> {
@@ -237,94 +244,122 @@ impl ExecCtx {
     pub(crate) fn finish_step(
         &mut self,
         generator: &Rc<GenState>,
-        suspend: Option<VmSuspend>,
+        returned: VmValue,
     ) -> VmResult<VmValue> {
-        match suspend {
-            Some(VmSuspend::Yield { .. }) if generator.closing.get() => {
-                generator.close();
-                Ok(VmValue::null())
-            }
-            Some(VmSuspend::Yield { value, dest_reg }) => {
-                self.park_generator(generator, 0, value, dest_reg)
-            }
-            Some(VmSuspend::Await { .. }) | None => {
-                generator.close();
-                Ok(VmValue::null())
-            }
+        let yielded = generator.slot(generator_slot::NEXT).get().as_int() != 0;
+        if yielded && generator.closing.get() {
+            self.running_generators.pop();
+            generator.close();
+            return Ok(VmValue::null());
         }
+        self.leave_generator(0, returned)
     }
 
-    pub(crate) fn generator_entry(&mut self, depth: usize) -> Option<usize> {
-        let frame = &self.frames[depth];
-        let closure = frame.closure();
-        if !self.engine.tiering.tiers() {
-            return None;
+    pub(crate) fn leave_generator(&mut self, depth: usize, returned: VmValue) -> VmResult<VmValue> {
+        let Some(generator) = self.running_generators.pop() else {
+            return Err(RuntimeError::new("no generator is running"));
+        };
+        self.unwind_to(depth);
+        if generator.slot(generator_slot::NEXT).get().as_int() == 0 {
+            generator.close();
+            return Ok(VmValue::null());
         }
-        let entry = if frame.ip == 0 {
-            closure.hot_jit_fn(self.engine, &self.settings)
-        } else {
-            closure.osr_jit_fn(
-                vn_types::ssa::OsrRequest {
-                    ip: frame.ip,
-                    mode: vn_types::ssa::OsrMode::Resume,
-                },
-                self.engine,
-                &self.settings,
-            )
-        }?;
-        let owner = depth + 1;
-        self.try_handlers.retain(|h| h.frame_depth != owner);
-        Some(entry as usize)
-    }
-
-    pub(crate) fn leave_generator(
-        &mut self,
-        generator: &Rc<GenState>,
-        depth: usize,
-    ) -> VmResult<VmValue> {
-        match self.vm_suspend.take() {
-            Some(VmSuspend::Yield { value, dest_reg }) => {
-                self.park_generator(generator, depth, value, dest_reg)
-            }
-            Some(VmSuspend::Await { .. }) | None => {
-                self.abandon_generator(generator, depth);
-                Ok(VmValue::null())
-            }
-        }
-    }
-
-    fn park_generator(
-        &mut self,
-        generator: &GenState,
-        depth: usize,
-        value: VmValue,
-        dest_reg: u8,
-    ) -> VmResult<VmValue> {
-        if value.is_null() {
-            self.abandon_generator(generator, depth);
+        if returned.is_null() {
+            generator.close();
             return Err(RuntimeError::new(
                 "a generator cannot yield null: null marks the end of the iteration",
             ));
         }
-        freeze_into(self, depth, false, &mut generator.saved.borrow_mut())
-            .map_err(RuntimeError::new)?;
-        self.frames.pop();
-        self.stack.pop_frame();
-        generator.resume_reg.set(dest_reg);
         generator.status.set(Status::Suspended);
         if generator.owner() != 0 {
             self.heap
                 .remember(unsafe { vn_types::HeapRef::from_addr_unchecked(generator.owner()) });
         }
-        Ok(value)
+        Ok(returned)
     }
 
-    pub(crate) fn abandon_generator(&mut self, generator: &GenState, depth: usize) {
+    pub(crate) fn abandon_generator(&mut self, depth: usize) {
+        let generator = self.running_generators.pop();
+        self.unwind_to(depth);
+        self.try_handlers.retain(|h| h.frame_depth <= depth);
+        if let Some(generator) = generator {
+            generator.close();
+        }
+    }
+
+    fn unwind_to(&mut self, depth: usize) {
         while self.frames.len() > depth {
             let frame = self.frames.pop().expect("a frame above the generator");
             self.drop_frame_storage(frame.base);
         }
-        self.try_handlers.retain(|h| h.frame_depth <= depth);
-        generator.finish();
+    }
+
+    pub fn save_generator_homes(&mut self) {
+        let Some(generator) = self.running_generators.last().cloned() else {
+            return;
+        };
+        let Some(frame) = self.frames.last() else {
+            return;
+        };
+        let (alloc, closure) = (frame.base, frame.clone_closure());
+        let mut homes = generator.homes.borrow_mut();
+        homes.clear();
+        homes.extend(
+            closure
+                .proto
+                .generator_homes
+                .iter()
+                .map(|&r| self.stack.box_reg(alloc, usize::from(r))),
+        );
+        let bases = self.stack.allocs[alloc].bases;
+        let counts = self.stack.allocs[alloc].layout.counts;
+        let owns = |s: &SlotAddr| {
+            let c = s.class.index();
+            s.idx >= bases[c] && s.idx < bases[c] + counts[c]
+        };
+        let mut open = generator.open.borrow_mut();
+        open.clear();
+        for (slot, upvalue) in &self.open_upvalues {
+            if owns(slot) {
+                upvalue.close(&self.stack);
+                open.push((
+                    slot.class,
+                    slot.idx - bases[slot.class.index()],
+                    upvalue.clone(),
+                ));
+            }
+        }
+        if !open.is_empty() {
+            self.open_upvalues.retain(|(slot, _)| !owns(slot));
+        }
+    }
+
+    pub fn restore_generator_homes(&mut self) -> VmResult<()> {
+        let Some(generator) = self.running_generators.last().cloned() else {
+            return Ok(());
+        };
+        let Some(frame) = self.frames.last() else {
+            return Ok(());
+        };
+        let (alloc, closure) = (frame.base, frame.clone_closure());
+        for (&r, &value) in closure
+            .proto
+            .generator_homes
+            .iter()
+            .zip(generator.homes.borrow().iter())
+        {
+            self.stack.unbox_into_reg(alloc, usize::from(r), value)?;
+        }
+        let bases = self.stack.allocs[alloc].bases;
+        for (class, rel, upvalue) in generator.open.borrow_mut().drain(..) {
+            let slot = SlotAddr {
+                class,
+                idx: bases[class.index()] + rel,
+            };
+            upvalue.reopen(slot, &mut self.stack);
+            self.open_upvalues.push((slot, upvalue));
+        }
+        self.open_upvalues.sort_by_key(|(slot, _)| *slot);
+        Ok(())
     }
 }

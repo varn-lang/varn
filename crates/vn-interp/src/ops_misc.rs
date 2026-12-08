@@ -149,7 +149,11 @@ pub(crate) fn exec_misc_op(
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
         | OpCode::Await
-        | OpCode::Yield
+        | OpCode::GenFrame
+        | OpCode::GenLoad
+        | OpCode::GenStore
+        | OpCode::GenSave
+        | OpCode::GenRestore
         | OpCode::Throw
         | OpCode::LoadModule
         | OpCode::LoadModuleSlot

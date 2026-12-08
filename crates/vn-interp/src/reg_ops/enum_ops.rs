@@ -150,7 +150,11 @@ pub(crate) fn exec_module_op_reg(
         | OpCode::GetEnumTag
         | OpCode::Await
         | OpCode::Spawn
-        | OpCode::Yield
+        | OpCode::GenFrame
+        | OpCode::GenLoad
+        | OpCode::GenStore
+        | OpCode::GenSave
+        | OpCode::GenRestore
         | OpCode::Try
         | OpCode::Throw
         | OpCode::PopTry

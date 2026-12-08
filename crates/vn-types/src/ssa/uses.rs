@@ -17,6 +17,9 @@ impl SsaOp {
             | SsaOp::PopTry
             | SsaOp::Try { .. }
             | SsaOp::CatchParam
+            | SsaOp::GenFrame
+            | SsaOp::GenSave
+            | SsaOp::GenRestore
             | SsaOp::LoadCaptured { .. }
             | SsaOp::LoadUpvalue(_)
             | SsaOp::This
@@ -162,6 +165,11 @@ impl SsaOp {
             }
             SsaOp::LoadModule { .. } => {}
             SsaOp::Await { operand } | SsaOp::Yield { operand } => f(*operand),
+            SsaOp::GenLoad { frame, .. } => f(*frame),
+            SsaOp::GenStore { frame, value, .. } => {
+                f(*frame);
+                f(*value);
+            }
         }
     }
 
@@ -181,6 +189,9 @@ impl SsaOp {
             | SsaOp::PopTry
             | SsaOp::Try { .. }
             | SsaOp::CatchParam
+            | SsaOp::GenFrame
+            | SsaOp::GenSave
+            | SsaOp::GenRestore
             | SsaOp::LoadCaptured { .. }
             | SsaOp::LoadUpvalue(_)
             | SsaOp::This
@@ -332,6 +343,11 @@ impl SsaOp {
             }
             SsaOp::LoadModule { .. } => {}
             SsaOp::Await { operand } | SsaOp::Yield { operand } => f(operand),
+            SsaOp::GenLoad { frame, .. } => f(frame),
+            SsaOp::GenStore { frame, value, .. } => {
+                f(frame);
+                f(value);
+            }
         }
     }
 }

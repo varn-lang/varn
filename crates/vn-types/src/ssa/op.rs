@@ -400,4 +400,21 @@ pub enum SsaOp {
     Yield {
         operand: ValueId,
     },
+
+    GenFrame,
+
+    GenLoad {
+        frame: ValueId,
+        slot: u16,
+    },
+
+    GenStore {
+        frame: ValueId,
+        slot: u16,
+        value: ValueId,
+    },
+
+    GenSave,
+
+    GenRestore,
 }

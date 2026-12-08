@@ -194,7 +194,10 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         O::AssertNotNull | O::Throw => (2, vec![r(hi(1))]),
         O::Return => (2, vec![r(lo(1))]),
 
-        O::Yield => (2, vec![w(hi(1)), r(lo(1))]),
+        O::GenFrame => (2, vec![w(hi(1))]),
+        O::GenLoad => (3, vec![w(hi(1)), r(lo(1)), imm_word(2, I::Count)]),
+        O::GenStore => (3, vec![r(hi(1)), r(lo(1)), imm_word(2, I::Count)]),
+        O::GenSave | O::GenRestore => (1, vec![]),
 
         O::Jump => (3, vec![jump(1, false)]),
         O::Loop => (3, vec![jump(1, true)]),

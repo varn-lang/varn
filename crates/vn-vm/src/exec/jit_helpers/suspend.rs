@@ -147,23 +147,3 @@ unsafe fn run_entered(ctx: &mut ExecCtx, caller_depth: usize) -> bool {
         }
     }
 }
-
-#[vn_macros::jit_slow(field = "yield_helper")]
-pub(crate) extern "C" fn jit_yield(
-    ctx: *mut ExecCtx,
-    val_tag: u64,
-    val_payload: u64,
-    dest_reg: u32,
-    resume_ip: usize,
-) {
-    unsafe {
-        let ctx_ref = &mut *ctx;
-        let val = VmValue::from_raw_parts(val_tag, val_payload);
-        let frame_idx = ctx_ref.frames.len() - 1;
-        ctx_ref.frames[frame_idx].ip = resume_ip;
-        ctx_ref.vm_suspend = Some(crate::exec::VmSuspend::Yield {
-            value: val,
-            dest_reg: dest_reg as u8,
-        });
-    }
-}

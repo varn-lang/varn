@@ -25,15 +25,14 @@ pub(crate) extern "C" fn jit_generator_enter(
         } else {
             match ctx_ref.enter_generator(&state, VmValue::from_bool(false)) {
                 Ok(Entry::Done(v)) => Ok(v),
-                Ok(Entry::Mounted(depth)) => match ctx_ref.generator_entry(depth) {
+                Ok(Entry::Mounted(depth)) => match ctx_ref.compiled_generator(depth) {
                     Some(entry) => {
                         let frame = &ctx_ref.frames[depth];
                         out.write(std::rc::Rc::as_ptr(&frame.closure) as usize);
                         out.add(1).write(frame.base);
-                        ctx_ref.entered_generators.push(state);
                         return entry;
                     }
-                    None => ctx_ref.run_generator(&state, depth),
+                    None => ctx_ref.run_generator(depth),
                 },
                 Err(e) => Err(e),
             }
@@ -47,22 +46,33 @@ pub(crate) extern "C" fn jit_generator_enter(
 }
 
 #[vn_macros::jit_slow(field = "generator_leave")]
-pub(crate) extern "C" fn jit_generator_leave(ctx: *mut ExecCtx) {
+pub(crate) extern "C" fn jit_generator_leave(ctx: *mut ExecCtx, tag: u64, payload: u64) {
     unsafe {
         let ctx_ref = &mut *ctx;
-        let state = ctx_ref
-            .entered_generators
-            .pop()
-            .expect("a generator entered by jit_generator_enter");
         let depth = ctx_ref.frames.len() - 1;
         if ctx_ref.jit.error_flag != 0 {
-            ctx_ref.vm_suspend = None;
-            ctx_ref.abandon_generator(&state, depth);
+            ctx_ref.abandon_generator(depth);
             return;
         }
-        match ctx_ref.leave_generator(&state, depth) {
+        let returned = VmValue::from_raw_parts(tag, payload);
+        match ctx_ref.leave_generator(depth, returned) {
             Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
+        }
+    }
+}
+
+#[vn_macros::jit_slow(field = "generator_save")]
+pub(crate) extern "C" fn jit_generator_save(ctx: *mut ExecCtx) {
+    unsafe { (*ctx).save_generator_homes() }
+}
+
+#[vn_macros::jit_slow(field = "generator_restore")]
+pub(crate) extern "C" fn jit_generator_restore(ctx: *mut ExecCtx) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        if let Err(e) = ctx_ref.restore_generator_homes() {
+            jit_propagate_error(ctx_ref, e);
         }
     }
 }

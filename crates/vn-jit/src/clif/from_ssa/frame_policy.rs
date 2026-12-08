@@ -29,7 +29,6 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &SsaOp) -> bool {
             | SsaOp::Spawn { .. }
             | SsaOp::LoadModule { .. }
             | SsaOp::Await { .. }
-            | SsaOp::Yield { .. }
     )
 }
 
@@ -80,7 +79,8 @@ pub(super) fn needs_frame(ssa: &SsaProto, op: &SsaOp) -> bool {
             | SsaOp::StoreModuleSlot { .. }
             | SsaOp::Await { .. }
             | SsaOp::Spawn { .. }
-            | SsaOp::Yield { .. }
+            | SsaOp::GenSave
+            | SsaOp::GenRestore
     ) || matches!(op, SsaOp::Convert { operand, conv }
         if !numeric::is_inline_convert(ssa, *operand, *conv))
 }

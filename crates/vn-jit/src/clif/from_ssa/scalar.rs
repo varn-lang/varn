@@ -306,7 +306,12 @@ pub(super) fn emit_inst(
         | SsaOp::StoreModuleSlot { .. }
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
-        | SsaOp::Yield { .. } => return Err("from_ssa: heap/extra ops are emitted above".into()),
+        | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore => return Err("from_ssa: heap/extra ops are emitted above".into()),
     };
     Ok(Some(Out::Native(v)))
 }

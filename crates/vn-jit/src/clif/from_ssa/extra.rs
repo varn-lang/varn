@@ -1,5 +1,6 @@
 mod build;
 mod extra_shared;
+mod generator;
 mod invoke;
 mod modules;
 mod props;
@@ -84,9 +85,16 @@ pub(super) fn try_emit(
         suspend::await_(b, ctx, values, *operand, resume.ip, &resume.live, dest)
     } else if let SsaOp::Spawn { operand } = op {
         suspend::spawn(b, ctx, values, *operand)
-    } else if let SsaOp::Yield { operand } = op {
-        let resume = inst.resume_point()?;
-        suspend::yield_(b, ctx, values, *operand, resume.ip, &resume.live, dest)
+    } else if let SsaOp::GenFrame = op {
+        generator::frame(b, ctx)
+    } else if let SsaOp::GenLoad { frame, slot } = op {
+        generator::load(b, ctx, values, *frame, *slot)
+    } else if let SsaOp::GenStore { frame, slot, value } = op {
+        generator::store(b, ctx, values, *frame, *slot, *value)
+    } else if let SsaOp::GenSave = op {
+        generator::save(b, ctx)
+    } else if let SsaOp::GenRestore = op {
+        generator::restore(b, ctx)
     } else {
         Ok(None)
     }

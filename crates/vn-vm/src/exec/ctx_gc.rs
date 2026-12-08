@@ -121,10 +121,12 @@ impl ExecCtx {
             }
         };
         self.stage.iter().for_each(|&v| value(v));
+        for generator in &self.running_generators {
+            generator.trace(&mut value);
+        }
         value(self.jit.native_result);
         self.modules.exports.values().for_each(|&v| value(v));
         match &self.vm_suspend {
-            Some(VmSuspend::Yield { value: v, .. }) => value(*v),
             Some(VmSuspend::Await { cell, .. }) => cell.trace_cells(&mut |c| value(c.get())),
             None => {}
         }

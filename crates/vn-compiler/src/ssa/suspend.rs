@@ -1,31 +1,7 @@
 use super::emit::var_reg;
-use super::ir::{SsaFunc, SsaVar, Value};
+use super::ir::{SsaFunc, SsaVar};
 use super::liveness::Liveness;
 use vn_types::ssa::SsaOp;
-
-#[derive(Debug, Clone)]
-pub struct SuspendPoint {
-    pub operand: Value,
-    pub live: Vec<Value>,
-}
-
-pub fn analyze(ssa: &SsaFunc) -> Vec<SuspendPoint> {
-    let lv = Liveness::analyze(ssa);
-    let mut out = Vec::new();
-
-    for (b, block) in ssa.blocks.iter().enumerate() {
-        for (i, inst) in block.insts.iter().enumerate() {
-            let (SsaOp::Await { operand } | SsaOp::Yield { operand }) = &inst.kind else {
-                continue;
-            };
-            out.push(SuspendPoint {
-                operand: *operand,
-                live: lv.live_after(ssa, b, i),
-            });
-        }
-    }
-    out
-}
 
 pub fn suspend_live_regs(
     ssa: &SsaFunc,
@@ -38,7 +14,7 @@ pub fn suspend_live_regs(
     let mut table = Vec::new();
     for (b, block) in ssa.blocks.iter().enumerate() {
         for (i, inst) in block.insts.iter().enumerate() {
-            if !matches!(&inst.kind, SsaOp::Await { .. } | SsaOp::Yield { .. }) {
+            if !matches!(&inst.kind, SsaOp::Await { .. }) {
                 continue;
             }
             let live = lv.live_after(ssa, b, i);
@@ -78,7 +54,7 @@ pub fn suspend_live_regs(
     table
 }
 
-fn captured_home_regs(ssa: &SsaFunc, nparams: usize) -> Vec<u16> {
+pub(crate) fn captured_home_regs(ssa: &SsaFunc, nparams: usize) -> Vec<u16> {
     let mut vars: Vec<SsaVar> = Vec::new();
     let mut note = |v: SsaVar| {
         if !vars.contains(&v) {

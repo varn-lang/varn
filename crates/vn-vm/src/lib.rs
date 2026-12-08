@@ -20,6 +20,7 @@ pub(crate) mod frame_store_roots;
 pub mod gc_report;
 pub mod gc_trace;
 pub(crate) mod generator;
+pub use generator::{generator_slot_read, generator_slot_write};
 pub mod globals;
 pub mod heap;
 pub(crate) mod heap_array;

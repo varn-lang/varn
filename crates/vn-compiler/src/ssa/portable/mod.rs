@@ -105,10 +105,8 @@ pub(crate) fn project(
                 },
                 own_ip: u32::try_from(own).unwrap_or(u32::MAX),
                 next_ip: u32::try_from(next).unwrap_or(u32::MAX),
-                resume_live: if matches!(
-                    &inst.kind,
-                    SsaOp::LoadModule { .. } | SsaOp::Await { .. } | SsaOp::Yield { .. }
-                ) {
+                resume_live: if matches!(&inst.kind, SsaOp::LoadModule { .. } | SsaOp::Await { .. })
+                {
                     lv.live_after(ssa, b, i)
                         .into_iter()
                         .map(|v| ValueId(v.0))

@@ -208,7 +208,12 @@ pub(crate) fn emit_function_meta(
         Err(why) => vn_types::ssa::PortableSsa::Unavailable(Arc::from(why)),
     };
 
-    let suspend_live = if f.is_async || f.is_generator {
+    let generator_homes = if f.is_generator {
+        super::suspend::captured_home_regs(&ssa, nparams)
+    } else {
+        Vec::new()
+    };
+    let suspend_live = if f.is_async {
         suspend_live_table(&ssa, &reg, &inst_next, nparams)
     } else {
         Vec::new()
@@ -268,6 +273,7 @@ pub(crate) fn emit_function_meta(
         jit_osr_entries: RefCell::new(Vec::new()),
         ssa: ssa_proto,
         suspend_live,
+        generator_homes,
         param_contract: None,
         param_types: std::cell::OnceCell::new(),
     })

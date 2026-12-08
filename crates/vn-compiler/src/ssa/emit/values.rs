@@ -288,11 +288,20 @@ pub(super) fn emit_value(
         SsaOp::Spawn { operand } => {
             closure::emit_spawn(chunk, d, *operand, reg, line);
         }
-        SsaOp::Yield { operand } => {
-            closure::emit_yield(chunk, d, *operand, reg, line);
+        SsaOp::Yield { .. } => {
+            return Err(OptError::Internal(
+                "ssa-emit: yield is lowered by the generator pass".to_owned(),
+            ));
+        }
+        SsaOp::GenFrame => closure::emit_generator_frame(chunk, d, line),
+        SsaOp::GenLoad { frame, slot } => {
+            closure::emit_generator_load(chunk, d, *frame, *slot, reg, line);
         }
 
-        SsaOp::SetProperty { .. }
+        SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
+        | SsaOp::SetProperty { .. }
         | SsaOp::SetFixedField { .. }
         | SsaOp::SetIndex { .. }
         | SsaOp::ArrayPush { .. }

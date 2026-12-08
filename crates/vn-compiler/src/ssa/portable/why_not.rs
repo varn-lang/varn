@@ -80,6 +80,11 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::Await { .. }
         | other @ SsaOp::Spawn { .. }
         | other @ SsaOp::Yield { .. }
+        | other @ SsaOp::GenFrame
+        | other @ SsaOp::GenLoad { .. }
+        | other @ SsaOp::GenStore { .. }
+        | other @ SsaOp::GenSave
+        | other @ SsaOp::GenRestore
         | other @ SsaOp::IntrinsicCall { .. }
         | other @ SsaOp::CallNativeOp { .. }
         | other @ SsaOp::AssertNotNull { .. }

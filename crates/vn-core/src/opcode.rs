@@ -126,7 +126,7 @@ pub enum OpCode {
 
     Spawn,
 
-    Yield,
+    GenFrame,
 
     Try,
 
@@ -223,6 +223,11 @@ pub enum OpCode {
 
     GetSlotMethod,
     GetSuperSlot,
+
+    GenLoad,
+    GenStore,
+    GenSave,
+    GenRestore,
 }
 
 impl OpCode {
@@ -322,7 +327,7 @@ impl OpCode {
             90 => Some(OpCode::GetEnumTag),
             91 => Some(OpCode::Await),
             92 => Some(OpCode::Spawn),
-            93 => Some(OpCode::Yield),
+            93 => Some(OpCode::GenFrame),
             94 => Some(OpCode::Try),
             95 => Some(OpCode::Throw),
             96 => Some(OpCode::PopTry),
@@ -390,6 +395,10 @@ impl OpCode {
             158 => Some(OpCode::NeqChar),
             159 => Some(OpCode::GetSlotMethod),
             160 => Some(OpCode::GetSuperSlot),
+            161 => Some(OpCode::GenLoad),
+            162 => Some(OpCode::GenStore),
+            163 => Some(OpCode::GenSave),
+            164 => Some(OpCode::GenRestore),
             _ => None,
         }
     }

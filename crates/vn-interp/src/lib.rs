@@ -248,19 +248,32 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                     }
                 }
 
-                OpCode::Yield => {
-                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
+                OpCode::GenFrame => {
+                    let dest = hi(vn_vm::exec::fetch::peek_word(code, ip));
                     ip += 1;
-                    let dest = hi(w1) as u8;
-                    let src = lo(w1);
-                    let val = reg_box!(src);
-                    ctx.frames[frame_idx].ip = ip;
-                    ctx.vm_suspend = Some(vn_vm::exec::VmSuspend::Yield {
-                        value: val,
-                        dest_reg: dest,
-                    });
-                    return Ok(VmValue::null());
+                    let slots = ctx.jit.generator_frame as i64;
+                    tryv!(ctx
+                        .stack
+                        .unbox_into_reg(base, dest, VmValue::from_int(slots)));
                 }
+                OpCode::GenLoad => {
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
+                    let slot = vn_vm::exec::fetch::peek_word(code, ip + 1);
+                    ip += 2;
+                    let slots = reg_box!(lo(w1)).as_int();
+                    let value = unsafe { vn_vm::generator_slot_read(slots, slot) };
+                    tryv!(ctx.stack.unbox_into_reg(base, hi(w1), value));
+                }
+                OpCode::GenStore => {
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
+                    let slot = vn_vm::exec::fetch::peek_word(code, ip + 1);
+                    ip += 2;
+                    let slots = reg_box!(hi(w1)).as_int();
+                    let value = reg_box!(lo(w1));
+                    unsafe { vn_vm::generator_slot_write(slots, slot, value) };
+                }
+                OpCode::GenSave => ctx.save_generator_homes(),
+                OpCode::GenRestore => tryv!(ctx.restore_generator_homes()),
                 OpCode::Await => {
                     let src = hi(vn_vm::exec::fetch::peek_word(code, ip));
                     ip += 1;

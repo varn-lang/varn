@@ -17,7 +17,6 @@ impl Vm {
                     Ok(resolved) => self.ctx.resolve_awaiter(dest_reg, resolved),
                     Err(thrown) => self.ctx.reject_awaiter(thrown),
                 },
-                Some(VmSuspend::Yield { .. }) => {}
             }
         }
     }

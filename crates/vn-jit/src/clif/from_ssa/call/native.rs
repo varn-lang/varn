@@ -362,12 +362,13 @@ fn emit_generator_next(
         .icmp_imm_u(cranelift_codegen::ir::condcodes::IntCC::NotEqual, entry, 0);
     b.ins().brif(taken, entered, &[], merge, &[]);
     b.switch_to_block(entered);
-    super::direct::call_entry(b, ctx, entry, out)?;
+    let (returned, _) = super::direct::call_entry(b, ctx, entry, out)?;
+    let (tag, payload) = b.ins().isplit(returned);
     super::super::super::emit::call_helper_void(
         b,
         ctx.cc,
         ctx.helpers.generator_leave,
-        &[exec_ctx],
+        &[exec_ctx, tag, payload],
     );
     b.ins().jump(merge, &[]);
     b.switch_to_block(merge);

@@ -454,6 +454,8 @@ tests/generator-resume-state.test.vn|declared|12|0|1
 tests/generator-resume-state.test.vn|runtime|2|0|3
 tests/generator-resume.test.vn|declared|11|0|1
 tests/generator-resume.test.vn|runtime|8|0|10
+tests/generator-state-machine.test.vn|declared|14|0|1
+tests/generator-state-machine.test.vn|runtime|3|0|3
 tests/generator-values.test.vn|declared|9|0|1
 tests/generator-values.test.vn|object type|5|0|1
 tests/generators-as-frames.test.vn|declared|13|0|2

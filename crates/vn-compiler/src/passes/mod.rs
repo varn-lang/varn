@@ -1,4 +1,5 @@
 pub mod algebraic;
+pub mod await_split;
 pub mod cfg;
 pub mod const_fold;
 mod const_fold_values;
@@ -6,10 +7,10 @@ pub mod cse;
 pub mod dce;
 pub mod escape;
 pub mod fixed_fields;
+pub mod generator;
 pub mod licm;
 pub mod monomorphize;
 pub mod redundant_guards;
-pub mod state_machine;
 
 use crate::ssa::ir::SsaFunc;
 

@@ -18,7 +18,7 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
         let ip = ctx.frames[frame_idx].ip;
         let proto = &closure.proto;
         (!is_first_entry
-            && (proto.is_async || proto.is_generator)
+            && proto.is_async
             && proto.ssa.get().is_some_and(|ssa| ssa.is_resume_entry(ip)))
         .then_some(vn_types::ssa::OsrRequest {
             ip,

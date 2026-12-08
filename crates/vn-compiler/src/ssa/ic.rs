@@ -172,6 +172,11 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::AssertNotNull { .. }

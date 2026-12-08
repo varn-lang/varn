@@ -70,7 +70,7 @@ fn resume_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry
             Terminator::Unreachable => continue,
         };
         for (i, inst) in block.insts.iter().enumerate() {
-            if !matches!(&inst.kind, SsaOp::Await { .. } | SsaOp::Yield { .. }) {
+            if !matches!(&inst.kind, SsaOp::Await { .. }) {
                 continue;
             }
             let Some(next) = emitted.inst_next.get(b).and_then(|row| row.get(i)).copied() else {

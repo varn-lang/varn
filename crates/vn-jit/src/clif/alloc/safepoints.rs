@@ -90,7 +90,6 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::Try
                     | OpCode::Throw
                     | OpCode::PopTry
-                    | OpCode::Yield
                     | OpCode::Await
                     | OpCode::Spawn
                     | OpCode::ObjectRest

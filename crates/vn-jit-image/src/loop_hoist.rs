@@ -26,7 +26,7 @@ fn header_reachable_by_fallthrough(code: &[u16], offsets: &[usize], header_instr
     let prev_offset = offsets[prev_instr];
     !matches!(
         OpCode::from_u16(code[prev_offset]),
-        Some(OpCode::Jump | OpCode::Loop | OpCode::Return | OpCode::Throw | OpCode::Yield)
+        Some(OpCode::Jump | OpCode::Loop | OpCode::Return | OpCode::Throw)
     )
 }
 

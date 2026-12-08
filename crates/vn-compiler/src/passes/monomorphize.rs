@@ -145,6 +145,11 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::Await { .. }
                 | SsaOp::Spawn { .. }
                 | SsaOp::Yield { .. }
+                | SsaOp::GenFrame
+                | SsaOp::GenLoad { .. }
+                | SsaOp::GenStore { .. }
+                | SsaOp::GenSave
+                | SsaOp::GenRestore
                 | SsaOp::IntrinsicCall { .. }
                 | SsaOp::CallNativeOp { .. }
                 | SsaOp::AssertNotNull { .. }

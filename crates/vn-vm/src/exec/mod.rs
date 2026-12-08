@@ -42,14 +42,9 @@ pub mod scheduler;
 pub mod strings;
 pub(crate) mod value_hash;
 pub(crate) mod value_views;
-use crate::value::VmValue;
 pub use ctx::ExecCtx;
 
 pub enum VmSuspend {
-    Yield {
-        value: VmValue,
-        dest_reg: u8,
-    },
     Await {
         cell: std::rc::Rc<crate::task::TaskCell>,
         dest_reg: u16,

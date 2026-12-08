@@ -1,0 +1,142 @@
+import { describe, it, expect } from "std:test";
+
+class Tally {
+    label: str = "";
+    total: int = 0;
+
+    *steps(upTo: int): Generator<str> {
+        for(let i = 1; i <= upTo; i = i + 1) {
+            this.total = this.total + i;
+            yield `${this.label}:${this.total}`;
+        }
+    }
+}
+
+function* halfComputed(base: str): Generator<str> {
+    const parts = [base + "-a", base + "-b", base + "-c"];
+    let seen = "";
+    for(const part in parts) {
+        const before = seen + "<";
+        yield before + part;
+        seen = before + part + ">";
+    }
+    yield seen;
+}
+
+function* outsideWriter(): Generator<int> {
+    let shared = 1;
+    const read = (): int => shared;
+    const write = (v: int) => { shared = v; };
+    handles.push(write);
+    yield read();
+    yield read();
+    shared = shared + 1;
+    yield read();
+}
+
+const handles: ((v: int) => void)[] = [];
+
+function* caughtAcrossYields(tag: str): Generator<str> {
+    const kept = tag + "!";
+    let stage = "start";
+    try {
+        stage = "one";
+        yield kept + stage;
+        stage = "two";
+        try {
+            yield kept + stage;
+            throw new Error("inner");
+        } catch (e) {
+            yield `${kept}${stage}:${(e as Error).message}`;
+        }
+        stage = "three";
+        yield kept + stage;
+        throw new Error("outer");
+    } catch (e) {
+        yield `${kept}${stage}:${(e as Error).message}`;
+    }
+    yield kept + "done";
+}
+
+async function later(value: str): Task<str> {
+    return value;
+}
+
+async function* awaited(prefix: str): AsyncGenerator<str> {
+    const kept = [prefix];
+    for(let i = 0; i < 3; i = i + 1) {
+        const next = await later(`${prefix}${i}`);
+        yield `${kept[0]}|${next}`;
+        kept.push(next);
+    }
+    yield kept.join(",");
+}
+
+function drain(it: Generator<str>): str[] {
+    const out: str[] = [];
+    while(const v = it.next()) {
+        out.push(v);
+    }
+    return out;
+}
+
+await describe("a generator keeps its state between resumptions", async () => {
+    await it("keeps the receiver of a generator method", async () => {
+        const tally = new Tally();
+        tally.label = "t";
+        expect(drain(tally.steps(3)).join(" ")).toBe("t:1 t:3 t:6");
+        expect(tally.total).toBe(6);
+    });
+
+    await it("keeps heap values and values computed before a yield", async () => {
+        const first = halfComputed("x");
+        const second = halfComputed("y");
+        expect(first.next()!).toBe("<x-a");
+        expect(second.next()!).toBe("<y-a");
+        expect(first.next()!).toBe("<x-a><x-b");
+        expect(drain(second).join(" ")).toBe("<y-a><y-b <y-a><y-b><y-c <y-a><y-b><y-c>");
+    });
+
+    await it("shares a captured local with a closure called while suspended", async () => {
+        const it = outsideWriter();
+        expect(it.next()!).toBe(1);
+        const write = handles[handles.length - 1];
+        write(40);
+        expect(it.next()!).toBe(40);
+        write(50);
+        expect(it.next()!).toBe(51);
+    });
+
+    await it("keeps its handlers installed across yields", async () => {
+        expect(drain(caughtAcrossYields("k")).join(" ")).toBe(
+            "k!one k!two k!two:inner k!three k!three:outer k!done",
+        );
+    });
+
+    await it("survives thousands of interleaved resumptions", async () => {
+        const many: Generator<str>[] = [];
+        for(let i = 0; i < 50; i = i + 1) {
+            many.push(caughtAcrossYields(`g${i}`));
+        }
+        let joined = 0;
+        for(let round = 0; round < 6; round = round + 1) {
+            for(let i = 0; i < 50; i = i + 1) {
+                const v = many[i].next()!;
+                if(v.startsWith(`g${i}!`)) {
+                    joined = joined + 1;
+                }
+            }
+        }
+        expect(joined).toBe(300);
+    });
+});
+
+await describe("an async generator keeps its state across await and yield", async () => {
+    await it("keeps locals through both kinds of suspension", async () => {
+        const out: str[] = [];
+        for await (const v in awaited("p")) {
+            out.push(v);
+        }
+        expect(out.join(" ")).toBe("p|p0 p|p1 p|p2 p,p0,p1,p2");
+    });
+});

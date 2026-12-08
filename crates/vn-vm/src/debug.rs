@@ -60,12 +60,25 @@ pub fn build_break_table(entries: &[(usize, usize)]) -> Rc<BreakTable> {
     Rc::new(table)
 }
 
+fn resumes_a_generator(code: &[u16], pc: usize) -> bool {
+    match code
+        .get(pc)
+        .and_then(|&word| vn_core::OpCode::from_u16(word & 0xFF))
+    {
+        Some(vn_core::OpCode::GenRestore) => true,
+        Some(vn_core::OpCode::GenLoad) => {
+            code.get(pc + 2) == Some(&vn_types::ssa::generator_slot::INPUT)
+        }
+        Some(_) | None => false,
+    }
+}
+
 pub fn pcs_for_line(proto: &vn_types::FunctionProto, line: u32) -> Vec<usize> {
     let mapping = &proto.chunk.lines;
     let mut out = Vec::new();
     let mut base = 0usize;
     for entry in &mapping.entries {
-        if entry.line == line {
+        if entry.line == line && !resumes_a_generator(&proto.chunk.code, base) {
             out.push(base);
         }
         base += entry.count as usize;

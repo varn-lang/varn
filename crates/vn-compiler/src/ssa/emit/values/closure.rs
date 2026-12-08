@@ -95,6 +95,18 @@ pub(super) fn emit_spawn(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], l
     chunk.emit_rr(OpCode::Spawn, d, reg[operand.0 as usize], line);
 }
 
-pub(super) fn emit_yield(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], line: u32) {
-    chunk.emit1(OpCode::Yield, Chunk::pack(d, reg[operand.0 as usize]), line);
+pub(super) fn emit_generator_frame(chunk: &mut Chunk, d: u8, line: u32) {
+    chunk.emit1(OpCode::GenFrame, Chunk::pack(d, 0), line);
+}
+
+pub(super) fn emit_generator_load(
+    chunk: &mut Chunk,
+    d: u8,
+    frame: Value,
+    slot: u16,
+    reg: &[u8],
+    line: u32,
+) {
+    chunk.emit1(OpCode::GenLoad, Chunk::pack(d, reg[frame.0 as usize]), line);
+    chunk.write(slot, line);
 }

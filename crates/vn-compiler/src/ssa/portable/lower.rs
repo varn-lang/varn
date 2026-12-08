@@ -135,9 +135,15 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
             None,
         ),
         SsaOp::CallDirect { .. } => (Some(u16::from(site.direct_slot?)), None),
-        SsaOp::Await { .. } | SsaOp::Yield { .. } => (None, Some(resume(site.next_ip))),
+        SsaOp::Await { .. } => (None, Some(resume(site.next_ip))),
         SsaOp::LoadModule { .. } => (None, Some(resume(site.own_ip))),
-        SsaOp::Try { .. } => (None, None),
+        SsaOp::Try { .. }
+        | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore => (None, None),
         SsaOp::ConstInt(..)
         | SsaOp::ConstFloat(..)
         | SsaOp::ConstBool(..)

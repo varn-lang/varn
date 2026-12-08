@@ -234,6 +234,11 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::AssertNotNull { .. }

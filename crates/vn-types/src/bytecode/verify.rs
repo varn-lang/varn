@@ -42,12 +42,7 @@ impl std::fmt::Display for VerifyError {
 fn is_terminator(op: OpCode) -> bool {
     matches!(
         op,
-        OpCode::Return
-            | OpCode::Throw
-            | OpCode::Yield
-            | OpCode::Await
-            | OpCode::Jump
-            | OpCode::Loop
+        OpCode::Return | OpCode::Throw | OpCode::Await | OpCode::Jump | OpCode::Loop
     )
 }
 

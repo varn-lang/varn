@@ -67,7 +67,11 @@ fn fn_meta(f: &TirFunction, types: &vn_tir::TyTable) -> FnMeta {
                 }
             })
             .collect(),
-        return_kind: slot_kind_of(f.body_return_ty(types)),
+        return_kind: if f.is_generator {
+            vn_types::register_meta::SlotKind::Dynamic
+        } else {
+            slot_kind_of(f.body_return_ty(types))
+        },
         has_rest: f.has_rest,
         is_async: f.is_async,
         is_generator: f.is_generator,
@@ -134,7 +138,8 @@ fn compile_one(
     };
     crate::ssa::verify::recompute_preds(&mut ssa);
     crate::passes::optimize(&mut ssa)?;
-    let state_size = crate::passes::state_machine::run(&mut ssa)?;
+    let state_size = crate::passes::generator::run(&mut ssa)?;
+    crate::passes::await_split::run(&mut ssa)?;
     crate::ssa::verify::recompute_preds(&mut ssa);
     if let Err(why) = crate::ssa::verify::verify(&ssa) {
         return Err(crate::OptError::Internal(format!(

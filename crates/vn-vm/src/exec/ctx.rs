@@ -37,6 +37,7 @@ pub struct JitState {
     pub exit: vn_jit_image::stack_roots::JitExit,
     pub exits_saved: Vec<vn_jit_image::stack_roots::JitExit>,
     pub osr_request: Option<vn_types::ssa::OsrRequest>,
+    pub generator_frame: *const std::cell::Cell<VmValue>,
 }
 
 impl JitState {
@@ -46,6 +47,7 @@ impl JitState {
             panic_error: None,
             panic_obj: None,
             suspend_resume_ip: None,
+            generator_frame: std::ptr::null(),
             native_result: VmValue::null(),
             error_flag: 0,
             stack_floor,
@@ -62,6 +64,7 @@ impl JitState {
             panic_error: None,
             panic_obj: None,
             suspend_resume_ip: None,
+            generator_frame: std::ptr::null(),
             native_result: VmValue::null(),
             error_flag: 0,
             stack_floor: self.stack_floor,
@@ -167,7 +170,7 @@ pub struct ExecCtx {
     pub(crate) typed_shapes: rustc_hash::FxHashMap<(usize, u64), std::rc::Rc<vn_types::Shape>>,
     pub resources: Rc<std::cell::UnsafeCell<vn_types::ResourceStore>>,
 
-    pub(crate) entered_generators: Vec<std::rc::Rc<crate::generator::GenState>>,
+    pub(crate) running_generators: Vec<std::rc::Rc<crate::generator::GenState>>,
     pub capabilities: Rc<vn_types::capabilities::CapabilitySet>,
     pub print_silent: bool,
     pub fs_root: Option<std::path::PathBuf>,
@@ -215,7 +218,7 @@ impl ExecCtx {
             json_hints: Vec::new(),
             typed_shapes: Default::default(),
             resources: Rc::new(std::cell::UnsafeCell::new(vn_types::ResourceStore::new())),
-            entered_generators: Vec::new(),
+            running_generators: Vec::new(),
             capabilities: Rc::new(vn_types::capabilities::CapabilitySet::allow_all()),
             print_silent: false,
             fs_root: None,
@@ -385,7 +388,7 @@ impl ExecCtx {
             json_hints: Vec::new(),
             typed_shapes: Default::default(),
             resources: Rc::clone(&self.resources),
-            entered_generators: Vec::new(),
+            running_generators: Vec::new(),
             capabilities: Rc::clone(&self.capabilities),
             print_silent: self.print_silent,
             fs_root: self.fs_root.clone(),

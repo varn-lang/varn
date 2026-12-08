@@ -227,6 +227,11 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::AssertNotNull { .. }

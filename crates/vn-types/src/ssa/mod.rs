@@ -13,6 +13,13 @@ pub use operators::{opcode_of_bin, select_bin, select_un, DynBinOp, DynUnOp, Ssa
 
 pub type SsaTy = SlotKind;
 
+pub mod generator_slot {
+    pub const RESUME: u16 = 0;
+    pub const NEXT: u16 = 1;
+    pub const INPUT: u16 = 2;
+    pub const FIRST_VALUE: u16 = 3;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct ValueId(pub u32);
 

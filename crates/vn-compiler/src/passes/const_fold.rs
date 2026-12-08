@@ -148,6 +148,11 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::Await { .. }
                 | SsaOp::Spawn { .. }
                 | SsaOp::Yield { .. }
+                | SsaOp::GenFrame
+                | SsaOp::GenLoad { .. }
+                | SsaOp::GenStore { .. }
+                | SsaOp::GenSave
+                | SsaOp::GenRestore
                 | SsaOp::IntrinsicCall { .. }
                 | SsaOp::CallNativeOp { .. }
                 | SsaOp::AssertNotNull { .. }
@@ -235,6 +240,11 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::AssertNotNull { .. }

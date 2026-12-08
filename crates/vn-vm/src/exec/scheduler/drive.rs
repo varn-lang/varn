@@ -25,6 +25,7 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.frames.clear();
     ctx.try_handlers.clear();
     ctx.open_upvalues.clear();
+    ctx.running_generators.clear();
     ctx.pending_constructors.clear();
     ctx.pending_setters.clear();
     ctx.modules.exports.clear();
@@ -84,7 +85,6 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
         Start::Step(state) => match ctx.enter_generator(&state, state.resume_input()) {
             Ok(Entry::Done(finished)) => return finish(queue, ctx, &output, Ok(finished)),
             Ok(Entry::Mounted(_)) => {
-                request_osr(&mut ctx, vn_types::ssa::OsrMode::Resume);
                 step = Some(state);
                 Delivery::Nothing
             }
@@ -103,6 +103,11 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
     } else if resumed {
         request_osr(&mut ctx, vn_types::ssa::OsrMode::Resume);
     }
+    if let Some(state) = &step
+        && ctx.running_generators.is_empty()
+    {
+        ctx.running_generators.push(Rc::clone(state));
+    }
     let result = match ctx.run() {
         Ok(result) => result,
         Err(err) => {
@@ -115,9 +120,9 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
     };
     let (handle, dest_reg) = match ctx.vm_suspend.take() {
         Some(VmSuspend::Await { cell, dest_reg }) => (cell, dest_reg),
-        suspend => {
+        None => {
             if let Some(state) = step {
-                return match ctx.finish_step(&state, suspend) {
+                return match ctx.finish_step(&state, result) {
                     Ok(stepped) => finish(queue, ctx, &output, Ok(stepped)),
                     Err(err) => {
                         state.close();

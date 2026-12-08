@@ -102,31 +102,6 @@ pub(super) fn spawn(
     Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
 }
 
-pub(super) fn yield_(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &mut [Option<Value>],
-    operand: ValueId,
-    resume_ip: u32,
-    live: &[ValueId],
-    dest: Option<ValueId>,
-) -> Result<Option<Option<Out>>, String> {
-    let ectx = exec_ctx(ctx);
-    let h = ctx.helpers;
-    let d = dest.ok_or("from_ssa: yield without dest")?;
-    spill(b, ctx, values, live)?;
-    let v = boxed_value(b, ctx, values, operand)?;
-    let (t, p) = b.ins().isplit(v);
-    let dv = b.ins().iconst(types::I64, i64::from(ctx.ssa.reg(d)));
-    let rv = b.ins().iconst(types::I64, i64::from(resume_ip));
-
-    call_helper_void(b, ctx.cc, h.yield_helper, &[ectx, t, p, dv, rv]);
-    super::super::exceptions::emit_placeholder_return(b, ctx);
-    let after = b.create_block();
-    b.switch_to_block(after);
-    Ok(Some(Some(Out::Boxed(home_load(b, ctx, ctx.ssa.reg(d))?))))
-}
-
 pub(super) fn spill(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

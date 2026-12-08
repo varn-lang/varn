@@ -145,6 +145,11 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | Await { .. }
         | Spawn { .. }
         | Yield { .. }
+        | GenFrame
+        | GenLoad { .. }
+        | GenStore { .. }
+        | GenSave
+        | GenRestore
         | CatchParam => false,
     }
 }

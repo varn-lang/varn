@@ -103,7 +103,11 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::GetEnumTag
         | O::Await
         | O::Spawn
-        | O::Yield
+        | O::GenFrame
+        | O::GenLoad
+        | O::GenStore
+        | O::GenSave
+        | O::GenRestore
         | O::Try
         | O::Throw
         | O::PopTry

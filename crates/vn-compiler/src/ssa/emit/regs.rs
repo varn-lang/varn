@@ -217,6 +217,11 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }
         | SsaOp::Yield { .. }
+        | SsaOp::GenFrame
+        | SsaOp::GenLoad { .. }
+        | SsaOp::GenStore { .. }
+        | SsaOp::GenSave
+        | SsaOp::GenRestore
         | SsaOp::AssertNotNull { .. }
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }

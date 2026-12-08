@@ -318,5 +318,12 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::Await { operand } => format!("await {}", val(*operand)),
         SsaOp::Spawn { operand } => format!("spawn {}", val(*operand)),
         SsaOp::Yield { operand } => format!("yield {}", val(*operand)),
+        SsaOp::GenFrame => "genframe".to_owned(),
+        SsaOp::GenLoad { frame, slot } => format!("genload {}[{slot}]", val(*frame)),
+        SsaOp::GenStore { frame, slot, value } => {
+            format!("genstore {}[{slot}] = {}", val(*frame), val(*value))
+        }
+        SsaOp::GenSave => "gensave".to_owned(),
+        SsaOp::GenRestore => "genrestore".to_owned(),
     }
 }

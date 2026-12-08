@@ -134,6 +134,9 @@ pub struct FunctionProto {
     pub suspend_live: Vec<super::records::SuspendLive>,
 
     #[serde(default)]
+    pub generator_homes: Vec<u16>,
+
+    #[serde(default)]
     pub param_contract: Option<super::records::ParamContract>,
 
     #[serde(skip)]
