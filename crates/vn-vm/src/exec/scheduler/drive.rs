@@ -11,7 +11,7 @@ use crate::generator::Entry;
 use crate::task::{settle, Outcome, Status, TaskCell};
 use crate::value::VmValue;
 
-const SPARE_VEC_CAPACITY: usize = 1024;
+const SPARE_VEC_CAPACITY: usize = 64;
 fn recycle(ctx: &mut ExecCtx) {
     ctx.stack.gpr.clear();
     ctx.stack.fpr.clear();
@@ -77,9 +77,10 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
             mount(&mut ctx, &lazy, crate::frame::CallFrame::NO_RETURN_REG);
             Delivery::Nothing
         }
-        Start::Resume(frozen, delivery) => {
+        Start::Resume(mut frozen, delivery) => {
             dest_reg = frozen.dest_reg;
-            thaw(&mut ctx, *frozen);
+            thaw(&mut ctx, &mut frozen);
+            queue.give_shell(frozen);
             delivery
         }
         Start::Step(state) => match ctx.enter_generator(&state, state.resume_input()) {
@@ -140,7 +141,7 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
     if yielded {
         stats.yields.fetch_add(1, Ordering::Relaxed);
     }
-    let frozen = match freeze(&mut ctx, dest_reg) {
+    let frozen = match freeze(&mut ctx, dest_reg, queue.take_shell()) {
         Ok(frozen) => frozen,
         Err(reason) => {
             let msg = format!("internal: task cannot be suspended: {reason}");

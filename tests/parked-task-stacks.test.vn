@@ -1,0 +1,72 @@
+import { describe, it, expect } from "std:test";
+import { parallel, Task as Tasks } from "std:task";
+
+class Mailbox {
+    send: ((v: str) => void)?;
+    constructor() {
+        this.send = null;
+    }
+}
+
+async function receiver(box: Mailbox): Task<str> {
+    let got = "nothing";
+    box.send = (v: str) => { got = v; };
+    while (got == "nothing") {
+        await Tasks.yield();
+    }
+    return got;
+}
+
+async function sender(box: Mailbox): Task<str> {
+    while (box.send == null) {
+        await Tasks.yield();
+    }
+    const send = box.send;
+    if (send != null) {
+        send(`sent-${1}`);
+    }
+    return "ok";
+}
+
+async function failAfter(depth: int): Task<int> {
+    await Tasks.yield();
+    if (depth == 0) {
+        throw new Error("bottom");
+    }
+    return await failAfter(depth - 1);
+}
+
+async function guarded(n: int): Task<str> {
+    const tag = `g${n}`;
+    try {
+        await failAfter(n);
+        return "unreached";
+    } catch (err) {
+        return `${tag}:${err.message}`;
+    }
+}
+
+async function deep(n: int): Task<int> {
+    const here = [n];
+    if (n == 0) {
+        await Tasks.yield();
+        return 0;
+    }
+    const below = await deep(n - 1);
+    return below + here[0];
+}
+
+await describe("a parked task keeps its stack", async () => {
+    await it("sees a captured variable written by another task while parked", async () => {
+        const box = new Mailbox();
+        expect(await parallel([receiver(box), sender(box)])).toEqual(["sent-1", "ok"]);
+    });
+
+    await it("keeps its handlers across suspensions several frames down", async () => {
+        expect(await parallel([guarded(3), guarded(5)])).toEqual(["g3:bottom", "g5:bottom"]);
+    });
+
+    await it("resumes a deep chain of frames", async () => {
+        expect(await parallel([deep(60), deep(80)])).toEqual([1830, 3240]);
+    });
+});

@@ -16,7 +16,6 @@ pub(crate) mod frame_store_abi;
 pub(crate) mod frame_store_convert;
 pub(crate) mod frame_store_query;
 pub(crate) mod frame_store_regs;
-pub(crate) mod frame_store_roots;
 pub mod gc_report;
 pub mod gc_trace;
 pub(crate) mod generator;

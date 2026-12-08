@@ -114,6 +114,8 @@ struct Local {
     parked: Parked,
     #[allow(clippy::vec_box)]
     spare: Vec<Box<ExecCtx>>,
+    #[allow(clippy::vec_box)]
+    shells: Vec<Box<Frozen>>,
 }
 
 pub(crate) struct TaskQueue {
@@ -156,6 +158,17 @@ impl TaskQueue {
         let mut local = self.local.borrow_mut();
         if local.spare.len() < SPARE_CTX_LIMIT {
             local.spare.push(ctx);
+        }
+    }
+
+    pub(crate) fn take_shell(&self) -> Box<Frozen> {
+        self.local.borrow_mut().shells.pop().unwrap_or_default()
+    }
+
+    pub(crate) fn give_shell(&self, shell: Box<Frozen>) {
+        let mut local = self.local.borrow_mut();
+        if local.shells.len() < SPARE_CTX_LIMIT {
+            local.shells.push(shell);
         }
     }
 

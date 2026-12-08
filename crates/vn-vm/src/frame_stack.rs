@@ -39,6 +39,11 @@ impl FrameStack {
         }
     }
 
+    pub(crate) fn exchange(&mut self, frames: &mut Vec<CallFrame>) {
+        self.pending_ip = 0;
+        std::mem::swap(&mut self.frames, frames);
+    }
+
     pub(crate) fn set_counters(&mut self, counters: Option<Arc<ProfileCounters>>) {
         self.counters = counters;
     }

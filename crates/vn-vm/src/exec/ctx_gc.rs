@@ -131,14 +131,7 @@ impl ExecCtx {
             None => {}
         }
         self.for_each_jit_slot(|slot| value(unsafe { *slot }));
-        for frame in &self.frames {
-            let closure = frame.closure();
-            closure.constants.iter().for_each(|&c| value(c));
-            closure
-                .upvalues
-                .iter()
-                .for_each(|uv| value(uv.traced_value()));
-        }
+        trace_stack(&self.stack, &self.frames, &mut value);
         for (_, uv) in &self.detached_upvalues {
             value(uv.traced_value());
         }
@@ -148,7 +141,26 @@ impl ExecCtx {
         for (_, v) in &self.pending_setters {
             value(*v);
         }
-        self.stack
-            .collect_roots(self.stack.dyn_.len(), self.stack.refs.len(), roots);
+    }
+}
+
+pub(crate) fn trace_stack(
+    stack: &crate::frame_store::FrameStore,
+    frames: &[crate::frame::CallFrame],
+    value: &mut dyn FnMut(crate::value::VmValue),
+) {
+    stack.dyn_.iter().for_each(|&v| value(v));
+    stack
+        .refs
+        .iter()
+        .flatten()
+        .for_each(|&r| value(crate::value::VmValue::from_heap(r)));
+    for frame in frames {
+        let closure = frame.closure();
+        closure.constants.iter().for_each(|&c| value(c));
+        closure
+            .upvalues
+            .iter()
+            .for_each(|uv| value(uv.traced_value()));
     }
 }
