@@ -64,5 +64,4 @@ env_vars! {
     GcVerify => "VN_GC_VERIFY", Debug, "bandera: verifica los invariantes del heap tras cada colección";
     GcStress => "VN_GC_STRESS", Debug, "objetos jóvenes entre colecciones (N pequeño caza raíces perdidas)";
     LspDebug => "VN_LSP_DEBUG", Debug, "bandera: registro detallado del servidor de lenguaje";
-    ShadowTarget => "VN_SHADOW_TARGET", Debug, "ejecutable que lanza vn-shadow";
 }

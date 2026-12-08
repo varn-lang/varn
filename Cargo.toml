@@ -46,7 +46,6 @@ members = [
     "crates/vn-aot",
     "crates/vn-runtime",
     "crates/vn-dap",
-    "crates/vn-shadow",
     "crates/xtask",
 ]
 resolver = "2"

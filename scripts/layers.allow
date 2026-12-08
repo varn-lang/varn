@@ -40,7 +40,6 @@ vn-parser: vn-core
 vn-pipeline: vn-binder vn-checker vn-compiler vn-core vn-emit vn-lexer vn-lint vn-modules vn-parser vn-sem vn-tir vn-types
 vn-runtime: vn-binder vn-builtins vn-checker vn-compiler vn-contract vn-core vn-emit vn-gpu vn-interp vn-jit vn-jit-image vn-lexer vn-lint vn-machine vn-macros vn-modules vn-native-compress vn-native-core vn-native-ffi vn-native-gpu vn-native-net vn-native-sqlite vn-native-ui vn-parser vn-pipeline vn-sem vn-tier vn-tir vn-types vn-ui vn-vm
 vn-sem: vn-core vn-modules
-vn-shadow:
 vn-tier: vn-contract vn-core vn-jit vn-jit-image vn-lexer vn-macros vn-modules vn-parser vn-types vn-vm
 vn-tir: vn-core
 vn-toolchain: vn-core vn-modules

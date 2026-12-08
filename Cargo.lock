@@ -4232,10 +4232,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "vn-shadow"
-version = "0.1.0"
-
-[[package]]
 name = "vn-tier"
 version = "0.1.0"
 dependencies = [
