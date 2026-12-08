@@ -165,7 +165,7 @@ $Reach = @{
     InterpreterCrates = @("vn-interp")
     JitFiles          = '^crates/vn-vm/src/(jit/|clif_link\.rs$|exec/jit_helpers/|exec/driver/jit_)'
     StdLoaderFiles    = '^crates/(vn-modules/src/(std_root|std_image|artifact)\.rs|vn-cli/src/(std_source|commands/std_bundle)\.rs|vn-builtins/src/provider_impl\.rs)$'
-    GcFiles           = '^crates/vn-vm/src/(heap/|gc_|frame_store_roots\.rs$|home_trace\.rs$)'
+    GcFiles           = '^crates/vn-vm/src/(heap/|gc_|home_trace\.rs$|closure\.rs$|generator\.rs$|exec/ctx_gc\.rs$|exec/scheduler/suspend\.rs$)'
     WorkspaceFiles    = '^(Cargo\.(toml|lock)|rust-toolchain(\.toml)?|rustfmt\.toml|clippy\.toml|\.cargo/)'
 }
 $GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "dyn-ratchet.ps1", "dyn-ratchet.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1")
