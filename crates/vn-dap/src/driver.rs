@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use vn_modules::artifact::Toolchain;
 use vn_pipeline::{CachePolicy, CapabilitySet, Request};
 use vn_runtime::boot_machine;
 use vn_runtime::debug::Vm;
@@ -12,13 +13,15 @@ pub struct Debuggee {
 }
 
 impl Debuggee {
-    pub fn load(program: &str) -> Result<Self, String> {
+    pub fn load(toolchain: Toolchain, program: &str) -> Result<Self, String> {
         let source = vn_pipeline::Source::file(program)
             .map_err(|e| format!("cannot load '{program}': {e}"))?;
         let canonical = source.path().to_owned();
-        let session =
-            vn_pipeline::Session::open(vn_pipeline::Anchor::File(std::path::Path::new(&canonical)))
-                .map_err(|e| format!("cannot open project: {e}"))?;
+        let session = vn_pipeline::Session::open(
+            toolchain,
+            vn_pipeline::Anchor::File(std::path::Path::new(&canonical)),
+        )
+        .map_err(|e| format!("cannot open project: {e}"))?;
         let compiled = session
             .compile(
                 source,

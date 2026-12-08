@@ -3,9 +3,10 @@ use std::path::PathBuf;
 const DIR_NAME: &str = "std-src";
 
 pub fn root() -> PathBuf {
-    vn_core::paths::vn_home_dir()
-        .join(DIR_NAME)
-        .join(format!("{:08x}", vn_modules::artifact::BUILD_FINGERPRINT))
+    vn_core::paths::vn_home_dir().join(DIR_NAME).join(format!(
+        "{:016x}",
+        vn_modules::provider::get().map_or(0, |p| p.image_identity())
+    ))
 }
 
 fn path_for_specifier(specifier: &str) -> Option<PathBuf> {

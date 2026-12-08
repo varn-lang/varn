@@ -1,5 +1,6 @@
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
+use vn_modules::artifact::Toolchain;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,7 +26,7 @@ pub struct AnalysisHandle {
 }
 
 impl AnalysisHandle {
-    pub fn spawn(reclaim: ReclaimMemory) -> Self {
+    pub fn spawn(toolchain: Toolchain, reclaim: ReclaimMemory) -> Self {
         let (fg_tx, mut fg_rx) = mpsc::unbounded_channel::<Job>();
         let (bg_tx, mut bg_rx) = mpsc::unbounded_channel::<Job>();
         let documents = Arc::new(Documents::default());
@@ -39,7 +40,7 @@ impl AnalysisHandle {
                     .expect("failed to start the analysis thread's runtime");
                 rt.block_on(async move {
                     let mut analyzer = Analyzer {
-                        workspace: Workspace::new(shared),
+                        workspace: Workspace::new(toolchain, shared),
                     };
                     let mut dirty = false;
                     loop {

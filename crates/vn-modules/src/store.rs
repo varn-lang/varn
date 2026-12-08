@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
-use crate::artifact::{self, ArtifactClass, ArtifactError, ArtifactKind};
+use crate::artifact::{self, ArtifactClass, ArtifactError, ArtifactKind, Identity};
 
 const GENERATIONS_KEPT: usize = 4;
 const GENERATION_NAME_LEN: usize = 16;
@@ -44,6 +44,7 @@ impl Area {
 }
 
 pub struct ArtifactStore {
+    identity: Identity,
     area_root: PathBuf,
     generation_root: PathBuf,
     shards: u64,
@@ -51,18 +52,15 @@ pub struct ArtifactStore {
 }
 
 impl ArtifactStore {
-    pub fn open(area: Area, generation: u64) -> Self {
+    pub fn new(area: Area, identity: Identity) -> Self {
         let area_root = artifact::get_cache_dir().join(area.dir_name());
         Self {
-            generation_root: area_root.join(format!("{generation:016x}")),
+            identity,
+            generation_root: area_root.join(format!("{:016x}", identity.0)),
             area_root,
             shards: area.shards(),
             shard_limit: area.generation_limit() / area.shards(),
         }
-    }
-
-    pub fn portable(area: Area) -> Self {
-        Self::open(area, u64::from(artifact::compiler_identity()))
     }
 
     pub fn entry_path(&self, kind: ArtifactKind, key: u64) -> PathBuf {
@@ -80,7 +78,7 @@ impl ArtifactStore {
         let Ok(bytes) = std::fs::read(&path) else {
             return Ok(None);
         };
-        let payload = artifact::read_artifact(kind, &bytes)?.to_vec();
+        let payload = artifact::read_artifact(self.identity, kind, &bytes)?.to_vec();
         mark_used(&path);
         Ok(Some(payload))
     }
@@ -93,7 +91,10 @@ impl ArtifactStore {
         payload: &[u8],
     ) -> std::io::Result<()> {
         let staged = self.stage(kind, key)?;
-        std::fs::write(&staged, artifact::write_artifact(kind, class, payload))?;
+        std::fs::write(
+            &staged,
+            artifact::write_artifact(self.identity, kind, class, payload),
+        )?;
         self.commit(&staged, kind, key)
     }
 

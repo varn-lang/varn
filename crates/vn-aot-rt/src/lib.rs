@@ -11,6 +11,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use vn_core::ModuleId;
 use vn_machine::{Policy, Unit};
+use vn_modules::artifact::Toolchain;
 use vn_native_core::{Registry, RegistryNatives};
 use vn_types::FunctionProto;
 use vn_vm::loader::{ModuleError, ModuleLoader};
@@ -30,22 +31,26 @@ impl ModuleLoader for ClosedWorld {
     }
 }
 
-pub fn run(registry: fn() -> &'static Registry, carrier: &'static dyn Carrier) -> i32 {
+pub fn run(
+    toolchain: Toolchain,
+    registry: fn() -> &'static Registry,
+    carrier: &'static dyn Carrier,
+) -> i32 {
     let settings = vn_core::env::install_from_process_or_exit();
     vn_vm::configure_process(settings);
     let natives: &'static RegistryNatives = Box::leak(Box::new(RegistryNatives::new(registry)));
     vn_vm::install_native_provider(natives);
     let spawned = std::thread::Builder::new()
         .stack_size(vn_vm::VM_STACK_BYTES)
-        .spawn(move || start(registry, carrier));
+        .spawn(move || start(toolchain, registry, carrier));
     match spawned.map(|handle| handle.join()) {
         Ok(Ok(code)) => code,
         Ok(Err(_)) | Err(_) => 1,
     }
 }
 
-fn start(registry: fn() -> &'static Registry, carrier: &dyn Carrier) -> i32 {
-    let bundle = match carrier.read() {
+fn start(toolchain: Toolchain, registry: fn() -> &'static Registry, carrier: &dyn Carrier) -> i32 {
+    let bundle = match carrier.read(toolchain.runtime) {
         Ok(Some(bundle)) => bundle,
         Ok(None) => {
             eprintln!("this runtime carries no program");

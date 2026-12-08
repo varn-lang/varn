@@ -3732,6 +3732,7 @@ version = "0.1.0"
 dependencies = [
  "vn-aot-rt",
  "vn-aot-set-full",
+ "vn-toolchain",
 ]
 
 [[package]]
@@ -3740,6 +3741,7 @@ version = "0.1.0"
 dependencies = [
  "vn-aot-rt",
  "vn-aot-set-min",
+ "vn-toolchain",
 ]
 
 [[package]]
@@ -3748,6 +3750,7 @@ version = "0.1.0"
 dependencies = [
  "vn-aot-rt",
  "vn-aot-set-net",
+ "vn-toolchain",
 ]
 
 [[package]]
@@ -3859,6 +3862,7 @@ dependencies = [
  "vn-pipeline",
  "vn-runtime",
  "vn-sem",
+ "vn-toolchain",
  "vn-types",
  "vn-vm",
 ]
@@ -3905,6 +3909,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "serde",
  "serde_json",
+ "vn-modules",
  "vn-pipeline",
  "vn-runtime",
  "vn-types",
@@ -4248,6 +4253,15 @@ dependencies = [
  "rustc-hash 1.1.0",
  "serde",
  "vn-core",
+]
+
+[[package]]
+name = "vn-toolchain"
+version = "0.1.0"
+dependencies = [
+ "toml",
+ "vn-core",
+ "vn-modules",
 ]
 
 [[package]]

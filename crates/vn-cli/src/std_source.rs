@@ -19,7 +19,7 @@ fn select(building_image: bool) -> Option<StdInput> {
     let (source, provenance) = std_root::resolve();
     Some(match source {
         StdSource::Embedded => match carried_image() {
-            Some(bytes) => match StdImage::parse(bytes) {
+            Some(bytes) => match StdImage::parse(vn_toolchain::TOOLCHAIN.frontend, bytes) {
                 Ok(image) => StdInput::Image {
                     image,
                     tree_root: None,
@@ -59,7 +59,7 @@ fn carried_image() -> Option<&'static [u8]> {
 }
 
 fn image_for_tree(root: &Path) -> Result<StdImage, String> {
-    let store = ArtifactStore::portable(Area::Std);
+    let store = ArtifactStore::new(Area::Std, vn_toolchain::TOOLCHAIN.frontend);
     let key = crate::std_stamp::tree_stamp(root, &store);
     let path = store.entry_path(ArtifactKind::StdBundle, key);
     if let Ok(image) = read_image(&path) {
@@ -79,7 +79,10 @@ fn image_for_tree(root: &Path) -> Result<StdImage, String> {
 fn read_image(path: &Path) -> Result<StdImage, String> {
     let bytes = std::fs::read(path)
         .map_err(|e| format!("cannot read the std image {}: {e}", path.display()))?;
-    StdImage::parse(Box::leak(bytes.into_boxed_slice()))
+    StdImage::parse(
+        vn_toolchain::TOOLCHAIN.frontend,
+        Box::leak(bytes.into_boxed_slice()),
+    )
 }
 
 fn build_image(root: &Path, out: &Path) -> Result<(), String> {

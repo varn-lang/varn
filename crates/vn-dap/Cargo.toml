@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 vn-types    = { path = "../vn-types" }
+vn-modules  = { path = "../vn-modules" }
 vn-pipeline = { path = "../vn-pipeline" }
 vn-runtime  = { path = "../vn-runtime" }
 serde       = { workspace = true }

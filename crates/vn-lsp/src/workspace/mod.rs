@@ -8,6 +8,7 @@ use crate::index::ProjectIndex;
 use crate::pipeline::{run_pipeline, Depth};
 use dashmap::{DashMap, DashSet};
 use std::sync::{Arc, RwLock};
+use vn_modules::artifact::Toolchain;
 use vn_pipeline::ModuleResolver;
 use vn_pipeline::{Anchor, PipelineError, Session};
 use vn_sem::output::Interrupt;
@@ -25,12 +26,13 @@ pub struct Workspace {
 }
 
 impl Workspace {
-    pub fn new(documents: Arc<Documents>) -> Self {
+    pub fn new(toolchain: Toolchain, documents: Arc<Documents>) -> Self {
         Self {
             files: DashMap::new(),
             stale: DashSet::new(),
             unannounced: DashSet::new(),
-            session: Session::detached().overlaid(Box::new(Overlay(Arc::clone(&documents)))),
+            session: Session::detached(toolchain)
+                .overlaid(Box::new(Overlay(Arc::clone(&documents)))),
             documents,
             index: RwLock::new(ProjectIndex::new()),
             revision: RwLock::new(Revision::new()),
@@ -39,7 +41,7 @@ impl Workspace {
 
     pub fn reopen(&mut self, anchor: Anchor<'_>) -> Result<(), PipelineError> {
         let overlay = Overlay(Arc::clone(&self.documents));
-        self.session = Session::open(anchor)?.overlaid(Box::new(overlay));
+        self.session = Session::open(self.session.toolchain(), anchor)?.overlaid(Box::new(overlay));
         Ok(())
     }
 

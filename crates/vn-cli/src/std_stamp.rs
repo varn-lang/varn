@@ -88,9 +88,7 @@ pub fn tree_stamp(root: &Path, store: &ArtifactStore) -> u64 {
         entries: BTreeMap::new(),
     };
     let mut rehashed = false;
-    let mut stamp = vn_modules::artifact::compiler_identity()
-        .to_le_bytes()
-        .to_vec();
+    let mut stamp = vn_toolchain::TOOLCHAIN.frontend.0.to_le_bytes().to_vec();
     for module in std_root::tree_modules(root) {
         let content = match known.content_of(&module) {
             Some(content) => content,

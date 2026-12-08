@@ -1,8 +1,10 @@
 use super::graph::ModuleGraph;
 use std::sync::Arc;
 use vn_core::ModuleId;
+use vn_modules::artifact::Identity;
 
 pub struct ModuleResolver {
+    identity: Identity,
     pub(super) loader: vn_modules::loader::ModuleRegistry,
     pub(super) graph: parking_lot::Mutex<ModuleGraph>,
 
@@ -15,19 +17,14 @@ pub struct ModuleResolver {
     pub(super) core_members: parking_lot::Mutex<Option<Arc<vn_sem::cores::CoreMembers>>>,
 }
 
-impl Default for ModuleResolver {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl ModuleResolver {
-    pub fn new() -> Self {
-        Self::with_registry(vn_modules::loader::default_registry())
+    pub fn new(identity: Identity) -> Self {
+        Self::with_registry(identity, vn_modules::loader::default_registry())
     }
 
-    pub fn with_registry(loader: vn_modules::loader::ModuleRegistry) -> Self {
+    pub fn with_registry(identity: Identity, loader: vn_modules::loader::ModuleRegistry) -> Self {
         Self {
+            identity,
             loader,
             graph: parking_lot::Mutex::default(),
             in_flight: parking_lot::Mutex::default(),
@@ -36,6 +33,10 @@ impl ModuleResolver {
             core_exports: parking_lot::Mutex::default(),
             core_members: parking_lot::Mutex::default(),
         }
+    }
+
+    pub(crate) fn identity(&self) -> Identity {
+        self.identity
     }
 
     pub(super) fn bind_guard(&self) -> parking_lot::ReentrantMutexGuard<'_, ()> {

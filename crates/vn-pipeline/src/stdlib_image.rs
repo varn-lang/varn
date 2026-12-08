@@ -194,6 +194,7 @@ pub fn compile_stdlib_image(
         })
         .collect();
     Ok(vn_modules::std_image::write_image(
+        session.identity(),
         env!("CARGO_PKG_VERSION"),
         vn_core::HOST_API_VERSION,
         modules,

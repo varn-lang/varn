@@ -90,7 +90,7 @@ impl Compilation {
         let cache_key = cacheable.then(|| crate::cache::compile_cache_key(self.source.path()));
 
         if let Some(key) = cache_key {
-            match crate::cache::load_cached_program(key, self.source.text()) {
+            match crate::cache::load_cached_program(resolver.identity(), key, self.source.text()) {
                 Ok(CacheLookup::Hit(entry)) => {
                     self.cache = CacheStatus::Hit;
                     self.warnings = crate::stages::check::reports_of(&entry.warnings)?;
@@ -219,7 +219,8 @@ impl Compilation {
                     warnings: built.warnings,
                     program: executable.program,
                 };
-                if let Err(e) = crate::cache::store_cached_program(key, &entry) {
+                if let Err(e) = crate::cache::store_cached_program(resolver.identity(), key, &entry)
+                {
                     self.cache = CacheStatus::WriteFailed(e.to_string());
                 }
                 crate::Executable {

@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/vn-core",
+    "crates/vn-toolchain",
     "crates/vn-lexer",
     "crates/vn-parser",
     "crates/vn-checker",
@@ -51,6 +52,7 @@ members = [
 resolver = "2"
 default-members = [
     "crates/vn-core",
+    "crates/vn-toolchain",
     "crates/vn-lexer",
     "crates/vn-parser",
     "crates/vn-checker",

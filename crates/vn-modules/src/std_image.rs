@@ -1,4 +1,4 @@
-use crate::artifact::{read_artifact, write_artifact, ArtifactClass, ArtifactKind};
+use crate::artifact::{read_artifact, write_artifact, ArtifactClass, ArtifactKind, Identity};
 
 pub struct ImageModule<'a> {
     pub id: &'a str,
@@ -21,8 +21,8 @@ const ENTRY_WORDS: usize = 13;
 const FLAG_PURE: u32 = 1;
 
 impl StdImage {
-    pub fn parse(bytes: &'static [u8]) -> Result<Self, String> {
-        let payload = read_artifact(ArtifactKind::StdBundle, bytes)
+    pub fn parse(toolchain: Identity, bytes: &'static [u8]) -> Result<Self, String> {
+        let payload = read_artifact(toolchain, ArtifactKind::StdBundle, bytes)
             .map_err(|e| format!("invalid std image: {e}"))?;
         let mut cursor = Cursor { payload, at: 0 };
         let host_api_version = cursor.word()?;
@@ -98,6 +98,7 @@ impl Cursor {
 }
 
 pub fn write_image(
+    toolchain: Identity,
     std_version: &str,
     host_api_version: u32,
     mut modules: Vec<ImageModule<'_>>,
@@ -138,5 +139,10 @@ pub fn write_image(
         payload.extend_from_slice(&w.to_le_bytes());
     }
     payload.extend_from_slice(&data);
-    write_artifact(ArtifactKind::StdBundle, ArtifactClass::Portable, &payload)
+    write_artifact(
+        toolchain,
+        ArtifactKind::StdBundle,
+        ArtifactClass::Portable,
+        &payload,
+    )
 }

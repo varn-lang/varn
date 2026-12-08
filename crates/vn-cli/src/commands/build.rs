@@ -78,6 +78,7 @@ fn build_program(
     let runtime_path = runtime_path(stub, &platform)?;
     vn_aot_rt::Carrier::attach(
         &vn_aot_rt::APPENDED_TRAILER,
+        session.toolchain().runtime,
         &runtime_path,
         Path::new(out_path),
         &bundle,

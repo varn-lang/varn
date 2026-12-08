@@ -5,7 +5,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use vn_jit_image::CodeImage;
 use vn_modules::artifact::{
-    read_artifact, write_artifact, ArtifactClass, ArtifactKind, MAGIC_VEXE,
+    read_artifact, write_artifact, ArtifactClass, ArtifactKind, Identity, MAGIC_VEXE,
 };
 use vn_types::capabilities::CapabilitySet;
 use vn_types::FunctionProto;
@@ -30,9 +30,15 @@ impl AotBundle {
 }
 
 pub trait Carrier: Sync {
-    fn read(&self) -> Result<Option<AotBundle>, String>;
+    fn read(&self, identity: Identity) -> Result<Option<AotBundle>, String>;
 
-    fn attach(&self, runtime: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String>;
+    fn attach(
+        &self,
+        identity: Identity,
+        runtime: &Path,
+        out: &Path,
+        bundle: &AotBundle,
+    ) -> Result<(), String>;
 }
 
 pub struct AppendedTrailer;
@@ -40,16 +46,22 @@ pub struct AppendedTrailer;
 pub static APPENDED_TRAILER: AppendedTrailer = AppendedTrailer;
 
 impl Carrier for AppendedTrailer {
-    fn read(&self) -> Result<Option<AotBundle>, String> {
-        read_trailer_of_running_image()
+    fn read(&self, identity: Identity) -> Result<Option<AotBundle>, String> {
+        read_trailer_of_running_image(identity)
     }
 
-    fn attach(&self, runtime: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String> {
-        append_trailer(runtime, out, bundle)
+    fn attach(
+        &self,
+        identity: Identity,
+        runtime: &Path,
+        out: &Path,
+        bundle: &AotBundle,
+    ) -> Result<(), String> {
+        append_trailer(identity, runtime, out, bundle)
     }
 }
 
-fn read_trailer_of_running_image() -> Result<Option<AotBundle>, String> {
+fn read_trailer_of_running_image(identity: Identity) -> Result<Option<AotBundle>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut file = std::fs::File::open(&exe).map_err(|e| e.to_string())?;
     let len = file.metadata().map_err(|e| e.to_string())?.len();
@@ -72,15 +84,26 @@ fn read_trailer_of_running_image() -> Result<Option<AotBundle>, String> {
     file.seek(SeekFrom::Start(len - announced))
         .and_then(|_| file.read_exact(&mut envelope))
         .map_err(|e| e.to_string())?;
-    let payload = read_artifact(ArtifactKind::AotBundle, &envelope).map_err(|e| e.to_string())?;
+    let payload =
+        read_artifact(identity, ArtifactKind::AotBundle, &envelope).map_err(|e| e.to_string())?;
     postcard::from_bytes(payload)
         .map(Some)
         .map_err(|e| e.to_string())
 }
 
-fn append_trailer(stub: &Path, out: &Path, bundle: &AotBundle) -> Result<(), String> {
+fn append_trailer(
+    identity: Identity,
+    stub: &Path,
+    out: &Path,
+    bundle: &AotBundle,
+) -> Result<(), String> {
     let payload = postcard::to_allocvec(bundle).map_err(|e| e.to_string())?;
-    let envelope = write_artifact(ArtifactKind::AotBundle, ArtifactClass::Portable, &payload);
+    let envelope = write_artifact(
+        identity,
+        ArtifactKind::AotBundle,
+        ArtifactClass::Portable,
+        &payload,
+    );
     let mut bytes =
         std::fs::read(stub).map_err(|e| format!("cannot read '{}': {e}", stub.display()))?;
     bytes.extend_from_slice(&envelope);

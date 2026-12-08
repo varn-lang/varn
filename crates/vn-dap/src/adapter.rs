@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde_json::{json, Value};
+use vn_modules::artifact::Toolchain;
 use vn_runtime::debug::{
     snapshot_children, snapshot_frames, snapshot_globals, snapshot_vars, DebugVar, Debugger,
     ExecCtx, SharedDebug, StepKind, StepState, StopReason,
@@ -215,7 +216,7 @@ impl Debugger for Frontend {
     }
 }
 
-pub fn run(address: &str) -> std::io::Result<()> {
+pub fn run(toolchain: Toolchain, address: &str) -> std::io::Result<()> {
     let adapter = Rc::new(RefCell::new(Adapter::new(Channel::connect(address)?)));
     let mut debuggee: Option<Debuggee> = None;
     loop {
@@ -239,7 +240,7 @@ pub fn run(address: &str) -> std::io::Result<()> {
                 adapter.channel.event("initialized", None);
             }
             "launch" => {
-                let result = launch(&adapter, &request).map(|loaded| {
+                let result = launch(toolchain, &adapter, &request).map(|loaded| {
                     debuggee = Some(loaded);
                     None
                 });
@@ -278,7 +279,11 @@ pub fn run(address: &str) -> std::io::Result<()> {
     }
 }
 
-fn launch(adapter: &Rc<RefCell<Adapter>>, request: &Request) -> Result<Debuggee, String> {
+fn launch(
+    toolchain: Toolchain,
+    adapter: &Rc<RefCell<Adapter>>,
+    request: &Request,
+) -> Result<Debuggee, String> {
     let args: LaunchArgs = request
         .arguments
         .clone()
@@ -287,7 +292,7 @@ fn launch(adapter: &Rc<RefCell<Adapter>>, request: &Request) -> Result<Debuggee,
     let program = args
         .program
         .ok_or_else(|| "launch requires a program path".to_string())?;
-    let mut debuggee = Debuggee::load(&program)?;
+    let mut debuggee = Debuggee::load(toolchain, &program)?;
     let session = debuggee.machine_mut().ctx.debug_session();
     if args.stop_on_entry {
         session.borrow_mut().step = Some(StepState {

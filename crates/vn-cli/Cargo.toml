@@ -32,6 +32,7 @@ vn-debug    = { path = "../vn-debug" }
 vn-lsp      = { path = "../vn-lsp" }
 vn-fmt      = { path = "../vn-fmt" }
 vn-modules  = { path = "../vn-modules" }
+vn-toolchain = { path = "../vn-toolchain" }
 vn-runtime  = { path = "../vn-runtime", features = ["profiling"] }
 vn-dap      = { path = "../vn-dap" }
 vn-jit-image = { path = "../vn-jit-image" }

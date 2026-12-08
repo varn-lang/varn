@@ -1,14 +1,14 @@
 use crate::PipelineError;
 use std::collections::BTreeMap;
 use std::path::Path;
-use vn_modules::artifact::{ArtifactClass, ArtifactKind};
+use vn_modules::artifact::{ArtifactClass, ArtifactKind, Identity};
 use vn_modules::store::{Area, ArtifactStore};
 use vn_types::{CompiledProgram, ImportResolution, ModuleDiagnostics};
 
 type PipelineResult<T> = Result<T, PipelineError>;
 
-fn bytecode_store() -> ArtifactStore {
-    ArtifactStore::portable(Area::Bytecode)
+fn bytecode_store(identity: Identity) -> ArtifactStore {
+    ArtifactStore::new(Area::Bytecode, identity)
 }
 
 pub fn compile_cache_key(file_path: &str) -> u64 {
@@ -33,8 +33,12 @@ pub enum CacheLookup {
     Stale(String),
 }
 
-pub fn load_cached_program(key: u64, entry_source: &str) -> Result<CacheLookup, String> {
-    let Some(payload) = bytecode_store()
+pub fn load_cached_program(
+    identity: Identity,
+    key: u64,
+    entry_source: &str,
+) -> Result<CacheLookup, String> {
+    let Some(payload) = bytecode_store(identity)
         .read(ArtifactKind::CachedProgram, key)
         .map_err(|e| e.to_string())?
     else {
@@ -93,11 +97,15 @@ pub fn load_cached_program(key: u64, entry_source: &str) -> Result<CacheLookup, 
     Ok(CacheLookup::Hit(entry))
 }
 
-pub fn store_cached_program(key: u64, entry: &CacheEntry) -> PipelineResult<()> {
+pub fn store_cached_program(
+    identity: Identity,
+    key: u64,
+    entry: &CacheEntry,
+) -> PipelineResult<()> {
     let payload = postcard::to_allocvec(entry).map_err(|e| {
         PipelineError::internal(format!("cannot serialize the compiled program: {e}"))
     })?;
-    bytecode_store()
+    bytecode_store(identity)
         .write(
             ArtifactKind::CachedProgram,
             ArtifactClass::Portable,

@@ -74,7 +74,7 @@ fn run_cli() {
         }
     };
     bootstrap::init(&project);
-    let session = std::sync::Arc::new(vn_pipeline::Session::of(project));
+    let session = std::sync::Arc::new(vn_pipeline::Session::of(vn_toolchain::TOOLCHAIN, project));
 
     if let Err(e) = bootstrap::require_std(&cli.command) {
         terminal::error(&e);

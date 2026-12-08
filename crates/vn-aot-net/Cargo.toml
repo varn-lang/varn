@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 vn-aot-rt = { path = "../vn-aot-rt" }
+vn-toolchain = { path = "../vn-toolchain" }
 vn-aot-set-net = { path = "../vn-aot-set-net" }
 
 [lints]

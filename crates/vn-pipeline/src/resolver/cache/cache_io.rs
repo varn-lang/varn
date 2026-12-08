@@ -1,7 +1,7 @@
 use super::super::graph::SourceStamp;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use vn_modules::artifact::{ArtifactClass, ArtifactKind};
+use vn_modules::artifact::{ArtifactClass, ArtifactKind, Identity};
 use vn_modules::store::{Area, ArtifactStore};
 use vn_sem::bind::BindResult;
 use vn_sem::codec::{
@@ -32,15 +32,26 @@ fn entry_key(virtual_id: &str, fingerprint: u64) -> u64 {
     vn_core::fingerprint::fingerprint(&stamp)
 }
 
-fn load_entry(kind: ArtifactKind, virtual_id: &str, fingerprint: u64) -> Option<Vec<u8>> {
-    ArtifactStore::portable(Area::Types)
+fn load_entry(
+    identity: Identity,
+    kind: ArtifactKind,
+    virtual_id: &str,
+    fingerprint: u64,
+) -> Option<Vec<u8>> {
+    ArtifactStore::new(Area::Types, identity)
         .read(kind, entry_key(virtual_id, fingerprint))
         .ok()
         .flatten()
 }
 
-fn store_entry(kind: ArtifactKind, virtual_id: &str, fingerprint: u64, payload: &[u8]) {
-    let _ = ArtifactStore::portable(Area::Types).write(
+fn store_entry(
+    identity: Identity,
+    kind: ArtifactKind,
+    virtual_id: &str,
+    fingerprint: u64,
+    payload: &[u8],
+) {
+    let _ = ArtifactStore::new(Area::Types, identity).write(
         kind,
         ArtifactClass::Portable,
         entry_key(virtual_id, fingerprint),
@@ -48,14 +59,20 @@ fn store_entry(kind: ArtifactKind, virtual_id: &str, fingerprint: u64, payload: 
     );
 }
 
-fn read_manifest(virtual_id: &str, source_digest: u64) -> Option<Vec<String>> {
-    let payload = load_entry(ArtifactKind::ImportManifest, virtual_id, source_digest)?;
+fn read_manifest(identity: Identity, virtual_id: &str, source_digest: u64) -> Option<Vec<String>> {
+    let payload = load_entry(
+        identity,
+        ArtifactKind::ImportManifest,
+        virtual_id,
+        source_digest,
+    )?;
     postcard::from_bytes(&payload).ok()
 }
 
-fn write_manifest(virtual_id: &str, source_digest: u64, deps: &[String]) {
+fn write_manifest(identity: Identity, virtual_id: &str, source_digest: u64, deps: &[String]) {
     if let Ok(payload) = postcard::to_allocvec(deps) {
         store_entry(
+            identity,
             ArtifactKind::ImportManifest,
             virtual_id,
             source_digest,
@@ -90,7 +107,7 @@ fn dependency_stamp(
     let digest = cache_fingerprint(&text);
     let stamp = Arc::new(SourceStamp {
         digest,
-        imports: read_manifest(dep, digest)?,
+        imports: read_manifest(resolver.identity(), dep, digest)?,
     });
     resolver.store_stamp(dep.to_owned(), Arc::clone(&stamp));
     Some(stamp)
@@ -129,9 +146,14 @@ pub(crate) fn try_load_cache(
         return None;
     }
     let digest = cache_fingerprint(source);
-    let deps = read_manifest(virtual_id, digest)?;
+    let deps = read_manifest(resolver.identity(), virtual_id, digest)?;
     let key = interface_key(resolver, virtual_id, digest, &deps)?;
-    let interface = load_entry(ArtifactKind::CheckerInterface, virtual_id, key)?;
+    let interface = load_entry(
+        resolver.identity(),
+        ArtifactKind::CheckerInterface,
+        virtual_id,
+        key,
+    )?;
     adopt_interface(resolver, virtual_id, &interface)
 }
 pub(crate) fn adopt_interface(
@@ -199,7 +221,7 @@ pub(crate) fn save_to_cache(
             let _ = resolver.stdlib_bind(dep);
         }
     }
-    write_manifest(virtual_id, digest, &deps);
+    write_manifest(resolver.identity(), virtual_id, digest, &deps);
     resolver.store_stamp(
         virtual_id.to_owned(),
         Arc::new(SourceStamp {
@@ -211,6 +233,12 @@ pub(crate) fn save_to_cache(
         return;
     };
     if let Ok(interface) = serialize_module_interface(exports, bind) {
-        store_entry(ArtifactKind::CheckerInterface, virtual_id, key, &interface);
+        store_entry(
+            resolver.identity(),
+            ArtifactKind::CheckerInterface,
+            virtual_id,
+            key,
+            &interface,
+        );
     }
 }
