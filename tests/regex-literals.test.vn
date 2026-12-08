@@ -60,3 +60,17 @@ await describe("330 regex literals", async () => { await it("a literal is a Rege
 /\d/; expect(digits.replace("a1b2", "#")).toBe("a#b2"); expect(digits.replaceAll("a1b2", "#")).toBe(
     "a#b#",
 ); expect(digits.split("a1b2c").length).toBe(3); }); });
+
+function pieces(text: str): int {
+    return text.split(/[,;]\s*/).length + text.split(",").length;
+}
+
+await describe("330 regex split in compiled code", async () => {
+    await it("keeps taking a Regex separator once the function is hot", async () => {
+        let total = 0;
+        for(let i = 0; i < 500; i = i + 1) {
+            total = total + pieces("a, b; c");
+        }
+        expect(total).toBe(2500);
+    });
+});

@@ -85,7 +85,12 @@ pub(crate) fn emit_call_native_op(
             return Ok(box_bool(b, r));
         }
     }
-    if op_id == vn_core::op_id::KnownOp::StrSplit.id() && args.len() <= 1 {
+    if op_id == vn_core::op_id::KnownOp::StrSplit.id()
+        && args.len() <= 1
+        && args
+            .iter()
+            .all(|&separator| ctx.ssa.value_ty(separator) == vn_types::register_meta::SlotKind::Str)
+    {
         let (recv_tag, recv_payload) = b.ins().isplit(receiver);
         let argc_v = b.ins().iconst(types::I64, args.len() as i64);
         let (sep_tag, sep_payload) = if args.len() == 1 {
