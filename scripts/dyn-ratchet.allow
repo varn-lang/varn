@@ -721,6 +721,8 @@ tests/option-destructuring.test.vn|runtime|4|0|0
 tests/optional-method-call.test.vn|declared|0|0|1
 tests/package-imports.test.vn|declared|0|0|1
 tests/package-imports.test.vn|interface|3|2|1
+tests/parked-task-stacks.test.vn|declared|0|0|1
+tests/parked-task-stacks.test.vn|runtime|1|0|1
 tests/phase2-std-features.test.vn|declared|0|0|1
 tests/phase2-std-features.test.vn|object type|4|0|14
 tests/pipeline.test.vn|declared|0|0|1
@@ -974,6 +976,7 @@ tests/unbounded-recursion.test.vn|runtime|0|0|1
 tests/unions.test.vn|declared|0|0|1
 tests/unions.test.vn|union|5|1|2
 tests/unit.test.vn|declared|0|0|1
+tests/upvalue-gc-roots.test.vn|declared|0|0|1
 tests/url-parsing-and-resolution.test.vn|declared|12|0|5
 tests/url-parsing-and-resolution.test.vn|runtime|2|0|1
 tests/url-parsing-and-resolution.test.vn|union|1|0|0
