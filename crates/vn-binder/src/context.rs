@@ -58,14 +58,15 @@ impl TypeContext for Binder<'_> {
         let id = scope.resolve(atom, &self.scopes)?;
         let sym = self.arena.get(id);
         match sym.kind {
-            vn_sem::symbol::SymbolKind::Class | vn_sem::symbol::SymbolKind::Interface => {
+            vn_sem::symbol::SymbolKind::Class
+            | vn_sem::symbol::SymbolKind::Interface
+            | vn_sem::symbol::SymbolKind::TypeAlias => {
                 (!sym.type_params.is_empty()).then(|| sym.type_param_defaults.clone())
             }
             vn_sem::symbol::SymbolKind::Var
             | vn_sem::symbol::SymbolKind::Let
             | vn_sem::symbol::SymbolKind::Const
             | vn_sem::symbol::SymbolKind::Function
-            | vn_sem::symbol::SymbolKind::TypeAlias
             | vn_sem::symbol::SymbolKind::Enum
             | vn_sem::symbol::SymbolKind::Parameter
             | vn_sem::symbol::SymbolKind::Property

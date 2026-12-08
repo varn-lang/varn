@@ -27,6 +27,11 @@ impl<'r> super::super::Binder<'r> {
             .iter()
             .map(|tp| tp.constraint.as_ref().map(|con| self.resolve_type(con)))
             .collect();
+        sym.type_param_defaults = t
+            .type_params
+            .iter()
+            .map(|tp| tp.default.as_ref().map(|given| self.resolve_type(given)))
+            .collect();
         if has_type_params {
             sym.alias_node = Some(Box::new(t.alias.clone()));
         }

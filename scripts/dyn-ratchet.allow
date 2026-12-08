@@ -287,7 +287,7 @@ tests/crypto-sizes-and-decoding.test.vn|declared|0|0|1
 tests/crypto-sizes-and-decoding.test.vn|runtime|3|0|1
 tests/crypto-sizes-and-decoding.test.vn|union|1|0|0
 tests/csv-fidelity.test.vn|declared|0|0|1
-tests/csv-fidelity.test.vn|runtime|3|0|2
+tests/csv-fidelity.test.vn|runtime|2|0|2
 tests/csv-fidelity.test.vn|type parameter|10|0|0
 tests/csv-fidelity.test.vn|union|30|0|0
 tests/curried-arrow-takes-inner-parameter-types.test.vn|declared|0|0|1
@@ -415,7 +415,7 @@ tests/fs-compress-binary.test.vn|union|2|0|0
 tests/fs-exists-and-stat-tell-the-truth.test.vn|declared|0|0|1
 tests/gc-class-vtable.test.vn|declared|0|0|1
 tests/gc-error-stack.test.vn|declared|0|0|1
-tests/gc-error-stack.test.vn|runtime|1|0|1
+tests/gc-error-stack.test.vn|runtime|0|0|1
 tests/gc-instance-layout.test.vn|declared|4|0|2
 tests/generator-close-runs-finally.test.vn|declared|18|0|1
 tests/generator-close-runs-finally.test.vn|runtime|24|0|26
@@ -547,7 +547,7 @@ tests/json-text-fidelity.test.vn|runtime|0|0|1
 tests/json-text-fidelity.test.vn|type parameter|4|0|0
 tests/json-text-fidelity.test.vn|union|4|0|0
 tests/json-typed-key-order.test.vn|declared|0|0|1
-tests/json-typed-key-order.test.vn|runtime|1|0|1
+tests/json-typed-key-order.test.vn|runtime|0|0|1
 tests/json-typed-key-order.test.vn|type parameter|4|0|0
 tests/keyed-each.test.vn|declared|1|0|9
 tests/keyed-each.test.vn|runtime|1|0|1
@@ -704,7 +704,7 @@ tests/record-and-interface-types.test.vn|core member|0|1|0
 tests/record-and-interface-types.test.vn|interface|16|6|6
 tests/record-and-interface-types.test.vn|type parameter|0|0|1
 tests/record-fields-are-complete.test.vn|declared|3|0|3
-tests/record-fields-are-complete.test.vn|runtime|1|0|1
+tests/record-fields-are-complete.test.vn|runtime|0|0|1
 tests/record-fields-are-complete.test.vn|type parameter|4|0|0
 tests/record-fields-are-complete.test.vn|union|1|0|0
 tests/record-layout.test.vn|declared|0|0|1
@@ -869,6 +869,7 @@ tests/tuple-spread-arguments.test.vn|declared|0|0|1
 tests/tuple-syntax.test.vn|declared|0|0|1
 tests/tuples-structs.test.vn|declared|0|0|1
 tests/tuples.test.vn|declared|0|0|1
+tests/type-alias-defaults.test.vn|type parameter|0|0|1
 tests/type-member-separators.test.vn|declared|0|0|1
 tests/type-predicates.test.vn|declared|0|0|1
 tests/type-predicates.test.vn|union|8|0|4

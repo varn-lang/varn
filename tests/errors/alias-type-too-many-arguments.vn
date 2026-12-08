@@ -1,0 +1,4 @@
+// expect: error[VN3203]
+type Entry<K = str, V = int> = { key: K, value: V }
+const entry: Entry<str, int, bool> = { key: "a", value: 1 }
+print(entry)

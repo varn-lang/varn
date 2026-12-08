@@ -38,15 +38,17 @@ pub(super) fn resolve_generic_type(
 
     if let Some((params, alias_node)) = ctx.and_then(|c| c.get_alias_node(&name_str))
         && !params.is_empty()
-        && params.len() == resolved_args.len()
     {
+        let Some(args) = alias_arguments(&name_str, &params, &resolved_args, ctx) else {
+            return Type::Error;
+        };
         if ctx.map_or(0, |c| c.alias_expansion_depth()) >= MAX_ALIAS_EXPANSION {
             return Type::Error;
         }
         let alias_ctx = AliasSubstitutionContext {
             inner: ctx,
             params,
-            args: resolved_args,
+            args,
         };
         return resolve_type_node(&alias_node, Some(&alias_ctx), table);
     }
@@ -57,6 +59,26 @@ pub(super) fn resolve_generic_type(
 
     let origin = nominal_origin(&name_str, ctx, table);
     Type::generic_atom(name, resolved_args, origin, table)
+}
+
+fn alias_arguments(
+    name: &str,
+    params: &[String],
+    given: &[Type],
+    ctx: Option<&dyn TypeContext>,
+) -> Option<Vec<Type>> {
+    if given.len() > params.len() {
+        return None;
+    }
+    if given.len() == params.len() {
+        return Some(given.to_vec());
+    }
+    let defaults = ctx?.generic_defaults(name)?;
+    let mut args = given.to_vec();
+    for default in defaults.into_iter().skip(given.len()) {
+        args.push(default?);
+    }
+    (args.len() == params.len()).then_some(args)
 }
 
 pub fn nominal_origin(
@@ -119,10 +141,21 @@ pub(super) fn resolve_named_type(
         return prim;
     }
 
-    if let Some((params, alias_node)) = ctx.and_then(|c| c.get_alias_node(&name_str))
-        && params.is_empty()
-    {
-        return resolve_type_node(&alias_node, ctx, table);
+    if let Some((params, alias_node)) = ctx.and_then(|c| c.get_alias_node(&name_str)) {
+        if params.is_empty() {
+            return resolve_type_node(&alias_node, ctx, table);
+        }
+        if let Some(args) = alias_arguments(&name_str, &params, &[], ctx) {
+            if ctx.map_or(0, |c| c.alias_expansion_depth()) >= MAX_ALIAS_EXPANSION {
+                return Type::Error;
+            }
+            let alias_ctx = AliasSubstitutionContext {
+                inner: ctx,
+                params,
+                args,
+            };
+            return resolve_type_node(&alias_node, Some(&alias_ctx), table);
+        }
     }
 
     if let Some(resolved) = ctx.and_then(|c| c.resolve_symbol(&name_str)) {

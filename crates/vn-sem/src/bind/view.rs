@@ -161,14 +161,15 @@ impl TypeContext for BindView<'_> {
         let id = scope.resolve(atom, &self.bind.scopes)?;
         let sym = self.bind.arena.get(id);
         match sym.kind {
-            crate::symbol::SymbolKind::Class | crate::symbol::SymbolKind::Interface => {
+            crate::symbol::SymbolKind::Class
+            | crate::symbol::SymbolKind::Interface
+            | crate::symbol::SymbolKind::TypeAlias => {
                 (!sym.type_params.is_empty()).then(|| sym.type_param_defaults.clone())
             }
             crate::symbol::SymbolKind::Var
             | crate::symbol::SymbolKind::Let
             | crate::symbol::SymbolKind::Const
             | crate::symbol::SymbolKind::Function
-            | crate::symbol::SymbolKind::TypeAlias
             | crate::symbol::SymbolKind::Enum
             | crate::symbol::SymbolKind::Parameter
             | crate::symbol::SymbolKind::Property
