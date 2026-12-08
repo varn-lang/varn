@@ -1,0 +1,67 @@
+# Plan: modelo de objetos
+
+Objetivo: que cada palabra del lenguaje signifique una sola cosa y que la
+superficie sea la de TypeScript donde Varn no gana nada alejándose.
+
+## Modelo
+
+| | Estructural, sin nombre | Nominal |
+| --- | --- | --- |
+| Valor (igualdad por contenido, hashable) | record `{ a: 1 }` / `{ a: int }`, tupla `[1, "x"]` / `[int, str]` | `struct` |
+| Referencia (identidad) | | `class`, `T[]`, `Map`, `Set` |
+| Contrato | `interface` | |
+
+- `type` es solo un alias: da nombre a una expresión de tipo y nunca crea
+  identidad nominal.
+- `interface` es el único tipo abstracto. No se fusionan dos declaraciones con el
+  mismo nombre.
+- `{ ... }` en un valor es un literal de struct o de clase cuando el tipo esperado
+  es nominal, y un record en cualquier otro caso. En un tipo es siempre un record.
+- `[a, b]` en un valor es una tupla cuando el tipo esperado es una tupla o cuando
+  es el sujeto de un `match`, y un array en cualquier otro caso. `[A, B]` en un
+  tipo es siempre una tupla; `T[]` es el array.
+- Un patrón `[a, b]` o `{ a }` toma su forma del tipo que destructura.
+
+## Por qué
+
+- `#{}` y `#[]` venían de la propuesta de Records y Tuples de JavaScript, que
+  necesitaba `#` porque `{}` ya era un objeto mutable por referencia. En Varn un
+  `{}` sin tipo nominal esperado era un error, así que `#` no distinguía nada.
+- Comparación (Ley 21): Swift separa tupla y struct, y struct y protocol; Rust
+  separa struct y trait; C# separa record, tipo anónimo e interface; Go usa
+  `type X struct` frente a `type X interface`. Ninguno usa la misma palabra para
+  datos y contrato. TypeScript solapa `type` e `interface` por herencia de
+  JavaScript (declaration merging); Varn no lo hereda (Ley 23).
+- Verificado antes de empezar: las claves de `Map` con tupla o record son
+  estructurales en todos los caminos, y un record se copia al asignarse, al
+  guardarse en un array y al pasarse como argumento. No hace falta cambiar su
+  semántica, solo su escritura.
+
+## Pasos
+
+Un commit por paso, cada uno con el corpus migrado y la suite en verde.
+
+1. Records sin `#`: `{ ... }` en tipos, valores y patrones. `#{` se rechaza con
+   un `ForeignForm`. Se borran `is_hash` y `RecordRequiresHash`.
+2. Tuplas sin `#`: `[A, B]` en tipos, tupla contextual en valores, patrones que
+   siguen al tipo destructurado. `#[` se rechaza con un `ForeignForm`. Se borra la
+   distinción sintáctica entre patrón de array y de tupla.
+3. `interface`: una interfaz con solo campos y sin `implements` en su módulo da
+   una pista hacia `type X = { ... }`.
+4. `interface` estático (fase 2.2 de `plan-contratos-checker-backend.md`): los
+   accesos por nombre se sustituyen por despacho estático.
+
+## Hecho cuando
+
+- No existe `is_hash` ni `RecordRequiresHash`, y ni el corpus ni `std` contienen
+  `#{` o `#[`.
+- Ningún acceso a una interfaz se resuelve por nombre en runtime.
+
+## Encontrado en el camino
+
+- Todo `match` dentro de un cierre baja su caso de agotamiento
+  (`no_match_arm`, `vn-emit/src/body/stmt_match.rs`) como una llamada a
+  `MatchError` tipada `Dynamic(Runtime)`, aunque el último brazo sea `_`. Repro:
+  `const run = (f: () => void) => f(); run(() => { const y = match (3) { 1 => 2, _ => 0 } })`
+  da 2 nodos `runtime` en `tir:check`. No depende de records: un `match` sobre
+  literales da lo mismo. Pertenece a la bajada de `match`.

@@ -1,3 +1,0 @@
-// expect: error[VN3040]
-const r = { x: 1 };
-print(r.x);
