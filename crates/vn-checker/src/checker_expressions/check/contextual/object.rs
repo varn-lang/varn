@@ -266,5 +266,8 @@ impl<'r> Checker<'r> {
         {
             rec.adopt_literal(expr.index(), target);
         }
+        if is_hash && let Some(target) = expected {
+            self.literal_fits(rec, &target, expr, bind, 0);
+        }
     }
 }

@@ -67,6 +67,10 @@ impl<'r> Checker<'r> {
                 self.record_literal_adoption(rec, &r_base, left);
                 self.record_literal_adoption(rec, &l_base, right);
             }
+            if matches!(op, BinOp::Eq | BinOp::Ne) {
+                self.literal_fits(rec, &r_base, left, bind, 0);
+                self.literal_fits(rec, &l_base, right, bind, 0);
+            }
             let same_numeric = both_numeric
                 && vn_sem::types::numeric_ops::numeric_operands_compatible(
                     &l_eff,

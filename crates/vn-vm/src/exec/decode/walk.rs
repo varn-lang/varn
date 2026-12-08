@@ -215,39 +215,45 @@ pub(super) fn walk(
             }
             let plan_key = (layout.shape.id, desc as *const TypeDesc as usize);
             let cached = PLANS.with(|plans| plans.borrow().get(&plan_key).cloned());
-            if let Some(plan) = cached {
-                let values: Vec<VmValue> = plan
-                    .sources
+            let sources: Vec<(usize, Option<usize>)> = match &cached {
+                Some(plan) => plan.sources.clone(),
+                None => fields
                     .iter()
-                    .map(|&(field, at)| {
-                        walk(
-                            heap,
-                            stack_floor,
-                            layout.values[at],
-                            &fields[field].ty,
-                            Some(&inner),
-                            visiting,
-                        )
+                    .enumerate()
+                    .map(|(index, field)| {
+                        let at = names.iter().position(|name| **name == *field.name);
+                        (index, at)
                     })
-                    .collect();
-                return heap.alloc_object_with_shape(&plan.shape, values);
-            }
-            let mut sources: Vec<(usize, usize)> = Vec::with_capacity(fields.len());
-            let mut pairs: Vec<(Arc<str>, VmValue)> = Vec::with_capacity(fields.len());
-            for (field_index, field) in fields.iter().enumerate() {
-                if let Some(at) = names.iter().position(|name| **name == *field.name) {
-                    sources.push((field_index, at));
-                    let projected = walk(
+                    .collect(),
+            };
+            let values: Vec<VmValue> = sources
+                .iter()
+                .map(|&(field, at)| match at {
+                    Some(at) => walk(
                         heap,
                         stack_floor,
                         layout.values[at],
-                        &field.ty,
+                        &fields[field].ty,
                         Some(&inner),
                         visiting,
-                    );
-                    pairs.push((Arc::clone(&names[at]), projected));
-                }
+                    ),
+                    None => VmValue::null(),
+                })
+                .collect();
+            if let Some(plan) = cached {
+                return heap.alloc_object_with_shape(&plan.shape, values);
             }
+            let pairs: Vec<(Arc<str>, VmValue)> = sources
+                .iter()
+                .zip(values)
+                .map(|(&(field, at), value)| {
+                    let name = match at {
+                        Some(at) => Arc::clone(&names[at]),
+                        None => Arc::from(fields[field].name.as_str()),
+                    };
+                    (name, value)
+                })
+                .collect();
             let rebuilt = heap.alloc_object_pairs(pairs);
             if let Some(HeapObj::Object(obj)) = heap.get(rebuilt.as_heap()) {
                 let shape = std::rc::Rc::clone(obj.borrow().shape());

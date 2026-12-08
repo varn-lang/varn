@@ -169,21 +169,10 @@ impl FastJsonParser<'_, '_> {
                 return None;
             }
         }
-        if present == 0 {
-            return Some(self.ctx.alloc_object());
-        }
-        let mut count = 0;
-        for index in 0..fields.len() {
-            if present & (1 << index) != 0 {
-                slots[count] = slots[index];
-                count += 1;
-            }
-        }
-        let shape = self.typed_shape(desc, fields, present)?;
         Some(
             self.ctx
                 .heap
-                .alloc_object_with_shape_slice(&shape, &slots[..count]),
+                .alloc_object_with_shape_slice(&declared.shape, &slots[..fields.len()]),
         )
     }
 
@@ -196,41 +185,22 @@ impl FastJsonParser<'_, '_> {
         if let Some(declared) = self.ctx.declared_objects.get(&key) {
             return Some(std::rc::Rc::clone(declared));
         }
-        let every_field = (1 << fields.len()) - 1;
+        let pairs: Vec<(std::sync::Arc<str>, VmValue)> = fields
+            .iter()
+            .map(|field| (std::sync::Arc::from(field.name.as_str()), VmValue::null()))
+            .collect();
+        let probe = self.ctx.heap.alloc_object_pairs(pairs);
+        let shape = self.ctx.get_object_shape(probe)?;
+        if shape.class.is_some() || shape.ordered_names().len() != fields.len() {
+            return None;
+        }
         let declared = std::rc::Rc::new(DeclaredObject {
             tokens: fields.iter().map(|field| key_token(&field.name)).collect(),
-            shape: self.typed_shape(desc, fields, every_field)?,
+            shape,
         });
         self.ctx
             .declared_objects
             .insert(key, std::rc::Rc::clone(&declared));
         Some(declared)
-    }
-
-    fn typed_shape(
-        &mut self,
-        desc: &TypeDesc,
-        fields: &[FieldDesc],
-        present: u64,
-    ) -> Option<std::rc::Rc<vn_types::Shape>> {
-        let key = (desc as *const TypeDesc as usize, present);
-        if let Some(shape) = self.ctx.typed_shapes.get(&key) {
-            return Some(std::rc::Rc::clone(shape));
-        }
-        let pairs: Vec<(std::sync::Arc<str>, VmValue)> = fields
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| present & (1 << index) != 0)
-            .map(|(_, field)| (std::sync::Arc::from(field.name.as_str()), VmValue::null()))
-            .collect();
-        let probe = self.ctx.heap.alloc_object_pairs(pairs);
-        let shape = self.ctx.get_object_shape(probe)?;
-        if shape.class.is_some() || shape.ordered_names().len() != present.count_ones() as usize {
-            return None;
-        }
-        self.ctx
-            .typed_shapes
-            .insert(key, std::rc::Rc::clone(&shape));
-        Some(shape)
     }
 }

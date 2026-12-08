@@ -79,11 +79,16 @@ await describe("171 dynamic boundary: object types", async () => {
         expect(full.score).toBe(3.0)
         expect(
             card(
-                Json.parse<dynamic>("{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": []}"),
+                Json.parse<dynamic>(
+                    "{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": [], \"score\": null}"
+                ),
             ).tags.length,
         ).toBe(0)
         const wanted =
             "type mismatch: expected '#{ owner: #{ id: int, name: str }, tags: str[], score?: float }', got 'object'"
+        expect(outcome(() => {
+            card(Json.parse<dynamic>("{\"owner\": {\"id\": 2, \"name\": \"bo\"}, \"tags\": []}"))
+        })).toBe(wanted)
         expect(outcome(() => {
             card(Json.parse<dynamic>("{\"owner\": {\"id\": 2}, \"tags\": []}"))
         })).toBe(wanted)

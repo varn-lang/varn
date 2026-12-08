@@ -3,7 +3,8 @@ use super::small_utils::prop_key_name;
 use std::sync::Arc;
 use vn_core::ast::{ArrayEl, ExprId, ObjectProp};
 use vn_tir::{
-    BackendTy, Resolution, Span, TirArg, TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt,
+    BackendTy, DynReason, Resolution, Span, TirArg, TirArrayEl, TirExpr, TirExprKind,
+    TirObjectEntry, TirStmt,
 };
 
 impl<'a> FnEmitter<'a> {
@@ -121,11 +122,51 @@ impl<'a> FnEmitter<'a> {
                 }
             }
         }
+        self.null_omitted_fields(&mut entries, ty, span);
         TirExpr {
             kind: TirExprKind::ObjectLit { entries },
             ty,
             res: Resolution::None,
             span,
+        }
+    }
+
+    fn null_omitted_fields(
+        &mut self,
+        entries: &mut Vec<TirObjectEntry>,
+        ty: BackendTy,
+        span: Span,
+    ) {
+        let BackendTy::Dynamic(DynReason::Shape(shape)) = ty else {
+            return;
+        };
+        let spreads = entries
+            .iter()
+            .any(|entry| matches!(entry, TirObjectEntry::Spread(_)));
+        if spreads {
+            return;
+        }
+        let omitted: Vec<(Arc<str>, BackendTy)> = self
+            .tt
+            .get_shape(shape)
+            .iter()
+            .filter(|field| {
+                !entries.iter().any(|entry| {
+                    matches!(entry, TirObjectEntry::Field { name, .. } if *name == field.name)
+                })
+            })
+            .map(|field| (field.name.clone(), field.ty))
+            .collect();
+        for (name, ty) in omitted {
+            entries.push(TirObjectEntry::Field {
+                name,
+                value: TirExpr {
+                    kind: TirExprKind::NullLit,
+                    ty,
+                    res: Resolution::None,
+                    span,
+                },
+            });
         }
     }
 

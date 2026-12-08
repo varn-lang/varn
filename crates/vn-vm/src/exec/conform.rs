@@ -332,22 +332,17 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                 }
                 return Some(());
             }
-            let mut present = 0;
             for field in fields {
-                let value = obj.get_field(&field.name).filter(|x| !x.is_null());
-                let Some(x) = value else {
-                    if obj.get_field(&field.name).is_some() {
-                        present += 1;
-                    }
+                let x = obj.get_field(&field.name)?;
+                if x.is_null() {
                     if field.optional || matches!(field.ty, TypeDesc::Nullable(_) | TypeDesc::Any) {
                         continue;
                     }
                     return None;
-                };
-                present += 1;
+                }
                 fit_in(cx, x, &field.ty, scope)?;
             }
-            exact(present == obj.shape().property_names.len())
+            exact(fields.len() == obj.shape().property_names.len())
         }
         TypeDesc::Enclosing { up, .. } => {
             let mut target = scope?;

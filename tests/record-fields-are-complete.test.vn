@@ -1,0 +1,76 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+type Required = #{ a: int, b: str? };
+type Optional = #{ a: int, b?: str };
+type Outer = #{ inner: Optional };
+
+function made(): Optional {
+    return #{ a: 1 };
+}
+
+function takes(value: Optional): Optional {
+    return value;
+}
+
+class Box {
+    value: Optional;
+    constructor(value: Optional) {
+        this.value = value;
+    }
+}
+
+await describe("a record has every field of its type", async () => {
+    await it("when a literal omits an optional one", async () => {
+        const written: Optional = #{ a: 1, b: null };
+        expect(made() == written).toBe(true);
+        const list: Optional[] = [#{ a: 1 }];
+        expect(list[0] == written).toBe(true);
+        const outer: Outer = #{ inner: #{ a: 1 } };
+        expect(outer.inner == written).toBe(true);
+        const either: Optional | str = #{ a: 1 };
+        expect(Json.stringify(either)).toBe("{\"a\":1,\"b\":null}");
+        expect(made().b).toBe(null);
+    });
+
+    await it("when a typed parse reads a document without it", async () => {
+        const literal: Required = #{ a: 1, b: null };
+        const parsed = Json.parse<Required>("{\"a\":1}");
+        expect(parsed == literal).toBe(true);
+        expect(parsed.b).toBe(null);
+        expect(Json.stringify(parsed)).toBe("{\"a\":1,\"b\":null}");
+        const optional = Json.parse<Optional>("{\"a\":1}");
+        expect(optional == made()).toBe(true);
+    });
+
+    await it("in every position that expects the type", async () => {
+        const written: Optional = #{ a: 1, b: null };
+        const map = new Map<str, Optional>();
+        map.set("k", #{ a: 1 });
+        expect(map.get("k") == written).toBe(true);
+        let slot: Optional = written;
+        slot = #{ a: 1 };
+        expect(slot == written).toBe(true);
+        expect(takes(#{ a: 1 }) == written).toBe(true);
+        const box = new Box(#{ a: 1 });
+        expect(box.value == written).toBe(true);
+        box.value = #{ a: 1 };
+        expect(box.value == written).toBe(true);
+        const optional: Optional? = #{ a: 1 };
+        expect(optional == written).toBe(true);
+    });
+
+    await it("or the cast of a dynamic value is refused", async () => {
+        const loose: dynamic = Json.parse<dynamic>("{\"a\":1}");
+        let refused = false;
+        try {
+            const typed = loose as Required;
+            print(typed);
+        } catch(error) {
+            refused = true;
+        }
+        expect(refused).toBe(true);
+        const whole: dynamic = Json.parse<dynamic>("{\"a\":1,\"b\":null}");
+        expect((whole as Required).b).toBe(null);
+    });
+});

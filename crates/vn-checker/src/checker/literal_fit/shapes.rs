@@ -121,7 +121,7 @@ impl Checker<'_> {
                     }
                     present.push(key.as_str());
                 }
-                return members.iter().all(|m| match m {
+                let complete = members.iter().all(|m| match m {
                     ObjectTypeMember::Property {
                         name,
                         optional: false,
@@ -136,6 +136,10 @@ impl Checker<'_> {
                     | ObjectTypeMember::Method { .. }
                     | ObjectTypeMember::Callable { .. } => true,
                 });
+                if complete && matches!(shape_kind, TypeKind::Record(_)) {
+                    rec.adopt_literal(literal.index(), *shape);
+                }
+                return complete;
             }
         }
         if let ExprKind::Object {

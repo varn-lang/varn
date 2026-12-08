@@ -22,7 +22,7 @@ pub(super) fn rebuild(heap: &mut Heap, layout: &ObjectLayout, values: Vec<VmValu
 
 pub(super) struct ProjectionPlan {
     shape: std::rc::Rc<vn_types::Shape>,
-    sources: Vec<(usize, usize)>,
+    sources: Vec<(usize, Option<usize>)>,
 }
 
 thread_local! {
