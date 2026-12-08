@@ -345,7 +345,7 @@ await describe("162 dynamic boundary", async () => {
             declAnimal(new Rock())
         })).toBe(true)
         expect(failed(() => {
-            declAnimal(#{ legs: 4 })
+            declAnimal({ legs: 4 })
         })).toBe(true)
         expect(failed(() => {
             declAnimal(null)
@@ -476,7 +476,7 @@ await describe("162 dynamic boundary", async () => {
     })
 
     await it("a dynamic value is tested explicitly, and interpolation takes any value", async () => {
-        const d: dynamic = #{ a: 1 }
+        const d: dynamic = { a: 1 }
         let seen = false
         if(d != null) {
             seen = true

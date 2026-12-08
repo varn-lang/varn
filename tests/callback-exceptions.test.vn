@@ -36,7 +36,7 @@ class Ver {
 
 function unsortable(): bool {
     try {
-        [#{ a: 1 }, #{ a: 2 }].sort();
+        [{ a: 1 }, { a: 2 }].sort();
         return false
     } catch {
         return true

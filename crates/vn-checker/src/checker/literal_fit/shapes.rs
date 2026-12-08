@@ -142,10 +142,7 @@ impl Checker<'_> {
                 return complete;
             }
         }
-        if let ExprKind::Object {
-            properties,
-            is_hash: false,
-        } = &arena.expr(literal).kind
+        if let ExprKind::Object { properties } = &arena.expr(literal).kind
             && self.is_struct_type(shape, bind)
         {
             return self.struct_literal_fits(rec, shape, properties, bind, depth);

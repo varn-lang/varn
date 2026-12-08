@@ -52,7 +52,7 @@ async function runComprehensiveTest(): Task<void> {
     expect(hash.length).toBe(64);
 
     // 4. std:json
-    const serialized = Json.stringify(#{ test: "json", value: 123 });
+    const serialized = Json.stringify({ test: "json", value: 123 });
     const parsed = Json.parse<Map<str, JsonValue>>(serialized);
     expect(parsed["test"]).toBe("json");
     expect(parsed["value"]).toBe(123);
@@ -214,10 +214,10 @@ async function runComprehensiveTest(): Task<void> {
     expect(777).toBe(777);
 
     // 18. std:types
-    const partialVar: #{ x?: int; y?: str } = #{ x: 42 };
-    const readonlyVar: #{ readonly a: bool } = #{ a: true };
-    const requiredVar: #{ x: int; y: str } = #{ x: 10, y: "yes" };
-    const mutableVar: #{ a: bool } = #{ a: false };
+    const partialVar: { x?: int; y?: str } = { x: 42 };
+    const readonlyVar: { readonly a: bool } = { a: true };
+    const requiredVar: { x: int; y: str } = { x: 10, y: "yes" };
+    const mutableVar: { a: bool } = { a: false };
     const recordVar = new Map([#["tested", 100]]);
 
     expect(partialVar.x).toBe(42);

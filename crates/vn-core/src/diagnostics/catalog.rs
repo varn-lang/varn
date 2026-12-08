@@ -53,7 +53,7 @@ crate::named_enum! {
         NotHashable = 3037 => "not-hashable",
         InvalidWithReceiver = 3038 => "invalid-with-receiver",
         AsyncReturnNotTask = 3039 => "async-return-not-task",
-        RecordRequiresHash = 3040 => "record-requires-hash",
+        StructLiteralCannotSpread = 3040 => "struct-literal-cannot-spread",
         GeneratorReturnsValue = 3041 => "generator-returns-value",
         ConstantIntegerFault = 3042 => "constant-integer-fault",
         IsNeverTrue = 3043 => "is-never-true",

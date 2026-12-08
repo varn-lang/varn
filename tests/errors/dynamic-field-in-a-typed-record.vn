@@ -1,5 +1,5 @@
 // expect: error[VN3001]
-function wrap(loose: dynamic): #{ a: int } {
-    const wrapped: #{ a: int } = #{ a: loose };
+function wrap(loose: dynamic): { a: int } {
+    const wrapped: { a: int } = { a: loose };
     return wrapped;
 }

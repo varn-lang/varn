@@ -19,7 +19,7 @@ function area(shape: Shape): float {
 }
 
 const pair: #[int, str] = #[1, "a"]
-const point: #{ x: int, y: int } = #{ x: 10, y: 20 }
+const point: { x: int, y: int } = { x: 10, y: 20 }
 
 print(area(Shape.Rect(2.0, 3.0)))   // 6.0
 print(pair[0] + point.x + point.y)  // 31
@@ -30,7 +30,7 @@ print(pair[0] + point.x + point.y)  // 31
 ## Why Varn
 
 - **Static from end to end.** The checker's type flows into the typed IR, the bytecode and the JIT. `dynamic` exists, but only at explicit, cast-guarded boundaries.
-- **Unambiguous syntax.** Tuples are `#[a, b]`, records are `#{ x: 1 }`, arrays are `[x]`. Parentheses only group; braces are a block or a `struct` literal. No magic trailing comma, no unit `()`.
+- **TypeScript's syntax, Varn's semantics.** Records are `{ x: 1 }` and compare by value; a `struct` is a named value, a `class` a reference, an `interface` a contract. Tuples are `#[a, b]`, arrays are `[x]`. Parentheses only group. No magic trailing comma, no unit `()`.
 - **Explicit nulls and errors.** `T?`, `?.`, `??` and flow-sensitive narrowing. Typed `try`/`catch`/`finally`, plus a `try` operator over `Result`, `Option` and nullables.
 - **Controlled low level.** Deno-style host permissions (`--sandbox`, `--allow-read/write/net/env/ffi/ui`), real tasks and isolates, and `Regex` as a language type.
 

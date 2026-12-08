@@ -5,7 +5,7 @@ class Node {
     next: Node? = null;
 }
 
-type Shape = #{ kind: "circle", radius: int } | #{ kind: "label", text: str };
+type Shape = { kind: "circle", radius: int } | { kind: "label", text: str };
 
 function field(node: Node): int {
     if(node.label != null) {
@@ -91,8 +91,8 @@ await describe("flow narrowing", async () => {
     });
 
     await it("narrows a union by its literal discriminant", async () => {
-        const label: Shape = #{ kind: "label", text: "ab" };
-        const circle: Shape = #{ kind: "circle", radius: 3 };
+        const label: Shape = { kind: "label", text: "ab" };
+        const circle: Shape = { kind: "circle", radius: 3 };
         expect(byEquality(label)).toBe(2);
         expect(byInequality(circle)).toBe(3);
         expect(byMatch(label)).toBe(2);

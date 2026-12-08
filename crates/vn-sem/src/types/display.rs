@@ -131,11 +131,7 @@ impl fmt::Display for TypeDisplay<'_> {
             }
             TypeKind::Record(mid) | TypeKind::Interface(mid) => {
                 let contract = matches!(table.get(self.ty.0), TypeKind::Interface(_));
-                if contract {
-                    write!(f, "{{ ")?;
-                } else {
-                    write!(f, "#{{ ")?;
-                }
+                write!(f, "{{ ")?;
                 for (i, m) in table.get_object_members(mid).iter().enumerate() {
                     if i > 0 {
                         write!(f, ", ")?;

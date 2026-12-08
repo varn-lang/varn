@@ -1,5 +1,5 @@
 // expect: error[VN3033]
 function merge(extra: dynamic): void {
-    const merged = #{ ...extra, id: 1 };
+    const merged = { ...extra, id: 1 };
     print(merged);
 }

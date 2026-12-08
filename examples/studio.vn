@@ -49,14 +49,14 @@ import { args } from "std:sys/args";
 const FILE = "examples/studio-tasks.json";
 const SECTIONS = ["Tareas", "Monitor", "Tema", "Acerca de"];
 
-type Task = #{ id: int, title: str, done: bool, priority: int };
+type Task = { id: int, title: str, done: bool, priority: int };
 
 function loadTasks(): Task[] {
     if(!exists(FILE)) {
         return [
-            #{ id: 1, title: "Probar Varn Studio", done: true, priority: 1 },
-            #{ id: 2, title: "Ajustar el tema en vivo", done: false, priority: 2 },
-            #{ id: 3, title: "Ver el monitor", done: false, priority: 0 },
+            { id: 1, title: "Probar Varn Studio", done: true, priority: 1 },
+            { id: 2, title: "Ajustar el tema en vivo", done: false, priority: 2 },
+            { id: 3, title: "Ver el monitor", done: false, priority: 0 },
         ];
     }
     try {
@@ -168,7 +168,7 @@ function addTask(): void {
     }
     const id = nextId();
     tasks.update(
-        (all: Task[]): Task[] => [...all, #{ id: id, title: clean, done: false, priority: 1 }],
+        (all: Task[]): Task[] => [...all, { id: id, title: clean, done: false, priority: 1 }],
     );
     draft.set("");
     toaster.show(`tarea #${id} añadida`);
@@ -177,7 +177,7 @@ function addTask(): void {
 function toggleTask(id: int): void {
     tasks.update((all: Task[]): Task[] =>
         all.map((t: Task): Task =>
-            t.id == id ? #{ id: t.id, title: t.title, done: !t.done, priority: t.priority } : t));
+            t.id == id ? { id: t.id, title: t.title, done: !t.done, priority: t.priority } : t));
 }
 
 function askDelete(id: int): void {

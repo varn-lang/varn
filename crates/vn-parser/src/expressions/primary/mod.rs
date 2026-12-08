@@ -336,20 +336,11 @@ fn parse_hash_expr(s: &mut TokenStream) -> PResult<ExprId> {
         return Ok(s.expr(full_range, ExprKind::Tuple { elements }));
     }
     if s.check(TokenKind::LBrace) {
-        s.advance();
-        let properties = parse_object_body(s)?;
-        s.expect(TokenKind::RBrace)?;
-        let full_range = s.span_from(start_range);
-        return Ok(s.expr(
-            full_range,
-            ExprKind::Object {
-                properties,
-                is_hash: true,
-            },
+        return Err(ParseError::invalid(
+            vn_core::ForeignForm::HashRecord.message(),
         ));
     }
     Err(ParseError::invalid(
-        "expected `#[...]` for a tuple, `#{...}` for a record, or `#name(...)` for a macro"
-            .to_owned(),
+        "expected `#[...]` for a tuple or `#name(...)` for a macro".to_owned(),
     ))
 }

@@ -43,7 +43,7 @@ extension on int {
     tagged(a: int, b: str = "d"): str {
         return `${this}:${a}${b}`;
     }
-    patterned(#{ a }: #{ a: int }): int {
+    patterned({ a }: { a: int }): int {
         return this + a;
     }
 }
@@ -97,7 +97,7 @@ await describe("callables: argument shapes", async () => {
     await it("extension, enum method, namespace, imports", async () => {
         expect(3.tagged(b: "z", a: 1)).toBe("3:1z");
         expect(3.tagged(...#[1])).toBe("3:1d");
-        expect(1.patterned(#{ a: 4 })).toBe(5);
+        expect(1.patterned({ a: 4 })).toBe(5);
         expect(Pick.One.show(b: "z", a: 1)).toBe("1z");
         expect(Spaced.show(1)).toBe("1d");
         expect(labelled(c: true, a: 1)).toBe("1|d|true");
@@ -109,7 +109,7 @@ await describe("callables: argument shapes", async () => {
         expect(bound(1)).toBe("1:");
         expect(bound(1, 2)).toBe("1:2");
         expect(bound(1, ...[2, 3], 4)).toBe("1:2,3,4");
-        const record = #{ run: show };
+        const record = { run: show };
         expect(record.run(b: "r", a: 1)).toBe("1|r|false");
         expect([show][0](1)).toBe("1|d|false");
     });

@@ -16,13 +16,13 @@ async function testIsolates() {
     const in1 = channel<ValueMsg>(1)
     const out1 = channel<int>(1)
     const h1 = await spawnIsolate(workerMain, #[in1.rx, out1.tx])
-    await in1.tx.send(#{ value: 10 })
+    await in1.tx.send({ value: 10 })
     expect(await out1.rx.receive()).toBe(20)
     await h1.join()
 
     // ---- 2 ----
     const out2 = channel<str>(1)
-    await spawnIsolate(workerArgs, #[out2.tx, 42, "hello", [1, 2, 3], #{ x: "nested" }])
+    await spawnIsolate(workerArgs, #[out2.tx, 42, "hello", [1, 2, 3], { x: "nested" }])
     expect(await out2.rx.receive()).toBe("args_ok")
 
     // ---- 3 ----

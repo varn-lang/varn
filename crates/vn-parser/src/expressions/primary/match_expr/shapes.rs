@@ -37,11 +37,12 @@ pub(super) fn parse_hash_match_pattern(s: &mut TokenStream) -> PResult<MatchPatt
         return Ok(MatchPattern::Tuple(items));
     }
     if s.check(TokenKind::LBrace) {
-        let (fields, rest) = parse_match_fields(s)?;
-        return Ok(MatchPattern::Record { fields, rest });
+        return Err(ParseError::invalid(
+            vn_core::ForeignForm::HashRecord.message(),
+        ));
     }
     Err(ParseError::invalid(
-        "expected `#[...]` for a tuple pattern or `#{...}` for a record pattern".to_owned(),
+        "expected `#[...]` for a tuple pattern".to_owned(),
     ))
 }
 

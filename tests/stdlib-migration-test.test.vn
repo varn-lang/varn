@@ -66,7 +66,7 @@ await describe("31 stdlib migration test", async () => {
         expect(list.toArray()[2]).toBe("C")
 
         // ── std:json ──────────────────────────────────────────────────────
-        const obj = #{ name: "Varn", version: 1 };
+        const obj = { name: "Varn", version: 1 };
         const jsonStr = Json.stringify(obj);
         expect(jsonStr.length > 0).toBeTruthy()
         expect(jsonStr.includes("Varn")).toBeTruthy()

@@ -332,7 +332,7 @@ impl fmt::Display for TypeDesc {
             }
             TypeDesc::Enclosing { name, .. } => f.write_str(name),
             TypeDesc::Object(fields) => {
-                f.write_str("#{ ")?;
+                f.write_str("{ ")?;
                 for (i, field) in fields.iter().enumerate() {
                     if i > 0 {
                         f.write_str(", ")?;

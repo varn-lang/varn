@@ -206,7 +206,7 @@ await describe("188 call shape and optional parameters", async () => {
         expect(imported(new Map<str, str>())).toBe("absent")
         expect(imported(null)).toBe("absent")
         expect(imported(5)).toBe("TypeError")
-        expect(imported(#{ a: "1" })).toBe("TypeError")
+        expect(imported({ a: "1" })).toBe("TypeError")
         expect(new Headers().get("a")).toBe(null)
     })
 

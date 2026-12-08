@@ -55,7 +55,7 @@ function dropPure(a: int[], t: Ticker): int {
     const _deadArith = a.length * 2 + 7
     const _deadField = t.n
     const _deadArray = [1, 2, 3]
-    const _deadObject = #{ a: 1, b: 2 }
+    const _deadObject = { a: 1, b: 2 }
     const _deadIndex = a[0]
     const _deadCompare = a.length > 1
     return 42

@@ -2,7 +2,7 @@ use super::{parse_pattern, Sequence};
 use crate::error::{PResult, ParseError};
 use crate::expressions::parse_expr;
 use crate::stream::TokenStream;
-use vn_core::ast::{ArrayPatternEl, ObjPatternProp, Pattern};
+use vn_core::ast::{ArrayPatternEl, Pattern};
 use vn_core::TokenKind;
 
 pub(super) fn parse_hash_pattern(s: &mut TokenStream) -> PResult<Pattern> {
@@ -21,61 +21,12 @@ pub(super) fn parse_hash_pattern(s: &mut TokenStream) -> PResult<Pattern> {
         return Ok(pattern);
     }
     if s.check(TokenKind::LBrace) {
-        s.advance();
-        let mut properties = vec![];
-        let mut rest = None;
-        while !s.check(TokenKind::RBrace) && !s.is_eof() {
-            if s.check(TokenKind::DotDotDot) {
-                s.advance();
-                rest = Some(Box::new(parse_pattern(s)?));
-                s.eat(TokenKind::Comma);
-                break;
-            }
-            let prop_range = s.range();
-            let key = s.consume_name();
-            let (value, shorthand) = if s.eat(TokenKind::Colon) {
-                (parse_pattern(s)?, false)
-            } else {
-                (
-                    Pattern::Identifier {
-                        name: key,
-                        range: prop_range,
-                        origin: vn_core::ast::BindingOrigin::Written,
-                    },
-                    true,
-                )
-            };
-            let value = if s.eat(TokenKind::Eq) {
-                let default = parse_expr(s)?;
-                let assign_range = s.span_from(prop_range);
-                Pattern::Assignment {
-                    left: Box::new(value),
-                    right: default,
-                    range: assign_range,
-                }
-            } else {
-                value
-            };
-            let full_prop_range = s.span_from(prop_range);
-            properties.push(ObjPatternProp {
-                key,
-                value,
-                shorthand,
-                range: full_prop_range,
-            });
-            s.eat(TokenKind::Comma);
-        }
-        s.expect(TokenKind::RBrace)?;
-        let full_range = s.span_from(hash_range);
-        return Ok(Pattern::Object {
-            properties,
-            rest,
-            is_hash: true,
-            range: full_range,
-        });
+        return Err(ParseError::invalid(
+            vn_core::ForeignForm::HashRecord.message(),
+        ));
     }
     Err(ParseError::invalid(
-        "expected `#[...]` for a tuple pattern or `#{...}` for a record pattern".to_owned(),
+        "expected `#[...]` for a tuple pattern".to_owned(),
     ))
 }
 

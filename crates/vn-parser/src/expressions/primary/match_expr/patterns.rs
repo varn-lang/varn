@@ -18,10 +18,10 @@ pub(super) fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
             "a tuple pattern is written `#[...]`: `(...)` in pattern position groups".to_owned(),
         )),
         TokenKind::LBracket => parse_array_match_pattern(s),
-        TokenKind::LBrace => Err(ParseError::invalid(
-            "a record pattern is written `#{...}`: `{...}` in pattern position needs `#`"
-                .to_owned(),
-        )),
+        TokenKind::LBrace => {
+            let (fields, rest) = parse_match_fields(s)?;
+            Ok(MatchPattern::Record { fields, rest })
+        }
         TokenKind::Hash => parse_hash_match_pattern(s),
         TokenKind::EOF
         | TokenKind::Dynamic

@@ -21,8 +21,9 @@ manda el código (Ley 12).
   literal o en un documento que se decodifica (`Json.parse<T>`) lo deja en `null`;
   `as` no completa nada y rechaza un objeto al que le falte un campo
   (`record-fields-are-complete.test.vn`).
-- Un `#{ ... }` es un record inmutable; un `{ ... }` es siempre un struct o
-  interface con tipo esperado (`tests/errors/record-requires-hash.vn`).
+- Un `{ ... }` es un literal de struct, clase o interface cuando el tipo esperado
+  es nominal, y un record en cualquier otro caso; en un tipo es siempre un record
+  (`records-are-values.test.vn`, `record-is-not-a-map.vn`).
 - Un tipo con miembros nombrados (clase, struct, interface, record, enum) se lee y
   escribe solo con `.campo`; `[]` queda para `Array`, `Map`, `str`, `Bytes`,
   `Range` y tuplas (`class-is-not-indexed-by-name.vn`,
@@ -169,6 +170,9 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
   (`static-block-is-not-varn.vn`).
 - `x["campo"]` sobre un tipo con miembros: se escribe `x.campo`
   (`class-is-not-indexed-by-name.vn`).
+- `#{ ... }` de la propuesta de Records y Tuples: un record se escribe `{ x: 1 }`
+  y su tipo `{ x: int }` (`hash-record-is-not-varn.vn`,
+  `hash-record-type-is-not-varn.vn`).
 
 ## Pendiente
 

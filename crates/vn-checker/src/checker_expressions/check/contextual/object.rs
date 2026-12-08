@@ -12,7 +12,6 @@ impl<'r> Checker<'r> {
         rec: &mut Recorder,
         expr: ExprId,
         properties: &[ObjectProp],
-        is_hash: bool,
         bind: &BindResult,
     ) {
         let expected = self
@@ -22,24 +21,6 @@ impl<'r> Checker<'r> {
             expected.map(|t| self.ty_table.get(t.0)),
             Some(TypeKind::Named(..) | TypeKind::Generic(..))
         );
-        if !is_hash && !expected_is_nominal {
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::RecordRequiresHash,
-                    "a record is written `#{ x: 1 }`: `{ ... }` without a nominal type in context is a struct literal, write it with `#`",
-                )
-                .with_range(self.ast_arena.expr(expr).range),
-            );
-        }
-        if is_hash && expected_is_nominal {
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::RecordRequiresHash,
-                    "a struct literal is written `{ x: 1 }`: `#{ ... }` is always a record, write it without `#`",
-                )
-                .with_range(self.ast_arena.expr(expr).range),
-            );
-        }
         let expected_members: Vec<ObjectTypeMember> = if let Some(ty) = expected {
             if let Some(cached) = self.members.expected_object_members_cache.get(&ty) {
                 cached.clone()
@@ -174,8 +155,7 @@ impl<'r> Checker<'r> {
             Vec::new()
         };
 
-        let struct_literal = !is_hash
-            && expected_is_nominal
+        let struct_literal = expected_is_nominal
             && expected.is_some_and(|t| t.builtin_of(&self.ty_table).is_none())
             && (!expected_members.is_empty()
                 || expected.is_some_and(|t| self.is_struct_type(&t, bind)));
@@ -243,7 +223,7 @@ impl<'r> Checker<'r> {
                     if struct_literal {
                         self.emit(
                             Diagnostic::error(
-                                ErrorCode::RecordRequiresHash,
+                                ErrorCode::StructLiteralCannotSpread,
                                 "a struct literal has a fixed layout and cannot spread another value: write every field, or copy with `value with { field: x }`",
                             )
                             .with_range(self.ast_arena.expr(*argument).range),
@@ -266,7 +246,7 @@ impl<'r> Checker<'r> {
         {
             rec.adopt_literal(expr.index(), target);
         }
-        if is_hash && let Some(target) = expected {
+        if !struct_literal && let Some(target) = expected {
             self.literal_fits(rec, &target, expr, bind, 0);
         }
     }

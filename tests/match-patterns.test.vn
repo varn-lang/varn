@@ -110,17 +110,17 @@ function nullable(xs: int[]?): str {
 
 function onPoint(p: Point): str {
     return match (p) {
-        #{ x: 0, y } => `onY${y}`,
-        #{ x, y: 0 } => `onX${x}`,
-        #{ x, y } => `at${x},${y}`,
+        { x: 0, y } => `onY${y}`,
+        { x, y: 0 } => `onX${x}`,
+        { x, y } => `at${x},${y}`,
     };
 }
 
 function nullablePoint(p: Point?): int {
     return match (p) {
         null => -1,
-        #{ x: 0, y } => y,
-        #{ x, y } => x + y,
+        { x: 0, y } => y,
+        { x, y } => x + y,
     };
 }
 

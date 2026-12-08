@@ -15,7 +15,7 @@ function macName(algo: str): str {
 export namespace Jwt {
     export function sign(payload: JsonValue, secret: str, algo: str = "HS256"): str {
         const hdr = Base64.encodeUrlBytes(
-            Bytes.fromString(Json.stringify(#{ alg: algo, typ: "JWT" })),
+            Bytes.fromString(Json.stringify({ alg: algo, typ: "JWT" })),
         );
         const body = Base64.encodeUrlBytes(Bytes.fromString(Json.stringify(payload)));
         const input = hdr + "." + body;

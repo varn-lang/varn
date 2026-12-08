@@ -1,5 +1,5 @@
 // expect: error[VN3004]
-type S = #{ kind: "a", n: int } | #{ kind: "b", s: str };
+type S = { kind: "a", n: int } | { kind: "b", s: str };
 function f(x: S): int {
     if (x.kind == "a") {
         return x.s.length;

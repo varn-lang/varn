@@ -75,7 +75,7 @@ await describe("100 stdlib http enrichments", async () => {
         });
         server.get("/test", async (_req: Request) => {
             middlewareLog.push("handler");
-            return json(#{ ok: true });
+            return json({ ok: true });
         });
     });
 

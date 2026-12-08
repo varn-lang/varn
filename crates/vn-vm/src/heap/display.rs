@@ -139,7 +139,7 @@ impl HeapInner {
             HeapObj::Object(_) => {
                 let entries =
                     crate::exec::value_views::object_entries(self, nv).unwrap_or_default();
-                self.write_fields("#{", entries.into_iter(), out, path);
+                self.write_fields("{", entries.into_iter(), out, path);
             }
             HeapObj::Map(m) => {
                 let entries: Vec<(VmValue, VmValue)> =

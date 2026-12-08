@@ -22,7 +22,7 @@ import { Json } from "std:encoding";
 
 const FILE = "examples/todos.json";
 
-type Todo = #{ text: str, done: bool };
+type Todo = { text: str, done: bool };
 
 function loadTodos(): Todo[] {
     if(!exists(FILE)) {
@@ -30,7 +30,7 @@ function loadTodos(): Todo[] {
     }
     try {
         return Json.parse<Todo[]>(readText(FILE)).map(
-            (t: Todo): Todo => (#{ text: t.text, done: t.done == true }),
+            (t: Todo): Todo => ({ text: t.text, done: t.done == true }),
         );
     } catch {
         return [];
@@ -46,13 +46,13 @@ function App(): Widget {
     const add = (): void => {
         const clean = draft.value.trim();
         if(clean != "") {
-            todos.update((all: Todo[]): Todo[] => [...all, #{ text: clean, done: false }]);
+            todos.update((all: Todo[]): Todo[] => [...all, { text: clean, done: false }]);
             draft.set("");
         }
     };
     const toggle = (at: int): void =>
         todos.update((all: Todo[]): Todo[] =>
-            all.map((t: Todo, i: int): Todo => i == at ? #{ text: t.text, done: !t.done } : t));
+            all.map((t: Todo, i: int): Todo => i == at ? { text: t.text, done: !t.done } : t));
     const remove = (at: int): void =>
         todos.update((all: Todo[]): Todo[] => all.filter((t: Todo, i: int): bool => i != at));
 

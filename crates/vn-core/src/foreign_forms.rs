@@ -38,6 +38,7 @@ pub enum ForeignForm {
     MatchWithoutParens,
     ArrayHole,
     HashPrivate,
+    HashRecord,
     ParseNumber,
     JsonGlobal,
     MathGlobal,
@@ -154,6 +155,7 @@ impl ForeignForm {
             Self::MatchWithoutParens => "match x { ... }",
             Self::ArrayHole => "[a, , b]",
             Self::HashPrivate => "#name",
+            Self::HashRecord => "#{ ... }",
             Self::KeyofType => "keyof T",
             Self::IndexedAccessType => "T[K]",
             Self::MappedType => "{ [K in T]: V }",
@@ -217,7 +219,7 @@ impl ForeignForm {
             Self::StringType | Self::BoxedStringType => "write `str`",
             Self::BooleanType => "write `bool`",
             Self::ObjectType | Self::BoxedObjectType => {
-                "declare the shape with an `interface`, a `struct` or a `class`"
+                "write the shape as a record type `{ x: int }`, or declare a `struct` or a `class`"
             }
             Self::SymbolType => "use an `enum` for a closed set of keys",
             Self::AnyType | Self::UnknownType => {
@@ -259,6 +261,7 @@ impl ForeignForm {
             }
             Self::MatchWithoutParens => "write the subject in parentheses: `match (x) { ... }`",
             Self::HashPrivate => "a member is private with `private name: T`, checked at compile time",
+            Self::HashRecord => "a record is written `{ x: 1 }` and its type `{ x: int }`",
             Self::ParseNumber => "parse with `int.parse(s)` or `float.parse(s)`, which reject trailing text",
             Self::JsonGlobal => "import `Json` from \"std:encoding\" and decode into a declared type",
             Self::MathGlobal => "import the functions from \"std:math\", such as `import { max } from \"std:math\"`",

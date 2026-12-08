@@ -23,8 +23,8 @@ function suma(p: PuntoI): int {
 
 await describe("objetos: semantica unificada", async () => {
     await it("record es valor estructural anonimo", async () => {
-        const r = #{ x: 1, y: 2 };
-        expect(r == #{ x: 1, y: 2 }).toBe(true);
+        const r = { x: 1, y: 2 };
+        expect(r == { x: 1, y: 2 }).toBe(true);
         expect(r.x).toBe(1);
     });
 
@@ -36,7 +36,7 @@ await describe("objetos: semantica unificada", async () => {
     });
 
     await it("record no es instancia nominal", async () => {
-        const r = #{ x: 1, y: 2 };
+        const r = { x: 1, y: 2 };
         expect(r is Punto).toBe(false);
     });
 
@@ -54,7 +54,7 @@ await describe("objetos: semantica unificada", async () => {
     });
 
     await it("const congela valores, no referencias", async () => {
-        const r = #{ n: 1 };
+        const r = { n: 1 };
         const s = r with { n: 2 };
         expect(s.n).toBe(2);
         expect(r.n).toBe(1);
@@ -64,8 +64,8 @@ await describe("objetos: semantica unificada", async () => {
     });
 
     await it("spread mezcla y el ultimo gana", async () => {
-        const base = #{ x: 1, y: 2 };
-        const mov = #{ ...base, ...#{ y: 20, z: 30 } };
+        const base = { x: 1, y: 2 };
+        const mov = { ...base, ...{ y: 20, z: 30 } };
         expect(mov.x).toBe(1);
         expect(mov.y).toBe(20);
         expect(mov.z).toBe(30);

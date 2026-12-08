@@ -68,7 +68,6 @@ pub(super) fn parse_object_pattern(s: &mut TokenStream) -> PResult<Pattern> {
     Ok(Pattern::Object {
         properties,
         rest,
-        is_hash: false,
         range: full_range,
     })
 }

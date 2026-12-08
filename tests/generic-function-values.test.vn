@@ -51,7 +51,7 @@ await describe("a generic function is a value of a concrete function type", asyn
         const same: (a: str, b: str) => str = pick;
         const boxed: (a: float) => float[] = wrap;
         const runner: Runner = { run: id };
-        const record: #{ run: IntFn } = #{ run: id };
+        const record: { run: IntFn } = { run: id };
         const all: IntFn[] = [id, imported, lib.id];
         expect(direct(1) + 1).toBe(2);
         expect(same("ab", "c").length).toBe(2);

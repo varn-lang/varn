@@ -66,7 +66,7 @@ await describe("23 Objects", async () => {
     });
     await it("get and set stay ordinary property names in object literals", async () => {
         const set = 4;
-        const o = #{
+        const o = {
             get: 1,
             set,
             put: (): int => 2,

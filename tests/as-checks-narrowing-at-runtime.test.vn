@@ -82,7 +82,7 @@ await describe("as to a narrower type is verified when it runs", async () => {
     });
 
     await it("dynamic to an interface checks the shape", async () => {
-        expect(asNamed(#{ name: "rex" }).name).toBe("rex");
+        expect(asNamed({ name: "rex" }).name).toBe("rex");
         const fails = () => {
             asNamed(5);
         };

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "std:test"
 import { Json, Csv } from "std:encoding"
 
-type Row = #{ z: int, a: str, m: float }
-type Sparse = #{ a: int, b: int?, c: str }
+type Row = { z: int, a: str, m: float }
+type Sparse = { a: int, b: int?, c: str }
 
 function total(rows: Row[]): int {
     let sum = 0
@@ -18,12 +18,12 @@ function sparseTail(s: Sparse): str {
 
 await describe("record layout", async () => {
     await it("every producer lands the same field in the same place", async () => {
-        const written: Row = #{ z: 1, a: "x", m: 2.5 }
-        const reordered: Row = #{ m: 2.5, a: "x", z: 1 }
+        const written: Row = { z: 1, a: "x", m: 2.5 }
+        const reordered: Row = { m: 2.5, a: "x", z: 1 }
         const decoded = Json.parse<Row>("{\"m\": 2.5, \"z\": 1, \"a\": \"x\"}")
         const table = Csv.parse<Row>("a,m,z\nx,2.5,1\n")
         const copied = written with { m: 9.0 }
-        const spread: Row = #{ ...written }
+        const spread: Row = { ...written }
         const rows: Row[] = [written, reordered, decoded, table[0], copied, spread]
         for(let round = 0; round < 500; round = round + 1) {
             expect(total(rows)).toBe(12)
@@ -31,9 +31,9 @@ await describe("record layout", async () => {
     })
 
     await it("the written order stays visible", async () => {
-        const row: Row = #{ z: 1, a: "x", m: 2.5 }
+        const row: Row = { z: 1, a: "x", m: 2.5 }
         expect(Json.stringify(row)).toBe("{\"z\":1,\"a\":\"x\",\"m\":2.5}")
-        expect(row == #{ a: "x", m: 2.5, z: 1 }).toBe(true)
+        expect(row == { a: "x", m: 2.5, z: 1 }).toBe(true)
     })
 
     await it("a field the document omits still has its place", async () => {
@@ -42,17 +42,17 @@ await describe("record layout", async () => {
     })
 
     await it("a mutable record writes through its slot", async () => {
-        let row: Row = #{ z: 1, a: "x", m: 2.5 }
+        let row: Row = { z: 1, a: "x", m: 2.5 }
         row.z = 7
         row.a = "yy"
         expect(total([row])).toBe(9)
     })
 })
 
-type Totals = #{ hits: int, ratio: float, label: str?, double: (n: int) => int }
+type Totals = { hits: int, ratio: float, label: str?, double: (n: int) => int }
 
 function readHot(rounds: int): int {
-    const base: Totals = #{ hits: 1, ratio: 0.5, label: null, double: (n: int) => n * 2 }
+    const base: Totals = { hits: 1, ratio: 0.5, label: null, double: (n: int) => n * 2 }
     const copy = base with { hits: 3 }
     let sum = 0
     for(let i = 0; i < rounds; i = i + 1) {
@@ -67,7 +67,7 @@ await describe("record reads keep their type", async () => {
     })
 })
 
-type Hooks = #{ scale: (n: int) => int, after: ((n: int) => int)? }
+type Hooks = { scale: (n: int) => int, after: ((n: int) => int)? }
 
 function runHooks(hooks: Hooks, maybe: Hooks?): int {
     let sum = hooks.scale(2)
@@ -83,8 +83,8 @@ function runHooks(hooks: Hooks, maybe: Hooks?): int {
 
 await describe("calling a record field", async () => {
     await it("reads the field and calls it", async () => {
-        const hooks: Hooks = #{ scale: (n: int) => n * 10, after: (n: int) => n + 1 }
-        const bare: Hooks = #{ scale: (n: int) => n, after: null }
+        const hooks: Hooks = { scale: (n: int) => n * 10, after: (n: int) => n + 1 }
+        const bare: Hooks = { scale: (n: int) => n, after: null }
         let sum = 0
         for(let i = 0; i < 20000; i = i + 1) {
             sum = runHooks(hooks, hooks) + runHooks(bare, null)

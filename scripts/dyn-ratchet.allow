@@ -712,6 +712,7 @@ tests/record-layout.test.vn|type parameter|3|0|0
 tests/record-optional-fields.test.vn|declared|0|0|1
 tests/record.test.vn|declared|0|0|1
 tests/records-are-values.test.vn|declared|0|0|1
+tests/records-are-values.test.vn|runtime|2|0|0
 tests/recursion-through-callbacks.test.vn|declared|0|0|1
 tests/recursion-through-callbacks.test.vn|runtime|0|0|1
 tests/recursion.test.vn|declared|0|0|1

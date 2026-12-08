@@ -42,9 +42,9 @@ row("instance3", () => {
     return k.length;
 });
 row("objlit3", () => {
-    const k: #{ a: int; b: int; c: int } [] = [];
+    const k: { a: int; b: int; c: int } [] = [];
     for(let i = 0; i < N; i = i + 1) {
-        k.push(#{ a: i, b: 2, c: 3 });
+        k.push({ a: i, b: 2, c: 3 });
     }
     return k.length;
 });

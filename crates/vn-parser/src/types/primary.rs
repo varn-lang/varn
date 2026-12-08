@@ -88,8 +88,7 @@ pub(crate) fn parse_primary_type(
                 ));
             }
 
-            if super::generics::names_a_parameter(s) || s.check(TokenKind::DotDotDot)
-            {
+            if super::generics::names_a_parameter(s) || s.check(TokenKind::DotDotDot) {
                 let params = super::generics::parse_fn_type_params(s)?;
                 s.expect(TokenKind::RParen)?;
                 s.expect(TokenKind::FatArrow)?;
@@ -153,10 +152,7 @@ pub(crate) fn parse_primary_type(
 
         TokenKind::Hash => parse_hash_type(s, range),
 
-        TokenKind::LBrace => Err(ParseError::invalid(
-            "a record type is written `#{ x: int }`: `{ ... }` in type position is a record, write it with `#`"
-                .to_owned(),
-        )),
+        TokenKind::LBrace => parse_record_type(s, range),
 
         TokenKind::Str
         | TokenKind::RawStr
@@ -347,54 +343,58 @@ fn parse_hash_type(s: &mut TokenStream, hash_range: vn_core::SourceRange) -> PRe
         return Ok(s.type_node(full_range, TypeKind::Tuple(members)));
     }
     if s.check(TokenKind::LBrace) {
-        let brace_range = s.range();
-        s.advance();
-        let is_mapped = if s.check(TokenKind::Readonly) {
-            s.peek_kind(1) == TokenKind::LBracket
-                && s.peek_kind(2) == TokenKind::Identifier
-                && s.peek_kind(3) == TokenKind::In
-        } else {
-            s.check(TokenKind::LBracket)
-                && s.peek_kind(1) == TokenKind::Identifier
-                && s.peek_kind(2) == TokenKind::In
-        };
-        if is_mapped {
-            s.eat(TokenKind::Readonly);
-            s.advance();
-            s.advance();
-            s.advance();
-            super::entry::parse_type(s)?;
-            s.expect(TokenKind::RBracket)?;
-            s.eat(TokenKind::Question);
-            s.expect(TokenKind::Colon)?;
-            let value = super::entry::parse_type(s)?;
-            s.expect(TokenKind::RBrace)?;
-            s.push_error(
-                vn_core::ForeignForm::MappedType.message(),
-                s.span_from(hash_range),
-            );
-            return Ok(value);
-        }
-        let mut members = vec![];
-        while !s.check(TokenKind::RBrace) && !s.is_eof() {
-            while s.eat(TokenKind::Semicolon) {}
-            if s.check(TokenKind::RBrace) {
-                break;
-            }
-            members.push(crate::parser::decls::type_decls::parse_interface_member(
-                s,
-                crate::parser::decls::type_decls::MemberContext::Record,
-            )?);
-            if !s.eat(TokenKind::Comma) {
-                s.eat(TokenKind::Semicolon);
-            }
-        }
-        s.expect(TokenKind::RBrace)?;
-        let _ = brace_range;
-        let full_range = s.span_from(hash_range);
-        return Ok(s.type_node(full_range, TypeKind::Record(members)));
+        return Err(ParseError::invalid(
+            vn_core::ForeignForm::HashRecord.message(),
+        ));
     }
     Err(ParseError::invalid(
-        "expected `#[...]` for a tuple type or `#{...}` for a record type".to_owned(),
+        "expected `#[...]` for a tuple type".to_owned(),
     ))
+}
+
+fn parse_record_type(s: &mut TokenStream, brace_range: vn_core::SourceRange) -> PResult<TypeNode> {
+    s.advance();
+    let is_mapped = if s.check(TokenKind::Readonly) {
+        s.peek_kind(1) == TokenKind::LBracket
+            && s.peek_kind(2) == TokenKind::Identifier
+            && s.peek_kind(3) == TokenKind::In
+    } else {
+        s.check(TokenKind::LBracket)
+            && s.peek_kind(1) == TokenKind::Identifier
+            && s.peek_kind(2) == TokenKind::In
+    };
+    if is_mapped {
+        s.eat(TokenKind::Readonly);
+        s.advance();
+        s.advance();
+        s.advance();
+        super::entry::parse_type(s)?;
+        s.expect(TokenKind::RBracket)?;
+        s.eat(TokenKind::Question);
+        s.expect(TokenKind::Colon)?;
+        let value = super::entry::parse_type(s)?;
+        s.expect(TokenKind::RBrace)?;
+        s.push_error(
+            vn_core::ForeignForm::MappedType.message(),
+            s.span_from(brace_range),
+        );
+        return Ok(value);
+    }
+    let mut members = vec![];
+    while !s.check(TokenKind::RBrace) && !s.is_eof() {
+        while s.eat(TokenKind::Semicolon) {}
+        if s.check(TokenKind::RBrace) {
+            break;
+        }
+        members.push(crate::parser::decls::type_decls::parse_interface_member(
+            s,
+            crate::parser::decls::type_decls::MemberContext::Record,
+        )?);
+        if !s.eat(TokenKind::Comma) {
+            s.eat(TokenKind::Semicolon);
+        }
+    }
+    s.expect(TokenKind::RBrace)?;
+    let full_range = s.span_from(brace_range);
+    Ok(s.type_node(full_range, TypeKind::Record(members)))
 }

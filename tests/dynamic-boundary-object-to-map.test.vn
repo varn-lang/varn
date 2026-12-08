@@ -16,7 +16,7 @@ function outcome(f: () => void): str {
 function size(m: Map<str, int>): int {
     return m.size
 }
-type Config = #{ name: str; limits: Map<str, int> }
+type Config = { name: str; limits: Map<str, int> }
 
 await describe("179 explicit collection decoding", async () => {
     await it("a typed decoder constructs a Map without changing its source", async () => {

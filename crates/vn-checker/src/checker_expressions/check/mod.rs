@@ -241,12 +241,9 @@ impl<'r> Checker<'r> {
                 self.check_tuple_with_context(rec, expr, &elements, bind)
             }
 
-            ExprKind::Object {
-                properties,
-                is_hash,
-            } => {
+            ExprKind::Object { properties } => {
                 let properties = properties.clone();
-                self.check_object_with_context(rec, expr, &properties, *is_hash, bind)
+                self.check_object_with_context(rec, expr, &properties, bind)
             }
 
             ExprKind::Template { parts } => {

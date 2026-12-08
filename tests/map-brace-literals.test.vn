@@ -50,7 +50,7 @@ await describe("map entries", async () => {
     });
 
     await it("the hash literal stays a record", async () => {
-        const point = #{ x: 1, y: 2 };
+        const point = { x: 1, y: 2 };
         expect(point.x + point.y).toBe(3);
     });
 });

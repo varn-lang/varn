@@ -1,6 +1,6 @@
 import { describe, it, expect } from "std:test";
 
-type Part = #{ name: str; tag?: str }
+type Part = { name: str; tag?: str }
 
 function tally(words: str[]): Map<str, int> {
     const seen = new Map<str, int>()
@@ -24,7 +24,7 @@ function entryRead(d: Map<str, str>, key: str): str {
 }
 
 function makePart(tag: str?): Part {
-    return #{ name: "p", tag: tag }
+    return { name: "p", tag: tag }
 }
 function tagOf(p: Part): str {
     return p.tag ?? "none"
@@ -116,8 +116,8 @@ await describe("187 keyed index and optional members", async () => {
     await it("an optional member accepts null and reads as nullable", async () => {
         expect(tagOf(makePart(null))).toBe("none")
         expect(tagOf(makePart("t"))).toBe("t")
-        const bare: Part = #{ name: "q" }
-        const explicit: Part = #{ name: "q", tag: null }
+        const bare: Part = { name: "q" }
+        const explicit: Part = { name: "q", tag: null }
         expect(tagOf(bare)).toBe("none")
         expect(tagOf(explicit)).toBe("none")
     })

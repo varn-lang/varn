@@ -50,7 +50,7 @@ await describe("337 destructuring assignment", async () => {
         let x = 0;
         let y = 0;
         let renamed = 0;;
-        ({ x, y } = #{ x: 3, y: 4 });
+        ({ x, y } = { x: 3, y: 4 });
         expect(x + y).toBe(7);;
         ({ left: renamed } = new Pair(8, 9));
         expect(renamed).toBe(8);

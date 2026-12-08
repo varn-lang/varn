@@ -1,2 +1,2 @@
 // expect: error[VN4115]
-const o = #{ n: this }
+const o = { n: this }

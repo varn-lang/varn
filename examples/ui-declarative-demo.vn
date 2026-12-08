@@ -22,13 +22,13 @@ import {
     Theme,
 } from "std:ui";
 
-type Todo = #{ id: int, title: str, done: bool };
+type Todo = { id: int, title: str, done: bool };
 
 const count = signal(0);
 const todos = signal<Todo[]>([
-    #{ id: 1, title: "write a component", done: true },
-    #{ id: 2, title: "keep its state between frames", done: false },
-    #{ id: 3, title: "ship it", done: false },
+    { id: 1, title: "write a component", done: true },
+    { id: 2, title: "keep its state between frames", done: false },
+    { id: 3, title: "ship it", done: false },
 ]);
 const remaining = computed(() => todos.value.filter((t: Todo) => !t.done).length);
 
@@ -61,7 +61,7 @@ function TodoList(): Widget {
     const toggle = (id: int): void =>
         todos.update((all: Todo[]): Todo[] =>
             all.map((t: Todo): Todo =>
-                t.id == id ? #{ id: t.id, title: t.title, done: !t.done } : t));
+                t.id == id ? { id: t.id, title: t.title, done: !t.done } : t));
 
     return Card([
         Row([Title("Todos"), Caption(`${remaining.value} left`)], mainAxis: MainAxis.spaceBetween),

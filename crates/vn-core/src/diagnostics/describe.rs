@@ -72,7 +72,7 @@ impl ErrorCode {
             | ErrorCode::ConstantIntegerFault
             | ErrorCode::IsNeverTrue
             | ErrorCode::ImportCycle
-            | ErrorCode::RecordRequiresHash
+            | ErrorCode::StructLiteralCannotSpread
             | ErrorCode::DynamicNeedsCast
             | ErrorCode::TypeArgInferenceFailed
             | ErrorCode::ConstraintViolation
@@ -183,7 +183,7 @@ impl ErrorCode {
             ErrorCode::ConstantIntegerFault => "An integer operation whose literal operands always fail at runtime: division or modulo by zero, a negative integer exponent.",
             ErrorCode::GeneratorReturnsValue => "A generator returns a value that no caller can read: produce it with `yield`, or stop with a bare `return`.",
             ErrorCode::AsyncReturnNotTask => "An `async` function declares a return type that is not `Task<T>`: the annotation must name the task the caller receives.",
-            ErrorCode::RecordRequiresHash => "A record is written `#{ x: 1 }`: `{ ... }` without a nominal type in context is not a record.",
+            ErrorCode::StructLiteralCannotSpread => "A struct literal has a fixed layout: it lists every field and does not spread another value.",
             ErrorCode::TypeArgInferenceFailed => "The type arguments of a call could not be inferred.",
             ErrorCode::ConstraintViolation => "A type argument does not satisfy the constraint of its type parameter.",
             ErrorCode::WrongTypeArgCount => "A generic is given more or fewer type arguments than it declares.",

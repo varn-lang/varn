@@ -1,5 +1,5 @@
 // expect: error[VN3001]
 struct Point { x: int; y: int; }
-const r = #{ x: 1, y: 2 }
+const r = { x: 1, y: 2 }
 const p: Point = r
 print(p)

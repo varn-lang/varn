@@ -52,7 +52,7 @@ function manyReads(p: Probe): int {
     return t;
 }
 
-function dynamicReads(d: #{ x: int }): int {
+function dynamicReads(d: { x: int }): int {
     let t = 0;
     t = t + d.x;
     t = t + d.x;
@@ -150,7 +150,7 @@ await describe("321 calendar parts carry the weekday and big functions still com
             total = total + inlinedDates(i);
         }
         expect(total > 0).toBe(true);
-        const holder: #{ x: int } = #{ x: 2 };
+        const holder: { x: int } = { x: 2 };
         expect(dynamicReads(holder)).toBe(64);
     });
 });
