@@ -36,7 +36,7 @@ await describe("record layout", async () => {
         expect(row == #{ a: "x", m: 2.5, z: 1 }).toBe(true)
     })
 
-    await it("a record that may lack a field is read by name", async () => {
+    await it("a field the document omits still has its place", async () => {
         const decoded = Json.parse<Sparse>("{\"a\": 1, \"c\": \"tail\"}")
         expect(sparseTail(decoded)).toBe("tail")
     })
@@ -46,5 +46,23 @@ await describe("record layout", async () => {
         row.z = 7
         row.a = "yy"
         expect(total([row])).toBe(9)
+    })
+})
+
+type Totals = #{ hits: int, ratio: float, label: str? }
+
+function readHot(rounds: int): int {
+    const base: Totals = #{ hits: 1, ratio: 0.5, label: null }
+    const copy = base with { hits: 3 }
+    let sum = 0
+    for(let i = 0; i < rounds; i = i + 1) {
+        sum = sum + copy.hits * 2 + (copy.ratio * 2.0).toInt() + (copy.label ?? "").length
+    }
+    return sum
+}
+
+await describe("record reads keep their type", async () => {
+    await it("after a copy, in a compiled loop", async () => {
+        expect(readHot(100000)).toBe(700000)
     })
 })

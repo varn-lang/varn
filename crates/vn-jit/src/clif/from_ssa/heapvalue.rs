@@ -39,10 +39,10 @@ pub(super) fn emit(
         value,
         slot,
         offset,
-        kind,
+        access,
     } = op
     {
-        props::emit_set_fixed_field(b, ctx, values, *object, *value, *slot, *offset, *kind)?;
+        props::emit_set_fixed_field(b, ctx, values, *object, *value, *slot, *offset, *access)?;
         return Ok(Some(None));
     } else if let SsaOp::SetProperty {
         object,

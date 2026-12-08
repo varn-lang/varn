@@ -104,12 +104,12 @@ impl TyTable {
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime => Some(ty),
-                DynReason::Interface(_) | DynReason::Shape(_) | DynReason::Union(_) => None,
+                DynReason::Interface(_) | DynReason::Union(_) => None,
             },
             BackendTy::Fn(signature) => {
                 Some(BackendTy::Fn(self.import_signature(from, signature)?))
             }
-            BackendTy::Class(_) | BackendTy::Enum(_) => None,
+            BackendTy::Class(_) | BackendTy::Enum(_) | BackendTy::Record(_) => None,
         }
     }
 

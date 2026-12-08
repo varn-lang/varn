@@ -98,6 +98,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Fn(_)
+            | BackendTy::Record(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never

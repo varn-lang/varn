@@ -63,8 +63,6 @@ pub enum DynReason {
 
     Interface(ShapeId),
 
-    Shape(ShapeId),
-
     Generic,
 
     Boxed,
@@ -94,6 +92,7 @@ pub enum BackendTy {
     TaskHandle(TyId),
     Tuple(TyListId),
     Class(ClassId),
+    Record(ShapeId),
     Enum(EnumId),
     Fn(SigId),
 

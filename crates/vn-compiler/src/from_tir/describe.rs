@@ -168,7 +168,7 @@ impl<'m> Describer<'m> {
                     TypeDesc::Nullable(Box::new(inner))
                 }
             }
-            BackendTy::Dynamic(DynReason::Shape(id) | DynReason::Interface(id)) => {
+            BackendTy::Record(id) | BackendTy::Dynamic(DynReason::Interface(id)) => {
                 if !self.tir.types.contains_shape(id) {
                     return Ok(TypeDesc::Any);
                 }

@@ -20,11 +20,8 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Dynamic(
-                vn_tir::DynReason::Shape(_)
-                    | vn_tir::DynReason::Interface(_)
-                    | vn_tir::DynReason::Union(_)
-            )
+            | BackendTy::Record(_)
+            | BackendTy::Dynamic(vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Union(_))
     )
 }
 

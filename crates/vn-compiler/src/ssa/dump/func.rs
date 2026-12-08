@@ -60,6 +60,7 @@ fn dump_block(out: &mut String, func: &SsaFunc, id: u32, block: &Block) {
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
+                | BackendTy::Record(_)
                 | BackendTy::Enum(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)

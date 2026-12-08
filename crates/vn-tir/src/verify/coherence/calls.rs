@@ -136,6 +136,7 @@ fn check_args(
         )
         | Some(BackendTy::Tuple(_))
         | Some(BackendTy::Class(_))
+        | Some(BackendTy::Record(_))
         | Some(BackendTy::Enum(_))
         | Some(BackendTy::Fn(_))
         | Some(BackendTy::Nullable(_))

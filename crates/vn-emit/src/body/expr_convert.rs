@@ -41,7 +41,7 @@ impl<'a> FnEmitter<'a> {
             (BackendTy::Class(source), BackendTy::Class(target)) => source != target,
             (
                 BackendTy::Dynamic(_),
-                BackendTy::Dynamic(vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Shape(_)),
+                BackendTy::Record(_) | BackendTy::Dynamic(vn_tir::DynReason::Interface(_)),
             ) => true,
             _ => false,
         }
@@ -83,9 +83,8 @@ impl<'a> FnEmitter<'a> {
                     | BackendTy::Map(..)
                     | BackendTy::Set(_)
                     | BackendTy::Tuple(_)
-                    | BackendTy::Dynamic(
-                        vn_tir::DynReason::Shape(_) | vn_tir::DynReason::Interface(_)
-                    )
+                    | BackendTy::Record(_)
+                    | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
             )
         };
         container(from) && container(to)

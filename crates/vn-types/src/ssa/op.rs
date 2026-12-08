@@ -272,7 +272,7 @@ pub enum SsaOp {
         value: ValueId,
         slot: u16,
         offset: u32,
-        kind: Option<vn_core::FieldKind>,
+        access: vn_core::FieldAccess,
     },
 
     MakeClass {

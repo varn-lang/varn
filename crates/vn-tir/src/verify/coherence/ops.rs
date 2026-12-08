@@ -1,6 +1,6 @@
 use crate::node::TirExpr;
 use crate::resolution::Resolution;
-use crate::ty::{BackendTy, DynReason};
+use crate::ty::BackendTy;
 use crate::verify::VerifyError;
 use crate::TirModule;
 use vn_core::BinOp;
@@ -93,8 +93,7 @@ pub(super) fn check_field(
             }
         }
         Resolution::RecordSlot(slot) => {
-            let BackendTy::Dynamic(DynReason::Shape(shape)) = object.ty.non_nullable(&m.types)
-            else {
+            let BackendTy::Record(shape) = object.ty.non_nullable(&m.types) else {
                 errors.push(VerifyError::new(
                     format!("record slot {slot} on a receiver that is not a record"),
                     e.span,

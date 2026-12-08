@@ -203,6 +203,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
+                | BackendTy::Record(_)
                 | BackendTy::Enum(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
@@ -255,7 +256,7 @@ impl<'a> FnEmitter<'a> {
 
     fn member_ty(&mut self, recv: BackendTy, name: &str) -> BackendTy {
         match recv.non_nullable(self.tt) {
-            BackendTy::Dynamic(DynReason::Shape(id)) => {
+            BackendTy::Record(id) => {
                 let field = self
                     .tt
                     .get_shape(id)
@@ -328,6 +329,7 @@ impl<'a> FnEmitter<'a> {
             | t @ BackendTy::TaskHandle(_)
             | t @ BackendTy::Tuple(_)
             | t @ BackendTy::Class(_)
+            | t @ BackendTy::Record(_)
             | t @ BackendTy::Enum(_)
             | t @ BackendTy::Fn(_)
             | t @ BackendTy::Void

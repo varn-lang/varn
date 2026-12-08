@@ -55,19 +55,13 @@ pub(super) fn emit_effect(
             value,
             slot,
             offset,
-            kind,
+            access,
         } => {
             chunk.write(
                 Chunk::pack_op(OpCode::SetFixedField, reg[object.0 as usize]),
                 line,
             );
-            chunk.write(
-                Chunk::pack(
-                    reg[value.0 as usize],
-                    vn_core::FieldAccess::Compact(*kind).encode(),
-                ),
-                line,
-            );
+            chunk.write(Chunk::pack(reg[value.0 as usize], access.encode()), line);
             chunk.write(*slot, line);
             chunk.write(*offset as u16, line);
             return Ok(true);

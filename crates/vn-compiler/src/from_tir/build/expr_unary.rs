@@ -39,6 +39,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
+                | BackendTy::Record(_)
                 | BackendTy::Nullable(_) => {
                     Ok(self.emit(SsaOp::IsNull { operand: v }, BackendTy::Bool))
                 }
@@ -159,6 +160,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Char
                 | BackendTy::Bytes
                 | BackendTy::Enum(_)
+                | BackendTy::Record(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Decimal
                 | BackendTy::BigInt
@@ -170,6 +172,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Char
             | BackendTy::Bytes
             | BackendTy::Enum(_)
+            | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Decimal
             | BackendTy::BigInt
@@ -258,6 +261,7 @@ impl<'m> Builder<'m> {
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Nullable(_) => super::ops::numeric_domain(operand.ty)
                 .filter(|d| matches!(d, D::BigInt | D::Decimal)),
         };

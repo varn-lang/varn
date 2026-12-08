@@ -36,6 +36,9 @@ fn check_ty_recursive(
             | vn_core::TypeLiteral::Bool(_)
             | vn_core::TypeLiteral::Char(_),
         ) => {}
+        BackendTy::Record(s) if !m.types.contains_shape(s) => {
+            bad(&format!("ShapeId({})", s.0), errors)
+        }
         BackendTy::Class(c) if m.class(c).is_none() => bad(&format!("ClassId({})", c.0), errors),
         BackendTy::Enum(en) if m.enum_info(en).is_none() => {
             bad(&format!("EnumId({})", en.0), errors)
@@ -88,6 +91,7 @@ fn check_ty_recursive(
         | BackendTy::Decimal
         | BackendTy::BigInt
         | BackendTy::Class(_)
+        | BackendTy::Record(_)
         | BackendTy::Enum(_)
         | BackendTy::Fn(_)
         | BackendTy::Void
@@ -127,6 +131,7 @@ pub(super) fn check_res(
         | BackendTy::Nullable(_)
         | BackendTy::Void
         | BackendTy::Never
+        | BackendTy::Record(_)
         | BackendTy::Dynamic(_) => None,
     };
 
@@ -197,6 +202,7 @@ pub(super) fn check_res(
                             | BackendTy::Nullable(_)
                             | BackendTy::Void
                             | BackendTy::Never
+                            | BackendTy::Record(_)
                             | BackendTy::Dynamic(_) => false,
                         };
                         if !ok {

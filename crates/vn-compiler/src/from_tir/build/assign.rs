@@ -91,7 +91,7 @@ impl<'m> Builder<'m> {
                             value,
                             slot: *slot,
                             offset,
-                            kind: tag,
+                            access: vn_core::FieldAccess::Compact(tag),
                         },
                         None => SsaOp::SetProperty {
                             object: obj,
@@ -99,15 +99,20 @@ impl<'m> Builder<'m> {
                             value,
                         },
                     },
-                    Resolution::StaticField(slot) | Resolution::RecordSlot(slot) => {
-                        SsaOp::SetFixedField {
-                            object: obj,
-                            value,
-                            slot: *slot,
-                            offset: 0,
-                            kind: None,
-                        }
-                    }
+                    Resolution::StaticField(slot) => SsaOp::SetFixedField {
+                        object: obj,
+                        value,
+                        slot: *slot,
+                        offset: 0,
+                        access: vn_core::FieldAccess::Slot,
+                    },
+                    Resolution::RecordSlot(slot) => SsaOp::SetFixedField {
+                        object: obj,
+                        value,
+                        slot: *slot,
+                        offset: 0,
+                        access: vn_core::FieldAccess::Record(target.ty.field_kind(&self.tir.types)),
+                    },
                     Resolution::None
                     | Resolution::Local(_)
                     | Resolution::Param(_)

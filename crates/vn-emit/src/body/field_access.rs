@@ -1,6 +1,6 @@
 use super::context::FnEmitter;
 use std::sync::Arc;
-use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind};
+use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn field_access(
@@ -60,21 +60,11 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn record_slot(&self, receiver: BackendTy, name: &str) -> Option<u16> {
-        let BackendTy::Dynamic(DynReason::Shape(shape)) = receiver else {
+        let BackendTy::Record(shape) = receiver else {
             return None;
         };
         let fields = self.tt.get_shape(shape);
-        let always_present = fields.iter().all(|field| {
-            !field.optional
-                && !matches!(
-                    field.ty,
-                    BackendTy::Nullable(_)
-                        | BackendTy::Dynamic(
-                            DynReason::Declared | DynReason::Union(_) | DynReason::Generic
-                        )
-                )
-        });
-        if !always_present || !fields.iter().any(|field| field.name.as_ref() == name) {
+        if !fields.iter().any(|field| field.name.as_ref() == name) {
             return None;
         }
         let slot = vn_core::record_layout::record_slot(

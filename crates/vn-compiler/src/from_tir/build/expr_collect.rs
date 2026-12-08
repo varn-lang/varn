@@ -114,6 +114,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Decimal
             | BackendTy::BigInt
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Array(_)
             | BackendTy::Map(_, _)
             | BackendTy::Set(_)

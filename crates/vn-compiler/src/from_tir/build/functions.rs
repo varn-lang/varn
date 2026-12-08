@@ -178,6 +178,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Never => return Ok(()),
             BackendTy::Bytes
             | BackendTy::Enum(_)
+            | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Array(_)
             | BackendTy::Map(..)

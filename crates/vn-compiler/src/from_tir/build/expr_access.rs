@@ -40,7 +40,7 @@ impl<'m> Builder<'m> {
                 object: obj,
                 slot: *slot,
                 offset: 0,
-                access: vn_core::FieldAccess::Record,
+                access: vn_core::FieldAccess::Record(ty.field_kind(&self.tir.types)),
             },
             Resolution::VtableSlot(slot) => SsaOp::GetSlotMethod {
                 object: obj,
@@ -125,6 +125,7 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Nullable(_) => SsaOp::GetProperty {
                 object: obj,
                 name: std::sync::Arc::from(vn_core::MemberKey::Length.name()),

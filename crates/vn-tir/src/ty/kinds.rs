@@ -29,6 +29,7 @@ impl BackendTy {
             | other @ BackendTy::ClassObject(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
+            | other @ BackendTy::Record(_)
             | other @ BackendTy::Class(_)
             | other @ BackendTy::Enum(_)
             | other @ BackendTy::Fn(_)
@@ -76,6 +77,7 @@ impl BackendTy {
             BackendTy::Set(_) => Some(T::Set),
             BackendTy::Map(..) => Some(T::Map),
             BackendTy::Class(_) => Some(T::Class),
+            BackendTy::Record(_) => Some(T::Object),
             BackendTy::Tuple(_) => Some(T::Tuple),
             BackendTy::Enum(_) => Some(T::Enum),
             BackendTy::Fn(_) => Some(T::Function),
@@ -92,7 +94,6 @@ impl BackendTy {
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Interface(_)
-                | DynReason::Shape(_)
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime,
@@ -132,6 +133,7 @@ impl BackendTy {
             | other @ BackendTy::ClassObject(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
+            | other @ BackendTy::Record(_)
             | other @ BackendTy::Class(_)
             | other @ BackendTy::Enum(_)
             | other @ BackendTy::Fn(_)

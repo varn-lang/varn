@@ -1,5 +1,5 @@
 use super::context::FnEmitter;
-use vn_tir::{BackendTy, ClassInfo, DynReason};
+use vn_tir::{BackendTy, ClassInfo};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn class_of(&self, ty: BackendTy) -> Option<&'a ClassInfo> {
@@ -24,6 +24,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
+            | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
@@ -87,7 +88,7 @@ impl<'a> FnEmitter<'a> {
                     .get(id.0 as usize)
                     .map(|info| info.name.to_string());
             }
-            BackendTy::Dynamic(DynReason::Shape(_)) => {
+            BackendTy::Record(_) => {
                 return Some(vn_core::intrinsics::PLAIN_OBJECT_TYPE_NAME.to_owned());
             }
             BackendTy::Class(_)
@@ -131,6 +132,7 @@ impl<'a> FnEmitter<'a> {
             BackendTy::TaskHandle(_) => T::TaskHandle,
             BackendTy::Tuple(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
             | BackendTy::ClassObject(_)

@@ -165,17 +165,19 @@ impl std::fmt::Display for FieldKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum FieldAccess {
     Slot,
-    Record,
+    Record(Option<FieldKind>),
     Compact(Option<FieldKind>),
 }
 
 impl FieldAccess {
-    const RECORD: u8 = u8::MAX - 1;
+    const UNTYPED_RECORD: u8 = u8::MAX - 1;
+    const RECORD_BIT: u8 = 0x40;
 
     pub fn encode(self) -> u8 {
         match self {
             Self::Slot => 0,
-            Self::Record => Self::RECORD,
+            Self::Record(None) => Self::UNTYPED_RECORD,
+            Self::Record(Some(field)) => FieldKind::encode(Some(field)) | Self::RECORD_BIT,
             Self::Compact(kind) => {
                 debug_assert!(
                     kind.is_none_or(|field| field.kind != RuntimeKind::Null),
@@ -189,8 +191,10 @@ impl FieldAccess {
     pub const fn decode(raw: u8) -> Self {
         if raw == 0 {
             Self::Slot
-        } else if raw == Self::RECORD {
-            Self::Record
+        } else if raw == Self::UNTYPED_RECORD {
+            Self::Record(None)
+        } else if raw != u8::MAX && raw & Self::RECORD_BIT != 0 {
+            Self::Record(FieldKind::decode(raw & !Self::RECORD_BIT))
         } else {
             Self::Compact(FieldKind::decode(raw))
         }

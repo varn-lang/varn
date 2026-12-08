@@ -187,10 +187,9 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Bytes
             | vn_tir::BackendTy::Decimal
             | vn_tir::BackendTy::BigInt
+            | vn_tir::BackendTy::Record(_)
             | vn_tir::BackendTy::Dynamic(
-                vn_tir::DynReason::Shape(_)
-                | vn_tir::DynReason::Interface(_)
-                | vn_tir::DynReason::Union(_),
+                vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Union(_),
             ) => {
                 return self.lower_conform(v, node_ty, ty, kind);
             }
@@ -240,6 +239,7 @@ impl Builder<'_> {
                     | BackendTy::Char
                     | BackendTy::Bytes
                     | BackendTy::Enum(_)
+                    | BackendTy::Record(_)
                     | BackendTy::Fn(_)
                     | BackendTy::Decimal
                     | BackendTy::BigInt
@@ -287,7 +287,8 @@ impl Builder<'_> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_) => {
+            | BackendTy::Class(_)
+            | BackendTy::Record(_) => {
                 return Err(crate::OptError::Unsupported(
                     "from_tir: Checked to a non-scalar type",
                 ));

@@ -226,6 +226,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_)
+                | BackendTy::Record(_)
                 | BackendTy::Enum(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Void

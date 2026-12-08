@@ -56,6 +56,7 @@ pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
         | BackendTy::Array(_)
         | BackendTy::Bytes
         | BackendTy::Enum(_)
+        | BackendTy::Record(_)
         | BackendTy::Fn(_)
         | BackendTy::Map(..)
         | BackendTy::Set(_)

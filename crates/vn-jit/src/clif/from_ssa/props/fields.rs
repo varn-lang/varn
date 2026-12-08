@@ -25,6 +25,21 @@ fn field_io<'a>(
         trusted_instance: ctx.ssa.value_ty(object) == vn_types::register_meta::SlotKind::Ref,
     })
 }
+fn holds_scalar(
+    field: Option<vn_core::FieldKind>,
+    dest: vn_types::register_meta::SlotKind,
+) -> bool {
+    use vn_core::layout::{ScalarRepr, TypeLayout};
+    use vn_types::register_meta::SlotKind;
+    matches!(
+        (dest, TypeLayout::of_field(field).repr),
+        (SlotKind::Int, ScalarRepr::I64)
+            | (SlotKind::Float, ScalarRepr::F64)
+            | (SlotKind::Bool, ScalarRepr::Bool)
+            | (SlotKind::Char, ScalarRepr::Char)
+    )
+}
+
 fn field_trusts_dest(
     field: Option<vn_core::FieldKind>,
     dest: vn_types::register_meta::SlotKind,
@@ -70,32 +85,23 @@ pub(crate) fn emit_get_fixed_field(
     access: vn_core::FieldAccess,
     dest: Option<ValueId>,
 ) -> Result<Out, String> {
-    use vn_core::layout::{ScalarRepr, TypeLayout};
-    use vn_types::register_meta::SlotKind;
     let obj = boxed_value(b, ctx, values, object)?;
     let ivar = ctx.views.instance_var(ctx.views.canon(object));
-    if let (Some(d), vn_core::FieldAccess::Compact(tag)) = (dest, access) {
-        let native = matches!(
-            (ctx.ssa.value_ty(d), TypeLayout::of_field(tag).repr),
-            (SlotKind::Int, ScalarRepr::I64)
-                | (SlotKind::Float, ScalarRepr::F64)
-                | (SlotKind::Bool, ScalarRepr::Bool)
-                | (SlotKind::Char, ScalarRepr::Char)
-        );
-        if native {
-            let v = emit_get_fixed_field_native(
-                b,
-                ctx,
-                object,
-                obj,
-                ivar,
-                offset,
-                tag,
-                slot,
-                ctx.ssa.value_ty(d),
-            )?;
-            return Ok(Out::Native(v));
-        }
+    if let (Some(d), vn_core::FieldAccess::Compact(tag)) = (dest, access)
+        && holds_scalar(tag, ctx.ssa.value_ty(d))
+    {
+        let v = emit_get_fixed_field_native(
+            b,
+            ctx,
+            object,
+            obj,
+            ivar,
+            offset,
+            tag,
+            slot,
+            ctx.ssa.value_ty(d),
+        )?;
+        return Ok(Out::Native(v));
     }
     if let vn_core::FieldAccess::Compact(kind) = access {
         let io = field_io(b, ctx, object)?;
@@ -107,8 +113,21 @@ pub(crate) fn emit_get_fixed_field(
             Out::Boxed(loaded)
         });
     }
-    if access == vn_core::FieldAccess::Record {
-        return Ok(Out::Boxed(emit_get_record_slot(b, ctx, obj, slot)?));
+    if let vn_core::FieldAccess::Record(kind) = access {
+        let loaded = emit_get_record_slot(b, ctx, obj, slot)?;
+        let Some(d) = dest else {
+            return Ok(Out::Boxed(loaded));
+        };
+        let held = ctx.ssa.value_ty(d);
+        if holds_scalar(kind, held) {
+            let value = super::super::heap::unbox_dest(b, held, loaded)?;
+            return Ok(Out::Native(value));
+        }
+        return Ok(if field_trusts_dest(kind, held) {
+            Out::Trusted(loaded)
+        } else {
+            Out::Boxed(loaded)
+        });
     }
     Ok(Out::Boxed(emit_get_slot_call(b, ctx, obj, slot)?))
 }
@@ -129,6 +148,25 @@ fn emit_get_slot_call(
         &[ectx, ot, op, slot_v],
     )?;
     Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx))
+}
+
+fn emit_set_slot_call(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    obj: Value,
+    val: Value,
+    slot: u16,
+) -> Result<(), String> {
+    let (ot, op) = b.ins().isplit(obj);
+    let (vt, vp) = b.ins().isplit(val);
+    let ectx = exec_ctx(ctx);
+    let slot_v = b.ins().iconst(types::I64, slot as i64);
+    crate::clif::from_ssa::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.set_fixed_field,
+        &[ectx, ot, op, slot_v, vt, vp],
+    )
 }
 
 fn emit_get_record_slot(
@@ -238,13 +276,20 @@ pub(crate) fn emit_set_fixed_field(
     value: ValueId,
     slot: u16,
     offset: u32,
-    kind: Option<vn_core::FieldKind>,
+    access: vn_core::FieldAccess,
 ) -> Result<(), String> {
     use vn_core::layout::{ScalarRepr, TypeLayout};
     use vn_types::register_meta::SlotKind;
     let obj = boxed_value(b, ctx, values, object)?;
-    let ivar = ctx.views.instance_var(ctx.views.canon(object));
     let vk = ctx.ssa.value_ty(value);
+    let kind = match access {
+        vn_core::FieldAccess::Compact(kind) => kind,
+        vn_core::FieldAccess::Slot | vn_core::FieldAccess::Record(_) => {
+            let val = boxed_value(b, ctx, values, value)?;
+            return emit_set_slot_call(b, ctx, obj, val, slot);
+        }
+    };
+    let ivar = ctx.views.instance_var(ctx.views.canon(object));
     let repr = TypeLayout::of_field(kind).repr;
     let native = matches!(
         (vk, repr),

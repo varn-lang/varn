@@ -23,6 +23,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
@@ -61,6 +62,7 @@ impl<'a> FnEmitter<'a> {
             | member @ BackendTy::TaskHandle(_)
             | member @ BackendTy::Tuple(_)
             | member @ BackendTy::Class(_)
+            | member @ BackendTy::Record(_)
             | member @ BackendTy::Enum(_)
             | member @ BackendTy::Fn(_)
             | member @ BackendTy::Never => BackendTy::Nullable(self.tt.intern(member)),

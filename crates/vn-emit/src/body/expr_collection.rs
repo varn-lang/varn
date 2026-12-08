@@ -3,8 +3,7 @@ use super::small_utils::prop_key_name;
 use std::sync::Arc;
 use vn_core::ast::{ArrayEl, ExprId, ObjectProp};
 use vn_tir::{
-    BackendTy, DynReason, Resolution, Span, TirArg, TirArrayEl, TirExpr, TirExprKind,
-    TirObjectEntry, TirStmt,
+    BackendTy, Resolution, Span, TirArg, TirArrayEl, TirExpr, TirExprKind, TirObjectEntry, TirStmt,
 };
 
 impl<'a> FnEmitter<'a> {
@@ -41,6 +40,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Array(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
             | BackendTy::Task(_)
@@ -137,7 +137,7 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) {
-        let BackendTy::Dynamic(DynReason::Shape(shape)) = ty else {
+        let BackendTy::Record(shape) = ty else {
             return;
         };
         let spreads = entries

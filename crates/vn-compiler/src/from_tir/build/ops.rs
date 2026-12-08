@@ -31,6 +31,7 @@ pub(super) fn numeric_domain(bt: BackendTy) -> Option<vn_core::NumericDomain> {
         | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
         | BackendTy::Class(_)
+        | BackendTy::Record(_)
         | BackendTy::Enum(_)
         | BackendTy::Fn(_)
         | BackendTy::Nullable(_)

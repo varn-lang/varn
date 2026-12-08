@@ -217,6 +217,7 @@ pub(super) fn emit_extensions(
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Enum(_)
+            | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void

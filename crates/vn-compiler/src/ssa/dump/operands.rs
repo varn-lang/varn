@@ -43,6 +43,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
         BackendTy::TaskHandle(_) => "task handle",
         BackendTy::Tuple(_) => "tuple",
         BackendTy::Class(_) => "class",
+        BackendTy::Record(_) => "record",
         BackendTy::Nullable(_) => "nullable",
     }
 }

@@ -28,6 +28,17 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
         return true;
     }
 
+    if let (BackendTy::Record(a), BackendTy::Record(b)) = (from, to) {
+        let (a, b) = (m.types.get_shape(a), m.types.get_shape(b));
+        return a.len() == b.len()
+            && a.iter().all(|given| {
+                b.iter().any(|taken| {
+                    taken.name == given.name
+                        && assignable_with_depth(m, given.ty, taken.ty, depth + 1)
+                })
+            });
+    }
+
     if from == BackendTy::INT
         && matches!(
             to,

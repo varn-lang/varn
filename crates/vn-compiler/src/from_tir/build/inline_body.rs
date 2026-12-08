@@ -149,6 +149,7 @@ impl<'m> Builder<'m> {
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Nullable(_) => self.emit(SsaOp::ConstNull, ty),
         }
     }

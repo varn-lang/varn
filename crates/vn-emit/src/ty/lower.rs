@@ -33,6 +33,10 @@ fn interface() -> BackendTy {
     BackendTy::Dynamic(DynReason::Declared)
 }
 
+fn interface_shape(shape: vn_tir::ShapeId) -> BackendTy {
+    BackendTy::Dynamic(DynReason::Interface(shape))
+}
+
 fn lower_nominal_shape(
     index: usize,
     shape: &vn_sem::output::ResolvedShape,
@@ -41,12 +45,12 @@ fn lower_nominal_shape(
     tt: &mut TyTable,
     names: &dyn NameResolver,
 ) -> BackendTy {
-    let shape_kind: fn(vn_tir::ShapeId) -> DynReason = match shape.kind {
-        vn_sem::output::ShapeKind::Interface => DynReason::Interface,
-        vn_sem::output::ShapeKind::Record => DynReason::Shape,
+    let shape_ty: fn(vn_tir::ShapeId) -> BackendTy = match shape.kind {
+        vn_sem::output::ShapeKind::Interface => interface_shape,
+        vn_sem::output::ShapeKind::Record => BackendTy::Record,
     };
     if let Some(id) = tt.named_shape(index) {
-        return BackendTy::Dynamic(shape_kind(id));
+        return shape_ty(id);
     }
     let id = tt.reserve_named_shape(index, shape.name.clone());
     let fields = shape
@@ -60,7 +64,7 @@ fn lower_nominal_shape(
         })
         .collect();
     tt.fill_named_shape(id, fields);
-    BackendTy::Dynamic(shape_kind(id))
+    shape_ty(id)
 }
 
 fn resolve_named(name: &str, names: &dyn NameResolver) -> Option<BackendTy> {
@@ -189,11 +193,11 @@ fn lower_kind(
 
         TypeKind::Record(members) => {
             let members = table.get_object_members(members);
-            lower_shape(members, table, interner, tt, names, DynReason::Shape)
+            lower_shape(members, table, interner, tt, names, BackendTy::Record)
         }
         TypeKind::Interface(members) => {
             let members = table.get_object_members(members);
-            lower_shape(members, table, interner, tt, names, DynReason::Interface)
+            lower_shape(members, table, interner, tt, names, interface_shape)
         }
         TypeKind::Fn(function) => {
             let function = table.get_function(function);
@@ -275,13 +279,13 @@ fn lower_shape(
     interner: &AtomInterner,
     tt: &mut TyTable,
     names: &dyn NameResolver,
-    shape_kind: fn(vn_tir::ShapeId) -> DynReason,
+    shape_ty: fn(vn_tir::ShapeId) -> BackendTy,
 ) -> BackendTy {
     if !is_plain_shape(members) {
         return BackendTy::Dynamic(DynReason::IndexSignature);
     }
     let fields = shape_fields(members, table, interner, tt, names);
-    BackendTy::Dynamic(shape_kind(tt.intern_shape(fields)))
+    shape_ty(tt.intern_shape(fields))
 }
 
 pub fn lower_primitive(p: LangPrimitive) -> BackendTy {

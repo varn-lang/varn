@@ -26,6 +26,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(_)
+            | BackendTy::Record(_)
             | BackendTy::Enum(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
@@ -137,7 +138,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Dynamic(vn_tir::DynReason::Shape(_) | vn_tir::DynReason::Union(_)) => {
+            | BackendTy::Record(_)
+            | BackendTy::Dynamic(vn_tir::DynReason::Union(_)) => {
                 untyped
                     || matches!(
                         reason,
@@ -176,7 +178,7 @@ impl<'a> FnEmitter<'a> {
         let decodes_shape = kind == CheckKind::Decode
             && matches!(
                 ty.non_nullable(self.tt),
-                BackendTy::Dynamic(vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Shape(_))
+                BackendTy::Record(_) | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
             )
             && matches!(e.ty, BackendTy::Dynamic(_));
         if !decodes_shape && !self.crosses_dynamic_boundary(&e, ty) {
@@ -218,7 +220,6 @@ pub(super) fn untyped_reason(reason: vn_tir::DynReason) -> bool {
         | vn_tir::DynReason::Interface(_)
         | vn_tir::DynReason::CoreMember
         | vn_tir::DynReason::Spread
-        | vn_tir::DynReason::Shape(_)
         | vn_tir::DynReason::Generic
         | vn_tir::DynReason::Boxed
         | vn_tir::DynReason::Runtime => false,
