@@ -9,3 +9,5 @@ mod resolver_parse;
 mod resolver_trait;
 
 pub use module_resolver::ModuleResolver;
+
+pub(crate) use module_resolver::CheckedModule;

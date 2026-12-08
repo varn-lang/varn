@@ -21,20 +21,20 @@ pub struct ModuleResolver {
 
 #[derive(Default)]
 pub(super) struct Sealing {
-    analyses: parking_lot::Mutex<rustc_hash::FxHashMap<String, Arc<Analysis>>>,
+    analyses: parking_lot::Mutex<rustc_hash::FxHashMap<String, Arc<CheckedModule>>>,
 }
 
 impl Sealing {
-    pub(super) fn keep(&self, key: String, analysis: Arc<Analysis>) {
+    pub(super) fn keep(&self, key: String, analysis: Arc<CheckedModule>) {
         self.analyses.lock().insert(key, analysis);
     }
 
-    fn take(&self, key: &str) -> Option<Arc<Analysis>> {
+    fn take(&self, key: &str) -> Option<Arc<CheckedModule>> {
         self.analyses.lock().remove(key)
     }
 }
 
-pub(crate) struct Analysis {
+pub(crate) struct CheckedModule {
     pub(crate) program: Arc<vn_core::ast::Program>,
     pub(crate) arena: Arc<vn_core::ast::AstArena>,
     pub(crate) check: vn_sem::output::CheckResult,
@@ -52,7 +52,7 @@ impl ModuleResolver {
         self.sealing.is_some()
     }
 
-    pub(crate) fn take_analysis(&self, key: &str) -> Option<Arc<Analysis>> {
+    pub(crate) fn take_analysis(&self, key: &str) -> Option<Arc<CheckedModule>> {
         self.sealing.as_ref()?.take(key)
     }
 

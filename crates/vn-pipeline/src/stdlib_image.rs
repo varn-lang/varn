@@ -205,7 +205,16 @@ impl Compiled {
     }
 }
 
-fn compile_unit(unit: &ImageUnit, session: &crate::ModuleResolver) -> Result<Compiled, String> {
+struct Analyzed<'u> {
+    unit: &'u ImageUnit,
+    interface: Vec<u8>,
+    analysis: Option<std::sync::Arc<crate::resolver::CheckedModule>>,
+}
+
+fn analyze_unit<'u>(
+    unit: &'u ImageUnit,
+    session: &crate::ModuleResolver,
+) -> Result<Analyzed<'u>, String> {
     let id = unit.id.as_str();
     let interface = if vn_sem::codec::has_portable_interface(id) {
         let exports = session.stdlib_exports(id);
@@ -220,7 +229,17 @@ fn compile_unit(unit: &ImageUnit, session: &crate::ModuleResolver) -> Result<Com
     } else {
         Vec::new()
     };
-    let (proto, templates) = match session.take_analysis(id) {
+    Ok(Analyzed {
+        unit,
+        interface,
+        analysis: session.take_analysis(id),
+    })
+}
+
+fn lower_unit(analyzed: &Analyzed, session: &crate::ModuleResolver) -> Result<Compiled, String> {
+    let unit = analyzed.unit;
+    let id = unit.id.as_str();
+    let (proto, templates) = match &analyzed.analysis {
         Some(analysis) => lower_checked(
             &unit.source,
             id,
@@ -233,12 +252,52 @@ fn compile_unit(unit: &ImageUnit, session: &crate::ModuleResolver) -> Result<Com
         None => compile_source_inner(&unit.source, id, true, session)?,
     };
     Ok(Compiled {
-        interface,
+        interface: analyzed.interface.clone(),
         bytecode: postcard::to_allocvec(&proto)
             .map_err(|e| format!("bytecode serialization failed for {id}: {e}"))?,
         templates: postcard::to_allocvec(&templates)
             .map_err(|e| format!("template serialization failed for {id}: {e}"))?,
     })
+}
+
+fn on_every_core<T: Sync, R: Send>(
+    items: &[T],
+    work: impl Fn(&T) -> R + Sync,
+) -> Result<Vec<R>, String> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZero::get)
+        .min(items.len());
+    let take_until_empty = || {
+        let mut done = Vec::new();
+        loop {
+            let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let Some(item) = items.get(at) else {
+                return done;
+            };
+            done.push((at, work(item)));
+        }
+    };
+    let mut done = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                std::thread::Builder::new()
+                    .stack_size(vn_core::DEEP_STACK_BYTES)
+                    .spawn_scoped(scope, take_until_empty)
+                    .map_err(|e| format!("cannot start a compiler thread: {e}"))
+            })
+            .collect::<Result<_, _>>()?;
+        let mut done = Vec::with_capacity(items.len());
+        for handle in handles {
+            match handle.join() {
+                Ok(part) => done.extend(part),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        Ok::<_, String>(done)
+    })?;
+    done.sort_by_key(|(at, _)| *at);
+    Ok(done.into_iter().map(|(_, result)| result).collect())
 }
 
 fn compile_stdlib_image(
@@ -251,19 +310,33 @@ fn compile_stdlib_image(
     let by_id: BTreeMap<&str, &ImageUnit> =
         units.iter().map(|unit| (unit.id.as_str(), unit)).collect();
 
+    session.core_exports();
+    session.core_members();
+
     let mut compiled = Vec::with_capacity(units.len());
+    let mut pending = Vec::new();
     let mut failures = String::new();
     for unit in &units {
         let inputs = inputs_of(unit, &by_id);
-        let carried = previous
+        match previous
             .and_then(|image| image.module(&unit.id))
             .filter(|module| module.inputs == inputs)
-            .map(Compiled::carried_from);
-        match carried.map_or_else(|| compile_unit(unit, session), Ok) {
-            Ok(done) => compiled.push((unit, inputs, done)),
+        {
+            Some(module) => compiled.push((unit, inputs, Compiled::carried_from(module))),
+            None => match analyze_unit(unit, session) {
+                Ok(analyzed) => pending.push((inputs, analyzed)),
+                Err(e) => failures.push_str(&format!("\n{e}")),
+            },
+        }
+    }
+    let lowered = on_every_core(&pending, |(_, analyzed)| lower_unit(analyzed, session))?;
+    for ((inputs, analyzed), result) in pending.iter().zip(lowered) {
+        match result {
+            Ok(done) => compiled.push((analyzed.unit, *inputs, done)),
             Err(e) => failures.push_str(&format!("\n{e}")),
         }
     }
+    compiled.sort_by(|a, b| a.0.id.cmp(&b.0.id));
     if !failures.is_empty() {
         return Err(failures);
     }

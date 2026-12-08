@@ -1,4 +1,4 @@
-use super::module_resolver::{Analysis, ModuleResolver};
+use super::module_resolver::{CheckedModule, ModuleResolver};
 use std::path::Path;
 use std::sync::Arc;
 use vn_sem::bind::BindResult;
@@ -90,7 +90,7 @@ impl ModuleResolver {
                 let bind = check.bind.clone();
                 sealing.keep(
                     key.to_owned(),
-                    Arc::new(Analysis {
+                    Arc::new(CheckedModule {
                         program: Arc::clone(program),
                         arena: Arc::clone(ast_arena),
                         check,

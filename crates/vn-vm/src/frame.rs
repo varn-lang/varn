@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 pub const MAX_CALL_DEPTH: usize = 10000;
 
-pub const VM_STACK_BYTES: usize = 64 << 20;
+pub const VM_STACK_BYTES: usize = vn_core::DEEP_STACK_BYTES;
 
 const NATIVE_STACK_HEADROOM: usize = 8 << 20;
 
