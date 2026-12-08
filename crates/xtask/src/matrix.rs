@@ -78,7 +78,7 @@ fn print_markdown(runtimes: &[RuntimeInfo], results: &[RowResult]) {
 fn print_compact(term: &Term, results: &[RowResult]) {
     let hdr = format!(
         "  {:<20} {:>10} {:>10} {:>10}   {:<22}   {}",
-        "Benchmark", "Varn", "Bun", "Node", "Relative (Varn vs Bun)", "Verdict"
+        "Benchmark", "Varn", "Bun", "Node", "Relative (Varn vs Bun)", "Verdict (vs fastest rival)"
     );
     println!("{}", term.bold_cyan(&hdr));
     println!("  {}", term.gray(&"─".repeat(hdr.len() - 2)));
