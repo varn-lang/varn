@@ -53,7 +53,9 @@ impl<'r> Checker<'r> {
         right: ExprId,
         bind: &BindResult,
     ) -> Option<Type> {
-        if let Some(given) = self.expected_for(right) {
+        if let Some(given) = self.expected_for(right)
+            && !given.is_dynamic()
+        {
             return Some(given);
         }
         let present = self.infer_type(rec, left, bind);
@@ -85,6 +87,14 @@ impl<'r> Checker<'r> {
             } = kind
             {
                 vec![*consequent, *alternate]
+            } else if let ExprKind::Match { cases, .. } = kind {
+                cases
+                    .iter()
+                    .filter_map(|case| match case.body {
+                        vn_core::ast::MatchBody::Expr(body) => Some(body),
+                        vn_core::ast::MatchBody::Block(_) => None,
+                    })
+                    .collect()
             } else if let ExprKind::Sequence { expressions } = kind {
                 expressions.last().copied().into_iter().collect()
             } else {

@@ -6,6 +6,42 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
+    pub(in super::super) fn check_tuple_with_context(
+        &mut self,
+        rec: &mut Recorder,
+        expr: ExprId,
+        elements: &[ExprId],
+        bind: &BindResult,
+    ) {
+        let slots = self.expected_for(expr).and_then(|expected| {
+            let mut tuples = self
+                .shapes_of(&expected, bind)
+                .into_iter()
+                .filter_map(|shape| match self.ty_table.get(shape.0) {
+                    TypeKind::Tuple(list) => Some(self.ty_table.get_list(list).to_vec()),
+                    TypeKind::Primitive(_)
+                    | TypeKind::Literal(_)
+                    | TypeKind::This
+                    | TypeKind::Union(_)
+                    | TypeKind::Array(_)
+                    | TypeKind::Named(..)
+                    | TypeKind::Generic(..)
+                    | TypeKind::Fn(_)
+                    | TypeKind::Record(_)
+                    | TypeKind::Interface(_)
+                    | TypeKind::EnumVariant { .. }
+                    | TypeKind::TypePredicate { .. } => None,
+                })
+                .filter(|slots| slots.len() == elements.len());
+            let first = tuples.next()?;
+            tuples.next().is_none().then_some(first)
+        });
+        for (index, &element) in elements.iter().enumerate() {
+            let slot = slots.as_ref().map(|slots| Type::resolved(slots[index]));
+            self.with_expected(slot, |c| c.check_expr(rec, element, bind));
+        }
+    }
+
     pub(in super::super) fn check_array_with_context(
         &mut self,
         rec: &mut Recorder,

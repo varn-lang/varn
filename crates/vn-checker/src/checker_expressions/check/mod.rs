@@ -237,9 +237,8 @@ impl<'r> Checker<'r> {
             }
 
             ExprKind::Tuple { elements } => {
-                for e in elements.clone() {
-                    self.check_expr(rec, e, bind);
-                }
+                let elements = elements.clone();
+                self.check_tuple_with_context(rec, expr, &elements, bind)
             }
 
             ExprKind::Object {

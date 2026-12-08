@@ -15,6 +15,34 @@ function sum(p: Point): int {
     return p.x + p.y
 }
 
+struct Pair<T> {
+    a: T;
+    b: T;
+}
+
+class Holder {
+    at: Point = { x: 1, y: 1 };
+}
+
+function choose(first: bool): Point {
+    return first ? { x: 1, y: 2 } : { x: 3, y: 4 }
+}
+
+function byArm(n: int): Point {
+    return match (n) {
+        0 => ({ x: 5, y: 6 }),
+        _ => ({ x: 7, y: 8 }),
+    }
+}
+
+function absent(): Point | null {
+    return null
+}
+
+function defaulted(p: Point = { x: 9, y: 10 }): Point {
+    return p
+}
+
 let calls = 0
 function next(): int {
     calls = calls + 1
@@ -44,5 +72,21 @@ await describe("361 struct literals", async () => {
     await it("array elements build their structs", async () => {
         const ps: Point[] = [{ x: 1, y: 2 }, { x: 3, y: 4 }]
         expect(ps[1].y).toBe(4)
+    })
+    await it("every position that expects a struct builds one", async () => {
+        expect(choose(true) == new Point(1, 2)).toBe(true)
+        expect(choose(false) == new Point(3, 4)).toBe(true)
+        expect(byArm(0) == new Point(5, 6)).toBe(true)
+        expect(byArm(1) == new Point(7, 8)).toBe(true)
+        expect(defaulted() == new Point(9, 10)).toBe(true)
+        expect(new Holder().at == new Point(1, 1)).toBe(true)
+        expect((absent() ?? { x: 2, y: 2 }) == new Point(2, 2)).toBe(true)
+        const t: #[Point, int] = #[{ x: 4, y: 4 }, 1]
+        expect(t[0] == new Point(4, 4)).toBe(true)
+        const grid: Point[][] = [[{ x: 6, y: 6 }]]
+        grid[0].push({ x: 7, y: 7 })
+        expect(grid[0][0].y + grid[0][1].y).toBe(13)
+        const pair: Pair<int> = { a: 20, b: 22 }
+        expect(pair.a + pair.b).toBe(42)
     })
 })
