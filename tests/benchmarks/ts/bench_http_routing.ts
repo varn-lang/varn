@@ -19,7 +19,7 @@ class Route {
         }
     }
 
-    match(method: string, pathSegments: string[]): Record<string, string> | null {
+    match(method: string, pathSegments: string[]): Map<string, string> | null {
         if (this.method !== "*" && this.method !== method) {
             return null;
         }
@@ -35,12 +35,12 @@ class Route {
             }
         }
 
-        const params: Record<string, string> = {};
+        const params = new Map<string, string>();
         for (let i = 0; i < this.segments.length; i++) {
             const seg = this.segments[i];
             if (seg.startsWith(":")) {
                 const pName = seg.slice(1);
-                params[pName] = pathSegments[i];
+                params.set(pName, pathSegments[i]);
             }
         }
         return params;
@@ -51,17 +51,17 @@ class ReqContext {
     method: string;
     url: string;
     path: string;
-    headers: Record<string, string>;
-    params: Record<string, string>;
-    query: Record<string, string>;
+    headers: Map<string, string>;
+    params: Map<string, string>;
+    query: Map<string, string>;
     user: string | null;
 
-    constructor(method: string, url: string, headers: Record<string, string>) {
+    constructor(method: string, url: string, headers: Map<string, string>) {
         this.method = method;
         this.url = url;
         this.headers = headers;
-        this.params = {};
-        this.query = {};
+        this.params = new Map<string, string>();
+        this.query = new Map<string, string>();
         this.user = null;
 
         const qIdx = url.indexOf("?");
@@ -73,9 +73,9 @@ class ReqContext {
                 const p = pairs[i];
                 const eq = p.indexOf("=");
                 if (eq > 0) {
-                    this.query[p.slice(0, eq)] = p.slice(eq + 1);
+                    this.query.set(p.slice(0, eq), p.slice(eq + 1));
                 } else {
-                    this.query[p] = "1";
+                    this.query.set(p, "1");
                 }
             }
         } else {
@@ -86,10 +86,10 @@ class ReqContext {
 
 class ResContext {
     status: number;
-    headers: Record<string, string>;
+    headers: Map<string, string>;
     body: string;
 
-    constructor(status: number, body: string, headers: Record<string, string>) {
+    constructor(status: number, body: string, headers: Map<string, string>) {
         this.status = status;
         this.body = body;
         this.headers = headers;
@@ -109,9 +109,9 @@ class Router {
 
     dispatch(req: ReqContext): ResContext {
         // 1. Auth Middleware
-        const auth = req.headers["authorization"];
+        const auth = req.headers.get("authorization");
         if (auth == null || !auth.startsWith("Bearer ")) {
-            return new ResContext(401, JSON.stringify({ error: "Unauthorized" }), { "Content-Type": "application/json" });
+            return new ResContext(401, JSON.stringify({ error: "Unauthorized" }), new Map([["Content-Type", "application/json"]]));
         }
         req.user = "user_" + auth.slice(7, 12);
 
@@ -135,7 +135,7 @@ class Router {
             }
         }
 
-        return new ResContext(404, JSON.stringify({ error: "Not Found" }), { "Content-Type": "application/json" });
+        return new ResContext(404, JSON.stringify({ error: "Not Found" }), new Map([["Content-Type", "application/json"]]));
     }
 }
 
@@ -143,30 +143,30 @@ class Router {
 const router = new Router();
 
 function jsonRes(status: number, data: any): ResContext {
-    return new ResContext(status, JSON.stringify(data), {
-        "Content-Type": "application/json",
-        "X-Powered-By": "Node-Native-Router"
-    });
+    return new ResContext(status, JSON.stringify(data), new Map([
+        ["Content-Type", "application/json"],
+        ["X-Powered-By", "Node-Native-Router"],
+    ]));
 }
 
 router.add("GET", "/api/v1/health", (_req: ReqContext) => jsonRes(200, { status: "OK", uptime: 3600 }));
-router.add("GET", "/api/v1/users", (req: ReqContext) => jsonRes(200, { users: ["Alice", "Bob"], page: req.query["page"] }));
+router.add("GET", "/api/v1/users", (req: ReqContext) => jsonRes(200, { users: ["Alice", "Bob"], page: req.query.get("page") }));
 router.add("POST", "/api/v1/users", (_req: ReqContext) => jsonRes(201, { created: true, id: 999 }));
-router.add("GET", "/api/v1/users/:id", (req: ReqContext) => jsonRes(200, { id: req.params["id"], name: "User_" + req.params["id"] }));
-router.add("PUT", "/api/v1/users/:id", (req: ReqContext) => jsonRes(200, { updated: true, id: req.params["id"] }));
+router.add("GET", "/api/v1/users/:id", (req: ReqContext) => jsonRes(200, { id: req.params.get("id"), name: "User_" + req.params.get("id") }));
+router.add("PUT", "/api/v1/users/:id", (req: ReqContext) => jsonRes(200, { updated: true, id: req.params.get("id") }));
 router.add("DELETE", "/api/v1/users/:id", (_req: ReqContext) => jsonRes(204, { deleted: true }));
-router.add("GET", "/api/v1/users/:id/orders", (req: ReqContext) => jsonRes(200, { userId: req.params["id"], count: 5 }));
-router.add("POST", "/api/v1/users/:id/orders", (req: ReqContext) => jsonRes(201, { orderId: 888, userId: req.params["id"] }));
-router.add("GET", "/api/v1/users/:id/orders/:orderId", (req: ReqContext) => jsonRes(200, { userId: req.params["id"], orderId: req.params["orderId"], status: "shipped" }));
+router.add("GET", "/api/v1/users/:id/orders", (req: ReqContext) => jsonRes(200, { userId: req.params.get("id"), count: 5 }));
+router.add("POST", "/api/v1/users/:id/orders", (req: ReqContext) => jsonRes(201, { orderId: 888, userId: req.params.get("id") }));
+router.add("GET", "/api/v1/users/:id/orders/:orderId", (req: ReqContext) => jsonRes(200, { userId: req.params.get("id"), orderId: req.params.get("orderId"), status: "shipped" }));
 router.add("GET", "/api/v1/products", (_req: ReqContext) => jsonRes(200, { products: [1, 2, 3] }));
-router.add("GET", "/api/v1/products/:id", (req: ReqContext) => jsonRes(200, { productId: req.params["id"], inStock: true }));
+router.add("GET", "/api/v1/products/:id", (req: ReqContext) => jsonRes(200, { productId: req.params.get("id"), inStock: true }));
 router.add("POST", "/api/v1/products", (_req: ReqContext) => jsonRes(201, { created: true }));
 router.add("GET", "/api/v1/categories", (_req: ReqContext) => jsonRes(200, { categories: ["A", "B"] }));
-router.add("GET", "/api/v1/categories/:id/products", (req: ReqContext) => jsonRes(200, { categoryId: req.params["id"], items: 10 }));
-router.add("GET", "/api/v1/cart/:userId", (req: ReqContext) => jsonRes(200, { cart: req.params["userId"], items: 2 }));
+router.add("GET", "/api/v1/categories/:id/products", (req: ReqContext) => jsonRes(200, { categoryId: req.params.get("id"), items: 10 }));
+router.add("GET", "/api/v1/cart/:userId", (req: ReqContext) => jsonRes(200, { cart: req.params.get("userId"), items: 2 }));
 router.add("POST", "/api/v1/cart/:userId/items", (_req: ReqContext) => jsonRes(201, { added: true }));
-router.add("DELETE", "/api/v1/cart/:userId/items/:itemId", (req: ReqContext) => jsonRes(200, { removed: req.params["itemId"] }));
-router.add("POST", "/api/v1/checkout/:userId", (req: ReqContext) => jsonRes(200, { invoice: 12345, user: req.params["userId"] }));
+router.add("DELETE", "/api/v1/cart/:userId/items/:itemId", (req: ReqContext) => jsonRes(200, { removed: req.params.get("itemId") }));
+router.add("POST", "/api/v1/checkout/:userId", (req: ReqContext) => jsonRes(200, { invoice: 12345, user: req.params.get("userId") }));
 router.add("GET", "/api/v1/analytics/overview", (_req: ReqContext) => jsonRes(200, { activeUsers: 1500, sales: 45000 }));
 router.add("GET", "/api/v1/system/metrics", (_req: ReqContext) => jsonRes(200, { cpu: 12.5, memoryMb: 64 }));
 
@@ -189,11 +189,11 @@ const methods = ["GET", "GET", "GET", "GET", "GET", "GET", "GET", "DELETE", "GET
 const reqs: ReqContext[] = [];
 for (let i = 0; i < 100000; i++) {
     const idx = i % 10;
-    const hdrs: Record<string, string> = {
-        "authorization": "Bearer token_secret_" + (i % 1000),
-        "content-type": "application/json",
-        "user-agent": "VarnBench/1.0"
-    };
+    const hdrs = new Map<string, string>([
+        ["authorization", "Bearer token_secret_" + (i % 1000)],
+        ["content-type", "application/json"],
+        ["user-agent", "VarnBench/1.0"],
+    ]);
     reqs.push(new ReqContext(methods[idx], samplePaths[idx], hdrs));
 }
 
