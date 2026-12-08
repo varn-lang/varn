@@ -59,6 +59,7 @@ pub struct HeapInner {
     pub hotspot: Option<Rc<RefCell<HotspotCounters>>>,
     pub(super) identity_index: FxHashMap<usize, HeapRef>,
     pub(crate) verify_gc: bool,
+    pub(crate) verified_at_births: u64,
 }
 
 impl Drop for HeapInner {
@@ -102,6 +103,7 @@ impl HeapInner {
             hotspot: None,
             identity_index: FxHashMap::default(),
             verify_gc: settings.gc_verify,
+            verified_at_births: 0,
         }
     }
 

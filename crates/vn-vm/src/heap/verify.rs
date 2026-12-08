@@ -3,6 +3,7 @@ use super::children::for_each_child;
 use super::structs::HeapInner;
 
 const MAX_REPORTED: usize = 24;
+const CELLS_PER_BIRTH: u64 = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Phase {
@@ -52,9 +53,10 @@ impl Phase {
 
 impl HeapInner {
     pub(crate) fn verify_heap(&mut self, phase: Phase, roots: &[vn_types::HeapRef]) {
-        if !self.verify_gc {
+        if !self.verify_gc || !self.verification_is_due(phase) {
             return;
         }
+        self.verified_at_births = self.young.retired;
         let problems = self.heap_problems(phase, roots);
         if problems.is_empty() {
             return;
@@ -71,10 +73,16 @@ impl HeapInner {
         panic!("{message}");
     }
 
-    fn heap_problems(&mut self, phase: Phase, roots: &[vn_types::HeapRef]) -> Vec<String> {
-        if self.verify_gc {
-            self.cells.force_sweep();
+    fn verification_is_due(&self, phase: Phase) -> bool {
+        let births = self.young.retired - self.verified_at_births;
+        match phase {
+            Phase::Major => true,
+            Phase::Minor => births * CELLS_PER_BIRTH >= self.cells.used_cells() as u64,
         }
+    }
+
+    fn heap_problems(&mut self, phase: Phase, roots: &[vn_types::HeapRef]) -> Vec<String> {
+        self.cells.force_sweep();
         let mut problems = Vec::new();
         for (index, root) in roots.iter().enumerate() {
             if self.cells.state(*root) == SlotState::Free {
