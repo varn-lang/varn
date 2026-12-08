@@ -244,7 +244,6 @@ async function main() {
     paused = await stop();
     expect("task-stops", paused.at, "main.vn:18");
     expect("task-locals", names(paused.locals), { inside: "6", seed: "5" });
-    dap.child.stdin.end("ada\n");
     await resume();
 
     await until((m) => m.event === "terminated", "terminated");
