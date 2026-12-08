@@ -71,7 +71,7 @@ impl<'m> Builder<'m> {
 
             TirExprKind::Var => {
                 let value = self.lower_var(&e.res, ty)?;
-                Ok(self.narrow_to_bool(value, ty))
+                Ok(self.narrow_to_read(value, ty))
             }
 
             TirExprKind::Binary { op, lhs, rhs } => self.lower_binary(*op, lhs, rhs, ty),

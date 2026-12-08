@@ -620,6 +620,8 @@ tests/namespace-types.test.vn|interface|2|2|2
 tests/namespace-types.test.vn|runtime|1|0|0
 tests/namespaces-across-modules.test.vn|core member|0|6|0
 tests/namespaces-across-modules.test.vn|declared|2|0|2
+tests/narrowed-comparison.test.vn|declared|0|0|1
+tests/narrowed-comparison.test.vn|union|3|0|1
 tests/narrowing-after-a-failed-conjunction.test.vn|declared|0|0|1
 tests/narrowing-follows-assignment.test.vn|declared|0|0|1
 tests/narrowing-follows-assignment.test.vn|union|9|0|2

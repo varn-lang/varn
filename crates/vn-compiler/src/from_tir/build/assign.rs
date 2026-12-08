@@ -229,7 +229,7 @@ impl<'m> Builder<'m> {
         }
     }
 
-    pub(super) fn narrow_to_bool(&mut self, value: Value, ty: BackendTy) -> Value {
+    pub(super) fn narrow_to_read(&mut self, value: Value, ty: BackendTy) -> Value {
         if ty == BackendTy::Bool && self.value_ty(value) != BackendTy::Bool {
             return self.emit(
                 SsaOp::Convert {
@@ -239,7 +239,32 @@ impl<'m> Builder<'m> {
                 BackendTy::Bool,
             );
         }
-        value
+        match ty.representation() {
+            BackendTy::Num(_) | BackendTy::Str | BackendTy::Char => self.coerce(value, ty),
+            BackendTy::Literal(_)
+            | BackendTy::Bool
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(_)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => value,
+        }
     }
 
     pub(super) fn lower_var(&mut self, res: &Resolution, ty: BackendTy) -> Result<Value> {
