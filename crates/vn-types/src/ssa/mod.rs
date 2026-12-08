@@ -68,11 +68,7 @@ pub struct SsaResume {
 
 impl SsaInst {
     pub fn def(&self) -> Option<ValueId> {
-        if matches!(self.op, SsaOp::Try { .. }) {
-            None
-        } else {
-            self.dest
-        }
+        self.dest
     }
 
     pub fn cache_slot(&self) -> Result<u16, String> {

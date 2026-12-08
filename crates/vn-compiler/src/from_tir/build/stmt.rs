@@ -275,10 +275,7 @@ impl<'m> Builder<'m> {
                 let landing = self.new_block();
                 let exit = self.new_block();
 
-                let try_val = self.emit(
-                    SsaOp::Try { handler: landing },
-                    BackendTy::Dynamic(DynReason::Boxed),
-                );
+                self.emit_effect(SsaOp::Try { handler: landing });
 
                 self.try_depth += 1;
                 self.lower_block(body)?;
@@ -296,10 +293,7 @@ impl<'m> Builder<'m> {
                 self.add_pred(landing, try_entry);
                 self.seal_block(landing);
                 self.current = landing;
-                let err = self.emit(
-                    SsaOp::CatchParam { try_val },
-                    BackendTy::Dynamic(DynReason::Boxed),
-                );
+                let err = self.emit(SsaOp::CatchParam, BackendTy::Dynamic(DynReason::Boxed));
                 self.store_var(SsaVar::Local(catch_local.0), err);
                 self.lower_block(catch_body)?;
                 if self.is_open() {

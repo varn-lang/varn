@@ -7,10 +7,10 @@ mod build;
 #[path = "values/calls.rs"]
 mod calls;
 #[path = "values/closure.rs"]
-mod closure;
+pub(super) mod closure;
 #[path = "values/scalars.rs"]
 mod scalars;
-use super::super::ir::{BlockId, Inst};
+use super::super::ir::Inst;
 use crate::OptError;
 use std::sync::Arc;
 use vn_core::OpCode;
@@ -27,7 +27,6 @@ pub(super) fn emit_value(
     ic_slot: Option<u8>,
     source_file: &Arc<str>,
     nparams: usize,
-    fixups: &mut Vec<(usize, BlockId)>,
     closure_const: &mut Option<u16>,
     scope: &crate::from_tir::compile::ModuleScope,
 ) -> Result<()> {
@@ -274,12 +273,12 @@ pub(super) fn emit_value(
         SsaOp::MakeEnumVariant { def } => {
             closure::emit_make_enum_variant(chunk, d, def, line);
         }
-        SsaOp::Try { handler } => {
-            closure::emit_try(chunk, d, *handler, fixups, line);
+        SsaOp::Try { .. } => {
+            return Err(OptError::Internal(
+                "ssa-emit: try is emitted by the block walk".to_owned(),
+            ));
         }
-        SsaOp::CatchParam { try_val } => {
-            closure::emit_catch_param(chunk, d, *try_val, reg, line);
-        }
+        SsaOp::CatchParam => {}
         SsaOp::LoadModule { source } => {
             access::emit_load_module(chunk, d, source, line);
         }

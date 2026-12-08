@@ -258,7 +258,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::DefineMember { .. }
                         | SsaOp::MakeEnumVariant { .. }
                         | SsaOp::PopTry
-                        | SsaOp::CatchParam { .. }
+                        | SsaOp::CatchParam
                         | SsaOp::CloseUpvalues { .. }
                         | SsaOp::LoadModule { .. }
                         | SsaOp::StoreModuleSlot { .. }

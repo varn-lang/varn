@@ -144,6 +144,9 @@ pub(super) fn lower_block(
         {
             continue;
         }
+        if matches!(inst.op, vn_types::ssa::SsaOp::CatchParam) {
+            continue;
+        }
         if let Some(d) = inst.def() {
             ctx.views.forget(b, d);
         }

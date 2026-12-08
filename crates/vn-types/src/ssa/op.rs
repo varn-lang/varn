@@ -104,9 +104,7 @@ pub enum SsaOp {
 
     PopTry,
 
-    CatchParam {
-        try_val: ValueId,
-    },
+    CatchParam,
 
     StoreGlobalIdx {
         slot: u32,

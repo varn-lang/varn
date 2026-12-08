@@ -160,7 +160,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::LoadNativeGlobalIdx(..)
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::MakeClosure { .. }
         | SsaOp::LoadCaptured { .. }

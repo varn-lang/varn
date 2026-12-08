@@ -98,7 +98,7 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::LoadNativeGlobalIdx(_)
         | SsaOp::Try { .. }
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::MakeClosure { .. }
         | SsaOp::LoadUpvalue(_)

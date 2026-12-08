@@ -210,7 +210,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::CloseUpvalues { .. }
         | SsaOp::LoadModule { .. }
         | SsaOp::StoreModuleSlot { .. }

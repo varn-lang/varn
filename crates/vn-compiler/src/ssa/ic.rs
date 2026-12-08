@@ -165,7 +165,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::CloseUpvalues { .. }
         | SsaOp::LoadModule { .. }
         | SsaOp::StoreModuleSlot { .. }

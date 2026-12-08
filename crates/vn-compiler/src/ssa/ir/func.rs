@@ -47,6 +47,14 @@ impl SsaFunc {
         id
     }
 
+    pub fn catch_value(&self, handler: BlockId) -> Option<Value> {
+        self.block(handler)
+            .insts
+            .iter()
+            .find(|inst| matches!(inst.kind, SsaOp::CatchParam))
+            .and_then(|inst| inst.dest)
+    }
+
     pub fn value_ty(&self, v: Value) -> BackendTy {
         self.values[v.0 as usize].ty
     }

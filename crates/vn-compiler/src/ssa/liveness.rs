@@ -32,7 +32,6 @@ impl Liveness {
         for (b, handlers) in protecting.iter().enumerate() {
             succ[b].clone_from(handlers);
         }
-        let error_slots = error_slots(ssa);
         let mut idx = 0u32;
         for &b in order {
             let block = &ssa.blocks[b];
@@ -50,8 +49,7 @@ impl Liveness {
                     if last[u.0 as usize] < idx {
                         last[u.0 as usize] = idx;
                     }
-                    let is_error_slot = error_slots.iter().any(|&(_, slot)| slot == u.0);
-                    if !is_error_slot && !local_defined.contains(&u.0) {
+                    if !local_defined.contains(&u.0) {
                         uses[b].insert(u.0);
                     }
                 }
@@ -127,13 +125,6 @@ impl Liveness {
                 }
             }
         }
-        for &(handler, slot) in &error_slots {
-            for &b in order {
-                if protecting[b].contains(&handler) && end[slot as usize] < term_idx[b] {
-                    end[slot as usize] = term_idx[b];
-                }
-            }
-        }
         for v in 0..nvals {
             if def[v] != u32::MAX && end[v] < def[v] {
                 end[v] = def[v];
@@ -175,9 +166,6 @@ impl Liveness {
             }
         }
 
-        for (_, slot) in error_slots(ssa) {
-            live.remove(&slot);
-        }
         let mut out: Vec<Value> = live.into_iter().map(Value).collect();
         out.sort_unstable_by_key(|v| v.0);
         out
@@ -215,15 +203,4 @@ fn protecting_handlers(ssa: &SsaFunc) -> Vec<Vec<usize>> {
         }
     }
     protecting
-}
-
-fn error_slots(ssa: &SsaFunc) -> Vec<(usize, u32)> {
-    ssa.blocks
-        .iter()
-        .flat_map(|block| &block.insts)
-        .filter_map(|inst| match (&inst.kind, inst.dest) {
-            (SsaOp::Try { handler }, Some(dest)) => Some((handler.0 as usize, dest.0)),
-            _ => None,
-        })
-        .collect()
 }

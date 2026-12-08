@@ -85,21 +85,11 @@ pub(super) fn landing_maps(ssa: &SsaProto) -> Result<(LandingLive, LandingError)
             landing_live.insert(e.block.0 as usize, e.live.clone());
         }
     }
-    for blk in &ssa.blocks {
+    for (h, blk) in ssa.blocks.iter().enumerate() {
         for inst in &blk.insts {
-            if let vn_types::ssa::SsaOp::Try { .. } = &inst.op
-                && let Some(catch_value) = inst.dest
-                && let Some(landing) = inst.try_landing()
-                && let Some(e) = ssa.catch_at(landing.ip as usize)
-            {
-                let h = e.block.0 as usize;
-                if let Some(prev) = landing_error.get(&h) {
-                    if *prev != catch_value {
-                        return Err("from_ssa: handler shared by two try values".into());
-                    }
-                } else {
-                    landing_error.insert(h, catch_value);
-                }
+            if let vn_types::ssa::SsaOp::CatchParam = &inst.op {
+                let value = inst.dest.ok_or("from_ssa: catch value without dest")?;
+                landing_error.insert(h, value);
             }
         }
     }

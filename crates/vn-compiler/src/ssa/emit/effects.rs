@@ -255,7 +255,7 @@ pub(super) fn emit_effect(
         | SsaOp::MakeClass { .. }
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::Try { .. }
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::LoadModule { .. }
         | SsaOp::Await { .. }
         | SsaOp::Spawn { .. }

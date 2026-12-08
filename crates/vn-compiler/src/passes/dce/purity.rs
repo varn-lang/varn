@@ -31,8 +31,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | LoadCaptured { .. }
         | KindOf { .. }
         | ModuleSlot { .. }
-        | This
-        | CatchParam { .. } => true,
+        | This => true,
 
         GetFixedField { .. } | ArrayGetIndex { .. } | BytesGetIndex { .. } | MapGetIndex { .. } => {
             true
@@ -145,6 +144,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | AssertNotNull { .. }
         | Await { .. }
         | Spawn { .. }
-        | Yield { .. } => false,
+        | Yield { .. }
+        | CatchParam => false,
     }
 }

@@ -33,7 +33,6 @@ pub(super) fn emit_try(
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
     catch_ip: u32,
-    catch_value: ValueId,
     live: &[ValueId],
 ) -> Result<(), String> {
     let fr = ctx.frame_for("try/throw")?;
@@ -47,17 +46,7 @@ pub(super) fn emit_try(
         .catch_at(catch_ip as usize)
         .ok_or_else(|| format!("from_ssa: no catch entry at ip {catch_ip}"))?;
     let h = e.block.0 as usize;
-    {
-        let mut st = ctx.pure_try.borrow_mut();
-        if let Some(prev) = st.landing_error.get(&h) {
-            if *prev != catch_value {
-                return Err("from_ssa: handler shared by two try values".into());
-            }
-        } else {
-            st.landing_error.insert(h, catch_value);
-        }
-        st.stack.push(h);
-    }
+    ctx.pure_try.borrow_mut().stack.push(h);
     Ok(())
 }
 
@@ -117,17 +106,6 @@ pub(super) fn emit_throw_boxed(
         b.ins().jump(err, &[]);
         Ok(())
     }
-}
-
-pub(super) fn emit_catch_param(
-    values: &[Option<Value>],
-    try_val: ValueId,
-) -> Result<Value, String> {
-    values
-        .get(try_val.0 as usize)
-        .copied()
-        .flatten()
-        .ok_or_else(|| format!("from_ssa: catch value {try_val} not defined at landing"))
 }
 
 pub(super) fn site_store(ctx: &Ctx<'_>) -> Option<super::super::emit::SiteStore> {

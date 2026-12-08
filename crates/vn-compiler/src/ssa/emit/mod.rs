@@ -105,6 +105,20 @@ pub(crate) fn emit_function_meta(
         for (idx, inst) in insts.iter().enumerate() {
             inst_off[b][idx] = chunk.code.len();
             chunk.scope_cursor = inst.scope;
+            if let SsaOp::Try { handler } = &inst.kind {
+                let error = ssa.catch_value(*handler).ok_or_else(|| {
+                    OptError::Internal("ssa-emit: handler without a catch value".to_owned())
+                })?;
+                values::closure::emit_try(
+                    &mut chunk,
+                    reg[error.0 as usize],
+                    *handler,
+                    &mut fixups,
+                    inst.line,
+                );
+                inst_next[b][idx] = chunk.code.len();
+                continue;
+            }
             emit_inst(
                 &mut chunk,
                 inst,
@@ -115,7 +129,6 @@ pub(crate) fn emit_function_meta(
                 ic.emit_slot(b, idx),
                 &source_file,
                 nparams,
-                &mut fixups,
                 &imms,
                 &mut closure_consts[b][idx],
                 scope,
@@ -284,7 +297,6 @@ fn emit_inst(
     ic_slot: Option<u8>,
     source_file: &Arc<str>,
     nparams: usize,
-    fixups: &mut Vec<(usize, BlockId)>,
     imms: &Immediates,
 
     closure_const: &mut Option<u16>,
@@ -331,7 +343,6 @@ fn emit_inst(
         ic_slot,
         source_file,
         nparams,
-        fixups,
         closure_const,
         scope,
     )

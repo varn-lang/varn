@@ -72,7 +72,7 @@ pub(super) fn emit_make_enum_variant(
     chunk.write(def_idx, line);
 }
 
-pub(super) fn emit_try(
+pub(in crate::ssa::emit) fn emit_try(
     chunk: &mut Chunk,
     d: u8,
     handler: BlockId,
@@ -85,10 +85,6 @@ pub(super) fn emit_try(
     chunk.write(0xFFFF, line);
     chunk.write(0xFFFF, line);
     fixups.push((pos, handler));
-}
-
-pub(super) fn emit_catch_param(chunk: &mut Chunk, d: u8, try_val: Value, reg: &[u8], line: u32) {
-    chunk.emit_rr(OpCode::Move, d, reg[try_val.0 as usize], line);
 }
 
 pub(super) fn emit_await(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], line: u32) {

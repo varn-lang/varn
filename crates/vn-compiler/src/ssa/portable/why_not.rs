@@ -73,7 +73,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::MakeEnumVariant { .. }
         | other @ SsaOp::Try { .. }
         | other @ SsaOp::PopTry
-        | other @ SsaOp::CatchParam { .. }
+        | other @ SsaOp::CatchParam
         | other @ SsaOp::CloseUpvalues { .. }
         | other @ SsaOp::LoadModule { .. }
         | other @ SsaOp::StoreModuleSlot { .. }

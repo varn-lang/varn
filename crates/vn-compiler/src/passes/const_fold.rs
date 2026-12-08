@@ -141,7 +141,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::MakeEnumVariant { .. }
                 | SsaOp::Try { .. }
                 | SsaOp::PopTry
-                | SsaOp::CatchParam { .. }
+                | SsaOp::CatchParam
                 | SsaOp::CloseUpvalues { .. }
                 | SsaOp::LoadModule { .. }
                 | SsaOp::StoreModuleSlot { .. }
@@ -228,7 +228,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::CloseUpvalues { .. }
         | SsaOp::LoadModule { .. }
         | SsaOp::StoreModuleSlot { .. }

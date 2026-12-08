@@ -66,7 +66,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::CloseUpvalues { .. }
         | SsaOp::LoadModule { .. }
         | SsaOp::StoreModuleSlot { .. }

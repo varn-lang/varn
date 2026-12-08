@@ -16,6 +16,7 @@ impl SsaOp {
             | SsaOp::LoadNativeGlobalIdx(_)
             | SsaOp::PopTry
             | SsaOp::Try { .. }
+            | SsaOp::CatchParam
             | SsaOp::LoadCaptured { .. }
             | SsaOp::LoadUpvalue(_)
             | SsaOp::This
@@ -85,7 +86,6 @@ impl SsaOp {
                 f(*object);
                 args.iter().for_each(|a| f(*a));
             }
-            SsaOp::CatchParam { try_val } => f(*try_val),
             SsaOp::StoreGlobalIdx { value, .. }
             | SsaOp::StoreCaptured { value, .. }
             | SsaOp::StoreUpvalue { value, .. }
@@ -180,6 +180,7 @@ impl SsaOp {
             | SsaOp::LoadNativeGlobalIdx(_)
             | SsaOp::PopTry
             | SsaOp::Try { .. }
+            | SsaOp::CatchParam
             | SsaOp::LoadCaptured { .. }
             | SsaOp::LoadUpvalue(_)
             | SsaOp::This
@@ -251,7 +252,6 @@ impl SsaOp {
                 f(object);
                 args.iter_mut().for_each(&mut f);
             }
-            SsaOp::CatchParam { try_val } => f(try_val),
             SsaOp::StoreGlobalIdx { value, .. }
             | SsaOp::StoreCaptured { value, .. }
             | SsaOp::StoreUpvalue { value, .. }

@@ -53,7 +53,7 @@ pub(super) fn needs_frame(ssa: &SsaProto, op: &SsaOp) -> bool {
             | SsaOp::CloseUpvalues { .. }
             | SsaOp::Try { .. }
             | SsaOp::PopTry
-            | SsaOp::CatchParam { .. }
+            | SsaOp::CatchParam
             | SsaOp::MakeEnumVariant { .. }
             | SsaOp::IntrinsicCall { .. }
             | SsaOp::ArrayGetIndex { .. }

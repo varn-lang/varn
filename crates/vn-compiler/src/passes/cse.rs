@@ -220,7 +220,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
-        | SsaOp::CatchParam { .. }
+        | SsaOp::CatchParam
         | SsaOp::CloseUpvalues { .. }
         | SsaOp::LoadModule { .. }
         | SsaOp::StoreModuleSlot { .. }

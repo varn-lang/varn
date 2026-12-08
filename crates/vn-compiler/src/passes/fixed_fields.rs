@@ -93,7 +93,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     | SsaOp::MakeEnumVariant { .. }
                     | SsaOp::Try { .. }
                     | SsaOp::PopTry
-                    | SsaOp::CatchParam { .. }
+                    | SsaOp::CatchParam
                     | SsaOp::CloseUpvalues { .. }
                     | SsaOp::LoadModule { .. }
                     | SsaOp::StoreModuleSlot { .. }

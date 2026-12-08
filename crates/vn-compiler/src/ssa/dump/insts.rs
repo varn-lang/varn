@@ -309,7 +309,7 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         ),
         SsaOp::Try { handler } => format!("try b{}", handler.0),
         SsaOp::PopTry => "poptry".to_owned(),
-        SsaOp::CatchParam { try_val } => format!("catchparam {}", val(*try_val)),
+        SsaOp::CatchParam => "catchparam".to_owned(),
         SsaOp::CloseUpvalues { vars } => format!("closeupvalues {:?}", vars),
         SsaOp::LoadModule { source } => format!("loadmodule {source}"),
         SsaOp::StoreModuleSlot { value, slot } => {

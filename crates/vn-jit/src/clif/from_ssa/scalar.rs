@@ -227,8 +227,7 @@ pub(super) fn emit_inst(
         }
         SsaOp::Try { .. } => {
             let landing = inst.resume_point()?;
-            let catch_value = dest.ok_or("from_ssa: try without dest")?;
-            exceptions::emit_try(b, ctx, values, landing.ip, catch_value, &landing.live)?;
+            exceptions::emit_try(b, ctx, values, landing.ip, &landing.live)?;
             return Ok(None);
         }
         SsaOp::PopTry => {
@@ -236,10 +235,7 @@ pub(super) fn emit_inst(
             return Ok(None);
         }
 
-        SsaOp::CatchParam { try_val } => {
-            let boxed = exceptions::emit_catch_param(values, *try_val)?;
-            return Ok(Some(Out::Boxed(boxed)));
-        }
+        SsaOp::CatchParam => return Ok(None),
         SsaOp::StoreGlobalIdx { slot, value } => {
             let boxed = heap::boxed_value(b, ctx, values, *value)?;
             globals::emit_store(b, ctx, *slot, boxed)?;
