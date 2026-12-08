@@ -7,6 +7,7 @@ edition.workspace = true
 profiling = ["vn-vm/profiling", "vn-interp/profiling", "vn-machine/profiling"]
 
 [dependencies]
+vn-sem = { path = "../vn-sem" }
 vn-core     = { path = "../vn-core" }
 vn-types    = { path = "../vn-types" }
 vn-modules  = { path = "../vn-modules" }

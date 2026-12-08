@@ -2,6 +2,7 @@ use vn_core::ast::{AstArena, Program};
 use vn_core::AtomInterner;
 
 pub fn verify_synthetic_imports(
+    library: &vn_modules::library::Library,
     module_path: &str,
     program: &Program,
     ast_arena: &AstArena,
@@ -14,7 +15,7 @@ pub fn verify_synthetic_imports(
         if written.iter().any(|site| site.specifier == src) {
             continue;
         }
-        if vn_modules::is_prelude_module(src) {
+        if library.is_prelude_module(src) {
             continue;
         }
         return Err(format!(

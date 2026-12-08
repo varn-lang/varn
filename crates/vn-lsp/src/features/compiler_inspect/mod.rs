@@ -34,33 +34,31 @@ pub fn execute_command(
         )?))),
         "vn.getCFG" => Ok(Some(compile_and_get_cfg_json(&*document()?)?)),
         "vn.memoryStats" => Ok(Some(memory_stats(workspace))),
-        "vn.stdList" => Ok(Some(std_list())),
+        "vn.stdList" => Ok(Some(std_list(workspace.resolver().library()))),
         "vn.stdRead" => {
             let spec = arguments
                 .first()
                 .and_then(|v| v.as_str())
                 .ok_or_else(|| "Missing specifier argument".to_string())?;
-            Ok(Some(serde_json::Value::String(std_read(spec)?)))
+            Ok(Some(serde_json::Value::String(std_read(
+                workspace.resolver().library(),
+                spec,
+            )?)))
         }
         _ => Err(format!("Unknown command: {command}")),
     }
 }
 
-fn std_list() -> serde_json::Value {
-    let mut specs: Vec<&str> = vn_modules::provider::get()
-        .map(|p| p.all_specs().iter().map(|s| s.id).collect())
-        .unwrap_or_default();
-    specs.sort();
+fn std_list(library: &vn_modules::library::Library) -> serde_json::Value {
+    let specs: Vec<&str> = library.specs().iter().map(|s| s.id).collect();
     serde_json::Value::Array(specs.into_iter().map(serde_json::Value::from).collect())
 }
 
-fn std_read(specifier: &str) -> Result<String, String> {
-    if let Some(provider) = vn_modules::provider::get()
-        && let Some(source) = provider.module(specifier).map(|m| m.source)
-    {
+fn std_read(library: &vn_modules::library::Library, specifier: &str) -> Result<String, String> {
+    if let Some(source) = library.module(specifier).map(|m| m.source) {
         return Ok(source.to_owned());
     }
-    let path = crate::workspace::std_sources::resolve_module_file(specifier)
+    let path = crate::workspace::std_sources::resolve_module_file(library, specifier)
         .ok_or_else(|| format!("Unknown std module: {specifier}"))?;
     std::fs::read_to_string(&path).map_err(|e| format!("Cannot read {specifier}: {e}"))
 }
@@ -163,6 +161,7 @@ fn emit_tir(state: &DocumentState) -> Result<TirModule, String> {
         );
     }
     Ok(vn_emit::emit_module(
+        state.resolver.library(),
         program,
         &state.ast_arena,
         &state.db.bind,

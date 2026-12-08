@@ -73,10 +73,9 @@ fn run_cli() {
             process::exit(e.exit_code().code());
         }
     };
-    bootstrap::init(&project);
-    let session = std::sync::Arc::new(vn_pipeline::Session::of(vn_toolchain::TOOLCHAIN, project));
+    let session = bootstrap::session(&cli.command, project);
 
-    if let Err(e) = bootstrap::require_std(&cli.command) {
+    if let Err(e) = bootstrap::require_std(&cli.command, &session) {
         terminal::error(&e);
         process::exit(e.exit_code().code());
     }

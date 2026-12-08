@@ -32,6 +32,7 @@ use vn_sem::output::TypeEntry;
 use vn_tir::{BackendTy, SigId, TirFunction, TirModule, TyTable};
 
 pub fn emit_module(
+    library: &vn_modules::library::Library,
     program: &Program,
     ast_arena: &AstArena,
     bind: &BindResult,
@@ -51,7 +52,8 @@ pub fn emit_module(
     } = tables::build(bind, desugar, &mut types);
 
     let mut declared = module_globals::collect_declared(program, ast_arena, interner, bind);
-    let prelude = prelude::prelude_imports(&program.filename, &declared, ast_arena, interner);
+    let prelude =
+        prelude::prelude_imports(library, &program.filename, &declared, ast_arena, interner);
     let linked_extensions = extensions::extension_imports(bind, desugar, &declared);
     for import in prelude.iter().chain(&linked_extensions) {
         declared.extend(import.specs.iter().map(|spec| spec.local.clone()));
@@ -93,10 +95,10 @@ pub fn emit_module(
         &member_types,
     );
 
-    let core_ops = module_globals::core_method_ops(bind);
-    let core_static_ops = module_globals::core_static_ops(bind);
+    let core_ops = module_globals::core_method_ops(library, bind);
+    let core_static_ops = module_globals::core_static_ops(library, bind);
     let math_intrinsics = math_intrinsic_imports(program, ast_arena, interner);
-    let native_targets = native_targets(program, ast_arena, interner, bind);
+    let native_targets = native_targets(library, program, ast_arena, interner, bind);
 
     let free_functions::FreeFunctions {
         list: free_fns,

@@ -80,7 +80,7 @@ fn rehome_to_declaring_module(
     if origin == bind.source_file.as_ref() {
         return None;
     }
-    let map = if vn_binder::paths::is_known_module(&origin) {
+    let map = if resolver.library().is_known_module(&origin) {
         resolver.stdlib_exports(&origin)
     } else {
         resolver.module_exports(&origin, visiting)
@@ -192,7 +192,7 @@ pub(super) fn collect_exports(
                 ..
             } => {
                 let src_str = bind.interner.resolve(*src);
-                let src_exports = if vn_binder::paths::is_known_module(src_str) {
+                let src_exports = if resolver.library().is_known_module(src_str) {
                     resolver.stdlib_exports(src_str)
                 } else {
                     let src_abs = vn_binder::paths::resolve_relative(resolver, base_dir, src_str);
@@ -224,7 +224,7 @@ pub(super) fn collect_exports(
                 ..
             } => {
                 let source_str = bind.interner.resolve(*source);
-                let src_exports = if vn_binder::paths::is_known_module(source_str) {
+                let src_exports = if resolver.library().is_known_module(source_str) {
                     resolver.stdlib_exports(source_str)
                 } else {
                     let src_abs =
@@ -259,7 +259,7 @@ pub(super) fn collect_exports(
             } => {
                 let source_str = bind.interner.resolve(*source);
                 let ns_str = bind.interner.resolve(*ns);
-                let src_abs = if vn_binder::paths::is_known_module(source_str) {
+                let src_abs = if resolver.library().is_known_module(source_str) {
                     source_str.to_string()
                 } else {
                     let src_abs =
@@ -267,7 +267,7 @@ pub(super) fn collect_exports(
                     resolver.record_dep(abs_path, &src_abs);
                     src_abs
                 };
-                let src_exports = if vn_binder::paths::is_known_module(source_str) {
+                let src_exports = if resolver.library().is_known_module(source_str) {
                     resolver.stdlib_exports(source_str)
                 } else {
                     resolver.module_exports(&src_abs, visiting)

@@ -26,7 +26,7 @@ pub fn generate_auto_imports_action(
         return actions;
     }
 
-    for module in vn_modules::std_module_ids() {
+    for module in resolver.library().std_module_ids() {
         if resolver.stdlib_exports(module).contains_key(sym_name)
             && let Some(action) = create_import_action(uri, diag, sym_name, module)
         {
@@ -38,7 +38,8 @@ pub fn generate_auto_imports_action(
         let defs = idx.definitions_of(sym_name);
         for entry in defs {
             if entry.uri.as_ref() != uri.as_str()
-                && let Some(specifier) = uri_to_specifier(uri.as_str(), &entry.uri)
+                && let Some(specifier) =
+                    uri_to_specifier(resolver.library(), uri.as_str(), &entry.uri)
                 && vn_core::ModuleKind::of(&specifier).is_none()
                 && let Some(action) = create_import_action(uri, diag, sym_name, &specifier)
             {

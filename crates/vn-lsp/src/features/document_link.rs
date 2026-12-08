@@ -1,5 +1,6 @@
 use crate::document::DocumentState;
 use tower_lsp_f::lsp_types::{DocumentLink, Position, Range, Uri};
+use vn_sem::resolver::ImportResolver;
 
 pub fn build_document_links(state: &DocumentState) -> Vec<DocumentLink> {
     let mut out = Vec::new();
@@ -50,7 +51,8 @@ pub fn build_document_links(state: &DocumentState) -> Vec<DocumentLink> {
 
 fn resolve_specifier(state: &DocumentState, spec: &str) -> Option<Uri> {
     if vn_core::ModuleKind::Stdlib.owns(spec) {
-        let path = crate::workspace::std_sources::resolve_module_file(spec)?;
+        let path =
+            crate::workspace::std_sources::resolve_module_file(state.resolver.library(), spec)?;
         return Uri::from_file_path(path).ok();
     }
     if spec.starts_with("./") || spec.starts_with("../") || spec.starts_with('/') {
@@ -63,7 +65,9 @@ fn resolve_specifier(state: &DocumentState, spec: &str) -> Option<Uri> {
         let uri = vn_modules::resolver::path_to_uri(&normalized);
         return Uri::parse(&uri).ok();
     }
-    if let Some(path) = crate::workspace::std_sources::resolve_module_file(spec) {
+    if let Some(path) =
+        crate::workspace::std_sources::resolve_module_file(state.resolver.library(), spec)
+    {
         return Uri::from_file_path(path).ok();
     }
     None

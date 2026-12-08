@@ -9,7 +9,7 @@ pub fn execute(session: &vn_pipeline::Session, cmd: InspectCommands) -> Result<(
             Ok(())
         }
         InspectCommands::Natives => {
-            crate::debug_print::natives();
+            crate::debug_print::natives(&session.distribution().library);
             Ok(())
         }
         InspectCommands::Machine(args) => super::view::execute(session, ViewKind::Machine, args),

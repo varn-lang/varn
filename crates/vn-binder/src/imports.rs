@@ -7,7 +7,7 @@ impl<'r> super::Binder<'r> {
     pub(super) fn bind_import(&mut self, i: &ImportDecl) {
         let source_str = self.interner.resolve(i.source).to_string();
         use vn_modules::layer::{check_import, check_resolved_import, Layer};
-        let from = Layer::of_source_file(&self.source_file);
+        let from = self.resolver.library().layer_of_file(&self.source_file);
         if let Err(message) = check_import(from, &source_str) {
             self.emit(Diagnostic::error(ErrorCode::InvalidImportPath, message).with_range(i.range));
 
@@ -45,9 +45,11 @@ impl<'r> super::Binder<'r> {
                 );
                 return;
             }
-            if let Err(message) =
-                check_resolved_import(from, Layer::of_source_file(abs), &source_str)
-            {
+            if let Err(message) = check_resolved_import(
+                from,
+                self.resolver.library().layer_of_file(abs),
+                &source_str,
+            ) {
                 self.emit(
                     Diagnostic::error(ErrorCode::InvalidImportPath, message).with_range(i.range),
                 );
@@ -55,7 +57,7 @@ impl<'r> super::Binder<'r> {
             }
         }
 
-        let is_stdlib = !is_relative && crate::paths::is_known_module(&source_str);
+        let is_stdlib = !is_relative && self.resolver.library().is_known_module(&source_str);
 
         let relative_exports = if let Some(abs) = &resolved_target {
             let mut visiting = vec![self.source_file.to_string()];
@@ -167,7 +169,7 @@ impl<'r> super::Binder<'r> {
             let module_path: Option<Arc<str>> = resolved_target
                 .clone()
                 .or_else(|| {
-                    if crate::paths::is_known_module(&source_str) {
+                    if self.resolver.library().is_known_module(&source_str) {
                         Some(source_str.clone())
                     } else {
                         None
@@ -321,9 +323,9 @@ impl<'r> super::Binder<'r> {
         source: vn_core::Atom,
         range: &vn_core::SourceRange,
     ) -> bool {
-        use vn_modules::layer::{check_import, check_resolved_import, Layer};
+        use vn_modules::layer::{check_import, check_resolved_import};
         let source_str = self.interner.resolve(source).to_string();
-        let from = Layer::of_source_file(&self.source_file);
+        let from = self.resolver.library().layer_of_file(&self.source_file);
         if let Err(message) = check_import(from, &source_str) {
             self.emit(Diagnostic::error(ErrorCode::InvalidImportPath, message).with_range(*range));
             return false;
@@ -340,9 +342,11 @@ impl<'r> super::Binder<'r> {
                 );
                 return false;
             }
-            if let Err(message) =
-                check_resolved_import(from, Layer::of_source_file(&resolved), &source_str)
-            {
+            if let Err(message) = check_resolved_import(
+                from,
+                self.resolver.library().layer_of_file(&resolved),
+                &source_str,
+            ) {
                 self.emit(
                     Diagnostic::error(ErrorCode::InvalidImportPath, message).with_range(*range),
                 );
@@ -354,7 +358,7 @@ impl<'r> super::Binder<'r> {
 
     fn record_reexport_dep(&mut self, source: vn_core::Atom) {
         let spec = self.interner.resolve(source).to_string();
-        let dep = if crate::paths::is_known_module(&spec) {
+        let dep = if self.resolver.library().is_known_module(&spec) {
             Some(spec)
         } else {
             let base = std::path::Path::new(self.source_file.as_ref())

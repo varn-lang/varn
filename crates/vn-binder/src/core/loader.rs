@@ -36,7 +36,7 @@ pub fn merge_core_members(bind: &mut BindResult, resolver: &dyn ImportResolver) 
 }
 
 pub fn build_core_exports(resolver: &dyn ImportResolver) -> CoreExports {
-    exports_of(resolver, vn_modules::core_module_ids())
+    exports_of(resolver, resolver.library().core_module_ids())
 }
 
 fn exports_of<'a>(
@@ -66,7 +66,7 @@ fn exports_of<'a>(
 
 pub fn build_core_members(resolver: &dyn ImportResolver) -> CoreMembers {
     let mut members = CoreMembers::default();
-    for spec in vn_modules::core_module_ids() {
+    for spec in resolver.library().core_module_ids() {
         if let Some(rb) = resolver.stdlib_bind(spec) {
             Arc::make_mut(&mut members.table).absorb(&rb.ty_table);
             let scope = rb.scopes.get(rb.global_scope);

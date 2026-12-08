@@ -1,9 +1,5 @@
 use std::path::Path;
 
-pub fn is_known_module(specifier: &str) -> bool {
-    vn_modules::resolver::is_known_module(specifier)
-}
-
 pub fn resolve_package_specifier_path(base_dir: &Path, specifier: &str) -> Result<String, String> {
     vn_modules::resolve_pkg_specifier(base_dir, specifier)
 }

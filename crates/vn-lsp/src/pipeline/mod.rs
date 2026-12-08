@@ -3,6 +3,7 @@ mod params;
 use rustc_hash::FxHashMap;
 use vn_pipeline::{Analysis, Session, Source};
 use vn_sem::output::Interrupt;
+use vn_sem::resolver::ImportResolver;
 
 use crate::document::{uri_to_path, DocumentAnalysis, LspDiag, RelatedLocation, TokenRecord};
 use vn_core::ast::{AstArena, Decl, ExportDecl, StmtId, StmtKind};
@@ -53,7 +54,6 @@ pub fn run_pipeline(
     depth: Depth,
     interrupt: &Interrupt,
 ) -> DocumentAnalysis {
-    vn_builtins::register_provider();
     let path = uri_to_path(&uri);
     let resolver = session.shared_resolver();
 
@@ -167,9 +167,7 @@ pub fn run_pipeline(
     if diagnostics
         .iter()
         .any(|d| d.message.starts_with("cannot resolve module 'std:"))
-        && vn_modules::provider::get()
-            .and_then(|p| p.std_provenance())
-            .is_none()
+        && session.resolver().library().description().is_none()
     {
         diagnostics.insert(
             0,

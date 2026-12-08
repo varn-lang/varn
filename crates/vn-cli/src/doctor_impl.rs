@@ -2,7 +2,7 @@ use crate::error::CliError;
 
 type CliResult<T> = Result<T, CliError>;
 
-pub fn run_doctor() -> CliResult<()> {
+pub fn run_doctor(library: &vn_modules::library::Library) -> CliResult<()> {
     println!("Varn Doctor");
     println!("  version: {}", env!("CARGO_PKG_VERSION"));
     match std::env::current_exe() {
@@ -21,7 +21,7 @@ pub fn run_doctor() -> CliResult<()> {
         None => println!("  VN_STD: <not set>"),
     }
 
-    match vn_modules::provider::get().and_then(|p| p.std_provenance()) {
+    match library.description() {
         Some((desc, prov)) => {
             let origin = match prov {
                 vn_modules::std_root::StdProvenance::ProjectOverride => "vn.toml override",
@@ -48,7 +48,7 @@ pub fn run_doctor() -> CliResult<()> {
         println!("    {name}: unknown VN_ variable (typo?)");
     }
 
-    match vn_builtins::std_load_error() {
+    match library.load_error() {
         Some(reason) => {
             println!("  status: BROKEN");
             Err(CliError::fatal(reason))

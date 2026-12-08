@@ -67,6 +67,7 @@ fn build_program(
         );
     }
     let (bundle, stats) = vn_aot::build_bundle(
+        &session.distribution().library,
         &compiled.program,
         &loader,
         crate::policy::embedded_capabilities(permissions),
@@ -78,7 +79,7 @@ fn build_program(
     let runtime_path = runtime_path(stub, &platform)?;
     vn_aot_rt::Carrier::attach(
         &vn_aot_rt::APPENDED_TRAILER,
-        session.toolchain().runtime,
+        session.distribution().toolchain.runtime,
         &runtime_path,
         Path::new(out_path),
         &bundle,

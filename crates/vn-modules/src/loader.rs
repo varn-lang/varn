@@ -5,6 +5,8 @@ use std::sync::Arc;
 
 use vn_core::ModuleId;
 
+use crate::library::Library;
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Provenance {
     Memory,
@@ -92,9 +94,9 @@ pub trait ModuleLoader: Send + Sync {
     fn source(&self, id: &ModuleId) -> Result<ModuleSource, LoadError>;
 }
 
-pub struct ProviderLoader;
+pub struct LibraryLoader(pub Arc<Library>);
 
-impl ProviderLoader {
+impl LibraryLoader {
     fn specifier(id: &ModuleId) -> Option<&str> {
         match id {
             ModuleId::Core(s) | ModuleId::Std(s) | ModuleId::Runtime(s) => Some(s.as_ref()),
@@ -103,22 +105,18 @@ impl ProviderLoader {
     }
 }
 
-impl ModuleLoader for ProviderLoader {
+impl ModuleLoader for LibraryLoader {
     fn source(&self, id: &ModuleId) -> Result<ModuleSource, LoadError> {
         let Some(spec) = Self::specifier(id) else {
             return Err(LoadError::NotFound { id: id.clone() });
         };
-        let Some(provider) = crate::provider::get() else {
-            return Err(LoadError::NotFound { id: id.clone() });
-        };
-
-        if let Some(m) = provider.module(spec) {
+        if let Some(m) = self.0.module(spec) {
             let mut src = ModuleSource::from_text(id.clone(), m.source, Provenance::Bundle);
             src.interface = m.interface;
             src.bytecode = m.bytecode;
             return Ok(src);
         }
-        if let Some(path) = provider.source_path(spec) {
+        if let Some(path) = self.0.source_path(spec) {
             let text = std::fs::read_to_string(&path).map_err(|e| {
                 if e.kind() == std::io::ErrorKind::NotFound {
                     LoadError::NotFound { id: id.clone() }
@@ -139,23 +137,17 @@ impl ModuleLoader for ProviderLoader {
     }
 }
 
-pub fn read_module_text(canonical: &str) -> Result<Arc<str>, LoadError> {
-    default_registry()
-        .source(&ModuleId::from_canonical_str(canonical))
-        .map(|s| s.text)
-}
-
-pub fn default_registry() -> ModuleRegistry {
+pub fn default_registry(library: Arc<Library>) -> ModuleRegistry {
     ModuleRegistry::new()
         .with(Box::new(FilesystemLoader))
-        .with(Box::new(ProviderLoader))
+        .with(Box::new(LibraryLoader(library)))
 }
 
-pub fn overlaid_registry(overlay: Box<dyn ModuleLoader>) -> ModuleRegistry {
+pub fn overlaid_registry(library: Arc<Library>, overlay: Box<dyn ModuleLoader>) -> ModuleRegistry {
     ModuleRegistry::new()
         .with(overlay)
         .with(Box::new(FilesystemLoader))
-        .with(Box::new(ProviderLoader))
+        .with(Box::new(LibraryLoader(library)))
 }
 
 pub struct ModuleRegistry {

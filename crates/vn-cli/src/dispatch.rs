@@ -78,13 +78,13 @@ pub fn run(cmd: Commands, session: &Arc<Session>) -> Result<(), CliError> {
         Commands::Task(args) => commands::task::execute(session, args),
         Commands::Fmt(args) => commands::fmt::execute(session, args),
         Commands::Lint(args) => commands::lint::execute(session, args),
-        Commands::Doctor => commands::doctor::execute(),
+        Commands::Doctor => commands::doctor::execute(session),
         Commands::Cache(sub) => commands::cache::execute(sub),
-        Commands::Lsp(args) => commands::lsp::execute(args),
+        Commands::Lsp(args) => commands::lsp::execute(session.distribution().clone(), args),
         Commands::Init(args) => commands::init::execute(args),
         Commands::Completions(args) => commands::completions::execute(args),
         Commands::Explain(args) => commands::explain::execute(args),
-        Commands::Dap(args) => commands::dap::execute(args),
+        Commands::Dap(args) => commands::dap::execute(session.distribution().clone(), args),
         Commands::Pkg(sub) => {
             let project = vn_modules::project::Project::owning(vn_modules::project::Anchor::Cwd)?;
             commands::pkg::execute(&project, sub)

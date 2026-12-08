@@ -7,7 +7,7 @@ impl super::Binder<'_> {
         let Some(range) = declared_without_body(decl) else {
             return;
         };
-        match Layer::of_source_file(&self.source_file) {
+        match self.resolver.library().layer_of_file(&self.source_file) {
             Layer::Core | Layer::Runtime => {}
             Layer::Std | Layer::User => self.emit(
                 Diagnostic::error(

@@ -1,5 +1,6 @@
 use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
+use vn_modules::library::Library;
 
 use tower_lsp_f::lsp_types::{CompletionItem, Position, Range, TextEdit};
 
@@ -25,6 +26,7 @@ impl PendingImport {
 }
 
 pub fn build_autoimport_completions(
+    library: &Library,
     source: &str,
     doc_uri: &str,
     index: &ProjectIndex,
@@ -64,14 +66,17 @@ pub fn build_autoimport_completions(
 
         let entry_opt = entries
             .iter()
-            .find(|e| e.uri.as_ref() != doc_uri && is_stdlib_uri(&e.uri))
+            .find(|e| {
+                e.uri.as_ref() != doc_uri
+                    && crate::workspace::std_sources::is_mirrored_uri(library, &e.uri)
+            })
             .or_else(|| entries.iter().find(|e| e.uri.as_ref() != doc_uri));
 
         let Some(entry) = entry_opt else {
             continue;
         };
 
-        let specifier = uri_to_specifier(doc_uri, &entry.uri);
+        let specifier = uri_to_specifier(library, doc_uri, &entry.uri);
         let Some(specifier) = specifier else {
             continue;
         };
@@ -128,13 +133,13 @@ fn import_insert_position(source: &str) -> Position {
     }
 }
 
-fn is_stdlib_uri(uri: &str) -> bool {
-    crate::workspace::std_sources::is_mirrored_uri(uri)
-}
-
-pub(crate) fn uri_to_specifier(from_uri: &str, target_uri: &str) -> Option<String> {
+pub(crate) fn uri_to_specifier(
+    library: &Library,
+    from_uri: &str,
+    target_uri: &str,
+) -> Option<String> {
     let target_path = uri_to_path(target_uri);
-    if let Some(spec) = crate::workspace::std_sources::specifier_from_path(&target_path) {
+    if let Some(spec) = crate::workspace::std_sources::specifier_from_path(library, &target_path) {
         return Some(spec);
     }
 

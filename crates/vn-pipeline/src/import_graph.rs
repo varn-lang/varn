@@ -136,7 +136,8 @@ pub(crate) fn through(
     collect_imports(program, arena, interner)
         .into_iter()
         .find_map(|site| {
-            let target = resolve_import_specifier(&site.specifier, dir).ok()??;
+            let target =
+                resolve_import_specifier(resolver.library(), &site.specifier, dir).ok()??;
             let back = chain_to(resolver, target, &this)?;
             let cycle: Vec<&str> = std::iter::once(this.as_str())
                 .chain(back.iter().map(String::as_str))

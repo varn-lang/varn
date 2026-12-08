@@ -3927,6 +3927,7 @@ dependencies = [
  "vn-emit",
  "vn-jit",
  "vn-jit-image",
+ "vn-modules",
  "vn-sem",
  "vn-tir",
  "vn-types",
@@ -4019,7 +4020,6 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower-lsp-f",
- "vn-builtins",
  "vn-checker",
  "vn-compiler",
  "vn-core",
@@ -4213,6 +4213,7 @@ dependencies = [
  "vn-native-sqlite",
  "vn-native-ui",
  "vn-pipeline",
+ "vn-sem",
  "vn-tier",
  "vn-types",
  "vn-vm",
@@ -4226,6 +4227,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "serde",
  "vn-core",
+ "vn-modules",
  "xxhash-rust",
 ]
 

@@ -12,7 +12,7 @@ impl Source {
     pub fn file(path: &str) -> Result<Source, PipelineError> {
         use vn_modules::loader::ModuleLoader;
         let id = vn_core::ModuleId::local_str(path);
-        let text = vn_modules::loader::default_registry()
+        let text = vn_modules::loader::FilesystemLoader
             .source(&id)
             .map(|s| Arc::<str>::from(s.text.as_ref()))
             .map_err(|e| PipelineError::io(format!("error[io]: {e}")))?;

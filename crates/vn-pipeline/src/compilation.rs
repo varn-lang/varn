@@ -87,13 +87,14 @@ impl Compilation {
         let cacheable = request.goal == Goal::Executable
             && request.cache == CachePolicy::Use
             && matches!(self.source, Source::File { .. });
-        let cache_key = cacheable.then(|| crate::cache::compile_cache_key(self.source.path()));
+        let cache_key =
+            cacheable.then(|| crate::cache::compile_cache_key(resolver, self.source.path()));
 
         if let Some(key) = cache_key {
-            match crate::cache::load_cached_program(resolver.identity(), key, self.source.text()) {
+            match crate::cache::load_cached_program(resolver, key, self.source.text()) {
                 Ok(CacheLookup::Hit(entry)) => {
                     self.cache = CacheStatus::Hit;
-                    self.warnings = crate::stages::check::reports_of(&entry.warnings)?;
+                    self.warnings = crate::stages::check::reports_of(resolver, &entry.warnings)?;
                     self.executable = Some(Executable::from_program(entry.program)?);
                     return Ok(());
                 }
@@ -179,7 +180,7 @@ impl Compilation {
             self.required_capabilities = required;
             self.timings.push((Stage::Check, start.elapsed()));
             self.warnings
-                .extend(crate::stages::check::reports_of(&reports)?);
+                .extend(crate::stages::check::reports_of(resolver, &reports)?);
             return Ok(());
         }
 
@@ -208,8 +209,10 @@ impl Compilation {
         let executable = built.executable;
         let entry_reports = self.warnings.len();
         let dependency_warnings = &built.warnings[entry_reports..];
-        self.warnings
-            .extend(crate::stages::check::reports_of(dependency_warnings)?);
+        self.warnings.extend(crate::stages::check::reports_of(
+            resolver,
+            dependency_warnings,
+        )?);
 
         let executable = match cache_key {
             Some(key) => {

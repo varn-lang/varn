@@ -23,6 +23,8 @@ impl SyntaxFailure {
 }
 
 pub trait ImportResolver {
+    fn library(&self) -> &vn_modules::library::Library;
+
     fn module_bind(&self, abs_path: &str) -> Option<Arc<BindResult>>;
 
     fn module_syntax_failure(&self, abs_path: &str) -> Option<Arc<SyntaxFailure>>;

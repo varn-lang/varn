@@ -179,6 +179,7 @@ pub(crate) struct NativeTarget {
 }
 
 pub(super) fn native_targets(
+    library: &vn_modules::library::Library,
     program: &Program,
     ast_arena: &AstArena,
     interner: &AtomInterner,
@@ -186,9 +187,6 @@ pub(super) fn native_targets(
 ) -> FxHashMap<Arc<str>, NativeTarget> {
     use vn_core::ast::ImportSpecifier;
     let mut out = FxHashMap::default();
-    let Some(provider) = vn_modules::provider::get() else {
-        return out;
-    };
     for &stmt in &program.body {
         let StmtKind::Decl(d) = &ast_arena.stmt(stmt).kind else {
             continue;
@@ -204,7 +202,7 @@ pub(super) fn native_targets(
             else {
                 continue;
             };
-            if let Some(op) = provider.native_op_id(source, "", interner.resolve(*imported)) {
+            if let Some(op) = library.native_op_id(source, "", interner.resolve(*imported)) {
                 out.insert(
                     Arc::from(interner.resolve(*local)),
                     NativeTarget {
@@ -217,7 +215,7 @@ pub(super) fn native_targets(
         }
     }
     for (local, forward) in &bind.imported_forwards {
-        if let Some(op) = provider.native_op_id(&forward.module, "", &forward.symbol) {
+        if let Some(op) = library.native_op_id(&forward.module, "", &forward.symbol) {
             out.insert(
                 local.clone(),
                 NativeTarget {

@@ -25,11 +25,11 @@ pub(crate) struct CoreStatic {
     pub(crate) kind: CoreStaticKind,
 }
 
-pub(super) fn core_static_ops(bind: &BindResult) -> FxHashMap<(Arc<str>, Arc<str>), CoreStatic> {
+pub(super) fn core_static_ops(
+    library: &vn_modules::library::Library,
+    bind: &BindResult,
+) -> FxHashMap<(Arc<str>, Arc<str>), CoreStatic> {
     let mut out = FxHashMap::default();
-    let Some(provider) = vn_modules::provider::get() else {
-        return out;
-    };
     let Some(core) = bind.core.as_ref() else {
         return out;
     };
@@ -49,7 +49,7 @@ pub(super) fn core_static_ops(bind: &BindResult) -> FxHashMap<(Arc<str>, Arc<str
                     continue
                 }
             };
-            if let Some(op) = provider.native_op_id(vn_core::op_id::CORE_MODULE, cname, &m.name) {
+            if let Some(op) = library.native_op_id(vn_core::op_id::CORE_MODULE, cname, &m.name) {
                 out.insert((Arc::from(cname), m.name.clone()), CoreStatic { op, kind });
             }
         }
@@ -57,11 +57,11 @@ pub(super) fn core_static_ops(bind: &BindResult) -> FxHashMap<(Arc<str>, Arc<str
     out
 }
 
-pub(super) fn core_method_ops(bind: &BindResult) -> FxHashMap<(Arc<str>, Arc<str>), u64> {
+pub(super) fn core_method_ops(
+    library: &vn_modules::library::Library,
+    bind: &BindResult,
+) -> FxHashMap<(Arc<str>, Arc<str>), u64> {
     let mut out = FxHashMap::default();
-    let Some(provider) = vn_modules::provider::get() else {
-        return out;
-    };
     let Some(core) = bind.core.as_ref() else {
         return out;
     };
@@ -89,7 +89,7 @@ pub(super) fn core_method_ops(bind: &BindResult) -> FxHashMap<(Arc<str>, Arc<str
                     _,
                 ) => continue,
             };
-            if let Some(id) = provider.native_op_id(vn_core::op_id::CORE_MODULE, cname, &m.name) {
+            if let Some(id) = library.native_op_id(vn_core::op_id::CORE_MODULE, cname, &m.name) {
                 out.insert((Arc::from(cname), key), id);
             }
         }

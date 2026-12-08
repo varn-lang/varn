@@ -4,6 +4,7 @@ use std::time::Instant;
 use tower_lsp_f::lsp_types::{
     CompletionItemKind, CompletionList, CompletionResponse, Position, Range, TextEdit,
 };
+use vn_sem::resolver::ImportResolver;
 
 use crate::document::{
     import_path_at, named_import_module_at, named_imported_names_at, DocumentState,
@@ -27,7 +28,7 @@ pub fn build_completion_response(
     let trig = compact_trigger(trigger_char, &trigger_kind);
     let lc = format!("{}:{}", line + 1, col + 1);
     if let Some(ctx) = import_path_at(&state.source, &state.tokens, line, col) {
-        let mut items = build_import_completions(&ctx.prefix, &state.uri);
+        let mut items = build_import_completions(state.resolver.library(), &ctx.prefix, &state.uri);
         let is_relative = ctx.prefix.starts_with('.') || ctx.specifier.starts_with('.');
         for item in &mut items {
             let full_label = item.label.clone();
@@ -219,6 +220,7 @@ pub fn build_completion_response(
     {
         let already_known: FxHashSet<String> = state.symbol_map.keys().cloned().collect();
         let auto = autoimport::build_autoimport_completions(
+            state.resolver.library(),
             &state.source,
             &state.uri,
             idx,

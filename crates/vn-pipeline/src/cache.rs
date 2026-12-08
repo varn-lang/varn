@@ -1,8 +1,9 @@
-use crate::PipelineError;
+use crate::{ModuleResolver, PipelineError};
 use std::collections::BTreeMap;
 use std::path::Path;
 use vn_modules::artifact::{ArtifactClass, ArtifactKind, Identity};
 use vn_modules::store::{Area, ArtifactStore};
+use vn_sem::resolver::ImportResolver;
 use vn_types::{CompiledProgram, ImportResolution, ModuleDiagnostics};
 
 type PipelineResult<T> = Result<T, PipelineError>;
@@ -11,9 +12,9 @@ fn bytecode_store(identity: Identity) -> ArtifactStore {
     ArtifactStore::new(Area::Bytecode, identity)
 }
 
-pub fn compile_cache_key(file_path: &str) -> u64 {
+pub fn compile_cache_key(resolver: &ModuleResolver, file_path: &str) -> u64 {
     let canonical = vn_modules::canonical_or_original(Path::new(file_path));
-    let std_identity = vn_modules::provider::get().map_or(0, |p| p.image_identity());
+    let std_identity = resolver.library().image_identity();
     let mut stamp = std_identity.to_le_bytes().to_vec();
     stamp.extend_from_slice(canonical.as_bytes());
     vn_core::fingerprint::fingerprint(&stamp)
@@ -34,11 +35,11 @@ pub enum CacheLookup {
 }
 
 pub fn load_cached_program(
-    identity: Identity,
+    resolver: &ModuleResolver,
     key: u64,
     entry_source: &str,
 ) -> Result<CacheLookup, String> {
-    let Some(payload) = bytecode_store(identity)
+    let Some(payload) = bytecode_store(resolver.identity())
         .read(ArtifactKind::CachedProgram, key)
         .map_err(|e| e.to_string())?
     else {
@@ -63,6 +64,7 @@ pub fn load_cached_program(
 
     for resolution in &entry.resolutions {
         let current = crate::module_precompile::resolve_import_specifier(
+            resolver.library(),
             &resolution.specifier,
             Path::new(&resolution.from_dir),
         );
@@ -79,7 +81,7 @@ pub fn load_cached_program(
             continue;
         }
 
-        match vn_modules::loader::read_module_text(path) {
+        match resolver.read_text(path) {
             Ok(src) => {
                 let current_hash = vn_core::fingerprint::fingerprint(src.as_bytes());
                 if cached_hash != current_hash {

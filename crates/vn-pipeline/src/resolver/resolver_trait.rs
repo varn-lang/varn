@@ -7,6 +7,10 @@ use vn_sem::exports::ExportMap;
 use vn_sem::resolver::ImportResolver;
 
 impl ImportResolver for ModuleResolver {
+    fn library(&self) -> &vn_modules::library::Library {
+        self.library_of_distribution()
+    }
+
     fn evict_heavy(&self) -> (usize, usize, usize) {
         self.graph.lock().evict_heavy()
     }
@@ -107,7 +111,8 @@ impl ImportResolver for ModuleResolver {
     }
 
     fn stdlib_specs(&self) -> Vec<String> {
-        vn_modules::std_module_ids()
+        self.library()
+            .std_module_ids()
             .into_iter()
             .map(str::to_owned)
             .collect()

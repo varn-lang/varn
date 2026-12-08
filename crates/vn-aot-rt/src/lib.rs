@@ -29,6 +29,13 @@ impl ModuleLoader for ClosedWorld {
     fn load(&self, _id: &ModuleId) -> Result<Option<Rc<FunctionProto>>, ModuleError> {
         Ok(None)
     }
+
+    fn may_import_host(&self, source_file: &str) -> bool {
+        matches!(
+            vn_modules::layer::Layer::of_module(source_file),
+            vn_modules::layer::Layer::Std
+        )
+    }
 }
 
 pub fn run(

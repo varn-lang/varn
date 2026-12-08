@@ -2,6 +2,7 @@ use crate::document::{ChainResult, DocumentState};
 use crate::index::ProjectIndex;
 use crate::util::converters::zero_range;
 use tower_lsp_f::lsp_types::{Definition, Location, Position, Range, Uri};
+use vn_sem::resolver::ImportResolver;
 use vn_sem::symbol::SymbolId;
 pub fn build_goto_definition(
     state: &DocumentState,
@@ -86,7 +87,7 @@ fn resolve_symbol_location(state: &DocumentState, sid: SymbolId) -> Option<Locat
     }
     let sym = state.db.bind.arena.get(sid);
     let uri = if let Some(origin) = &sym.origin_module {
-        resolve_origin_to_url(state.name(*origin))?
+        resolve_origin_to_url(state, state.name(*origin))?
     } else {
         Uri::parse(&state.uri).ok()?
     };
@@ -97,14 +98,15 @@ fn resolve_symbol_location(state: &DocumentState, sid: SymbolId) -> Option<Locat
     };
     Some(Location::new(uri, zero_range(pos.line, pos.character)))
 }
-fn resolve_origin_to_url(origin: &str) -> Option<Uri> {
+fn resolve_origin_to_url(state: &DocumentState, origin: &str) -> Option<Uri> {
     if origin.starts_with("file://") {
         return Uri::parse(origin).ok();
     }
     if std::path::Path::new(origin).is_absolute() {
         return Uri::from_file_path(origin).ok();
     }
-    let path = crate::workspace::std_sources::resolve_module_file(origin)?;
+    let path =
+        crate::workspace::std_sources::resolve_module_file(state.resolver.library(), origin)?;
     Uri::from_file_path(path).ok()
 }
 fn entry_location(uri: &str, line: u32, col: u32) -> Option<Location> {

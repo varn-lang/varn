@@ -1,8 +1,9 @@
 use vn_core::debug_flags::DebugFlags;
 use vn_core::term::terminal;
+use vn_modules::library::Library;
 use vn_pipeline::{CacheStatus, CheckResult, Compilation, DiagnosticReport, Executable};
 
-pub fn report(compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
+pub fn report(library: &Library, compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
     if verbose {
         cache_lines(&compilation.cache);
     }
@@ -63,7 +64,7 @@ pub fn report(compilation: &Compilation, debug: &DebugFlags, verbose: bool) {
         terminal::tagged("Varn", "generating bytecode...");
         terminal::tagged("Varn", "resolving module graph...");
     }
-    compiled(parsed, checked, executable, source, debug);
+    compiled(library, parsed, checked, executable, source, debug);
 
     if verbose && let CacheStatus::WriteFailed(e) = &compilation.cache {
         terminal::tagged("Varn", format_args!("compile cache write skipped: {e}"));
@@ -96,6 +97,7 @@ fn print_report(report: &DiagnosticReport) {
 }
 
 fn compiled(
+    library: &Library,
     parsed: &vn_pipeline::Parsed,
     checked: &CheckResult,
     executable: &Executable,
@@ -136,6 +138,7 @@ fn compiled(
 
     if debug.tir || debug.tir_check || debug.layout {
         vn_debug::tir::debug_tir(
+            library,
             program,
             arena,
             &checked.bind,
@@ -273,8 +276,8 @@ fn shorten_path(path: &str) -> String {
     }
 }
 
-pub fn natives() {
-    println!("std resolved: {:?}", vn_modules::std_root::resolve());
+pub fn natives(library: &Library) {
+    println!("std resolved: {:?}", library.description());
     println!("--- NATIVE OPERATIONS ---");
     for entry in vn_runtime::natives::registry().ops() {
         println!(

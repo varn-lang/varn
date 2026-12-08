@@ -1,49 +1,41 @@
 use std::path::Path;
 
-use vn_builtins::StdInput;
 use vn_modules::artifact::ArtifactKind;
+use vn_modules::library::Library;
+use vn_modules::project::Project;
 use vn_modules::std_image::StdImage;
 use vn_modules::std_root::{self, StdProvenance, StdSource};
 use vn_modules::store::{Area, ArtifactStore};
 
 const IMAGE_BUILD_COMMAND: &str = "std-bundle";
 
-pub fn register() {
-    let building_image = std::env::args().nth(1).as_deref() == Some(IMAGE_BUILD_COMMAND);
-    if let Some(input) = select(building_image) {
-        vn_builtins::register_std(input);
-    }
-}
-
-fn select(building_image: bool) -> Option<StdInput> {
-    let (source, provenance) = std_root::resolve();
-    Some(match source {
+pub fn load(project: &Project) -> Library {
+    let natives = vn_builtins::natives();
+    let (source, provenance) = std_root::resolve(
+        std_root::project_tree(project).as_deref(),
+        vn_core::env::process().std.as_deref(),
+    );
+    match source {
         StdSource::Embedded => match carried_image() {
             Some(bytes) => match StdImage::parse(vn_toolchain::TOOLCHAIN.frontend, bytes) {
-                Ok(image) => StdInput::Image {
-                    image,
-                    tree_root: None,
-                    provenance,
-                },
-                Err(reason) => StdInput::Unavailable(format!("stdlib image corrupt: {reason}")),
+                Ok(image) => Library::from_image(natives, image, None, provenance),
+                Err(reason) => Library::broken(natives, format!("stdlib image corrupt: {reason}")),
             },
-            None if provenance == StdProvenance::Env => StdInput::Unavailable(format!(
-                "{}={} was requested but this binary has no stdlib compiled into it",
-                vn_core::env::EnvVar::Std.name(),
-                std_root::STD_EMBEDDED_SENTINEL
-            )),
-            None => return None,
+            None if provenance == StdProvenance::Env => Library::broken(
+                natives,
+                format!(
+                    "{}={} was requested but this binary has no stdlib compiled into it",
+                    vn_core::env::EnvVar::Std.name(),
+                    std_root::STD_EMBEDDED_SENTINEL
+                ),
+            ),
+            None => Library::without_std(natives),
         },
-        StdSource::SourceTree(root) if building_image => StdInput::Tree { root, provenance },
         StdSource::SourceTree(root) => match image_for_tree(&root) {
-            Ok(image) => StdInput::Image {
-                image,
-                tree_root: Some(root),
-                provenance,
-            },
-            Err(reason) => StdInput::Unavailable(reason),
+            Ok(image) => Library::from_image(natives, image, Some(root), provenance),
+            Err(reason) => Library::broken(natives, reason),
         },
-    })
+    }
 }
 
 fn carried_image() -> Option<&'static [u8]> {

@@ -20,6 +20,7 @@ pub struct ImageStat {
 }
 
 pub fn build_bundle(
+    library: &vn_modules::library::Library,
     graph: &CompiledProgram,
     loader: &dyn ModuleLoader,
     capabilities: CapabilitySet,
@@ -28,10 +29,8 @@ pub fn build_bundle(
     let mut modules: BTreeMap<String, FunctionProto> = graph.modules.clone();
     collect_library_modules(&mut modules, loader)?;
 
-    let required_native_modules = vn_pipeline::native_requirements::required_native_modules(
-        &modules,
-        vn_modules::provider::get(),
-    );
+    let required_native_modules =
+        vn_pipeline::native_requirements::required_native_modules(&modules, library);
 
     let isa = vn_jit::clif::baseline_isa(triple)?;
     let mut env = LoweringEnv::new();

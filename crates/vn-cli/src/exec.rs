@@ -20,7 +20,12 @@ pub fn compile(
     verbose: bool,
 ) -> Result<Executable, CliError> {
     let compilation = session.compile(source, Request::executable(cache));
-    debug_print::report(&compilation, debug, verbose);
+    debug_print::report(
+        &session.distribution().library,
+        &compilation,
+        debug,
+        verbose,
+    );
     compilation.into_executable().map_err(CliError::from)
 }
 

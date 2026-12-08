@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+vn-modules = { path = "../vn-modules" }
 console       = { workspace = true }
 vn-core     = { path = "../vn-core" }
 vn-emit     = { path = "../vn-emit" }

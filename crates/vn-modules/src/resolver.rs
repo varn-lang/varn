@@ -109,10 +109,6 @@ fn is_drive_segment(seg: &str) -> bool {
     b.len() == 2 && b[1] == b':' && b[0].is_ascii_alphabetic()
 }
 
-pub fn is_known_module(specifier: &str) -> bool {
-    super::is_known_stdlib_module(specifier)
-}
-
 pub fn forge_tarball_url(host: &str, user: &str, repo: &str, version: &str) -> String {
     format!("https://{host}/{user}/{repo}/archive/refs/tags/v{version}.tar.gz")
 }

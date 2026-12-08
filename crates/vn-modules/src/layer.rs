@@ -18,17 +18,6 @@ impl Layer {
             None => Layer::User,
         }
     }
-
-    pub fn of_source_file(file: &str) -> Layer {
-        match vn_core::ModuleKind::of(file) {
-            Some(vn_core::ModuleKind::Core) => Layer::Core,
-            Some(vn_core::ModuleKind::Runtime) => Layer::Runtime,
-            Some(vn_core::ModuleKind::Stdlib) => Layer::Std,
-            None if crate::std_root::in_source_tree(file) => Layer::Std,
-            None if crate::std_root::in_native_contracts(file) => Layer::Runtime,
-            None => Layer::User,
-        }
-    }
 }
 
 pub fn check_import(from: Layer, specifier: &str) -> Result<(), String> {

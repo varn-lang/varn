@@ -1,35 +1,26 @@
 use std::path::PathBuf;
 
+use vn_modules::library::Library;
+
 const DIR_NAME: &str = "std-src";
 
-pub fn root() -> PathBuf {
-    vn_core::paths::vn_home_dir().join(DIR_NAME).join(format!(
-        "{:016x}",
-        vn_modules::provider::get().map_or(0, |p| p.image_identity())
-    ))
+pub fn root(library: &Library) -> PathBuf {
+    vn_core::paths::vn_home_dir()
+        .join(DIR_NAME)
+        .join(format!("{:016x}", library.image_identity()))
 }
 
-fn path_for_specifier(specifier: &str) -> Option<PathBuf> {
+fn path_for_specifier(library: &Library, specifier: &str) -> Option<PathBuf> {
     let (kind, name) = specifier.split_once(':')?;
-    Some(root().join(kind).join(format!("{name}.vn")))
+    Some(root(library).join(kind).join(format!("{name}.vn")))
 }
 
-fn carried_source(
-    provider: &dyn vn_modules::provider::StdlibProvider,
-    specifier: &str,
-) -> Option<&'static str> {
-    provider.module(specifier).map(|m| m.source)
-}
-
-pub fn materialize() {
-    let Some(provider) = vn_modules::provider::get() else {
-        return;
-    };
-    for spec in provider.all_specs() {
-        let Some(source) = carried_source(provider, spec.id) else {
+pub fn materialize(library: &Library) {
+    for spec in library.specs() {
+        let Some(source) = library.module(spec.id).map(|m| m.source) else {
             continue;
         };
-        let Some(path) = path_for_specifier(spec.id) else {
+        let Some(path) = path_for_specifier(library, spec.id) else {
             continue;
         };
 
@@ -45,15 +36,10 @@ pub fn materialize() {
     }
 }
 
-pub fn path_for(specifier: &str) -> Option<PathBuf> {
-    let path = path_for_specifier(specifier)?;
-    path.is_file().then_some(path)
-}
-
-pub fn specifier_from_path(path: &str) -> Option<String> {
+pub fn specifier_from_path(library: &Library, path: &str) -> Option<String> {
     let normalized = vn_core::paths::portable_path(path);
 
-    if let Some(rest) = strip_root(&normalized, &root()) {
+    if let Some(rest) = strip_root(&normalized, &root(library)) {
         let (kind, file) = rest.split_once('/')?;
         return Some(format!(
             "{kind}:{}",
@@ -61,8 +47,8 @@ pub fn specifier_from_path(path: &str) -> Option<String> {
         ));
     }
 
-    if let (vn_modules::std_root::StdSource::SourceTree(tree), _) = vn_modules::std_root::resolve()
-        && let Some(rest) = strip_root(&normalized, &tree)
+    if let Some(tree) = library.tree_root()
+        && let Some(rest) = strip_root(&normalized, tree)
         && !rest.contains('/')
     {
         return Some(format!(
@@ -85,17 +71,16 @@ fn strip_root(normalized_path: &str, root: &std::path::Path) -> Option<String> {
     )
 }
 
-pub fn is_mirrored_uri(uri: &str) -> bool {
+pub fn is_mirrored_uri(library: &Library, uri: &str) -> bool {
     let path = vn_core::paths::portable_path(&vn_modules::resolver::uri_to_path(uri));
-    let root = vn_core::paths::portable_path(&root().to_string_lossy());
+    let root = vn_core::paths::portable_path(&root(library).to_string_lossy());
     path.starts_with(&root)
 }
 
-pub fn resolve_module_file(specifier: &str) -> Option<PathBuf> {
-    let provider = vn_modules::provider::get()?;
-    let path = provider
+pub fn resolve_module_file(library: &Library, specifier: &str) -> Option<PathBuf> {
+    let path = library
         .source_path(specifier)
         .filter(|p| p.is_file())
-        .or_else(|| path_for(specifier))?;
+        .or_else(|| path_for_specifier(library, specifier).filter(|p| p.is_file()))?;
     Some(std::fs::canonicalize(&path).unwrap_or(path))
 }

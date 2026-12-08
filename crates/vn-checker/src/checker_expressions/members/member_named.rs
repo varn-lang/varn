@@ -40,7 +40,7 @@ impl<'r> Checker<'r> {
         let origin: Option<Arc<str>> = origin_atom.map(|o| self.resolve_bind_atom(bind, o));
         if name.as_ref() == vn_core::well_known::WILDCARD_MODULE {
             if let Some(origin_path) = &origin {
-                let exports = if vn_binder::paths::is_known_module(origin_path) {
+                let exports = if self.resolver.library().is_known_module(origin_path) {
                     Some(self.resolver.stdlib_exports(origin_path))
                 } else {
                     let mut visiting = Vec::new();

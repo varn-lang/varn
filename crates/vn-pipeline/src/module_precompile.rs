@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use vn_core::fingerprint::fingerprint;
+use vn_sem::resolver::ImportResolver;
 
 use vn_compiler::FunctionProto;
 use vn_core::ast::{AstArena, Program};
@@ -32,6 +33,7 @@ pub(crate) struct Discovered {
 }
 
 pub(crate) fn discover(
+    session: &crate::ModuleResolver,
     entry_program: &Program,
     entry_arena: &AstArena,
     entry_source: &str,
@@ -59,7 +61,7 @@ pub(crate) fn discover(
     for site in crate::stages::imports::collect_imports(entry_program, entry_arena, entry_interner)
     {
         let spec = site.specifier;
-        if let Some(dep_path) = record_resolution(&spec, entry_dir, &mut resolutions)
+        if let Some(dep_path) = record_resolution(session, &spec, entry_dir, &mut resolutions)
             .map_err(|e| format!("{e}\n  imported from: {entry_path}"))?
         {
             entry_deps.push(dep_path);
@@ -77,14 +79,12 @@ pub(crate) fn discover(
         }
         enqueued.insert(module_path.clone());
 
-        if let Some(provider) = vn_modules::provider::get()
-            && provider.module(&module_path).is_some()
-        {
+        if session.library().module(&module_path).is_some() {
             graph.insert(module_path.clone(), Vec::new());
             continue;
         }
 
-        let source = read_module_source(&module_path)
+        let source = read_module_source(session, &module_path)
             .map_err(|e| format!("cannot read module '{module_path}': {e}"))?;
         source_hashes.insert(module_path.clone(), fingerprint(source.as_bytes()));
 
@@ -98,8 +98,9 @@ pub(crate) fn discover(
         let mut deps = Vec::new();
         for site in crate::stages::imports::collect_imports(&program, &arena, &interner) {
             let child_spec = site.specifier;
-            if let Some(child_path) = record_resolution(&child_spec, module_dir, &mut resolutions)
-                .map_err(|e| format!("{e}\n  imported from: {module_path}"))?
+            if let Some(child_path) =
+                record_resolution(session, &child_spec, module_dir, &mut resolutions)
+                    .map_err(|e| format!("{e}\n  imported from: {module_path}"))?
             {
                 deps.push(child_path.clone());
                 if !enqueued.contains(&child_path) {
@@ -162,6 +163,7 @@ pub fn check_module_graph(
     session: &crate::ModuleResolver,
 ) -> Result<(Vec<vn_types::ModuleDiagnostics>, Vec<String>), crate::PipelineError> {
     let found = discover(
+        session,
         entry_program,
         entry_arena,
         entry_source,
@@ -312,18 +314,23 @@ pub(crate) fn assemble_graph(
     }
 }
 
-fn read_module_source(module_path: &str) -> Result<String, String> {
-    vn_modules::loader::read_module_text(module_path)
+fn read_module_source(
+    session: &crate::ModuleResolver,
+    module_path: &str,
+) -> Result<String, String> {
+    session
+        .read_text(module_path)
         .map(|text| text.to_string())
         .map_err(|e| e.to_string())
 }
 
 fn record_resolution(
+    session: &crate::ModuleResolver,
     specifier: &str,
     module_dir: &Path,
     resolutions: &mut Resolutions,
 ) -> Result<Option<String>, String> {
-    let target = resolve_import_specifier(specifier, module_dir)?;
+    let target = resolve_import_specifier(session.library(), specifier, module_dir)?;
     resolutions.insert(
         (
             module_dir.to_string_lossy().into_owned(),
@@ -335,6 +342,7 @@ fn record_resolution(
 }
 
 pub(crate) fn resolve_import_specifier(
+    library: &vn_modules::library::Library,
     specifier: &str,
     module_dir: &Path,
 ) -> Result<Option<String>, String> {
@@ -342,9 +350,7 @@ pub(crate) fn resolve_import_specifier(
 
     match ImportSpecifier::parse(specifier) {
         ImportSpecifier::Stdlib(_) | ImportSpecifier::Core(_) => {
-            let provider = vn_modules::provider::get()
-                .ok_or_else(|| "stdlib provider not registered".to_owned())?;
-            let known = provider.module(specifier).is_some();
+            let known = library.module(specifier).is_some();
             Ok(known.then(|| specifier.to_owned()))
         }
 

@@ -5,11 +5,15 @@ use crate::constants::STD_PREFIX;
 use crate::document::import::uri_to_path;
 use crate::util::kinds::to_completion_kind;
 
-pub fn build_import_completions(prefix: &str, doc_uri: &str) -> Vec<CompletionItem> {
+pub fn build_import_completions(
+    library: &vn_modules::library::Library,
+    prefix: &str,
+    doc_uri: &str,
+) -> Vec<CompletionItem> {
     let mut items: Vec<CompletionItem> = Vec::new();
 
     if prefix.is_empty() || prefix.starts_with(STD_PREFIX) || STD_PREFIX.starts_with(prefix) {
-        items.extend(stdlib_module_completions(prefix));
+        items.extend(stdlib_module_completions(library, prefix));
     }
 
     if !prefix.starts_with(STD_PREFIX) {
@@ -19,12 +23,12 @@ pub fn build_import_completions(prefix: &str, doc_uri: &str) -> Vec<CompletionIt
     items
 }
 
-fn stdlib_module_completions(prefix: &str) -> Vec<CompletionItem> {
-    let Some(provider) = vn_modules::provider::get() else {
-        return Vec::new();
-    };
-    let mut items: Vec<CompletionItem> = provider
-        .all_specs()
+fn stdlib_module_completions(
+    library: &vn_modules::library::Library,
+    prefix: &str,
+) -> Vec<CompletionItem> {
+    let mut items: Vec<CompletionItem> = library
+        .specs()
         .iter()
         .filter(|m| matches!(m.kind, vn_modules::ModuleKind::Stdlib) && m.id.starts_with(prefix))
         .map(|m| CompletionItem {

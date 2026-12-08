@@ -94,7 +94,8 @@ fn dependency_stamp(
     if vn_core::ModuleKind::Core.owns(dep) || vn_core::ModuleKind::Runtime.owns(dep) {
         return leaf(0);
     }
-    let image = vn_modules::provider::get().map_or(0, |p| p.image_identity());
+    use vn_sem::resolver::ImportResolver;
+    let image = resolver.library().image_identity();
     if image != 0 && vn_core::ModuleKind::Stdlib.owns(dep) {
         return leaf(image);
     }
@@ -188,7 +189,7 @@ fn adopt_dependencies(
         if resolver.is_binding(&dep) {
             continue;
         }
-        let dep_bind = if vn_binder::paths::is_known_module(&dep) {
+        let dep_bind = if resolver.library().is_known_module(&dep) {
             resolver.stdlib_bind(&dep)
         } else {
             resolver.module_bind(&dep)

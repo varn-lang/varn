@@ -132,6 +132,21 @@ impl ExecCtx {
         specifier: &str,
         source_file: &str,
     ) -> VmResult<VmValue> {
+        let host_import = matches!(
+            vn_modules::layer::Layer::of_module(specifier),
+            vn_modules::layer::Layer::Runtime
+        );
+        if host_import
+            && !self
+                .modules
+                .loader
+                .as_ref()
+                .is_some_and(|loader| loader.may_import_host(source_file))
+        {
+            return Err(RuntimeError::new(format!(
+                "E_LAYER: '{specifier}' is a host module reserved for the standard library"
+            )));
+        }
         let resolved = crate::exec::modules::resolve_specifier_from_path(specifier, source_file)?;
         self.load_resolved(resolved, specifier)
     }

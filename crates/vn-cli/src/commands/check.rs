@@ -79,7 +79,12 @@ fn check_file(session: &vn_pipeline::Session, file: &Path, verbose: bool) -> Res
     let name = file.to_string_lossy();
     let source = vn_pipeline::Source::file(&name)?;
     let compilation = session.compile(source, vn_pipeline::Request::checked());
-    debug_print::report(&compilation, &Default::default(), verbose);
+    debug_print::report(
+        &session.distribution().library,
+        &compilation,
+        &Default::default(),
+        verbose,
+    );
     match compilation.failure {
         Some(failure) => Err(CliError::from(failure)),
         None => {

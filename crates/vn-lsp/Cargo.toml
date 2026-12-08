@@ -10,7 +10,6 @@ vn-fmt     = { path = "../vn-fmt" }
 vn-checker = { path = "../vn-checker" }
 vn-emit    = { path = "../vn-emit" }
 vn-modules  = { path = "../vn-modules" }
-vn-builtins = { path = "../vn-builtins" }
 vn-types    = { path = "../vn-types" }
 vn-compiler = { path = "../vn-compiler" }
 vn-tir      = { path = "../vn-tir" }

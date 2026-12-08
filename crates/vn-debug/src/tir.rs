@@ -7,6 +7,7 @@ use vn_sem::bind::BindResult;
 use vn_sem::output::{Desugarings, TypeEntry};
 
 pub fn debug_tir(
+    library: &vn_modules::library::Library,
     program: &Program,
     ast_arena: &AstArena,
     bind: &BindResult,
@@ -16,7 +17,15 @@ pub fn debug_tir(
     source: &str,
     flags: &DebugFlags,
 ) {
-    let module = vn_emit::emit_module(program, ast_arena, bind, expr_table, call_mappings, desugar);
+    let module = vn_emit::emit_module(
+        library,
+        program,
+        ast_arena,
+        bind,
+        expr_table,
+        call_mappings,
+        desugar,
+    );
 
     if flags.tir {
         Section::new("tir")

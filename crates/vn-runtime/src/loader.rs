@@ -6,6 +6,7 @@ use vn_core::ModuleId;
 use vn_modules::loader::ModuleLoader as CanonicalLoader;
 use vn_pipeline::stdlib_image::compile_source;
 use vn_pipeline::ModuleResolver;
+use vn_sem::resolver::ImportResolver;
 use vn_types::FunctionProto;
 use vn_vm::loader::{ModuleError, ModuleLoader};
 
@@ -20,7 +21,7 @@ type ProtoBytesCache = FxHashMap<String, (u64, Arc<[u8]>)>;
 impl PipelineLoader {
     pub fn new(session: Arc<ModuleResolver>) -> Self {
         Self {
-            registry: vn_modules::loader::default_registry(),
+            registry: vn_modules::loader::default_registry(session.shared_library()),
             protos: Mutex::new(FxHashMap::default()),
             session,
         }
@@ -53,6 +54,13 @@ impl PipelineLoader {
 }
 
 impl ModuleLoader for PipelineLoader {
+    fn may_import_host(&self, source_file: &str) -> bool {
+        matches!(
+            self.session.library().layer_of_file(source_file),
+            vn_modules::layer::Layer::Std
+        )
+    }
+
     fn resolve(&self, specifier: &str, from: &ModuleId) -> Result<ModuleId, ModuleError> {
         self.registry
             .resolve(specifier, from)

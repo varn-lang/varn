@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use tower_lsp_f::lsp_types::*;
 use tower_lsp_f::Client;
-use vn_modules::artifact::Toolchain;
+use vn_modules::library::Distribution;
 
 use super::highlights::Highlights;
 use crate::analysis::{AnalysisHandle, Analyzer, ReclaimMemory};
@@ -16,7 +16,7 @@ pub struct Backend {
 
     pub(crate) analysis: AnalysisHandle,
 
-    pub(crate) std_error: Option<&'static str>,
+    pub(crate) std_error: Option<String>,
 
     pub(crate) settings: super::settings::Settings,
 
@@ -32,16 +32,11 @@ pub struct Backend {
 }
 
 impl Backend {
-    pub fn new(
-        client: Client,
-        toolchain: Toolchain,
-        std_error: Option<&'static str>,
-        reclaim: ReclaimMemory,
-    ) -> Self {
+    pub fn new(client: Client, distribution: Distribution, reclaim: ReclaimMemory) -> Self {
         Self {
             client,
-            analysis: AnalysisHandle::spawn(toolchain, reclaim),
-            std_error,
+            analysis: AnalysisHandle::spawn(distribution.clone(), reclaim),
+            std_error: distribution.library.load_error().map(str::to_owned),
             settings: super::settings::Settings::new(),
             progress_supported: std::sync::atomic::AtomicBool::new(false),
             configuration_supported: std::sync::atomic::AtomicBool::new(false),

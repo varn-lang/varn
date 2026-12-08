@@ -22,4 +22,5 @@ impl Display for ModuleError {
 pub trait ModuleLoader {
     fn resolve(&self, specifier: &str, from: &ModuleId) -> Result<ModuleId, ModuleError>;
     fn load(&self, id: &ModuleId) -> Result<Option<Rc<FunctionProto>>, ModuleError>;
+    fn may_import_host(&self, source_file: &str) -> bool;
 }

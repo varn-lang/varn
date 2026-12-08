@@ -6,12 +6,13 @@ use vn_modules::layer::Layer;
 use vn_tir::{TirImport, TirImportKind, TirImportSpec};
 
 pub(super) fn prelude_imports(
+    library: &vn_modules::library::Library,
     module: &str,
     declared: &FxHashSet<Arc<str>>,
     ast_arena: &AstArena,
     interner: &AtomInterner,
 ) -> Vec<TirImport> {
-    if Layer::of_source_file(module) == Layer::Core {
+    if library.layer_of_file(module) == Layer::Core {
         return Vec::new();
     }
     let used: FxHashSet<&str> = ast_arena
@@ -62,8 +63,8 @@ pub(super) fn prelude_imports(
             | ExprKind::MetaAccess { .. } => None,
         })
         .collect();
-    vn_modules::prelude_modules()
-        .into_iter()
+    library
+        .prelude_modules()
         .map(|spec| TirImport {
             source: Arc::from(spec.id),
             is_type_only: false,

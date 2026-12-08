@@ -3,6 +3,7 @@ use crate::stages::lower::{lower_module, LowerInput, Lowered};
 use crate::{Executable, PipelineError};
 use std::time::{Duration, Instant};
 use vn_core::ast::{AstArena, Program};
+use vn_sem::resolver::ImportResolver;
 use vn_types::{CompiledProgram, TestEntry};
 
 pub(crate) struct Built {
@@ -53,6 +54,7 @@ pub(crate) fn build_executable(
 ) -> Result<Built, PipelineError> {
     let lowering = Instant::now();
     let found = crate::module_precompile::discover(
+        resolver,
         program,
         arena,
         source,
@@ -98,7 +100,7 @@ pub(crate) fn build_executable(
     let tests = test_entries(check, &tir)?;
     let required_native_modules = crate::native_requirements::required_native_modules(
         &graph_build.modules,
-        vn_modules::provider::get(),
+        resolver.library(),
     );
     let mut required_capabilities = graph_build.required_capabilities;
     required_capabilities.extend(check.required_capabilities.iter().cloned());

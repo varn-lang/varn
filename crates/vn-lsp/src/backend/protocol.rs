@@ -77,7 +77,7 @@ impl LanguageServer for Backend {
             .await;
         self.pull_configuration().await;
 
-        if let Some(reason) = self.std_error {
+        if let Some(reason) = &self.std_error {
             let msg =
                 format!("Varn stdlib unavailable — `std:` imports will not resolve: {reason}");
             self.client.log_message(MessageType::Error, &msg).await;

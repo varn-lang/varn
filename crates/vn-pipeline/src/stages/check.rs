@@ -105,12 +105,13 @@ pub(crate) fn module_diagnostics(
 }
 
 pub(crate) fn reports_of(
+    resolver: &crate::ModuleResolver,
     warnings: &[ModuleDiagnostics],
 ) -> Result<Vec<DiagnosticReport>, PipelineError> {
     warnings
         .iter()
         .map(|module| {
-            let source = vn_modules::loader::read_module_text(&module.path).map_err(|e| {
+            let source = resolver.read_text(&module.path).map_err(|e| {
                 PipelineError::internal(format!("cannot read '{}': {e}", module.path))
             })?;
             let mut bag = DiagnosticBag::new();

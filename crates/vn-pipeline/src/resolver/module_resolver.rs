@@ -2,9 +2,10 @@ use super::graph::ModuleGraph;
 use std::sync::Arc;
 use vn_core::ModuleId;
 use vn_modules::artifact::Identity;
+use vn_modules::library::Distribution;
 
 pub struct ModuleResolver {
-    identity: Identity,
+    distribution: Distribution,
     pub(super) loader: vn_modules::loader::ModuleRegistry,
     pub(super) graph: parking_lot::Mutex<ModuleGraph>,
 
@@ -18,13 +19,17 @@ pub struct ModuleResolver {
 }
 
 impl ModuleResolver {
-    pub fn new(identity: Identity) -> Self {
-        Self::with_registry(identity, vn_modules::loader::default_registry())
+    pub fn new(distribution: Distribution) -> Self {
+        let registry = vn_modules::loader::default_registry(Arc::clone(&distribution.library));
+        Self::with_registry(distribution, registry)
     }
 
-    pub fn with_registry(identity: Identity, loader: vn_modules::loader::ModuleRegistry) -> Self {
+    pub fn with_registry(
+        distribution: Distribution,
+        loader: vn_modules::loader::ModuleRegistry,
+    ) -> Self {
         Self {
-            identity,
+            distribution,
             loader,
             graph: parking_lot::Mutex::default(),
             in_flight: parking_lot::Mutex::default(),
@@ -36,7 +41,22 @@ impl ModuleResolver {
     }
 
     pub(crate) fn identity(&self) -> Identity {
-        self.identity
+        self.distribution.toolchain.frontend
+    }
+
+    pub fn shared_library(&self) -> Arc<vn_modules::library::Library> {
+        Arc::clone(&self.distribution.library)
+    }
+
+    pub(crate) fn library_of_distribution(&self) -> &vn_modules::library::Library {
+        &self.distribution.library
+    }
+
+    pub fn read_text(&self, canonical: &str) -> Result<Arc<str>, vn_modules::loader::LoadError> {
+        use vn_modules::loader::ModuleLoader;
+        vn_modules::loader::default_registry(self.shared_library())
+            .source(&ModuleId::from_canonical_str(canonical))
+            .map(|source| source.text)
     }
 
     pub(super) fn bind_guard(&self) -> parking_lot::ReentrantMutexGuard<'_, ()> {

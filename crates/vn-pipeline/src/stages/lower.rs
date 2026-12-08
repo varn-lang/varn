@@ -40,11 +40,13 @@ pub(crate) fn report_export_collisions(
 }
 
 pub(crate) fn emit_tir(
+    library: &vn_modules::library::Library,
     program: &Program,
     ast_arena: &AstArena,
     check: &vn_sem::output::CheckResult,
 ) -> vn_tir::TirModule {
     vn_emit::emit_module(
+        library,
         program,
         ast_arena,
         &check.bind,
@@ -155,13 +157,17 @@ pub(crate) struct TemplateLibrary {
 }
 
 impl TemplateLibrary {
-    fn shipped(&self, specifier: &str) -> Option<std::sync::Arc<vn_tir::package::ModuleTemplates>> {
+    fn shipped(
+        &self,
+        library: &vn_modules::library::Library,
+        specifier: &str,
+    ) -> Option<std::sync::Arc<vn_tir::package::ModuleTemplates>> {
         let mut cache = self.shipped.lock().ok()?;
         if let Some(known) = cache.get(specifier) {
             return known.clone();
         }
-        let decoded = vn_modules::provider::get()
-            .and_then(|provider| provider.module(specifier))
+        let decoded = library
+            .module(specifier)
             .and_then(|module| module.templates)
             .and_then(|bytes| postcard::from_bytes::<vn_tir::package::ModuleTemplates>(bytes).ok())
             .map(std::sync::Arc::new);
@@ -191,7 +197,9 @@ impl vn_tir::link::TemplateSource for LibraryView<'_> {
         use vn_core::ImportSpecifier as IS;
         match IS::parse(import_source) {
             IS::Relative(_) => {}
-            IS::Stdlib(_) | IS::Core(_) => return self.library.shipped(import_source),
+            IS::Stdlib(_) | IS::Core(_) => {
+                return self.library.shipped(self.resolver.library(), import_source)
+            }
             IS::Runtime(_) | IS::Package(_) => return None,
         }
         let base = std::path::Path::new(self.module_path)
@@ -258,8 +266,9 @@ pub(crate) fn lower_module(input: LowerInput<'_>) -> Result<Lowered, PipelineErr
     report_export_collisions(&exports, path).map_err(PipelineError::internal)?;
     let export_names = sorted_export_names(&exports);
 
-    let mut tir = emit_tir(program, arena, check);
+    let mut tir = emit_tir(resolver.library(), program, arena, check);
     crate::link::layer::verify_synthetic_imports(
+        resolver.library(),
         path,
         program,
         arena,

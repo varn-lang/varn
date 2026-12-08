@@ -70,16 +70,15 @@ struct ImageUnit {
     pure: Option<bool>,
 }
 
-fn core_units() -> Result<Vec<ImageUnit>, String> {
-    let provider =
-        vn_modules::provider::get().ok_or_else(|| "stdlib provider not registered".to_owned())?;
-    vn_modules::core_module_ids()
+fn core_units(library: &vn_modules::library::Library) -> Result<Vec<ImageUnit>, String> {
+    library
+        .core_module_ids()
         .into_iter()
         .map(|id| {
-            let spec = provider
+            let spec = library
                 .spec_for(id)
                 .ok_or_else(|| format!("core module without spec: {id}"))?;
-            let source = provider
+            let source = library
                 .module(id)
                 .map(|m| m.source)
                 .ok_or_else(|| format!("core module without source: {id}"))?;
@@ -122,7 +121,7 @@ pub fn compile_stdlib_image(
         templates: Vec<u8>,
     }
 
-    let mut units = core_units()?;
+    let mut units = core_units(session.library())?;
     units.extend(std_units(std_dir)?);
 
     let mut compiled = Vec::new();
