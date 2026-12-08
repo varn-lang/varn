@@ -1,14 +1,14 @@
 import { describe, it, expect } from "std:test";
 
 function sink(depth: int): int {
-    if (depth == 0) {
+    if(depth == 0) {
         throw new Error("bottom");
     }
     return sink(depth - 1) + 1;
 }
 
 function sinkThroughCallbacks(depth: int): int {
-    if (depth == 0) {
+    if(depth == 0) {
         throw new Error("bottom");
     }
     return [depth].map((left: int): int => sinkThroughCallbacks(left - 1))[0];
@@ -18,7 +18,7 @@ function traceOf(run: () => int): str[] {
     try {
         run();
         return [];
-    } catch (e) {
+    } catch(e) {
         return (e as Error).stack.split("\n");
     }
 }

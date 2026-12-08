@@ -4,7 +4,7 @@ class Tally {
     label: str = "";
     total: int = 0;
 
-    *steps(upTo: int): Generator<str> {
+    * steps(upTo: int): Generator<str> {
         for(let i = 1; i <= upTo; i = i + 1) {
             this.total = this.total + i;
             yield `${this.label}:${this.total}`;
@@ -26,7 +26,9 @@ function* halfComputed(base: str): Generator<str> {
 function* outsideWriter(): Generator<int> {
     let shared = 1;
     const read = (): int => shared;
-    const write = (v: int) => { shared = v; };
+    const write = (v: int) => {
+        shared = v;
+    };
     handles.push(write);
     yield read();
     yield read();
@@ -46,13 +48,13 @@ function* caughtAcrossYields(tag: str): Generator<str> {
         try {
             yield kept + stage;
             throw new Error("inner");
-        } catch (e) {
+        } catch(e) {
             yield `${kept}${stage}:${(e as Error).message}`;
         }
         stage = "three";
         yield kept + stage;
         throw new Error("outer");
-    } catch (e) {
+    } catch(e) {
         yield `${kept}${stage}:${(e as Error).message}`;
     }
     yield kept + "done";

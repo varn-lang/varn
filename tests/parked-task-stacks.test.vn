@@ -10,19 +10,21 @@ class Mailbox {
 
 async function receiver(box: Mailbox): Task<str> {
     let got = "nothing";
-    box.send = (v: str) => { got = v; };
-    while (got == "nothing") {
+    box.send = (v: str) => {
+        got = v;
+    };
+    while(got == "nothing") {
         await Tasks.yield();
     }
     return got;
 }
 
 async function sender(box: Mailbox): Task<str> {
-    while (box.send == null) {
+    while(box.send == null) {
         await Tasks.yield();
     }
     const send = box.send;
-    if (send != null) {
+    if(send != null) {
         send(`sent-${1}`);
     }
     return "ok";
@@ -30,7 +32,7 @@ async function sender(box: Mailbox): Task<str> {
 
 async function failAfter(depth: int): Task<int> {
     await Tasks.yield();
-    if (depth == 0) {
+    if(depth == 0) {
         throw new Error("bottom");
     }
     return await failAfter(depth - 1);
@@ -41,14 +43,14 @@ async function guarded(n: int): Task<str> {
     try {
         await failAfter(n);
         return "unreached";
-    } catch (err) {
+    } catch(err) {
         return `${tag}:${err.message}`;
     }
 }
 
 async function deep(n: int): Task<int> {
     const here = [n];
-    if (n == 0) {
+    if(n == 0) {
         await Tasks.yield();
         return 0;
     }

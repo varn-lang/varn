@@ -16,9 +16,9 @@ class Shared {
 
 function churn(): int {
     let junk: Array<Array<str>> = [];
-    for (let i = 0; i < 1500; i = i + 1) {
+    for(let i = 0; i < 1500; i = i + 1) {
         junk.push([`j${i}`]);
-        if (junk.length > 8) {
+        if(junk.length > 8) {
             junk = [];
         }
     }
@@ -28,7 +28,9 @@ function churn(): int {
 function share(h: Shared): void {
     let x: Array<str> = ["a"];
     h.get = () => x[0];
-    h.set = (v: str) => { x = [v]; };
+    h.set = (v: str) => {
+        x = [v];
+    };
     h.extra = () => x.length;
 }
 
@@ -36,10 +38,10 @@ function readBack(h: Shared): Array<str> {
     const set = h.set;
     const get = h.get;
     const seen: Array<str> = [];
-    if (set == null || get == null) {
+    if(set == null || get == null) {
         return seen;
     }
-    for (let i = 0; i < 3; i = i + 1) {
+    for(let i = 0; i < 3; i = i + 1) {
         set(`z${i}`);
         churn();
         seen.push(get());

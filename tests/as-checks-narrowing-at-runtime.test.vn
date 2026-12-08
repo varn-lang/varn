@@ -35,7 +35,7 @@ function asNamed(value: dynamic): Named {
 function thrownType(attempt: () => void): bool {
     try {
         attempt();
-    } catch (e) {
+    } catch(e) {
         return e is TypeError;
     }
     return false;

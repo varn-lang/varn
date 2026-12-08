@@ -112,7 +112,7 @@ function spRangeUnderPressure(n: int): int {
 
 function spSum3(...parts: int[]): int {
     let sum = 0
-    for (const part in parts) {
+    for(const part in parts) {
         sum = sum + part
     }
     return sum

@@ -275,7 +275,7 @@ class Seven implements Counted {
 await describe("callables: generic expressions and returned functions", async () => {
     await it("arrows and function expressions declare type parameters", async () => {
         const same = <T>(value: T): T => value;
-        const last = function <A, B>(a: A, b: B): B {
+        const last = function<A, B>(a: A, b: B): B {
             return b;
         };
         const later = async <T>(value: T): Task<T> => value;

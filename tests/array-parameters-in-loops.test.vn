@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 
 function sum(items: int[]): int {
     let total = 0;
-    for (let i = 0; i < items.length; i++) {
+    for(let i = 0; i < items.length; i++) {
         total = total + items[i];
     }
     return total;
@@ -10,7 +10,7 @@ function sum(items: int[]): int {
 
 function bumpThenRead(written: int[], read: int[]): int {
     let total = 0;
-    for (let i = 0; i < read.length; i++) {
+    for(let i = 0; i < read.length; i++) {
         written[i] = i * 2;
         total = total + read[i];
     }
@@ -19,8 +19,8 @@ function bumpThenRead(written: int[], read: int[]): int {
 
 function lengths(words: str[], rounds: int): int {
     let total = 0;
-    for (let round = 0; round < rounds; round++) {
-        for (let i = 0; i < words.length; i++) {
+    for(let round = 0; round < rounds; round++) {
+        for(let i = 0; i < words.length; i++) {
             total = total + words[i].length;
         }
     }
@@ -29,7 +29,7 @@ function lengths(words: str[], rounds: int): int {
 
 function garbage(count: int): str[] {
     const made: str[] = [];
-    for (let i = 0; i < count; i++) {
+    for(let i = 0; i < count; i++) {
         made.push(`item-${i}`);
     }
     return made;
@@ -38,11 +38,11 @@ function garbage(count: int): str[] {
 await describe("arrays received as parameters", async () => {
     await it("are read correctly across many calls", async () => {
         const items: int[] = [];
-        for (let i = 0; i < 1000; i++) {
+        for(let i = 0; i < 1000; i++) {
             items.push(i);
         }
         let total = 0;
-        for (let round = 0; round < 300; round++) {
+        for(let round = 0; round < 300; round++) {
             total = total + sum(items);
         }
         expect(total).toBe(149850000);
@@ -50,11 +50,11 @@ await describe("arrays received as parameters", async () => {
 
     await it("see the writes made through another name for the same array", async () => {
         const shared: int[] = [];
-        for (let i = 0; i < 2000; i++) {
+        for(let i = 0; i < 2000; i++) {
             shared.push(0);
         }
         let total = 0;
-        for (let round = 0; round < 200; round++) {
+        for(let round = 0; round < 200; round++) {
             total = total + bumpThenRead(shared, shared);
         }
         expect(total).toBe(799600000);
@@ -63,7 +63,7 @@ await describe("arrays received as parameters", async () => {
     await it("keep their references through collections", async () => {
         const words = garbage(3000);
         let total = 0;
-        for (let round = 0; round < 20; round++) {
+        for(let round = 0; round < 20; round++) {
             total = total + lengths(words, 20);
             expect(garbage(5000).length).toBe(5000);
         }

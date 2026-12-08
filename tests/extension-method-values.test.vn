@@ -20,7 +20,7 @@ extension on Box {
     async later(): Task<int> {
         return this.n;
     }
-    *each(): int {
+    * each(): int {
         yield this.n;
     }
 }
@@ -56,7 +56,7 @@ await describe("extension methods read as values", async () => {
         expect(read()).toBe(7);
         expect(read(1, 2)).toBe(10);
         expect(await later()).toBe(7);
-        for (const x in each()) {
+        for(const x in each()) {
             expect(x).toBe(7);
         }
     });
@@ -69,7 +69,7 @@ await describe("extension methods read as values", async () => {
 
     await it("work when hot", async () => {
         let total = 0;
-        for (let i = 0; i < 20000; i++) {
+        for(let i = 0; i < 20000; i++) {
             const plus = i.plus;
             total += plus(1);
         }
@@ -80,7 +80,7 @@ await describe("extension methods read as values", async () => {
         const missing: Box? = null;
         const present: Box? = new Box();
         expect(missing?.read == null).toBe(true);
-        expect(present?.read!()).toBe(7);
+        expect(present?.read! ()).toBe(7);
         expect(present?.n).toBe(7);
     });
 });

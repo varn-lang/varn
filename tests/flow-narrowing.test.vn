@@ -69,7 +69,7 @@ function pick(color: "red" | "green"): str {
 
 function byAlias(node: Node): int {
     const labelled = node.label != null;
-    if (labelled) {
+    if(labelled) {
         return node.label.length;
     }
     return -1;
