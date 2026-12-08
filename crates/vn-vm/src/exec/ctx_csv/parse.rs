@@ -11,7 +11,7 @@ pub(crate) fn parse_csv(
     trim: bool,
 ) -> Result<VmValue, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut parser = FastCsvParser::new(text.as_bytes(), delimiter, trim);
+    let mut parser = FastCsvParser::new(text, delimiter, trim);
     let mut row_buf: Vec<std::borrow::Cow<'_, str>> = Vec::with_capacity(32);
 
     if !parser.next_row_into(&mut row_buf)? || row_buf.is_empty() {

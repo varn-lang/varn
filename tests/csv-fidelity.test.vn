@@ -30,6 +30,14 @@ await describe("326 csv keeps what it reads", async () => {
         ).toBe("[[\"a\"],[1],[2,3]]");
     });
 
+    await it("a quoted field with doubled quotes keeps text outside ASCII", async () => {
+        const text = "name,note\n\"a \"\"b\"\" ñandú é\",\"€ \"\"€\"\" 日本\"\n";
+        const row = Csv.parse(text)[0];
+        expect(row["name"]).toBe("a \"b\" ñandú é");
+        expect(row["note"]).toBe("€ \"€\" 日本");
+        expect(Csv.parse(Csv.stringify([row]))[0]["note"]).toBe("€ \"€\" 日本");
+    });
+
     await it("only a canonical JSON number becomes a number", async () => {
         const row = Csv.parse(
             "zip,phone,n,neg,float,exp,plus,dot,tail\n00501,0123,0,-12,3.5,1e3,+7,.5,5.\n",
