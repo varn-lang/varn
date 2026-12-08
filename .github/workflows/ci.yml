@@ -171,14 +171,17 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             bin_name: vn.exe
+            exe_suffix: .exe
             archive_type: zip
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             bin_name: vn
+            exe_suffix: ""
             archive_type: tar.gz
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             bin_name: vn
+            exe_suffix: ""
             archive_type: tar.gz
     steps:
       - name: Checkout repository
@@ -217,14 +220,31 @@ jobs:
           workspaces: "."
           key: ${{ matrix.target }}-dist
 
-      - name: Build dist binary
+      - name: Build dist binary and the vn build runtimes
         if: steps.ver.outputs.exists == 'false'
-        run: cargo build --profile dist --bin vn --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          cargo build --profile dist --bin vn --target ${{ matrix.target }}
+          for runtime in vn-aot-min vn-aot-net vn-aot-full; do
+            cargo build --profile dist -p "$runtime" --target ${{ matrix.target }}
+          done
 
       - name: Seal the standard library into the binary
         if: steps.ver.outputs.exists == 'false'
         shell: pwsh
         run: ./scripts/seal-check.ps1 -VnBin "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" -Out "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}"
+
+      - name: Place the vn build runtimes beside the sealed binary and use them
+        if: steps.ver.outputs.exists == 'false'
+        shell: bash
+        run: |
+          OUT="target/${{ matrix.target }}/dist"
+          for runtime in vn-aot-min vn-aot-net vn-aot-full; do
+            cp "$OUT/$runtime${{ matrix.exe_suffix }}" "$OUT/sealed/"
+          done
+          printf 'print("aot")\n' > "$RUNNER_TEMP/aot.vn"
+          VN_STD=@sealed "$OUT/sealed/${{ matrix.bin_name }}" build "$RUNNER_TEMP/aot.vn" --output "$RUNNER_TEMP/aot-app${{ matrix.exe_suffix }}"
+          test "$("$RUNNER_TEMP/aot-app${{ matrix.exe_suffix }}" | tr -d '\r')" = "aot"
 
       - name: Smoke test (Windows)
         if: steps.ver.outputs.exists == 'false' && matrix.archive_type == 'zip'
@@ -251,7 +271,7 @@ jobs:
           TAG="${{ steps.ver.outputs.tag }}"
           DIST_DIR="dist/vn-${TAG}-${{ matrix.target }}"
           mkdir -p "$DIST_DIR"
-          cp "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" "$DIST_DIR/"
+          cp target/${{ matrix.target }}/dist/sealed/* "$DIST_DIR/"
           cp README.md "$DIST_DIR/" 2>/dev/null || true
           cp LICENSE   "$DIST_DIR/" 2>/dev/null || true
           ARCHIVE_NAME="vn-${TAG}-${{ matrix.target }}.tar.gz"
@@ -265,7 +285,7 @@ jobs:
           $tag     = "${{ steps.ver.outputs.tag }}"
           $distDir = "dist/vn-$tag-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-          Copy-Item "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" -Destination $distDir
+          Copy-Item "target/${{ matrix.target }}/dist/sealed/*" -Destination $distDir
           if (Test-Path "README.md") { Copy-Item "README.md" -Destination $distDir }
           if (Test-Path "LICENSE")   { Copy-Item "LICENSE"   -Destination $distDir }
           $archiveName = "vn-$tag-${{ matrix.target }}.zip"
