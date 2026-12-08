@@ -110,14 +110,6 @@ impl ImportResolver for ModuleResolver {
         result
     }
 
-    fn stdlib_specs(&self) -> Vec<String> {
-        self.library()
-            .std_module_ids()
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    }
-
     fn stdlib_bind(&self, specifier: &str) -> Option<Arc<BindResult>> {
         let _binding = self.bind_guard();
         let key = ModuleId::stdlib(specifier).as_str();

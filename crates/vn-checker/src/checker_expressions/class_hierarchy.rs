@@ -59,20 +59,6 @@ impl<'r> Checker<'r> {
         if let Some(parent) = bind.get_class_parent(&class.name) {
             return Some(parent.clone());
         }
-        if let Some(rb) = self
-            .resolver
-            .find_stdlib_bind(&mut |rb| rb.class_parents.contains_key(class.name.as_ref()))
-            && let Some(parent) = rb.class_parents.get(class.name.as_ref())
-        {
-            return Some(vn_sem::bind::ClassParent {
-                name: parent.name.clone(),
-                origin: parent
-                    .origin
-                    .clone()
-                    .or_else(|| Some(rb.source_file.clone())),
-                args: Vec::new(),
-            });
-        }
         None
     }
 

@@ -26,15 +26,10 @@ pub(crate) fn class_type_params(
         return params.clone();
     }
     let origins: Vec<String> = origin.iter().map(|s| s.to_string()).collect();
-    if let Some(b) = resolver.find_bind_for_type(name, &origins) {
-        return params_in(name, &b);
-    }
-    if origin.is_none()
-        && let Some(found) = resolver.find_stdlib_bind(&mut |b| !params_in(name, b).is_empty())
-    {
-        return params_in(name, &found);
-    }
-    Vec::new()
+    resolver
+        .find_bind_for_type(name, &origins)
+        .map(|b| params_in(name, &b))
+        .unwrap_or_default()
 }
 
 fn params_in(name: &str, bind: &BindResult) -> Vec<Arc<str>> {

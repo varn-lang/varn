@@ -46,18 +46,9 @@ fn check_origin_module(
     key: &str,
 ) -> bool {
     let origin_modules: Vec<String> = origin.iter().map(|s| s.to_string()).collect();
-    if let Some(ext_bind) = resolver.find_bind_for_type(name, &origin_modules)
-        && check_in_bind(name, key, &ext_bind)
-    {
-        return true;
-    }
-
-    if origin.is_none() {
-        return resolver
-            .find_stdlib_bind(&mut |ext_bind| check_in_bind(name, key, ext_bind))
-            .is_some();
-    }
-    false
+    resolver
+        .find_bind_for_type(name, &origin_modules)
+        .is_some_and(|ext_bind| check_in_bind(name, key, &ext_bind))
 }
 
 impl<'r> Checker<'r> {

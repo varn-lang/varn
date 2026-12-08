@@ -178,23 +178,9 @@ impl<'r> Checker<'r> {
             return self.find_member_info_uncached(&named, key, bind);
         }
 
-        let ext_bind_opt = self.resolver.find_bind_for_type(&name, &origin_modules);
-        if let Some(ext_bind) = ext_bind_opt {
-            if let Some(found) = self.search_named_in(&ext_bind, &name, key) {
-                return Some(found);
-            }
-        } else if origin.is_none() {
-            let resolver = self.resolver;
-            let mut found = None;
-            resolver.find_stdlib_bind(&mut |ext_bind| {
-                found = self.search_named_in(ext_bind, &name, key);
-                found.is_some()
-            });
-            if let Some(found) = found {
-                return Some(found);
-            }
-        }
-        None
+        self.resolver
+            .find_bind_for_type(&name, &origin_modules)
+            .and_then(|ext_bind| self.search_named_in(&ext_bind, &name, key))
     }
 
     fn search_named_in(
