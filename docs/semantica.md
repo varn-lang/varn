@@ -17,6 +17,9 @@ manda el código (Ley 12).
 - Un literal de struct o interface es exacto: no admite campos que el tipo no
   tiene ni `...otro` (`struct-literal-has-unknown-field.vn`,
   `interface-literal-has-unknown-field.vn`, `struct-literal-cannot-spread.vn`).
+- Un record cumple una `interface` si tiene al menos sus campos; una clase la
+  cumple solo si la implementa. Un tipo `{ ... }` es exacto
+  (`record-and-interface-types.test.vn`).
 - Un record tiene siempre todos los campos de su tipo. Omitir uno opcional en un
   literal o en un documento que se decodifica (`Json.parse<T>`) lo deja en `null`;
   `as` no completa nada y rechaza un objeto al que le falte un campo

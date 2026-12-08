@@ -13,8 +13,10 @@ superficie sea la de TypeScript donde Varn no gana nada alejándose.
 
 - `type` es solo un alias: da nombre a una expresión de tipo y nunca crea
   identidad nominal.
-- `interface` es el único tipo abstracto. No se fusionan dos declaraciones con el
-  mismo nombre.
+- `interface` es el único tipo abstracto. Una clase la cumple solo si la
+  implementa; un record la cumple si tiene al menos sus campos. `type X = { ... }`
+  es exacto: sus valores tienen exactamente esos campos. No se fusionan dos
+  declaraciones con el mismo nombre (VN4002).
 - `{ ... }` en un valor es un literal de struct o de clase cuando el tipo esperado
   es nominal, y un record en cualquier otro caso. En un tipo es siempre un record.
 - `[a, b]` en un valor es una tupla cuando el tipo esperado es una tupla, cuando
@@ -48,8 +50,13 @@ Un commit por paso, cada uno con el corpus migrado y la suite en verde.
 2. Tuplas sin `#`: `[A, B]` en tipos, tupla contextual en valores, patrones que
    siguen al tipo destructurado. `#[` se rechaza con un `ForeignForm`. Se borra la
    distinción sintáctica entre patrón de array y de tupla.
-3. `interface`: una interfaz con solo campos y sin `implements` en su módulo da
-   una pista hacia `type X = { ... }`.
+3. `interface`: cerrado sin pista. La fusión de declaraciones ya se rechazaba
+   (VN4002). La pista hacia `type X = { ... }` para una interfaz con solo campos y
+   sin `implements` se descartó: esa interfaz no es redundante, es el contrato
+   abierto "cualquier record con al menos estos campos", y el alias exacto
+   rechazaría a quien pasa un record más ancho (`regalloc-interference.test.vn`
+   lo demostró al migrarla). Se reparó en el camino que un alias genérico no
+   tomaba los defaults de sus parámetros.
 4. `interface` estático (fase 2.2 de `plan-contratos-checker-backend.md`): los
    accesos por nombre se sustituyen por despacho estático.
 
