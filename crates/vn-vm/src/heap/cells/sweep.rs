@@ -27,9 +27,6 @@ impl CellSpace {
                             self.cell_bytes(r) + crate::heap::bytes::external_bytes(self, r);
                         self.old_bytes = self.old_bytes.saturating_sub(bytes);
                     }
-                    if h.state & SIDE_TABLE != 0 {
-                        self.record_dead(r);
-                    }
                     if h.state & NEEDS_DROP != 0 {
                         unsafe { Self::drop_object(r) };
                     }

@@ -77,14 +77,6 @@ impl CellSpace {
         self.dirty_count
     }
 
-    pub(crate) fn take_swept_identities(&mut self) -> Vec<usize> {
-        std::mem::take(&mut self.swept_identities)
-    }
-
-    pub(crate) fn take_swept_interned(&mut self) -> Vec<SweptInterned> {
-        std::mem::take(&mut self.swept_interned)
-    }
-
     pub(crate) fn free_list_problems(&self, problems: &mut Vec<String>) -> usize {
         let mut total = 0;
         for (class_index, (class, cell)) in self.classes.iter().zip(CELL_CLASSES).enumerate() {

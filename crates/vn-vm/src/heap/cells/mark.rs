@@ -61,7 +61,7 @@ impl CellSpace {
     }
 
     pub(crate) fn will_die(&self, r: HeapRef) -> bool {
-        matches!(self.state(r), SlotState::Old | SlotState::Remembered) && !self.is_marked(r)
+        self.state(r) != SlotState::Free && !self.is_marked(r)
     }
 
     #[inline(always)]

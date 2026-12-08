@@ -8,7 +8,6 @@ impl Heap {
     pub fn gc_report(&self) -> GcReport {
         let inner = unsafe { &mut *self.inner.get() };
         inner.cells.force_sweep();
-        inner.forget_swept();
         let young = &inner.young;
 
         let young_report = YoungReport {

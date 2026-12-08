@@ -74,10 +74,6 @@ impl HeapInner {
     fn heap_problems(&mut self, phase: Phase, roots: &[vn_types::HeapRef]) -> Vec<String> {
         if self.verify_gc {
             self.cells.force_sweep();
-            self.forget_swept();
-            let cells = &self.cells;
-            self.identity_index
-                .retain(|_, r| cells.state(*r) != SlotState::Free);
         }
         let mut problems = Vec::new();
         for (index, root) in roots.iter().enumerate() {
@@ -133,9 +129,32 @@ impl HeapInner {
                 }
             }
         }
+        self.interner_problems(&mut problems);
         self.free_space_problems(live, &mut problems);
         self.tracking_problems(&mut problems);
         problems
+    }
+
+    fn interner_problems(&self, problems: &mut Vec<String>) {
+        for (content, &r) in &self.string_interner {
+            if self.cells.state(r) == SlotState::Free {
+                problems.push(format!("the interner maps {content:?} to freed cell {r:?}"));
+            }
+        }
+        for r in self.cells.refs() {
+            if self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+                continue;
+            }
+            if let super::obj::HeapObj::Str(s) = self.cells.get(r)
+                && s.is_interned()
+                && self.string_interner.get(s.as_str()) != Some(&r)
+            {
+                problems.push(format!(
+                    "live interned string {:?} {r:?} is not what the interner returns for it",
+                    s.as_str()
+                ));
+            }
+        }
     }
 
     fn free_space_problems(&self, live: usize, problems: &mut Vec<String>) {

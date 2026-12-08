@@ -620,6 +620,7 @@ tests/map-index-keeps-its-meaning.test.vn|declared|0|0|1
 tests/map-literals.test.vn|declared|0|0|1
 tests/map-set-representation.test.vn|declared|0|0|1
 tests/map-set.test.vn|declared|0|0|1
+tests/map-string-keys-across-collections.test.vn|declared|0|0|1
 tests/match-arms-take-the-declared-return-type.test.vn|runtime|4|0|0
 tests/match-arms-take-the-declared-return-type.test.vn|type parameter|4|0|3
 tests/match-arms-that-stay-reachable.test.vn|declared|0|0|1

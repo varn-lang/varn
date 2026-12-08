@@ -181,9 +181,6 @@ impl CellSpace {
             let bytes = self.cell_bytes(r) + crate::heap::bytes::external_bytes(self, r);
             self.old_bytes = self.old_bytes.saturating_sub(bytes);
         }
-        if raw_state & SIDE_TABLE != 0 && state != SlotState::Free {
-            self.record_dead(r);
-        }
         if h.state & NEEDS_DROP != 0 {
             unsafe { Self::drop_object(r) }
         }

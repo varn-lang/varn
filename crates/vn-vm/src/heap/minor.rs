@@ -1,5 +1,6 @@
 use super::cells::{CellSpace, SlotState};
 use super::children::for_each_child;
+use super::obj::HeapObj;
 use super::structs::HeapInner;
 use crate::value::VmValue;
 use vn_types::HeapRef;
@@ -168,6 +169,31 @@ impl HeapInner {
         young
     }
 
+    fn release_young(&mut self, r: HeapRef) {
+        if self.cells.has_side_entry(r) {
+            self.forget(r);
+        }
+        self.cells.release(r);
+    }
+
+    fn forget(&mut self, r: HeapRef) {
+        if self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+            return;
+        }
+        let obj = self.cells.get(r);
+        if let Some(key) = Self::identity_key(obj) {
+            if self.identity_index.get(&key) == Some(&r) {
+                self.identity_index.remove(&key);
+            }
+        } else if let HeapObj::Str(s) = obj
+            && s.is_interned()
+            && self.string_interner.get(s.as_str()) == Some(&r)
+        {
+            let content = s.to_shared();
+            self.string_interner.remove(&content);
+        }
+    }
+
     fn sweep_young(&mut self) -> (usize, usize) {
         let mut born = std::mem::take(&mut self.young.born);
         let mut bytes = 0u64;
@@ -193,7 +219,7 @@ impl HeapInner {
                     self.identity_index.insert(key, r);
                 }
             } else {
-                self.cells.release(r);
+                self.release_young(r);
             }
         }
         for &r in &survivors {
@@ -208,7 +234,7 @@ impl HeapInner {
                     self.seed_edges(r);
                 }
             } else {
-                self.cells.release(r);
+                self.release_young(r);
             }
         }
         let survived = next_survivors.len();

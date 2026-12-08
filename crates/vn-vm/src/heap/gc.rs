@@ -167,31 +167,11 @@ impl HeapInner {
                 self.cells.old_bytes,
             );
         }
-        self.forget_swept();
         if self.recalibrate_threshold && self.cells.dirty_blocks() == 0 {
             self.recalibrate_threshold = false;
             self.live_bytes_after_major = self.cells.old_bytes;
             self.gc_threshold =
                 Self::major_threshold(self.live_bytes_after_major, self.nursery_bytes);
-        }
-    }
-
-    pub(crate) fn forget_swept(&mut self) {
-        for key in self.cells.take_swept_identities() {
-            self.identity_index.remove(&key);
-        }
-        for key in self.cells.take_swept_interned() {
-            match key {
-                super::cells::SweptInterned::Str(s) => {
-                    self.string_interner.remove(&s);
-                }
-                super::cells::SweptInterned::BigInt(n) => {
-                    self.bigint_interner.remove(&n);
-                }
-                super::cells::SweptInterned::Decimal(d) => {
-                    self.decimal_interner.remove(&d);
-                }
-            }
         }
     }
 

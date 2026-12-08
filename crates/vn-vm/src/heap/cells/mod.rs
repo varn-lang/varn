@@ -64,12 +64,6 @@ impl SlotState {
     }
 }
 
-pub(crate) enum SweptInterned {
-    Str(vn_types::RuntimeString),
-    BigInt(Box<num_bigint::BigInt>),
-    Decimal(Box<bigdecimal::BigDecimal>),
-}
-
 #[inline(always)]
 fn instance_has_references(r: HeapRef) -> bool {
     let inst = unsafe {
@@ -119,8 +113,6 @@ pub(crate) struct CellSpace {
     pub(crate) old_bytes: u64,
     pub(crate) nursery_bytes: u64,
     pub(crate) swept_freed: u64,
-    pub(crate) swept_identities: Vec<usize>,
-    pub(crate) swept_interned: Vec<SweptInterned>,
     pub(crate) check_allocs: bool,
     pub(crate) abandon_objects: bool,
 }
@@ -140,8 +132,6 @@ impl Default for CellSpace {
             old_bytes: 0,
             nursery_bytes: 0,
             swept_freed: 0,
-            swept_identities: Vec::new(),
-            swept_interned: Vec::new(),
             check_allocs: false,
             abandon_objects: false,
         }
@@ -197,15 +187,8 @@ impl CellSpace {
         }
     }
 
-    fn record_dead(&mut self, r: HeapRef) {
-        use super::obj::DeadEntry;
-        if header(r).kind == vn_types::cell::CELL_KIND_INSTANCE {
-            return;
-        }
-        match self.get(r).dead_entry() {
-            Some(DeadEntry::Identity(key)) => self.swept_identities.push(key),
-            Some(DeadEntry::Interned(key)) => self.swept_interned.push(key),
-            None => {}
-        }
+    #[inline(always)]
+    pub(crate) fn has_side_entry(&self, r: HeapRef) -> bool {
+        header(r).state & SIDE_TABLE != 0
     }
 }
