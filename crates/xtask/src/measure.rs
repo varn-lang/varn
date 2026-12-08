@@ -7,13 +7,18 @@ use super::term::Term;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+pub(super) struct Startup {
+    pub(super) probes: HashMap<String, PathBuf>,
+    pub(super) stats: HashMap<String, SampleStats>,
+}
+
 pub(super) fn calibrate_runtimes(
     term: &Term,
     opts: &Opts,
     runtimes: &[RuntimeInfo],
     temp_root: &Path,
     cache_dirs: &HashMap<String, PathBuf>,
-) -> Result<HashMap<String, SampleStats>, Box<dyn std::error::Error>> {
+) -> Result<Startup, Box<dyn std::error::Error>> {
     let startup_dir = temp_root.join("startup");
     std::fs::create_dir_all(&startup_dir)?;
 
@@ -93,7 +98,10 @@ pub(super) fn calibrate_runtimes(
         println!();
     }
 
-    Ok(startup_stats)
+    Ok(Startup {
+        probes: startup_files,
+        stats: startup_stats,
+    })
 }
 pub(super) fn measure_benchmarks(
     opts: &Opts,
@@ -101,7 +109,7 @@ pub(super) fn measure_benchmarks(
     benchmarks: &[&BenchDef],
     bench_dir: &Path,
     cache_dirs: &HashMap<String, PathBuf>,
-    startup_stats: &HashMap<String, SampleStats>,
+    startup: &Startup,
 ) -> Result<Vec<RowResult>, Box<dyn std::error::Error>> {
     let mut results: Vec<RowResult> = Vec::new();
 
@@ -157,16 +165,20 @@ pub(super) fn measure_benchmarks(
         let mut last_outputs: HashMap<String, String> = HashMap::new();
         let mut last_sigs: HashMap<String, String> = HashMap::new();
 
+        let mut idle: HashMap<String, Vec<f64>> = HashMap::new();
         for rt in &present_rts {
             samples.insert(rt.name.clone(), Vec::with_capacity(opts.runs));
+            idle.insert(rt.name.clone(), Vec::with_capacity(opts.runs));
         }
 
         for i in 0..opts.runs {
             for rt in &present_rts {
                 let file = &bench_files[&rt.name];
                 let cdir = &cache_dirs[&rt.name];
+                let probe = invoke_once(rt, &startup.probes[&rt.name], cdir)?;
                 let run_res = invoke_once(rt, file, cdir)?;
                 if i >= opts.warmup {
+                    idle.get_mut(&rt.name).unwrap().push(probe.ms);
                     samples.get_mut(&rt.name).unwrap().push(run_res.ms);
                 }
                 last_outputs.insert(rt.name.clone(), run_res.output);
@@ -195,7 +207,7 @@ pub(super) fn measure_benchmarks(
             let tot = SampleStats::compute(s);
             total_stats.insert(rt.name.clone(), tot);
 
-            let su = startup_stats[&rt.name].median;
+            let su = SampleStats::compute(&idle[&rt.name]).median;
             let work_samples: Vec<f64> = s.iter().map(|&t| (t - su).max(0.0)).collect();
             let wrk = SampleStats::compute(&work_samples);
             work_stats.insert(rt.name.clone(), wrk);

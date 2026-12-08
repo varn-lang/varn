@@ -71,8 +71,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     report::print_header(&term, &opts, &cpu, &rt_names);
 
-    let startup_stats =
-        measure::calibrate_runtimes(&term, &opts, &runtimes, &temp_root, &cache_dirs)?;
+    let startup = measure::calibrate_runtimes(&term, &opts, &runtimes, &temp_root, &cache_dirs)?;
 
     let results = measure::measure_benchmarks(
         &opts,
@@ -80,7 +79,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &benchmarks,
         &bench_dir,
         &cache_dirs,
-        &startup_stats,
+        &startup,
     )?;
 
     matrix::print_results(
@@ -90,10 +89,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &results,
         &cpu,
         &rt_names,
-        &startup_stats,
+        &startup.stats,
     )?;
 
-    report::print_scoreboard(&term, &opts, &results, &startup_stats);
+    report::print_scoreboard(&term, &opts, &results, &startup.stats);
 
     let _ = std::fs::remove_dir_all(&temp_root);
     Ok(())
