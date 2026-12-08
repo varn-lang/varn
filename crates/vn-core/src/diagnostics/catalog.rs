@@ -57,6 +57,7 @@ crate::named_enum! {
         GeneratorReturnsValue = 3041 => "generator-returns-value",
         ConstantIntegerFault = 3042 => "constant-integer-fault",
         IsNeverTrue = 3043 => "is-never-true",
+        ImportCycle = 3044 => "import-cycle",
         TypeArgInferenceFailed = 3201 => "type-arg-inference-failed",
         ConstraintViolation = 3202 => "constraint-violation",
         WrongTypeArgCount = 3203 => "wrong-type-arg-count",

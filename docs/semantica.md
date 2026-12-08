@@ -146,6 +146,8 @@ manda el código (Ley 12).
   dentro no es el de fuera (`block-shadowing-at-module-level.test.vn`).
 - `using` libera el recurso en cada salida del bloque, incluidas `return`, `break` y
   `throw` (`using-releases-on-every-exit.test.vn`).
+- Dos módulos no se importan entre sí, ni directamente ni a través de otros:
+  ninguno podría inicializarse primero (`VN3044`, `tests/errors/import-cycle.vn`).
 
 ## 8. Formas que Varn rechaza
 

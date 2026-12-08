@@ -54,7 +54,8 @@ fn std_imports_are_pure(id: &str, source: &str) -> Result<bool, String> {
     let (program, arena, interner) =
         crate::stages::quiet_parse::parse_module(source, id).map_err(|f| f.to_string())?;
     let mut pure = true;
-    for spec in crate::stages::imports::collect_imports(&program, &arena, &interner) {
+    for site in crate::stages::imports::collect_imports(&program, &arena, &interner) {
+        let spec = site.specifier;
         vn_modules::layer::check_import(vn_modules::layer::Layer::Std, &spec)
             .map_err(|message| format!("{id}: {message}"))?;
         pure &= !vn_core::ModuleKind::Runtime.owns(&spec);

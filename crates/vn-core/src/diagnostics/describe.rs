@@ -71,6 +71,7 @@ impl ErrorCode {
             | ErrorCode::GeneratorReturnsValue
             | ErrorCode::ConstantIntegerFault
             | ErrorCode::IsNeverTrue
+            | ErrorCode::ImportCycle
             | ErrorCode::RecordRequiresHash
             | ErrorCode::DynamicNeedsCast
             | ErrorCode::TypeArgInferenceFailed
@@ -177,6 +178,7 @@ impl ErrorCode {
             ErrorCode::IsNeedsRuntimeType => "The `is` operator was given an interface or a record, which have no identity at run time to test.",
             ErrorCode::NotHashable => "A type that cannot be compared by value or by identity is used as the key of a Map or the element of a Set.",
             ErrorCode::InvalidWithReceiver => "A `with` expression copies a value whose fields are not a record: collections, primitives, tuples and functions have no fields to replace.",
+            ErrorCode::ImportCycle => "Two or more modules import each other, directly or through others, so none of them can be initialised first.",
             ErrorCode::IsNeverTrue => "An `is` test between two types that share no value: it can never be true.",
             ErrorCode::ConstantIntegerFault => "An integer operation whose literal operands always fail at runtime: division or modulo by zero, a negative integer exponent.",
             ErrorCode::GeneratorReturnsValue => "A generator returns a value that no caller can read: produce it with `yield`, or stop with a bare `return`.",

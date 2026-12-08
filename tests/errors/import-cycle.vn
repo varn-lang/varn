@@ -1,0 +1,3 @@
+// expect: error[VN3044]
+import * as again from "./import-cycle.vn";
+print("never runs");

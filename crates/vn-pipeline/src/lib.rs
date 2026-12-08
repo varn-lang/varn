@@ -4,6 +4,7 @@ mod compilation;
 mod compile;
 mod error;
 mod executable;
+mod import_graph;
 mod link;
 mod lint;
 mod module_precompile;

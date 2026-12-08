@@ -56,8 +56,9 @@ pub(crate) fn discover(
         .unwrap_or_else(|| Path::new("."));
 
     let mut entry_deps = Vec::new();
-    for spec in crate::stages::imports::collect_imports(entry_program, entry_arena, entry_interner)
+    for site in crate::stages::imports::collect_imports(entry_program, entry_arena, entry_interner)
     {
+        let spec = site.specifier;
         if let Some(dep_path) = record_resolution(&spec, entry_dir, &mut resolutions)
             .map_err(|e| format!("{e}\n  imported from: {entry_path}"))?
         {
@@ -95,7 +96,8 @@ pub(crate) fn discover(
             .unwrap_or_else(|| Path::new("."));
 
         let mut deps = Vec::new();
-        for child_spec in crate::stages::imports::collect_imports(&program, &arena, &interner) {
+        for site in crate::stages::imports::collect_imports(&program, &arena, &interner) {
+            let child_spec = site.specifier;
             if let Some(child_path) = record_resolution(&child_spec, module_dir, &mut resolutions)
                 .map_err(|e| format!("{e}\n  imported from: {module_path}"))?
             {
@@ -110,93 +112,36 @@ pub(crate) fn discover(
         node_sources.insert(module_path, (source, program, arena, interner));
     }
 
-    let mut in_degree: HashMap<&str, usize> = HashMap::default();
-    for (node, deps) in &graph {
-        in_degree.entry(node.as_str()).or_insert(0);
-        for dep in deps {
-            if graph.contains_key(dep.as_str()) {
-                *in_degree.entry(dep.as_str()).or_insert(0) += 1;
-            }
-        }
-    }
-
-    let mut topo_queue: VecDeque<&str> = {
-        let mut zeros: Vec<&str> = in_degree
-            .iter()
-            .filter(|(_, deg)| **deg == 0)
-            .map(|(&n, _)| n)
-            .collect();
-        zeros.sort();
-        zeros.into_iter().collect()
-    };
-
-    let mut sorted: Vec<String> = Vec::with_capacity(graph.len());
-
-    while let Some(node) = topo_queue.pop_front() {
-        sorted.push(node.to_owned());
-        if let Some(deps) = graph.get(node) {
-            let mut newly_ready: Vec<&str> = Vec::new();
-            for dep in deps {
-                if let Some(deg) = in_degree.get_mut(dep.as_str()) {
-                    *deg = deg.saturating_sub(1);
-                    if *deg == 0 {
-                        newly_ready.push(dep.as_str());
-                    }
-                }
-            }
-            newly_ready.sort();
-            for r in newly_ready {
-                topo_queue.push_back(r);
-            }
-        }
-    }
-
-    if sorted.len() != graph.len() {
-        let mut cycle_nodes: Vec<&str> = graph
-            .keys()
-            .filter(|k| !sorted.contains(*k))
-            .map(|s| s.as_str())
-            .collect();
-        cycle_nodes.sort();
-        let cycle_set: rustc_hash::FxHashSet<&str> = cycle_nodes.iter().copied().collect();
-        let mut cycle_path: Vec<String> = Vec::new();
-        if let Some(&start) = cycle_nodes.first() {
-            let mut stack: Vec<&str> = vec![start];
-            let mut visited: Vec<&str> = Vec::new();
-            'dfs: while let Some(&cur) = stack.last() {
-                if let Some(pos) = visited.iter().position(|&v| v == cur) {
-                    cycle_path = visited[pos..].iter().map(|s| s.to_string()).collect();
-                    cycle_path.push(cur.to_string());
-                    break 'dfs;
-                }
-                visited.push(cur);
-                let mut found_next = false;
-                if let Some(deps) = graph.get(cur) {
-                    for dep in deps {
-                        if cycle_set.contains(dep.as_str()) {
-                            stack.push(dep.as_str());
-                            found_next = true;
-                            break;
-                        }
-                    }
-                }
-                if !found_next {
-                    break;
-                }
-            }
-        }
-        return if cycle_path.is_empty() {
-            Err(crate::PipelineError::internal(format!(
-                "circular dependency detected involving: {}",
-                cycle_nodes.join(", ")
-            )))
-        } else {
-            Err(crate::PipelineError::internal(format!(
-                "circular dependency detected: {}",
-                cycle_path.join(" → ")
-            )))
+    if let Some(cycle) = crate::import_graph::find(&graph, &canonical_entry) {
+        let (closer, target) = (cycle[cycle.len() - 2], cycle[cycle.len() - 1]);
+        let (source, program, arena, interner) = match node_sources.get(closer) {
+            Some((source, program, arena, interner)) => (source.as_str(), program, arena, interner),
+            None => (entry_source, entry_program, entry_arena, entry_interner),
         };
+        let closer_dir = Path::new(closer)
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .to_string_lossy()
+            .into_owned();
+        return Err(crate::import_graph::report(
+            &cycle,
+            crate::import_graph::ClosingModule {
+                path: closer,
+                source,
+                program,
+                arena,
+                interner,
+            },
+            |specifier| {
+                resolutions
+                    .get(&(closer_dir.clone(), specifier.to_owned()))
+                    .and_then(Option::as_deref)
+                    == Some(target)
+            },
+        ));
     }
+
+    let sorted = crate::import_graph::importers_first(&graph);
 
     Ok(Discovered {
         canonical_entry,

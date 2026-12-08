@@ -1,4 +1,3 @@
-use rustc_hash::FxHashSet as HashSet;
 use vn_core::ast::{AstArena, Program};
 use vn_core::AtomInterner;
 
@@ -9,11 +8,10 @@ pub fn verify_synthetic_imports(
     interner: &AtomInterner,
     tir_sources: impl IntoIterator<Item = impl AsRef<str>>,
 ) -> Result<(), String> {
-    let ast_sources: HashSet<String> =
-        crate::stages::imports::collect_imports(program, ast_arena, interner);
+    let written = crate::stages::imports::collect_imports(program, ast_arena, interner);
     for src in tir_sources {
         let src = src.as_ref();
-        if ast_sources.contains(src) {
+        if written.iter().any(|site| site.specifier == src) {
             continue;
         }
         if vn_modules::is_prelude_module(src) {

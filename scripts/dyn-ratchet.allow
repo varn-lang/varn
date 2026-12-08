@@ -506,6 +506,8 @@ tests/implicit-constructor-chain.test.vn|runtime|1|0|0
 tests/implicit-extensions-test.test.vn|declared|5|0|3
 tests/implicit-extensions-test.test.vn|interface|4|3|0
 tests/implicit-extensions-test.test.vn|runtime|5|0|5
+tests/import-cycle-names-its-members.test.vn|declared|0|0|1
+tests/import-cycle-names-its-members.test.vn|interface|3|2|1
 tests/import-meta-dirname.test.vn|declared|0|0|1
 tests/import-meta-main.test.vn|declared|0|0|1
 tests/imported-class-without-constructor.test.vn|declared|0|0|1
