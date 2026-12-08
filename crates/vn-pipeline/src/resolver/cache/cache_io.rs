@@ -1,4 +1,5 @@
 use super::super::graph::SourceStamp;
+use super::super::module_resolver::Persistence;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use vn_modules::artifact::{ArtifactClass, ArtifactKind, Identity};
@@ -143,7 +144,7 @@ pub(crate) fn try_load_cache(
     virtual_id: &str,
     source: &str,
 ) -> Option<CachedModule> {
-    if !has_portable_interface(virtual_id) {
+    if resolver.persistence() == Persistence::None || !has_portable_interface(virtual_id) {
         return None;
     }
     let digest = cache_fingerprint(source);
@@ -210,7 +211,7 @@ pub(crate) fn save_to_cache(
     bind: &BindResult,
 ) {
     use vn_sem::resolver::ImportResolver;
-    if !has_portable_interface(virtual_id) {
+    if resolver.persistence() == Persistence::None || !has_portable_interface(virtual_id) {
         return;
     }
     let digest = cache_fingerprint(source);

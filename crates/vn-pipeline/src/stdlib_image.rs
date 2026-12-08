@@ -1,3 +1,6 @@
+use vn_modules::artifact::Toolchain;
+use vn_modules::library::{Distribution, Library, NativeCatalog};
+use vn_modules::std_root::StdProvenance;
 use vn_sem::resolver::ImportResolver;
 use vn_types::FunctionProto;
 
@@ -109,7 +112,20 @@ fn std_units(std_dir: &std::path::Path) -> Result<Vec<ImageUnit>, String> {
         .collect()
 }
 
-pub fn compile_stdlib_image(
+pub fn seal(
+    toolchain: Toolchain,
+    natives: NativeCatalog,
+    std_dir: &std::path::Path,
+) -> Result<Vec<u8>, String> {
+    let library = Library::from_sources(natives, std_dir.to_path_buf(), StdProvenance::Env);
+    let resolver = crate::ModuleResolver::hermetic(Distribution {
+        toolchain,
+        library: std::sync::Arc::new(library),
+    });
+    compile_stdlib_image(std_dir, &resolver)
+}
+
+fn compile_stdlib_image(
     std_dir: &std::path::Path,
     session: &crate::ModuleResolver,
 ) -> Result<Vec<u8>, String> {

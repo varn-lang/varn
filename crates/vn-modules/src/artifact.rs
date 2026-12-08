@@ -88,7 +88,7 @@ impl ArtifactKind {
             Self::JitCode => "codigo JIT",
             Self::ImportManifest => "manifiesto de imports",
             Self::AotBundle => "programa AOT",
-            Self::SourceStamps => "huellas de fuentes",
+            Self::SourceStamps => "huella de fuentes",
             Self::CachedProgram => "programa en cache",
         }
     }

@@ -7,8 +7,6 @@ use vn_modules::std_image::StdImage;
 use vn_modules::std_root::{self, StdProvenance, StdSource};
 use vn_modules::store::{Area, ArtifactStore};
 
-const IMAGE_BUILD_COMMAND: &str = "std-bundle";
-
 pub fn load(project: &Project) -> Library {
     let natives = vn_builtins::natives();
     let (source, provenance) = std_root::resolve(
@@ -52,49 +50,34 @@ fn carried_image() -> Option<&'static [u8]> {
 
 fn image_for_tree(root: &Path) -> Result<StdImage, String> {
     let store = ArtifactStore::new(Area::Std, vn_toolchain::TOOLCHAIN.frontend);
-    let key = crate::std_stamp::tree_stamp(root, &store);
+    let key = crate::std_stamp::content_stamp(root, &store)
+        .map_err(|e| format!("cannot read the std tree at {}: {e}", root.display()))?;
     let path = store.entry_path(ArtifactKind::StdBundle, key);
     if let Ok(image) = read_image(&path) {
         vn_modules::store::mark_used(&path);
         return Ok(image);
     }
+    let bytes =
+        vn_pipeline::stdlib_image::seal(vn_toolchain::TOOLCHAIN, vn_builtins::natives(), root)
+            .map_err(|e| format!("cannot build the std image from {}:{e}", root.display()))?;
     let staged = store
         .stage(ArtifactKind::StdBundle, key)
         .map_err(|e| format!("cannot prepare the std image cache: {e}"))?;
-    build_image(root, &staged)?;
-    store
-        .commit(&staged, ArtifactKind::StdBundle, key)
+    std::fs::write(&staged, &bytes)
+        .and_then(|()| store.commit(&staged, ArtifactKind::StdBundle, key))
         .map_err(|e| format!("cannot store the std image at {}: {e}", path.display()))?;
-    read_image(&path)
+    parse_image(bytes)
 }
 
 fn read_image(path: &Path) -> Result<StdImage, String> {
     let bytes = std::fs::read(path)
         .map_err(|e| format!("cannot read the std image {}: {e}", path.display()))?;
+    parse_image(bytes)
+}
+
+fn parse_image(bytes: Vec<u8>) -> Result<StdImage, String> {
     StdImage::parse(
         vn_toolchain::TOOLCHAIN.frontend,
         Box::leak(bytes.into_boxed_slice()),
     )
-}
-
-fn build_image(root: &Path, out: &Path) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| format!("cannot locate vn: {e}"))?;
-    let output = std::process::Command::new(exe)
-        .arg(IMAGE_BUILD_COMMAND)
-        .arg("--std-dir")
-        .arg(root)
-        .arg("--out")
-        .arg(out)
-        .env(vn_core::env::EnvVar::Std.name(), root)
-        .output()
-        .map_err(|e| format!("cannot run vn {IMAGE_BUILD_COMMAND}: {e}"))?;
-    if !output.status.success() {
-        let _ = std::fs::remove_file(out);
-        return Err(format!(
-            "cannot build the std image from {}:\n{}",
-            root.display(),
-            String::from_utf8_lossy(&output.stderr)
-        ));
-    }
-    Ok(())
 }

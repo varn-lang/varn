@@ -6,6 +6,7 @@ use vn_modules::library::Distribution;
 
 pub struct ModuleResolver {
     distribution: Distribution,
+    persistence: Persistence,
     pub(super) loader: vn_modules::loader::ModuleRegistry,
     pub(super) graph: parking_lot::Mutex<ModuleGraph>,
 
@@ -18,7 +19,24 @@ pub struct ModuleResolver {
     pub(super) core_members: parking_lot::Mutex<Option<Arc<vn_sem::cores::CoreMembers>>>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Persistence {
+    Shared,
+    None,
+}
+
 impl ModuleResolver {
+    pub(crate) fn hermetic(distribution: Distribution) -> Self {
+        Self {
+            persistence: Persistence::None,
+            ..Self::new(distribution)
+        }
+    }
+
+    pub(crate) fn persistence(&self) -> Persistence {
+        self.persistence
+    }
+
     pub fn new(distribution: Distribution) -> Self {
         let registry = vn_modules::loader::default_registry(Arc::clone(&distribution.library));
         Self::with_registry(distribution, registry)
@@ -30,6 +48,7 @@ impl ModuleResolver {
     ) -> Self {
         Self {
             distribution,
+            persistence: Persistence::Shared,
             loader,
             graph: parking_lot::Mutex::default(),
             in_flight: parking_lot::Mutex::default(),
