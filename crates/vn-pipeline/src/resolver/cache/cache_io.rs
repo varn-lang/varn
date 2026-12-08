@@ -1,3 +1,5 @@
+use super::super::graph::SourceStamp;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use vn_modules::artifact::{ArtifactClass, ArtifactKind};
 use vn_modules::store::{Area, ArtifactStore};
@@ -62,44 +64,56 @@ fn write_manifest(virtual_id: &str, source_digest: u64, deps: &[String]) {
     }
 }
 
-fn dependency_digest(
+fn dependency_stamp(
     resolver: &super::super::module_resolver::ModuleResolver,
     dep: &str,
-    visiting: &mut Vec<String>,
-) -> Option<u64> {
+) -> Option<Arc<SourceStamp>> {
+    let leaf = |digest| {
+        Some(Arc::new(SourceStamp {
+            digest,
+            imports: Vec::new(),
+        }))
+    };
     if vn_core::ModuleKind::Core.owns(dep) || vn_core::ModuleKind::Runtime.owns(dep) {
-        return Some(0);
+        return leaf(0);
     }
     let image = vn_modules::provider::get().map_or(0, |p| p.image_identity());
     if image != 0 && vn_core::ModuleKind::Stdlib.owns(dep) {
-        return Some(image);
+        return leaf(image);
     }
-    if visiting.iter().any(|open| open == dep) {
-        return Some(0);
+    if let Some(stamp) = resolver.cached_stamp(dep) {
+        return Some(stamp);
     }
     let text = resolver
         .load_source(&vn_core::ModuleId::from_canonical_str(dep))?
         .text;
     let digest = cache_fingerprint(&text);
-    let deps = read_manifest(dep, digest)?;
-    visiting.push(dep.to_owned());
-    let key = interface_key(resolver, digest, &deps, visiting);
-    visiting.pop();
-    key
+    let stamp = Arc::new(SourceStamp {
+        digest,
+        imports: read_manifest(dep, digest)?,
+    });
+    resolver.store_stamp(dep.to_owned(), Arc::clone(&stamp));
+    Some(stamp)
 }
 
 fn interface_key(
     resolver: &super::super::module_resolver::ModuleResolver,
+    virtual_id: &str,
     source_digest: u64,
     deps: &[String],
-    visiting: &mut Vec<String>,
 ) -> Option<u64> {
-    let mut sorted = deps.to_vec();
-    sorted.sort();
-    sorted.dedup();
+    let mut reached = BTreeMap::new();
+    let mut pending = deps.to_vec();
+    while let Some(dep) = pending.pop() {
+        if dep == virtual_id || reached.contains_key(&dep) {
+            continue;
+        }
+        let stamp = dependency_stamp(resolver, &dep)?;
+        pending.extend(stamp.imports.iter().cloned());
+        reached.insert(dep, stamp.digest);
+    }
     let mut stamp = source_digest.to_le_bytes().to_vec();
-    for dep in sorted {
-        let digest = dependency_digest(resolver, &dep, visiting)?;
+    for (dep, digest) in reached {
         stamp.extend_from_slice(dep.as_bytes());
         stamp.extend_from_slice(&digest.to_le_bytes());
     }
@@ -116,7 +130,7 @@ pub(crate) fn try_load_cache(
     }
     let digest = cache_fingerprint(source);
     let deps = read_manifest(virtual_id, digest)?;
-    let key = interface_key(resolver, digest, &deps, &mut vec![virtual_id.to_owned()])?;
+    let key = interface_key(resolver, virtual_id, digest, &deps)?;
     let interface = load_entry(ArtifactKind::CheckerInterface, virtual_id, key)?;
     adopt_interface(resolver, virtual_id, &interface)
 }
@@ -186,7 +200,14 @@ pub(crate) fn save_to_cache(
         }
     }
     write_manifest(virtual_id, digest, &deps);
-    let Some(key) = interface_key(resolver, digest, &deps, &mut vec![virtual_id.to_owned()]) else {
+    resolver.store_stamp(
+        virtual_id.to_owned(),
+        Arc::new(SourceStamp {
+            digest,
+            imports: deps.clone(),
+        }),
+    );
+    let Some(key) = interface_key(resolver, virtual_id, digest, &deps) else {
         return;
     };
     if let Ok(interface) = serialize_module_interface(exports, bind) {

@@ -221,6 +221,8 @@ tests/boxed-int-range.test.vn|declared|0|0|1
 tests/builtin-names-shadowed.test.vn|type parameter|0|0|3
 tests/bytes-and-string-limits.test.vn|declared|0|0|1
 tests/bytes-and-string-limits.test.vn|runtime|3|0|1
+tests/cached-indirect-dependency.test.vn|declared|0|0|1
+tests/cached-indirect-dependency.test.vn|interface|4|3|1
 tests/cached-resolution.test.vn|declared|0|0|1
 tests/cached-resolution.test.vn|interface|4|3|1
 tests/cached-warnings.test.vn|declared|0|0|1

@@ -1,9 +1,18 @@
+use super::graph::SourceStamp;
 use super::module_resolver::ModuleResolver;
 use std::sync::Arc;
 use vn_sem::bind::BindResult;
 use vn_sem::exports::ExportMap;
 
 impl ModuleResolver {
+    pub(super) fn cached_stamp(&self, key: &str) -> Option<Arc<SourceStamp>> {
+        self.graph.lock().stamp(key)
+    }
+
+    pub(super) fn store_stamp(&self, key: String, stamp: Arc<SourceStamp>) {
+        self.graph.lock().insert_stamp(key, stamp);
+    }
+
     pub(super) fn cached_bind(&self, key: &str) -> Option<Arc<BindResult>> {
         self.graph.lock().bind(key)
     }

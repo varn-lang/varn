@@ -1,0 +1,44 @@
+import { describe, it, expect } from "std:test";
+import { Process } from "std:process";
+import { mkdirAll, writeText, removeAll, tempDir } from "std:fs";
+import { Path } from "std:path";
+import { uuid } from "std:crypto";
+
+@capability("sys.exec")
+function expectStale(entry: str, change: () => void): void {
+    expect(Process.exec(`${Process.currentExe()} run ${entry}`).success).toBe(true);
+    change();
+    const after = Process.exec(`${Process.currentExe()} run ${entry}`);
+    expect(after.success).toBe(false);
+    expect(after.stderr.includes("VN3001")).toBe(true);
+}
+
+await describe("a compile cache hit sees indirect dependencies", async () => {
+    await it("recompiles when a module two imports away changes a type", async () => {
+        const dir = Path.join(tempDir(), `varn-indirect-${uuid()}`);
+        mkdirAll(dir);
+        const leaf = Path.join(dir, "leaf.vn");
+        writeText(leaf, `export function value(): str { return "one" }
+`);
+        writeText(Path.join(dir, "left.vn"), `import { value } from "./leaf.vn"
+export function left() { return value() }
+`);
+        writeText(Path.join(dir, "right.vn"), `import { value } from "./leaf.vn"
+export function right() { return value() }
+`);
+        writeText(Path.join(dir, "middle.vn"), `import { left } from "./left.vn"
+import { right } from "./right.vn"
+export function relay() { return left() + right() }
+`);
+        const entry = Path.join(dir, "main.vn");
+        writeText(entry, `import { relay } from "./middle.vn"
+const text: str = relay()
+print(text)
+`);
+        expectStale(entry, () => {
+            writeText(leaf, `export function value(): int { return 1 }
+`);
+        });
+        removeAll(dir);
+    });
+});

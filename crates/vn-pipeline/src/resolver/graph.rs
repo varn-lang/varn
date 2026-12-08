@@ -8,8 +8,15 @@ fn is_image_module(key: &str) -> bool {
     vn_core::ModuleKind::Core.owns(key) || vn_core::ModuleKind::Stdlib.owns(key)
 }
 
+pub struct SourceStamp {
+    pub digest: u64,
+    pub imports: Vec<String>,
+}
+
 #[derive(Default)]
 pub struct ModuleGraph {
+    stamps: FxHashMap<String, Arc<SourceStamp>>,
+
     binds: FxHashMap<String, Arc<BindResult>>,
     exports: FxHashMap<String, Arc<ExportMap>>,
     programs: FxHashMap<String, Arc<vn_core::ast::Program>>,
@@ -22,6 +29,14 @@ pub struct ModuleGraph {
 }
 
 impl ModuleGraph {
+    pub fn stamp(&self, key: &str) -> Option<Arc<SourceStamp>> {
+        self.stamps.get(key).map(Arc::clone)
+    }
+
+    pub fn insert_stamp(&mut self, key: String, stamp: Arc<SourceStamp>) {
+        self.stamps.insert(key, stamp);
+    }
+
     pub fn bind(&self, key: &str) -> Option<Arc<BindResult>> {
         self.binds.get(key).map(Arc::clone)
     }
@@ -104,6 +119,7 @@ impl ModuleGraph {
             self.exports.remove(k);
             self.programs.remove(k);
             self.arenas.remove(k);
+            self.stamps.remove(k);
         }
         self.resolved_paths.retain(|_, v| !to_clear.contains(v));
         to_clear
@@ -137,6 +153,7 @@ impl ModuleGraph {
         self.exports.clear();
         self.programs.clear();
         self.arenas.clear();
+        self.stamps.clear();
         self.resolved_paths.clear();
         self.reverse_deps.clear();
     }
