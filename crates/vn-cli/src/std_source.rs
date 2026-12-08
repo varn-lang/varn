@@ -64,8 +64,11 @@ fn sealed_image() -> Result<Option<StdImage>, String> {
 
 fn image_for_tree(root: &Path) -> Result<StdImage, String> {
     let store = ArtifactStore::new(Area::Std, vn_toolchain::TOOLCHAIN.frontend);
-    let key = crate::std_stamp::content_stamp(root, &store)
-        .map_err(|e| format!("cannot read the std tree at {}: {e}", root.display()))?;
+    let unreadable =
+        |e: std::io::Error| format!("cannot read the std tree at {}: {e}", root.display());
+    let modules = std_root::tree_modules(root);
+    let stamp = crate::std_stamp::content_stamp(root, &modules, &store).map_err(unreadable)?;
+    let key = stamp.content;
     let path = store.entry_path(ArtifactKind::StdImage, key);
     if let Ok(image) = read_image(&path) {
         vn_modules::store::mark_used(&path);
@@ -73,10 +76,15 @@ fn image_for_tree(root: &Path) -> Result<StdImage, String> {
     }
     let previous = crate::std_stamp::last_image(root, &store)
         .and_then(|last| read_image(&store.entry_path(ArtifactKind::StdImage, last)).ok());
+    let sources = match stamp.sources {
+        Some(sources) => sources,
+        None => std_root::read_modules(root, &modules).map_err(unreadable)?,
+    };
     let bytes = vn_pipeline::stdlib_image::seal(
         vn_toolchain::TOOLCHAIN,
         vn_builtins::natives(),
         root,
+        sources,
         previous.as_ref(),
     )
     .map_err(|e| format!("cannot build the std image from {}:{e}", root.display()))?;

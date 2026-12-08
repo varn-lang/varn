@@ -69,6 +69,44 @@ pub struct TreeModule {
     pub modified: std::time::SystemTime,
 }
 
+pub struct SourceModule {
+    pub id: String,
+    pub path: String,
+    pub source: String,
+}
+
+pub fn read_modules(root: &Path, modules: &[TreeModule]) -> std::io::Result<Vec<SourceModule>> {
+    let read = |module: &TreeModule| {
+        let file = root.join(&module.path);
+        let source = std::fs::read_to_string(&file).map_err(|e| {
+            std::io::Error::new(e.kind(), format!("cannot read {}: {e}", file.display()))
+        })?;
+        Ok(SourceModule {
+            id: module.id.clone(),
+            path: module.path.clone(),
+            source,
+        })
+    };
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let share = modules.len().div_ceil(threads).max(1);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = modules
+            .chunks(share)
+            .map(|chunk| {
+                scope.spawn(move || chunk.iter().map(read).collect::<std::io::Result<Vec<_>>>())
+            })
+            .collect();
+        let mut all = Vec::with_capacity(modules.len());
+        for handle in handles {
+            match handle.join() {
+                Ok(part) => all.extend(part?),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        Ok(all)
+    })
+}
+
 pub fn tree_modules(root: &Path) -> Vec<TreeModule> {
     fn walk(base: &Path, dir: &Path, out: &mut Vec<TreeModule>) {
         let Ok(entries) = std::fs::read_dir(dir) else {

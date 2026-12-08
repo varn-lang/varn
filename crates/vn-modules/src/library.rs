@@ -5,7 +5,7 @@ use crate::artifact::Toolchain;
 use crate::layer::Layer;
 use crate::spec::{ModuleKind, ModuleSpec};
 use crate::std_image::StdImage;
-use crate::std_root::StdProvenance;
+use crate::std_root::{SourceModule, StdProvenance};
 
 const NATIVE_CONTRACT_CRATE_PREFIX: &str = "vn-native-";
 
@@ -109,13 +109,18 @@ impl Library {
         }
     }
 
-    pub fn from_sources(natives: NativeCatalog, root: PathBuf, provenance: StdProvenance) -> Self {
-        let std_specs = crate::std_root::tree_modules(&root)
-            .into_iter()
+    pub fn from_sources(
+        natives: NativeCatalog,
+        root: PathBuf,
+        modules: &[SourceModule],
+        provenance: StdProvenance,
+    ) -> Self {
+        let std_specs = modules
+            .iter()
             .map(|m| {
                 ModuleSpec::stdlib(
-                    Box::leak(m.id.into_boxed_str()),
-                    Box::leak(m.path.into_boxed_str()),
+                    Box::leak(m.id.clone().into_boxed_str()),
+                    Box::leak(m.path.clone().into_boxed_str()),
                     false,
                 )
             })

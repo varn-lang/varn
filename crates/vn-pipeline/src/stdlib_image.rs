@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use vn_modules::artifact::Toolchain;
 use vn_modules::library::{Distribution, Library, NativeCatalog};
 use vn_modules::std_image::{ImageModule, StdImage};
-use vn_modules::std_root::StdProvenance;
+use vn_modules::std_root::{SourceModule, StdProvenance};
 use vn_sem::resolver::ImportResolver;
 use vn_types::FunctionProto;
 
@@ -80,14 +80,20 @@ pub fn seal(
     toolchain: Toolchain,
     natives: NativeCatalog,
     std_dir: &std::path::Path,
+    sources: Vec<SourceModule>,
     previous: Option<&StdImage>,
 ) -> Result<Vec<u8>, String> {
-    let library = Library::from_sources(natives, std_dir.to_path_buf(), StdProvenance::Flag);
+    let library = Library::from_sources(
+        natives,
+        std_dir.to_path_buf(),
+        &sources,
+        StdProvenance::Flag,
+    );
     let resolver = crate::ModuleResolver::hermetic(Distribution {
         toolchain,
         library: std::sync::Arc::new(library),
     });
-    compile_stdlib_image(std_dir, &resolver, previous)
+    compile_stdlib_image(sources, &resolver, previous)
 }
 
 fn imports_of(id: &str, source: &str) -> Result<Vec<String>, String> {
@@ -140,15 +146,13 @@ fn recorded_imports(previous: Option<&StdImage>, id: &str, source: &str) -> Opti
 }
 
 fn std_units(
-    std_dir: &std::path::Path,
+    sources: Vec<SourceModule>,
     previous: Option<&StdImage>,
 ) -> Result<Vec<ImageUnit>, String> {
     let mut units = Vec::new();
     let mut failures = String::new();
-    for module in vn_modules::std_root::tree_modules(std_dir) {
-        let file = std_dir.join(&module.path);
-        let source = std::fs::read_to_string(&file)
-            .map_err(|e| format!("cannot read {}: {e}", file.display()))?;
+    for module in sources {
+        let source = module.source;
         let imports = recorded_imports(previous, &module.id, &source)
             .map_or_else(|| imports_of(&module.id, &source), Ok);
         match imports {
@@ -311,12 +315,12 @@ fn on_every_core<T: Sync, R: Send>(
 }
 
 fn compile_stdlib_image(
-    std_dir: &std::path::Path,
+    sources: Vec<SourceModule>,
     session: &crate::ModuleResolver,
     previous: Option<&StdImage>,
 ) -> Result<Vec<u8>, String> {
     let mut units = core_units(session.library())?;
-    units.extend(std_units(std_dir, previous)?);
+    units.extend(std_units(sources, previous)?);
     let by_id: BTreeMap<&str, &ImageUnit> =
         units.iter().map(|unit| (unit.id.as_str(), unit)).collect();
 

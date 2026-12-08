@@ -2,28 +2,44 @@ use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use vn_modules::artifact::{ArtifactClass, ArtifactKind};
-use vn_modules::std_root::{self, TreeModule};
+use vn_modules::std_root::{self, SourceModule, TreeModule};
 use vn_modules::store::ArtifactStore;
 
 const MTIME_RACY_WINDOW: Duration = Duration::from_secs(2);
 
-pub fn content_stamp(root: &Path, store: &ArtifactStore) -> std::io::Result<u64> {
-    let modules = std_root::tree_modules(root);
-    let listing = listing_stamp(root, &modules);
-    if let Some(known) = recall(store, listing) {
-        return Ok(known);
+pub struct Stamp {
+    pub content: u64,
+    pub sources: Option<Vec<SourceModule>>,
+}
+
+pub fn content_stamp(
+    root: &Path,
+    modules: &[TreeModule],
+    store: &ArtifactStore,
+) -> std::io::Result<Stamp> {
+    let listing = listing_stamp(root, modules);
+    if let Some(content) = recall(store, listing) {
+        return Ok(Stamp {
+            content,
+            sources: None,
+        });
     }
+    let sources = std_root::read_modules(root, modules)?;
     let mut contents = Vec::new();
-    for module in &modules {
-        let bytes = std::fs::read(root.join(&module.path))?;
+    for module in &sources {
         contents.extend_from_slice(module.path.as_bytes());
-        contents.extend_from_slice(&vn_core::fingerprint::fingerprint(&bytes).to_le_bytes());
+        contents.extend_from_slice(
+            &vn_core::fingerprint::fingerprint(module.source.as_bytes()).to_le_bytes(),
+        );
     }
-    let stamp = vn_core::fingerprint::fingerprint(&contents);
-    if settled(&modules) {
-        remember(store, listing, stamp);
+    let content = vn_core::fingerprint::fingerprint(&contents);
+    if settled(modules) {
+        remember(store, listing, content);
     }
-    Ok(stamp)
+    Ok(Stamp {
+        content,
+        sources: Some(sources),
+    })
 }
 
 pub fn last_image(root: &Path, store: &ArtifactStore) -> Option<u64> {
