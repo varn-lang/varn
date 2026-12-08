@@ -176,10 +176,10 @@ pub fn nominal_arms(
         ) => Some(
             if let (Some(bind), Some(dn_s)) = (bind, resolve_atom(bind, dn)) {
                 let origin_d_s = origin_d.and_then(|o| resolve_atom(Some(bind), o));
-                let instance_class =
+                let declared_class =
                     crate::types::TypeContext::class_entry(bind, &dn_s, origin_d_s.as_deref())
-                        .is_some_and(|entry| !entry.is_struct);
-                if instance_class {
+                        .is_some();
+                if declared_class {
                     false
                 } else if let Some(decl_members) = named_members(bind, &dn_s, origin_d_s.as_deref())
                 {
