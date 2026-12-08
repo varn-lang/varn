@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Cada modo es un plan sobre el mismo catálogo de pasos: formateo (cargo fmt),
-    clippy, auditoría de tamaño, compilación de `vn`, bundle std, corpus de
+    clippy, auditoría de tamaño, compilación de `vn`, sellado de la std, corpus de
     errores, ejemplos, lint y formato del código Varn, bails del JIT, trinquete
     del tipado dinámico, capas del
     workspace, runtime enlazable sin intérprete, suite de integración
@@ -12,10 +12,10 @@
     al inicio (qué corre, qué se omite y por qué) y al final un resumen con el
     tiempo de cada paso.
 
-    Cuadrantes de la suite: Q1 dev-checkout + JIT, Q2 dev-checkout sin JIT,
-    Q3 @embedded + JIT, Q4 @embedded sin JIT, GC estrés 256 + verificador y Q5
-    caché JIT tibia de Q1 verificada byte a byte (VN_JIT_CACHE=verify). Cuando
-    corre más de uno, Q1-Q4 y GC van en paralelo, cada uno con su propio
+    Cuadrantes de la suite: Q1 árbol std/ + JIT, Q2 árbol sin JIT, QS binario
+    sellado, GC estrés 256 + verificador y Q5 caché JIT tibia de Q1 verificada
+    byte a byte (VN_JIT_CACHE=verify). Cuando corre más de uno, Q1, Q2, QS y GC
+    van en paralelo, cada uno con su propio
     VN_HOME/VN_CACHE_DIR y una parte de los cores, y Q5 después sobre la caché
     de Q1.
 
@@ -42,8 +42,8 @@
     Imprime el plan del modo elegido y termina sin ejecutar nada.
 
 .PARAMETER Fast
-    Puerta previa al push: corre solo el camino que se distribuye (std @embedded
-    con JIT) y omite el benchmark. La matriz completa la corre el CI en cada
+    Puerta previa al push: corre solo el camino que se distribuye (el binario
+    sellado) y omite el benchmark. La matriz completa la corre el CI en cada
     push; sin banderas se corre aquí completa.
 
 .PARAMETER SkipLint
@@ -117,10 +117,10 @@ if (-not $env:RUSTC_WRAPPER) {
     }
 }
 
-$stdBundle = Join-Path $RootDir "dist\std.vna"
 $VnTestCmd = "test"
 $VnTestPattern = Join-Path $RootDir "tests\*.test.vn"
 $script:vnBin = $null
+$script:sealedBin = $null
 $script:failedSteps = @()
 $script:stepWarned = $false
 $script:stepPeak = 0
@@ -143,17 +143,16 @@ $OkPattern = '^\s*(\e\[[\d;]*m)*ok(\e\[[\d;]*m)*\s'
 $FailedPattern = '^\s*(\e\[[\d;]*m)*FAILED(\e\[[\d;]*m)*\s'
 $AlertPattern = '^\s*(\e\[[\d;]*m)*FAILED|panicked|internal compiler error|memory allocation of|stack overflow|STATUS_[A-Z_]+'
 $QuadrantMemoryBudget = 8GB
-$QuadrantEnvKeys = @("VN_STD", "VN_STD_BUNDLE", "VN_NO_JIT", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
+$QuadrantEnvKeys = @("VN_STD", "VN_NO_JIT", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
 
 $Quadrants = [ordered]@{
-    Q1 = @{ Name = "1/4: [dev-checkout] + [JIT Habilitado]"; Env = @{}; TimeoutFactor = 1 }
-    Q2 = @{ Name = "2/4: [dev-checkout] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
-    Q3 = @{ Name = "3/4: [@embedded std] + [JIT Habilitado]"; Env = @{ "VN_STD" = "@embedded"; "VN_STD_BUNDLE" = $stdBundle }; TimeoutFactor = 1 }
-    Q4 = @{ Name = "4/4: [@embedded std] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_STD" = "@embedded"; "VN_STD_BUNDLE" = $stdBundle; "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
+    Q1 = @{ Name = "1: [arbol std/] + [JIT Habilitado]"; Env = @{}; TimeoutFactor = 1 }
+    Q2 = @{ Name = "2: [arbol std/] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
+    QS = @{ Name = "S: [binario sellado] + [JIT Habilitado]"; Env = @{ "VN_STD" = "@sealed" }; TimeoutFactor = 1; Sealed = $true }
     GC = @{ Name = "GC: [estres GC 256] + [verificador de invariantes]"; Env = @{ "VN_GC_STRESS" = "256"; "VN_GC_VERIFY" = "1" }; TimeoutFactor = 2 }
     Q5 = @{ Name = "5: [cache JIT] + [VN_JIT_CACHE=verify]"; Env = @{ "VN_JIT_CACHE" = "verify" }; TimeoutFactor = 1 }
 }
-$FullMatrix = @("Q1", "Q2", "Q3", "Q4", "GC", "Q5")
+$FullMatrix = @("Q1", "Q2", "QS", "GC", "Q5")
 
 $Reach = @{
     BinaryHost        = "vn-cli"
@@ -164,11 +163,11 @@ $Reach = @{
     JitCrates         = @("vn-jit", "vn-jit-image", "vn-tier")
     InterpreterCrates = @("vn-interp")
     JitFiles          = '^crates/vn-vm/src/(jit/|clif_link\.rs$|exec/jit_helpers/|exec/driver/jit_)'
-    StdLoaderFiles    = '^crates/(vn-modules/src/(std_root|std_image|artifact)\.rs|vn-cli/src/(std_source|commands/std_bundle)\.rs|vn-builtins/src/provider_impl\.rs)$'
+    StdLoaderFiles    = '^crates/(vn-modules/src/(std_root|std_image|artifact|attachment|library)\.rs|vn-cli/src/(std_source|std_stamp|commands/seal)\.rs|vn-pipeline/src/stdlib_image\.rs|vn-toolchain/)'
     GcFiles           = '^crates/vn-vm/src/(heap/|gc_|home_trace\.rs$|closure\.rs$|generator\.rs$|exec/ctx_gc\.rs$|exec/scheduler/suspend\.rs$)'
     WorkspaceFiles    = '^(Cargo\.(toml|lock)|rust-toolchain(\.toml)?|rustfmt\.toml|clippy\.toml|\.cargo/)'
 }
-$GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "dyn-ratchet.ps1", "dyn-ratchet.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1")
+$GateScripts = @("error-corpus.ps1", "examples-check.ps1", "jit-bails.ps1", "jit-bails.allow", "dyn-ratchet.ps1", "dyn-ratchet.allow", "dap-smoke.js", "layers.ps1", "layers.allow", "rt-link.ps1", "seal-check.ps1")
 
 function Write-StepHeader($title) {
     Write-Host ""
@@ -350,7 +349,7 @@ function Get-Titles {
         "clippy"     = "Analisis estatico (cargo clippy -D warnings)"
         "size-audit" = "Gobernanza de tamano de archivos (Anti-God Files)"
         "build"      = "Compilacion (cargo build --profile $BuildProfile --bin vn)"
-        "std-bundle" = "Bundle std para cuadrantes @embedded (vn std-bundle)"
+        "seal"       = "Sellado de la std en el binario (vn seal)"
         "corpus"     = "Corpus de errores (tests/errors)"
         "examples"   = "Ejemplos (vn check de tests/examples, examples y tests/planned)"
         "vn-lint"    = "Lint del codigo Varn (vn lint)"
@@ -370,11 +369,11 @@ function Get-StaticPlan {
     $t = Get-Titles
     $lintReason = if ($Quick) { "-Quick: sin lint de Rust" } else { "-SkipLint activo" }
     $quickReason = "-Quick: se reserva para -Fast y el completo"
-    $tests = if ($Quick) { @("Q1") } elseif ($Fast) { @("Q3") } else { $FullMatrix }
+    $tests = if ($Quick) { @("Q1") } elseif ($Fast) { @("QS") } else { $FullMatrix }
     $testsReason = if ($Quick) {
         "solo Q1 (-Quick): correr la matriz completa antes de commitear"
     } elseif ($Fast) {
-        "solo Q3, el camino de produccion; Q1, Q2, Q4, Q5 y GC los corre el CI (sin banderas al tocar JIT, su cache o el cargador de std)"
+        "solo QS, el camino de produccion; Q1, Q2, Q5 y GC los corre el CI (sin banderas al tocar JIT, su cache o el cargador de std)"
     } else {
         "matriz completa"
     }
@@ -383,7 +382,7 @@ function Get-StaticPlan {
         New-PlanStep "clippy" $t["clippy"] (-not $SkipLint) $(if ($SkipLint) { $lintReason } elseif ($Mode -eq "Full") { "workspace --all-targets" } else { "default-members --bins --lib (Full: --all-targets)" })
         New-PlanStep "size-audit" $t["size-audit"] (-not $Min) $(if ($Min) { "-Min activo" } else { "todos los crates" })
         New-PlanStep "build" $t["build"] $true "perfil $BuildProfile"
-        New-PlanStep "std-bundle" $t["std-bundle"] (-not $Quick) $(if ($Quick) { "Q1 no usa @embedded" } else { "cuadrantes @embedded" })
+        New-PlanStep "seal" $t["seal"] (-not $Quick) $(if ($Quick) { "Q1 usa el arbol std/" } else { "cuadrante QS" })
         New-PlanStep "corpus" $t["corpus"] $true "siempre"
         New-PlanStep "examples" $t["examples"] $true "siempre"
         New-PlanStep "vn-lint" $t["vn-lint"] $true "siempre"
@@ -493,13 +492,13 @@ function Get-AffectedPlan($graph, $facts) {
         $testsWhy = if ($changed.Count) { "$(Join-Short $changed) fuera del cierre de ejecucion de vn: no cambia lo que corre la suite" } else { "nada toca el runtime, el compilador, std ni la suite" }
     }
 
-    $needsBundle = @($picked | Where-Object { $Quadrants[$_].Env.ContainsKey("VN_STD") }).Count -gt 0
+    $needsSeal = (@($picked | Where-Object { $Quadrants[$_].Sealed }).Count -gt 0) -or ($scripts -contains "seal-check.ps1")
     $dapWhy = Reason-Of @($execWhy, $stdWhy, $(if ($scripts -contains "dap-smoke.js") { "toca dap-smoke.js" }))
     $binarySteps = @($dapWhy, $corpusWhy, $examplesWhy, $vnLintWhy, $vnFmtWhy, $bailsWhy, $dynWhy) | Where-Object { $_ }
-    $needsBinary = ($binarySteps.Count -gt 0) -or ($picked.Count -gt 0)
+    $needsBinary = ($binarySteps.Count -gt 0) -or ($picked.Count -gt 0) -or $needsSeal
 
     $steps += New-PlanStep "build" $t["build"] $needsBinary $(if ($needsBinary) { "perfil quick: lo necesitan los pasos sobre vn" } else { "ningun paso necesita el binario" })
-    $steps += New-PlanStep "std-bundle" $t["std-bundle"] $needsBundle $(if ($needsBundle) { "cuadrantes @embedded" } else { "ningun cuadrante @embedded" })
+    $steps += New-PlanStep "seal" $t["seal"] $needsSeal $(if ($needsSeal) { "cuadrante QS" } else { "ningun cambio alcanza el sellado" })
     $steps += New-PlanStep "corpus" $t["corpus"] ([bool]$corpusWhy) $(if ($corpusWhy) { $corpusWhy } else { "sin cambios en el cierre de ejecucion, std ni tests/errors" })
     $steps += New-PlanStep "examples" $t["examples"] ([bool]$examplesWhy) $(if ($examplesWhy) { $examplesWhy } else { "sin cambios en el cierre de ejecucion, std ni ejemplos" })
     $steps += New-PlanStep "vn-lint" $t["vn-lint"] ([bool]$vnLintWhy) $(if ($vnLintWhy) { $vnLintWhy } else { "sin cambios en el cierre de ejecucion ni en codigo .vn" })
@@ -730,13 +729,15 @@ function Resolve-VnBin {
     return $bin
 }
 
-function Invoke-StdBundle {
-    $w = Invoke-Watched "std-bundle" $script:vnBin @("std-bundle", "--std-dir", "std", "--out", $stdBundle) $Timeouts.Short
+function Invoke-Seal {
+    $extension = [System.IO.Path]::GetExtension($script:vnBin)
+    $script:sealedBin = Join-Path (Split-Path -Parent $script:vnBin) "vn-sealed$extension"
+    $w = Invoke-Script "seal" "seal-check.ps1" @("-VnBin", $script:vnBin, "-Out", $script:sealedBin) $Timeouts.Short
     if ($w.ExitCode -ne 0) {
-        Write-Failure "No se pudo compilar el bundle std."
-        Add-Failure "vn std-bundle"
+        Write-Failure "El binario sellado no se pudo producir o no es autonomo."
+        Add-Failure "vn seal"
     } else {
-        Write-Success "Bundle std listo."
+        Write-Success "Binario sellado, determinista y autonomo."
     }
 }
 
@@ -801,7 +802,8 @@ function New-QuadrantSpecs($id, $targets, $envVars, $workers, $workDir) {
         $testArgs = @($VnTestCmd, $target)
         if ($workers -gt 0) { $testArgs += @("-j", "$workers") }
         $name = if ($targets.Count -gt 1) { "$id#$i" } else { $id }
-        @{ Name = $name; Quadrant = $id; File = $script:vnBin; Args = $testArgs; Env = $envVars; Timeout = $timeout; Log = (Join-Path $script:logRoot "$name.log"); WorkDir = $workDir }
+        $binary = if ($q.Sealed) { $script:sealedBin } else { $script:vnBin }
+        @{ Name = $name; Quadrant = $id; File = $binary; Args = $testArgs; Env = $envVars; Timeout = $timeout; Log = (Join-Path $script:logRoot "$name.log"); WorkDir = $workDir }
     }
 }
 
@@ -887,7 +889,7 @@ $StepActions = @{
     "clippy"     = { param($d) Invoke-Clippy $d }
     "size-audit" = { param($d) Invoke-SizeAudit $d }
     "build"      = { param($d) Invoke-Build }
-    "std-bundle" = { param($d) Invoke-StdBundle }
+    "seal"       = { param($d) Invoke-Seal }
     "corpus"     = { param($d) Invoke-Corpus }
     "examples"   = { param($d) Invoke-Examples }
     "vn-lint"    = { param($d) Invoke-VnLint }

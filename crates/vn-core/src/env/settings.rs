@@ -49,7 +49,6 @@ impl std::fmt::Display for EnvError {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     pub std: Option<String>,
-    pub std_bundle: Option<PathBuf>,
     pub home: Option<PathBuf>,
     pub cache_dir: Option<PathBuf>,
     pub user_home: Option<PathBuf>,
@@ -150,7 +149,6 @@ impl Settings {
         };
         let settings = Settings {
             std: r.text(EnvVar::Std),
-            std_bundle: r.path(EnvVar::StdBundle),
             home: r.path(EnvVar::Home),
             cache_dir: r.path(EnvVar::CacheDir),
             user_home: first_non_empty(lookup, &["HOME", "USERPROFILE"])

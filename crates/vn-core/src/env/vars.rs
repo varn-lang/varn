@@ -43,8 +43,7 @@ macro_rules! env_vars {
 }
 
 env_vars! {
-    Std => "VN_STD", User, "carpeta std/ a usar, o `@embedded` para la imagen incrustada";
-    StdBundle => "VN_STD_BUNDLE", User, "imagen std.vna a cargar en lugar de la incrustada";
+    Std => "VN_STD", User, "carpeta std/ a usar, o `@sealed` para la sellada en el binario";
     Home => "VN_HOME", User, "directorio base de Varn (por defecto ~/.vn)";
     CacheDir => "VN_CACHE_DIR", User, "directorio de cachés (por defecto <home>/cache)";
     NoJit => "VN_NO_JIT", Debug, "bandera: ejecuta solo en el intérprete";

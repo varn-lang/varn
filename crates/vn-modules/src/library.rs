@@ -150,6 +150,13 @@ impl Library {
         self.tree.as_ref().map(|tree| tree.root.as_path())
     }
 
+    pub fn image_envelope(&self) -> Option<&'static [u8]> {
+        match &self.content {
+            StdContent::Image(image) => Some(image.envelope()),
+            StdContent::Absent | StdContent::Broken(_) | StdContent::Sources => None,
+        }
+    }
+
     pub fn image_identity(&self) -> u64 {
         match &self.content {
             StdContent::Image(image) => image.identity,

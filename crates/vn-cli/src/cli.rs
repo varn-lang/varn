@@ -9,7 +9,7 @@ use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
     disable_help_subcommand = false
 )]
 pub struct Cli {
-    /// Biblioteca estandar a usar: una carpeta o `@embedded`
+    /// Biblioteca estandar a usar: una carpeta o `@sealed`
     #[arg(long, global = true, value_name = "DIR")]
     pub std: Option<String>,
 
@@ -102,8 +102,8 @@ pub enum Commands {
     /// Explica un codigo de error
     Explain(ExplainArgs),
 
-    #[command(hide = true)]
-    StdBundle(StdBundleArgs),
+    /// Escribe una copia de vn que lleva dentro su biblioteca estandar
+    Seal(SealArgs),
 
     #[command(hide = true)]
     CompareTiers(CompareTiersArgs),
@@ -487,10 +487,8 @@ pub struct LintArgs {
 }
 
 #[derive(Args)]
-pub struct StdBundleArgs {
-    #[arg(long, default_value = "std")]
-    pub std_dir: String,
-
-    #[arg(long, default_value = "dist/std.vna")]
-    pub out: String,
+pub struct SealArgs {
+    /// Ejecutable sellado a escribir
+    #[arg(long, value_name = "EXE")]
+    pub out: std::path::PathBuf,
 }

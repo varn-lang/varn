@@ -60,16 +60,15 @@ flowchart TD
 
 ## Matriz de Validación y Pre-verificación Local
 
-Ninguna tarea o Pull Request se considera completada sin pasar la matriz de 4 cuadrantes de validación:
+Ninguna tarea o Pull Request se considera completada sin pasar la matriz de validación:
 
 | Procedencia Std | Modo JIT / Intérprete | Comando de Validación |
 |---|---|---|
-| `dev-checkout` | **JIT Activado** | `./target/release/vn test "tests/*.test.vn"` |
-| `dev-checkout` | **Intérprete Pure (`VN_NO_JIT=1`)** | `VN_NO_JIT=1 ./target/release/vn test "tests/*.test.vn"` |
-| `@embedded` | **JIT Activado** | `VN_STD=@embedded ./target/release/vn test "tests/*.test.vn"` |
-| `@embedded` | **Intérprete Pure (`VN_NO_JIT=1`)** | `VN_STD=@embedded VN_NO_JIT=1 ./target/release/vn test "tests/*.test.vn"` |
+| árbol `std/` | **JIT Activado** | `./target/release/vn test "tests/*.test.vn"` |
+| árbol `std/` | **Intérprete Pure (`VN_NO_JIT=1`)** | `VN_NO_JIT=1 ./target/release/vn test "tests/*.test.vn"` |
+| binario sellado | **JIT Activado** | `./target/release/vn seal --out target/release/vn-sealed` y `VN_STD=@sealed ./target/release/vn-sealed test "tests/*.test.vn"` |
 
-`verify.ps1` añade un **cuadrante 5**: `VN_JIT_CACHE=verify ./target/release/vn test "tests/*.test.vn"` recompila el código JIT cacheado en los cuadrantes 1/3 y lo compara byte a byte. `verify.sh` y CI aún no lo corren.
+`verify.ps1` añade un **cuadrante 5**: `VN_JIT_CACHE=verify ./target/release/vn test "tests/*.test.vn"` recompila el código JIT cacheado en el cuadrante 1 y lo compara byte a byte. `verify.sh` y CI aún no lo corren.
 
 > [!NOTE]
 > En Windows el binario es `./target/release/vn.exe`. En Linux/macOS es `./target/release/vn` (ver matriz multi-SO en `.github/workflows/ci.yml`).
@@ -84,7 +83,7 @@ Para simplificar la validación y asegurar cero roturas antes de hacer commit/pu
 - **Windows (PowerShell)**:
   ```powershell
   .\scripts\verify.ps1              # Ejecución completa (fmt + clippy + audit + release + 5 cuadrantes + bench)
-  .\scripts\verify.ps1 -Fast        # Puerta de push: release sin benchmark, solo el camino de producción (@embedded + JIT)
+  .\scripts\verify.ps1 -Fast        # Puerta de push: release sin benchmark, solo el camino de producción (binario sellado)
   .\scripts\verify.ps1 -Quick       # Iteración: perfil `quick` (sin LTO) + solo cuadrante 1, sin lint ni bench
   .\scripts\verify.ps1 -SkipLint    # Omite cargo fmt y cargo clippy
   .\scripts\verify.ps1 -CleanCache  # Limpia la caché de Varn antes de cada cuadrante

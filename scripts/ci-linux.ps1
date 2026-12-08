@@ -8,7 +8,7 @@
       2. cargo build --profile quick --bin vn
       3. las puertas estaticas de verify.ps1: corpus de errores, ejemplos, vn fmt --check,
          bails del JIT y capas del workspace
-      4. los 4 cuadrantes de tests/*.test.vn (dev-checkout/@embedded x JIT/No-JIT)
+      4. el sellado de la std y los cuadrantes de tests/*.test.vn (arbol con y sin JIT, sellado)
       5. la cache JIT tibia verificada (VN_JIT_CACHE=verify)
       6. el estres del GC con verificador de invariantes (VN_GC_STRESS=256, VN_GC_VERIFY=1)
     Lo que solo se rompe en Linux (cfg, rutas, FFI SysV, sockets, lints) no aparece en
@@ -45,11 +45,10 @@ $PWSH -NoProfile -File scripts/examples-check.ps1 -VnBin $BIN
 $BIN fmt --check
 $PWSH -NoProfile -File scripts/jit-bails.ps1 -VnBin $BIN
 $PWSH -NoProfile -File scripts/layers.ps1
-$BIN std-bundle --std-dir std --out /tmp/std.vna
-echo "== Quadrant 1 (dev-checkout + JIT)";    timeout 900 $BIN test "tests/*.test.vn"
-echo "== Quadrant 2 (dev-checkout + No-JIT)"; VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
-echo "== Quadrant 3 (@embedded + JIT)";       VN_STD=@embedded VN_STD_BUNDLE=/tmp/std.vna timeout 900 $BIN test "tests/*.test.vn"
-echo "== Quadrant 4 (@embedded + No-JIT)";    VN_STD=@embedded VN_STD_BUNDLE=/tmp/std.vna VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
+$PWSH -NoProfile -File scripts/seal-check.ps1 -VnBin $BIN -Out /tmp/vn-sealed
+echo "== Quadrant 1 (std tree + JIT)";    timeout 900 $BIN test "tests/*.test.vn"
+echo "== Quadrant 2 (std tree + No-JIT)"; VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
+echo "== Quadrant S (sealed binary)";       VN_STD=@sealed timeout 900 /tmp/vn-sealed test "tests/*.test.vn"
 echo "== Quadrant 5 (JIT cache verify)";    VN_JIT_CACHE=verify timeout 900 $BIN test "tests/*.test.vn"
 echo "== GC (stress 256 + verifier)"; VN_GC_STRESS=256 VN_GC_VERIFY=1 timeout 1800 $BIN test "tests/*.test.vn"
 echo CI_LINUX_OK

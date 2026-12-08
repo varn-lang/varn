@@ -1,12 +1,12 @@
 use std::path::{Path, PathBuf};
 
-pub const STD_EMBEDDED_SENTINEL: &str = "@embedded";
+pub const STD_SEALED_SENTINEL: &str = "@sealed";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StdSource {
     SourceTree(PathBuf),
 
-    Embedded,
+    Sealed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,7 +14,7 @@ pub enum StdProvenance {
     Flag,
     Env,
     Manifest,
-    Embedded,
+    Sealed,
     BuildTree,
 }
 
@@ -33,12 +33,12 @@ impl StdRequest<'_> {
         .into_iter()
         .find_map(|(value, provenance)| value.map(|value| (value, provenance)));
         let (source, provenance) = match (written, self.manifest) {
-            (Some((value, provenance)), _) if value == STD_EMBEDDED_SENTINEL => {
-                return Ok((StdSource::Embedded, provenance))
+            (Some((value, provenance)), _) if value == STD_SEALED_SENTINEL => {
+                return Ok((StdSource::Sealed, provenance))
             }
             (Some((value, provenance)), _) => (PathBuf::from(value), provenance),
             (None, Some(tree)) => (tree, StdProvenance::Manifest),
-            (None, None) => return Ok((StdSource::Embedded, StdProvenance::Embedded)),
+            (None, None) => return Ok((StdSource::Sealed, StdProvenance::Sealed)),
         };
         if source.is_dir() {
             Ok((StdSource::SourceTree(source), provenance))

@@ -1,4 +1,5 @@
 pub mod artifact;
+pub mod attachment;
 pub mod contain;
 pub mod ids;
 pub mod layer;

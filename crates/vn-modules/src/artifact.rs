@@ -45,8 +45,6 @@ pub fn producer_fingerprint() -> u32 {
 
 pub const MAGIC: &[u8; 4] = b"VARN";
 
-pub const MAGIC_VEXE: &[u8; 4] = b"VEXE";
-
 const ENVELOPE_VERSION: u16 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +52,7 @@ const ENVELOPE_VERSION: u16 = 4;
 pub enum ArtifactKind {
     CheckerInterface = 2,
 
-    StdBundle = 3,
+    StdImage = 3,
 
     JitCode = 4,
 
@@ -71,7 +69,7 @@ impl ArtifactKind {
     fn from_u16(v: u16) -> Option<Self> {
         match v {
             2 => Some(Self::CheckerInterface),
-            3 => Some(Self::StdBundle),
+            3 => Some(Self::StdImage),
             4 => Some(Self::JitCode),
             5 => Some(Self::ImportManifest),
             6 => Some(Self::AotBundle),
@@ -84,7 +82,7 @@ impl ArtifactKind {
     fn name(self) -> &'static str {
         match self {
             Self::CheckerInterface => "interfaz de checker",
-            Self::StdBundle => "bundle de stdlib",
+            Self::StdImage => "imagen de stdlib",
             Self::JitCode => "codigo JIT",
             Self::ImportManifest => "manifiesto de imports",
             Self::AotBundle => "programa AOT",

@@ -16,6 +16,7 @@ pub struct StdImage {
     pub std_version: &'static str,
     pub host_api_version: u32,
     modules: Vec<ImageModule<'static>>,
+    envelope: &'static [u8],
 }
 
 const ENTRY_WORDS: usize = 15;
@@ -23,7 +24,7 @@ const FLAG_PURE: u32 = 1;
 
 impl StdImage {
     pub fn parse(toolchain: Identity, bytes: &'static [u8]) -> Result<Self, String> {
-        let payload = read_artifact(toolchain, ArtifactKind::StdBundle, bytes)
+        let payload = read_artifact(toolchain, ArtifactKind::StdImage, bytes)
             .map_err(|e| format!("invalid std image: {e}"))?;
         let mut cursor = Cursor { payload, at: 0 };
         let host_api_version = cursor.word()?;
@@ -51,11 +52,16 @@ impl StdImage {
             return Err("std image module table is not sorted".to_owned());
         }
         Ok(Self {
+            envelope: bytes,
             identity: crate::artifact::artifact_identity(bytes),
             std_version,
             host_api_version,
             modules,
         })
+    }
+
+    pub fn envelope(&self) -> &'static [u8] {
+        self.envelope
     }
 
     pub fn module(&self, id: &str) -> Option<&ImageModule<'static>> {
@@ -145,7 +151,7 @@ pub fn write_image(
     payload.extend_from_slice(&data);
     write_artifact(
         toolchain,
-        ArtifactKind::StdBundle,
+        ArtifactKind::StdImage,
         ArtifactClass::Portable,
         &payload,
     )

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use vn_modules::library::{Distribution, Library};
+use vn_modules::library::Distribution;
 use vn_modules::project::Project;
 use vn_pipeline::Session;
 
@@ -11,7 +11,6 @@ pub fn session(command: &Commands, std: Option<&str>, project: Project) -> Arc<S
     vn_modules::project::apply_env(&project);
     crate::code_store::register();
     let library = match command {
-        Commands::StdBundle(_) => Library::without_std(vn_builtins::natives()),
         Commands::Run(_)
         | Commands::Check(_)
         | Commands::Repl(_)
@@ -31,6 +30,7 @@ pub fn session(command: &Commands, std: Option<&str>, project: Project) -> Arc<S
         | Commands::Dap(_)
         | Commands::Completions(_)
         | Commands::Explain(_)
+        | Commands::Seal(_)
         | Commands::CompareTiers(_) => crate::std_source::load(std, &project),
     };
     let distribution = Distribution {
@@ -53,6 +53,7 @@ pub fn require_std(command: &Commands, session: &Session) -> Result<(), CliError
         | Commands::Task(_)
         | Commands::Lint(_)
         | Commands::Dap(_)
+        | Commands::Seal(_)
         | Commands::CompareTiers(_) => match session.distribution().library.load_error() {
             Some(reason) => Err(CliError::fatal(reason)),
             None => Ok(()),
@@ -64,7 +65,6 @@ pub fn require_std(command: &Commands, session: &Session) -> Result<(), CliError
         | Commands::Cache(_)
         | Commands::Lsp(_)
         | Commands::Completions(_)
-        | Commands::Explain(_)
-        | Commands::StdBundle(_) => Ok(()),
+        | Commands::Explain(_) => Ok(()),
     }
 }

@@ -19,7 +19,7 @@ pub mod pkg;
 pub mod remove;
 pub mod repl;
 pub mod run;
-pub mod std_bundle;
+pub mod seal;
 pub mod task;
 pub mod test;
 pub mod update;

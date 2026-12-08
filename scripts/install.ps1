@@ -27,6 +27,12 @@ foreach ($bin in @("vn.exe", "vn-shadow.exe")) {
     if (Test-Path $installed) {
         Rename-Item -Path $installed -NewName "$bin.old-$stamp"
     }
-    Copy-Item -Path (Join-Path $repoRoot "target\release\$bin") -Destination $installed
+    $built = Join-Path $repoRoot "target\release\$bin"
+    if ($bin -eq "vn.exe") {
+        & $built --std (Join-Path $repoRoot "std") seal --out $installed
+        if ($LASTEXITCODE -ne 0) { throw "vn seal falló (exit $LASTEXITCODE)" }
+    } else {
+        Copy-Item -Path $built -Destination $installed
+    }
     Write-Host "instalado: $installed" -ForegroundColor Green
 }

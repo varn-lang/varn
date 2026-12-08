@@ -173,7 +173,7 @@ pub fn run_pipeline(
             0,
             LspDiag {
                 message: "no standard library found for this workspace (checked --std, \
-                    VN_STD, vn.toml 'std' and the stdlib compiled into this binary) — \
+                    VN_STD, vn.toml 'std' and the stdlib sealed into this binary) — \
                     rebuild or reinstall the vn toolchain"
                     .to_string(),
                 line: 0,

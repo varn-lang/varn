@@ -73,9 +73,11 @@ jobs:
           - name: Linux x86_64
             os: ubuntu-latest
             bin_path: ./target/quick/vn
+            sealed_path: ./target/quick/vn-sealed
           - name: Windows x86_64
             os: windows-latest
             bin_path: ./target/quick/vn.exe
+            sealed_path: ./target/quick/vn-sealed.exe
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -95,8 +97,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core fontconfig && fc-cache -f
 
-      - name: Bundle std for @embedded quadrants
-        run: ${{ matrix.bin_path }} std-bundle --std-dir "std" --out dist/std.vna
+      - name: Seal the standard library (deterministic and self-contained)
+        shell: pwsh
+        run: ./scripts/seal-check.ps1 -VnBin "${{ matrix.bin_path }}" -Out "${{ matrix.sealed_path }}"
 
       - name: Error corpus (tests/errors)
         shell: pwsh
@@ -124,26 +127,18 @@ jobs:
         shell: pwsh
         run: ./scripts/layers.ps1
 
-      - name: Quadrant 1 (dev-checkout + JIT)
+      - name: Quadrant 1 (std tree + JIT)
         run: ${{ matrix.bin_path }} test "tests/*.test.vn"
 
-      - name: Quadrant 2 (dev-checkout + No-JIT)
+      - name: Quadrant 2 (std tree + No-JIT)
         env:
           VN_NO_JIT: "1"
         run: ${{ matrix.bin_path }} test "tests/*.test.vn"
 
-      - name: Quadrant 3 (@embedded + JIT)
+      - name: Quadrant S (sealed binary)
         env:
-          VN_STD: "@embedded"
-          VN_STD_BUNDLE: "dist/std.vna"
-        run: ${{ matrix.bin_path }} test "tests/*.test.vn"
-
-      - name: Quadrant 4 (@embedded + No-JIT)
-        env:
-          VN_STD: "@embedded"
-          VN_STD_BUNDLE: "dist/std.vna"
-          VN_NO_JIT: "1"
-        run: ${{ matrix.bin_path }} test "tests/*.test.vn"
+          VN_STD: "@sealed"
+        run: ${{ matrix.sealed_path }} test "tests/*.test.vn"
 
       - name: Quadrant 5 (warm JIT cache verify)
         env:
@@ -226,20 +221,28 @@ jobs:
         if: steps.ver.outputs.exists == 'false'
         run: cargo build --profile dist --bin vn --target ${{ matrix.target }}
 
+      - name: Seal the standard library into the binary
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: ./scripts/seal-check.ps1 -VnBin "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" -Out "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}"
+
       - name: Smoke test (Windows)
         if: steps.ver.outputs.exists == 'false' && matrix.archive_type == 'zip'
         shell: pwsh
+        env:
+          VN_STD: "@sealed"
         run: |
-          & "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" --version
-          & "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" test "tests/*.test.vn"
+          & "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" --version
+          & "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" test "tests/*.test.vn"
 
       - name: Smoke test (Unix)
         if: steps.ver.outputs.exists == 'false' && matrix.archive_type == 'tar.gz'
         shell: bash
+        env:
+          VN_STD: "@sealed"
         run: |
-          chmod +x "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}"
-          "./target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" --version
-          "./target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" test "tests/*.test.vn"
+          "./target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" --version
+          "./target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" test "tests/*.test.vn"
 
       - name: Package (Unix)
         if: steps.ver.outputs.exists == 'false' && matrix.archive_type == 'tar.gz'
@@ -248,7 +251,7 @@ jobs:
           TAG="${{ steps.ver.outputs.tag }}"
           DIST_DIR="dist/vn-${TAG}-${{ matrix.target }}"
           mkdir -p "$DIST_DIR"
-          cp "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" "$DIST_DIR/"
+          cp "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" "$DIST_DIR/"
           cp README.md "$DIST_DIR/" 2>/dev/null || true
           cp LICENSE   "$DIST_DIR/" 2>/dev/null || true
           ARCHIVE_NAME="vn-${TAG}-${{ matrix.target }}.tar.gz"
@@ -262,7 +265,7 @@ jobs:
           $tag     = "${{ steps.ver.outputs.tag }}"
           $distDir = "dist/vn-$tag-${{ matrix.target }}"
           New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-          Copy-Item "target/${{ matrix.target }}/dist/${{ matrix.bin_name }}" -Destination $distDir
+          Copy-Item "target/${{ matrix.target }}/dist/sealed/${{ matrix.bin_name }}" -Destination $distDir
           if (Test-Path "README.md") { Copy-Item "README.md" -Destination $distDir }
           if (Test-Path "LICENSE")   { Copy-Item "LICENSE"   -Destination $distDir }
           $archiveName = "vn-$tag-${{ matrix.target }}.zip"

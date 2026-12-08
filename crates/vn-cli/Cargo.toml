@@ -9,7 +9,6 @@ name = "vn"
 path = "src/main.rs"
 
 [features]
-embed-std = []
 # Real heap profiling (dhat-rs), for when RSS doesn't add up to counted
 # structures — mimalloc retains freed pages instead of returning them to the
 # OS, so `Task Manager`/`GetProcessMemoryInfo` numbers can include a lot of

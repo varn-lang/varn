@@ -113,14 +113,14 @@ fi
 
 VN_BIN="./target/release/vn"
 
-header "4c/6: Bundle std para cuadrantes @embedded (vn std-bundle)"
-if $VN_BIN std-bundle --std-dir "std" --out "dist/std.vna"; then
-    pass "Bundle std listo."
+header "4c/6: Sellado de la std en el binario (vn seal)"
+SEALED_BIN="$PWD/target/release/vn-sealed"
+if pwsh -NoProfile -File scripts/seal-check.ps1 -VnBin "$VN_BIN" -Out "$SEALED_BIN"; then
+    pass "Binario sellado, determinista y autonomo."
 else
-    fail "No se pudo compilar el bundle std."
-    FAILED_STEPS+=("vn std-bundle")
+    fail "El binario sellado no se pudo producir o no es autonomo."
+    FAILED_STEPS+=("vn seal")
 fi
-STD_BUNDLE="$PWD/dist/std.vna"
 
 header "4d/6: Corpus de errores (tests/errors)"
 if pwsh -NoProfile -File scripts/error-corpus.ps1 -VnBin "$VN_BIN"; then
@@ -184,28 +184,26 @@ run_quadrant() {
     fi
 }
 
-# 5. Matriz de Validación de 4 Cuadrantes
-header "5/6: Matriz Obligatoria de 4 Cuadrantes (tests/*.test.vn)"
+# 5. Matriz de validación
+header "5/6: Matriz obligatoria (tests/*.test.vn)"
 
-# Q1: dev-checkout + JIT
-if ! run_quadrant "1/4: [dev-checkout] + [JIT Habilitado]" "" "test \"tests/*.test.vn\""; then
-    FAILED_STEPS+=("Cuadrante 1 (dev-checkout + JIT)")
+# Q1: árbol std/ + JIT
+if ! run_quadrant "1: [arbol std/] + [JIT Habilitado]" "" "test \"tests/*.test.vn\""; then
+    FAILED_STEPS+=("Cuadrante 1 (arbol std/ + JIT)")
 fi
 
-# Q2: dev-checkout + No-JIT
-if ! run_quadrant "2/4: [dev-checkout] + [Intérprete Pure (VN_NO_JIT=1)]" "VN_NO_JIT=1" "test \"tests/*.test.vn\""; then
-    FAILED_STEPS+=("Cuadrante 2 (dev-checkout + No-JIT)")
+# Q2: árbol std/ + No-JIT
+if ! run_quadrant "2: [arbol std/] + [Intérprete Pure (VN_NO_JIT=1)]" "VN_NO_JIT=1" "test \"tests/*.test.vn\""; then
+    FAILED_STEPS+=("Cuadrante 2 (arbol std/ + No-JIT)")
 fi
 
-# Q3: @embedded + JIT
-if ! run_quadrant "3/4: [@embedded std] + [JIT Habilitado]" "VN_STD=@embedded VN_STD_BUNDLE=$STD_BUNDLE" "test \"tests/*.test.vn\""; then
-    FAILED_STEPS+=("Cuadrante 3 (@embedded + JIT)")
+# QS: binario sellado
+TREE_BIN="$VN_BIN"
+VN_BIN="$SEALED_BIN"
+if ! run_quadrant "S: [binario sellado] + [JIT Habilitado]" "VN_STD=@sealed" "test \"tests/*.test.vn\""; then
+    FAILED_STEPS+=("Cuadrante S (binario sellado)")
 fi
-
-# Q4: @embedded + No-JIT
-if ! run_quadrant "4/4: [@embedded std] + [Intérprete Pure (VN_NO_JIT=1)]" "VN_STD=@embedded VN_STD_BUNDLE=$STD_BUNDLE VN_NO_JIT=1" "test \"tests/*.test.vn\""; then
-    FAILED_STEPS+=("Cuadrante 4 (@embedded + No-JIT)")
-fi
+VN_BIN="$TREE_BIN"
 
 # Q5: caché JIT tibia de Q1 verificada byte a byte
 if ! run_quadrant "5: [cache JIT] + [VN_JIT_CACHE=verify]" "VN_JIT_CACHE=verify" "test \"tests/*.test.vn\""; then

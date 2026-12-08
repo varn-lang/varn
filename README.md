@@ -71,7 +71,7 @@ See the [getting started guide](https://varn.twwk.cc/guias/primeros-pasos/) and 
 
 ## The `vn` CLI
 
-`run`, `check`, `eval`, `repl`, `bench`, `debug`, `build`, `test`, `task`, `fmt`, `lint`, `pkg`, `init`, `doctor`, `cache`, `lsp`, `completions`, `explain`, `dap`, `std-bundle`.
+`run`, `check`, `eval`, `repl`, `bench`, `debug`, `build`, `test`, `task`, `fmt`, `lint`, `pkg`, `init`, `doctor`, `cache`, `lsp`, `completions`, `explain`, `dap`, `seal`.
 
 The full reference, including environment variables (`VN_*`, `VN_NO_JIT`, `VN_STD`, `VN_CACHE_DIR`), is in the [CLI guide](https://varn.twwk.cc/guias/cli/).
 
@@ -150,7 +150,7 @@ The canonical test is the integration suite, `vn test "tests/*.test.vn"`, not `c
 .\scripts\verify.ps1 -Fast    # before committing: fmt + clippy + release + 5 quadrants
 ```
 
-The quadrants cross the origin of the standard library (`dev-checkout` / `@embedded`) with JIT / interpreter (`VN_NO_JIT=1`), plus JIT cache verification.
+The quadrants run the suite against the `std/` tree with JIT and interpreter (`VN_NO_JIT=1`), against the sealed binary that is shipped (`vn seal`), under GC stress and with JIT cache verification.
 
 ## License
 
