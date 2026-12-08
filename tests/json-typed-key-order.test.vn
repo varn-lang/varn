@@ -7,7 +7,7 @@ function fails(text: str): bool {
     try {
         Json.parse<Row>(text);
         return false;
-    } catch(e) {
+    } catch {
         return true;
     }
 }

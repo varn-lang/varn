@@ -43,7 +43,7 @@ await describe("326 csv keeps what it reads", async () => {
             let rejected = false;
             try {
                 Csv.parse("a,b\n1,2\n", new CsvOptions(delimiter: delimiter));
-            } catch(e) {
+            } catch {
                 rejected = true;
             }
             expect(rejected).toBe(true);
