@@ -6,7 +6,7 @@ use vn_modules::library::Distribution;
 
 pub struct ModuleResolver {
     distribution: Distribution,
-    persistence: Persistence,
+    pub(super) sealing: Option<Sealing>,
     pub(super) loader: vn_modules::loader::ModuleRegistry,
     pub(super) graph: parking_lot::Mutex<ModuleGraph>,
 
@@ -19,22 +19,41 @@ pub struct ModuleResolver {
     pub(super) core_members: parking_lot::Mutex<Option<Arc<vn_sem::cores::CoreMembers>>>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Persistence {
-    Shared,
-    None,
+#[derive(Default)]
+pub(super) struct Sealing {
+    analyses: parking_lot::Mutex<rustc_hash::FxHashMap<String, Arc<Analysis>>>,
+}
+
+impl Sealing {
+    pub(super) fn keep(&self, key: String, analysis: Arc<Analysis>) {
+        self.analyses.lock().insert(key, analysis);
+    }
+
+    fn take(&self, key: &str) -> Option<Arc<Analysis>> {
+        self.analyses.lock().remove(key)
+    }
+}
+
+pub(crate) struct Analysis {
+    pub(crate) program: Arc<vn_core::ast::Program>,
+    pub(crate) arena: Arc<vn_core::ast::AstArena>,
+    pub(crate) check: vn_sem::output::CheckResult,
 }
 
 impl ModuleResolver {
     pub(crate) fn hermetic(distribution: Distribution) -> Self {
         Self {
-            persistence: Persistence::None,
+            sealing: Some(Sealing::default()),
             ..Self::new(distribution)
         }
     }
 
-    pub(crate) fn persistence(&self) -> Persistence {
-        self.persistence
+    pub(super) fn is_sealing(&self) -> bool {
+        self.sealing.is_some()
+    }
+
+    pub(crate) fn take_analysis(&self, key: &str) -> Option<Arc<Analysis>> {
+        self.sealing.as_ref()?.take(key)
     }
 
     pub fn new(distribution: Distribution) -> Self {
@@ -48,7 +67,7 @@ impl ModuleResolver {
     ) -> Self {
         Self {
             distribution,
-            persistence: Persistence::Shared,
+            sealing: None,
             loader,
             graph: parking_lot::Mutex::default(),
             in_flight: parking_lot::Mutex::default(),

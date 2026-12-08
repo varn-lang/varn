@@ -66,8 +66,7 @@ impl ImportResolver for ModuleResolver {
             lex_errs,
             interner,
         } = self.parse_and_cache(source, &canonical)?;
-        let bind =
-            self.bind_and_cache(&program, ast_arena.as_ref(), interner, lex_errs, &canonical);
+        let bind = self.bind_and_cache(&program, &ast_arena, interner, lex_errs, &canonical);
 
         let base_dir = Path::new(&canonical).parent().unwrap_or(Path::new("."));
         let exports = self.collect(

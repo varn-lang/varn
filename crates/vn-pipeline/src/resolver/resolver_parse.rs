@@ -1,4 +1,4 @@
-use super::module_resolver::ModuleResolver;
+use super::module_resolver::{Analysis, ModuleResolver};
 use std::path::Path;
 use std::sync::Arc;
 use vn_sem::bind::BindResult;
@@ -61,8 +61,8 @@ impl ModuleResolver {
 
     pub(super) fn bind_and_cache(
         &self,
-        program: &vn_core::ast::Program,
-        ast_arena: &vn_core::ast::AstArena,
+        program: &Arc<vn_core::ast::Program>,
+        ast_arena: &Arc<vn_core::ast::AstArena>,
         interner: vn_core::AtomInterner,
         lex_errs: Vec<vn_core::Diagnostic>,
         key: &str,
@@ -83,7 +83,23 @@ impl ModuleResolver {
         }
         let provisional = Arc::new(bind);
         self.store_bind(key.to_owned(), Arc::clone(&provisional));
-        let mut checked = vn_checker::Checker::check(program, ast_arena, interner, self).bind;
+        let check = vn_checker::Checker::check(program, ast_arena, interner, self);
+        let partial = vn_core::ModuleKind::Core.owns(key);
+        let mut checked = match self.sealing.as_ref().filter(|_| !partial) {
+            Some(sealing) => {
+                let bind = check.bind.clone();
+                sealing.keep(
+                    key.to_owned(),
+                    Arc::new(Analysis {
+                        program: Arc::clone(program),
+                        arena: Arc::clone(ast_arena),
+                        check,
+                    }),
+                );
+                bind
+            }
+            None => check.bind,
+        };
         checked.diagnostics = provisional.diagnostics.clone();
         self.in_flight.lock().remove(key);
         let checked = Arc::new(checked);

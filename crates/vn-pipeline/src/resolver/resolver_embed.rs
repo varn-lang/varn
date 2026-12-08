@@ -43,7 +43,7 @@ impl ModuleResolver {
             return ExportMap::default();
         };
         let bind = self.cached_bind(abs_path).unwrap_or_else(|| {
-            self.bind_and_cache(&program, ast_arena.as_ref(), interner, Vec::new(), abs_path)
+            self.bind_and_cache(&program, &ast_arena, interner, Vec::new(), abs_path)
         });
 
         self.collect(
@@ -83,13 +83,7 @@ impl ModuleResolver {
             visiting.pop();
             return Arc::new(ExportMap::default());
         };
-        let bind = self.bind_and_cache(
-            &program,
-            ast_arena.as_ref(),
-            interner,
-            Vec::new(),
-            virtual_id,
-        );
+        let bind = self.bind_and_cache(&program, &ast_arena, interner, Vec::new(), virtual_id);
         let exports = self.collect(
             &program,
             ast_arena.as_ref(),
@@ -138,6 +132,6 @@ impl ModuleResolver {
             lex_errs,
             interner,
         } = self.parse_and_cache(&source.text, virtual_id)?;
-        Some(self.bind_and_cache(&program, ast_arena.as_ref(), interner, lex_errs, virtual_id))
+        Some(self.bind_and_cache(&program, &ast_arena, interner, lex_errs, virtual_id))
     }
 }

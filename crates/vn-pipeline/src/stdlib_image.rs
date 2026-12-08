@@ -32,6 +32,26 @@ fn compile_source_inner(
     let (program, arena, interner) =
         crate::stages::quiet_parse::parse_module(source, path).map_err(|f| f.to_string())?;
     let check = vn_checker::Checker::check(&program, &arena, interner, session);
+    lower_checked(
+        source,
+        path,
+        &program,
+        &arena,
+        &check,
+        reject_type_errors,
+        session,
+    )
+}
+
+fn lower_checked(
+    source: &str,
+    path: &str,
+    program: &vn_core::ast::Program,
+    arena: &vn_core::ast::AstArena,
+    check: &vn_sem::output::CheckResult,
+    reject_type_errors: bool,
+    session: &crate::ModuleResolver,
+) -> Result<(FunctionProto, vn_tir::package::ModuleTemplates), String> {
     if reject_type_errors && check.diagnostics.has_errors() {
         let mut msg = String::new();
         for d in check.diagnostics.errors() {
@@ -43,9 +63,9 @@ fn compile_source_inner(
         return Err(format!("type errors in stdlib module:{msg}"));
     }
     crate::stages::lower::lower_module(crate::stages::lower::LowerInput {
-        program: &program,
-        arena: &arena,
-        check: &check,
+        program,
+        arena,
+        check,
         resolver: session,
         source,
         library: &crate::stages::lower::TemplateLibrary::default(),
@@ -200,7 +220,18 @@ fn compile_unit(unit: &ImageUnit, session: &crate::ModuleResolver) -> Result<Com
     } else {
         Vec::new()
     };
-    let (proto, templates) = compile_source_inner(&unit.source, id, true, session)?;
+    let (proto, templates) = match session.take_analysis(id) {
+        Some(analysis) => lower_checked(
+            &unit.source,
+            id,
+            &analysis.program,
+            &analysis.arena,
+            &analysis.check,
+            true,
+            session,
+        )?,
+        None => compile_source_inner(&unit.source, id, true, session)?,
+    };
     Ok(Compiled {
         interface,
         bytecode: postcard::to_allocvec(&proto)
