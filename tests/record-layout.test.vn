@@ -49,14 +49,14 @@ await describe("record layout", async () => {
     })
 })
 
-type Totals = #{ hits: int, ratio: float, label: str? }
+type Totals = #{ hits: int, ratio: float, label: str?, double: (n: int) => int }
 
 function readHot(rounds: int): int {
-    const base: Totals = #{ hits: 1, ratio: 0.5, label: null }
+    const base: Totals = #{ hits: 1, ratio: 0.5, label: null, double: (n: int) => n * 2 }
     const copy = base with { hits: 3 }
     let sum = 0
     for(let i = 0; i < rounds; i = i + 1) {
-        sum = sum + copy.hits * 2 + (copy.ratio * 2.0).toInt() + (copy.label ?? "").length
+        sum = sum + copy.double(copy.hits) + (copy.ratio * 2.0).toInt() + (copy.label ?? "").length
     }
     return sum
 }
@@ -64,5 +64,31 @@ function readHot(rounds: int): int {
 await describe("record reads keep their type", async () => {
     await it("after a copy, in a compiled loop", async () => {
         expect(readHot(100000)).toBe(700000)
+    })
+})
+
+type Hooks = #{ scale: (n: int) => int, after: ((n: int) => int)? }
+
+function runHooks(hooks: Hooks, maybe: Hooks?): int {
+    let sum = hooks.scale(2)
+    const after = hooks.after
+    if(after != null) {
+        sum = sum + after(1)
+    }
+    if(hooks.after != null) {
+        sum = sum + hooks.after(1)
+    }
+    return sum + (maybe?.scale(5) ?? 100)
+}
+
+await describe("calling a record field", async () => {
+    await it("reads the field and calls it", async () => {
+        const hooks: Hooks = #{ scale: (n: int) => n * 10, after: (n: int) => n + 1 }
+        const bare: Hooks = #{ scale: (n: int) => n, after: null }
+        let sum = 0
+        for(let i = 0; i < 20000; i = i + 1) {
+            sum = runHooks(hooks, hooks) + runHooks(bare, null)
+        }
+        expect(sum).toBe(176)
     })
 })

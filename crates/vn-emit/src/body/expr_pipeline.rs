@@ -71,6 +71,18 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let c = self.lower_expr(callee);
         let targs = self.lower_call_args(call_id, args);
+        self.call_value(call_id, callee, c, targs, ty, span)
+    }
+
+    pub(super) fn call_value(
+        &mut self,
+        call_id: AstId,
+        callee: ExprId,
+        c: TirExpr,
+        targs: Vec<TirArg>,
+        ty: BackendTy,
+        span: Span,
+    ) -> TirExpr {
         let callee_sig = self.callee_signature(callee);
         let (target, targs) =
             self.settle_args(Some(call_id), Callee::Value(c), targs, callee_sig, span);

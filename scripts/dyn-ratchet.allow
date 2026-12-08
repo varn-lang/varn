@@ -224,7 +224,6 @@ tests/call-params-are-canonical.test.vn|type parameter|7|0|4
 tests/call-shape-and-optional-parameters.test.vn|declared|8|0|2
 tests/call-shape-and-optional-parameters.test.vn|runtime|3|0|1
 tests/call-shape-and-optional-parameters.test.vn|type parameter|3|0|4
-tests/callables.test.vn|core member|0|1|0
 tests/callables.test.vn|declared|5|1|2
 tests/callables.test.vn|runtime|2|0|0
 tests/callables.test.vn|type parameter|6|1|13
@@ -260,7 +259,6 @@ tests/class-keys-by-identity.test.vn|declared|0|0|1
 tests/classes.test.vn|declared|6|0|4
 tests/clif-negative-int.test.vn|declared|0|0|1
 tests/clif-range.test.vn|declared|0|0|1
-tests/closure-in-object-literal.test.vn|core member|0|5|0
 tests/closure-in-object-literal.test.vn|declared|0|0|1
 tests/closure-narrowing-isolation.test.vn|declared|0|0|1
 tests/closures.test.vn|declared|0|0|1
@@ -268,7 +266,6 @@ tests/closures.test.vn|type parameter|3|0|2
 tests/collection-constructors.test.vn|declared|0|0|1
 tests/compiled-defaults-try-loops.test.vn|declared|2|0|2
 tests/compiled-defaults-try-loops.test.vn|runtime|3|0|5
-tests/complex-closures.test.vn|core member|0|11|0
 tests/complex-closures.test.vn|declared|0|0|1
 tests/complex-closures.test.vn|type parameter|6|0|6
 tests/consolidated-std.test.vn|declared|4|0|15
@@ -440,7 +437,6 @@ tests/generic-close-then-assign.test.vn|declared|0|0|1
 tests/generic-decoder-in-namespace.test.vn|runtime|0|0|1
 tests/generic-decoder-in-namespace.test.vn|type parameter|5|0|2
 tests/generic-extensions.test.vn|type parameter|9|0|7
-tests/generic-function-values.test.vn|core member|0|1|0
 tests/generic-function-values.test.vn|declared|3|2|1
 tests/generic-function-values.test.vn|interface|1|1|0
 tests/generic-function-values.test.vn|runtime|1|0|1
@@ -452,7 +448,6 @@ tests/generic-instantiation-from-new.test.vn|type parameter|22|0|15
 tests/generic-interfaces-are-declared.test.vn|interface|4|3|1
 tests/generic-interfaces-are-declared.test.vn|type parameter|1|0|2
 tests/generic-method-override-across-modules.test.vn|type parameter|3|0|7
-tests/generics-named-edges.test.vn|core member|0|2|0
 tests/generics-named-edges.test.vn|type parameter|22|0|19
 tests/generics.test.vn|type parameter|12|0|12
 tests/globals-async-coherence.test.vn|declared|0|0|1
@@ -519,7 +514,6 @@ tests/jit-closures.test.vn|declared|0|0|1
 tests/jit-dynamic-operators.test.vn|declared|4|0|3
 tests/jit-globals.test.vn|declared|0|0|1
 tests/jit-loop-variant-views.test.vn|declared|0|0|1
-tests/jit-method-calls.test.vn|core member|0|1|0
 tests/jit-method-calls.test.vn|declared|1|0|2
 tests/jit-method-calls.test.vn|runtime|4|0|1
 tests/jit-method-calls.test.vn|union|1|0|0
@@ -662,7 +656,6 @@ tests/numeric-errors.test.vn|declared|0|0|1
 tests/numeric-errors.test.vn|runtime|9|0|4
 tests/object-record-class-equality.test.vn|declared|0|0|1
 tests/object-spread-override.test.vn|declared|0|0|1
-tests/objects.test.vn|core member|0|1|0
 tests/objects.test.vn|type parameter|5|0|4
 tests/objetos.test.vn|declared|0|0|1
 tests/objetos.test.vn|interface|4|2|1

@@ -1,5 +1,6 @@
 use super::call_contract::Callee;
 use super::context::FnEmitter;
+use std::sync::Arc;
 use vn_core::ast::{Arg, AstId, ExprId, ExprKind};
 use vn_tir::{BackendTy, Resolution, Span, TirArg, TirExpr, TirExprKind, TirUnOp};
 
@@ -302,13 +303,35 @@ impl<'a> FnEmitter<'a> {
             let targs = self.lower_call_args(call_id, args);
             let ty = ty.non_nullable(self.tt);
             let checked = self.checked_signature(call_id, ty);
-            let call = self.member_call(present, name, targs, ty, checked, span);
+            let call = if self.record_slot(present.ty, &name).is_some() {
+                self.call_record_field(call_id, callee, present, name, targs, ty, span)
+            } else {
+                self.member_call(present, name, targs, ty, checked, span)
+            };
             let call = self.sealed_since(mark, call);
             return self.null_or(is_null, call, span);
         }
         let recv = self.held_before_args(call_id, args, recv);
         let targs = self.lower_call_args(call_id, args);
+        if self.record_slot(recv.ty, &name).is_some() {
+            return self.call_record_field(call_id, callee, recv, name, targs, ty, span);
+        }
         let checked = self.checked_signature(call_id, ty);
         self.member_call(recv, name, targs, ty, checked, span)
+    }
+
+    fn call_record_field(
+        &mut self,
+        call_id: AstId,
+        callee: ExprId,
+        recv: TirExpr,
+        name: Arc<str>,
+        targs: Vec<TirArg>,
+        ty: BackendTy,
+        span: Span,
+    ) -> TirExpr {
+        let read = self.expr_ty(callee).non_nullable(self.tt);
+        let field = self.member_access(recv, name, read, span, true);
+        self.call_value(call_id, callee, field, targs, ty, span)
     }
 }

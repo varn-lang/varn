@@ -59,7 +59,7 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
-    fn record_slot(&self, receiver: BackendTy, name: &str) -> Option<u16> {
+    pub(super) fn record_slot(&self, receiver: BackendTy, name: &str) -> Option<u16> {
         let BackendTy::Record(shape) = receiver else {
             return None;
         };
@@ -74,7 +74,7 @@ impl<'a> FnEmitter<'a> {
         u16::try_from(slot).ok()
     }
 
-    fn member_access(
+    pub(super) fn member_access(
         &mut self,
         obj: TirExpr,
         name: Arc<str>,
