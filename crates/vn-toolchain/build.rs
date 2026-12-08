@@ -23,8 +23,12 @@ fn main() {
     let runtime = identity(workspace, crates, RUNTIME_ROOTS, &contracts);
 
     let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("identities.rs");
+    let std_tree = workspace.join("std");
     let text = format!(
-        "pub const FRONTEND: u64 = {frontend:#018x};\npub const RUNTIME: u64 = {runtime:#018x};\n"
+        "pub const FRONTEND: u64 = {frontend:#018x};\n\
+         pub const RUNTIME: u64 = {runtime:#018x};\n\
+         pub const SOURCE_STD: &str = {:?};\n",
+        std_tree.to_string_lossy()
     );
     std::fs::write(out, text).expect("cannot write identities.rs");
 }

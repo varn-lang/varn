@@ -62,7 +62,7 @@ pub fn seal(
     std_dir: &std::path::Path,
     previous: Option<&StdImage>,
 ) -> Result<Vec<u8>, String> {
-    let library = Library::from_sources(natives, std_dir.to_path_buf(), StdProvenance::Env);
+    let library = Library::from_sources(natives, std_dir.to_path_buf(), StdProvenance::Flag);
     let resolver = crate::ModuleResolver::hermetic(Distribution {
         toolchain,
         library: std::sync::Arc::new(library),

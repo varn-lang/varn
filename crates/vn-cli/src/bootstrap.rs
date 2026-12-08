@@ -7,7 +7,7 @@ use vn_pipeline::Session;
 use crate::cli::Commands;
 use crate::error::CliError;
 
-pub fn session(command: &Commands, project: Project) -> Arc<Session> {
+pub fn session(command: &Commands, std: Option<&str>, project: Project) -> Arc<Session> {
     vn_modules::project::apply_env(&project);
     crate::code_store::register();
     let library = match command {
@@ -31,7 +31,7 @@ pub fn session(command: &Commands, project: Project) -> Arc<Session> {
         | Commands::Dap(_)
         | Commands::Completions(_)
         | Commands::Explain(_)
-        | Commands::CompareTiers(_) => crate::std_source::load(&project),
+        | Commands::CompareTiers(_) => crate::std_source::load(std, &project),
     };
     let distribution = Distribution {
         toolchain: vn_toolchain::TOOLCHAIN,
@@ -41,11 +41,30 @@ pub fn session(command: &Commands, project: Project) -> Arc<Session> {
 }
 
 pub fn require_std(command: &Commands, session: &Session) -> Result<(), CliError> {
-    if matches!(command, Commands::Lsp(_) | Commands::Doctor) {
-        return Ok(());
-    }
-    match session.distribution().library.load_error() {
-        Some(reason) => Err(CliError::fatal(reason)),
-        None => Ok(()),
+    match command {
+        Commands::Run(_)
+        | Commands::Check(_)
+        | Commands::Repl(_)
+        | Commands::Bench(_)
+        | Commands::Profile(_)
+        | Commands::Inspect(_)
+        | Commands::Build(_)
+        | Commands::Test(_)
+        | Commands::Task(_)
+        | Commands::Lint(_)
+        | Commands::Dap(_)
+        | Commands::CompareTiers(_) => match session.distribution().library.load_error() {
+            Some(reason) => Err(CliError::fatal(reason)),
+            None => Ok(()),
+        },
+        Commands::Fmt(_)
+        | Commands::Pkg(_)
+        | Commands::Init(_)
+        | Commands::Doctor
+        | Commands::Cache(_)
+        | Commands::Lsp(_)
+        | Commands::Completions(_)
+        | Commands::Explain(_)
+        | Commands::StdBundle(_) => Ok(()),
     }
 }

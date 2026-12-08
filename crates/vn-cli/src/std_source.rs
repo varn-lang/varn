@@ -1,38 +1,53 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use vn_modules::artifact::ArtifactKind;
-use vn_modules::library::Library;
+use vn_modules::library::{Library, NativeCatalog};
 use vn_modules::project::Project;
 use vn_modules::std_image::StdImage;
-use vn_modules::std_root::{self, StdProvenance, StdSource};
+use vn_modules::std_root::{self, StdProvenance, StdRequest, StdSource};
 use vn_modules::store::{Area, ArtifactStore};
 
-pub fn load(project: &Project) -> Library {
+pub fn load(flag: Option<&str>, project: &Project) -> Library {
     let natives = vn_builtins::natives();
-    let (source, provenance) = std_root::resolve(
-        std_root::project_tree(project).as_deref(),
-        vn_core::env::process().std.as_deref(),
-    );
-    match source {
-        StdSource::Embedded => match carried_image() {
+    let request = StdRequest {
+        flag,
+        env: vn_core::env::process().std.as_deref(),
+        manifest: std_root::manifest_tree(project),
+    };
+    match request.resolve() {
+        Err(reason) => Library::broken(natives, reason),
+        Ok((StdSource::SourceTree(root), provenance)) => from_tree(natives, root, provenance),
+        Ok((StdSource::Embedded, provenance)) => match carried_image() {
             Some(bytes) => match StdImage::parse(vn_toolchain::TOOLCHAIN.frontend, bytes) {
                 Ok(image) => Library::from_image(natives, image, None, provenance),
                 Err(reason) => Library::broken(natives, format!("stdlib image corrupt: {reason}")),
             },
-            None if provenance == StdProvenance::Env => Library::broken(
+            None if provenance == StdProvenance::Embedded
+                && Path::new(vn_toolchain::SOURCE_STD).is_dir() =>
+            {
+                from_tree(
+                    natives,
+                    vn_toolchain::SOURCE_STD.into(),
+                    StdProvenance::BuildTree,
+                )
+            }
+            None => Library::broken(
                 natives,
                 format!(
-                    "{}={} was requested but this binary has no stdlib compiled into it",
+                    "this vn carries no standard library: pass --std <dir>, set {}, or declare \
+                     `std = \"<dir>\"` in {}",
                     vn_core::env::EnvVar::Std.name(),
-                    std_root::STD_EMBEDDED_SENTINEL
+                    vn_modules::project::MANIFEST_FILE
                 ),
             ),
-            None => Library::without_std(natives),
         },
-        StdSource::SourceTree(root) => match image_for_tree(&root) {
-            Ok(image) => Library::from_image(natives, image, Some(root), provenance),
-            Err(reason) => Library::broken(natives, reason),
-        },
+    }
+}
+
+fn from_tree(natives: NativeCatalog, root: PathBuf, provenance: StdProvenance) -> Library {
+    match image_for_tree(&root) {
+        Ok(image) => Library::from_image(natives, image, Some(root), provenance),
+        Err(reason) => Library::broken(natives, reason),
     }
 }
 

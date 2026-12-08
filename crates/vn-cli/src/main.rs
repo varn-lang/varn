@@ -73,7 +73,7 @@ fn run_cli() {
             process::exit(e.exit_code().code());
         }
     };
-    let session = bootstrap::session(&cli.command, project);
+    let session = bootstrap::session(&cli.command, cli.std.as_deref(), project);
 
     if let Err(e) = bootstrap::require_std(&cli.command, &session) {
         terminal::error(&e);

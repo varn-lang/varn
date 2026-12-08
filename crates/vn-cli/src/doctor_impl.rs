@@ -24,12 +24,11 @@ pub fn run_doctor(library: &vn_modules::library::Library) -> CliResult<()> {
     match library.description() {
         Some((desc, prov)) => {
             let origin = match prov {
-                vn_modules::std_root::StdProvenance::ProjectOverride => "vn.toml override",
+                vn_modules::std_root::StdProvenance::Flag => "--std",
                 vn_modules::std_root::StdProvenance::Env => "VN_STD",
-                vn_modules::std_root::StdProvenance::DevCheckout => {
-                    "dev checkout (std/ next to binary)"
-                }
+                vn_modules::std_root::StdProvenance::Manifest => "vn.toml",
                 vn_modules::std_root::StdProvenance::Embedded => "embedded in this binary",
+                vn_modules::std_root::StdProvenance::BuildTree => "the tree this vn was built from",
             };
             println!("  std: {desc} (via {origin})");
         }

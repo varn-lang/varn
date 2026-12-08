@@ -9,6 +9,10 @@ use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
     disable_help_subcommand = false
 )]
 pub struct Cli {
+    /// Biblioteca estandar a usar: una carpeta o `@embedded`
+    #[arg(long, global = true, value_name = "DIR")]
+    pub std: Option<String>,
+
     #[command(subcommand)]
     pub command: Commands,
 }

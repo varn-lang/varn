@@ -1,10 +1,8 @@
 use std::path::{Path, PathBuf};
 
-pub const STD_DIR_NAME: &str = "std";
-
 pub const STD_EMBEDDED_SENTINEL: &str = "@embedded";
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StdSource {
     SourceTree(PathBuf),
 
@@ -13,21 +11,47 @@ pub enum StdSource {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StdProvenance {
-    ProjectOverride,
+    Flag,
     Env,
-
-    DevCheckout,
-
+    Manifest,
     Embedded,
+    BuildTree,
 }
 
-pub fn classify(path: &Path) -> Option<StdSource> {
-    path.join("math/mod.vn")
-        .is_file()
-        .then(|| StdSource::SourceTree(path.to_path_buf()))
+pub struct StdRequest<'a> {
+    pub flag: Option<&'a str>,
+    pub env: Option<&'a str>,
+    pub manifest: Option<PathBuf>,
 }
 
-pub fn project_tree(project: &crate::project::Project) -> Option<PathBuf> {
+impl StdRequest<'_> {
+    pub fn resolve(self) -> Result<(StdSource, StdProvenance), String> {
+        let written = [
+            (self.flag, StdProvenance::Flag),
+            (self.env, StdProvenance::Env),
+        ]
+        .into_iter()
+        .find_map(|(value, provenance)| value.map(|value| (value, provenance)));
+        let (source, provenance) = match (written, self.manifest) {
+            (Some((value, provenance)), _) if value == STD_EMBEDDED_SENTINEL => {
+                return Ok((StdSource::Embedded, provenance))
+            }
+            (Some((value, provenance)), _) => (PathBuf::from(value), provenance),
+            (None, Some(tree)) => (tree, StdProvenance::Manifest),
+            (None, None) => return Ok((StdSource::Embedded, StdProvenance::Embedded)),
+        };
+        if source.is_dir() {
+            Ok((StdSource::SourceTree(source), provenance))
+        } else {
+            Err(format!(
+                "the standard library at '{}' is not a directory",
+                source.display()
+            ))
+        }
+    }
+}
+
+pub fn manifest_tree(project: &crate::project::Project) -> Option<PathBuf> {
     project.manifest.std.as_ref().map(|rel| {
         let path = PathBuf::from(rel);
         if path.is_absolute() {
@@ -36,35 +60,6 @@ pub fn project_tree(project: &crate::project::Project) -> Option<PathBuf> {
             project.root.join(path)
         }
     })
-}
-
-pub fn resolve(project_std: Option<&Path>, env: Option<&str>) -> (StdSource, StdProvenance) {
-    if let Some(source) = project_std.and_then(classify) {
-        return (source, StdProvenance::ProjectOverride);
-    }
-    if let Some(value) = env {
-        if value == STD_EMBEDDED_SENTINEL {
-            return (StdSource::Embedded, StdProvenance::Env);
-        }
-        if let Some(source) = classify(Path::new(value)) {
-            return (source, StdProvenance::Env);
-        }
-    }
-    if let Some(source) = dev_checkout_std() {
-        return (source, StdProvenance::DevCheckout);
-    }
-    (StdSource::Embedded, StdProvenance::Embedded)
-}
-
-fn dev_checkout_std() -> Option<StdSource> {
-    let exe = std::env::current_exe().ok()?;
-    find_dev_std_from(&exe)
-}
-
-fn find_dev_std_from(start: &Path) -> Option<StdSource> {
-    start
-        .ancestors()
-        .find_map(|dir| classify(&dir.join(STD_DIR_NAME)))
 }
 
 pub struct TreeModule {

@@ -1,3 +1,5 @@
+std = "std"
+
 [fmt]
 exclude = [
     "target/**",
