@@ -203,7 +203,7 @@ opt-level = 0
 [profile.quick]
 inherits = "release"
 opt-level = 3
-lto = false
+lto = "off"
 codegen-units = 16
 panic = "unwind"
 incremental = true
