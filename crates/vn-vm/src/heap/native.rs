@@ -140,24 +140,7 @@ impl NativeCtx for Heap {
     }
 
     fn str_sub(&mut self, base: &vn_types::marshal::VnStr, start: usize, len: usize) -> VmValue {
-        use super::str::HeapStr;
-        let s = base.as_str();
-        let start = start.min(s.len());
-        let len = len.min(s.len() - start);
-        if len == 0 {
-            return VmValue::try_from_sso("").unwrap_or_else(VmValue::null);
-        }
-        if len <= vn_types::vm_value::SSO_MAX_LEN {
-            return self.deref_mut().alloc_str_dynamic(&s[start..start + len]);
-        }
-        match base {
-            vn_types::marshal::VnStr::Shared(arc, ascii) => self
-                .deref_mut()
-                .alloc_str_view(HeapStr::view(Arc::clone(arc), start, len, *ascii)),
-            vn_types::marshal::VnStr::Sso { .. } => {
-                self.deref_mut().alloc_str_dynamic(&s[start..start + len])
-            }
-        }
+        self.deref_mut().alloc_native_substr(base, start, len)
     }
 
     fn str_is_ascii(&self, v: VmValue) -> bool {

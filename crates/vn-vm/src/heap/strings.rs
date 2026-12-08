@@ -77,6 +77,39 @@ impl HeapInner {
         VmValue::from_heap(self.alloc(HeapObj::Str(hs)))
     }
 
+    pub(crate) fn alloc_substr(
+        &mut self,
+        base: &Arc<str>,
+        start: usize,
+        len: usize,
+        ascii: bool,
+    ) -> VmValue {
+        let part = &base[start..start + len];
+        if len <= INLINE_STR_CAP {
+            return self.alloc_str_dynamic(part);
+        }
+        self.alloc_str_view(HeapStr::view(Arc::clone(base), start, len, ascii))
+    }
+
+    pub(crate) fn alloc_native_substr(
+        &mut self,
+        base: &vn_types::marshal::VnStr,
+        start: usize,
+        len: usize,
+    ) -> VmValue {
+        let whole = base.as_str();
+        let start = start.min(whole.len());
+        let len = len.min(whole.len() - start);
+        match base {
+            vn_types::marshal::VnStr::Shared(arc, ascii) => {
+                self.alloc_substr(arc, start, len, *ascii)
+            }
+            vn_types::marshal::VnStr::Sso { .. } => {
+                self.alloc_str_dynamic(&whole[start..start + len])
+            }
+        }
+    }
+
     pub(crate) fn alloc_str_view_of(
         &mut self,
         v: VmValue,
@@ -150,18 +183,7 @@ impl HeapInner {
                 for &(byte_start, byte_len) in ranges {
                     let start = base_start + byte_start.min(base.len().saturating_sub(base_start));
                     let len = byte_len.min(base.len() - start);
-                    if len == 0 {
-                        sink(empty());
-                    } else if let Some(sso) = VmValue::try_from_sso(&base[start..start + len]) {
-                        sink(sso);
-                    } else {
-                        sink(self.alloc_str_view(HeapStr::view(
-                            Arc::clone(&base),
-                            start,
-                            len,
-                            ascii_yes,
-                        )));
-                    }
+                    sink(self.alloc_substr(&base, start, len, ascii_yes));
                 }
             }
             StrSource::Parts(parts) => {
