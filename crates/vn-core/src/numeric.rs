@@ -244,57 +244,74 @@ pub fn binary_operand_kind(
     }
 }
 
-fn shortest_digits(f: f64) -> (String, i32) {
-    let shortest = format!("{:e}", f.abs());
-    let (mantissa, exponent) = shortest.split_once('e').unwrap_or((shortest.as_str(), "0"));
-    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
-    let exponent: i32 = exponent.parse().unwrap_or(0);
-    let nearest = format!("{:.*e}", digits.len() - 1, f.abs());
-    let round_trips = nearest.parse::<f64>().is_ok_and(|back| back == f.abs());
-    if !round_trips {
-        return (digits, exponent);
+pub fn write_float<W: std::fmt::Write + ?Sized>(out: &mut W, f: f64) -> std::fmt::Result {
+    if f.is_nan() {
+        return out.write_str("NaN");
     }
-    let (mantissa, exponent) = nearest.split_once('e').unwrap_or((nearest.as_str(), "0"));
-    (
-        mantissa.chars().filter(char::is_ascii_digit).collect(),
-        exponent.parse().unwrap_or(0),
-    )
+    if f.is_infinite() {
+        return out.write_str(if f > 0.0 { "Infinity" } else { "-Infinity" });
+    }
+    if f.is_sign_negative() {
+        out.write_char('-')?;
+    }
+    if f == 0.0 {
+        return out.write_str("0.0");
+    }
+    let magnitude = f.abs();
+    let mut buffer = ryu::Buffer::new();
+    let shortest = buffer.format_finite(magnitude);
+    let (mantissa, scale) = match shortest.split_once('e') {
+        Some((mantissa, scale)) => (mantissa, scale.parse().unwrap_or(0)),
+        None => (shortest, 0i32),
+    };
+    let point = mantissa.find('.').unwrap_or(mantissa.len());
+    let mut joined = [0u8; 32];
+    let mut length = 0;
+    for byte in mantissa.bytes().filter(u8::is_ascii_digit) {
+        joined[length] = byte;
+        length += 1;
+    }
+    let first = joined[..length]
+        .iter()
+        .position(|&d| d != b'0')
+        .unwrap_or(0);
+    let last = joined[..length]
+        .iter()
+        .rposition(|&d| d != b'0')
+        .unwrap_or(0);
+    let digits = std::str::from_utf8(&joined[first..=last]).map_err(|_| std::fmt::Error)?;
+    let exponent = point as i32 - 1 - first as i32 + scale;
+
+    if !(1e-6..1e21).contains(&magnitude) {
+        out.write_str(&digits[..1])?;
+        if digits.len() > 1 {
+            out.write_char('.')?;
+            out.write_str(&digits[1..])?;
+        }
+        return write!(out, "e{exponent}");
+    }
+    if exponent < 0 {
+        out.write_str("0.")?;
+        for _ in 0..(-exponent - 1) {
+            out.write_char('0')?;
+        }
+        return out.write_str(digits);
+    }
+    let whole = exponent as usize + 1;
+    if digits.len() <= whole {
+        out.write_str(digits)?;
+        for _ in 0..(whole - digits.len()) {
+            out.write_char('0')?;
+        }
+        return out.write_str(".0");
+    }
+    out.write_str(&digits[..whole])?;
+    out.write_char('.')?;
+    out.write_str(&digits[whole..])
 }
 
 pub fn float_to_string(f: f64) -> String {
-    if f.is_nan() {
-        return "NaN".to_owned();
-    }
-    if f.is_infinite() {
-        return if f > 0.0 { "Infinity" } else { "-Infinity" }.to_owned();
-    }
-    let sign = if f.is_sign_negative() { "-" } else { "" };
-    if f == 0.0 {
-        return format!("{sign}0.0");
-    }
-    let (digits, exponent) = shortest_digits(f);
-    let count = digits.len() as i32;
-    if f.abs() >= 1e21 || f.abs() < 1e-6 {
-        let tail = if count > 1 {
-            format!(".{}", &digits[1..])
-        } else {
-            String::new()
-        };
-        return format!("{sign}{}{tail}e{exponent}", &digits[..1]);
-    }
-    let body = if exponent >= 0 {
-        let whole = exponent + 1;
-        if count <= whole {
-            format!("{digits}{}.0", "0".repeat((whole - count) as usize))
-        } else {
-            format!(
-                "{}.{}",
-                &digits[..whole as usize],
-                &digits[whole as usize..]
-            )
-        }
-    } else {
-        format!("0.{}{digits}", "0".repeat((-exponent - 1) as usize))
-    };
-    format!("{sign}{body}")
+    let mut text = String::with_capacity(24);
+    let _ = write_float(&mut text, f);
+    text
 }

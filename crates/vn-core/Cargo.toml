@@ -12,6 +12,7 @@ bigdecimal = { workspace = true }
 rustc-hash = { workspace = true }
 xxhash-rust = { workspace = true }
 regex      = { workspace = true }
+ryu        = { workspace = true }
 
 [features]
 default = []

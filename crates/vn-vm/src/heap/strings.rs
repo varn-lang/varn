@@ -255,7 +255,7 @@ impl HeapInner {
             let mut buf = [0u8; INT_MAX_DIGITS];
             let _ = out.write_str(itoa(nv.as_int(), &mut buf));
         } else if nv.is_f64() {
-            let _ = out.write_str(&vn_core::float_to_string(nv.as_f64()));
+            let _ = vn_core::write_float(out, nv.as_f64());
         } else if nv.is_sso() {
             let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
             let _ = out.write_str(nv.sso_as_str(&mut buf));

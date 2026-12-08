@@ -21,7 +21,7 @@ impl HeapInner {
         } else if nv.is_int() {
             let _ = write!(out, "{}", nv.as_int());
         } else if nv.is_f64() {
-            out.push_str(&vn_core::float_to_string(nv.as_f64()));
+            let _ = vn_core::write_float(out, nv.as_f64());
         } else if nv.is_sso() {
             let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
             Self::write_text(nv.sso_as_str(&mut buf), out, !path.is_empty());
