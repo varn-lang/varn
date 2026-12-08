@@ -1,9 +1,12 @@
+use crate::module_precompile::resolve_import_specifier;
 use crate::stages::imports::collect_imports;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::VecDeque;
+use std::path::Path;
 use vn_core::ast::{AstArena, Program};
 use vn_core::diagnostics::{Diagnostic, DiagnosticBag, ErrorCode, Suggestion};
 use vn_core::{AtomInterner, SourceRange};
+use vn_sem::resolver::ImportResolver;
 
 const CHAIN_ARROW: &str = " → ";
 
@@ -119,4 +122,50 @@ pub(crate) fn report(
     let mut diagnostics = DiagnosticBag::new();
     diagnostics.push(diagnostic(cycle, closing.path, range));
     crate::PipelineError::diagnostics(closing.path, closing.source, diagnostics)
+}
+
+pub(crate) fn through(
+    resolver: &dyn ImportResolver,
+    path: &str,
+    program: &Program,
+    arena: &AstArena,
+    interner: &AtomInterner,
+) -> Option<Diagnostic> {
+    let this = vn_modules::canonical_or_original(Path::new(path));
+    let dir = Path::new(&this).parent()?;
+    collect_imports(program, arena, interner)
+        .into_iter()
+        .find_map(|site| {
+            let target = resolve_import_specifier(&site.specifier, dir).ok()??;
+            let back = chain_to(resolver, target, &this)?;
+            let cycle: Vec<&str> = std::iter::once(this.as_str())
+                .chain(back.iter().map(String::as_str))
+                .collect();
+            Some(diagnostic(&cycle, path, Some(site.range)))
+        })
+}
+
+fn chain_to(resolver: &dyn ImportResolver, from: String, goal: &str) -> Option<Vec<String>> {
+    let mut seen: FxHashSet<String> = std::iter::once(from.clone()).collect();
+    let mut pending = vec![vec![from]];
+    while let Some(chain) = pending.pop() {
+        let module = chain.last()?;
+        if module == goal {
+            return Some(chain);
+        }
+        if vn_core::ModuleKind::of(module).is_some() {
+            continue;
+        }
+        let Some(bind) = resolver.module_bind(module) else {
+            continue;
+        };
+        for dep in bind.deps.iter().map(ToString::to_string) {
+            if seen.insert(dep.clone()) {
+                let mut longer = chain.clone();
+                longer.push(dep);
+                pending.push(longer);
+            }
+        }
+    }
+    None
 }

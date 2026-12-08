@@ -40,13 +40,23 @@ impl Session {
             source.path(),
         );
         syntax.extend(syntactic);
-        let checked = crate::stages::check::check_tolerant(
+        let mut checked = crate::stages::check::check_tolerant(
             &parsed.program,
             &parsed.arena,
             parsed.interner.clone(),
             self.resolver(),
             options,
         );
+        let cycle = crate::import_graph::through(
+            self.resolver(),
+            source.path(),
+            &parsed.program,
+            &parsed.arena,
+            &parsed.interner,
+        );
+        if let Some(cycle) = cycle {
+            checked.diagnostics.push(cycle);
+        }
         Analysis {
             tokens,
             parsed,
