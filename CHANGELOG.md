@@ -7,6 +7,7 @@ Versionado: ver [estabilidad y versionado](https://varn.twwk.cc/guias/estabilida
 
 ### Changed (incompatible)
 
+- A CSV `delimiter` must be one ASCII character other than a quote or a line break. It used to take the first byte of whatever was given.
 - The `vn-shadow` launcher and `VN_SHADOW_TARGET` are gone: an editor that must not lock `vn.exe` on Windows runs the language server from its own copy, as the VS Code extension and vn-mcp do.
 - The standard library travels inside the executable: `vn seal --out <exe>` replaces `vn std-bundle`, the `embed-std` feature and `VN_STD_BUNDLE`, and `@embedded` is now `@sealed`. Its location is explicit, in this order: `--std <dir|@sealed>`, `VN_STD`, `std` in `vn.toml`, the sealed image. `vn` no longer searches parent folders for a `std/` directory, and a path that is not a directory is an error.
 - `vn build` only produces self-contained programs: the `.vnc` bytecode output and `--emit` are gone, and `vn run`, `vn check` and `vn bench` no longer take compiled files. Varn writes two extensions: `.vn` sources and `.vna` artifacts (cache entries and std images).

@@ -38,6 +38,18 @@ await describe("326 csv keeps what it reads", async () => {
         expect(Csv.parse(Csv.stringify([row]))[0]["note"]).toBe("€ \"€\" 日本");
     });
 
+    await it("a delimiter that is not one ASCII character is an error", async () => {
+        for(const delimiter in ["§", "ab", "", "\"", "\n"]) {
+            let rejected = false;
+            try {
+                Csv.parse("a,b\n1,2\n", new CsvOptions(delimiter: delimiter));
+            } catch(e) {
+                rejected = true;
+            }
+            expect(rejected).toBe(true);
+        }
+    });
+
     await it("only a canonical JSON number becomes a number", async () => {
         const row = Csv.parse(
             "zip,phone,n,neg,float,exp,plus,dot,tail\n00501,0123,0,-12,3.5,1e3,+7,.5,5.\n",
