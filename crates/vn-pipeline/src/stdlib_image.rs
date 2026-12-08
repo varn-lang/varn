@@ -134,14 +134,24 @@ fn core_units(library: &Library) -> Result<Vec<ImageUnit>, String> {
         .collect()
 }
 
-fn std_units(std_dir: &std::path::Path) -> Result<Vec<ImageUnit>, String> {
+fn recorded_imports(previous: Option<&StdImage>, id: &str, source: &str) -> Option<Vec<String>> {
+    let module = previous?.module(id)?;
+    (module.source == source).then(|| module.imports.lines().map(str::to_owned).collect())
+}
+
+fn std_units(
+    std_dir: &std::path::Path,
+    previous: Option<&StdImage>,
+) -> Result<Vec<ImageUnit>, String> {
     let mut units = Vec::new();
     let mut failures = String::new();
     for module in vn_modules::std_root::tree_modules(std_dir) {
         let file = std_dir.join(&module.path);
         let source = std::fs::read_to_string(&file)
             .map_err(|e| format!("cannot read {}: {e}", file.display()))?;
-        match imports_of(&module.id, &source) {
+        let imports = recorded_imports(previous, &module.id, &source)
+            .map_or_else(|| imports_of(&module.id, &source), Ok);
+        match imports {
             Ok(imports) => units.push(ImageUnit {
                 pure: !imports
                     .iter()
@@ -306,27 +316,37 @@ fn compile_stdlib_image(
     previous: Option<&StdImage>,
 ) -> Result<Vec<u8>, String> {
     let mut units = core_units(session.library())?;
-    units.extend(std_units(std_dir)?);
+    units.extend(std_units(std_dir, previous)?);
     let by_id: BTreeMap<&str, &ImageUnit> =
         units.iter().map(|unit| (unit.id.as_str(), unit)).collect();
 
-    session.core_exports();
-    session.core_members();
-
     let mut compiled = Vec::with_capacity(units.len());
-    let mut pending = Vec::new();
-    let mut failures = String::new();
+    let mut changed = Vec::new();
     for unit in &units {
         let inputs = inputs_of(unit, &by_id);
         match previous
             .and_then(|image| image.module(&unit.id))
             .filter(|module| module.inputs == inputs)
         {
-            Some(module) => compiled.push((unit, inputs, Compiled::carried_from(module))),
-            None => match analyze_unit(unit, session) {
-                Ok(analyzed) => pending.push((inputs, analyzed)),
-                Err(e) => failures.push_str(&format!("\n{e}")),
-            },
+            Some(module) => {
+                if !module.interface.is_empty() {
+                    session.reuse_interface(&unit.id, module.interface);
+                }
+                compiled.push((unit, inputs, Compiled::carried_from(module)));
+            }
+            None => changed.push((unit, inputs)),
+        }
+    }
+
+    session.core_exports();
+    session.core_members();
+
+    let mut pending = Vec::with_capacity(changed.len());
+    let mut failures = String::new();
+    for (unit, inputs) in changed {
+        match analyze_unit(unit, session) {
+            Ok(analyzed) => pending.push((inputs, analyzed)),
+            Err(e) => failures.push_str(&format!("\n{e}")),
         }
     }
     let lowered = on_every_core(&pending, |(_, analyzed)| lower_unit(analyzed, session))?;
@@ -336,14 +356,18 @@ fn compile_stdlib_image(
             Err(e) => failures.push_str(&format!("\n{e}")),
         }
     }
-    compiled.sort_by(|a, b| a.0.id.cmp(&b.0.id));
     if !failures.is_empty() {
         return Err(failures);
     }
 
+    let imports: Vec<String> = compiled
+        .iter()
+        .map(|(unit, _, _)| unit.imports.join("\n"))
+        .collect();
     let modules = compiled
         .iter()
-        .map(|(unit, inputs, done)| ImageModule {
+        .zip(&imports)
+        .map(|((unit, inputs, done), imports)| ImageModule {
             id: &unit.id,
             path: &unit.path,
             pure: unit.pure,
@@ -352,6 +376,7 @@ fn compile_stdlib_image(
             templates: &done.templates,
             source: &unit.source,
             inputs: *inputs,
+            imports,
         })
         .collect();
     Ok(vn_modules::std_image::write_image(

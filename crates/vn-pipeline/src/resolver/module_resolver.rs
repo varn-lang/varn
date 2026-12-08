@@ -22,6 +22,7 @@ pub struct ModuleResolver {
 #[derive(Default)]
 pub(super) struct Sealing {
     analyses: parking_lot::Mutex<rustc_hash::FxHashMap<String, Arc<CheckedModule>>>,
+    unchanged: parking_lot::Mutex<rustc_hash::FxHashMap<String, &'static [u8]>>,
 }
 
 impl Sealing {
@@ -50,6 +51,16 @@ impl ModuleResolver {
 
     pub(super) fn is_sealing(&self) -> bool {
         self.sealing.is_some()
+    }
+
+    pub(crate) fn reuse_interface(&self, key: &str, interface: &'static [u8]) {
+        if let Some(sealing) = &self.sealing {
+            sealing.unchanged.lock().insert(key.to_owned(), interface);
+        }
+    }
+
+    pub(super) fn unchanged_interface(&self, key: &str) -> Option<&'static [u8]> {
+        self.sealing.as_ref()?.unchanged.lock().get(key).copied()
     }
 
     pub(crate) fn take_analysis(&self, key: &str) -> Option<Arc<CheckedModule>> {

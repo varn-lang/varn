@@ -9,6 +9,7 @@ pub struct ImageModule<'a> {
     pub templates: &'a [u8],
     pub source: &'a str,
     pub inputs: u64,
+    pub imports: &'a str,
 }
 
 pub struct StdImage {
@@ -19,7 +20,7 @@ pub struct StdImage {
     envelope: &'static [u8],
 }
 
-const ENTRY_WORDS: usize = 15;
+const ENTRY_WORDS: usize = 17;
 const FLAG_PURE: u32 = 1;
 
 impl StdImage {
@@ -46,6 +47,7 @@ impl StdImage {
                 templates: cursor.bytes_at(w[9], w[10])?,
                 source: cursor.str_at(w[11], w[12])?,
                 inputs: u64::from(w[13]) | (u64::from(w[14]) << 32),
+                imports: cursor.str_at(w[15], w[16])?,
             });
         }
         if !modules.windows(2).all(|p| p[0].id < p[1].id) {
@@ -134,6 +136,7 @@ pub fn write_image(
         let bytecode = place(m.bytecode);
         let templates = place(m.templates);
         let source = place(m.source.as_bytes());
+        let imports = place(m.imports.as_bytes());
         words.extend_from_slice(&id);
         words.extend_from_slice(&path);
         words.push(if m.pure { FLAG_PURE } else { 0 });
@@ -143,6 +146,7 @@ pub fn write_image(
         words.extend_from_slice(&source);
         words.push(m.inputs as u32);
         words.push((m.inputs >> 32) as u32);
+        words.extend_from_slice(&imports);
     }
     let mut payload = Vec::with_capacity(words.len() * 4 + data.len());
     for w in words {

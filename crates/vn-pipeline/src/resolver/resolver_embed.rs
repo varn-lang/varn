@@ -103,7 +103,10 @@ impl ModuleResolver {
         virtual_id: &str,
         source: &vn_modules::loader::ModuleSource,
     ) -> Option<super::cache::CachedModule> {
-        match source.interface {
+        match source
+            .interface
+            .or_else(|| self.unchanged_interface(virtual_id))
+        {
             Some(interface) => super::cache::adopt_interface(self, virtual_id, interface),
             None => super::cache::try_load_cache(self, virtual_id, &source.text),
         }
