@@ -322,6 +322,8 @@ tests/decorators.test.vn|declared|5|0|2
 tests/decorators.test.vn|interface|17|5|14
 tests/deep-class-hierarchy-across-modules.test.vn|declared|0|0|1
 tests/deep-class-hierarchy-across-modules.test.vn|runtime|4|0|1
+tests/deep-stack-traces.test.vn|declared|0|0|1
+tests/deep-stack-traces.test.vn|runtime|1|0|1
 tests/deep-structures.test.vn|declared|7|0|4
 tests/deep-structures.test.vn|object type|3|0|0
 tests/deep-structures.test.vn|runtime|0|0|1

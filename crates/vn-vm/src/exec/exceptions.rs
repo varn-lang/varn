@@ -1,4 +1,4 @@
-use crate::error::{FrameInfo, RuntimeError};
+use crate::error::{FrameInfo, RuntimeError, StackTrace, TraceEntry, TRACE_INNER, TRACE_OUTER};
 use crate::frame::{CallFrame, TryHandler};
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
@@ -16,12 +16,31 @@ pub fn pop_try(handlers: &mut Vec<TryHandler>) {
     handlers.pop();
 }
 
-pub(crate) fn collect_frames(frames: &[CallFrame]) -> Vec<FrameInfo> {
-    let mut out = Vec::with_capacity(frames.len());
-    for frame in frames.iter().rev() {
-        frame_chain(&frame.closure().proto, frame.ip, &mut out);
+pub(crate) fn collect_frames(frames: &[CallFrame]) -> Box<StackTrace> {
+    let chain = |frame: &CallFrame, out: &mut Vec<FrameInfo>| {
+        frame_chain(&frame.closure().proto, frame.ip, out);
+    };
+    let mut inner = Vec::new();
+    let mut high = frames.len();
+    while high > 0 && inner.len() < TRACE_INNER {
+        high -= 1;
+        chain(&frames[high], &mut inner);
     }
-    out
+    let mut outermost: Vec<Vec<FrameInfo>> = Vec::new();
+    let mut kept = 0;
+    let mut low = 0;
+    while low < high && kept < TRACE_OUTER {
+        let mut calls = Vec::new();
+        chain(&frames[low], &mut calls);
+        kept += calls.len();
+        outermost.push(calls);
+        low += 1;
+    }
+    Box::new(StackTrace {
+        inner,
+        omitted: high - low,
+        outer: outermost.into_iter().rev().flatten().collect(),
+    })
 }
 
 pub(crate) fn frame_chain(proto: &vn_types::FunctionProto, ip: usize, out: &mut Vec<FrameInfo>) {
@@ -121,42 +140,55 @@ fn describe_thrown(val: VmValue, heap: &Heap) -> ThrownParts {
     plain(heap.str_repr(val))
 }
 
-pub(crate) fn format_stack(frames: &[FrameInfo]) -> String {
-    frames
-        .iter()
-        .map(|frame| {
-            format!(
+pub(crate) fn format_stack(trace: &StackTrace) -> String {
+    trace
+        .entries()
+        .map(|entry| match entry {
+            TraceEntry::Frame(frame) => format!(
                 "  at {} ({}:{})",
                 frame.fn_name,
                 vn_core::paths::portable_path(&frame.file),
                 frame.line
-            )
+            ),
+            TraceEntry::Omitted(count) => format!("  {}", StackTrace::omission_line(count)),
         })
         .collect::<Vec<_>>()
         .join("\n")
 }
 
-fn parse_stack(text: &str) -> Vec<FrameInfo> {
-    text.lines()
-        .filter_map(|line| {
-            let rest = line.trim().strip_prefix("at ")?;
-            let (name, location) = rest.split_once(" (")?;
-            let location = location.strip_suffix(')')?;
-            let (file, line_no) = location.rsplit_once(':')?;
-            Some(FrameInfo {
-                fn_name: name.to_owned(),
-                file: file.to_owned(),
-                line: line_no.parse().ok()?,
-            })
-        })
-        .collect()
+fn parse_frame(line: &str) -> Option<FrameInfo> {
+    let rest = line.strip_prefix("at ")?;
+    let (name, location) = rest.split_once(" (")?;
+    let location = location.strip_suffix(')')?;
+    let (file, line_no) = location.rsplit_once(':')?;
+    Some(FrameInfo {
+        fn_name: name.to_owned(),
+        file: file.to_owned(),
+        line: line_no.parse().ok()?,
+    })
+}
+
+fn parse_stack(text: &str) -> Box<StackTrace> {
+    let mut trace = Box::<StackTrace>::default();
+    for line in text.lines().map(str::trim) {
+        if let Some(count) = StackTrace::omission_count(line) {
+            trace.omitted = count;
+        } else if let Some(frame) = parse_frame(line) {
+            if trace.omitted == 0 {
+                trace.inner.push(frame);
+            } else {
+                trace.outer.push(frame);
+            }
+        }
+    }
+    trace
 }
 
 pub(crate) fn stamp_thrown(heap: &mut Heap, val: VmValue, frames: &[CallFrame]) {
     stamp_stack(heap, val, &collect_frames(frames));
 }
 
-fn stamp_stack(heap: &mut Heap, val: VmValue, frames: &[FrameInfo]) {
+fn stamp_stack(heap: &mut Heap, val: VmValue, frames: &StackTrace) {
     if !val.is_heap() || frames.is_empty() {
         return;
     }
@@ -192,23 +224,27 @@ pub fn build_thrown_error(val: VmValue, heap: &Heap, frames: &[CallFrame]) -> Ru
 fn build_thrown_chain(
     val: VmValue,
     heap: &Heap,
-    frames: Vec<FrameInfo>,
+    trace: Box<StackTrace>,
     remaining: usize,
 ) -> RuntimeError {
     let parts = describe_thrown(val, heap);
-    let frames = if frames.is_empty() {
+    let trace = if trace.is_empty() {
         parse_stack(&parts.stack)
     } else {
-        frames
+        trace
     };
-    let cause = parts
-        .cause
-        .filter(|_| remaining > 0)
-        .map(|inner| Box::new(build_thrown_chain(inner, heap, Vec::new(), remaining - 1)));
+    let cause = parts.cause.filter(|_| remaining > 0).map(|inner| {
+        Box::new(build_thrown_chain(
+            inner,
+            heap,
+            Box::default(),
+            remaining - 1,
+        ))
+    });
     RuntimeError {
         class: parts.class,
         message: parts.message,
-        frames,
+        trace,
         cause,
         thrown: Some(val),
         kind: vn_core::RuntimeErrorKind::Error,
@@ -232,7 +268,7 @@ pub(crate) fn thrown_value_for(err: &RuntimeError, heap: &mut Heap) -> VmValue {
         return msg;
     };
     let name = heap.alloc_str_dynamic(class_name);
-    let stack = heap.alloc_str_dynamic(format_stack(&err.frames));
+    let stack = heap.alloc_str_dynamic(format_stack(&err.trace));
     let err_obj = VmValue::from_heap(heap.alloc_instance(&cls).0);
     let layout = cls.layout();
     let mut entries = vec![
@@ -337,9 +373,9 @@ pub fn handle_runtime_error(
     mut err: RuntimeError,
     depth: usize,
 ) -> crate::error::VmResult<()> {
-    let first_sight = err.frames.is_empty();
+    let first_sight = err.trace.is_empty();
     if first_sight {
-        err.frames = collect_frames(&ctx.frames);
+        err.trace = collect_frames(&ctx.frames);
     }
     let thrown = thrown_value_for(&err, &mut ctx.heap);
     if first_sight {

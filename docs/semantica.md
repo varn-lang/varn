@@ -40,6 +40,8 @@ manda el código (Ley 12).
   `boolean-discriminant-excludes-the-other-arm.vn`).
 - `as` hacia un tipo más estrecho comprueba el valor en ejecución y falla con un
   `TypeError` que dice qué se esperaba (`as-checks-narrowing-at-runtime.test.vn`).
+- Una traza de pila conserva las llamadas más cercanas al error y las primeras del
+  programa, y dice cuántas omite entre ambas (`deep-stack-traces.test.vn`).
 - `throw` y `catch (e: T)` solo admiten `Error` y sus subclases
   (`throw-dynamic.vn`, `catch-annotation-is-not-an-error.vn`).
 - Todo valor entra en un `dynamic`; un `dynamic` no entra en ningún otro tipo sin un

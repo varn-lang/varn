@@ -7,11 +7,58 @@ pub struct FrameInfo {
     pub line: u32,
 }
 
+pub(crate) const TRACE_INNER: usize = 64;
+pub(crate) const TRACE_OUTER: usize = 16;
+const OMITTED_PREFIX: &str = "... ";
+const OMITTED_SUFFIX: &str = " calls omitted";
+
+#[derive(Debug, Clone, Default)]
+pub struct StackTrace {
+    pub inner: Vec<FrameInfo>,
+    pub omitted: usize,
+    pub outer: Vec<FrameInfo>,
+}
+
+pub enum TraceEntry<'a> {
+    Frame(&'a FrameInfo),
+    Omitted(usize),
+}
+
+impl StackTrace {
+    pub fn is_empty(&self) -> bool {
+        self.inner.is_empty()
+    }
+
+    pub fn frames(&self) -> impl Iterator<Item = &FrameInfo> {
+        self.inner.iter().chain(&self.outer)
+    }
+
+    pub fn entries(&self) -> impl Iterator<Item = TraceEntry<'_>> {
+        let gap = (self.omitted > 0).then_some(TraceEntry::Omitted(self.omitted));
+        self.inner
+            .iter()
+            .map(TraceEntry::Frame)
+            .chain(gap)
+            .chain(self.outer.iter().map(TraceEntry::Frame))
+    }
+
+    pub(crate) fn omission_line(count: usize) -> String {
+        format!("{OMITTED_PREFIX}{count}{OMITTED_SUFFIX}")
+    }
+
+    pub(crate) fn omission_count(line: &str) -> Option<usize> {
+        line.strip_prefix(OMITTED_PREFIX)?
+            .strip_suffix(OMITTED_SUFFIX)?
+            .parse()
+            .ok()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RuntimeError {
     pub class: String,
     pub message: String,
-    pub frames: Vec<FrameInfo>,
+    pub trace: Box<StackTrace>,
     pub cause: Option<Box<RuntimeError>>,
 
     pub thrown: Option<crate::value::VmValue>,
@@ -51,7 +98,7 @@ impl RuntimeError {
         Self {
             class: kind.name().to_owned(),
             message: message.into(),
-            frames: Vec::new(),
+            trace: Box::default(),
             cause: None,
             thrown: None,
             kind,
@@ -88,12 +135,17 @@ impl From<RuntimeError> for vn_types::NativeError {
 impl fmt::Display for RuntimeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.class, self.message)?;
-        for frame in &self.frames {
-            write!(
-                f,
-                "\n    at {} ({}:{})",
-                frame.fn_name, frame.file, frame.line
-            )?;
+        for entry in self.trace.entries() {
+            match entry {
+                TraceEntry::Frame(frame) => write!(
+                    f,
+                    "\n    at {} ({}:{})",
+                    frame.fn_name, frame.file, frame.line
+                )?,
+                TraceEntry::Omitted(count) => {
+                    write!(f, "\n    {}", StackTrace::omission_line(count))?
+                }
+            }
         }
         Ok(())
     }

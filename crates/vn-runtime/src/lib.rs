@@ -17,7 +17,7 @@ pub mod debug {
         snapshot_vars, DebugVar, Debugger, SharedDebug, StepKind, StepState, StopReason,
     };
     pub use vn_vm::exec::ExecCtx;
-    pub use vn_vm::{FrameInfo, Vm};
+    pub use vn_vm::Vm;
 }
 
 pub fn configure_process(settings: &vn_core::env::Settings) {

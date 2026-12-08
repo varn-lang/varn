@@ -20,8 +20,8 @@ impl ExecCtx {
 
     pub(crate) fn run_until(&mut self, depth: usize) -> VmResult<VmValue> {
         self.run_until_inner(depth).map_err(|mut e| {
-            if e.frames.is_empty() {
-                e.frames = crate::exec::exceptions::collect_frames(&self.frames);
+            if e.trace.is_empty() {
+                e.trace = crate::exec::exceptions::collect_frames(&self.frames);
             }
             e
         })

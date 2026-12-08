@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use vn_pipeline::{CachePolicy, CapabilitySet, Request};
 use vn_runtime::boot_machine;
-use vn_runtime::debug::{FrameInfo, Vm};
+use vn_runtime::debug::Vm;
 use vn_runtime::enter_main;
 use vn_types::FunctionProto;
 
@@ -64,17 +64,6 @@ impl Debuggee {
         self.machine
             .drive(&self.main)
             .map(drop)
-            .map_err(|e| format_runtime_error(&e.message, &e.frames))
+            .map_err(|e| e.to_string())
     }
-}
-
-fn format_runtime_error(message: &str, frames: &[FrameInfo]) -> String {
-    let mut msg = message.to_owned();
-    for frame in frames {
-        msg.push_str(&format!(
-            "\n    at {} ({}:{})",
-            frame.fn_name, frame.file, frame.line
-        ));
-    }
-    msg
 }

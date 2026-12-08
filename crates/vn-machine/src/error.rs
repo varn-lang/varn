@@ -28,16 +28,18 @@ fn write_chain(error: &RuntimeError, f: &mut fmt::Formatter<'_>, label: &str) ->
         chalk(format!(": {class}{}", error.message)).bold()
     )?;
     let omitted = error
-        .frames
-        .len()
+        .trace
+        .frames()
+        .count()
         .saturating_sub(FRAMES_SHOWN_FIRST + FRAMES_SHOWN_LAST);
-    for (at, frame) in error.frames.iter().enumerate() {
+    let hidden = omitted + error.trace.omitted;
+    for (at, frame) in error.trace.frames().enumerate() {
         if omitted > 0 && at >= FRAMES_SHOWN_FIRST && at < FRAMES_SHOWN_FIRST + omitted {
             if at == FRAMES_SHOWN_FIRST {
                 write!(
                     f,
                     "\n    {}",
-                    chalk(format!("... {omitted} more frames")).dim()
+                    chalk(format!("... {hidden} more frames")).dim()
                 )?;
             }
             continue;

@@ -41,7 +41,7 @@ pub(crate) mod vec_words;
 pub(crate) mod vm;
 
 pub use cpu_profile::{CpuProfile, CpuProfiler, ProfileFrame};
-pub use error::{FrameInfo, RuntimeError, VmResult};
+pub use error::{FrameInfo, RuntimeError, StackTrace, TraceEntry, VmResult};
 pub use frame::VM_STACK_BYTES;
 pub use globals::GlobalStore;
 pub use heap::{Heap, HeapObj};
