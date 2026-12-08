@@ -53,7 +53,9 @@ pub(crate) fn parse_typed(
     desc: &str,
     witnesses: &[VmValue],
 ) -> NativeFnResult {
-    let source = NativeCtx::str_owned(ctx, text)
+    let source = ctx
+        .heap
+        .str_val(text)
         .ok_or_else(|| mismatch("parse: expected a string".to_string()))?;
     let descriptor = parse_descriptor(desc)?;
     if let Some(value) = ctx.json_parse_typed(&source, &descriptor) {
