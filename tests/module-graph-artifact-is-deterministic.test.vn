@@ -4,12 +4,19 @@ import { Uuid } from "std:crypto";
 import { readBytes, readDir, removeAll, tempDir } from "std:fs";
 
 @capability("sys.exec", "fs.read", "fs.write")
-function cachedPrograms(entry: str): Bytes[] {
-    const cache = tempDir() + "/vn-graph-" + Uuid.v4();
+function compileInto(caches: str[], entry: str): bool {
     const runner = `${import.meta.dirname}/helpers/run-with-cache.vn`;
-    expect(Process.exec(`${Process.currentExe()} run ${runner} -- ${cache} ${entry}`).success).toBe(
-        true,
-    );
+    const running = caches.map((cache: str) =>
+        Process.spawn(Process.currentExe(), ["run", runner, "--", cache, entry]));
+    let succeeded = true;
+    for(const child in running) {
+        succeeded = child.wait().exitCode == 0 && succeeded;
+    }
+    return succeeded;
+}
+
+@capability("fs.read", "fs.write")
+function takePrograms(cache: str): Bytes[] {
     const programs: Bytes[] = [];
     for(const generation in readDir(`${cache}/bytecode`)) {
         for(const shard in readDir(`${cache}/bytecode/${generation}`)) {
@@ -25,8 +32,10 @@ function cachedPrograms(entry: str): Bytes[] {
 await describe("compiled program", async () => {
     await it("compiling the same graph twice yields identical bytes", async () => {
         const entry = `${import.meta.dirname}/namespaces-across-modules.test.vn`;
-        const first = cachedPrograms(entry);
-        const second = cachedPrograms(entry);
+        const caches = [0, 1].map((_i: int) => tempDir() + "/vn-graph-" + Uuid.v4());
+        expect(compileInto(caches, entry)).toBe(true);
+        const first = takePrograms(caches[0]);
+        const second = takePrograms(caches[1]);
         expect(first.length).toBe(1);
         expect(second.length).toBe(1);
         expect(first[0].length).toBe(second[0].length);
