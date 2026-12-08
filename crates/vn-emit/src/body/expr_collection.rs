@@ -102,6 +102,9 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
+        if let Some(built) = self.lower_struct_literal(properties, ty, span) {
+            return built;
+        }
         let mut entries: Vec<TirObjectEntry> = Vec::new();
         for p in properties {
             match p {
@@ -124,6 +127,68 @@ impl<'a> FnEmitter<'a> {
             res: Resolution::None,
             span,
         }
+    }
+
+    fn lower_struct_literal(
+        &mut self,
+        properties: &[ObjectProp],
+        ty: BackendTy,
+        span: Span,
+    ) -> Option<TirExpr> {
+        let BackendTy::Class(class) = ty else {
+            return None;
+        };
+        let info = self.m.classes.get(class.0 as usize)?;
+        if !info.layout.is_value {
+            return None;
+        }
+        let fields: Vec<(Arc<str>, BackendTy)> =
+            info.fields.iter().map(|f| (f.name.clone(), f.ty)).collect();
+        let mut named: Vec<(Arc<str>, TirExpr)> = properties
+            .iter()
+            .filter_map(|p| match p {
+                ObjectProp::Property { key, value, .. } => {
+                    prop_key_name(key).map(|name| (name, *value))
+                }
+                ObjectProp::Spread { .. } => {
+                    unreachable!("the checker rejects a spread in a struct literal")
+                }
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|(name, value)| (name, self.lower_expr(value)))
+            .collect();
+        let in_order = named.iter().map(|(n, _)| n).eq(fields
+            .iter()
+            .map(|(field, _)| field)
+            .filter(|field| named.iter().any(|(n, _)| n == *field)));
+        if !in_order {
+            named = named
+                .into_iter()
+                .map(|(name, value)| (name, self.pin(value)))
+                .collect();
+        }
+        let args = fields
+            .into_iter()
+            .map(|(field, field_ty)| {
+                let value = match named.iter().position(|(n, _)| *n == field) {
+                    Some(at) => named.swap_remove(at).1,
+                    None => TirExpr {
+                        kind: TirExprKind::NullLit,
+                        ty: BackendTy::Nullable(self.tt.intern(field_ty)),
+                        res: Resolution::None,
+                        span,
+                    },
+                };
+                vn_tir::TirArg::Expr(value)
+            })
+            .collect();
+        Some(TirExpr {
+            kind: TirExprKind::New { class, args },
+            ty,
+            res: Resolution::None,
+            span,
+        })
     }
 
     fn lower_value_with(

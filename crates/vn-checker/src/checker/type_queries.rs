@@ -12,6 +12,13 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
     ) -> Type {
+        if matches!(
+            self.ast_arena.expr(expr).kind,
+            vn_core::ast::ExprKind::Object { .. }
+        ) && let Some(built) = rec.adopted_literals.get(&expr.index())
+        {
+            return *built;
+        }
         let key = (expr, self.cursor.current_scope, self.infer.infer_env_rev);
         if let Some(ty) = self.infer.infer_cache.get(&key) {
             return *ty;

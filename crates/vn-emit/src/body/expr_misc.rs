@@ -67,10 +67,6 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn assert_type(&mut self, e: TirExpr, ty: BackendTy) -> TirExpr {
-        let e = match self.struct_from_literal(e, ty) {
-            Ok(built) => return built,
-            Err(unchanged) => unchanged,
-        };
         let numeric = matches!(ty.non_nullable(self.tt), BackendTy::Num(_));
         if numeric && matches!(ty, BackendTy::Nullable(_)) && matches!(e.ty, BackendTy::Dynamic(_))
         {
@@ -177,14 +173,6 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn guard_with(&mut self, e: TirExpr, ty: BackendTy, kind: CheckKind) -> TirExpr {
-        let e = if kind == CheckKind::Conform {
-            match self.struct_from_literal(e, ty) {
-                Ok(built) => return built,
-                Err(unchanged) => unchanged,
-            }
-        } else {
-            e
-        };
         let decodes_shape = kind == CheckKind::Decode
             && matches!(
                 ty.non_nullable(self.tt),
@@ -210,10 +198,6 @@ impl<'a> FnEmitter<'a> {
         if e.ty == ty {
             return e;
         }
-        let e = match self.struct_from_literal(e, ty) {
-            Ok(built) => return built,
-            Err(unchanged) => unchanged,
-        };
         let span = e.span;
         TirExpr {
             kind: TirExprKind::Cast {
@@ -223,84 +207,6 @@ impl<'a> FnEmitter<'a> {
             res: vn_tir::Resolution::None,
             span,
         }
-    }
-
-    fn struct_from_literal(&mut self, e: TirExpr, ty: BackendTy) -> Result<TirExpr, TirExpr> {
-        let BackendTy::Class(class) = ty else {
-            return Err(e);
-        };
-        let Some(info) = self.m.classes.get(class.0 as usize) else {
-            return Err(e);
-        };
-        if !info.layout.is_value {
-            return Err(e);
-        }
-        let field_names: Vec<Arc<str>> = info.fields.iter().map(|f| f.name.clone()).collect();
-        let field_tys: Vec<BackendTy> = info.fields.iter().map(|f| f.ty).collect();
-        let TirExpr {
-            kind,
-            span,
-            ty: lit_ty,
-            res,
-        } = e;
-        let TirExprKind::ObjectLit { entries } = kind else {
-            return Err(TirExpr {
-                kind,
-                span,
-                ty: lit_ty,
-                res,
-            });
-        };
-        let mut named: Vec<(Arc<str>, TirExpr)> = Vec::with_capacity(entries.len());
-        for entry in entries {
-            match entry {
-                vn_tir::TirObjectEntry::Field { name, value } => named.push((name, value)),
-                vn_tir::TirObjectEntry::Spread(spread) => {
-                    let mut back: Vec<vn_tir::TirObjectEntry> = named
-                        .into_iter()
-                        .map(|(name, value)| vn_tir::TirObjectEntry::Field { name, value })
-                        .collect();
-                    back.push(vn_tir::TirObjectEntry::Spread(spread));
-                    return Err(TirExpr {
-                        kind: TirExprKind::ObjectLit { entries: back },
-                        span,
-                        ty: lit_ty,
-                        res,
-                    });
-                }
-            }
-        }
-        let in_order = named.iter().map(|(n, _)| n).eq(field_names
-            .iter()
-            .filter(|f| named.iter().any(|(n, _)| n == *f)));
-        if !in_order {
-            named = named
-                .into_iter()
-                .map(|(name, value)| (name, self.pin(value)))
-                .collect();
-        }
-        let args = field_names
-            .iter()
-            .zip(field_tys)
-            .map(|(field, field_ty)| {
-                let value = match named.iter().position(|(n, _)| n == field) {
-                    Some(at) => named.swap_remove(at).1,
-                    None => TirExpr {
-                        kind: TirExprKind::NullLit,
-                        ty: BackendTy::Nullable(self.tt.intern(field_ty)),
-                        res: vn_tir::Resolution::None,
-                        span,
-                    },
-                };
-                vn_tir::TirArg::Expr(value)
-            })
-            .collect();
-        Ok(TirExpr {
-            kind: TirExprKind::New { class, args },
-            ty,
-            res: vn_tir::Resolution::None,
-            span,
-        })
     }
 }
 

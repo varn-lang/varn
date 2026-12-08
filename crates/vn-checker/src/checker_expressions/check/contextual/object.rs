@@ -176,8 +176,10 @@ impl<'r> Checker<'r> {
 
         let struct_literal = !is_hash
             && expected_is_nominal
-            && !expected_members.is_empty()
-            && expected.is_some_and(|t| t.builtin_of(&self.ty_table).is_none());
+            && expected.is_some_and(|t| t.builtin_of(&self.ty_table).is_none())
+            && (!expected_members.is_empty()
+                || expected.is_some_and(|t| self.is_struct_type(&t, bind)));
+        let mut diagnosed = false;
         for prop in properties {
             match prop {
                 ObjectProp::Property { key, value, .. } => {
@@ -192,6 +194,7 @@ impl<'r> Checker<'r> {
                             ObjectTypeMember::Callable { .. } => false,
                         })
                     {
+                        diagnosed = true;
                         let owner = expected.map_or_else(String::new, |t| {
                             t.display(&self.ty_table, &bind.interner).to_string()
                         });
@@ -255,6 +258,13 @@ impl<'r> Checker<'r> {
                     );
                 }
             }
+        }
+        if struct_literal
+            && let Some(target) = expected
+            && self.is_struct_type(&target, bind)
+            && (diagnosed || self.literal_fits(rec, &target, expr, bind, 0))
+        {
+            rec.adopt_literal(expr.index(), target);
         }
     }
 }

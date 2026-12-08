@@ -138,6 +138,14 @@ impl Checker<'_> {
                 });
             }
         }
+        if let ExprKind::Object {
+            properties,
+            is_hash: false,
+        } = &arena.expr(literal).kind
+            && self.is_struct_type(shape, bind)
+        {
+            return self.struct_literal_fits(rec, shape, properties, bind, depth);
+        }
         if let (ExprKind::Object { properties, .. }, TypeKind::Named(..) | TypeKind::Generic(..)) =
             (&arena.expr(literal).kind, shape_kind)
         {
@@ -172,6 +180,37 @@ impl Checker<'_> {
             return self.types_compatible_cached(shape, &as_declared, Some(bind));
         }
         false
+    }
+
+    fn struct_literal_fits(
+        &mut self,
+        rec: &mut Recorder,
+        shape: &Type,
+        properties: &[ObjectProp],
+        bind: &BindResult,
+        depth: u8,
+    ) -> bool {
+        let mut present: Vec<&str> = Vec::with_capacity(properties.len());
+        for prop in properties {
+            let ObjectProp::Property {
+                key: PropKey::Identifier(key) | PropKey::Str(key),
+                value,
+                ..
+            } = prop
+            else {
+                return false;
+            };
+            let Some((slot, _)) = self.find_member_info(shape, key, bind) else {
+                return false;
+            };
+            if !self.part_fits(rec, &slot, *value, bind, depth) {
+                return false;
+            }
+            present.push(key.as_str());
+        }
+        self.struct_fields(shape, bind).iter().all(|field| {
+            field.is_optional || field.has_init || present.contains(&field.name.as_ref())
+        })
     }
 
     pub(super) fn part_fits(

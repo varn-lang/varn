@@ -21,7 +21,7 @@ pub use interned::{
     CheckerTyId, CheckerTyTable, FunctionTypeId, InternedTypeKind, ObjectMembersId, TyListId,
     TySlice,
 };
-pub use value_product::{is_reference_object, is_value_product};
+pub use value_product::{is_reference_object, is_struct, is_value_product};
 
 use crate::symbol::{SymbolArena, SymbolKind};
 use rustc_hash::FxHashMap;

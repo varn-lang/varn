@@ -1,8 +1,11 @@
 use super::super::recorder::Recorder;
 use super::super::Checker;
 use vn_core::ast::{ExprId, ExprKind};
+use vn_core::TypeKind;
 use vn_sem::bind::BindResult;
+use vn_sem::bind::BindView;
 use vn_sem::types::Type;
+use vn_sem::types::{ClassMemberInfo, ClassMemberKind, DeclKind, TypeContext};
 
 use super::MAX_DEPTH;
 impl Checker<'_> {
@@ -27,6 +30,35 @@ impl Checker<'_> {
             }
             (Some(_), None) | (None, _) => false,
         }
+    }
+
+    pub(crate) fn is_struct_type(&mut self, ty: &Type, bind: &BindResult) -> bool {
+        vn_sem::types::is_struct(
+            ty,
+            std::sync::Arc::make_mut(&mut self.ty_table),
+            bind,
+            self.resolver,
+        )
+    }
+
+    pub(super) fn struct_fields(&mut self, ty: &Type, bind: &BindResult) -> Vec<ClassMemberInfo> {
+        let (TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin)) =
+            self.ty_table.get(ty.0)
+        else {
+            unreachable!("a struct type is nominal")
+        };
+        let name = self.ty_table.names().resolve(name);
+        let origin = origin.and_then(|o| self.ty_table.names().try_resolve(o));
+        BindView::new(bind, self.resolver)
+            .at(self.cursor.current_scope)
+            .type_members(DeclKind::Class, name, origin)
+            .map(|members| {
+                members
+                    .into_iter()
+                    .filter(|m| m.kind == ClassMemberKind::Property && !m.is_static)
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     pub(crate) fn record_literal_adoption(
@@ -54,7 +86,7 @@ impl Checker<'_> {
         }
     }
 
-    pub(super) fn literal_fits(
+    pub(crate) fn literal_fits(
         &mut self,
         rec: &mut Recorder,
         target: &Type,

@@ -21,8 +21,16 @@ pub fn is_value_product(
     resolver: &dyn ImportResolver,
 ) -> bool {
     let ty = ty.non_nullified(table);
+    matches!(table.get(ty.0), TypeKind::Record(_)) || is_struct(&ty, table, bind, resolver)
+}
+
+pub fn is_struct(
+    ty: &Type,
+    table: &mut CheckerTyTable,
+    bind: &BindResult,
+    resolver: &dyn ImportResolver,
+) -> bool {
     match table.get(ty.0) {
-        TypeKind::Record(_) => true,
         TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => {
             let name = name_of(bind, table, name);
             let origin = origin.map(|o| name_of(bind, table, o));
@@ -30,7 +38,8 @@ pub fn is_value_product(
                 .class_entry(&name, origin.as_deref())
                 .is_some_and(|entry| entry.is_struct)
         }
-        TypeKind::Primitive(_)
+        TypeKind::Record(_)
+        | TypeKind::Primitive(_)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
