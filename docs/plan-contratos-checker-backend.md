@@ -270,5 +270,8 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
   mismo patrón está en `ObjData::shape`/`set_shape` y conviene auditar
   `ExecCtx::globals_mut`.
 - Reducción de `unsafe` en `jit_frame.rs` y en los helpers del JIT.
-- Caché global (forma, miembro) para sitios con más de `IC_WAYS` formas. No se ha
-  medido que un programa real llegue ahí.
+- Caché global (forma, miembro) para sitios con más de `IC_WAYS` formas. Medido
+  el 2026-12-08: en los tests y ejemplos solo satura un sitio real
+  (`ui-declarative.test.vn`). Resolverlo en la ruta lenta de la VM gana un 15 %,
+  porque el coste es salir del código del JIT; ganar más exige la consulta en
+  línea en el JIT y en AOT. Se hace cuando un programa real lo justifique.
