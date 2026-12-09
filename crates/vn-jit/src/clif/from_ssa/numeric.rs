@@ -1,11 +1,11 @@
-use cranelift_codegen::ir::{types, InstBuilder, Value};
+use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::intrinsic_ops::math::MathOp;
-use vn_core::ValueConv;
+use vn_core::{IntKind, NumKind, ValueConv};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaProto;
 
-use super::super::emit::box_f64;
+use super::super::emit::{box_f64, box_int};
 use super::{call, heap, load_value, Ctx, Out};
 use vn_types::ssa::ValueId;
 
@@ -67,6 +67,49 @@ pub(super) fn is_inline_convert(ssa: &SsaProto, operand: ValueId, conv: ValueCon
     conv == ValueConv::IntToFloat && ssa.value_ty(operand) == SlotKind::Int
 }
 
+fn inline_narrow(ssa: &SsaProto, operand: ValueId, conv: ValueConv) -> Option<IntKind> {
+    if ssa.value_ty(operand) != SlotKind::Int {
+        return None;
+    }
+    match conv.narrowed()? {
+        NumKind::Int(kind @ (IntKind::I8 | IntKind::I16 | IntKind::I32)) => Some(kind),
+        NumKind::Int(kind @ (IntKind::U8 | IntKind::U16 | IntKind::U32)) => Some(kind),
+        NumKind::Int(IntKind::I64 | IntKind::U64) | NumKind::Float(_) => None,
+    }
+}
+
+pub(super) fn keeps_heap_views(ssa: &SsaProto, operand: ValueId, conv: ValueConv) -> bool {
+    is_inline_convert(ssa, operand, conv) || inline_narrow(ssa, operand, conv).is_some()
+}
+
+fn emit_narrow(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    value: Value,
+    kind: IntKind,
+    conv: ValueConv,
+) -> Result<Value, String> {
+    let lowest = kind.min() as i64;
+    let span = (kind.max() - kind.min()) as i64;
+    let offset = b.ins().iadd_imm_s(value, -lowest);
+    let fits = b
+        .ins()
+        .icmp_imm_u(IntCC::UnsignedLessThanOrEqual, offset, span);
+    let outside = b.create_block();
+    b.set_cold_block(outside);
+    let merge = b.create_block();
+    b.ins().brif(fits, merge, &[], outside, &[]);
+
+    b.switch_to_block(outside);
+    let boxed = box_int(b, value);
+    convert_boxed(b, ctx, boxed, conv)?;
+    super::store::drop_home_addrs(ctx);
+    b.ins().jump(merge, &[]);
+
+    b.switch_to_block(merge);
+    Ok(value)
+}
+
 pub(super) fn emit_convert(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -77,6 +120,10 @@ pub(super) fn emit_convert(
     if is_inline_convert(ctx.ssa, operand, conv) {
         let a = load_value(b, ctx, values, operand)?;
         return Ok(Out::Native(b.ins().fcvt_from_sint(types::F64, a)));
+    }
+    if let Some(kind) = inline_narrow(ctx.ssa, operand, conv) {
+        let a = load_value(b, ctx, values, operand)?;
+        return Ok(Out::Native(emit_narrow(b, ctx, a, kind, conv)?));
     }
     let boxed = heap::boxed_value(b, ctx, values, operand)?;
     Ok(Out::Boxed(convert_boxed(b, ctx, boxed, conv)?))

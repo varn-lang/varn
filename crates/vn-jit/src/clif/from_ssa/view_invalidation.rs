@@ -84,7 +84,7 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
             SsaUnOp::NegInt | SsaUnOp::NegFloat | SsaUnOp::Not | SsaUnOp::BitNotInt => true,
             SsaUnOp::Dyn(_) => false,
         },
-        SsaOp::Convert { operand, conv } => super::numeric::is_inline_convert(ssa, *operand, *conv),
+        SsaOp::Convert { operand, conv } => super::numeric::keeps_heap_views(ssa, *operand, *conv),
         SsaOp::ConstStr(_)
         | SsaOp::SelfCall { .. }
         | SsaOp::Call { .. }
