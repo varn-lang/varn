@@ -151,55 +151,12 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
             }
             Some(HeapObj::Array(a) | HeapObj::Tuple(a)) => {
                 out.push('[');
-                match a.repr() {
-                    vn_types::ArrayRepr::Boxed(items) => {
-                        let items = items.as_slice();
-                        for (i, &elem) in items.iter().enumerate() {
-                            if i > 0 {
-                                out.push(',');
-                            }
-                            write_json_vm(ctx, elem, out, depth + 1);
-                        }
+                for i in 0..a.len() {
+                    if i > 0 {
+                        out.push(',');
                     }
-                    vn_types::ArrayRepr::I64(items) => {
-                        for (i, &elem) in items.iter().enumerate() {
-                            if i > 0 {
-                                out.push(',');
-                            }
-                            write_int(elem, out);
-                        }
-                    }
-                    vn_types::ArrayRepr::Char(items) => {
-                        for (i, &elem) in items.iter().enumerate() {
-                            if i > 0 {
-                                out.push(',');
-                            }
-                            write_json_vm(ctx, VmValue::from_char(elem), out, depth + 1);
-                        }
-                    }
-                    vn_types::ArrayRepr::Bool(items) => {
-                        for (i, &elem) in items.iter().enumerate() {
-                            if i > 0 {
-                                out.push(',');
-                            }
-                            write_json_vm(ctx, VmValue::from_bool(elem), out, depth + 1);
-                        }
-                    }
-                    vn_types::ArrayRepr::Ref(items) => {
-                        for (i, &elem) in items.iter().enumerate() {
-                            if i > 0 {
-                                out.push(',');
-                            }
-                            write_json_vm(ctx, VmValue::from_heap(elem), out, depth + 1);
-                        }
-                    }
-                    vn_types::ArrayRepr::F64(items) => {
-                        for (i, &elem) in items.iter().enumerate() {
-                            if i > 0 {
-                                out.push(',');
-                            }
-                            write_json_float(elem, out);
-                        }
+                    if let Some(elem) = a.get_vm(i) {
+                        write_json_vm(ctx, elem, out, depth + 1);
                     }
                 }
                 out.push(']');

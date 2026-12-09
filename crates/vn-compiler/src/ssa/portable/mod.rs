@@ -1,5 +1,7 @@
 use std::sync::Arc;
+use vn_core::ArrayStorage;
 use vn_tir::BackendTy;
+use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaOp;
 
 use crate::ssa::ir::{SsaFunc, SsaVar, Terminator};
@@ -51,6 +53,40 @@ impl Captured {
             .iter()
             .map(|v| (*v, u32::from(crate::ssa::emit::var_reg(*v, self.nparams))))
             .collect()
+    }
+}
+
+fn element_storage(ty: BackendTy, slot: SlotKind) -> ArrayStorage {
+    match ty {
+        BackendTy::Num(kind) if ArrayStorage::of_num(kind).is_narrow() => {
+            ArrayStorage::of_num(kind)
+        }
+        BackendTy::Num(_)
+        | BackendTy::Literal(_)
+        | BackendTy::Bool
+        | BackendTy::Char
+        | BackendTy::Str
+        | BackendTy::Bytes
+        | BackendTy::Decimal
+        | BackendTy::BigInt
+        | BackendTy::Class(_)
+        | BackendTy::Record(_)
+        | BackendTy::Array(_)
+        | BackendTy::Map(_, _)
+        | BackendTy::Set(_)
+        | BackendTy::Range(_)
+        | BackendTy::Task(_)
+        | BackendTy::Generator(_)
+        | BackendTy::AsyncGenerator(_)
+        | BackendTy::ClassObject(_)
+        | BackendTy::TaskHandle(_)
+        | BackendTy::Tuple(_)
+        | BackendTy::Enum(_)
+        | BackendTy::Fn(_)
+        | BackendTy::Nullable(_)
+        | BackendTy::Void
+        | BackendTy::Never
+        | BackendTy::Dynamic(_) => slot.array_storage(),
     }
 }
 
@@ -145,8 +181,12 @@ pub(crate) fn project(
     let values = ssa
         .values
         .iter()
-        .map(|v| SsaValue {
-            ty: super::emit::slot_kind_of(v.ty),
+        .map(|v| {
+            let ty = super::emit::slot_kind_of(v.ty);
+            SsaValue {
+                ty,
+                elem: element_storage(v.ty, ty),
+            }
         })
         .collect();
 

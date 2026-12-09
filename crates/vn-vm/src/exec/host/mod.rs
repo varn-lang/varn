@@ -125,6 +125,14 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_get(&self.heap, arr, idx)
     }
 
+    fn array_repack(&mut self, arr: VmValue, storage: vn_core::ArrayStorage) {
+        if arr.is_heap()
+            && let Some(HeapObj::Array(array)) = self.heap.get(arr.as_heap())
+        {
+            array.repack(storage);
+        }
+    }
+
     fn array_set(&mut self, arr: VmValue, idx: usize, val: VmValue) {
         crate::heap_array::array_set(&mut self.heap, arr, idx, val)
     }

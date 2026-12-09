@@ -1,0 +1,185 @@
+use super::{ArrayRepr, CellVec, HeapRef, VmValue};
+
+pub trait Packed: Copy {
+    fn pack(value: VmValue) -> Option<Self>;
+
+    fn unpack(self) -> VmValue;
+
+    fn wrap(items: CellVec<Self>) -> ArrayRepr;
+}
+
+impl Packed for i64 {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        value.is_int().then(|| value.as_int())
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_int(self)
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::I64(items)
+    }
+}
+
+impl Packed for f64 {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        value.is_f64().then(|| value.as_f64())
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_f64(self)
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::F64(items)
+    }
+}
+
+impl Packed for f32 {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        let wide = f64::pack(value)?;
+        let narrow = wide as f32;
+        (f64::from(narrow) == wide || wide.is_nan()).then_some(narrow)
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_f64(f64::from(self))
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::F32(items)
+    }
+}
+
+impl Packed for char {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        value.as_char()
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_char(self)
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::Char(items)
+    }
+}
+
+impl Packed for bool {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        value.is_bool().then(|| value.as_bool())
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_bool(self)
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::Bool(items)
+    }
+}
+
+impl Packed for HeapRef {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        value.is_heap().then(|| value.as_heap())
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_heap(self)
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::Ref(items)
+    }
+}
+
+macro_rules! narrow_int {
+    ($($ty:ty => $variant:ident),* $(,)?) => {$(
+        impl Packed for $ty {
+            #[inline(always)]
+            fn pack(value: VmValue) -> Option<Self> {
+                i64::pack(value).and_then(|wide| <$ty>::try_from(wide).ok())
+            }
+
+            #[inline(always)]
+            fn unpack(self) -> VmValue {
+                VmValue::from_int(i64::from(self))
+            }
+
+            #[inline(always)]
+            fn wrap(items: CellVec<Self>) -> ArrayRepr {
+                ArrayRepr::$variant(items)
+            }
+        }
+    )*};
+}
+
+narrow_int!(i8 => I8, u8 => U8, i16 => I16, u16 => U16, i32 => I32, u32 => U32);
+
+#[macro_export]
+macro_rules! match_repr {
+    ($repr:expr, $items:ident => $typed:expr, boxed($boxed:ident) => $generic:expr $(,)?) => {
+        match $repr {
+            $crate::vm_value::ArrayRepr::Boxed($boxed) => $generic,
+            $crate::vm_value::ArrayRepr::I64($items) => $typed,
+            $crate::vm_value::ArrayRepr::F64($items) => $typed,
+            $crate::vm_value::ArrayRepr::Char($items) => $typed,
+            $crate::vm_value::ArrayRepr::Bool($items) => $typed,
+            $crate::vm_value::ArrayRepr::Ref($items) => $typed,
+            $crate::vm_value::ArrayRepr::I8($items) => $typed,
+            $crate::vm_value::ArrayRepr::U8($items) => $typed,
+            $crate::vm_value::ArrayRepr::I16($items) => $typed,
+            $crate::vm_value::ArrayRepr::U16($items) => $typed,
+            $crate::vm_value::ArrayRepr::I32($items) => $typed,
+            $crate::vm_value::ArrayRepr::U32($items) => $typed,
+            $crate::vm_value::ArrayRepr::F32($items) => $typed,
+        }
+    };
+}
+
+macro_rules! for_storage {
+    ($storage:expr, $elem:ident => $typed:expr, boxed => $generic:expr $(,)?) => {{
+        macro_rules! arm {
+            ($ty:ty) => {{
+                type $elem = $ty;
+                $typed
+            }};
+        }
+        match $storage {
+            vn_core::ArrayStorage::Boxed => $generic,
+            vn_core::ArrayStorage::Int => arm!(i64),
+            vn_core::ArrayStorage::Float => arm!(f64),
+            vn_core::ArrayStorage::Char => arm!(char),
+            vn_core::ArrayStorage::Bool => arm!(bool),
+            vn_core::ArrayStorage::Ref => arm!($crate::vm_value::HeapRef),
+            vn_core::ArrayStorage::I8 => arm!(i8),
+            vn_core::ArrayStorage::U8 => arm!(u8),
+            vn_core::ArrayStorage::I16 => arm!(i16),
+            vn_core::ArrayStorage::U16 => arm!(u16),
+            vn_core::ArrayStorage::I32 => arm!(i32),
+            vn_core::ArrayStorage::U32 => arm!(u32),
+            vn_core::ArrayStorage::F32 => arm!(f32),
+        }
+    }};
+}
+
+pub(super) use for_storage;

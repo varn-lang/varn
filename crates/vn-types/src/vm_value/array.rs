@@ -14,6 +14,24 @@ pub enum ArrayRepr {
     Bool(CellVec<bool>) = vn_core::ArrayStorage::Bool as u8,
 
     Ref(CellVec<HeapRef>) = vn_core::ArrayStorage::Ref as u8,
+
+    I8(CellVec<i8>) = vn_core::ArrayStorage::I8 as u8,
+
+    U8(CellVec<u8>) = vn_core::ArrayStorage::U8 as u8,
+
+    I16(CellVec<i16>) = vn_core::ArrayStorage::I16 as u8,
+
+    U16(CellVec<u16>) = vn_core::ArrayStorage::U16 as u8,
+
+    I32(CellVec<i32>) = vn_core::ArrayStorage::I32 as u8,
+
+    U32(CellVec<u32>) = vn_core::ArrayStorage::U32 as u8,
+
+    F32(CellVec<f32>) = vn_core::ArrayStorage::F32 as u8,
+}
+
+fn vec_bytes<T: Copy>(items: &CellVec<T>) -> u64 {
+    (items.heap_capacity() * std::mem::size_of::<T>()) as u64
 }
 
 #[repr(C)]
@@ -49,27 +67,33 @@ impl ArrayRepr {
     pub const ELEMS_UNION_OFF: usize = 8;
 
     #[inline(always)]
-    pub fn discriminant(&self) -> u8 {
+    pub fn storage(&self) -> vn_core::ArrayStorage {
+        use vn_core::ArrayStorage;
         match self {
-            ArrayRepr::Boxed(_) => 0,
-            ArrayRepr::I64(_) => 1,
-            ArrayRepr::F64(_) => 2,
-            ArrayRepr::Char(_) => 3,
-            ArrayRepr::Bool(_) => 4,
-            ArrayRepr::Ref(_) => 5,
+            ArrayRepr::Boxed(_) => ArrayStorage::Boxed,
+            ArrayRepr::I64(_) => ArrayStorage::Int,
+            ArrayRepr::F64(_) => ArrayStorage::Float,
+            ArrayRepr::Char(_) => ArrayStorage::Char,
+            ArrayRepr::Bool(_) => ArrayStorage::Bool,
+            ArrayRepr::Ref(_) => ArrayStorage::Ref,
+            ArrayRepr::I8(_) => ArrayStorage::I8,
+            ArrayRepr::U8(_) => ArrayStorage::U8,
+            ArrayRepr::I16(_) => ArrayStorage::I16,
+            ArrayRepr::U16(_) => ArrayStorage::U16,
+            ArrayRepr::I32(_) => ArrayStorage::I32,
+            ArrayRepr::U32(_) => ArrayStorage::U32,
+            ArrayRepr::F32(_) => ArrayStorage::F32,
         }
     }
 
     #[inline(always)]
+    pub fn discriminant(&self) -> u8 {
+        self.storage().bits()
+    }
+
+    #[inline(always)]
     pub fn len(&self) -> usize {
-        match self {
-            ArrayRepr::Boxed(v) => v.len(),
-            ArrayRepr::I64(v) => v.len(),
-            ArrayRepr::F64(v) => v.len(),
-            ArrayRepr::Char(v) => v.len(),
-            ArrayRepr::Bool(v) => v.len(),
-            ArrayRepr::Ref(v) => v.len(),
-        }
+        crate::match_repr!(self, items => items.len(), boxed(boxed) => boxed.len())
     }
 
     #[inline(always)]
@@ -78,16 +102,7 @@ impl ArrayRepr {
     }
 
     pub fn heap_bytes(&self) -> u64 {
-        match self {
-            ArrayRepr::Boxed(v) => {
-                (v.items.heap_capacity() * std::mem::size_of::<VmValue>()) as u64
-            }
-            ArrayRepr::I64(v) => (v.heap_capacity() * std::mem::size_of::<i64>()) as u64,
-            ArrayRepr::F64(v) => (v.heap_capacity() * std::mem::size_of::<f64>()) as u64,
-            ArrayRepr::Char(v) => (v.heap_capacity() * std::mem::size_of::<char>()) as u64,
-            ArrayRepr::Bool(v) => (v.heap_capacity() * std::mem::size_of::<bool>()) as u64,
-            ArrayRepr::Ref(v) => (v.heap_capacity() * std::mem::size_of::<HeapRef>()) as u64,
-        }
+        crate::match_repr!(self, items => vec_bytes(items), boxed(boxed) => vec_bytes(&boxed.items))
     }
 }
 

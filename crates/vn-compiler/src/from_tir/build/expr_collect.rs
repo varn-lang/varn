@@ -1,6 +1,7 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
 use vn_tir::TirExpr;
+use vn_tir::TirExprKind;
 use vn_tir::{BackendTy, DynReason};
 use vn_types::ssa::SsaOp;
 
@@ -79,8 +80,68 @@ impl<'m> Builder<'m> {
         }
     }
 
+    pub(super) fn adopt_element_storage(&mut self, e: &TirExpr, value: Value) -> Value {
+        let spreads = if let TirExprKind::ArrayLit(elements) = &e.kind {
+            elements
+                .iter()
+                .any(|el| matches!(el, vn_tir::TirArrayEl::Spread(_)))
+        } else {
+            false
+        };
+        let builds_outside_a_literal = spreads
+            || matches!(
+                e.kind,
+                TirExprKind::Call { .. }
+                    | TirExprKind::MethodCall { .. }
+                    | TirExprKind::ExtensionCall { .. }
+                    | TirExprKind::SuperMethodCall { .. }
+                    | TirExprKind::Await { .. }
+                    | TirExprKind::Checked { .. }
+            );
+        if !builds_outside_a_literal {
+            return value;
+        }
+        let ty = e.ty.representation();
+        let Some(storage) = self.narrow_element_storage(ty) else {
+            return value;
+        };
+        let bits = self.emit(SsaOp::ConstInt(i64::from(storage.bits())), BackendTy::INT);
+        self.emit(
+            SsaOp::CallNativeOp {
+                object: value,
+                args: vec![bits],
+                op_id: vn_core::runtime_ops::RuntimeOp::AdoptElements.id(),
+            },
+            self.value_ty(value),
+        )
+    }
+
+    fn narrow_element_storage(&self, ty: BackendTy) -> Option<vn_core::ArrayStorage> {
+        let array = if let BackendTy::Nullable(id) = ty {
+            self.tir
+                .types
+                .contains(id)
+                .then(|| self.tir.types.get(id))?
+        } else {
+            ty
+        };
+        let BackendTy::Array(element) = array else {
+            return None;
+        };
+        let BackendTy::Num(kind) = self
+            .tir
+            .types
+            .contains(element)
+            .then(|| self.tir.types.get(element))?
+        else {
+            return None;
+        };
+        let storage = vn_core::ArrayStorage::of_num(kind);
+        storage.is_narrow().then_some(storage)
+    }
+
     fn array_storage(&self, ty: BackendTy, elements: &[Value]) -> vn_core::ArrayStorage {
-        use vn_core::{ArrayStorage, IntKind, NumKind};
+        use vn_core::ArrayStorage;
         let BackendTy::Array(element_id) = ty else {
             return ArrayStorage::Boxed;
         };
@@ -90,9 +151,7 @@ impl<'m> Builder<'m> {
         let element = self.tir.types.get(element_id);
         let exact = elements.iter().all(|e| self.value_ty(*e) == element);
         match element {
-            BackendTy::Num(NumKind::Int(IntKind::U64)) => ArrayStorage::Boxed,
-            BackendTy::Num(NumKind::Int(_)) if exact => ArrayStorage::Int,
-            BackendTy::Num(NumKind::Float(_)) if exact => ArrayStorage::Float,
+            BackendTy::Num(kind) if exact => ArrayStorage::of_num(kind),
             BackendTy::Char if exact => ArrayStorage::Char,
             BackendTy::Bool if exact => ArrayStorage::Bool,
             BackendTy::Class(_)

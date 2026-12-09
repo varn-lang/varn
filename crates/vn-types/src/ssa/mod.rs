@@ -41,6 +41,7 @@ impl std::fmt::Display for BlockId {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SsaValue {
     pub ty: SsaTy,
+    pub elem: vn_core::ArrayStorage,
 }
 
 impl SsaValue {
@@ -205,6 +206,11 @@ impl SsaProto {
     #[inline]
     pub fn value_ty(&self, v: ValueId) -> SsaTy {
         self.values[v.0 as usize].ty
+    }
+
+    #[inline]
+    pub fn elem_storage(&self, v: ValueId) -> vn_core::ArrayStorage {
+        self.values[v.0 as usize].elem
     }
 
     #[inline]

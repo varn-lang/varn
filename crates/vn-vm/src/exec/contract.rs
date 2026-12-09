@@ -61,7 +61,24 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         vn_core::runtime_ops::RuntimeOp::ParallelEntry,
         parallel_entry_native,
     ),
+    (
+        vn_core::runtime_ops::RuntimeOp::AdoptElements,
+        adopt_elements_native,
+    ),
 ];
+
+fn adopt_elements_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [array, storage] = args else {
+        return Err(NativeError::type_error(
+            "adopt-elements: expected an array and its element storage",
+        ));
+    };
+    let bits = u8::try_from(ctx.as_int(*storage)).ok();
+    if let Some(storage) = bits.and_then(vn_core::ArrayStorage::from_bits) {
+        ctx.array_repack(*array, storage);
+    }
+    Ok(*array)
+}
 
 fn parallel_entry_native(ctx: &mut dyn NativeCtx, _args: &[VmValue]) -> NativeFnResult {
     Ok(VmValue::from_bool(ctx.take_worker_entry()))

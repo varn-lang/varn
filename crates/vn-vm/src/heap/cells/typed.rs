@@ -84,7 +84,7 @@ impl CellSpace {
         use vn_types::vm_value::ArrayRepr;
         const _: () = assert!(std::mem::align_of::<vn_types::VmValue>() <= 8);
         let storage = ArrayRepr::effective_storage(storage, items);
-        let elem = ArrayRepr::elem_bytes(storage);
+        let elem = storage.elem_bytes();
         let tail = std::mem::size_of::<HeapObj>();
         let data_off = tail + std::mem::size_of::<ArrayRepr>();
         let wanted = if items.is_empty() {

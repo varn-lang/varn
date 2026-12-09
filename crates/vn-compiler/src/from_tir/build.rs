@@ -32,6 +32,11 @@ pub(super) use context::{Builder, Result};
 
 impl<'m> Builder<'m> {
     fn lower_expr(&mut self, e: &TirExpr) -> Result<Value> {
+        let value = self.lower_node(e)?;
+        Ok(self.adopt_element_storage(e, value))
+    }
+
+    fn lower_node(&mut self, e: &TirExpr) -> Result<Value> {
         let ty = e.ty.representation();
         match &e.kind {
             TirExprKind::IntLit(n) => {

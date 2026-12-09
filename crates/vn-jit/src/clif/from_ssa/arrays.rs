@@ -1,7 +1,6 @@
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
-use vn_types::register_meta::SlotKind;
 
 use super::super::emit::{
     array_disc, box_bool, box_char, box_f64, box_int, emit_array_payload, unbox_bool, unbox_char,
@@ -22,19 +21,22 @@ trait ElemCodegen {
 
 impl ElemCodegen for ArrayStorage {
     fn scale(self) -> i64 {
-        match self {
-            ArrayStorage::Bool => 0,
-            ArrayStorage::Char => 2,
-            ArrayStorage::Int | ArrayStorage::Float | ArrayStorage::Ref => 3,
-            ArrayStorage::Boxed => 4,
-        }
+        i64::from(self.elem_shift())
     }
 
     fn load(self, b: &mut FunctionBuilder, addr: Value) -> Value {
         let m = cranelift_codegen::ir::MemFlagsData::trusted();
         match self {
-            ArrayStorage::Bool => b.ins().uload8(types::I64, m, addr, 0),
-            ArrayStorage::Char => b.ins().uload32(m, addr, 0),
+            ArrayStorage::Bool | ArrayStorage::U8 => b.ins().uload8(types::I64, m, addr, 0),
+            ArrayStorage::I8 => b.ins().sload8(types::I64, m, addr, 0),
+            ArrayStorage::U16 => b.ins().uload16(types::I64, m, addr, 0),
+            ArrayStorage::I16 => b.ins().sload16(types::I64, m, addr, 0),
+            ArrayStorage::Char | ArrayStorage::U32 => b.ins().uload32(m, addr, 0),
+            ArrayStorage::I32 => b.ins().sload32(m, addr, 0),
+            ArrayStorage::F32 => {
+                let narrow = b.ins().load(types::F32, m, addr, 0);
+                b.ins().fpromote(types::F64, narrow)
+            }
             ArrayStorage::Ref => {
                 let raw = b.ins().load(types::I64, m, addr, 0);
                 let tag = b.ins().iconst(types::I64, KIND_HEAP as i64);
@@ -49,11 +51,18 @@ impl ElemCodegen for ArrayStorage {
     fn store(self, b: &mut FunctionBuilder, v: Value, addr: Value) {
         let m = cranelift_codegen::ir::MemFlagsData::trusted();
         match self {
-            ArrayStorage::Bool => {
+            ArrayStorage::Bool | ArrayStorage::I8 | ArrayStorage::U8 => {
                 b.ins().istore8(m, v, addr, 0);
             }
-            ArrayStorage::Char => {
+            ArrayStorage::I16 | ArrayStorage::U16 => {
+                b.ins().istore16(m, v, addr, 0);
+            }
+            ArrayStorage::Char | ArrayStorage::I32 | ArrayStorage::U32 => {
                 b.ins().istore32(m, v, addr, 0);
+            }
+            ArrayStorage::F32 => {
+                let narrow = b.ins().fdemote(types::F32, v);
+                b.ins().store(m, narrow, addr, 0);
             }
             ArrayStorage::Ref => {
                 let raw = if b.func.dfg.value_type(v) == types::I128 {
@@ -70,17 +79,30 @@ impl ElemCodegen for ArrayStorage {
     }
 
     fn clif_ty(self) -> types::Type {
-        match self {
+        match self.widened() {
             ArrayStorage::Int | ArrayStorage::Char | ArrayStorage::Bool => types::I64,
             ArrayStorage::Float => types::F64,
             ArrayStorage::Ref | ArrayStorage::Boxed => types::I128,
+            ArrayStorage::I8
+            | ArrayStorage::U8
+            | ArrayStorage::I16
+            | ArrayStorage::U16
+            | ArrayStorage::I32
+            | ArrayStorage::U32
+            | ArrayStorage::F32 => unreachable!("widened storage is never narrow"),
         }
     }
 
     fn unbox_elem(self, b: &mut FunctionBuilder, v: Value) -> Value {
         match self {
-            ArrayStorage::Int => unbox_int(b, v),
-            ArrayStorage::Float => unbox_f64_coerce(b, v),
+            ArrayStorage::Int
+            | ArrayStorage::I8
+            | ArrayStorage::U8
+            | ArrayStorage::I16
+            | ArrayStorage::U16
+            | ArrayStorage::I32
+            | ArrayStorage::U32 => unbox_int(b, v),
+            ArrayStorage::Float | ArrayStorage::F32 => unbox_f64_coerce(b, v),
             ArrayStorage::Char => unbox_char(b, v),
             ArrayStorage::Bool => unbox_bool(b, v),
             ArrayStorage::Ref | ArrayStorage::Boxed => v,
@@ -89,8 +111,14 @@ impl ElemCodegen for ArrayStorage {
 
     fn box_elem(self, b: &mut FunctionBuilder, v: Value) -> Value {
         match self {
-            ArrayStorage::Int => box_int(b, v),
-            ArrayStorage::Float => box_f64(b, v),
+            ArrayStorage::Int
+            | ArrayStorage::I8
+            | ArrayStorage::U8
+            | ArrayStorage::I16
+            | ArrayStorage::U16
+            | ArrayStorage::I32
+            | ArrayStorage::U32 => box_int(b, v),
+            ArrayStorage::Float | ArrayStorage::F32 => box_f64(b, v),
             ArrayStorage::Char => box_char(b, v),
             ArrayStorage::Bool => box_bool(b, v),
             ArrayStorage::Ref => {
@@ -104,6 +132,31 @@ impl ElemCodegen for ArrayStorage {
             ArrayStorage::Boxed => v,
         }
     }
+}
+
+fn unadopted_arm(
+    b: &mut FunctionBuilder,
+    storage: ArrayStorage,
+    disc: Value,
+    key: Value,
+    data: Value,
+    next: impl FnOnce(&mut FunctionBuilder, ArrayStorage, Value),
+) {
+    if !storage.is_narrow() {
+        return;
+    }
+    let wide = storage.widened();
+    let is_wide = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, disc, i64::from(wide.bits()));
+    let wide_arm = b.create_block();
+    let rest = b.create_block();
+    b.ins().brif(is_wide, wide_arm, &[], rest, &[]);
+    b.switch_to_block(wide_arm);
+    let off = b.ins().ishl_imm_u(key, wide.scale());
+    let addr = b.ins().iadd(data, off);
+    next(b, wide, addr);
+    b.switch_to_block(rest);
 }
 
 pub(super) fn view(
@@ -194,7 +247,7 @@ pub(super) fn emit_get(
     dest: Option<ValueId>,
 ) -> Result<Out, String> {
     let exec_ctx = heap::exec_ctx(ctx);
-    let want = SlotKind::array_storage(dest.map_or(SlotKind::Dynamic, |d| ctx.ssa.value_ty(d)));
+    let want = dest.map_or(ArrayStorage::Boxed, |d| ctx.ssa.elem_storage(d));
     let key = load_value(b, ctx, values, index)?;
 
     let slow = b.create_block();
@@ -233,6 +286,10 @@ pub(super) fn emit_get(
         let v = ArrayStorage::Ref.load(b, addr);
         b.ins().jump(merge, &[v.into()]);
     } else {
+        unadopted_arm(b, want, disc, key, data, |b, wide, addr| {
+            let v = wide.load(b, addr);
+            b.ins().jump(merge, &[v.into()]);
+        });
         let is_boxed = b.ins().icmp_imm_u(IntCC::Equal, disc, 0);
         let boxed_arm = b.create_block();
         b.ins().brif(is_boxed, boxed_arm, &[], slow, &[]);
@@ -269,9 +326,17 @@ pub(super) fn emit_get(
     b.switch_to_block(merge);
     let res = b.block_params(merge)[0];
     Ok(match want {
-        ArrayStorage::Int | ArrayStorage::Float | ArrayStorage::Char | ArrayStorage::Bool => {
-            Out::Native(res)
-        }
+        ArrayStorage::Int
+        | ArrayStorage::Float
+        | ArrayStorage::Char
+        | ArrayStorage::Bool
+        | ArrayStorage::I8
+        | ArrayStorage::U8
+        | ArrayStorage::I16
+        | ArrayStorage::U16
+        | ArrayStorage::I32
+        | ArrayStorage::U32
+        | ArrayStorage::F32 => Out::Native(res),
         ArrayStorage::Ref => Out::Boxed(res),
         ArrayStorage::Boxed => Out::Boxed(res),
     })
@@ -286,7 +351,7 @@ pub(super) fn emit_set(
     value: ValueId,
 ) -> Result<(), String> {
     let exec_ctx = heap::exec_ctx(ctx);
-    let src = SlotKind::array_storage(ctx.ssa.value_ty(value));
+    let src = ctx.ssa.elem_storage(value);
     let key = load_value(b, ctx, values, index)?;
 
     let slow = b.create_block();
@@ -314,6 +379,10 @@ pub(super) fn emit_set(
         b.ins().jump(merge, &[]);
 
         b.switch_to_block(other);
+        unadopted_arm(b, src, disc, key, data, |b, wide, addr| {
+            wide.store(b, raw, addr);
+            b.ins().jump(merge, &[]);
+        });
         let is_boxed = b.ins().icmp_imm_u(IntCC::Equal, disc, 0);
         let boxed_arm = b.create_block();
         b.ins().brif(is_boxed, boxed_arm, &[], slow, &[]);

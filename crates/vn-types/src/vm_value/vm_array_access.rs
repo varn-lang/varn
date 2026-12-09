@@ -1,5 +1,7 @@
-use super::{ArrayRepr, BoxedElems, CellVec, HeapRef, VmArray, VmValue};
+use super::packed::for_storage;
+use super::{ArrayRepr, BoxedElems, CellVec, Packed, VmArray, VmValue};
 use crate::memory::ExternalLedger;
+use vn_core::ArrayStorage;
 
 #[inline(always)]
 fn push_vec<T: Copy>(v: &mut CellVec<T>, val: T) {
@@ -11,199 +13,129 @@ fn push_vec<T: Copy>(v: &mut CellVec<T>, val: T) {
     }
 }
 
+#[inline(always)]
+fn store_packed<T: Packed>(items: &mut CellVec<T>, idx: usize, val: VmValue) -> Option<bool> {
+    if idx >= items.len() {
+        return Some(false);
+    }
+    T::pack(val).map(|packed| {
+        items[idx] = packed;
+        true
+    })
+}
+
+#[inline(always)]
+fn push_packed<T: Packed>(items: &mut CellVec<T>, val: VmValue) -> bool {
+    T::pack(val).map(|packed| push_vec(items, packed)).is_some()
+}
+
+fn unpack_all<T: Packed>(items: &CellVec<T>) -> Vec<VmValue> {
+    items.iter().map(|&item| item.unpack()).collect()
+}
+
 impl VmArray {
     #[inline]
     pub fn get_vm(&self, idx: usize) -> Option<VmValue> {
-        match self.repr() {
-            ArrayRepr::Boxed(v) => v.get(idx).copied(),
-            ArrayRepr::I64(v) => v.get(idx).map(|&n| VmValue::from_int(n)),
-            ArrayRepr::F64(v) => v.get(idx).map(|&f| VmValue::from_f64(f)),
-            ArrayRepr::Char(v) => v.get(idx).map(|&c| VmValue::from_char(c)),
-            ArrayRepr::Bool(v) => v.get(idx).map(|&b| VmValue::from_bool(b)),
-            ArrayRepr::Ref(v) => v.get(idx).map(|&r| VmValue::from_heap(r)),
-        }
+        crate::match_repr!(
+            self.repr(),
+            items => items.get(idx).map(|&item| item.unpack()),
+            boxed(boxed) => boxed.get(idx).copied(),
+        )
     }
 
     #[inline]
     pub fn set_vm(&self, idx: usize, val: VmValue) -> bool {
-        {
-            match self.repr_mut() {
-                ArrayRepr::Boxed(v) => {
-                    return if idx < v.items.len() {
-                        v.items[idx] = val;
-                        true
-                    } else {
-                        false
-                    };
+        let stored = crate::match_repr!(
+            self.repr_mut(),
+            items => store_packed(items, idx, val),
+            boxed(boxed) => Some(match boxed.items.get_mut(idx) {
+                Some(slot) => {
+                    *slot = val;
+                    true
                 }
-                ArrayRepr::I64(v) => {
-                    if idx >= v.len() {
-                        return false;
-                    }
-                    if val.is_int() {
-                        v[idx] = val.as_int();
-                        return true;
-                    }
-                }
-                ArrayRepr::F64(v) => {
-                    if idx >= v.len() {
-                        return false;
-                    }
-                    if val.is_f64() {
-                        v[idx] = val.as_f64();
-                        return true;
-                    }
-                }
-                ArrayRepr::Char(v) => {
-                    if idx >= v.len() {
-                        return false;
-                    }
-                    if let Some(c) = val.as_char() {
-                        v[idx] = c;
-                        return true;
-                    }
-                }
-                ArrayRepr::Bool(v) => {
-                    if idx >= v.len() {
-                        return false;
-                    }
-                    if val.is_bool() {
-                        v[idx] = val.as_bool();
-                        return true;
-                    }
-                }
-                ArrayRepr::Ref(v) => {
-                    if idx >= v.len() {
-                        return false;
-                    }
-                    if val.is_heap() {
-                        v[idx] = val.as_heap();
-                        return true;
-                    }
-                }
+                None => false,
+            }),
+        );
+        match stored {
+            Some(done) => done,
+            None => {
+                self.migrate_to_boxed()[idx] = val;
+                true
             }
         }
-
-        self.migrate_to_boxed()[idx] = val;
-        true
     }
 
     #[inline]
     pub fn push_vm(&self, val: VmValue) {
-        {
-            match self.repr_mut() {
-                ArrayRepr::Boxed(v) => {
-                    if !v.items.is_empty() {
-                        push_vec(&mut v.items, val);
-                        return;
-                    }
+        let pushed = crate::match_repr!(
+            self.repr_mut(),
+            items => push_packed(items, val),
+            boxed(boxed) => {
+                let holds_items = !boxed.items.is_empty();
+                if holds_items {
+                    push_vec(&mut boxed.items, val);
                 }
-                ArrayRepr::I64(v) => {
-                    if val.is_int() {
-                        push_vec(v, val.as_int());
-                        return;
-                    }
-                }
-                ArrayRepr::F64(v) => {
-                    if val.is_f64() {
-                        push_vec(v, val.as_f64());
-                        return;
-                    }
-                }
-                ArrayRepr::Char(v) => {
-                    if let Some(c) = val.as_char() {
-                        push_vec(v, c);
-                        return;
-                    }
-                }
-                ArrayRepr::Bool(v) => {
-                    if val.is_bool() {
-                        push_vec(v, val.as_bool());
-                        return;
-                    }
-                }
-                ArrayRepr::Ref(v) => {
-                    if val.is_heap() {
-                        push_vec(v, val.as_heap());
-                        return;
-                    }
-                }
-            }
+                holds_items
+            },
+        );
+        if !pushed {
+            self.push_repr_change(val);
         }
-        self.push_repr_change(val);
     }
 
     #[cold]
     fn push_repr_change(&self, val: VmValue) {
-        if matches!(self.repr(), ArrayRepr::Boxed(_)) {
-            if val.is_int() {
-                ExternalLedger::grow(std::mem::size_of::<i64>());
-                *self.repr_mut() = ArrayRepr::I64(CellVec::from_vec(vec![val.as_int()]));
-            } else if val.is_f64() {
-                ExternalLedger::grow(std::mem::size_of::<f64>());
-                *self.repr_mut() = ArrayRepr::F64(CellVec::from_vec(vec![val.as_f64()]));
-            } else if let Some(c) = val.as_char() {
-                ExternalLedger::grow(std::mem::size_of::<char>());
-                *self.repr_mut() = ArrayRepr::Char(CellVec::from_vec(vec![c]));
-            } else if val.is_bool() {
-                ExternalLedger::grow(std::mem::size_of::<bool>());
-                *self.repr_mut() = ArrayRepr::Bool(CellVec::from_vec(vec![val.as_bool()]));
-            } else if val.is_heap() {
-                ExternalLedger::grow(std::mem::size_of::<HeapRef>());
-                *self.repr_mut() = ArrayRepr::Ref(CellVec::from_vec(vec![val.as_heap()]));
-            } else {
-                match self.repr_mut() {
-                    ArrayRepr::Boxed(v) => v.items.push(val),
-                    ArrayRepr::I64(_)
-                    | ArrayRepr::F64(_)
-                    | ArrayRepr::Char(_)
-                    | ArrayRepr::Bool(_)
-                    | ArrayRepr::Ref(_) => {
-                        unreachable!("checked Boxed above")
-                    }
-                }
-            }
+        if self.repr().storage() != ArrayStorage::Boxed {
+            self.migrate_to_boxed().push(val);
             return;
         }
-        self.migrate_to_boxed().push(val);
+        let storage = ArrayRepr::infer_storage(&[val]);
+        for_storage!(
+            storage,
+            Elem => {
+                ExternalLedger::grow(std::mem::size_of::<Elem>());
+                *self.repr_mut() = ArrayRepr::from_storage_owned(storage, vec![val]);
+            },
+            boxed => self.migrate_to_boxed().push(val),
+        )
+    }
+
+    pub fn repack(&self, storage: ArrayStorage) {
+        if self.repr().storage() == storage {
+            return;
+        }
+        let items: Vec<VmValue> = (0..self.len()).filter_map(|i| self.get_vm(i)).collect();
+        if ArrayRepr::effective_storage(storage, &items) != storage {
+            return;
+        }
+        let repr = ArrayRepr::from_storage_owned(storage, items);
+        ExternalLedger::grow(repr.heap_bytes() as usize);
+        *self.repr_mut() = repr;
     }
 
     #[inline]
     pub fn pop_vm(&self) -> Option<VmValue> {
-        match self.repr_mut() {
-            ArrayRepr::Boxed(v) => v.items.pop(),
-            ArrayRepr::I64(v) => v.pop().map(VmValue::from_int),
-            ArrayRepr::F64(v) => v.pop().map(VmValue::from_f64),
-            ArrayRepr::Char(v) => v.pop().map(VmValue::from_char),
-            ArrayRepr::Bool(v) => v.pop().map(VmValue::from_bool),
-            ArrayRepr::Ref(v) => v.pop().map(VmValue::from_heap),
-        }
+        crate::match_repr!(
+            self.repr_mut(),
+            items => items.pop().map(|item| item.unpack()),
+            boxed(boxed) => boxed.items.pop(),
+        )
     }
 
     #[cold]
     fn migrate_to_boxed(&self) -> &mut CellVec<VmValue> {
-        {
-            let repr = self.repr_mut();
-            if !matches!(repr, ArrayRepr::Boxed(_)) {
-                let boxed: Vec<VmValue> = match repr {
-                    ArrayRepr::I64(v) => v.iter().map(|&n| VmValue::from_int(n)).collect(),
-                    ArrayRepr::F64(v) => v.iter().map(|&f| VmValue::from_f64(f)).collect(),
-                    ArrayRepr::Char(v) => v.iter().map(|&c| VmValue::from_char(c)).collect(),
-                    ArrayRepr::Bool(v) => v.iter().map(|&b| VmValue::from_bool(b)).collect(),
-                    ArrayRepr::Ref(v) => v.iter().map(|&r| VmValue::from_heap(r)).collect(),
-                    ArrayRepr::Boxed(_) => unreachable!(),
-                };
-                ExternalLedger::grow(boxed.capacity() * std::mem::size_of::<VmValue>());
-                *repr = ArrayRepr::Boxed(BoxedElems::new(CellVec::from_vec(boxed)));
-            }
+        let unpacked = crate::match_repr!(
+            self.repr(),
+            items => Some(unpack_all(items)),
+            boxed(_boxed) => None,
+        );
+        if let Some(values) = unpacked {
+            ExternalLedger::grow(values.capacity() * std::mem::size_of::<VmValue>());
+            *self.repr_mut() = ArrayRepr::Boxed(BoxedElems::new(CellVec::from_vec(values)));
         }
-        match self.repr_mut() {
-            ArrayRepr::Boxed(v) => &mut v.items,
-            ArrayRepr::I64(_)
-            | ArrayRepr::F64(_)
-            | ArrayRepr::Char(_)
-            | ArrayRepr::Bool(_)
-            | ArrayRepr::Ref(_) => unreachable!(),
-        }
+        let ArrayRepr::Boxed(boxed) = self.repr_mut() else {
+            unreachable!("the array was boxed above")
+        };
+        &mut boxed.items
     }
 }

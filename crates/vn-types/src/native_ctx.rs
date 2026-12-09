@@ -140,6 +140,7 @@ pub trait NativeCtx: crate::Buffers {
         a == b
     }
     fn array_for_each(&self, arr: VmValue, f: &mut dyn FnMut(VmValue, usize));
+    fn array_repack(&mut self, _arr: VmValue, _storage: vn_core::ArrayStorage) {}
 
     fn get_field(&self, obj: VmValue, key: &str) -> Option<VmValue>;
     fn set_field(&mut self, obj: VmValue, key: &str, val: VmValue);

@@ -108,80 +108,15 @@ pub(crate) fn stringify_csv(
                             continue;
                         }
                         if let Some(HeapObj::Array(row_arr)) = ctx.heap.get(item.as_heap()) {
-                            match row_arr.repr() {
-                                vn_types::ArrayRepr::Boxed(row_items) => {
-                                    let row_items = row_items.as_slice();
-                                    for (i, &cell) in row_items.iter().enumerate() {
-                                        if i > 0 {
-                                            out.push(delim_char);
-                                        }
-                                        write_vm_value_csv(&mut out, ctx, cell, delim_char);
-                                    }
-                                    out.push('\n');
+                            for i in 0..row_arr.len() {
+                                if i > 0 {
+                                    out.push(delim_char);
                                 }
-                                vn_types::ArrayRepr::I64(row_items) => {
-                                    for (i, &cell) in row_items.iter().enumerate() {
-                                        if i > 0 {
-                                            out.push(delim_char);
-                                        }
-                                        out.push_str(&cell.to_string());
-                                    }
-                                    out.push('\n');
-                                }
-                                vn_types::ArrayRepr::Char(row_items) => {
-                                    for (i, &cell) in row_items.iter().enumerate() {
-                                        if i > 0 {
-                                            out.push(delim_char);
-                                        }
-                                        write_vm_value_csv(
-                                            &mut out,
-                                            ctx,
-                                            VmValue::from_char(cell),
-                                            delim_char,
-                                        );
-                                    }
-                                    out.push('\n');
-                                }
-                                vn_types::ArrayRepr::Bool(row_items) => {
-                                    for (i, &cell) in row_items.iter().enumerate() {
-                                        if i > 0 {
-                                            out.push(delim_char);
-                                        }
-                                        write_vm_value_csv(
-                                            &mut out,
-                                            ctx,
-                                            VmValue::from_bool(cell),
-                                            delim_char,
-                                        );
-                                    }
-                                    out.push('\n');
-                                }
-                                vn_types::ArrayRepr::Ref(row_items) => {
-                                    for (i, &cell) in row_items.iter().enumerate() {
-                                        if i > 0 {
-                                            out.push(delim_char);
-                                        }
-                                        write_vm_value_csv(
-                                            &mut out,
-                                            ctx,
-                                            VmValue::from_heap(cell),
-                                            delim_char,
-                                        );
-                                    }
-                                    out.push('\n');
-                                }
-                                vn_types::ArrayRepr::F64(row_items) => {
-                                    for (i, &cell) in row_items.iter().enumerate() {
-                                        if i > 0 {
-                                            out.push(delim_char);
-                                        }
-                                        if cell.is_finite() {
-                                            out.push_str(ryu::Buffer::new().format(cell));
-                                        }
-                                    }
-                                    out.push('\n');
+                                if let Some(cell) = row_arr.get_vm(i) {
+                                    write_vm_value_csv(&mut out, ctx, cell, delim_char);
                                 }
                             }
+                            out.push('\n');
                         }
                     }
                 }

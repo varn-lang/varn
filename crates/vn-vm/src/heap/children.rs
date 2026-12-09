@@ -64,7 +64,14 @@ fn for_each_heap_child(
             vn_types::ArrayRepr::I64(_)
             | vn_types::ArrayRepr::F64(_)
             | vn_types::ArrayRepr::Char(_)
-            | vn_types::ArrayRepr::Bool(_) => {}
+            | vn_types::ArrayRepr::Bool(_)
+            | vn_types::ArrayRepr::I8(_)
+            | vn_types::ArrayRepr::U8(_)
+            | vn_types::ArrayRepr::I16(_)
+            | vn_types::ArrayRepr::U16(_)
+            | vn_types::ArrayRepr::I32(_)
+            | vn_types::ArrayRepr::U32(_)
+            | vn_types::ArrayRepr::F32(_) => {}
         },
         HeapObj::Object(obj_ref) => {
             let guard = obj_ref.borrow();

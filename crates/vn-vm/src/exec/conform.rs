@@ -2,8 +2,8 @@ use crate::exec::advanced::{kind_of_val, type_test};
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
+use vn_core::ArrayStorage;
 use vn_core::{IntKind, NumKind, RuntimeErrorKind, RuntimeKind, TypeDesc};
-use vn_types::vm_value::ArrayRepr;
 use vn_types::{NativeCtx, NativeError, NativeFnResult, VmArray};
 
 pub(crate) fn mismatch(message: String) -> NativeError {
@@ -366,13 +366,22 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
 }
 
 fn fit_elements(cx: &Cx, arr: &VmArray, el: &TypeDesc, scope: Option<&Scope>) -> bool {
-    let unboxed_fits = match arr.repr() {
-        ArrayRepr::I64(_) => matches!(el, TypeDesc::Num(vn_core::NumKind::INT)),
-        ArrayRepr::F64(_) => matches!(el, TypeDesc::Num(vn_core::NumKind::FLOAT)),
-        ArrayRepr::Char(_) => matches!(el, TypeDesc::Char),
-        ArrayRepr::Bool(_) => matches!(el, TypeDesc::Bool),
-        ArrayRepr::Ref(_) => false,
-        ArrayRepr::Boxed(_) => false,
+    let storage = arr.repr().storage();
+    let unboxed_fits = match storage {
+        ArrayStorage::Int
+        | ArrayStorage::Float
+        | ArrayStorage::I8
+        | ArrayStorage::U8
+        | ArrayStorage::I16
+        | ArrayStorage::U16
+        | ArrayStorage::I32
+        | ArrayStorage::U32
+        | ArrayStorage::F32 => {
+            matches!(el, TypeDesc::Num(kind) if ArrayStorage::of_num(*kind) == storage)
+        }
+        ArrayStorage::Char => matches!(el, TypeDesc::Char),
+        ArrayStorage::Bool => matches!(el, TypeDesc::Bool),
+        ArrayStorage::Ref | ArrayStorage::Boxed => false,
     };
     if unboxed_fits || el.is_any() {
         return true;

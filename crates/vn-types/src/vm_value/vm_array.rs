@@ -1,7 +1,8 @@
 use std::cell::UnsafeCell;
 use std::ptr::NonNull;
 
-use super::{ArrayRepr, BoxedElems, CellVec, HeapRef, VmValue};
+use super::packed::for_storage;
+use super::{ArrayRepr, BoxedElems, CellVec, Packed, VmValue};
 use vn_core::ArrayStorage;
 
 #[derive(Clone, Copy, Debug)]
@@ -33,25 +34,15 @@ impl ArrayRepr {
     }
 
     pub fn effective_storage(storage: ArrayStorage, items: &[VmValue]) -> ArrayStorage {
-        match storage {
-            ArrayStorage::Boxed | ArrayStorage::Int | ArrayStorage::Float | ArrayStorage::Bool => {
+        for_storage!(
+            storage,
+            Elem => if items.iter().all(|v| <Elem as Packed>::pack(*v).is_some()) {
                 storage
-            }
-            ArrayStorage::Char if items.iter().all(|v| v.as_char().is_some()) => storage,
-            ArrayStorage::Ref if items.iter().all(|v| v.is_heap()) => storage,
-            ArrayStorage::Char | ArrayStorage::Ref => ArrayStorage::Boxed,
-        }
-    }
-
-    pub const fn elem_bytes(storage: ArrayStorage) -> usize {
-        match storage {
-            ArrayStorage::Boxed => std::mem::size_of::<VmValue>(),
-            ArrayStorage::Int => std::mem::size_of::<i64>(),
-            ArrayStorage::Float => std::mem::size_of::<f64>(),
-            ArrayStorage::Char => std::mem::size_of::<char>(),
-            ArrayStorage::Bool => std::mem::size_of::<bool>(),
-            ArrayStorage::Ref => std::mem::size_of::<HeapRef>(),
-        }
+            } else {
+                ArrayStorage::Boxed
+            },
+            boxed => ArrayStorage::Boxed,
+        )
     }
 
     pub fn inferred(items: Vec<VmValue>) -> Self {
@@ -59,16 +50,13 @@ impl ArrayRepr {
     }
 
     pub fn from_storage_owned(storage: ArrayStorage, items: Vec<VmValue>) -> Self {
-        match Self::effective_storage(storage, &items) {
-            ArrayStorage::Boxed => Self::boxed(items),
-            ArrayStorage::Int => ArrayRepr::I64(items.iter().map(|v| v.as_int()).collect()),
-            ArrayStorage::Float => ArrayRepr::F64(items.iter().map(|v| v.as_f64()).collect()),
-            ArrayStorage::Char => {
-                ArrayRepr::Char(items.iter().filter_map(|v| v.as_char()).collect())
-            }
-            ArrayStorage::Bool => ArrayRepr::Bool(items.iter().map(|v| v.as_bool()).collect()),
-            ArrayStorage::Ref => ArrayRepr::Ref(items.iter().map(|v| v.as_heap()).collect()),
-        }
+        for_storage!(
+            Self::effective_storage(storage, &items),
+            Elem => <Elem as Packed>::wrap(
+                items.iter().filter_map(|v| <Elem as Packed>::pack(*v)).collect(),
+            ),
+            boxed => Self::boxed(items),
+        )
     }
 
     /// Fills `cap` slots at `data` from `items` following `storage`. The caller
@@ -81,31 +69,22 @@ impl ArrayRepr {
         cap: usize,
     ) -> Self {
         let len = items.len();
-        macro_rules! fill {
-            ($ty:ty, $variant:path, $conv:expr) => {{
-                let ptr = data as *mut $ty;
+        for_storage!(
+            storage,
+            Elem => {
+                let ptr = data as *mut Elem;
                 for (at, v) in items.iter().enumerate() {
-                    unsafe { ptr.add(at).write($conv(*v)) };
+                    let packed = <Elem as Packed>::pack(*v).expect("item matches its storage");
+                    unsafe { ptr.add(at).write(packed) };
                 }
-                $variant(unsafe { CellVec::inline(ptr, len, cap) })
-            }};
-        }
-        match storage {
-            ArrayStorage::Boxed => {
+                <Elem as Packed>::wrap(unsafe { CellVec::inline(ptr, len, cap) })
+            },
+            boxed => {
                 let ptr = data as *mut VmValue;
                 unsafe { std::ptr::copy_nonoverlapping(items.as_ptr(), ptr, len) };
                 ArrayRepr::Boxed(BoxedElems::new(unsafe { CellVec::inline(ptr, len, cap) }))
-            }
-            ArrayStorage::Int => fill!(i64, ArrayRepr::I64, |v: VmValue| v.as_int()),
-            ArrayStorage::Float => fill!(f64, ArrayRepr::F64, |v: VmValue| v.as_f64()),
-            ArrayStorage::Char => {
-                fill!(char, ArrayRepr::Char, |v: VmValue| v
-                    .as_char()
-                    .unwrap_or('\0'))
-            }
-            ArrayStorage::Bool => fill!(bool, ArrayRepr::Bool, |v: VmValue| v.as_bool()),
-            ArrayStorage::Ref => fill!(HeapRef, ArrayRepr::Ref, |v: VmValue| v.as_heap()),
-        }
+            },
+        )
     }
 }
 
