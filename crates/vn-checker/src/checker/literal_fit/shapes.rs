@@ -86,11 +86,15 @@ impl Checker<'_> {
                 if item.is_error() && !matches!(shape_kind, TypeKind::Array(_)) {
                     return false;
                 }
-                return elements.iter().all(|el| match el {
+                let fits = elements.iter().all(|el| match el {
                     ArrayEl::Expr(e) => self.part_fits(rec, &item, *e, bind, depth),
                     ArrayEl::Spread(e) => self.spread_fits(rec, &item, *e, bind),
                     ArrayEl::Hole => true,
                 });
+                if fits && matches!(shape_kind, TypeKind::Array(_)) {
+                    rec.adopt_literal(literal.index(), *shape);
+                }
+                return fits;
             }
         }
         if let (
@@ -228,8 +232,11 @@ impl Checker<'_> {
         depth: u8,
     ) -> bool {
         let given = self.infer_type(rec, part, bind);
-        self.value_assignable_to(slot, &given, Some(part), Some(bind))
-            || self.literal_fits(rec, slot, part, bind, depth + 1)
+        if self.value_assignable_to(slot, &given, Some(part), Some(bind)) {
+            self.record_literal_adoption(rec, slot, part);
+            return true;
+        }
+        self.literal_fits(rec, slot, part, bind, depth + 1)
     }
 
     pub(super) fn spread_fits(

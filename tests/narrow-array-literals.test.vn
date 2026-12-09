@@ -1,0 +1,31 @@
+import { describe, it, expect } from "std:test";
+
+class Palette {
+    shades: u8[] = [1, 2]
+}
+
+function count(values: u8[]): int {
+    return values.length
+}
+
+function give(): u8[] {
+    return [4, 5]
+}
+
+function literals(): int {
+    const flat: u8[] = [1, 2, 3]
+    const nested: u8[][] = [[1], [2]]
+    const record: { deltas: i16[] } = { deltas: [-1, 2] }
+    const optional: u8[]? = [9]
+    let late: u8[] = []
+    late = [7]
+    const rounded: f32[] = [1.5]
+    return count(flat) + count([1]) + give().length + new Palette().shades.length +
+        nested.length + record.deltas.length + late.length + rounded.length
+}
+
+await describe("narrow array literals take the declared element", async () => {
+    await it("in locals, arguments, returns, fields and nested literals", async () => {
+        expect(literals()).toBe(14);
+    });
+});
