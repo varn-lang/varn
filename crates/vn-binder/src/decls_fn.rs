@@ -103,15 +103,20 @@ impl<'r> Binder<'r> {
         use vn_sem::symbol::{Symbol, SymbolKind};
         use vn_sem::types::Type;
 
+        let mut defined = Vec::new();
         for tp in type_params {
             let name_rc: Arc<str> = Arc::from(self.interner.resolve(tp.name));
             let tp_ty = Type::named(name_rc, &mut *std::sync::Arc::make_mut(&mut self.ty_table));
             let mut sym = Symbol::new(SymbolKind::TypeParameter, tp.name, line).with_type(tp_ty);
-            sym.type_param_constraints =
-                vec![tp.constraint.as_ref().map(|bound| self.resolve_type(bound))];
+            sym.type_param_constraints = vec![None];
             sym.col = tp.range.start.column;
             sym.offset = tp.range.start.offset;
-            self.define(tp.name, sym);
+            let id = self.define(tp.name, sym);
+            defined.push((id, tp));
+        }
+        for (id, tp) in defined {
+            let bound = tp.constraint.as_ref().map(|bound| self.resolve_type(bound));
+            self.arena.get_mut(id).type_param_constraints = vec![bound];
         }
     }
 
