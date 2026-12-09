@@ -17,6 +17,10 @@ manda el código (Ley 12).
 - Un literal de struct o interface es exacto: no admite campos que el tipo no
   tiene ni `...otro` (`struct-literal-has-unknown-field.vn`,
   `interface-literal-has-unknown-field.vn`, `struct-literal-cannot-spread.vn`).
+- Record `{ a: 1 }` y tupla `[1, "x"]` son valores estructurales; `struct` es un
+  valor con nombre; `class`, `T[]`, `Map` y `Set` son referencias. `type` solo da
+  nombre a un tipo y nunca crea identidad; `interface` es el único contrato y no
+  se fusionan dos declaraciones con el mismo nombre (VN4002).
 - Un record cumple una `interface` si tiene al menos sus campos; una clase la
   cumple solo si la implementa. Un tipo `{ ... }` es exacto
   (`record-and-interface-types.test.vn`).

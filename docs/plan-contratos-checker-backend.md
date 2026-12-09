@@ -163,8 +163,8 @@ Para `declared`, `object type`, `union`, `runtime`, `type parameter`, `interface
 - valor realmente dinámico en una frontera (se queda, con nombre propio),
 - hueco del compilador (se corrige y se convierte en error interno).
 
-`unrecorded` desaparece siempre. Los 234 accesos por nombre de `interface` se
-resuelven con despacho estático.
+`unrecorded` desaparece siempre. El acceso a un miembro de `interface` es una
+frontera real y se queda (2.2).
 
 Hecho cuando: cada razón que quede describe una frontera real del lenguaje.
 
@@ -197,7 +197,15 @@ métodos y accesores `static` de enums y clases.
 
 #### 2.2 Interfaz
 
-Pendiente: 234 accesos por nombre.
+Hecho sin cambiar el despacho. Un record cumple una `interface` por tener sus
+campos y una vista `ReadonlyArray<Named>` no copia el array, así que la posición
+de un miembro no se conoce al compilar ni hay un punto de conversión donde fijar
+una tabla. Una tabla por tipo en ejecución se construiría por nombre, igual que la
+caché en línea, que ya resuelve cada sitio una vez por forma.
+
+Medido el 2026-12-08: 237 accesos (195 campos, 42 llamadas). Hasta 8 formas por
+sitio el coste es el de un acceso monomórfico; con 16 o 64 formas es entre 5 y 9
+veces mayor.
 
 ### Fase 3. Árbol tipado como salida del checker
 
@@ -262,3 +270,12 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
   mismo patrón está en `ObjData::shape`/`set_shape` y conviene auditar
   `ExecCtx::globals_mut`.
 - Reducción de `unsafe` en `jit_frame.rs` y en los helpers del JIT.
+- Caché global (forma, miembro) para sitios con más de `IC_WAYS` formas. No se ha
+  medido que un programa real llegue ahí.
+- Un `match` baja su caso de agotamiento (`no_match_arm`,
+  `vn-emit/src/body/stmt_match.rs`) como una llamada a `MatchError` tipada
+  `Dynamic(Runtime)`, aunque el último brazo sea `_`. Repro:
+  `const y = match (3) { 1 => 2, _ => 0 }` da 2 nodos `runtime` en `tir:check`.
+- El resto de un patrón de array (`const [a, ...rest] = xs`) se lee con
+  `tail_read` (`vn-emit/src/body/pattern_bind.rs`), que llama a `slice` por
+  nombre.
