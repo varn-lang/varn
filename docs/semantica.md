@@ -61,6 +61,10 @@ manda el código (Ley 12).
   programa, y dice cuántas omite entre ambas (`deep-stack-traces.test.vn`).
 - `throw` y `catch (e: T)` solo admiten `Error` y sus subclases
   (`throw-dynamic.vn`, `catch-annotation-is-not-an-error.vn`).
+- Entra la primera cláusula que coincide; si ninguna coincide, el error sigue
+  subiendo. Una cláusula que las anteriores ya cubren es un error, y la que no
+  tiene tipo va al final (`catch-subclass-after-its-parent.vn`,
+  `catch-same-class-twice.vn`, `catch-all-before-a-typed-clause.vn`).
 - Todo valor entra en un `dynamic`; un `dynamic` no entra en ningún otro tipo sin un
   cast, tampoco dentro de un array, un record, un `with` o un retorno genérico
   (`dynamic-element-in-a-typed-array.vn`, `dynamic-field-in-a-typed-record.vn`,

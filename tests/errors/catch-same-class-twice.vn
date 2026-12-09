@@ -1,0 +1,10 @@
+// expect: error[VN4126]
+class A extends Error {}
+
+try {
+    throw new A("a");
+} catch (e: A) {
+    print("first");
+} catch (e: A) {
+    print("again");
+}

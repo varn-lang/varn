@@ -110,6 +110,7 @@ impl ErrorCode {
             | ErrorCode::DispatchDuringConstruction
             | ErrorCode::StaticNotInherited
             | ErrorCode::UnreachableMatchArm
+            | ErrorCode::UnreachableCatchClause
             | ErrorCode::ThisBeforeSuper
             | ErrorCode::InvalidEnumValue
             | ErrorCode::YieldOutsideGenerator
@@ -222,6 +223,7 @@ impl ErrorCode {
             ErrorCode::InvalidEnumValue => "The explicit values of an enum are not all integers or all strings, repeat, or follow a string value without their own.",
             ErrorCode::ThisBeforeSuper => "A derived constructor uses `this` or `super` before it has called `super(...)`.",
             ErrorCode::UnreachableMatchArm => "A match arm can never run because earlier arms already cover everything it matches.",
+            ErrorCode::UnreachableCatchClause => "A catch clause can never run because earlier clauses already catch everything it names.",
             ErrorCode::StaticNotInherited => "A static member is reached through a subclass: statics belong to the class that declares them.",
             ErrorCode::DispatchDuringConstruction => "A constructor or field initializer reaches an overridable member of `this`, which a subclass could run before its own fields exist.",
             ErrorCode::VarianceViolation => "A type parameter is declared `out` or `in` but is used in a position that breaks that promise.",

@@ -15,6 +15,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         self.check_stmt(rec, block, bind);
+        self.check_catch_order(&catches, bind);
         for clause in &catches {
             self.with_next_child_scope(
                 rec,
@@ -53,6 +54,60 @@ impl<'r> Checker<'r> {
             self.reject_return_in_finally(fin);
             self.check_stmt(rec, fin, bind);
         }
+    }
+
+    fn check_catch_order(&mut self, catches: &[CatchClause], bind: &BindResult) {
+        let mut caught: Vec<Type> = Vec::new();
+        let mut everything = false;
+        for clause in catches {
+            if everything {
+                self.unreachable_catch(
+                    clause,
+                    "the clause without a type above already catches every error; write it last",
+                );
+                continue;
+            }
+            let Some(annotation) = &clause.type_ann else {
+                everything = true;
+                continue;
+            };
+            let declared = self.resolve_type_node_cached(annotation, bind);
+            if declared.is_error() || !self.is_throwable(&declared, bind) {
+                continue;
+            }
+            let named = if let vn_core::TypeKind::Union(list) = self.ty_table.get(declared.0) {
+                self.ty_table
+                    .get_list(list)
+                    .iter()
+                    .map(|id| Type::resolved(*id))
+                    .collect()
+            } else {
+                vec![declared]
+            };
+            let covered = named.iter().all(|member| {
+                caught
+                    .iter()
+                    .any(|earlier| self.types_compatible_cached(earlier, member, Some(bind)))
+            });
+            if covered {
+                let shown = declared.display(&self.ty_table, &bind.interner);
+                self.unreachable_catch(
+                    clause,
+                    &format!("every `{shown}` is already caught by a clause above"),
+                );
+            }
+            caught.extend(named);
+        }
+    }
+
+    fn unreachable_catch(&mut self, clause: &CatchClause, why: &str) {
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::UnreachableCatchClause,
+                format!("unreachable catch clause: {why}"),
+            )
+            .with_range(clause.range),
+        );
     }
 
     pub(super) fn check_throw_stmt(
