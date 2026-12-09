@@ -51,7 +51,7 @@ pub(super) fn emit_instance_hit(
 
     let mut next = b.create_block();
     b.ins().jump(next, &[]);
-    for i in 0..8 {
+    for i in 0..vn_types::chunk::IC_WAYS {
         b.switch_to_block(next);
         next = b.create_block();
         let hit = b.create_block();
@@ -222,7 +222,7 @@ pub(super) fn emit_instance_store(
 
     let mut next = b.create_block();
     b.ins().jump(next, &[]);
-    for i in 0..8 {
+    for i in 0..vn_types::chunk::IC_WAYS {
         b.switch_to_block(next);
         next = b.create_block();
         let hit = b.create_block();

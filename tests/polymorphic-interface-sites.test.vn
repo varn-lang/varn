@@ -1,0 +1,154 @@
+import { describe, it, expect } from "std:test";
+
+interface Counter {
+    mut w: int
+    twice(): int
+}
+
+class C0 implements Counter {
+    w: int = 0
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C1 implements Counter {
+    p0: int = 0
+    w: int = 1
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C2 implements Counter {
+    p0: int = 0
+    p1: int = 0
+    w: int = 2
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C3 implements Counter {
+    p0: int = 0
+    p1: int = 0
+    p2: int = 0
+    w: int = 3
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C4 implements Counter {
+    p0: int = 0
+    p1: int = 0
+    p2: int = 0
+    p3: int = 0
+    w: int = 4
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C5 implements Counter {
+    w: int = 5
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C6 implements Counter {
+    p0: int = 0
+    w: int = 6
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C7 implements Counter {
+    p0: int = 0
+    p1: int = 0
+    w: int = 7
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C8 implements Counter {
+    p0: int = 0
+    p1: int = 0
+    p2: int = 0
+    w: int = 8
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C9 implements Counter {
+    p0: int = 0
+    p1: int = 0
+    p2: int = 0
+    p3: int = 0
+    w: int = 9
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C10 implements Counter {
+    w: int = 10
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+class C11 implements Counter {
+    p0: int = 0
+    w: int = 11
+    twice(): int {
+        return this.w * 2
+    }
+}
+
+function build(): Counter[] {
+    return [new C0(), new C1(), new C2(), new C3(), new C4(), new C5(), new C6(), new C7(), new C8(), new C9(), new C10(), new C11()]
+}
+
+function reads(xs: Counter[], rounds: int): int {
+    let total = 0
+    for(let i = 0; i < rounds * xs.length; i = i + 1) {
+        total = total + xs[i % xs.length].w
+    }
+    return total
+}
+
+function calls(xs: Counter[], rounds: int): int {
+    let total = 0
+    for(let i = 0; i < rounds * xs.length; i = i + 1) {
+        total = total + xs[i % xs.length].twice()
+    }
+    return total
+}
+
+function writes(xs: Counter[], rounds: int): void {
+    for(let i = 0; i < rounds * xs.length; i = i + 1) {
+        const x = xs[i % xs.length]
+        x.w = x.w + 1
+    }
+}
+
+await describe("a site that sees more shapes than its cache holds", async () => {
+    await it("reads the field of every shape", async () => {
+        expect(reads(build(), 500)).toBe(33000)
+    })
+
+    await it("calls the method of every shape", async () => {
+        expect(calls(build(), 500)).toBe(66000)
+    })
+
+    await it("writes the field of every shape", async () => {
+        const xs = build()
+        writes(xs, 500)
+        expect(reads(xs, 1)).toBe(66 + 6000)
+    })
+})

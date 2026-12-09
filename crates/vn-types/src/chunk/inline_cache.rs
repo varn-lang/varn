@@ -48,12 +48,16 @@ impl CacheEntry {
 #[derive(Clone, Debug)]
 #[repr(C)]
 pub struct PolyICSlot {
-    pub entries: [CacheEntry; 8],
+    pub entries: [CacheEntry; IC_WAYS],
 
     pub next: u8,
 
     last_hit: u8,
 }
+
+pub const IC_WAYS: usize = 8;
+
+const _: () = assert!(IC_WAYS.is_power_of_two() && IC_WAYS <= u8::MAX as usize);
 
 pub const POLY_IC_SLOT_SIZE: usize = 200;
 
@@ -128,20 +132,19 @@ impl PolyICSlot {
                 *e = entry;
                 self.last_hit = i as u8;
 
-                self.next = (self.last_hit + 4) & 0x7;
+                self.next = (self.last_hit + (IC_WAYS / 2) as u8) & (IC_WAYS - 1) as u8;
                 return;
             }
         }
 
         self.entries[self.next as usize] = entry;
-        self.next = (self.next + 1) & 0x7;
+        self.next = (self.next + 1) & (IC_WAYS - 1) as u8;
     }
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct SiteProfile {
-    pub ids: [u32; 4],
-    pub count: u32,
+    pub ids: [u32; IC_WAYS],
     pub megamorphic: bool,
 }
 
@@ -151,7 +154,6 @@ impl SiteProfile {
         if self.megamorphic || id == 0 {
             return;
         }
-        self.count = self.count.saturating_add(1);
         for slot in &mut self.ids {
             if *slot == id {
                 return;

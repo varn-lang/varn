@@ -82,11 +82,11 @@ pub(crate) fn emit_invoke_slot(
     let entry_size = std::mem::size_of::<vn_types::chunk::CacheEntry>() as i64;
     let mut next = b.create_block();
     b.ins().jump(next, &[]);
-    for i in 0..8 {
+    for i in 0..vn_types::chunk::IC_WAYS {
         b.switch_to_block(next);
         next = b.create_block();
         let hit = b.create_block();
-        let entry = b.ins().iadd_imm_u(slot_base, i * entry_size);
+        let entry = b.ins().iadd_imm_u(slot_base, i as i64 * entry_size);
         let id32 = b.ins().load(types::I32, m, entry, 0);
         let id = b.ins().uextend(types::I64, id32);
         let kc = b.ins().uload8(types::I64, m, entry, 6);
