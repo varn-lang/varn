@@ -119,6 +119,7 @@ impl std::fmt::Debug for NumKind {
 impl NumKind {
     pub const INT: Self = Self::Int(IntKind::I64);
     pub const FLOAT: Self = Self::Float(FloatKind::F64);
+    pub const U64: Self = Self::Int(IntKind::U64);
 
     pub const ALL: [Self; 10] = [
         Self::Int(IntKind::I64),

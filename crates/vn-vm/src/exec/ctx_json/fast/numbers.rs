@@ -4,6 +4,15 @@ use super::FastJsonParser;
 use super::super::number::fast_parse_f64;
 
 impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
+    pub(in super::super) fn number_text(&mut self) -> Option<&str> {
+        if !matches!(self.peek()?, b'0'..=b'9' | b'-') {
+            return None;
+        }
+        let start = self.pos;
+        self.parse_number()?;
+        std::str::from_utf8(&self.bytes[start..self.pos]).ok()
+    }
+
     #[inline]
     pub(in super::super) fn parse_number(&mut self) -> Option<VmValue> {
         let start = self.pos;
@@ -72,6 +81,8 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             if fits {
                 return Some(VmValue::from_int(value));
             }
+            let text = std::str::from_utf8(&self.bytes[start..i]).ok()?;
+            return Some(self.ctx.heap.alloc_bigint(text.parse().ok()?));
         }
         let f = fast_parse_f64(&self.bytes[start..i])?;
         Some(VmValue::from_f64(f))

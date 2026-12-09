@@ -79,13 +79,22 @@ pub(super) fn walk(
         | TypeDesc::Char
         | TypeDesc::Str
         | TypeDesc::Bytes
-        | TypeDesc::Decimal
-        | TypeDesc::BigInt
         | TypeDesc::Callable
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. } => v,
+        TypeDesc::BigInt if v.is_int() => heap.alloc_bigint(v.as_int().into()),
+        TypeDesc::Decimal if v.is_int() => heap.alloc_decimal(v.as_int().into()),
+        TypeDesc::Decimal if v.is_f64() => match v.as_f64().to_string().parse() {
+            Ok(decimal) => heap.alloc_decimal(decimal),
+            Err(_) => v,
+        },
+        TypeDesc::Decimal => match heap.bigint_of(v) {
+            Some(big) => heap.alloc_decimal(big.into()),
+            None => v,
+        },
+        TypeDesc::BigInt => v,
         TypeDesc::Num(NumKind::Float(width)) if v.is_int() => {
             VmValue::from_f64(width.round(v.as_int() as f64))
         }

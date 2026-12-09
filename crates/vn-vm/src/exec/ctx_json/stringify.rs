@@ -197,6 +197,14 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 out.push('}');
                 return;
             }
+            Some(HeapObj::BigInt(b)) => {
+                out.push_str(&b.to_string());
+                return;
+            }
+            Some(HeapObj::Decimal(d)) => {
+                out.push_str(&d.to_plain_string());
+                return;
+            }
             Some(
                 HeapObj::Buffer(_)
                 | HeapObj::Module(_)
@@ -210,8 +218,6 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Range(_)
                 | HeapObj::EnumVariant(_)
-                | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
                 | HeapObj::Spread(_),
             )

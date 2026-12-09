@@ -16,6 +16,23 @@ impl FastJsonParser<'_, '_> {
     fn parse_typed(&mut self, desc: &TypeDesc) -> Option<VmValue> {
         match desc {
             TypeDesc::Any => self.parse_value(),
+            TypeDesc::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => {
+                let value = self.parse_scalar_number()?;
+                crate::exec::conform::num_fits(&self.ctx.heap, value, vn_core::NumKind::U64)
+                    .then_some(value)
+            }
+            TypeDesc::BigInt => {
+                let value = self.parse_scalar_number()?;
+                if value.is_int() {
+                    Some(self.ctx.heap.alloc_bigint(value.as_int().into()))
+                } else {
+                    self.ctx.heap.bigint_of(value).map(|_| value)
+                }
+            }
+            TypeDesc::Decimal => {
+                let decimal = self.number_text()?.parse().ok()?;
+                Some(self.ctx.heap.alloc_decimal(decimal))
+            }
             TypeDesc::Num(vn_core::NumKind::Int(width)) => self
                 .parse_scalar_number()
                 .filter(|v| v.is_int() && width.contains(i128::from(v.as_int()))),
@@ -48,8 +65,6 @@ impl FastJsonParser<'_, '_> {
             TypeDesc::Literal(_)
             | TypeDesc::Char
             | TypeDesc::Bytes
-            | TypeDesc::Decimal
-            | TypeDesc::BigInt
             | TypeDesc::Callable
             | TypeDesc::Tuple(_)
             | TypeDesc::Map(..)

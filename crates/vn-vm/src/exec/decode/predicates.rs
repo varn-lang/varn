@@ -7,6 +7,8 @@ use vn_core::{NumKind, TypeDesc};
 pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
     match desc {
         TypeDesc::Num(NumKind::Float(_))
+        | TypeDesc::Decimal
+        | TypeDesc::BigInt
         | TypeDesc::Map(..)
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. } => true,
@@ -21,8 +23,6 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Char
         | TypeDesc::Str
         | TypeDesc::Bytes
-        | TypeDesc::Decimal
-        | TypeDesc::BigInt
         | TypeDesc::Callable
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }

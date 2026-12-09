@@ -200,10 +200,15 @@ fn write_vm_value_csv(out: &mut String, ctx: &ExecCtx, val: VmValue, delimiter: 
         write_csv_cell(out, s, delimiter);
         return;
     }
-    if val.is_heap()
-        && let Some(HeapObj::Str(h)) = ctx.heap.get(val.as_heap())
-    {
+    if !val.is_heap() {
+        return;
+    }
+    if let Some(HeapObj::Str(h)) = ctx.heap.get(val.as_heap()) {
         write_csv_cell(out, h.as_str(), delimiter);
+    } else if let Some(big) = ctx.heap.bigint_of(val) {
+        out.push_str(&big.to_string());
+    } else if let Some(decimal) = ctx.heap.decimal_of(val) {
+        write_csv_cell(out, &decimal.to_plain_string(), delimiter);
     }
 }
 

@@ -34,7 +34,7 @@ impl<'de, 'a> Visitor<'de> for VmVisitor<'a> {
         if v <= i64::MAX as u64 {
             Ok(VmValue::from_int(v as i64))
         } else {
-            Ok(VmValue::from_f64(v as f64))
+            Ok(self.0.heap.alloc_bigint(v.into()))
         }
     }
 
