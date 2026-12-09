@@ -4,13 +4,14 @@ export declare class Bytes {
     @throws(RangeError, TypeError) getByte(index: int): u8;
     @throws(RangeError) setByte(index: int, value: u8): void;
     @throws(TypeError) slice(start?: int, end?: int): Bytes;
-    toString(): str;
+    @throws(ParseError, TypeError) toString(): str;
+    toStringLossy(): str;
     toHex(): str;
     toBase64(): str;
-    @throws(RangeError) fill(value: u8, start?: int, end?: int): Bytes;
+    fill(value: u8, start?: int, end?: int): Bytes;
     copy(target: Bytes, targetStart?: int, sourceStart?: int, sourceEnd?: int): int;
 
     @throws(RangeError) static alloc(size: int): Bytes;
     static fromString(s: str): Bytes;
-    @throws(RangeError, TypeError) static fromBytes(bytes: u8[]): Bytes;
+    static fromBytes(bytes: u8[]): Bytes;
 }

@@ -99,7 +99,7 @@ async function doFetch(
     }
 
     const raw = rawResp as RawResponse;
-    const response = new Response(raw.payload.toString(), raw.status, raw.headers);
+    const response = new Response(raw.payload.toStringLossy(), raw.status, raw.headers);
     if(raw.statusText.length > 0) {
         response.statusText = raw.statusText;
     }

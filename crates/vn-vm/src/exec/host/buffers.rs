@@ -80,15 +80,6 @@ impl ExecCtx {
         }
         None
     }
-    pub(super) fn host_buffer_to_string(&self, v: VmValue) -> Option<String> {
-        if v.is_heap()
-            && let Some(HeapObj::Buffer(b)) = self.heap.get(v.as_heap())
-        {
-            let slice = b.as_slice();
-            return String::from_utf8(slice.to_vec()).ok();
-        }
-        None
-    }
     pub(super) fn host_buffer_to_bytes(&self, v: VmValue) -> Option<Vec<u8>> {
         if v.is_heap()
             && let Some(HeapObj::Buffer(b)) = self.heap.get(v.as_heap())
@@ -141,10 +132,6 @@ impl vn_types::Buffers for ExecCtx {
 
     fn buffer_slice(&mut self, v: VmValue, start: usize, end: usize) -> Option<VmValue> {
         self.host_buffer_slice(v, start, end)
-    }
-
-    fn buffer_to_string(&self, v: VmValue) -> Option<String> {
-        self.host_buffer_to_string(v)
     }
 
     fn buffer_to_bytes(&self, v: VmValue) -> Option<Vec<u8>> {

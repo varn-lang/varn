@@ -112,7 +112,7 @@ export class WireReader {
                     if(i - this.cursor > limit) {
                         throw new LineTooLongError(limit);
                     }
-                    const text = this.buffer.slice(this.cursor, i).toString();
+                    const text = this.buffer.slice(this.cursor, i).toStringLossy();
                     this.cursor = i + 2;
                     return text;
                 }

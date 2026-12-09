@@ -53,7 +53,7 @@ export async function readHttpHead(connId: int): Task<HttpHead> {
     while(true) {
         const end = findHeadEnd(buf);
         if(end >= 0) {
-            return new HttpHead(head: buf.slice(0, end).toString(), rest: buf.slice(end));
+            return new HttpHead(head: buf.slice(0, end).toStringLossy(), rest: buf.slice(end));
         }
         if(buf.length > MAX_HANDSHAKE) {
             throw new ProtocolError("the WebSocket handshake is too large");

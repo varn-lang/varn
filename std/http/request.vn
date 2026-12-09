@@ -149,7 +149,7 @@ export async function readHttpRequest(
     req.path = ph.path;
     req.headers = ph.headers;
     req.payload = await readBody(wire, req, maxContentLength);
-    req.body = req.payload.toString();
+    req.body = req.payload.toStringLossy();
     return req;
 }
 

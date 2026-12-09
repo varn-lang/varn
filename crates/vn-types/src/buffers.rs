@@ -37,10 +37,6 @@ pub trait Buffers {
         None
     }
 
-    fn buffer_to_string(&self, _v: VmValue) -> Option<String> {
-        None
-    }
-
     fn buffer_to_bytes(&self, _v: VmValue) -> Option<Vec<u8>> {
         None
     }

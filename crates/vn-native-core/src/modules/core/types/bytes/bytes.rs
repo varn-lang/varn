@@ -1,3 +1,4 @@
+use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::{NativeCtx, NativeError, VmValue};
 
@@ -28,7 +29,18 @@ natives! {
             ctx.buffer_slice(this, from, to)
                 .ok_or_else(|| NativeError::type_error("slice: not a Bytes"))
         },
-        toString(ctx, this) => ctx.buffer_to_string(this).unwrap_or_default(),
+        toString(ctx, this) => {
+            let bytes = ctx
+                .buffer_to_bytes(this)
+                .ok_or_else(|| NativeError::type_error("toString: not a Bytes"))?;
+            String::from_utf8(bytes).map_err(|e| {
+                NativeError::std(StdErrorClass::Parse, format!("toString: {}", e.utf8_error()))
+            })
+        },
+        toStringLossy(ctx, this) => {
+            let bytes = ctx.buffer_to_bytes(this).unwrap_or_default();
+            String::from_utf8_lossy(&bytes).into_owned()
+        },
         toHex(ctx, this) => {
             if let Some(bytes) = ctx.buffer_to_bytes(this) {
                 let mut out = String::with_capacity(bytes.len() * 2);
@@ -52,7 +64,7 @@ natives! {
         fill(ctx, this, value, start, end) => {
             let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), start, end);
             ctx.buffer_fill(this, from, to, value);
-            Ok(this)
+            this
         },
         copy(ctx, this, target, target_start, source_start, source_end) => {
             let target_len = ctx.buffer_len(target);

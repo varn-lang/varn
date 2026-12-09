@@ -132,7 +132,7 @@ export namespace Multipart {
                 if(headEnd < 0) {
                     throw new ParseError("a multipart part has no end of headers");
                 }
-                headerText = data.slice(pos, headEnd).toString();
+                headerText = data.slice(pos, headEnd).toStringLossy();
                 bodyStart = headEnd + 4;
             }
             const next = find(data, lineDelimiter, bodyStart);
@@ -149,7 +149,7 @@ export namespace Multipart {
                     filename: attributes.get("filename"),
                     contentType: headers.get("content-type"),
                     headers: headers,
-                    body: content.toString(),
+                    body: content.toStringLossy(),
                     data: content,
                 ),
             );
