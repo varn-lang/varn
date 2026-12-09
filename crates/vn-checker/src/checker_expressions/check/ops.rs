@@ -134,8 +134,42 @@ impl<'r> Checker<'r> {
         if self.reject_reference_equality(rec, op, left, right, range, bind) {
             return;
         }
-        if !self.check_binary_capability(rec, expr, op, left, right, bind) {
+        if self
+            .check_binary_capability(rec, op, left, right, range, bind)
+            .is_some()
+        {
+            rec.desugar.operator_calls.insert(expr.index());
+        } else {
             self.check_binary_operands(rec, op, left, right, range, bind);
+        }
+    }
+
+    pub(super) fn check_compound(
+        &mut self,
+        rec: &mut Recorder,
+        op: BinOp,
+        target: ExprId,
+        value: ExprId,
+        range: vn_core::SourceRange,
+        bind: &BindResult,
+    ) {
+        self.reject_constant_integer_fault(rec, op, target, value, range, bind);
+        let Some(result) = self.check_binary_capability(rec, op, target, value, range, bind) else {
+            self.check_binary_operands(rec, op, target, value, range, bind);
+            return;
+        };
+        rec.desugar.compound_operator_calls.insert(value.index());
+        let place = self.assign_target_type(rec, target, bind);
+        if !self.types_compatible_cached(&place, &result, Some(bind)) {
+            let result_s = result.display(&self.ty_table, &bind.interner);
+            let place_s = place.display(&self.ty_table, &bind.interner);
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::TypeMismatch,
+                    format!("type mismatch: cannot assign '{result_s}' to '{place_s}'"),
+                )
+                .with_range(range),
+            );
         }
     }
 

@@ -37,9 +37,11 @@ impl<'r> Checker<'r> {
         ) {
             self.require_condition(rec, target, bind);
         }
+        let mut nullable_read = false;
         if reads_operand {
             let read_ty = self.infer_type(rec, target, bind);
-            if !read_ty.is_error() && read_ty.is_nullable(&self.ty_table) {
+            nullable_read = !read_ty.is_error() && read_ty.is_nullable(&self.ty_table);
+            if nullable_read {
                 self.emit(
                     Diagnostic::error(
                         ErrorCode::InvalidTypeOperator,
@@ -90,10 +92,21 @@ impl<'r> Checker<'r> {
         let value_ty = self.infer_type(rec, value, bind);
         let is_empty_array_val = value_ty.is_error()
             && matches!(&arena.expr(value).kind, vn_core::ast::ExprKind::Array { elements } if elements.is_empty());
-        let accepted = if reads_operand {
-            self.types_compatible_cached(&target_ty, &value_ty, Some(bind))
-        } else {
-            self.value_fits(rec, &target_ty, &value_ty, Some(value), Some(bind))
+        let accepted = match op {
+            AssignOp::Compound(combined) => {
+                if valid_target
+                    && reassignable
+                    && !value_rejected
+                    && !target_ty.is_error()
+                    && !nullable_read
+                {
+                    self.check_compound(rec, combined, target, value, range, bind);
+                }
+                true
+            }
+            AssignOp::Assign | AssignOp::Logical(_) => {
+                self.value_fits(rec, &target_ty, &value_ty, Some(value), Some(bind))
+            }
         };
         if !is_empty_array_val && !accepted && valid_target && reassignable && !value_rejected {
             let value_ty_s = value_ty.display(&self.ty_table, &bind.interner);

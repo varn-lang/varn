@@ -1,0 +1,5 @@
+// expect: error[VN3010]
+type Id = unique int;
+let id = 1 as Id;
+id += 1 as Id;
+print(id);

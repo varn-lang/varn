@@ -23,11 +23,12 @@ impl<'a> FnEmitter<'a> {
             Ok(None) => None,
             Ok(Some(_)) | Err(()) => Some(self.lower_expr(target)),
         };
+        let source = value.source();
         let v = self.assign_value(value);
         let v = self.as_assigned(op, v, declared);
         let rhs = match current {
             None => v,
-            Some(current) => self.assigned_rhs(op, current, v, span),
+            Some(current) => self.assigned_rhs(op, current, v, source, span),
         };
         let rhs = self.guard_dynamic(rhs, declared);
         let rhs = self.pin(rhs);

@@ -47,6 +47,7 @@ impl<'a> FnEmitter<'a> {
             .and_then(|entry| self.tt.signature(entry.sig))
             .and_then(|sig| sig.params.first().copied())?;
         let obj = self.lower_expr(object);
+        let source = value.source();
         let v = self.assign_value(value);
         let v = match combine {
             None => self.widened(v, param),
@@ -65,17 +66,7 @@ impl<'a> FnEmitter<'a> {
                     res: Resolution::VtableSlot(get_slot),
                     span,
                 };
-                let (lhs, rhs, nty) = self.coerce_binary_operands(bop, read, v, param);
-                TirExpr {
-                    kind: TirExprKind::Binary {
-                        op: bop,
-                        lhs: Box::new(lhs),
-                        rhs: Box::new(rhs),
-                    },
-                    ty: nty,
-                    res: Resolution::None,
-                    span,
-                }
+                self.combine(bop, read, v, param, source, span)
             }
             _ => v,
         };

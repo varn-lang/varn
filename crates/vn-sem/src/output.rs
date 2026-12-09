@@ -107,6 +107,7 @@ pub struct Desugarings {
     pub extension_bound: FxHashMap<u32, Arc<str>>,
     pub extension_set_members: FxHashMap<u32, Arc<str>>,
     pub operator_calls: FxHashSet<vn_core::ast::AstId>,
+    pub compound_operator_calls: FxHashSet<vn_core::ast::AstId>,
     pub value_field_places: FxHashSet<vn_core::ast::AstId>,
     pub keyed_members: FxHashSet<u32>,
     pub spread_fields: FxHashMap<vn_core::ast::AstId, Vec<(Arc<str>, Type)>>,

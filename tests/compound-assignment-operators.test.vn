@@ -1,0 +1,49 @@
+import { describe, it, expect } from "std:test";
+
+struct Money {
+    cents: int;
+    add(other: Money): Money {
+        return new Money(cents: this.cents + other.cents);
+    }
+    mul(times: int): Money {
+        return new Money(cents: this.cents * times);
+    }
+}
+
+class Account {
+    balance: Money = new Money(cents: 1);
+    private held: Money = new Money(cents: 2);
+    get saved(): Money {
+        return this.held;
+    }
+    set saved(value: Money) {
+        this.held = value;
+    }
+}
+
+struct Wrap {
+    total: Money;
+}
+
+await describe("compound assignment with an operator method", async () => {
+    await it("calls the method on a variable", async () => {
+        let total = new Money(cents: 100);
+        total += new Money(cents: 5);
+        total *= 2;
+        expect(total.cents).toBe(210);
+    });
+
+    await it("calls it on a field, an accessor, an element and a struct field", async () => {
+        const account = new Account();
+        account.balance += new Money(cents: 10);
+        account.saved *= 5;
+        const list = [new Money(cents: 3)];
+        list[0] += new Money(cents: 4);
+        let wrap = new Wrap(total: new Money(cents: 7));
+        wrap.total += new Money(cents: 1);
+        expect(account.balance.cents).toBe(11);
+        expect(account.saved.cents).toBe(10);
+        expect(list[0].cents).toBe(7);
+        expect(wrap.total.cents).toBe(8);
+    });
+});

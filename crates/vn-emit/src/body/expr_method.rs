@@ -232,11 +232,21 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
-        use vn_core::capability::OperatorShape;
         let recv = self.lower_expr(recv);
-        let args = arg
-            .map(|a| vec![TirArg::Expr(self.lower_expr(a))])
-            .unwrap_or_default();
+        let arg = arg.map(|a| self.lower_expr(a));
+        self.operator_call(method, recv, arg, ty, span)
+    }
+
+    pub(super) fn operator_call(
+        &mut self,
+        method: vn_core::capability::OperatorMethod,
+        recv: TirExpr,
+        arg: Option<TirExpr>,
+        ty: BackendTy,
+        span: Span,
+    ) -> TirExpr {
+        use vn_core::capability::OperatorShape;
+        let args = arg.map(|a| vec![TirArg::Expr(a)]).unwrap_or_default();
         let name: Arc<str> = Arc::from(method.method);
         match method.shape {
             OperatorShape::Value => self.method_call(recv, name, args, ty, None, span),

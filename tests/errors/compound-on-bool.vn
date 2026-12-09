@@ -1,0 +1,4 @@
+// expect: error[VN3010]
+let flag = true;
+flag += false;
+print(flag);

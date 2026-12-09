@@ -1,0 +1,4 @@
+// expect: error[VN3010]
+let text = "a";
+text -= "b";
+print(text);

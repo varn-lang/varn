@@ -98,6 +98,10 @@ manda el código (Ley 12).
 - Un índice `[]` nunca envuelve y falla fuera de rango: la última posición es
   `length - 1`; los métodos `at` y `slice` aceptan posiciones negativas contadas
   desde el final y recortan un rango sobrante (`string-index.test.vn`).
+- `a += b` se comprueba y se ejecuta como `a = a + b`, también con operadores
+  propios (`add`, `sub`, `mul`, `div`, `rem`, `pow`)
+  (`compound-assignment-operators.test.vn`, `compound-on-bool.vn`,
+  `compound-on-a-unique-type.vn`).
 
 ## 4. Funciones y llamadas
 

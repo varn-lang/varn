@@ -75,15 +75,13 @@ impl Checker<'_> {
     pub(super) fn check_binary_capability(
         &mut self,
         rec: &mut Recorder,
-        expr: ExprId,
         op: vn_core::BinOp,
         left: ExprId,
         right: ExprId,
+        range: vn_core::SourceRange,
         bind: &BindResult,
-    ) -> bool {
-        let Some(method) = vn_core::capability::binary_operator_method(op) else {
-            return false;
-        };
+    ) -> Option<Type> {
+        let method = vn_core::capability::binary_operator_method(op)?;
         let l_ty = self.infer_type(rec, left, bind);
         let r_ty = self.infer_type(rec, right, bind);
 
@@ -92,11 +90,9 @@ impl Checker<'_> {
             OperatorShape::Equals | OperatorShape::NotEquals
         ) && r_ty == Type::Null
         {
-            return false;
+            return None;
         }
-        let Some(resolved) = self.resolve_operator(&l_ty, method, bind) else {
-            return false;
-        };
+        let resolved = self.resolve_operator(&l_ty, method, bind)?;
         if let Some(param) = resolved.param
             && !self.value_fits(rec, &param, &r_ty, Some(right), Some(bind))
         {
@@ -111,11 +107,10 @@ impl Checker<'_> {
                             method.method
                         ),
                     )
-                    .with_range(self.ast_arena.expr(expr).range),
+                    .with_range(range),
                 );
         }
-        rec.desugar.operator_calls.insert(expr.index());
-        true
+        Some(resolved.result)
     }
 
     pub(super) fn check_unary_capability(

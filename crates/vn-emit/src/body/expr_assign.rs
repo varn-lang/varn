@@ -12,7 +12,44 @@ pub(super) enum AssignValue {
     Lowered(TirExpr),
 }
 
+impl AssignValue {
+    pub(super) fn source(&self) -> Option<ExprId> {
+        match self {
+            AssignValue::Expr(e) => Some(*e),
+            AssignValue::Lowered(_) => None,
+        }
+    }
+}
+
 impl<'a> FnEmitter<'a> {
+    pub(super) fn combine(
+        &mut self,
+        op: vn_core::BinOp,
+        current: TirExpr,
+        v: TirExpr,
+        place: BackendTy,
+        source: Option<ExprId>,
+        span: Span,
+    ) -> TirExpr {
+        let calls = &self.m.desugar.compound_operator_calls;
+        if source.is_some_and(|e| calls.contains(&e.index()))
+            && let Some(method) = vn_core::capability::binary_operator_method(op)
+        {
+            return self.operator_call(method, current, Some(v), place, span);
+        }
+        let (lhs, rhs, ty) = self.coerce_binary_operands(op, current, v, place);
+        TirExpr {
+            kind: TirExprKind::Binary {
+                op,
+                lhs: Box::new(lhs),
+                rhs: Box::new(rhs),
+            },
+            ty,
+            res: Resolution::None,
+            span,
+        }
+    }
+
     pub(super) fn assign_value(&mut self, value: AssignValue) -> TirExpr {
         match value {
             AssignValue::Expr(e) => self.lower_expr(e),
@@ -127,6 +164,7 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let obj = self.lower_expr(object);
         let index = self.lower_expr(property);
+        let source = value.source();
         let v = self.assign_value(value);
         let node_ty = match obj.ty.non_nullable(self.tt) {
             BackendTy::Array(el) => self.tt.get(el),
@@ -178,17 +216,7 @@ impl<'a> FnEmitter<'a> {
             Ok(None) => v,
             Ok(Some(bop)) => {
                 let read = index_node(obj_w.clone(), index_w.clone(), read_ty);
-                let (lhs, rhs, nty) = self.coerce_binary_operands(bop, read, v, node_ty);
-                TirExpr {
-                    kind: TirExprKind::Binary {
-                        op: bop,
-                        lhs: Box::new(lhs),
-                        rhs: Box::new(rhs),
-                    },
-                    ty: nty,
-                    res: Resolution::None,
-                    span,
-                }
+                self.combine(bop, read, v, node_ty, source, span)
             }
             Err(()) => {
                 let read = index_node(obj_w.clone(), index_w.clone(), read_ty);
@@ -227,10 +255,11 @@ impl<'a> FnEmitter<'a> {
             Ok(None) => t,
             _ => self.pin_place(t),
         };
+        let source = value.source();
         let v = self.assign_value(value);
         let declared = self.expr_ty(target);
         let v = self.as_assigned(op, v, declared);
-        let rhs = self.assigned_rhs(op, t.clone(), v, span);
+        let rhs = self.assigned_rhs(op, t.clone(), v, source, span);
         let rhs = self.guard_dynamic(rhs, t.ty);
         TirExpr {
             kind: TirExprKind::Assign {
@@ -248,23 +277,14 @@ impl<'a> FnEmitter<'a> {
         op: AssignOp,
         current: TirExpr,
         v: TirExpr,
+        source: Option<ExprId>,
         span: Span,
     ) -> TirExpr {
         match assign_bin_op(op) {
             Ok(None) => v,
             Ok(Some(bop)) => {
-                let node_ty = current.ty;
-                let (lhs, rhs, nty) = self.coerce_binary_operands(bop, current, v, node_ty);
-                TirExpr {
-                    kind: TirExprKind::Binary {
-                        op: bop,
-                        lhs: Box::new(lhs),
-                        rhs: Box::new(rhs),
-                    },
-                    ty: nty,
-                    res: Resolution::None,
-                    span,
-                }
+                let place = current.ty;
+                self.combine(bop, current, v, place, source, span)
             }
             Err(()) => self.lower_logical_assign(op, current, v, span),
         }
