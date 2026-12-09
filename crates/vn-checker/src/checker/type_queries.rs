@@ -54,7 +54,8 @@ impl<'r> Checker<'r> {
             .and_then(|b| self.instantiate_interface(declared, inferred, b))
             .unwrap_or(*declared);
         let resolver = self.resolver;
-        let view = bind.map(|b| BindView::new(b, resolver));
+        let scope = self.cursor.current_scope;
+        let view = bind.map(|b| BindView::new(b, resolver).at(scope));
         vn_sem::compat::types_compatible_with_cache(
             declared,
             inferred,
