@@ -56,7 +56,9 @@ export declare function readFdBytesAsync$(fd: int, len: int): TaskHandle<Bytes>;
 export declare function readFdAllBytesAsync$(fd: int): TaskHandle<Bytes>;
 @capability("fs.write")
 export declare function writeFdBytesAsync$(fd: int, data: Bytes): TaskHandle<int>;
+@capability()
 export declare function seek$(fd: int, offset: int, origin: SeekOrigin): int;
+@capability()
 export declare function close$(fd: int): void;
 @capability("fs.read")
 export declare function exists$(path: str): bool;
@@ -90,4 +92,5 @@ export declare function readLinesAsync$(path: str): TaskHandle<str[]>;
 export declare function readDirAsync$(path: str): TaskHandle<str[]>;
 @capability("fs.write")
 export declare function removeAllAsync$(path: str): TaskHandle<void>;
+@capability()
 export declare function tempDir$(): str;

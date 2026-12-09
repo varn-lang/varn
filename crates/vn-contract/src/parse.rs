@@ -150,7 +150,7 @@ fn class_members(
             params: params(&constructor.params, interner),
             ret: ContractTy::Dynamic,
             throws: Vec::new(),
-            capability: Vec::new(),
+            capability: None,
         });
     }
     for m in &decl.body {
@@ -242,7 +242,7 @@ fn class_members(
                 params: Vec::new(),
                 ret: ty(p.type_ann.as_ref(), interner, ContractTy::Dynamic),
                 throws: Vec::new(),
-                capability: Vec::new(),
+                capability: None,
             });
         }
     }

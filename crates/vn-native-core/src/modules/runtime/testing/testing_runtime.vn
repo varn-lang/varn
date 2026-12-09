@@ -1,2 +1,4 @@
+@capability()
 export declare function deepEq$<T>(a: T, b: T): bool;
+@capability()
 export declare function contains$<T, E>(container: T, item: E): bool;

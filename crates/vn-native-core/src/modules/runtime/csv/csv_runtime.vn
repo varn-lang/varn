@@ -1,3 +1,5 @@
 // runtime:csv — low-level host CSV operations.
+@capability()
 export declare function parse$(text: str, delimiter: str, hasHeader: bool, trim: bool): dynamic;
+@capability()
 export declare function stringify$(data: dynamic, delimiter: str): str;

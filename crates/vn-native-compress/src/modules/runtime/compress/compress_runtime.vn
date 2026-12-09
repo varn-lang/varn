@@ -1,7 +1,11 @@
 // runtime:compress — low-level host compression, decompression and archive operations.
+@capability()
 export declare function gzip$(data: Bytes | str): Bytes;
+@capability()
 export declare function gunzip$(bytes: Bytes): Bytes;
+@capability()
 export declare function deflate$(data: Bytes | str): Bytes;
+@capability()
 export declare function inflate$(bytes: Bytes): Bytes;
 @capability("fs.read", "fs.write")
 export declare function tarCreate$(sourceDir: str, tarPath: str): void;

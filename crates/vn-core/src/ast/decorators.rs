@@ -318,8 +318,9 @@ pub fn capability_labels(
     arena: &AstArena,
     interner: &AtomInterner,
     decorators: &[Decorator],
-) -> Result<Vec<String>, String> {
-    let malformed = || "`@capability` takes one or more string domains".to_string();
+) -> Result<Option<Vec<String>>, String> {
+    let malformed = || "`@capability` takes string domains".to_string();
+    let mut labelled = false;
     let mut out = Vec::new();
     for decorator in decorators {
         let Some((head, args)) = decorator_parts(arena, decorator.expression) else {
@@ -328,8 +329,8 @@ pub fn capability_labels(
         if interner.resolve(head) != crate::sandbox::CAPABILITY_LABEL {
             continue;
         }
+        labelled = true;
         let domains = args
-            .filter(|args| !args.is_empty())
             .and_then(|args| positional_strs(arena, args))
             .ok_or_else(malformed)?;
         for domain in domains {
@@ -342,5 +343,5 @@ pub fn capability_labels(
         }
     }
     out.sort();
-    Ok(out)
+    Ok(labelled.then_some(out))
 }

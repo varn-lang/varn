@@ -42,13 +42,21 @@ export struct UiEvent {
 
 @capability("ui")
 export declare function open$(title: str, w: int, h: int): int;
+@capability()
 export declare function openHeadless$(w: int, h: int): int;
+@capability()
 export declare function close$(id: int): void;
+@capability()
 export declare function setDark$(id: int, dark: bool): void;
+@capability()
 export declare function shouldClose$(id: int): bool;
+@capability()
 export declare function size$(id: int): int[];
+@capability()
 export declare function inject$(id: int, kind: UiInjectKind, a: int, b: int, c: int): void;
+@capability()
 export declare function poll$(id: int): UiEvent[];
+@capability()
 export declare function rect$(
     id: int,
     x: float,
@@ -63,11 +71,17 @@ export declare function rect$(
     shadowBlur: float,
     shadowDy: float,
 ): void;
+@capability()
 export declare function text$(id: int, x: float, y: float, s: str, size: float, color: int): void;
+@capability()
 export declare function clip$(id: int, x: float, y: float, w: float, h: float): void;
+@capability()
 export declare function unclip$(id: int): void;
+@capability()
 export declare function clear$(id: int, color: int): void;
+@capability()
 export declare function present$(id: int): int;
+@capability()
 export declare function control$(
     window: int,
     cid: int,
@@ -83,9 +97,13 @@ export declare function control$(
     high: float,
     radius: float,
 ): void;
+@capability()
 export declare function activated$(id: int): float[];
+@capability()
 export declare function drawn$(id: int): DrawnItem[];
+@capability()
 export declare function real$(id: int): bool;
+@capability()
 export declare function keyCode$(name: str): int;
 
 export interface DrawnItem {
@@ -103,6 +121,7 @@ export struct TypedText {
     text: str;
 }
 
+@capability()
 export declare function field$(
     window: int,
     cid: int,
@@ -117,5 +136,7 @@ export declare function field$(
     hint: str,
     size: float,
 ): void;
+@capability()
 export declare function typed$(window: int): TypedText[];
+@capability()
 export declare function textWidth$(window: int, text: str, size: float): float;

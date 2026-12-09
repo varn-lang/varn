@@ -1,9 +1,18 @@
+@capability()
 export declare function sep$(): str;
+@capability()
 export declare function delimiter$(): str;
+@capability()
 export declare function normalize$(p: str): str;
+@capability()
 export declare function dirname$(p: str): str;
+@capability()
 export declare function basename$(p: str, ext?: str): str;
+@capability()
 export declare function extname$(p: str): str;
+@capability()
 export declare function isAbsolute$(p: str): bool;
+@capability()
 export declare function join$(segments: str[]): str;
+@capability()
 export declare function resolve$(segments: str[]): str;

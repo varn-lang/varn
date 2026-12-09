@@ -12,6 +12,7 @@ export declare function call$(
     paramTypes: int[],
     args: (int | float | str | bool | null)[],
 ): int | float | str | bool | null;
+@capability()
 export declare function kindName$(raw: int): str;
 @capability("sys.ffi")
 export declare function alloc$(size: int): int;

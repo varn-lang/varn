@@ -1,23 +1,40 @@
 // runtime:crypto — low-level host cryptographic operations.
+@capability()
 export declare function sha256$(data: str): str;
+@capability()
 export declare function sha512$(data: str): str;
+@capability()
 export declare function uuid$(): str;
+@capability()
 export declare function uuidV4$(): str;
+@capability()
 export declare function uuidV7$(): str;
+@capability()
 export declare function uuidValidate$(s: str): bool;
+@capability()
 export declare function randomBytes$(size: int): int[];
+@capability()
 export declare function randomBytesBuffer$(size: int): Bytes;
+@capability()
 export declare function randomHex$(size: int): str;
+@capability()
 export declare function base64Enc$(data: str): str;
+@capability()
 export declare function base64Dec$(data: str): str;
+@capability()
 export declare function hmac$(algo: str, key: str, data: str): str;
+@capability()
 export declare function hmacBytes$(algo: str, key: Bytes | str, data: Bytes | str): Bytes;
+@capability()
 export declare function base64EncBytes$(data: Bytes): str;
+@capability()
 export declare function base64DecBytes$(data: str): Bytes;
+@capability()
 export declare function pbkdf2$(
     password: str,
     salt: Bytes | str,
     iterations: int,
     keyLen: int,
 ): Bytes;
+@capability()
 export declare function timingSafeEqual$(a: Bytes | str, b: Bytes | str): bool;

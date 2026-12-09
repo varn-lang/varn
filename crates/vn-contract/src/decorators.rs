@@ -108,7 +108,7 @@ pub(crate) fn capability(
     decorators: &[Decorator],
     arena: &AstArena,
     interner: &AtomInterner,
-) -> Result<Vec<String>, ContractError> {
+) -> Result<Option<Vec<String>>, ContractError> {
     check_placement(kind, decorators, arena, interner)?;
     vn_core::ast::decorators::capability_labels(arena, interner, decorators)
         .map_err(ContractError::BadDecorator)

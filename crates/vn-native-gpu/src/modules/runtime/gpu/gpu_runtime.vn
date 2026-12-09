@@ -1,18 +1,34 @@
 // runtime:gpu — device-owned buffers + lazy graph. Single path.
 // Host float[] only at upload/download border. Compute stays device-side.
+@capability()
 export declare function backend$(): str;
+@capability()
 export declare function deviceCount$(): int;
+@capability()
 export declare function adapterName$(i: int): str;
+@capability()
 export declare function engine$(): str;
+@capability()
 export declare function create$(len: int): int;
+@capability()
 export declare function destroy$(id: int): void;
+@capability()
 export declare function len$(id: int): int;
+@capability()
 export declare function dims$(id: int): int[];
+@capability()
 export declare function reshape$(id: int, dims: int[]): void;
+@capability()
 export declare function upload$(data: float[]): int;
+@capability()
 export declare function download$(id: int): float[];
+@capability()
 export declare function add$(a: int, b: int): int;
+@capability()
 export declare function mul$(a: int, b: int): int;
+@capability()
 export declare function scale$(a: int, s: float): int;
+@capability()
 export declare function dot$(a: int, b: int): float;
+@capability()
 export declare function matMul$(a: int, b: int): int;

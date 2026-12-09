@@ -8,9 +8,15 @@ export struct ShapedRun {
     count: int;
 }
 
+@capability()
 export declare function fontCount$(): int;
+@capability()
 export declare function fonts$(): str[];
+@capability()
 export declare function shape$(text: str, size: float): ShapedRun;
+@capability()
 export declare function ascent$(size: float): float;
+@capability()
 export declare function descent$(size: float): float;
+@capability()
 export declare function wrap$(text: str, size: float, max: float): str[];

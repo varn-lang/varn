@@ -11,10 +11,15 @@ export declare enum HttpMethod {
     TRACE
 }
 
+@capability()
 export declare function isIP$(s: str): bool;
+@capability()
 export declare function isIPv4$(s: str): bool;
+@capability()
 export declare function isIPv6$(s: str): bool;
+@capability()
 export declare function encodeURIComponent$(value: str): str;
+@capability()
 export declare function decodeURIComponent$(value: str): str;
 
 @capability("net.server")
@@ -44,6 +49,7 @@ export declare function tcpRead$(connId: int, len: int): TaskHandle<Bytes?>;
 export declare function tcpWrite$(connId: int, data: Bytes | str): TaskHandle<int>;
 @capability("net.client")
 export declare function tcpClose$(connId: int): void;
+@capability()
 export declare function socketLocalPort$(socketId: int): int;
 @capability("net.server")
 export declare function tcpCloseListener$(listenerId: int): void;
@@ -54,9 +60,13 @@ export struct HttpRequestHead {
     body: str;
 }
 
+@capability()
 export declare function parseHttpRequest$(raw: str): HttpRequestHead?;
+@capability()
 export declare function httpMethodName$(method: HttpMethod): str;
+@capability()
 export declare function isHttpToken$(name: str): bool;
+@capability()
 export declare function isHttpFieldValue$(value: str): bool;
 @throws(TypeError, RangeError)
 @capability("net.server")

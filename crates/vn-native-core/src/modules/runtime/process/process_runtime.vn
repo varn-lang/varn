@@ -17,6 +17,7 @@ export declare function exec$(command: str): ProcessOutput;
 export declare function execAsync$(command: str): TaskHandle<int>;
 @capability("sys.exec")
 export declare function execResult$(id: int): ProcessOutput;
+@capability()
 export declare function currentExe$(): str;
 @capability("sys.exec")
 export declare function spawnProcess$(command: str, args: str[]): int;

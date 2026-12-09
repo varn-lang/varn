@@ -1,24 +1,47 @@
 // runtime:math — low-level host math operations.
+@capability()
 export declare function abs$(x: float): float;
+@capability()
 export declare function sqrt$(x: float): float;
+@capability()
 export declare function sin$(x: float): float;
+@capability()
 export declare function cos$(x: float): float;
+@capability()
 export declare function tan$(x: float): float;
+@capability()
 export declare function floor$(x: float): float;
+@capability()
 export declare function ceil$(x: float): float;
+@capability()
 export declare function round$(x: float): float;
+@capability()
 export declare function random$(): float;
+@capability()
 export declare function acos$(x: float): float;
+@capability()
 export declare function asin$(x: float): float;
+@capability()
 export declare function atan$(x: float): float;
+@capability()
 export declare function atan2$(y: float, x: float): float;
+@capability()
 export declare function exp$(x: float): float;
+@capability()
 export declare function log$(x: float): float;
+@capability()
 export declare function log10$(x: float): float;
+@capability()
 export declare function log2$(x: float): float;
+@capability()
 export declare function pow$(x: float, y: float): float;
+@capability()
 export declare function cbrt$(x: float): float;
+@capability()
 export declare function hypot$(x: float, y: float): float;
+@capability()
 export declare function max2$(x: float, y: float): float;
+@capability()
 export declare function min2$(x: float, y: float): float;
+@capability()
 export declare function sign$(x: float): float;

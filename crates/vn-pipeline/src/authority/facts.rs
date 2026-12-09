@@ -231,6 +231,8 @@ impl Reader<'_> {
 
     fn mask(&self, decorators: &[Decorator]) -> u64 {
         capability_labels(self.arena, self.interner, decorators)
+            .ok()
+            .flatten()
             .unwrap_or_default()
             .iter()
             .filter_map(|domain| Capability::of(domain))

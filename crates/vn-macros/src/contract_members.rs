@@ -18,5 +18,5 @@ pub(crate) struct Member {
 
     pub(crate) throws: Vec<String>,
 
-    pub(crate) capability: Vec<String>,
+    pub(crate) capability: Option<Vec<String>>,
 }

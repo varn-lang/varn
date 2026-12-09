@@ -12,9 +12,13 @@ export struct WallResolution {
     second: int;
 }
 
+@capability()
 export declare function nowNs$(): int;
+@capability()
 export declare function monoNs$(): int;
+@capability()
 export declare function zoneOffsetAtSeconds$(zone: str, ns: int): int;
+@capability()
 export declare function zoneResolveWall$(
     zone: str,
     days: int,

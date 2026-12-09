@@ -1,11 +1,17 @@
 // runtime:sys — low-level host process/system operations.
+@capability()
 export declare function platform$(): str;
+@capability()
 export declare function cwd$(): str;
+@capability()
 export declare function args$(): str[];
+@capability()
 export declare function exit$(code?: int): void;
 @capability("sys.env")
 export declare function env$(key: str): str?;
 @capability("sys.env")
 export declare function setEnv$(key: str, val: str): void;
+@capability()
 export declare function now$(): float;
+@capability()
 export declare function wantsColor$(): bool;

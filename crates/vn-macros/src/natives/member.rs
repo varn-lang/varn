@@ -278,8 +278,9 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
 
     out.wrappers.push(fast_wrapper);
 
-    let capability = m.capability.join(", ");
-    let mask = capability_mask(&m.capability);
+    let domains = m.capability.as_deref().unwrap_or_default();
+    let capability = domains.join(", ");
+    let mask = capability_mask(domains);
     if m.kind == Kind::Function {
         let fn_entry_ident = format_ident!(
             "__VN_OP_{}_{}",

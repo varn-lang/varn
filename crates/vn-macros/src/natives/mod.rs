@@ -244,6 +244,17 @@ fn expand_section(
             member::generate(&cx, m, &synth, &mut generated);
             continue;
         }
+        if m.capability.is_none()
+            && matches!(
+                vn_core::ImportSpecifier::parse(module),
+                vn_core::ImportSpecifier::Runtime(_)
+            )
+        {
+            return Err(format!(
+                "`{prefix}::{}` does not say what authority it needs: write `@capability(...)` on it in `{contract_path}`, empty if none",
+                m.symbol
+            ));
+        }
         let key = m.symbol.trim_end_matches('$');
         let Some(at) = section.members.iter().position(|u| u.key() == key) else {
             return Err(format!(

@@ -1,5 +1,9 @@
 // runtime:io — low-level host I/O operations.
+@capability()
 export declare function write$(...args: dynamic[]): void;
+@capability()
 export declare function writeln$(...args: dynamic[]): void;
+@capability()
 export declare function flush$(): void;
+@capability()
 export declare function readLine$(prompt?: str): str;

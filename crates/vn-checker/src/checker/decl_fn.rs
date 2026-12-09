@@ -128,27 +128,14 @@ impl<'r> Checker<'r> {
         }
         if !f.decorators.is_empty() {
             let name = bind.interner.resolve(f.id);
-            let written: Vec<_> = f
-                .decorators
-                .iter()
-                .filter(|d| {
-                    !(f.modifiers.is_declare
-                        && vn_core::ast::decorators::is_host_label(
-                            self.ast_arena,
-                            &bind.interner,
-                            d,
-                        ))
-                })
-                .cloned()
-                .collect();
             self.check_decorator_signatures(
                 rec,
-                &written,
+                &f.decorators,
                 super::decorator_signature::DecoratorTarget::Function,
                 name,
                 bind,
                 f.modifiers.is_async,
-                false,
+                f.modifiers.is_declare,
             );
             let has_test = vn_core::ast::decorators::match_builtin(
                 self.ast_arena,

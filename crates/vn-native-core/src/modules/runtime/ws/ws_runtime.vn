@@ -14,9 +14,15 @@ export struct WsFrame {
     consumed: int;
 }
 
+@capability()
 export declare function wsKey$(): str;
+@capability()
 export declare function wsAcceptResponse$(request: str): str;
+@capability()
 export declare function wsValidateResponse$(head: str, key: str): void;
+@capability()
 export declare function wsFrameBytes$(payload: Bytes, opcode: WsOpcode, mask: bool): Bytes;
+@capability()
 export declare function wsParseFrame$(data: Bytes, expectMasked: bool, maxPayload: int): WsFrame?;
+@capability()
 export declare function wsDecodeText$(payload: Bytes): str;
