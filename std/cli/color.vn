@@ -1,4 +1,4 @@
-import { env$ } from "runtime:sys";
+import { wantsColor$ } from "runtime:sys";
 
 export namespace Color {
     export const RESET: str = "\x1b[0m";
@@ -94,16 +94,7 @@ export namespace Color {
         return result;
     }
 
-    @capability("sys.env")
     export function isInteractive(): bool {
-        const noColor = env$("NO_COLOR");
-        if(noColor != null && noColor.length > 0) {
-            return false;
-        }
-        const term = env$("TERM");
-        if(term == "dumb") {
-            return false;
-        }
-        return true;
+        return wantsColor$();
     }
 }

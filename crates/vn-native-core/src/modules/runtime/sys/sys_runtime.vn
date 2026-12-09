@@ -8,3 +8,4 @@ export declare function env$(key: str): str?;
 @capability("sys.env")
 export declare function setEnv$(key: str, val: str): void;
 export declare function now$(): float;
+export declare function wantsColor$(): bool;

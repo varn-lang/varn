@@ -19,6 +19,10 @@ fn clock_origin() -> Instant {
 
 natives! {
     platform() => std::env::consts::OS.to_string(),
+    wantsColor() => {
+        std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+            && std::env::var_os("TERM").is_none_or(|value| value != "dumb")
+    },
     cwd() => {
         (std::env::current_dir()
             .map(|p| p.to_string_lossy().into_owned())
