@@ -117,12 +117,12 @@ impl<'r> Binder<'r> {
                     VarKind::Const => SymbolKind::Const,
                     VarKind::Let => SymbolKind::Let,
                 };
+                self.bind_expr(right);
                 let child = self.scopes.child(ScopeKind::Block, self.current);
                 let saved = self.current;
                 self.current = child;
                 let line = arena.expr(right).range.start.line;
                 self.bind_pattern(left, loop_kind, line, None, None, false);
-                self.bind_expr(right);
                 self.bind_stmt(body);
                 self.current = saved;
             }
