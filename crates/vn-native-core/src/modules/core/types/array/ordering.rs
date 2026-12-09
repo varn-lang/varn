@@ -86,7 +86,11 @@ fn natural_scalar_cmp(ctx: &dyn NativeCtx, a: VmValue, b: VmValue) -> Option<Ord
     if let (Some(x), Some(y)) = (a.as_char(), b.as_char()) {
         return Some(x.cmp(&y));
     }
-    if let (Some(x), Some(y)) = (ctx.as_bigint(a), ctx.as_bigint(b)) {
+    let integer = |v: VmValue| {
+        ctx.as_bigint(v)
+            .or_else(|| ctx.is_int(v).then(|| ctx.as_int(v).into()))
+    };
+    if let (Some(x), Some(y)) = (integer(a), integer(b)) {
         return Some(x.cmp(&y));
     }
     if let (Some(x), Some(y)) = (ctx.as_decimal(a), ctx.as_decimal(b)) {
