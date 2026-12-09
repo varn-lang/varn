@@ -1,4 +1,4 @@
-import { parallel, sleep, Task } from "std:task";
+import { sleep, Task } from "std:task";
 
 async function loaded(n: int): Task<int> {
     const dead: Array<int> = [];
@@ -18,7 +18,7 @@ const batch: Array<Task<int>> = [];
 for(let i = 0; i < 3000; i = i + 1) {
     batch.push(loaded(i));
 }
-const res = await parallel(batch);
+const res = await Task.all(batch);
 let sum = 0;
 for(let i = 0; i < res.length; i = i + 1) {
     sum = sum + res[i];

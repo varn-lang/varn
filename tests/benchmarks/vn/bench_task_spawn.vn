@@ -1,4 +1,4 @@
-import { parallel, sleep, Task } from "std:task";
+import { sleep, Task } from "std:task";
 import { monoNanos } from "std:time";
 
 async function nap(ms: int): Task<void> {
@@ -10,7 +10,7 @@ async function trivial(n: int): Task<int> {
 }
 
 let t0 = monoNanos();
-await parallel([nap(100), nap(100), nap(100), nap(100), nap(100), nap(100), nap(100), nap(100)]);
+await Task.all([nap(100), nap(100), nap(100), nap(100), nap(100), nap(100), nap(100), nap(100)]);
 print("overlap8x100=" + ((monoNanos() - t0) / 1000000).toString());
 
 const batch: Array<Task<int>> = [];
@@ -18,7 +18,7 @@ for(let i = 0; i < 500; i = i + 1) {
     batch.push(trivial(i));
 }
 t0 = monoNanos();
-const res = await parallel(batch);
+const res = await Task.all(batch);
 let sum = 0;
 for(let i = 0; i < res.length; i = i + 1) {
     sum = sum + res[i];
