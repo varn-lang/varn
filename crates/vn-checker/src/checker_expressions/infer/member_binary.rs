@@ -29,7 +29,7 @@ pub(super) fn infer_member_type(
         return obj_ty;
     }
 
-    let ExprKind::Identifier { name: prop_name } = &arena.expr(property).kind else {
+    let Some(prop_name) = checker.property_name(property, bind) else {
         return vn_sem::infer::infer_expr_type(
             expr,
             arena,
@@ -38,7 +38,7 @@ pub(super) fn infer_member_type(
         );
     };
 
-    let prop_name_str = bind.interner.resolve(*prop_name);
+    let prop_name_str = prop_name.as_str();
     if let Some(ty) = checker.narrowed_member_read(rec, expr, bind) {
         return ty;
     }

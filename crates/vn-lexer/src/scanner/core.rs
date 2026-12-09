@@ -1,10 +1,11 @@
-use crate::char_class::{is_digit, is_identifier_start, is_identifier_start_char};
+use crate::char_class::{is_digit, is_identifier_start};
 use crate::token_kind::{
     BIGINT_LITERAL, BINARY_LITERAL, CHAR_TOK, DECIMAL_LITERAL, EOF, FALSE, FLOAT_LITERAL,
     HEX_LITERAL, IDENTIFIER, INTEGER_LITERAL, LBRACE, MINUSMINUS, NULL, OCTAL_LITERAL, PLUSPLUS,
     RBRACE, RBRACKET, REGEX, RPAREN, STR, SUPER, TEMPLATE, TEMPLATE_TAIL, THIS, TRUE,
 };
 use crate::token_record::{push_token, TokenRecord};
+use vn_core::identifier::is_identifier_start_char;
 
 impl super::Scanner<'_> {
     pub(super) fn can_start_regex(&self) -> bool {

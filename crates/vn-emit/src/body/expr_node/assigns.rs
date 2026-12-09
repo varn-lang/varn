@@ -44,14 +44,14 @@ impl<'a> FnEmitter<'a> {
                 Some(self.lower_expr(*value))
             }
             ExprKind::Assign { op, target, value }
-                if matches!(
-                    &self.ast_arena.expr(*target).kind,
-                    ExprKind::Member {
-                        computed: true,
-                        optional: false,
-                        ..
-                    }
-                ) =>
+                if self.is_index_member(*target)
+                    && matches!(
+                        &self.ast_arena.expr(*target).kind,
+                        ExprKind::Member {
+                            optional: false,
+                            ..
+                        }
+                    ) =>
             {
                 let (op, target, value) = (*op, *target, *value);
                 let ExprKind::Member {
@@ -84,14 +84,14 @@ impl<'a> FnEmitter<'a> {
                 op,
                 operand,
                 prefix,
-            } if matches!(
-                &self.ast_arena.expr(*operand).kind,
-                ExprKind::Member {
-                    computed: true,
-                    optional: false,
-                    ..
-                }
-            ) =>
+            } if self.is_index_member(*operand)
+                && matches!(
+                    &self.ast_arena.expr(*operand).kind,
+                    ExprKind::Member {
+                        optional: false,
+                        ..
+                    }
+                ) =>
             {
                 let (op, operand, prefix) = (*op, *operand, *prefix);
                 let ExprKind::Member {

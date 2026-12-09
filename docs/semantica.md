@@ -37,6 +37,10 @@ manda el código (Ley 12).
   `Range` y tuplas (`class-is-not-indexed-by-name.vn`,
   `record-is-not-indexed-by-name.vn`, `enum-is-not-indexed-by-name.vn`,
   `map-index-keeps-its-meaning.test.vn`).
+- Un campo cuyo nombre no puede ir tras un punto (`"content-type"`) se escribe
+  `o["content-type"]` con la clave literal, y es el mismo acceso que `.campo`: se
+  resuelve al compilar, estrecha y se actualiza igual
+  (`quoted-field-names.test.vn`, `quoted-field-of-a-constant.vn`).
 - Una constante, un `const` de `for` o de `for-in` y un `x++` sobre ellas no se
   reasignan (`increment-of-a-constant.vn`, `for-in-constant-is-reassigned.vn`,
   `for-constant-counter-is-incremented.vn`).

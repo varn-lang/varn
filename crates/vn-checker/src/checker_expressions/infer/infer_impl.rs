@@ -127,7 +127,7 @@ impl<'r> Checker<'r> {
                 ..
             } => {
                 let (object, property, computed) = (*object, *property, *computed);
-                if !computed {
+                if !(computed && self.is_index_access(rec, expr, bind)) {
                     infer_member_type(self, rec, expr, object, property, bind)
                 } else {
                     self.infer_computed_member(rec, object, property, expr, bind)

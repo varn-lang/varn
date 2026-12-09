@@ -6,7 +6,7 @@ use vn_core::Atom;
 
 pub(crate) struct AssignedTargets {
     pub vars: FxHashSet<Atom>,
-    pub fields: FxHashSet<Atom>,
+    pub properties: Vec<ExprId>,
     pub runs_code: bool,
 }
 
@@ -14,7 +14,7 @@ impl AssignedTargets {
     pub(crate) fn empty() -> Self {
         AssignedTargets {
             vars: FxHashSet::default(),
-            fields: FxHashSet::default(),
+            properties: Vec::new(),
             runs_code: false,
         }
     }
@@ -139,10 +139,8 @@ pub(crate) fn assigned_in_expr(expr: ExprId, arena: &AstArena, out: &mut Assigne
         for leaf in leaves {
             if let ExprKind::Identifier { name } = &arena.expr(leaf).kind {
                 out.vars.insert(*name);
-            } else if let ExprKind::Member { property, .. } = &arena.expr(leaf).kind
-                && let ExprKind::Identifier { name } = &arena.expr(*property).kind
-            {
-                out.fields.insert(*name);
+            } else if let ExprKind::Member { property, .. } = &arena.expr(leaf).kind {
+                out.properties.push(*property);
             }
         }
     }

@@ -35,7 +35,7 @@ impl super::super::Scanner<'_> {
                 }
             } else if let Ok(s) = std::str::from_utf8(&self.src[self.pos..]) {
                 if let Some(ch) = s.chars().next() {
-                    if ch.is_alphanumeric() || ch == '_' {
+                    if vn_core::identifier::is_identifier_part_char(ch) {
                         let len = ch.len_utf8();
                         self.cur_col += len as u32;
                         self.pos += len;

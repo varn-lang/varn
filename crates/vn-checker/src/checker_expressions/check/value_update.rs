@@ -23,9 +23,11 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> bool {
         let arena = self.ast_arena;
+        if self.is_index_access(rec, target, bind) {
+            return false;
+        }
         let ExprKind::Member {
             object,
-            computed: false,
             optional: false,
             ..
         } = &arena.expr(target).kind
@@ -54,8 +56,8 @@ impl<'r> Checker<'r> {
         let object_ty = self.infer_type(rec, object, bind);
         let non_null = object_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
         let is_record = matches!(self.ty_table.get(non_null.0), TypeKind::Record(_));
-        if is_record && let ExprKind::Identifier { name } = &arena.expr(property).kind {
-            let field = bind.interner.resolve(*name);
+        if is_record && let Some(field) = self.property_name(property, bind) {
+            let field = field.as_str();
             if matches!(
                 self.find_member(&object_ty, field, bind),
                 Some(ObjectTypeMember::Property { readonly: true, .. })
@@ -75,6 +77,7 @@ impl<'r> Checker<'r> {
     fn plan_value_root(&mut self, rec: &mut Recorder, place: ExprId, bind: &BindResult) {
         let arena = self.ast_arena;
         let range = arena.expr(place).range;
+        let indexed = self.is_index_access(rec, place, bind);
         match &arena.expr(place).kind {
             ExprKind::Identifier { name } => {
                 let scope = bind.scopes.get(self.cursor.current_scope);
@@ -114,18 +117,17 @@ impl<'r> Checker<'r> {
             ExprKind::Member {
                 object,
                 property,
-                computed: false,
                 optional: false,
                 ..
-            } => {
+            } if !indexed => {
                 let (object, property) = (*object, *property);
                 let object_ty = self.infer_type(rec, object, bind);
                 if self.is_value_product(&object_ty, bind) {
                     self.plan_value_field(rec, place, bind);
                     return;
                 }
-                if let ExprKind::Identifier { name } = &arena.expr(property).kind {
-                    let field = bind.interner.resolve(*name);
+                if let Some(field) = self.property_name(property, bind) {
+                    let field = field.as_str();
                     let frozen = (matches!(
                         self.find_member(&object_ty, field, bind),
                         Some(ObjectTypeMember::Property { readonly: true, .. })

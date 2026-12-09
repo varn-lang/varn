@@ -14,6 +14,7 @@ pub mod ffi_kind;
 pub mod file_ext;
 pub mod fingerprint;
 pub mod foreign_forms;
+pub mod identifier;
 mod identity_type;
 pub mod intrinsic_ops;
 pub mod intrinsics;

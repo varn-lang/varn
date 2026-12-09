@@ -81,12 +81,8 @@ impl<'r> Checker<'r> {
             );
             return;
         }
-        if let ExprKind::Member {
-            object,
-            computed: true,
-            ..
-        } = &arena.expr(target).kind
-        {
+        let indexed = self.is_index_access(rec, target, bind);
+        if indexed && let ExprKind::Member { object, .. } = &arena.expr(target).kind {
             let obj_ty = self.infer_type(rec, *object, bind);
             let immutable = match self.ty_table.get(obj_ty.0) {
                 TypeKind::Tuple(_) => {
@@ -122,19 +118,16 @@ impl<'r> Checker<'r> {
             return;
         }
         let ExprKind::Member {
-            object,
-            property,
-            computed: false,
-            ..
+            object, property, ..
         } = &arena.expr(target).kind
         else {
             return;
         };
         let (object, property) = (*object, *property);
-        let ExprKind::Identifier { name: prop_name } = &arena.expr(property).kind else {
+        let Some(prop_name) = self.property_name(property, bind) else {
             return;
         };
-        let prop_name = bind.interner.resolve(*prop_name);
+        let prop_name = prop_name.as_str();
 
         let obj_ty = self.infer_type(rec, object, bind);
         let non_null = obj_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));

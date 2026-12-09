@@ -43,10 +43,8 @@ impl<'a> FnEmitter<'a> {
             return;
         };
         let (object, property) = (*object, *property);
-        let ExprKind::Identifier { name } = &self.ast_arena.expr(property).kind else {
-            return;
-        };
-        let name: Arc<str> = Arc::from(self.m.interner.resolve(*name));
+        let name = Self::member_name(self.ast_arena, property, self.m.interner)
+            .expect("a value field place names its member");
         let source = self.lower_expr(object);
         let updated = self.with_field(source, name, value, span);
         if self.is_value_field_place(object) {
@@ -59,9 +57,8 @@ impl<'a> FnEmitter<'a> {
             ExprKind::Member {
                 object: container,
                 property: index,
-                computed: true,
                 ..
-            } => {
+            } if self.is_index_member(object) => {
                 let (container, index) = (*container, *index);
                 self.lower_index_assign(
                     AssignOp::Assign,

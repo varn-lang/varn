@@ -65,19 +65,19 @@ impl<'r> Checker<'r> {
         }
         let arena = self.ast_arena;
         let ExprKind::Member {
-            object,
-            property,
-            computed: false,
-            ..
+            object, property, ..
         } = &arena.expr(subject).kind
         else {
             return;
         };
         let (object, property) = (*object, *property);
-        let ExprKind::Identifier { name } = &arena.expr(property).kind else {
+        if self.is_index_access(rec, subject, bind) {
+            return;
+        }
+        let Some(field) = self.property_name(property, bind) else {
             return;
         };
-        let field = bind.interner.resolve(*name);
+        let field = field.as_str();
         let Some(place) = self.place_of(rec, object, bind) else {
             return;
         };

@@ -14,8 +14,8 @@ impl<'a> FnEmitter<'a> {
     ) -> Option<Arc<str>> {
         match &ast_arena.expr(property).kind {
             ExprKind::Identifier { name } => Some(Arc::from(interner.resolve(*name))),
+            ExprKind::StrLiteral { value } => Some(Arc::from(value.as_str())),
             ExprKind::IntLiteral { .. }
-            | ExprKind::StrLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }
             | ExprKind::DecimalLiteral { .. }
@@ -56,6 +56,13 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => None,
         }
+    }
+
+    pub(super) fn is_index_member(&self, member: ExprId) -> bool {
+        matches!(
+            self.ast_arena.expr(member).kind,
+            ExprKind::Member { computed: true, .. }
+        ) && !self.m.desugar.keyed_members.contains(&member.index())
     }
 
     pub(super) fn lower_member(

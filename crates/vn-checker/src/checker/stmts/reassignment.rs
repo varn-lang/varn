@@ -105,8 +105,10 @@ impl<'r> Checker<'r> {
         for name in targets.vars {
             self.forget_name(rec, name, bind);
         }
-        for name in targets.fields {
-            self.forget_field(bind.interner.resolve(name));
+        for property in targets.properties {
+            if let Some(name) = self.property_name(property, bind) {
+                self.forget_field(&name);
+            }
         }
         if targets.runs_code || matches!(self.ast_arena.stmt(stmt).kind, StmtKind::ForIn { .. }) {
             self.forget_all_members();

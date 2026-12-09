@@ -56,20 +56,18 @@ impl<'r> Checker<'r> {
             return self.place_of(rec, *expression, bind);
         }
         let ExprKind::Member {
-            object,
-            property,
-            computed: false,
-            ..
+            object, property, ..
         } = kind
         else {
             return None;
         };
         let (object, property) = (*object, *property);
-        let ExprKind::Identifier { name } = &arena.expr(property).kind else {
+        if self.is_index_access(rec, expr, bind) {
             return None;
-        };
+        }
+        let name = self.property_name(property, bind)?;
         let mut place = self.place_of(rec, object, bind)?;
-        let field: Arc<str> = Arc::from(bind.interner.resolve(*name));
+        let field: Arc<str> = Arc::from(name);
         let owner = self
             .infer_type(rec, object, bind)
             .non_nullified(&mut *Arc::make_mut(&mut self.ty_table));

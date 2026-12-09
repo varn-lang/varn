@@ -1,0 +1,3 @@
+// expect: error[VN3005]
+const headers = { "max age": 1 };
+headers["max age"] = 2;

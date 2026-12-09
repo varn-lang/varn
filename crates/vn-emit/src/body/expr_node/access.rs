@@ -19,9 +19,16 @@ impl<'a> FnEmitter<'a> {
             ExprKind::Member {
                 object,
                 property,
-                computed,
                 optional,
-            } => Some(self.lower_member(*object, *property, *computed, *optional, ty, span)),
+                ..
+            } => Some(self.lower_member(
+                *object,
+                *property,
+                self.is_index_member(e),
+                *optional,
+                ty,
+                span,
+            )),
 
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }

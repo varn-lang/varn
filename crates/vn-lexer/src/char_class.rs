@@ -24,11 +24,6 @@ pub(crate) fn is_identifier_start(c: u8) -> bool {
 }
 
 #[inline]
-pub(crate) fn is_identifier_start_char(c: char) -> bool {
-    c.is_alphabetic() || c == '_' || c == '$'
-}
-
-#[inline]
 pub(crate) fn is_identifier_part(c: u8) -> bool {
     is_identifier_start(c) || is_digit(c)
 }

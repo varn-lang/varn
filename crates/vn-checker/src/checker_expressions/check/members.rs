@@ -20,6 +20,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let arena = self.ast_arena;
+        let computed = computed && self.is_index_access(rec, expr, bind);
         let property_range = arena.expr(property).range;
         let called = std::mem::replace(&mut self.cursor.callee_position, false);
         if !called && !computed && matches!(arena.expr(object).kind, ExprKind::Super) {
@@ -65,12 +66,12 @@ impl<'r> Checker<'r> {
             return;
         }
 
-        let ExprKind::Identifier { name: prop_name } = &arena.expr(property).kind else {
+        let Some(prop_name) = self.property_name(property, bind) else {
             let prop_ty = self.infer_type(rec, expr, bind);
             self.record_type(rec, property_range.start.offset, prop_ty);
             return;
         };
-        let prop_name = bind.interner.resolve(*prop_name);
+        let prop_name = prop_name.as_str();
 
         let obj_ty = self.infer_type(rec, object, bind);
         if self.reject_dynamic_operand(&obj_ty, "access a member of", *range) {

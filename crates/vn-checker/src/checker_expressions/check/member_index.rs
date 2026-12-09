@@ -7,6 +7,50 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
+    pub(crate) fn is_index_access(
+        &mut self,
+        rec: &mut Recorder,
+        member: ExprId,
+        bind: &BindResult,
+    ) -> bool {
+        let ExprKind::Member {
+            object,
+            property,
+            computed: true,
+            ..
+        } = &self.ast_arena.expr(member).kind
+        else {
+            return false;
+        };
+        let (object, property) = (*object, *property);
+        let ExprKind::StrLiteral { value } = &self.ast_arena.expr(property).kind else {
+            return true;
+        };
+        if vn_core::identifier::is_member_name(value) {
+            return true;
+        }
+        let object_ty = self.infer_type(rec, object, bind);
+        let owner = object_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
+        let keyed = owner.keyed_collection(&self.ty_table).is_some()
+            || owner.builtin_of(&self.ty_table) == Some(vn_core::BuiltinType::Bytes);
+        if keyed || !self.member_exists_cached(&owner, value, bind) {
+            return true;
+        }
+        rec.desugar.keyed_members.insert(member.index());
+        false
+    }
+
+    pub(crate) fn property_name(&self, property: ExprId, bind: &BindResult) -> Option<String> {
+        let kind = &self.ast_arena.expr(property).kind;
+        if let ExprKind::Identifier { name } = kind {
+            Some(bind.interner.resolve(*name).to_string())
+        } else if let ExprKind::StrLiteral { value } = kind {
+            Some(value.clone())
+        } else {
+            None
+        }
+    }
+
     pub(super) fn check_member_index(
         &mut self,
         rec: &mut Recorder,

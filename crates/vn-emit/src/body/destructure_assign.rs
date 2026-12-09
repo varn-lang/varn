@@ -152,12 +152,13 @@ impl<'a> FnEmitter<'a> {
             && self.m.desugar.extension_set_members.contains_key(&offset)
         {
             self.lower_extension_assign(leaf, value, void, span)
-        } else if let ExprKind::Member {
-            object,
-            property,
-            computed: true,
-            optional: false,
-        } = &self.ast_arena.expr(leaf).kind
+        } else if self.is_index_member(leaf)
+            && let ExprKind::Member {
+                object,
+                property,
+                optional: false,
+                ..
+            } = &self.ast_arena.expr(leaf).kind
         {
             let (object, property) = (*object, *property);
             self.lower_index_assign(AssignOp::Assign, object, property, value, void, span)
