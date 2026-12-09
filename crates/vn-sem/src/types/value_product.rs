@@ -40,6 +40,7 @@ pub fn is_struct(
         }
         TypeKind::Record(_)
         | TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
@@ -70,6 +71,7 @@ pub fn is_reference_object(
         }
         TypeKind::Record(_)
         | TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)

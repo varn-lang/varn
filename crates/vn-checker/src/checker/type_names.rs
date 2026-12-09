@@ -64,6 +64,7 @@ impl<'r> Checker<'r> {
                 .iter()
                 .find_map(|member| self.alias_reaches(member, target, bind, seen)),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -118,6 +119,7 @@ impl<'r> Checker<'r> {
                 false
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::Fn(_)
             | TypeKind::Record(_)

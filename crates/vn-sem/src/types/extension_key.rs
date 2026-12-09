@@ -9,7 +9,9 @@ impl Type {
         name_of: &dyn Fn(Atom) -> Option<Arc<str>>,
     ) -> Option<Arc<str>> {
         match table.get(self.0) {
-            TypeKind::Named(name, _) | TypeKind::Generic(name, _, _) => name_of(name),
+            TypeKind::Named(name, _)
+            | TypeKind::Generic(name, _, _)
+            | TypeKind::Unique(name, _, _) => name_of(name),
             TypeKind::Primitive(primitive) => Some(Arc::from(primitive.name())),
             TypeKind::Literal(literal) => Some(Arc::from(literal.base().name())),
             TypeKind::Array(inner) => {

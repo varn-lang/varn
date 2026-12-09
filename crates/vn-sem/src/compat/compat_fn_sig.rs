@@ -57,6 +57,7 @@ pub(super) fn fn_signature_compatible_type(
             return_ok && params_accept(params, &ft2.params, bind, cache, in_progress, table)
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)
@@ -107,6 +108,7 @@ pub(super) fn types_compatible_with_fn_signature(
             ) && params_accept(&ft1.params, params, bind, cache, in_progress, table)
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

@@ -84,6 +84,7 @@ pub(super) fn literal_expr_admitted(
         TypeKind::Union(list) => table.get_list(list).iter().any(|m| match table.get(*m) {
             TypeKind::Literal(l) => is_value(l),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Union(_)
@@ -97,6 +98,7 @@ pub(super) fn literal_expr_admitted(
             | TypeKind::TypePredicate { .. } => false,
         }),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::This
         | TypeKind::Array(_)
         | TypeKind::Tuple(_)
@@ -114,6 +116,7 @@ pub(super) fn array_element_type(ty: &Type, table: &CheckerTyTable) -> Option<Ty
     match table.get(ty.0) {
         TypeKind::Array(inner) => Some(Type::resolved(inner)),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)

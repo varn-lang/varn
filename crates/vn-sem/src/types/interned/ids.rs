@@ -111,6 +111,7 @@ pub(super) fn seeded_id(kind: &InternedTypeKind) -> Option<CheckerTyId> {
         | TypeKind::Union(_)
         | TypeKind::Tuple(_)
         | TypeKind::Named(..)
+        | TypeKind::Unique(..)
         | TypeKind::Generic(..)
         | TypeKind::Fn(_)
         | TypeKind::Record(_)

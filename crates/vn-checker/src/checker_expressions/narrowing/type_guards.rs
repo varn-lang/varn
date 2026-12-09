@@ -75,11 +75,23 @@ impl<'r> Checker<'r> {
                                         let m_kind = self.ty_table.get(m.0);
                                         match (m_kind, target_kind) {
                                             (TypeKind::Array(_), TypeKind::Array(_)) => true,
-                                            _ => *m == target_type,
+                                            _ => {
+                                                *m == target_type
+                                                    || m.is_unique_over(
+                                                        &target_type,
+                                                        &self.ty_table,
+                                                    )
+                                            }
                                         }
                                     })
                                     .collect(),
+                                TypeKind::Unique(..)
+                                    if orig.is_unique_over(&target_type, &self.ty_table) =>
+                                {
+                                    vec![orig]
+                                }
                                 TypeKind::Primitive(_)
+                                | TypeKind::Unique(..)
                                 | TypeKind::Literal(_)
                                 | TypeKind::This
                                 | TypeKind::Array(_)

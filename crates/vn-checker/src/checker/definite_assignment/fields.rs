@@ -12,6 +12,7 @@ fn admits_null(kind: &AstTypeKind) -> bool {
         TypeKind::Primitive(LangPrimitive::Null | LangPrimitive::Dynamic) => true,
         TypeKind::Union(members) => members.iter().any(|m| admits_null(&m.kind)),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

@@ -91,7 +91,7 @@ impl<'r> Checker<'r> {
                 }
                 false
             }
-            kind @ (TypeKind::Primitive(_) | TypeKind::Literal(_)) => {
+            kind @ (TypeKind::Primitive(_) | TypeKind::Unique(..) | TypeKind::Literal(_)) => {
                 let name = kind.lang_name().unwrap_or_default();
                 if let Some(b) = &bind.core
                     && let Some(members) = b.types.classes.get(name)

@@ -293,7 +293,8 @@ impl<'r> Checker<'r> {
             | TypeKind::Generic(_, _, _)
             | TypeKind::Record(_)
             | TypeKind::Interface(_)
-            | TypeKind::EnumVariant { .. } => true,
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::Unique(..) => true,
             TypeKind::Primitive(p) => matches!(
                 p,
                 vn_core::LangPrimitive::Dynamic

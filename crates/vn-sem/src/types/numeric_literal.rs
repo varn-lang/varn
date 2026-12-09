@@ -148,6 +148,7 @@ pub fn float_literal_adoption(target: &Type, value: f64, table: &CheckerTyTable)
                 .find_map(|member| float_literal_adoption(&member, value, table))
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)
@@ -204,6 +205,7 @@ pub fn int_literal_adoption(target: &Type, value: i64, table: &CheckerTyTable) -
                 .find_map(|candidate| int_literal_adoption(&candidate, value, table))
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

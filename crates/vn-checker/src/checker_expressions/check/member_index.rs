@@ -134,6 +134,7 @@ impl<'r> Checker<'r> {
                 Some(Type::Int)
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
@@ -199,7 +200,7 @@ impl<'r> Checker<'r> {
                 }
             }
             let not_indexable = match check_kind {
-                TypeKind::Union(_) | TypeKind::Fn(_) => true,
+                TypeKind::Union(_) | TypeKind::Fn(_) | TypeKind::Unique(..) => true,
                 TypeKind::Primitive(p) => !matches!(
                     p,
                     vn_core::LangPrimitive::Str

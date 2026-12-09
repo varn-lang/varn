@@ -83,6 +83,7 @@ impl Reach {
         self.entries.insert(id, kind);
         match kind {
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Named(..) => {}
@@ -108,7 +109,9 @@ impl Reach {
 fn kind_atoms(kind: &InternedTypeKind, out: &mut Vec<Atom>) {
     match *kind {
         TypeKind::Literal(TypeLiteral::Str(n)) => out.push(n),
-        TypeKind::Named(n, origin) | TypeKind::Generic(n, _, origin) => {
+        TypeKind::Named(n, origin)
+        | TypeKind::Generic(n, _, origin)
+        | TypeKind::Unique(n, origin, _) => {
             out.push(n);
             out.extend(origin);
         }

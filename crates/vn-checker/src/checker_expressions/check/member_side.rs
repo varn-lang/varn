@@ -31,6 +31,7 @@ impl<'r> Checker<'r> {
                 origin.map(|o| self.resolve_bind_atom(bind, o)),
             ),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -232,6 +233,7 @@ impl<'r> Checker<'r> {
                 return member == vn_core::MemberKey::Length.name();
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)

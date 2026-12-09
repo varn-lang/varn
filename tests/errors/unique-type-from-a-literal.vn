@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+type UserId = unique int;
+type OrderId = unique int;
+const id: UserId = 5;
+print(id);

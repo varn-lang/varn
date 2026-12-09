@@ -18,6 +18,7 @@ impl<'r> Checker<'r> {
             TypeKind::Array(_)
             | TypeKind::Tuple(_)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_) => false,
             TypeKind::Named(..) | TypeKind::Generic(..) => !matches!(
                 builtin,

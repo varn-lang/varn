@@ -31,6 +31,7 @@ impl<'r> Checker<'r> {
                 o.map(|o| std::sync::Arc::from(bind.interner.resolve(o))),
             ),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

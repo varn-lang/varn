@@ -90,6 +90,7 @@ impl CheckerTyTable {
             }
             TypeKind::Generic(..)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

@@ -3,7 +3,10 @@ use super::*;
 impl<'a> Scopes<'a> {
     pub(super) fn ty(&mut self, node: &TypeNode) {
         match &node.kind {
-            TypeKind::Primitive(_) | TypeKind::Literal(_) | TypeKind::This => {}
+            TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
+            | TypeKind::Literal(_)
+            | TypeKind::This => {}
             TypeKind::Array(inner) => self.ty(inner),
             TypeKind::Union(list) | TypeKind::Tuple(list) => {
                 for item in list {

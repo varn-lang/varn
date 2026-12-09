@@ -1,0 +1,52 @@
+import { describe, it, expect } from "std:test";
+
+function label(id: UserId): str {
+    return `user ${id}`;
+}
+
+function describeKey(key: UserId | str): str {
+    if (key is int) {
+        const kept: UserId = key;
+        return label(kept);
+    }
+    const name: str = key;
+    return name;
+}
+
+type UserId = unique int;
+type Meters = unique float;
+type Email = unique str;
+
+struct User {
+    id: UserId;
+}
+
+await describe("a unique type", async () => {
+    await it("is built from its base with as and goes back the same way", async () => {
+        const id = 7 as UserId;
+        const raw: int = id as int;
+        expect(raw + 1).toBe(8);
+        expect(label(id)).toBe("user 7");
+        expect(("a@b.c" as Email as str).length).toBe(5);
+    });
+
+    await it("compares and orders within its own type", async () => {
+        expect((7 as UserId) == (7 as UserId)).toBe(true);
+        expect((1.5 as Meters) < (2.0 as Meters)).toBe(true);
+        expect(new User(id: 1 as UserId) == new User(id: 1 as UserId)).toBe(true);
+    });
+
+    await it("keys maps and sets like its base", async () => {
+        const names = new Map<UserId, str>();
+        names.set(3 as UserId, "ana");
+        expect(names.get(3 as UserId)).toBe("ana");
+        const seen = new Set<UserId>();
+        seen.add(4 as UserId);
+        expect(seen.has(4 as UserId)).toBe(true);
+    });
+
+    await it("stays distinct through an is test on its base", async () => {
+        expect(describeKey(2 as UserId)).toBe("user 2");
+        expect(describeKey("ana")).toBe("ana");
+    });
+});

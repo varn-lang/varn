@@ -1,0 +1,7 @@
+// expect: error[VN3036]
+type UserId = unique int;
+type OrderId = unique int;
+const value: int | str = 1;
+if (value is UserId) {
+    print(value);
+}

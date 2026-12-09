@@ -106,6 +106,7 @@ impl<'r> Checker<'r> {
                     Some("cannot assign to a character of a string: strings are immutable")
                 }
                 TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
                 | TypeKind::This
                 | TypeKind::Array(_)
                 | TypeKind::Union(_)
@@ -188,6 +189,7 @@ impl<'r> Checker<'r> {
         let (name, origin) = match self.ty_table.get(ty.0) {
             TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => (name, origin),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

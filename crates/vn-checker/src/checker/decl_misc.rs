@@ -38,6 +38,7 @@ impl<'r> Checker<'r> {
                 Some(p.name().into())
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

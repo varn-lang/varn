@@ -44,6 +44,10 @@ impl ReceiverPattern {
                     }),
                 }
             }
+            TypeKind::Unique(name, _, _) => Some(Self::Named {
+                name: name_of(name)?,
+                args: Vec::new(),
+            }),
             TypeKind::Generic(name, args, _) => {
                 let name = name_of(name)?;
                 let args: Option<Vec<Self>> = table

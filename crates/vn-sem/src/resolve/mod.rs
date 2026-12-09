@@ -44,6 +44,12 @@ pub fn resolve_type_node(
             nominal::resolve_generic_type(path, args, ctx, interner, table)
         }
         TypeKind::Named(path, ()) => nominal::resolve_named_type(path, ctx, interner, table),
+        TypeKind::Unique(path, (), base) => Type::unique(
+            &path.dotted(interner),
+            ctx.and_then(|c| c.source_file()),
+            *base,
+            table,
+        ),
         TypeKind::Fn((params, ret)) => {
             functions::resolve_fn_type(params, ret, ctx, interner, table)
         }

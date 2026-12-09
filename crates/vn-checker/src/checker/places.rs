@@ -90,6 +90,7 @@ impl<'r> Checker<'r> {
                 origin.map(|o| self.resolve_bind_atom(bind, o)),
             ),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

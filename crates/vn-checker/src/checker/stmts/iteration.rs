@@ -90,6 +90,7 @@ impl Checker<'_> {
             TypeKind::Record(_)
             | TypeKind::Interface(_)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
@@ -186,6 +187,7 @@ impl Checker<'_> {
         match self.ty_table.get(member.0) {
             TypeKind::Fn(fid) => Some(Type::resolved(self.ty_table.get_function(fid).return_type)),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

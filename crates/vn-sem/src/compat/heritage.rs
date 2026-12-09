@@ -18,7 +18,7 @@ fn is_closed(
     table: &CheckerTyTable,
 ) -> bool {
     match table.get(id) {
-        TypeKind::Primitive(_) | TypeKind::Literal(_) => true,
+        TypeKind::Primitive(_) | TypeKind::Unique(..) | TypeKind::Literal(_) => true,
         TypeKind::Named(name, _) => {
             resolve_atom(Some(bind), name).is_some_and(|n| !params.iter().any(|p| p.as_ref() == n))
         }

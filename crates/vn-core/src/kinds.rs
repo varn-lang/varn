@@ -33,6 +33,7 @@ pub enum TypeKind<T, N, C, F, O, I, P, M> {
     Union(C),
     Tuple(C),
     Named(P, M),
+    Unique(P, M, LangPrimitive),
     Generic(P, C, M),
     Fn(F),
     Record(O),
@@ -62,6 +63,7 @@ impl<T, N, C, F, O, I, P, M> TypeKind<T, N, C, F, O, I, P, M> {
             | TypeKind::Union(_)
             | TypeKind::Tuple(_)
             | TypeKind::Named(..)
+            | TypeKind::Unique(..)
             | TypeKind::Generic(..)
             | TypeKind::Fn(_)
             | TypeKind::Record(_)

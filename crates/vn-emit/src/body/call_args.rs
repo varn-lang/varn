@@ -258,6 +258,7 @@ fn checked_widen_ty(
     let rest_inner = |param: &vn_sem::output::CheckedParam| match table.get(param.ty.0) {
         vn_core::TypeKind::Array(inner) => Some(vn_sem::types::Type::resolved(inner)),
         vn_core::TypeKind::Primitive(_)
+        | vn_core::TypeKind::Unique(..)
         | vn_core::TypeKind::Literal(_)
         | vn_core::TypeKind::This
         | vn_core::TypeKind::Union(_)

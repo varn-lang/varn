@@ -13,6 +13,7 @@ pub fn numeric_operand(t: &Type, table: &CheckerTyTable) -> Option<vn_core::Nume
         TypeKind::Primitive(vn_core::LangPrimitive::Decimal) => Some(NumericOperand::Decimal),
         TypeKind::Primitive(vn_core::LangPrimitive::BigInt) => Some(NumericOperand::BigInt),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

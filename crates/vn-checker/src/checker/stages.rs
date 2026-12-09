@@ -224,6 +224,7 @@ pub(super) fn assemble(
                             )
                             .awaits_inference(),
                             vn_core::TypeKind::Primitive(_)
+                            | vn_core::TypeKind::Unique(..)
                             | vn_core::TypeKind::Literal(_)
                             | vn_core::TypeKind::This
                             | vn_core::TypeKind::Array(_)

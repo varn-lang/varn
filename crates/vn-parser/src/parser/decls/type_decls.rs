@@ -3,8 +3,11 @@ use crate::error::PResult;
 use crate::stream::TokenStream;
 use crate::types::{parse_type, parse_type_params};
 use vn_core::ast::decl::Decl;
-use vn_core::ast::{InterfaceDecl, InterfaceMember, NamespaceDecl, StmtKind, TypeAliasDecl};
-use vn_core::{ErrorCode, TokenKind};
+use vn_core::ast::{
+    InterfaceDecl, InterfaceMember, NamespaceDecl, QualifiedName, StmtKind, TypeAliasDecl,
+    TypeNode, TypeParam,
+};
+use vn_core::{Atom, ContextualKeyword, ErrorCode, LangPrimitive, TokenKind, TypeKind};
 
 pub fn parse_interface_decl(s: &mut TokenStream) -> PResult<InterfaceDecl> {
     let range = s.range();
@@ -186,7 +189,13 @@ pub fn parse_type_alias_decl(s: &mut TokenStream) -> PResult<Decl> {
 
     s.expect(TokenKind::Eq)?;
 
-    let alias = parse_type(s)?;
+    let alias = if ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Unique)
+        && s.peek_kind(1) != TokenKind::Semicolon
+    {
+        parse_unique_base(s, id, &type_params)?
+    } else {
+        parse_type(s)?
+    };
     s.eat_semicolon();
     let full_range = s.span_from(range);
     Ok(Decl::TypeAlias(TypeAliasDecl {
@@ -197,6 +206,31 @@ pub fn parse_type_alias_decl(s: &mut TokenStream) -> PResult<Decl> {
         alias,
         range: full_range,
     }))
+}
+
+fn parse_unique_base(
+    s: &mut TokenStream,
+    id: Atom,
+    type_params: &[TypeParam],
+) -> PResult<TypeNode> {
+    let range = s.range();
+    s.advance();
+    let name_range = s.range();
+    let base = LangPrimitive::of(s.lexeme()).filter(|p| p.is_value());
+    let node = parse_type(s)?;
+    let bare = matches!(node.kind, TypeKind::Primitive(_) | TypeKind::Named(..));
+    let Some(base) = base.filter(|_| bare && type_params.is_empty()) else {
+        s.push_error(
+            "`unique` makes a distinct type from a number, `str`, `char`, `bool`, `bigint` or `decimal`, without type parameters"
+                .to_string(),
+            s.span_from(range),
+        );
+        return Ok(node);
+    };
+    Ok(s.type_node(
+        s.span_from(range),
+        TypeKind::Unique(QualifiedName::single(id, name_range), (), base),
+    ))
 }
 
 pub fn parse_namespace_decl(s: &mut TokenStream, is_declare: bool) -> PResult<NamespaceDecl> {

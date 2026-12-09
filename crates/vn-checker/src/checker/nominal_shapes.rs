@@ -128,6 +128,7 @@ impl Checker<'_> {
                     self.resolve_nominal_shape(bind, target, parents)
                 }
                 TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
                 | TypeKind::Literal(_)
                 | TypeKind::This
                 | TypeKind::Array(_)
@@ -153,6 +154,7 @@ impl Checker<'_> {
                 (name, origin, self.ty_table.get_list(list).to_vec())
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -284,6 +286,7 @@ impl Checker<'_> {
                 (name, origin, self.ty_table.get_list(list).to_vec())
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

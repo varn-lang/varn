@@ -71,7 +71,9 @@ fn hashable_kind(
     table: &CheckerTyTable,
 ) -> bool {
     match table.get(ty.0) {
-        TypeKind::Primitive(primitive) => primitive_is_hashable(primitive),
+        TypeKind::Primitive(primitive) | TypeKind::Unique(_, _, primitive) => {
+            primitive_is_hashable(primitive)
+        }
         TypeKind::Literal(literal) => primitive_is_hashable(literal.base()),
         TypeKind::EnumVariant {
             type_args,

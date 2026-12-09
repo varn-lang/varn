@@ -79,7 +79,7 @@ pub(crate) fn type_children(node: &TypeNode) -> Vec<&TypeNode> {
             .iter()
             .chain(std::iter::once(payload_ty.as_ref()))
             .collect(),
-        K::Primitive(_) | K::Literal(_) | K::This | K::Named(..) => {
+        K::Primitive(_) | K::Unique(..) | K::Literal(_) | K::This | K::Named(..) => {
             vec![]
         }
     }

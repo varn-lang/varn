@@ -102,6 +102,7 @@ fn extract_type_identifier(state: &DocumentState, ty: &vn_sem::types::Type) -> O
             }
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Tuple(_)

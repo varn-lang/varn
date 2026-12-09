@@ -19,6 +19,7 @@ impl Type {
                 BuiltinType::identify(name, origin)
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
@@ -45,6 +46,7 @@ impl Type {
             TypeKind::Array(_)
             | TypeKind::Named(..)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)

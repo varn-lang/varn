@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+type UserId = unique int;
+type OrderId = unique int;
+function find(id: UserId): void {}
+find(5 as OrderId);

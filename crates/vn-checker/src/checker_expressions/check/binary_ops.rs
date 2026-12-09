@@ -93,6 +93,11 @@ impl<'r> Checker<'r> {
                     same_numeric
                         || (l_base == Type::Str && r_base == Type::Str)
                         || (l_base == Type::Char && r_base == Type::Char)
+                        || (l_base == r_base
+                            && matches!(
+                                self.ty_table.get(l_base.0),
+                                vn_core::TypeKind::Unique(_, _, base) if base.is_ordered()
+                            ))
                 }
                 BinOp::Eq | BinOp::Ne => {
                     if both_numeric {

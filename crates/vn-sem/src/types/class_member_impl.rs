@@ -27,6 +27,7 @@ impl ClassMemberInfo {
                 format_fn_params(&table.get_function(fid).params.clone(), table, interner)
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

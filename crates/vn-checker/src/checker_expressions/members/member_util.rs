@@ -107,6 +107,7 @@ pub(crate) fn extension_applies(
             .first()
             .map(|p| Type::resolved(p.ty)),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

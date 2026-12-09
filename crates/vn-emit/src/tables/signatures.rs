@@ -24,6 +24,7 @@ pub(crate) fn intern_signature(
             )
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

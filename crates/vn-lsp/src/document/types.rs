@@ -32,6 +32,7 @@ impl SemanticDB {
         match ty.kind(&types) {
             TypeKind::Fn(f) => Some(types.get_function(f).clone()),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -51,6 +52,7 @@ impl SemanticDB {
             TypeKind::Fn(_) => self.fn_shape(ty),
             TypeKind::Union(list) => self.ty_list(list).iter().find_map(|t| self.fn_shape(t)),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -105,6 +107,7 @@ impl SemanticDB {
             | TypeKind::Record(_)
             | TypeKind::Interface(_)
             | TypeKind::EnumVariant { .. }
+            | TypeKind::Unique(..)
             | TypeKind::TypePredicate { .. } => None,
         }
     }

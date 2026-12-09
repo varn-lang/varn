@@ -140,7 +140,7 @@ fn lower_kind(
     names: &dyn NameResolver,
 ) -> BackendTy {
     match *kind {
-        TypeKind::Primitive(p) => lower_primitive(p),
+        TypeKind::Primitive(p) | TypeKind::Unique(_, _, p) => lower_primitive(p),
         TypeKind::Literal(l) => BackendTy::Literal(match l {
             vn_core::TypeLiteral::Int(n) => vn_core::TypeLiteral::Int(n),
             vn_core::TypeLiteral::Bool(b) => vn_core::TypeLiteral::Bool(b),
@@ -321,6 +321,7 @@ fn lower_builtin(
         TypeKind::Array(el) => vec![Type::resolved(el)],
         TypeKind::Named(..)
         | TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)

@@ -88,6 +88,7 @@ impl Checker<'_> {
             }
             TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => (name, origin),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

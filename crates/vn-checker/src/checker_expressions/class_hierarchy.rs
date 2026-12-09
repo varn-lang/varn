@@ -106,6 +106,7 @@ impl<'r> Checker<'r> {
                 self.ancestry_any(local, bind, is_core_error)
             }),
             vn_core::TypeKind::Primitive(_)
+            | vn_core::TypeKind::Unique(..)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::Array(_)
             | vn_core::TypeKind::Tuple(_)

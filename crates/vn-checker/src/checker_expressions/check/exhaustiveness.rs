@@ -230,6 +230,7 @@ fn closed_members(subject: &Type, table: &mut CheckerTyTable) -> Option<Vec<Type
             split_bool(Type::Bool, &mut out, table)
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

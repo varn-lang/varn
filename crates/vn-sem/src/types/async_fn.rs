@@ -58,6 +58,7 @@ pub fn awaited(ty: &Type, table: &CheckerTyTable) -> Type {
             Type::resolved(table.get_list(args)[0])
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

@@ -1,0 +1,4 @@
+// expect: error[VN3014]
+type UserId = unique int;
+type OrderId = unique int;
+print((5 as UserId) as OrderId);

@@ -94,6 +94,7 @@ pub fn infer_new(
                 return Type::generic_atom(name, arg_tys, origin, table);
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

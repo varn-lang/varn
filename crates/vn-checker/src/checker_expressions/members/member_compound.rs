@@ -184,7 +184,7 @@ impl<'r> Checker<'r> {
             TypeKind::Tuple(_) if key == vn_core::MemberKey::Length.name() => {
                 Some((Type::Int, super::member_auth::MemberAuth::none()))
             }
-            kind @ (TypeKind::Primitive(_) | TypeKind::Literal(_)) => {
+            kind @ (TypeKind::Primitive(_) | TypeKind::Unique(..) | TypeKind::Literal(_)) => {
                 let name = kind.lang_name().unwrap_or_default();
                 intrinsic_member_info(bind, name, key)
             }

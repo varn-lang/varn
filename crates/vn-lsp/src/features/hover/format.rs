@@ -22,6 +22,7 @@ pub fn format_type_params_str(state: &DocumentState, ty: &vn_sem::types::Type) -
             format!("<{}>", names.join(", "))
         }
         vn_core::TypeKind::Primitive(_)
+        | vn_core::TypeKind::Unique(..)
         | vn_core::TypeKind::Literal(_)
         | vn_core::TypeKind::This
         | vn_core::TypeKind::Array(_)
@@ -36,12 +37,35 @@ pub fn format_type_params_str(state: &DocumentState, ty: &vn_sem::types::Type) -
     }
 }
 
+fn format_alias(state: &DocumentState, sym: SymbolView<'_>) -> String {
+    match state.db.ty_kind(sym.ty()) {
+        vn_core::TypeKind::Unique(_, _, base) => {
+            format!("type {} = unique {}", sym.name(), base.name())
+        }
+        vn_core::TypeKind::Primitive(_)
+        | vn_core::TypeKind::Literal(_)
+        | vn_core::TypeKind::This
+        | vn_core::TypeKind::Array(_)
+        | vn_core::TypeKind::Union(_)
+        | vn_core::TypeKind::Tuple(_)
+        | vn_core::TypeKind::Named(..)
+        | vn_core::TypeKind::Generic(..)
+        | vn_core::TypeKind::Fn(_)
+        | vn_core::TypeKind::Record(_)
+        | vn_core::TypeKind::Interface(_)
+        | vn_core::TypeKind::EnumVariant { .. }
+        | vn_core::TypeKind::TypePredicate { .. } => {
+            format!("type {} = {}", sym.name(), sym.type_str())
+        }
+    }
+}
+
 pub fn format_signature(state: &DocumentState, sym: SymbolView<'_>) -> String {
     match sym.kind() {
         SymbolKind::Function | SymbolKind::Method => format_fn(sym),
         SymbolKind::Class => format_class(state, sym),
         SymbolKind::Interface => format_interface(state, sym),
-        SymbolKind::TypeAlias => format!("type {} = {}", sym.name(), sym.type_str()),
+        SymbolKind::TypeAlias => format_alias(state, sym),
         SymbolKind::Enum => format!("enum {}", sym.name()),
         SymbolKind::Namespace => format_namespace(state, sym),
         SymbolKind::Const => format_binding("const", sym),

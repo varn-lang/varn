@@ -229,7 +229,8 @@ pub fn get_members_of_type(
                 }
             }
         }
-        TypeKind::This
+        TypeKind::Unique(..)
+        | TypeKind::This
         | TypeKind::Fn(_)
         | TypeKind::EnumVariant { .. }
         | TypeKind::TypePredicate { .. } => {}

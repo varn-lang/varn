@@ -149,7 +149,7 @@ fn walk(ctx: &mut Ctx, id: crate::types::CheckerTyId, pol: Pol, shadow: &[String
         TypeKind::TypePredicate { target_type, .. } => {
             walk_both(ctx, target_type, shadow);
         }
-        TypeKind::Primitive(_) | TypeKind::Literal(_) | TypeKind::This => {}
+        TypeKind::Primitive(_) | TypeKind::Unique(..) | TypeKind::Literal(_) | TypeKind::This => {}
     }
 }
 
@@ -186,6 +186,7 @@ pub fn measure_params(
                         walk(&mut ctx, ft.return_type, Pol::Out, &shadow);
                     }
                     TypeKind::Primitive(_)
+                    | TypeKind::Unique(..)
                     | TypeKind::Literal(_)
                     | TypeKind::This
                     | TypeKind::Array(_)

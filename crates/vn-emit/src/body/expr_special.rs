@@ -155,6 +155,7 @@ impl<'a> FnEmitter<'a> {
             vn_core::TypeKind::Tuple(_) => Some(tag(RuntimeKind::Tuple.name())),
             vn_core::TypeKind::Fn(_) => Some(tag(RuntimeKind::Function.name())),
             vn_core::TypeKind::Primitive(_)
+            | vn_core::TypeKind::Unique(..)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::This
             | vn_core::TypeKind::Record(_)

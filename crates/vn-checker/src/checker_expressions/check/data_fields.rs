@@ -26,6 +26,7 @@ impl<'r> Checker<'r> {
             TypeKind::Named(..) | TypeKind::Generic(..) => self.nominal_data_fields(ty, bind),
             TypeKind::Record(_)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

@@ -57,6 +57,7 @@ impl Checker<'_> {
                     && view.resolve_type_alias(name, origin).is_none()
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -105,6 +106,7 @@ impl Checker<'_> {
             }
             TypeKind::Literal(_)
             | TypeKind::EnumVariant { .. }
+            | TypeKind::Unique(..)
             | TypeKind::TypePredicate { .. } => true,
             TypeKind::Union(list) => self
                 .ty_table
@@ -130,6 +132,7 @@ impl Checker<'_> {
                         }
                         TypeKind::Named(..) => true,
                         TypeKind::Primitive(_)
+                        | TypeKind::Unique(..)
                         | TypeKind::Literal(_)
                         | TypeKind::This
                         | TypeKind::Array(_)

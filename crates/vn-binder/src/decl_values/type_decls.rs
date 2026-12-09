@@ -12,6 +12,15 @@ impl<'r> super::super::Binder<'r> {
 
         let ty = if has_type_params {
             vn_sem::types::Type::Dynamic
+        } else if let vn_core::TypeKind::Unique(_, (), base) = t.alias.kind {
+            let name = self.declared_type_name(t.id, t.ast_id);
+            self.note_type_decl(&name, self.current, t.range);
+            Type::unique(
+                &name,
+                Some(self.source_file.as_ref()),
+                base,
+                Arc::make_mut(&mut self.ty_table),
+            )
         } else {
             self.resolve_type(&t.alias)
         };

@@ -35,7 +35,7 @@ impl ContractTy {
                     .map(Self::of_primitive)
                     .unwrap_or(Self::Named(name))
             }
-            TypeKind::Primitive(p) => Self::of_primitive(*p),
+            TypeKind::Primitive(p) | TypeKind::Unique(_, _, p) => Self::of_primitive(*p),
             TypeKind::TypePredicate { .. } => Self::Bool,
             TypeKind::Array(inner) => Self::Array(Box::new(Self::from_node(inner, interner))),
             TypeKind::Tuple(items) => Self::Tuple(Self::all(items, interner)),

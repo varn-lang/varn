@@ -69,7 +69,7 @@ impl Checker<'_> {
             TypeKind::Record(_) => {
                 "a record is a key only when every field is one: this record holds a field that is not (an array, a Map, a Set, a function or a record of those)"
             }
-            TypeKind::Primitive(_)
+            TypeKind::Primitive(_) | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)

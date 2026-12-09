@@ -92,6 +92,7 @@ impl Checker<'_> {
                 origin.map(|o| self.resolve_bind_atom(bind, o)),
             ),
             vn_core::TypeKind::Primitive(_)
+            | vn_core::TypeKind::Unique(..)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::This
             | vn_core::TypeKind::Array(_)
@@ -132,6 +133,7 @@ impl Checker<'_> {
                 ty.map_generics(&mapping, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
             }
             vn_core::TypeKind::Primitive(_)
+            | vn_core::TypeKind::Unique(..)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::This
             | vn_core::TypeKind::Array(_)
@@ -147,6 +149,7 @@ impl Checker<'_> {
         Some(match self.ty_table.get(ty.0) {
             vn_core::TypeKind::Fn(fid) => self.ty_table.get_function(fid).params.clone(),
             vn_core::TypeKind::Primitive(_)
+            | vn_core::TypeKind::Unique(..)
             | vn_core::TypeKind::Literal(_)
             | vn_core::TypeKind::This
             | vn_core::TypeKind::Array(_)

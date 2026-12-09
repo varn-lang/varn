@@ -48,6 +48,12 @@ manda el código (Ley 12).
   (`boolean-discriminant-narrows.test.vn`).
 - Un alias vale en todo su alcance, también antes de declararse
   (`type-alias-before-its-declaration.test.vn`).
+- `type UserId = unique int` declara un tipo distinto sobre un número, `str`,
+  `char`, `bool`, `bigint` o `decimal`. Se entra y se sale solo con `as`, se
+  compara y ordena solo consigo mismo, y no tiene miembros ni aritmética. En
+  ejecución es su tipo base, así que `is UserId` no existe
+  (`unique-types.test.vn`, `unique-types-do-not-mix.vn`,
+  `unique-type-has-no-arithmetic.vn`, `unique-type-is-not-tested-at-runtime.vn`).
 
 ## 2. Nulabilidad y estrechamiento
 

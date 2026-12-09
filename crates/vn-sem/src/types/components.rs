@@ -46,6 +46,7 @@ impl Type {
             }
             TypeKind::TypePredicate { target_type, .. } => ids.push(target_type),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Named(..) => {}

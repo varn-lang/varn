@@ -96,6 +96,7 @@ impl<'r> Checker<'r> {
                                 )
                             }
                             TypeKind::Primitive(_)
+                            | TypeKind::Unique(..)
                             | TypeKind::Literal(_)
                             | TypeKind::This
                             | TypeKind::Array(_)
@@ -137,6 +138,7 @@ impl<'r> Checker<'r> {
                             .collect()
                     }
                     TypeKind::Primitive(_)
+                    | TypeKind::Unique(..)
                     | TypeKind::Literal(_)
                     | TypeKind::This
                     | TypeKind::Array(_)

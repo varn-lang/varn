@@ -217,6 +217,7 @@ impl<'r> Checker<'r> {
                 None => true,
             },
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::Array(_)
             | TypeKind::Tuple(_)

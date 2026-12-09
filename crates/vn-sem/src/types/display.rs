@@ -58,6 +58,7 @@ impl fmt::Display for TypeDisplay<'_> {
                     write!(f, "({})[]", self.child(t))
                 }
                 TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
                 | TypeKind::Literal(_)
                 | TypeKind::This
                 | TypeKind::Array(_)
@@ -87,6 +88,7 @@ impl fmt::Display for TypeDisplay<'_> {
                 }
                 Ok(())
             }
+            TypeKind::Unique(name, _, _) => write!(f, "{}", self.name(name)),
             TypeKind::Named(name, origin) => {
                 let name_str = self.name(name);
                 if name_str == "*" {

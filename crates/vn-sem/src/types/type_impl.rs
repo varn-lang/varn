@@ -60,6 +60,7 @@ impl Type {
                 shared.map_or(*self, base)
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::This
             | TypeKind::Array(_)
             | TypeKind::Tuple(_)
@@ -102,6 +103,17 @@ impl Type {
     pub fn named(name: impl Into<Arc<str>>, table: &mut CheckerTyTable) -> Self {
         let atom = table.intern_name(&name.into());
         Type::resolved(table.intern(TypeKind::Named(atom, None)))
+    }
+
+    pub fn unique(
+        name: &str,
+        origin: Option<&str>,
+        base: vn_core::LangPrimitive,
+        table: &mut CheckerTyTable,
+    ) -> Self {
+        let name = table.intern_name(name);
+        let origin = origin.map(|o| table.intern_name(o));
+        Type::resolved(table.intern(TypeKind::Unique(name, origin, base)))
     }
 
     pub fn named_with_origin_atom(
@@ -230,6 +242,7 @@ impl Type {
                     }
                 }
                 TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
                 | TypeKind::Literal(_)
                 | TypeKind::This
                 | TypeKind::Array(_)
@@ -310,6 +323,7 @@ impl Type {
             },
             TypeKind::Array(_) => Some(vn_core::BuiltinType::Array.name()),
             TypeKind::Named(..) if self.is_bytes(table) => Some(vn_core::BuiltinType::Bytes.name()),
+            TypeKind::Unique(..) => None,
             TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)

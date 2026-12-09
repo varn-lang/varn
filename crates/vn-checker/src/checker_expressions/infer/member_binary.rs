@@ -69,6 +69,7 @@ pub(super) fn infer_member_type(
             }
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)

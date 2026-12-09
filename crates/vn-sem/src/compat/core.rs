@@ -99,6 +99,7 @@ pub(super) fn types_compatible_impl(
     let given_alias = match d {
         TypeKind::Union(_) => super::nominal::expanded_alias(inferred, bind, table),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

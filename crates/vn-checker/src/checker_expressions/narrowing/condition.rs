@@ -85,6 +85,7 @@ impl<'r> Checker<'r> {
                 | LangPrimitive::Error,
             ) => false,
             TypeKind::Literal(TypeLiteral::Bool(_)) => false,
+            TypeKind::Unique(_, _, base) => base != LangPrimitive::Bool,
             TypeKind::Literal(TypeLiteral::Int(_) | TypeLiteral::Str(_) | TypeLiteral::Char(_)) => {
                 true
             }

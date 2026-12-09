@@ -55,7 +55,7 @@ impl<'r> Checker<'r> {
             TypeKind::Record(mid) | TypeKind::Interface(mid) => self.member_object(mid, key),
             TypeKind::Union(list) => self.member_union(list, key, bind),
             TypeKind::Array(inner) => self.member_array(inner, key, bind),
-            kind @ (TypeKind::Primitive(_) | TypeKind::Literal(_)) => {
+            kind @ (TypeKind::Primitive(_) | TypeKind::Unique(..) | TypeKind::Literal(_)) => {
                 self.member_scalar(&kind, key, bind)
             }
             TypeKind::Tuple(_) if key == vn_core::MemberKey::Length.name() => {
@@ -245,6 +245,7 @@ impl<'r> Checker<'r> {
                 None
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -271,6 +272,7 @@ impl<'r> Checker<'r> {
                         (ft.params, ft.return_type, ft.type_params)
                     }
                     vn_core::TypeKind::Primitive(_)
+                    | vn_core::TypeKind::Unique(..)
                     | vn_core::TypeKind::Literal(_)
                     | vn_core::TypeKind::This
                     | vn_core::TypeKind::Array(_)

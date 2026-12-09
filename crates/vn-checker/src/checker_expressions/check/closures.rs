@@ -180,6 +180,17 @@ impl<'r> Checker<'r> {
         {
             return true;
         }
+        if let vn_core::TypeKind::Unique(_, _, base) = self.ty_table.get(source_base.0)
+            && Type::primitive(base, Arc::make_mut(&mut self.ty_table)) == target_base
+        {
+            return true;
+        }
+        if let vn_core::TypeKind::Unique(_, _, base) = self.ty_table.get(target_base.0) {
+            let base = Type::primitive(base, Arc::make_mut(&mut self.ty_table));
+            if self.value_fits(rec, &base, source, expression, Some(bind)) {
+                return true;
+            }
+        }
         let members_of = |checker: &Self, t: &Type| -> Option<Vec<Type>> {
             match checker.ty_table.get(t.0) {
                 vn_core::TypeKind::Union(list) => Some(
@@ -191,6 +202,7 @@ impl<'r> Checker<'r> {
                         .collect(),
                 ),
                 vn_core::TypeKind::Primitive(_)
+                | vn_core::TypeKind::Unique(..)
                 | vn_core::TypeKind::Literal(_)
                 | vn_core::TypeKind::This
                 | vn_core::TypeKind::Array(_)

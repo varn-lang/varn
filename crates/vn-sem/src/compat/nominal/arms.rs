@@ -45,6 +45,7 @@ pub fn class_value_arm(
                 .collect(),
             TypeKind::Named(..)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -76,6 +77,7 @@ pub fn class_value_arm(
                 )
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

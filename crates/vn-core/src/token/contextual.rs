@@ -5,5 +5,6 @@ crate::named_enum! {
         Infer => "infer",
         Satisfies => "satisfies",
         Meta => "meta",
+        Unique => "unique",
     }
 }

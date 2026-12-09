@@ -40,6 +40,7 @@ impl<'r> Checker<'r> {
                 names
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

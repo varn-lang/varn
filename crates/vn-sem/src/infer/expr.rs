@@ -38,6 +38,7 @@ pub fn infer_expr_type(
                     Type::resolved(table.get_list(args)[0])
                 }
                 TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
                 | TypeKind::Literal(_)
                 | TypeKind::This
                 | TypeKind::Array(_)
@@ -100,6 +101,7 @@ pub fn infer_expr_type(
                 UnaryOp::BitNot => match table.get(inner.0) {
                     TypeKind::Primitive(vn_core::LangPrimitive::INT) => Type::Int,
                     TypeKind::Primitive(_)
+                    | TypeKind::Unique(..)
                     | TypeKind::Literal(_)
                     | TypeKind::This
                     | TypeKind::Array(_)

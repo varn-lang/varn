@@ -33,6 +33,7 @@ impl Checker<'_> {
                 }
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -251,6 +252,7 @@ impl Checker<'_> {
                 .collect(),
             TypeKind::Array(inner) => vec![Type::resolved(inner)],
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)

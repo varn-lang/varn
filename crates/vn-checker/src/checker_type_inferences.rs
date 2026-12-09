@@ -147,6 +147,7 @@ pub(crate) fn collect_type_inferences(
             }
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Named(..)
@@ -165,6 +166,7 @@ fn pack_param_name(
         TypeKind::Array(inner) => inner,
         TypeKind::Named(..) => rest_ty,
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Union(_)
@@ -179,6 +181,7 @@ fn pack_param_name(
     match table.get(element) {
         TypeKind::Named(name, _) => Some(name),
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

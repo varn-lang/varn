@@ -62,6 +62,7 @@ pub(crate) fn infer_member(
             }
             TypeKind::Record(_) | TypeKind::Interface(_) => Type::Dynamic,
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)
@@ -210,6 +211,7 @@ pub(crate) fn infer_member(
                 }
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Union(_)

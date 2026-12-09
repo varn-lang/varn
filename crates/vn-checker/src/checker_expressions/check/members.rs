@@ -253,9 +253,9 @@ impl<'r> Checker<'r> {
             };
 
             let origin_module = match check_kind {
-                TypeKind::Named(_, orig) | TypeKind::Generic(_, _, orig) => {
-                    orig.map(|o| self.resolve_bind_atom(bind, o))
-                }
+                TypeKind::Named(_, orig)
+                | TypeKind::Generic(_, _, orig)
+                | TypeKind::Unique(_, orig, _) => orig.map(|o| self.resolve_bind_atom(bind, o)),
                 TypeKind::Primitive(p) => p.core_module().map(std::sync::Arc::from),
                 TypeKind::Literal(l) => l.base().core_module().map(std::sync::Arc::from),
                 TypeKind::This

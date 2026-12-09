@@ -100,6 +100,7 @@ pub fn nominal_origin(
         .and_then(|t| match table.get(t.0) {
             TypeKind::Named(_, o) | TypeKind::Generic(_, _, o) => o,
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

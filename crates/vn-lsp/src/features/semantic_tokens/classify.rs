@@ -255,6 +255,7 @@ fn is_enum_type(state: &DocumentState, ty: &Type) -> bool {
             matches!(state.symbol_map.get(state.name(n)), Some(SymbolKind::Enum))
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

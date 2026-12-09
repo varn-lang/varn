@@ -2,6 +2,7 @@ use crate::checker::places::Place;
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
 use vn_core::ast::{ExprId, TypeNode};
+use vn_core::TypeKind;
 use vn_sem::bind::BindResult;
 use vn_sem::types::Type;
 
@@ -24,14 +25,32 @@ impl<'r> Checker<'r> {
             Some(&view),
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );
+        let held = self.infer_type(rec, expression, bind);
         if is_true_branch {
-            out.push((place, target));
+            let proven = self.keeping_unique(held, target);
+            out.push((place, proven));
             return;
         }
-        let held = self.infer_type(rec, expression, bind);
         let narrowed = held.minus(&target, &mut *std::sync::Arc::make_mut(&mut self.ty_table));
         if narrowed != held {
             out.push((place, narrowed));
         }
+    }
+
+    fn keeping_unique(&mut self, held: Type, target: Type) -> Type {
+        let members = if let TypeKind::Union(list) = self.ty_table.get(held.0) {
+            self.ty_table.get_list(list).to_vec()
+        } else {
+            vec![held.0]
+        };
+        let matched: Vec<Type> = members
+            .into_iter()
+            .map(Type::resolved)
+            .filter(|m| *m == target || m.is_unique_over(&target, &self.ty_table))
+            .collect();
+        if matched.iter().all(|m| *m == target) {
+            return target;
+        }
+        Type::union(matched, std::sync::Arc::make_mut(&mut self.ty_table))
     }
 }

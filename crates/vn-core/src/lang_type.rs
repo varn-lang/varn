@@ -24,6 +24,24 @@ impl LangPrimitive {
     pub const INT: Self = Self::Num(crate::NumKind::INT);
     pub const FLOAT: Self = Self::Num(crate::NumKind::FLOAT);
 
+    pub const fn is_ordered(self) -> bool {
+        match self {
+            Self::Num(_) | Self::BigInt | Self::Decimal | Self::Char | Self::Str => true,
+            Self::Bool | Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Error => {
+                false
+            }
+        }
+    }
+
+    pub const fn is_value(self) -> bool {
+        match self {
+            Self::Bool | Self::Num(_) | Self::BigInt | Self::Decimal | Self::Char | Self::Str => {
+                true
+            }
+            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Error => false,
+        }
+    }
+
     const COUNT: usize = 9 + NumKind::ALL.len();
 
     pub const ALL: [Self; Self::COUNT] = {

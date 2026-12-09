@@ -56,6 +56,7 @@ impl<'r> Checker<'r> {
             TypeKind::Record(_)
             | TypeKind::Interface(_)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -131,6 +132,7 @@ impl<'r> Checker<'r> {
             }
             TypeKind::Record(_) | TypeKind::Interface(_) => Type::Dynamic,
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)

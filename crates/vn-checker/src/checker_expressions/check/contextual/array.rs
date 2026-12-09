@@ -29,6 +29,7 @@ impl<'r> Checker<'r> {
                     array_expected |= shape.sequence_element(&self.ty_table).is_some();
                 }
                 TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
                 | TypeKind::Literal(_)
                 | TypeKind::This
                 | TypeKind::Union(_)
@@ -105,6 +106,7 @@ impl<'r> Checker<'r> {
                     TypeKind::Array(inner) => Some(Type::resolved(inner)),
                     TypeKind::Generic(..) => shape.sequence_element(&self.ty_table),
                     TypeKind::Primitive(_)
+                    | TypeKind::Unique(..)
                     | TypeKind::Literal(_)
                     | TypeKind::This
                     | TypeKind::Union(_)

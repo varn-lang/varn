@@ -12,6 +12,7 @@ pub(super) fn infer_await(c: &mut CallTypeCtx, argument: ExprId) -> Option<Type>
             Some(Type::resolved(c.table.get_list(args)[0]))
         }
         TypeKind::Primitive(_)
+        | TypeKind::Unique(..)
         | TypeKind::Literal(_)
         | TypeKind::This
         | TypeKind::Array(_)

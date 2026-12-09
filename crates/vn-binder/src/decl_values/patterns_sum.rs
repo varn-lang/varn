@@ -36,6 +36,7 @@ impl<'r> super::super::Binder<'r> {
                 let elem_ty = ty.as_ref().and_then(|t| match self.ty_table.get(t.0) {
                     vn_core::TypeKind::Array(inner) => Some(Type::resolved(inner)),
                     vn_core::TypeKind::Primitive(_)
+                    | vn_core::TypeKind::Unique(..)
                     | vn_core::TypeKind::Literal(_)
                     | vn_core::TypeKind::This
                     | vn_core::TypeKind::Union(_)

@@ -13,6 +13,7 @@ impl Type {
                 .iter()
                 .any(|m| Type::resolved(*m).is_nullable(table)),
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -60,6 +61,7 @@ impl Type {
                 }
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -74,8 +76,15 @@ impl Type {
         }
     }
 
+    pub fn is_unique_over(&self, base: &Type, table: &CheckerTyTable) -> bool {
+        matches!(
+            (table.get(self.0), table.get(base.0)),
+            (TypeKind::Unique(_, _, held), TypeKind::Primitive(tested)) if held == tested
+        )
+    }
+
     pub fn minus(&self, other: &Type, table: &mut CheckerTyTable) -> Type {
-        if self == other {
+        if self == other || self.is_unique_over(other, table) {
             return Type::Never;
         }
         match table.get(self.0) {
@@ -87,7 +96,7 @@ impl Type {
                 };
                 let mut kept: Vec<CheckerTyId> = Vec::with_capacity(members.len());
                 for id in members {
-                    if id == other.0 {
+                    if id == other.0 || Type::resolved(id).is_unique_over(other, table) {
                         continue;
                     }
                     if let (TypeKind::Array(_), TypeKind::Array(_)) =
@@ -108,6 +117,7 @@ impl Type {
                 }
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
@@ -220,6 +230,7 @@ impl Type {
                 Type(table.intern(TypeKind::Tuple(new_list)))
             }
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::EnumVariant { .. }
@@ -331,6 +342,7 @@ impl Type {
             }
             TypeKind::Named(..)
             | TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::EnumVariant { .. }
@@ -346,6 +358,7 @@ impl Type {
             }
             TypeKind::Named(_, Some(_)) | TypeKind::Generic(_, _, Some(_)) => self,
             TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
             | TypeKind::Literal(_)
             | TypeKind::This
             | TypeKind::Array(_)
