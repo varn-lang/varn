@@ -57,8 +57,19 @@ Un commit por paso, cada uno con el corpus migrado y la suite en verde.
    rechazaría a quien pasa un record más ancho (`regalloc-interference.test.vn`
    lo demostró al migrarla). Se reparó en el camino que un alias genérico no
    tomaba los defaults de sus parámetros.
-4. `interface` estático (fase 2.2 de `plan-contratos-checker-backend.md`): los
-   accesos por nombre se sustituyen por despacho estático.
+4. `interface` estático (fase 2.2 de `plan-contratos-checker-backend.md`):
+   abierto, pendiente de decidir si se mantiene su criterio de cierre. Medido el
+   2026-12-08: 237 accesos por nombre (195 campos, 42 llamadas).
+   - Una tabla en el punto de conversión no es viable: `Dog[]` se ve como
+     `ReadonlyArray<Named>` sin copiarse y `T extends Named` acepta records, así
+     que no hay un punto donde envolver el valor.
+   - Una tabla por tipo en ejecución sí es viable, pero se construye por nombre
+     la primera vez, como la caché en línea actual. Solo aporta en sitios que
+     desbordan la caché.
+   - Reparado en el camino: un sitio se daba por megamórfico a la quinta forma
+     con una caché de 8.
+   - Lo que queda por ganar: con 16 o 64 formas un acceso cuesta entre 5 y 9
+     veces uno monomórfico. Una caché global (forma, miembro) lo cubriría.
 
 ## Hecho cuando
 
