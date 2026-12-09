@@ -248,3 +248,6 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
   tipo propio: el error es seguro (pide un cast) pero el mensaje no dice que faltó
   inferir.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).
+- Un `equals` propio cambia `==` pero no las colecciones: con
+  `struct Tag { name: str; seen: int; equals(o: Tag): bool }` dos valores son
+  iguales para `==` mientras `Map.get` y `Array.includes` los dan por distintos.
