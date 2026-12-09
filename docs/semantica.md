@@ -126,7 +126,10 @@ manda el código (Ley 12).
   `Sender<T>`/`Receiver<T>` de un `T` enviable. Clases, structs, tuplas, enums
   y cierres no se envían
   (`parallel-class-parameter.vn`, `parallel-closure-result.vn`): el worker
-  recibe una copia y una instancia llegaría sin su tipo. La función es `export`
+  recibe una copia y una instancia llegaría sin su tipo. Un enum
+  tampoco: su identidad en runtime es un id por hilo, y la variante recibida
+  no conforma con `Shape` (`expected 'Shape', got 'enum'`); enviarlos exige
+  una identidad de tipo portable entre hilos. La función es `export`
   de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,
   `parallel-not-async.vn`, `parallel-generic.vn`), y su módulo solo tiene
   declaraciones porque cada worker lo vuelve a cargar
