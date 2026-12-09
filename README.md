@@ -32,12 +32,13 @@ print(pair[0] + point.x + point.y)  // 31
 - **Static from end to end.** The checker's type flows into the typed IR, the bytecode and the JIT. `dynamic` exists, but only at explicit, cast-guarded boundaries.
 - **TypeScript's syntax, Varn's semantics.** Records are `{ x: 1 }` and compare by value; a `struct` is a named value, a `class` a reference, an `interface` a contract. Tuples are `[a, b]` against a tuple type and compare by value; otherwise `[x]` is an array. Parentheses only group. No magic trailing comma, no unit `()`.
 - **Explicit nulls and errors.** `T?`, `?.`, `??` and flow-sensitive narrowing. Typed `try`/`catch`/`finally`, plus a `try` operator over `Result`, `Option` and nullables.
-- **Controlled low level.** Deno-style host permissions (`--sandbox`, `--allow-read/write/net/env/ffi/ui`), real tasks and isolates, and `Regex` as a language type.
+- **Dependencies get no authority you did not give them.** A package cannot touch files, the network, the environment, processes, FFI or windows unless your `vn.toml` grants it; this is checked when compiling, with nothing to annotate.
+- **Controlled low level.** Deno-style host permissions for the whole process (`--sandbox`, `--allow-read/write/net/env/ffi/ui`), real tasks and isolates, and `Regex` as a language type.
 
 ## Features
 
 - **Types:** fixed-width primitives (`int`, `float`, `str`, `bool`, ...), unions, tuples, records, enums with payloads, exhaustive `match` with guards, generics with variance.
-- **Objects:** classes, inheritance, abstract classes, primary constructors, immutable `struct`s with structural equality, interfaces, extensions, and the `@throws` / `@capability` / `@pure` decorators.
+- **Objects:** classes, inheritance, abstract classes, primary constructors, immutable `struct`s with structural equality, interfaces, extensions, and the `@throws` / `@pure` decorators.
 - **Concurrency:** `async`/`await`, generators and async generators, `Task`, `TaskGroup`, channels, and isolates on OS threads.
 - **Standard library:** `fs`, `http`, `ws`, `net`, `sqlite`, `crypto`, `encoding` (JSON, CSV, TOML, msgpack, ...), `time`, `task`, `signals`, `test`, `gpu`, `ui`.
 - **Tooling:** language server (LSP), debug adapter (DAP), formatter, package manager, phase-by-phase inspection with `vn debug`, and `vn test`.

@@ -136,6 +136,10 @@ manda el código (Ley 12).
   (`private-constructor-called-outside.vn`, `protected-constructor-called-outside.vn`,
   `private-constructor-parent-is-extended.vn`, `constructor-visibility.test.vn`).
 - Una clase es una declaración, no un valor (`class-expression-is-not-varn.vn`).
+- `private` y `protected` se cumplen igual entre módulos que dentro de uno
+  (`imported-private-field-read.vn`).
+- El spread y el `for ... in` de una instancia recorren sus campos visibles
+  (`spread-takes-declared-fields.test.vn`).
 
 ## 6. `match` y enums
 
@@ -166,7 +170,34 @@ manda el código (Ley 12).
 - Dos módulos no se importan entre sí, ni directamente ni a través de otros:
   ninguno podría inicializarse primero (`VN3044`, `tests/errors/import-cycle.vn`).
 
-## 8. Formas que Varn rechaza
+## 8. Capacidades de las dependencias
+
+- Las capacidades son `fs.read`, `fs.write`, `net.client`, `net.server`,
+  `sys.env`, `sys.exec`, `sys.ffi` y `ui`.
+- El código de un paquete instalado en `.vn/packages` no tiene ninguna. El
+  `vn.toml` del proyecto las concede por paquete; el de un paquete no concede
+  nada (`package-permissions.test.vn`):
+
+  ```toml
+  [permissions]
+  analytics = ["net.client"]
+  ```
+
+- No se anota nada: lo que alcanza cada símbolo se deriva de los contratos de
+  los nativos, a través de `std` y de otros paquetes. Usar lo que escribe de
+  otro paquete exige tener el mismo permiso: no se presta.
+- Basta nombrar el símbolo, aunque no se llegue a llamar.
+- Un paquete no importa archivos de fuera de su carpeta, ni su `main` o
+  `exports` pueden apuntar fuera.
+- El código del proyecto es de confianza; `--sandbox` y `--allow-*` limitan
+  además el proceso entero al ejecutar.
+- Lo que no cubre: conceder `fs.write`, `sys.exec` o `sys.ffi` a un paquete es
+  confiar en él del todo, porque con ellas puede reescribir el proyecto o
+  salirse del lenguaje. `exit`, los argumentos del proceso y el directorio
+  actual no piden permiso. Un valor que el proyecto le entrega a un paquete (un
+  archivo abierto, una función) lo puede usar.
+
+## 9. Formas que Varn rechaza
 
 Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 
