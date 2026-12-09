@@ -291,6 +291,17 @@ impl<'r> Checker<'r> {
         let scope = bind.scopes.get(self.cursor.current_scope);
         if let Some(sid) = scope.resolve(name, &bind.scopes) {
             self.warn_if_deprecated(sid, name_str, range, bind);
+            if bind.arena.get(sid).is_parallel && !self.cursor.callee_position {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::InvalidDecoratorTarget,
+                        format!(
+                            "'{name_str}' is `@parallel`: it can only be called, because each call starts a worker"
+                        ),
+                    )
+                    .with_range(range),
+                );
+            }
         }
         if scope.resolve(name, &bind.scopes).is_none() {
             let message = vn_core::ForeignForm::of_word(name_str).map_or_else(

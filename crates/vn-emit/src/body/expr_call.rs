@@ -132,6 +132,9 @@ impl<'a> FnEmitter<'a> {
                     self.settle_args(Some(call_id), Callee::Value(c), targs, callee_sig, span);
                 (target.into_expr(), targs)
             };
+            if self.m.desugar.parallel_calls.contains(&call_id) {
+                return self.parallel_call(c, targs, ty, span);
+            }
             let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
             let takes_rest = callee_sig
                 .and_then(|sig| self.tt.signature(sig))

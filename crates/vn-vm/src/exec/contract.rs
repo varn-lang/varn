@@ -56,7 +56,55 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
     ),
     (vn_core::runtime_ops::RuntimeOp::Meta, meta_native),
     (vn_core::runtime_ops::RuntimeOp::Copy, copy_native),
+    (vn_core::runtime_ops::RuntimeOp::Parallel, parallel_native),
 ];
+
+fn parallel_failure(ctx: &mut dyn NativeCtx, message: String) -> NativeFnResult {
+    let error = vn_types::value::SendValue::error(vn_core::StdErrorClass::Std.name(), &message)
+        .to_value_ctx(ctx);
+    Ok(ctx.task_rejected(error))
+}
+
+fn parallel_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [function, arguments] = args else {
+        return Err(NativeError::type_error(
+            "parallel: expected a function and its arguments",
+        ));
+    };
+    let Some((module_path, export_name)) = ctx.get_function_location(*function) else {
+        return parallel_failure(ctx, "parallel: the callee is not a function".to_string());
+    };
+    let exported = match ctx.load_module(&module_path) {
+        Ok(module) => ctx.get_field(module, &export_name),
+        Err(error) => {
+            return parallel_failure(
+                ctx,
+                format!("parallel: failed to load module '{module_path}': {error}"),
+            );
+        }
+    };
+    if exported != Some(*function) {
+        return parallel_failure(
+            ctx,
+            format!("parallel: '{export_name}' is not exported by module '{module_path}'"),
+        );
+    }
+    let mut worker_args = Vec::new();
+    for at in 0..ctx.array_len(*arguments) {
+        if let Some(item) = ctx.array_get(*arguments, at) {
+            match ctx.to_sendable(item) {
+                Ok(sent) => worker_args.push(sent),
+                Err(error) => {
+                    return parallel_failure(ctx, format!("parallel: argument {at}: {error}"));
+                }
+            }
+        }
+    }
+    match ctx.spawn_isolate(&module_path, &export_name, worker_args) {
+        Ok(done) => Ok(ctx.task_from_host(done, vn_types::HostOpen::Plain)),
+        Err(error) => parallel_failure(ctx, error),
+    }
+}
 
 fn copy_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let [value] = args else {

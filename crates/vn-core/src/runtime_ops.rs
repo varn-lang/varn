@@ -14,6 +14,7 @@ crate::named_enum! {
         ParseTyped => "parse-typed",
         Meta => "meta",
         Copy => "copy",
+        Parallel => "parallel",
     }
 }
 

@@ -1,0 +1,5 @@
+// expect: error[VN2013]
+@parallel
+async function work(n: int): Task<int> {
+    return n
+}

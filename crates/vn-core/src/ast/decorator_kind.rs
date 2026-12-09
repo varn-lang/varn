@@ -8,6 +8,7 @@ crate::named_enum! {
         Inline => "inline",
         Test => "test",
         Decodes => "decodes",
+        Parallel => "parallel",
     }
 }
 
@@ -22,7 +23,7 @@ impl BuiltinDecoratorKind {
                     | DecoratorTarget::Getter
                     | DecoratorTarget::Setter
             ),
-            Self::Inline | Self::Test | Self::Decodes => {
+            Self::Inline | Self::Test | Self::Decodes | Self::Parallel => {
                 matches!(target, DecoratorTarget::Function)
             }
         }
@@ -37,6 +38,7 @@ impl BuiltinDecorator {
             Self::Inline => BuiltinDecoratorKind::Inline,
             Self::Test => BuiltinDecoratorKind::Test,
             Self::Decodes { .. } => BuiltinDecoratorKind::Decodes,
+            Self::Parallel => BuiltinDecoratorKind::Parallel,
         }
     }
 }

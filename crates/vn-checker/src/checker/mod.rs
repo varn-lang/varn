@@ -7,6 +7,7 @@ mod decl_enum;
 mod decl_fn;
 mod decl_fn_builtins;
 mod decl_misc;
+mod decl_parallel;
 mod decl_var;
 mod decls;
 pub(crate) mod decorator_purity;

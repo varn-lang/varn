@@ -10,6 +10,7 @@ pub enum BuiltinDecorator {
     Inline,
     Test,
     Decodes { op: String },
+    Parallel,
 }
 
 pub struct BuiltinMatch {
@@ -238,6 +239,10 @@ pub fn match_builtin(
             K::Inline => match args {
                 None | Some([]) => Ok(BuiltinDecorator::Inline),
                 Some(_) => Err("`@inline` takes no arguments".to_string()),
+            },
+            K::Parallel => match args {
+                None | Some([]) => Ok(BuiltinDecorator::Parallel),
+                Some(_) => Err("`@parallel` takes no arguments".to_string()),
             },
             K::Decodes => match args {
                 Some([single]) => match single {

@@ -109,22 +109,31 @@ pub(super) fn spawn_isolate(
                     } else {
                         None
                     };
-                    if let Some(lazy) = lazy {
-                        let cell = machine.ctx.run_lazy_task_sync(lazy);
-                        if cell.status() == crate::task::Status::Rejected {
-                            let thrown = cell.value();
-                            let error = crate::task::error_value(&machine.ctx.heap, thrown)
-                                .unwrap_or_else(|| {
-                                    vn_types::value::SendValue::error(
-                                        vn_core::RuntimeErrorKind::Error.name(),
-                                        machine.ctx.str_repr(thrown),
-                                    )
-                                });
-                            done_t.reject(error);
-                            return;
+                    let settled = match lazy {
+                        Some(lazy) => {
+                            let cell = machine.ctx.run_lazy_task_sync(lazy);
+                            if cell.status() == crate::task::Status::Rejected {
+                                let thrown = cell.value();
+                                let error = crate::task::error_value(&machine.ctx.heap, thrown)
+                                    .unwrap_or_else(|| {
+                                        vn_types::value::SendValue::error(
+                                            vn_core::RuntimeErrorKind::Error.name(),
+                                            machine.ctx.str_repr(thrown),
+                                        )
+                                    });
+                                done_t.reject(error);
+                                return;
+                            }
+                            cell.value()
                         }
+                        None => res,
+                    };
+                    match machine.ctx.to_sendable(settled) {
+                        Ok(sent) => done_t.resolve(sent),
+                        Err(e) => done_t.reject(worker_error(&format!(
+                            "isolate worker: the result cannot be sent: {e}"
+                        ))),
                     }
-                    done_t.resolve(vn_types::value::SendValue::Null);
                 }
                 Err(e) => done_t.reject(worker_error(&e.to_string())),
             }

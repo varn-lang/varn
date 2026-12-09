@@ -1,0 +1,38 @@
+export type Ticket = unique int
+
+@parallel
+export async function square(n: int): Task<int> {
+    return n * n
+}
+
+@parallel
+export async function sumAll(values: int[]): Task<int> {
+    let total = 0
+    for (const v in values) {
+        total += v
+    }
+    return total
+}
+
+@parallel
+export async function shout(text: str, times: int): Task<str> {
+    let out = ""
+    for (let i = 0; i < times; i++) {
+        out += text
+    }
+    return out
+}
+
+@parallel
+export async function maybe(n: int?): Task<int?> {
+    return n
+}
+
+@parallel
+export async function fails(): Task<int> {
+    throw new Error("worker-failed")
+}
+
+@parallel
+export async function idle(): Task<void> {
+}

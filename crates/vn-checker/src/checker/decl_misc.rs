@@ -134,7 +134,9 @@ impl<'r> Checker<'r> {
         self.reject_mutable_export(e, bind);
         match e {
             vn_core::ast::ExportDecl::Decl { declaration, .. } => {
+                self.cursor.exporting = true;
                 self.check_decl(rec, declaration, bind);
+                self.cursor.exporting = false;
             }
             vn_core::ast::ExportDecl::Named {
                 specifiers,

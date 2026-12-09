@@ -1,0 +1,7 @@
+// expect: error[VN2013]
+@parallel
+export async function work(n: int): Task<int> {
+    return n
+}
+if (true) {
+}

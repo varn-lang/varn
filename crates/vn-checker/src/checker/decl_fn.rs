@@ -11,6 +11,9 @@ impl<'r> Checker<'r> {
         f: &vn_core::ast::FunctionDecl,
         bind: &BindResult,
     ) {
+        let exported = std::mem::take(&mut self.cursor.exporting);
+        let at_module_level =
+            bind.scopes.get(self.cursor.current_scope).kind == vn_sem::scope::ScopeKind::Global;
         self.check_signature_type_names(&f.type_params, &f.params, f.return_type.as_ref(), bind);
         let saved_expected = self.cursor.expected_return_type.take();
         let saved_scope = self.cursor.current_scope;
@@ -172,6 +175,13 @@ impl<'r> Checker<'r> {
                 vn_core::ast::decorator_kind::BuiltinDecoratorKind::Inline,
             ) {
                 self.check_inline_shape(f, name);
+            }
+            if self.has_builtin(
+                &f.decorators,
+                bind,
+                vn_core::ast::decorator_kind::BuiltinDecoratorKind::Parallel,
+            ) {
+                self.check_parallel_shape(f, name, exported && at_module_level, bind);
             }
         }
     }

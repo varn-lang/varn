@@ -1,0 +1,29 @@
+import { describe, it, expect } from "std:test";
+import { Task } from "std:task";
+import { square, sumAll, shout, maybe, fails, idle } from "./helpers/parallel-workers.vn";
+
+await describe("parallel functions run in their own isolate", async () => {
+    await it("returns the result of the worker", async () => {
+        expect(await square(7)).toBe(49)
+        expect(await sumAll([1, 2, 3, 4])).toBe(10)
+        expect(await shout("ab", 3)).toBe("ababab")
+    });
+    await it("runs several workers at once", async () => {
+        const all = await Task.all([square(2), square(3), square(4)])
+        expect(all).toEqual([4, 9, 16])
+    });
+    await it("passes null through", async () => {
+        expect(await maybe(null)).toBe(null)
+        expect(await maybe(5)).toBe(5)
+        await idle()
+    });
+    await it("rejects the task when the worker throws", async () => {
+        let message = ""
+        try {
+            await fails()
+        } catch(e) {
+            message = e.message
+        }
+        expect(message).toBe("worker-failed")
+    });
+});

@@ -125,6 +125,7 @@ pub(crate) struct CursorState {
     pub(crate) in_async: bool,
     pub(crate) pure_scope: Option<ScopeId>,
     pub(crate) declaring_host: bool,
+    pub(crate) exporting: bool,
 }
 
 impl CursorState {
@@ -157,6 +158,7 @@ impl CursorState {
             in_async: true,
             pure_scope: None,
             declaring_host: false,
+            exporting: false,
         }
     }
 }

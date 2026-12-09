@@ -196,6 +196,10 @@ pub fn decorator_hover(name: &str) -> Option<Hover> {
             "@inline",
             "Garantiza la expansión del cuerpo en el sitio de llamada o falla la compilación. Solo funciones libres con un único `return`; nada de async, generadores, rest ni recursión.",
         )),
+        K::Parallel => Some(make_doc_hover(
+            "@parallel",
+            "La función exportada se ejecuta en un isolate propio: cada llamada arranca un worker y devuelve su resultado como `Task`. Los parámetros y el resultado deben poder enviarse, el módulo solo puede tener declaraciones y la función no se usa como valor.",
+        )),
         K::Deprecated => Some(make_doc_hover(
             "@deprecated(reason?: str)",
             "Marca el símbolo como obsoleto. El compilador emite advertencia `deprecated-use` en cada uso.",
