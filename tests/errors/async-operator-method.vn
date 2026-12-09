@@ -1,0 +1,8 @@
+// expect: error[VN3010]
+class V {
+    x: int = 0
+    async add(other: V): Task<V> {
+        return this
+    }
+}
+const total = new V() + new V()

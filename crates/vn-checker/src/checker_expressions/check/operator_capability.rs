@@ -1,15 +1,17 @@
+use super::members::resolve_extension;
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
 use vn_core::ast::ExprId;
 use vn_core::capability::{OperatorMethod, OperatorShape};
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
 use vn_sem::bind::BindResult;
-use vn_sem::types::{ObjectTypeMember, Type};
+use vn_sem::types::Type;
 
 pub(crate) struct ResolvedOperator {
     pub param: Option<Type>,
 
     pub result: Type,
+    pub extension: Option<std::sync::Arc<str>>,
 }
 
 impl Checker<'_> {
@@ -28,48 +30,38 @@ impl Checker<'_> {
         ) {
             return None;
         }
-        let member = self.find_member(recv, op.method, bind)?;
-        let fn_ty = match member {
-            ObjectTypeMember::Method {
-                params,
-                return_type,
-                ..
-            } => (
-                params.first().map(|p| Type::resolved(p.ty)),
-                Type::resolved(return_type),
-            ),
-            ObjectTypeMember::Property { ty, .. } => match self.ty_table.get(ty) {
-                TypeKind::Fn(fid) => {
-                    let ft = self.ty_table.get_function(fid);
-                    (
-                        ft.params.first().map(|p| Type::resolved(p.ty)),
-                        Type::resolved(ft.return_type),
-                    )
-                }
-                TypeKind::Primitive(_)
-                | TypeKind::Unique(..)
-                | TypeKind::Literal(_)
-                | TypeKind::This
-                | TypeKind::Array(_)
-                | TypeKind::Union(_)
-                | TypeKind::Tuple(_)
-                | TypeKind::Named(..)
-                | TypeKind::Generic(..)
-                | TypeKind::Record(_)
-                | TypeKind::Interface(_)
-                | TypeKind::EnumVariant { .. }
-                | TypeKind::TypePredicate { .. } => return None,
-            },
-            ObjectTypeMember::Callable { .. } => return None,
+        let (member, _) = self.find_member_info(recv, op.method, bind)?;
+        let TypeKind::Fn(fid) = self.ty_table.get(member.0) else {
+            return None;
         };
+        let signature = self.ty_table.get_function(fid);
+        let fn_ty = (
+            signature.params.first().map(|p| Type::resolved(p.ty)),
+            Type::resolved(signature.return_type),
+        );
         let (param, ret) = fn_ty;
+        if vn_sem::types::is_awaitable(&ret, &self.ty_table) {
+            return None;
+        }
         let result = match op.shape {
             OperatorShape::Value => ret,
             OperatorShape::CompareToZero(_) | OperatorShape::Equals | OperatorShape::NotEquals => {
                 Type::Bool
             }
         };
-        Some(ResolvedOperator { param, result })
+        let extension = resolve_extension(
+            self,
+            vn_core::extension_names::ExtensionKind::Method,
+            recv,
+            op.method,
+            bind,
+        )
+        .filter(|mangled| !bind.extensions.forwarded.contains(mangled));
+        Some(ResolvedOperator {
+            param,
+            result,
+            extension,
+        })
     }
 
     pub(super) fn check_binary_capability(
@@ -80,7 +72,7 @@ impl Checker<'_> {
         right: ExprId,
         range: vn_core::SourceRange,
         bind: &BindResult,
-    ) -> Option<Type> {
+    ) -> Option<ResolvedOperator> {
         let method = vn_core::capability::binary_operator_method(op)?;
         let l_ty = self.infer_type(rec, left, bind);
         let r_ty = self.infer_type(rec, right, bind);
@@ -110,7 +102,7 @@ impl Checker<'_> {
                     .with_range(range),
                 );
         }
-        Some(resolved.result)
+        Some(resolved)
     }
 
     pub(super) fn check_unary_capability(
@@ -125,8 +117,10 @@ impl Checker<'_> {
             return false;
         };
         let ty = self.infer_type(rec, operand, bind);
-        if self.resolve_operator(&ty, method, bind).is_some() {
-            rec.desugar.operator_calls.insert(expr.index());
+        if let Some(resolved) = self.resolve_operator(&ty, method, bind) {
+            rec.desugar
+                .operator_calls
+                .insert(expr.index(), resolved.extension);
             return true;
         }
         false

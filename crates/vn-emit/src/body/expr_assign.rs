@@ -31,11 +31,13 @@ impl<'a> FnEmitter<'a> {
         source: Option<ExprId>,
         span: Span,
     ) -> TirExpr {
-        let calls = &self.m.desugar.compound_operator_calls;
-        if source.is_some_and(|e| calls.contains(&e.index()))
+        let extension = source
+            .and_then(|e| self.m.desugar.compound_operator_calls.get(&e.index()))
+            .cloned();
+        if let Some(extension) = extension
             && let Some(method) = vn_core::capability::binary_operator_method(op)
         {
-            return self.operator_call(method, current, Some(v), place, span);
+            return self.operator_call(method, extension, current, Some(v), place, span);
         }
         let (lhs, rhs, ty) = self.coerce_binary_operands(op, current, v, place);
         TirExpr {

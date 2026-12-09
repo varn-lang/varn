@@ -1,0 +1,50 @@
+import { describe, it, expect } from "std:test";
+
+class Vec2 implements Add<Vec2, Vec2> {
+    x: int;
+    constructor(x: int) {
+        this.x = x;
+    }
+    add(other: Vec2): Vec2 {
+        return new Vec2(this.x + other.x);
+    }
+}
+
+class Meters {
+    value: int;
+    constructor(value: int) {
+        this.value = value;
+    }
+}
+
+extension MeterOps on Meters {
+    add(other: Meters): Meters {
+        return new Meters(this.value + other.value);
+    }
+    neg(): Meters {
+        return new Meters(-this.value);
+    }
+}
+
+function total<T extends Add<T, T>>(a: T, b: T): T {
+    return a + b;
+}
+
+function viaMethod<T extends Add<T, T>>(a: T, b: T): T {
+    return a.add(b);
+}
+
+await describe("operators on generics and extensions", async () => {
+    await it("adds through a self-referential constraint", async () => {
+        expect(total(new Vec2(1), new Vec2(2)).x).toBe(3);
+        expect(viaMethod(new Vec2(4), new Vec2(5)).x).toBe(9);
+    });
+
+    await it("resolves an operator declared in an extension", async () => {
+        expect((new Meters(2) + new Meters(3)).value).toBe(5);
+        expect((-new Meters(4)).value).toBe(-4);
+        let acc = new Meters(1);
+        acc += new Meters(6);
+        expect(acc.value).toBe(7);
+    });
+});

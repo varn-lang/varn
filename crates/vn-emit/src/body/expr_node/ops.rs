@@ -11,10 +11,17 @@ impl<'a> FnEmitter<'a> {
     ) -> Option<TirExpr> {
         match &self.ast_arena.expr(e).kind {
             ExprKind::Binary { op, left, right } => {
-                if self.m.desugar.operator_calls.contains(&e.index())
+                if let Some(extension) = self.m.desugar.operator_calls.get(&e.index()).cloned()
                     && let Some(method) = vn_core::capability::binary_operator_method(*op)
                 {
-                    return Some(self.lower_operator_call(method, *left, Some(*right), ty, span));
+                    return Some(self.lower_operator_call(
+                        method,
+                        extension,
+                        *left,
+                        Some(*right),
+                        ty,
+                        span,
+                    ));
                 }
                 Some(self.lower_binary(*op, *left, *right, ty, span))
             }
@@ -24,10 +31,12 @@ impl<'a> FnEmitter<'a> {
                 operand,
                 prefix: _,
             } => {
-                if self.m.desugar.operator_calls.contains(&e.index())
+                if let Some(extension) = self.m.desugar.operator_calls.get(&e.index()).cloned()
                     && let Some(method) = vn_core::capability::unary_operator_method(*op)
                 {
-                    return Some(self.lower_operator_call(method, *operand, None, ty, span));
+                    return Some(
+                        self.lower_operator_call(method, extension, *operand, None, ty, span),
+                    );
                 }
                 Some(self.lower_unary(*op, *operand, ty, span))
             }

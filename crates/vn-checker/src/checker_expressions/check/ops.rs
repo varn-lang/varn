@@ -1,4 +1,5 @@
 use super::const_int::overflows_int_literal;
+use super::operator_capability::ResolvedOperator;
 use super::Checker;
 use crate::checker::recorder::Recorder;
 use vn_core::ast::operators::UnaryOp;
@@ -134,11 +135,10 @@ impl<'r> Checker<'r> {
         if self.reject_reference_equality(rec, op, left, right, range, bind) {
             return;
         }
-        if self
-            .check_binary_capability(rec, op, left, right, range, bind)
-            .is_some()
-        {
-            rec.desugar.operator_calls.insert(expr.index());
+        if let Some(resolved) = self.check_binary_capability(rec, op, left, right, range, bind) {
+            rec.desugar
+                .operator_calls
+                .insert(expr.index(), resolved.extension);
         } else {
             self.check_binary_operands(rec, op, left, right, range, bind);
         }
@@ -154,11 +154,16 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         self.reject_constant_integer_fault(rec, op, target, value, range, bind);
-        let Some(result) = self.check_binary_capability(rec, op, target, value, range, bind) else {
+        let Some(ResolvedOperator {
+            result, extension, ..
+        }) = self.check_binary_capability(rec, op, target, value, range, bind)
+        else {
             self.check_binary_operands(rec, op, target, value, range, bind);
             return;
         };
-        rec.desugar.compound_operator_calls.insert(value.index());
+        rec.desugar
+            .compound_operator_calls
+            .insert(value.index(), extension);
         let place = self.assign_target_type(rec, target, bind);
         if !self.types_compatible_cached(&place, &result, Some(bind)) {
             let result_s = result.display(&self.ty_table, &bind.interner);

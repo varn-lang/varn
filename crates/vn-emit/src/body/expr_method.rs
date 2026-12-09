@@ -227,6 +227,7 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn lower_operator_call(
         &mut self,
         method: vn_core::capability::OperatorMethod,
+        extension: Option<Arc<str>>,
         recv: ExprId,
         arg: Option<ExprId>,
         ty: BackendTy,
@@ -234,12 +235,13 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let recv = self.lower_expr(recv);
         let arg = arg.map(|a| self.lower_expr(a));
-        self.operator_call(method, recv, arg, ty, span)
+        self.operator_call(method, extension, recv, arg, ty, span)
     }
 
     pub(super) fn operator_call(
         &mut self,
         method: vn_core::capability::OperatorMethod,
+        extension: Option<Arc<str>>,
         recv: TirExpr,
         arg: Option<TirExpr>,
         ty: BackendTy,
@@ -249,12 +251,13 @@ impl<'a> FnEmitter<'a> {
         let args = arg.map(|a| vec![TirArg::Expr(a)]).unwrap_or_default();
         let name: Arc<str> = Arc::from(method.method);
         match method.shape {
-            OperatorShape::Value => self.method_call(recv, name, args, ty, None, span),
+            OperatorShape::Value => self.operator_member(extension, recv, name, args, ty, span),
             OperatorShape::Equals => {
-                self.method_call(recv, name, args, BackendTy::Bool, None, span)
+                self.operator_member(extension, recv, name, args, BackendTy::Bool, span)
             }
             OperatorShape::NotEquals => {
-                let equals = self.method_call(recv, name, args, BackendTy::Bool, None, span);
+                let equals =
+                    self.operator_member(extension, recv, name, args, BackendTy::Bool, span);
                 TirExpr {
                     kind: TirExprKind::Unary {
                         op: TirUnOp::Scalar(vn_core::UnOp::Not),
@@ -266,7 +269,8 @@ impl<'a> FnEmitter<'a> {
                 }
             }
             OperatorShape::CompareToZero(op) => {
-                let compared = self.method_call(recv, name, args, BackendTy::INT, None, span);
+                let compared =
+                    self.operator_member(extension, recv, name, args, BackendTy::INT, span);
                 TirExpr {
                     kind: TirExprKind::Binary {
                         op,
@@ -278,6 +282,30 @@ impl<'a> FnEmitter<'a> {
                     span,
                 }
             }
+        }
+    }
+
+    fn operator_member(
+        &mut self,
+        extension: Option<Arc<str>>,
+        recv: TirExpr,
+        name: Arc<str>,
+        args: Vec<TirArg>,
+        ty: BackendTy,
+        span: Span,
+    ) -> TirExpr {
+        match extension {
+            Some(func) => TirExpr {
+                kind: TirExprKind::ExtensionCall {
+                    func,
+                    recv: Box::new(recv),
+                    args,
+                },
+                ty,
+                res: Resolution::None,
+                span,
+            },
+            None => self.method_call(recv, name, args, ty, None, span),
         }
     }
 }

@@ -282,7 +282,4 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 - Los operadores y el recorrido se activan hoy por nombres corrientes (`add`,
   `compare`, `iter`, `dispose`), así que una API con `add(item)` los activa sin
   querer. Pasan a ganchos `#nombre` de lista cerrada, que llama el lenguaje y nadie
-  llama a mano. Fallos conocidos: un `add` en una `extension` hace que `+` compile
-  y el emisor revienta; `T extends Add<T, T>` da error de tipo al hacer `a + b`;
-  un `add` `async` deja que `a + b` devuelva una `Task`; `for (const k in unaClase)`
-  recorre los nombres de los campos.
+  llama a mano.

@@ -130,6 +130,8 @@ pub(super) fn extension_imports(
         .chain(desugar.extension_members.values())
         .chain(desugar.extension_bound.values())
         .chain(desugar.extension_set_members.values())
+        .chain(desugar.operator_calls.values().flatten())
+        .chain(desugar.compound_operator_calls.values().flatten())
         .filter(|name| !declared.contains(name.as_ref()))
         .cloned()
         .collect();
