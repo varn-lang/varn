@@ -57,7 +57,15 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
     (vn_core::runtime_ops::RuntimeOp::Meta, meta_native),
     (vn_core::runtime_ops::RuntimeOp::Copy, copy_native),
     (vn_core::runtime_ops::RuntimeOp::Parallel, parallel_native),
+    (
+        vn_core::runtime_ops::RuntimeOp::ParallelEntry,
+        parallel_entry_native,
+    ),
 ];
+
+fn parallel_entry_native(ctx: &mut dyn NativeCtx, _args: &[VmValue]) -> NativeFnResult {
+    Ok(VmValue::from_bool(ctx.take_worker_entry()))
+}
 
 fn parallel_failure(ctx: &mut dyn NativeCtx, message: String) -> NativeFnResult {
     let error = vn_types::value::SendValue::error(vn_core::StdErrorClass::Std.name(), &message)

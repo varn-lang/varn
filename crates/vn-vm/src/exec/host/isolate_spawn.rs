@@ -77,6 +77,7 @@ pub(super) fn spawn_isolate(
                 vm_args.push(arg.to_value_ctx(&mut machine.ctx));
             }
 
+            machine.ctx.worker_entry.set(true);
             match machine.ctx.call_vm(func_nv, &vm_args) {
                 Ok(res) => {
                     let lazy = if res.is_heap() {

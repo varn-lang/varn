@@ -128,13 +128,14 @@ manda el código (Ley 12).
   (`parallel-class-parameter.vn`, `parallel-closure-result.vn`): el worker
   recibe una copia y una instancia llegaría sin su tipo. La función es `export`
   de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,
-  `parallel-not-async.vn`, `parallel-generic.vn`), solo se llama, nunca se usa
-  como valor (`parallel-used-as-value.vn`, `parallel-namespace-member-as-value.vn`), también a través de `import * as ns`, y su módulo solo tiene
+  `parallel-not-async.vn`, `parallel-generic.vn`), y su módulo solo tiene
   declaraciones porque cada worker lo vuelve a cargar
   (`parallel-module-statement.vn`). Cada worker tiene su propia copia del estado
   de nivel superior del módulo: una `let` que otro módulo muta no se ve. Un
-  worker cuesta unos 2,5 ms de arranque; no es para tareas cortas. La llamada
-  arranca el worker al instante.
+  worker cuesta unos 2,5 ms de arranque; no es para tareas cortas. La llamada es
+  una llamada normal y perezosa: devuelve una `Task` que arranca el worker al
+  esperarla o al hacer `spawn`, como cualquier función `async`; dentro del
+  worker, la función ejecuta su cuerpo.
 
 ## 5. Clases y construcción
 

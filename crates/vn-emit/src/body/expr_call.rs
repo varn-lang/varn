@@ -132,9 +132,6 @@ impl<'a> FnEmitter<'a> {
                     self.settle_args(Some(call_id), Callee::Value(c), targs, callee_sig, span);
                 (target.into_expr(), targs)
             };
-            if self.m.desugar.parallel_calls.contains(&call_id) {
-                return self.parallel_call(c, targs, ty, span);
-            }
             let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
             let takes_rest = callee_sig
                 .and_then(|sig| self.tt.signature(sig))
@@ -202,20 +199,6 @@ impl<'a> FnEmitter<'a> {
                 res,
                 span,
             };
-        }
-
-        if self.m.desugar.parallel_calls.contains(&call_id) {
-            let function = self.lower_expr(callee);
-            let targs = self.lower_call_args(call_id, args);
-            let callee_sig = self.callee_signature(callee);
-            let (function, targs) = self.settle_args(
-                Some(call_id),
-                Callee::Value(function),
-                targs,
-                callee_sig,
-                span,
-            );
-            return self.parallel_call(function.into_expr(), targs, ty, span);
         }
 
         if let Some(call) = self.lower_namespace_call(call_id, callee, args, ty, span) {

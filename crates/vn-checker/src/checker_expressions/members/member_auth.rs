@@ -4,7 +4,6 @@ use vn_sem::symbol::SymbolKind;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct MemberAuth {
     pub pure: bool,
-    pub parallel: bool,
     pub kind: Option<SymbolKind>,
     pub deprecated: Option<String>,
     pub sid: Option<usize>,
@@ -24,7 +23,6 @@ impl MemberAuth {
         };
         Self {
             pure: sym.is_pure,
-            parallel: sym.is_parallel,
             kind: Some(sym.kind),
             deprecated: sym.deprecated.clone(),
             sid: Some(sid),
@@ -34,7 +32,6 @@ impl MemberAuth {
     pub(crate) fn of_symbol(sym: &vn_sem::symbol::Symbol, sid: Option<usize>) -> Self {
         Self {
             pure: sym.is_pure,
-            parallel: sym.is_parallel,
             kind: Some(sym.kind),
             deprecated: sym.deprecated.clone(),
             sid,
@@ -54,7 +51,6 @@ impl MemberAuth {
     pub(crate) fn of_info(info: &vn_sem::types::ClassMemberInfo) -> Self {
         Self {
             pure: info.is_pure,
-            parallel: false,
             kind: info.symbol_kind,
             deprecated: None,
             sid: None,

@@ -278,7 +278,23 @@ pub(super) fn emit_function(
         );
         em.namespace = ns.map(Arc::from);
         em.expect_results(return_ty, f.modifiers.is_async, f.modifiers.is_generator);
-        let mut b = em.destructure_params(&f.params, &param_tys);
+        let runs_in_worker = ns.is_none()
+            && vn_core::ast::decorators::match_builtin(ast_arena, ctx.interner, &f.decorators)
+                .into_iter()
+                .any(|m| {
+                    matches!(
+                        m.result,
+                        Some(Ok(vn_core::ast::decorators::BuiltinDecorator::Parallel))
+                    )
+                });
+        let mut b: Vec<TirStmt> = runs_in_worker
+            .then(|| {
+                em.parallel_entry_guard(ctx.interner.resolve(f.id), sig, &param_tys, return_ty)
+            })
+            .flatten()
+            .into_iter()
+            .collect();
+        b.extend(em.destructure_params(&f.params, &param_tys));
         b.extend(match &ast_arena.stmt(f.body).kind {
             StmtKind::Block { stmts } => em.lower_block(stmts),
             StmtKind::Empty

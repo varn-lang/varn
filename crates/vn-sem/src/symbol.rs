@@ -111,9 +111,6 @@ pub struct Symbol {
     pub is_pure: bool,
 
     #[serde(default)]
-    pub is_parallel: bool,
-
-    #[serde(default)]
     pub force_inline: bool,
 
     #[serde(default)]
@@ -172,7 +169,6 @@ impl Symbol {
             intrinsic_wire: None,
             deprecated: None,
             is_pure: false,
-            is_parallel: false,
             force_inline: false,
             throws: Vec::new(),
             is_test: false,

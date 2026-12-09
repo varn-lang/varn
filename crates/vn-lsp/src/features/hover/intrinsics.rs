@@ -198,7 +198,7 @@ pub fn decorator_hover(name: &str) -> Option<Hover> {
         )),
         K::Parallel => Some(make_doc_hover(
             "@parallel",
-            "La función exportada se ejecuta en un isolate propio: cada llamada arranca un worker y devuelve su resultado como `Task`. Los parámetros y el resultado deben poder enviarse, el módulo solo puede tener declaraciones y la función no se usa como valor.",
+            "La función exportada se ejecuta en un isolate propio: cada llamada arranca un worker y devuelve su resultado como `Task`. Los parámetros y el resultado deben poder enviarse, y el módulo solo puede tener declaraciones.",
         )),
         K::Deprecated => Some(make_doc_hover(
             "@deprecated(reason?: str)",

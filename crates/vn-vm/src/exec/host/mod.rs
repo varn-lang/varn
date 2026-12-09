@@ -259,6 +259,10 @@ impl NativeCtx for ExecCtx {
         self.host_task_resolved(value)
     }
 
+    fn take_worker_entry(&mut self) -> bool {
+        self.worker_entry.replace(false)
+    }
+
     fn task_rejected(&mut self, value: VmValue) -> VmValue {
         self.host_task_rejected(value)
     }

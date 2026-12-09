@@ -77,9 +77,6 @@ impl<'r> Checker<'r> {
                     let prop_name = bind.interner.resolve(*prop);
                     let obj_ty = self.infer_type(rec, *object, bind);
                     if let Some((_, auth)) = self.find_member_info(&obj_ty, prop_name, bind) {
-                        if auth.parallel {
-                            rec.desugar.parallel_calls.insert(call_id);
-                        }
                         self.check_member_callee(&auth, prop_name, *range);
                     }
                     None
@@ -142,9 +139,6 @@ impl<'r> Checker<'r> {
             );
         }
         self.check_pure_callee(callee_sid, *range, bind);
-        if callee_sid.is_some_and(|sid| bind.arena.get(sid).is_parallel) {
-            rec.desugar.parallel_calls.insert(call_id);
-        }
 
         let holds_value = self.callee_is_value_binding(callee, bind);
         let is_member = matches!(arena.expr(callee).kind, ExprKind::Member { .. });

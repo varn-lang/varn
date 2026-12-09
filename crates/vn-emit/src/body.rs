@@ -31,7 +31,7 @@ mod match_pattern;
 mod name_resolution;
 mod namespace_access;
 mod nullable_access;
-mod parallel_call;
+mod parallel_entry;
 mod pattern_bind;
 mod pinning;
 mod receiver_types;

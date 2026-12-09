@@ -185,6 +185,9 @@ pub trait NativeCtx: crate::Buffers {
     fn task_resolved(&mut self, _value: VmValue) -> VmValue {
         VmValue::null()
     }
+    fn take_worker_entry(&mut self) -> bool {
+        false
+    }
     fn task_rejected(&mut self, _value: VmValue) -> VmValue {
         VmValue::null()
     }

@@ -158,6 +158,7 @@ pub struct ExecCtx {
     pub open_upvalues: Vec<(crate::frame_store::SlotAddr, VmUpvalue)>,
     pub(crate) detached_upvalues: Vec<(crate::frame_store::SlotAddr, VmUpvalue)>,
     pub pending_constructors: Vec<(usize, VmValue)>,
+    pub worker_entry: Rc<std::cell::Cell<bool>>,
     pub enum_templates:
         rustc_hash::FxHashMap<(usize, usize, usize), vn_types::value::EnumVariantData>,
     pub pending_setters: Vec<(usize, VmValue)>,
@@ -211,6 +212,7 @@ impl ExecCtx {
             open_upvalues: Vec::new(),
             detached_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
+            worker_entry: Rc::new(std::cell::Cell::new(false)),
             enum_templates: rustc_hash::FxHashMap::default(),
             pending_setters: Vec::new(),
             vm_suspend: None,
@@ -382,6 +384,7 @@ impl ExecCtx {
             open_upvalues: Vec::new(),
             detached_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
+            worker_entry: Rc::clone(&self.worker_entry),
             enum_templates: rustc_hash::FxHashMap::default(),
             pending_setters: Vec::new(),
             vm_suspend: None,

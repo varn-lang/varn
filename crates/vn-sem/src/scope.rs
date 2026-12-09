@@ -6,7 +6,6 @@ pub type ScopeId = usize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ScopeKind {
     Global,
-    Module,
     Function,
     Block,
     Class,

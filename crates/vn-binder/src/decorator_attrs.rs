@@ -36,7 +36,7 @@ impl Binder<'_> {
                         sym.deprecated = Some(message.unwrap_or_default());
                     }
                     BuiltinDecorator::Pure => sym.is_pure = true,
-                    BuiltinDecorator::Parallel => sym.is_parallel = true,
+                    BuiltinDecorator::Parallel => {}
                     BuiltinDecorator::Inline => sym.force_inline = true,
                     BuiltinDecorator::Test => sym.is_test = true,
                     BuiltinDecorator::Decodes { op } => {
