@@ -61,7 +61,7 @@ pub(crate) fn enforce(
         if !found.is_empty() {
             let mut bag = DiagnosticBag::new();
             for diagnostic in found {
-                bag.push(diagnostic);
+                bag.push(diagnostic.with_file(vn_core::paths::relative_to_cwd(module.path)));
             }
             return Err(crate::PipelineError::diagnostics(
                 module.path,
