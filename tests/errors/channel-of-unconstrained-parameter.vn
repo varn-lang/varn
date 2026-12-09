@@ -1,0 +1,5 @@
+// expect: error[VN3202]
+import { channel, Channel } from "std:task"
+function open<T>(capacity: int): Channel<T> {
+    return channel<T>(capacity)
+}

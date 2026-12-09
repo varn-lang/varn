@@ -1,9 +1,9 @@
+use super::members::{names_a_parameter, with_nominal, NominalShape};
 use super::resolve::resolve_atom;
+use super::sendable::is_sendable;
 use crate::bind::BindView;
 use crate::symbol::SymbolKind;
-use crate::types::{
-    CheckerTyTable, ClassMemberInfo, ClassMemberKind, ObjectTypeMember, TyListId, Type, TypeContext,
-};
+use crate::types::{CheckerTyTable, ObjectTypeMember, TyListId, Type, TypeContext};
 use rustc_hash::FxHashSet;
 use vn_core::{Atom, LangConstraint, LangPrimitive, TypeKind};
 
@@ -15,6 +15,7 @@ pub(super) fn constraint_shortcut(
 ) -> Option<bool> {
     match declared.lang_constraint(table)? {
         LangConstraint::Hashable => Some(is_hashable(inferred, bind, table)),
+        LangConstraint::Sendable => Some(is_sendable(inferred, bind, table)),
     }
 }
 
@@ -145,72 +146,21 @@ fn nominal_is_hashable(
                 || hashable_in(&bound, Some(bind), visiting, table)
         });
     }
-    let owner = bind.foreign(origin_str);
-    let owner_view = owner
-        .as_ref()
-        .map(|owning_bind| BindView::new(owning_bind, bind.resolver));
-    let member_view = owner_view.as_ref().unwrap_or(bind);
-    let member_table: &CheckerTyTable = owner
-        .as_ref()
-        .map_or(table, |owning_bind| &*owning_bind.ty_table);
-
-    let member_types: Vec<Type> = if let Some(variants) =
-        member_view.type_members(crate::types::DeclKind::Enum, &name_str, origin_str)
-    {
-        variants
-            .iter()
-            .filter(|variant| variant.kind == ClassMemberKind::Property)
-            .flat_map(|variant| variant_payload_types(variant, member_table))
-            .collect()
-    } else if let Some(members) =
-        member_view.type_members(crate::types::DeclKind::Class, &name_str, origin_str)
-    {
-        let is_struct = member_view
-            .class_entry(&name_str, origin_str)
-            .is_some_and(|entry| entry.is_struct);
-        if !is_struct {
-            return true;
+    with_nominal(&name_str, origin_str, bind, table, |shape| match shape {
+        NominalShape::ReferenceClass | NominalShape::Unknown => true,
+        NominalShape::Interface => false,
+        NominalShape::Aggregate {
+            member_types,
+            params,
+            view,
+            table: member_table,
+        } => {
+            args.iter()
+                .all(|arg| hashable_in(arg, Some(bind), visiting, table))
+                && member_types.iter().all(|member_ty| {
+                    names_a_parameter(member_ty, &params, view, member_table)
+                        || hashable_in(member_ty, Some(view), visiting, member_table)
+                })
         }
-        members
-            .iter()
-            .filter(|member| !member.is_static && member.kind == ClassMemberKind::Property)
-            .map(|member| member.ty)
-            .collect()
-    } else {
-        return member_view
-            .type_members(crate::types::DeclKind::Interface, &name_str, origin_str)
-            .is_none();
-    };
-    if !args
-        .iter()
-        .all(|arg| hashable_in(arg, Some(bind), visiting, table))
-    {
-        return false;
-    }
-    let params = member_view
-        .type_param_names(&name_str, origin_str)
-        .unwrap_or_default();
-    let names_a_parameter = |member_ty: &Type| {
-        let TypeKind::Named(member_name, None) = member_table.get(member_ty.0) else {
-            return false;
-        };
-        resolve_atom(Some(member_view), member_name)
-            .is_some_and(|text| params.iter().any(|param| &**param == text.as_str()))
-    };
-    member_types.iter().all(|member_ty| {
-        names_a_parameter(member_ty)
-            || hashable_in(member_ty, Some(member_view), visiting, member_table)
     })
-}
-
-fn variant_payload_types(variant: &ClassMemberInfo, table: &CheckerTyTable) -> Vec<Type> {
-    let TypeKind::Fn(constructor) = table.get(variant.ty.0) else {
-        return Vec::new();
-    };
-    table
-        .get_function(constructor)
-        .params
-        .iter()
-        .map(|param| Type::resolved(param.ty))
-        .collect()
 }

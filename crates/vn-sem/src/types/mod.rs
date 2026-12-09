@@ -9,7 +9,6 @@ pub mod interned;
 pub mod numeric_literal;
 pub mod numeric_ops;
 mod object_member_impl;
-mod sendable;
 mod type_algebra;
 mod type_impl;
 mod value_product;
@@ -22,7 +21,6 @@ pub use interned::{
     CheckerTyId, CheckerTyTable, FunctionTypeId, InternedTypeKind, ObjectMembersId, TyListId,
     TySlice,
 };
-pub use sendable::{is_sendable, is_sendable_at, NamedSendable};
 pub use value_product::{is_reference_object, is_struct, is_value_product};
 
 use crate::symbol::{SymbolArena, SymbolKind};

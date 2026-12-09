@@ -1,0 +1,6 @@
+// expect: error[VN3202]
+import { channel } from "std:task"
+class Handle {
+    id: int = 0
+}
+const pending = channel<Handle>(1)

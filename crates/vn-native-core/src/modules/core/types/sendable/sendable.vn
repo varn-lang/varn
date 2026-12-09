@@ -1,0 +1,7 @@
+/**
+ * The types whose values can cross to another isolate: numbers, `str`, `char`,
+ * `bool`, `bigint`, `decimal`, `null`, arrays, `Map`s and `Set`s of those,
+ * records, structs and enums made of those, and channel endpoints. A class has
+ * reference identity and is not one.
+ */
+export declare interface Sendable {}

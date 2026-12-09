@@ -120,7 +120,7 @@ manda el código (Ley 12).
   cada llamada en un worker propio y la `Task` devuelve lo que el worker
   devuelve; si lanza, la `Task` se rechaza con ese error. Es la única forma de
   isolate: no hay `spawnIsolate` ni manejador que unir. Parámetros y resultado
-  se anotan y deben ser enviables (`vn_sem::types::is_sendable`): números,
+  se anotan y deben ser enviables (`vn_sem::compat::is_sendable`): números,
   `str`, `char`, `bool`, `bigint`, `decimal`, `null`, tipos `unique` sobre
   ellos, arrays, uniones y records de esos, enums cuyos payloads lo son,
   structs cuyos campos lo son, y `Sender<T>`/`Receiver<T>` de un `T` enviable.
@@ -140,6 +140,10 @@ manda el código (Ley 12).
   una llamada normal y perezosa: devuelve una `Task` que arranca el worker al
   esperarla o al hacer `spawn`, como cualquier función `async`; dentro del
   worker, la función ejecuta su cuerpo.
+  `Sendable` es una restricción del lenguaje (como `Hashable`) y `channel<T extends
+  Sendable>` la exige: un canal de clases o de un `T` sin restringir se rechaza al
+  compilar (`channel-of-class.vn`, `channel-of-unconstrained-parameter.vn`), no al
+  enviar. Los parámetros de tipo se resuelven en el scope de la llamada.
 
 ## 5. Clases y construcción
 

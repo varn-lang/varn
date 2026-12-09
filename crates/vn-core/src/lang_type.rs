@@ -402,6 +402,7 @@ crate::named_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub enum LangConstraint {
         Hashable => "Hashable",
+        Sendable => "Sendable",
     }
 }
 
@@ -409,6 +410,7 @@ impl LangConstraint {
     pub const fn module(self) -> &'static str {
         match self {
             Self::Hashable => "core:types/hashable",
+            Self::Sendable => "core:types/sendable",
         }
     }
 

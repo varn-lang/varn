@@ -10,7 +10,7 @@ function detached(start: () => Effect): Effect {
     return withOwner(null, start);
 }
 
-async function arrival<T>(arrived: Channel<T>, watcher: Effect): Task<T> {
+async function arrival<T extends Sendable>(arrived: Channel<T>, watcher: Effect): Task<T> {
     try {
         return await arrived.rx.receive();
     } finally {
@@ -18,7 +18,7 @@ async function arrival<T>(arrived: Channel<T>, watcher: Effect): Task<T> {
     }
 }
 
-export function until<T>(source: Readable<T>, predicate: (v: T) => bool): Task<T> {
+export function until<T extends Sendable>(source: Readable<T>, predicate: (v: T) => bool): Task<T> {
     const arrived = channel<T>(1);
     let settled = false;
     const watcher = detached(() =>
@@ -32,7 +32,7 @@ export function until<T>(source: Readable<T>, predicate: (v: T) => bool): Task<T
     return arrival(arrived, watcher);
 }
 
-export function next<T>(source: Readable<T>): Task<T> {
+export function next<T extends Sendable>(source: Readable<T>): Task<T> {
     const arrived = channel<T>(1);
     let settled = false;
     const watcher = detached(() =>
@@ -45,7 +45,7 @@ export function next<T>(source: Readable<T>): Task<T> {
     return arrival(arrived, watcher);
 }
 
-export class Changes<T> {
+export class Changes<T extends Sendable> {
     private _queue: Channel<T>;
     private _watcher: Effect;
 
@@ -64,7 +64,7 @@ export class Changes<T> {
     }
 }
 
-export function changes<T>(source: Readable<T>): Changes<T> {
+export function changes<T extends Sendable>(source: Readable<T>): Changes<T> {
     const queue = channel<T>(CHANGES_BUFFER);
     const watcher = detached(() =>
         source.subscribe((v: T) => {
