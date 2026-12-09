@@ -7,11 +7,17 @@ use vn_core::ast::{Arg, ExprId, ExprKind};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
 use vn_sem::bind::{BindResult, TypeContext};
-use vn_sem::types::{ClassMemberKind, ObjectTypeMember, Type};
+use vn_sem::types::{ClassMemberInfo, ClassMemberKind, ObjectTypeMember, Type};
 
 pub(super) struct ClassRef {
     name: String,
     origin: Option<String>,
+}
+
+impl ClassRef {
+    pub(super) fn identity(&self) -> (&str, Option<&str>) {
+        (&self.name, self.origin.as_deref())
+    }
 }
 
 impl<'r> Checker<'r> {
@@ -209,9 +215,8 @@ impl<'r> Checker<'r> {
         range: &SourceRange,
         bind: &BindResult,
     ) {
-        let class_name = class.name.as_str();
         let Some(members) = vn_sem::bind::BindView::new(bind, self.resolver)
-            .class_entry(class_name, class.origin.as_deref())
+            .class_entry(&class.name, class.origin.as_deref())
         else {
             return;
         };
@@ -222,39 +227,50 @@ impl<'r> Checker<'r> {
         else {
             return;
         };
+        if let Some((code, message)) = self.visibility_refusal(class, m, bind) {
+            self.emit(Diagnostic::error(code, message).with_range(*range));
+        }
+    }
 
+    pub(super) fn visibility_refusal(
+        &self,
+        class: &ClassRef,
+        m: &ClassMemberInfo,
+        bind: &BindResult,
+    ) -> Option<(ErrorCode, String)> {
+        let class_name = class.name.as_str();
+        let prop_name = m.name.as_ref();
         match m.visibility {
             Some(Visibility::Private) => {
                 let owner = self
                     .inheriting_declarer(class_name, m, bind)
                     .unwrap_or_else(|| class_name.into());
-                if class.origin.is_some()
-                    || self.cursor.current_class.as_deref() != Some(owner.as_ref())
-                {
-                    self.emit(
-                        Diagnostic::error(ErrorCode::PrivateMemberAccess, format!(
+                (class.origin.is_some()
+                    || self.cursor.current_class.as_deref() != Some(owner.as_ref()))
+                .then(|| {
+                    (
+                        ErrorCode::PrivateMemberAccess,
+                        format!(
                             "property '{prop_name}' is private and only accessible within class '{owner}'"
-                        ))
-                        .with_range(*range),
-                    );
-                }
+                        ),
+                    )
+                })
             }
             Some(Visibility::Protected) => {
-                let current_class = self.cursor.current_class.as_deref();
-                let is_authorized = current_class.is_some_and(|c| {
+                let authorized = self.cursor.current_class.as_deref().is_some_and(|c| {
                     (class.origin.is_none() && c == class_name)
                         || self.descends_from(c, class_name, class.origin.as_deref(), bind)
                 });
-                if !is_authorized {
-                    self.emit(
-                        Diagnostic::error(ErrorCode::ProtectedMemberAccess, format!(
+                (!authorized).then(|| {
+                    (
+                        ErrorCode::ProtectedMemberAccess,
+                        format!(
                             "property '{prop_name}' is protected and only accessible within class '{class_name}' and its subclasses"
-                        ))
-                        .with_range(*range),
-                    );
-                }
+                        ),
+                    )
+                })
             }
-            None | Some(Visibility::Public) => {}
+            None | Some(Visibility::Public) => None,
         }
     }
 

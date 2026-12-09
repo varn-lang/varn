@@ -5,6 +5,7 @@ mod closures;
 mod const_int;
 mod contextual;
 mod control;
+mod data_fields;
 mod destructure_assign;
 mod dynamic_use;
 mod exhaustiveness;

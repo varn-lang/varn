@@ -3,7 +3,7 @@ use crate::checker::recorder::Recorder;
 use std::sync::Arc;
 use vn_core::ast::ExprId;
 use vn_sem::bind::BindResult;
-use vn_sem::types::{ObjectTypeMember, Type, TypeContext};
+use vn_sem::types::{ObjectTypeMember, Type};
 
 impl Checker<'_> {
     pub(crate) fn infer_object_type(
@@ -58,42 +58,29 @@ impl Checker<'_> {
                 }
                 vn_core::ast::ObjectProp::Spread { argument, .. } => {
                     let spread_ty = self.infer_type(rec, *argument, bind);
-                    let spread_kind = self.ty_table.get(spread_ty.0);
-                    if let vn_core::TypeKind::Record(mid) | vn_core::TypeKind::Interface(mid) =
-                        spread_kind
-                    {
+                    if let vn_core::TypeKind::Record(mid) = self.ty_table.get(spread_ty.0) {
                         for mut m in self.ty_table.get_object_members(mid).to_vec() {
                             if let ObjectTypeMember::Property { readonly, .. } = &mut m {
                                 *readonly = false;
                             }
                             put_member(&mut members, &mut duplicates, &mut from_spread, true, m);
                         }
-                    } else if let vn_core::TypeKind::Named(name, origin) = spread_kind {
-                        let name_str = bind.interner.resolve(name).to_string();
-                        let origin_str = origin.map(|o| bind.interner.resolve(o).to_string());
-                        let view = vn_sem::bind::BindView::new(bind, self.resolver);
-                        if let Some(cms) = view.type_members(
-                            vn_sem::types::DeclKind::Class,
-                            &name_str,
-                            origin_str.as_deref(),
-                        ) {
-                            for cm in cms {
-                                if !cm.is_static {
-                                    put_member(
-                                        &mut members,
-                                        &mut duplicates,
-                                        &mut from_spread,
-                                        true,
-                                        ObjectTypeMember::Property {
-                                            name: cm.name.clone(),
-                                            ty: cm.ty.0,
-                                            optional: cm.is_optional,
-                                            readonly: cm.is_readonly,
-                                        },
-                                    );
-                                }
-                            }
+                    } else if let Some(fields) = self.data_fields(&spread_ty, bind) {
+                        for (name, ty) in &fields {
+                            put_member(
+                                &mut members,
+                                &mut duplicates,
+                                &mut from_spread,
+                                true,
+                                ObjectTypeMember::Property {
+                                    name: name.clone(),
+                                    ty: ty.0,
+                                    optional: false,
+                                    readonly: false,
+                                },
+                            );
                         }
+                        rec.desugar.spread_fields.insert(argument.index(), fields);
                     }
                 }
             }

@@ -109,6 +109,8 @@ pub struct Desugarings {
     pub operator_calls: FxHashSet<vn_core::ast::AstId>,
     pub value_field_places: FxHashSet<vn_core::ast::AstId>,
     pub keyed_members: FxHashSet<u32>,
+    pub spread_fields: FxHashMap<vn_core::ast::AstId, Vec<(Arc<str>, Type)>>,
+    pub iterated_keys: FxHashMap<vn_core::ast::AstId, Vec<Arc<str>>>,
     pub decoded_calls: FxHashSet<vn_core::ast::AstId>,
     pub foreign_enums: Vec<ForeignEnum>,
     pub call_params: FxHashMap<vn_core::ast::AstId, Vec<CheckedParam>>,

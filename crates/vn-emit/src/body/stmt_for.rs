@@ -2,7 +2,9 @@ use super::context::FnEmitter;
 use super::small_utils::{bool_lit, has_continue};
 use std::sync::Arc;
 use vn_core::ast::{ExprId, Pattern, StmtId};
-use vn_tir::{BackendTy, LocalId, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp};
+use vn_tir::{
+    BackendTy, LocalId, Resolution, Span, TirArrayEl, TirExpr, TirExprKind, TirStmt, TirUnOp,
+};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_for(
@@ -182,13 +184,34 @@ impl<'a> FnEmitter<'a> {
             return self.lower_for_of(left, right, body, is_await);
         }
         let obj = self.lower_expr(right);
+        let declared = self.m.desugar.iterated_keys.get(&right.index()).cloned();
+        if declared.is_some() {
+            let evaluated = self.hoist(obj.clone());
+            self.pending.push(TirStmt::Expr(evaluated));
+        }
         let mut out = std::mem::take(&mut self.pending);
         let s = self.tt.intern(BackendTy::Str);
         let keys_ty = BackendTy::Array(s);
-        let keys = TirExpr {
-            kind: TirExprKind::ObjectKeys {
+        let kind = match declared {
+            Some(names) => TirExprKind::ArrayLit(
+                names
+                    .into_iter()
+                    .map(|name| {
+                        TirArrayEl::Expr(TirExpr {
+                            kind: TirExprKind::StrLit(name),
+                            ty: BackendTy::Str,
+                            res: Resolution::None,
+                            span: Span::EMPTY,
+                        })
+                    })
+                    .collect(),
+            ),
+            None => TirExprKind::ObjectKeys {
                 operand: Box::new(obj),
             },
+        };
+        let keys = TirExpr {
+            kind,
             ty: keys_ty,
             res: Resolution::None,
             span: Span::EMPTY,

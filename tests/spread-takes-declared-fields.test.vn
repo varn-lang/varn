@@ -1,0 +1,87 @@
+import { describe, it, expect } from "std:test";
+
+class Account {
+    id: int = 0
+    private secret: str = "s"
+    static opened: int = 3
+
+    constructor(id: int) {
+        this.id = id
+    }
+
+    greet(): str {
+        return "hi"
+    }
+
+    get double(): int {
+        return this.id * 2
+    }
+}
+
+class Saving extends Account {
+    rate: int = 5
+
+    constructor() {
+        super(9)
+    }
+}
+
+class Box<T> {
+    value: T
+
+    constructor(value: T) {
+        this.value = value
+    }
+}
+
+interface Named {
+    name: str
+}
+
+class User implements Named {
+    name: str = "u"
+    age: int = 3
+}
+
+struct Point {
+    x: int
+    y: int
+}
+
+await describe("a spread of a nominal value", async () => {
+    await it("takes its visible stored fields and nothing else", async () => {
+        const copy = { ...new Account(4) }
+        expect(copy.id).toBe(4)
+        expect(copy::keys().join(",")).toBe("id")
+        const saving = { ...new Saving(), extra: 1 }
+        expect(saving.id + saving.rate + saving.extra).toBe(15)
+    })
+
+    await it("keeps the type arguments of a generic class", async () => {
+        const copy = { ...new Box<int>(4) }
+        expect(copy.value + 1).toBe(5)
+    })
+
+    await it("through an interface takes only what the interface declares", async () => {
+        const named: Named = new User()
+        const copy = { ...named }
+        expect(copy.name).toBe("u")
+        expect(copy::keys().join(",")).toBe("name")
+    })
+
+    await it("of a struct copies its fields", async () => {
+        const copy = { ...new Point(1, 2), z: 3 }
+        expect(copy.x + copy.y + copy.z).toBe(6)
+    })
+
+    await it("is what a for-in walks over", async () => {
+        const keys: str[] = []
+        for (const key in new Account(1)) {
+            keys.push(key)
+        }
+        for (const key in new Point(1, 2)) {
+            keys.push(key)
+        }
+        expect(keys.join(",")).toBe("id,x,y")
+    })
+})

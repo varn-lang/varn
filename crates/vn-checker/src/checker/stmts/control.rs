@@ -147,6 +147,14 @@ impl<'r> Checker<'r> {
                     Type::Error
                 } else {
                     self.require_keyed_receiver(rec, right, bind);
+                    let present =
+                        right_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
+                    if let Some(fields) = self.data_fields(&present, bind) {
+                        rec.desugar.iterated_keys.insert(
+                            right.index(),
+                            fields.into_iter().map(|(name, _)| name).collect(),
+                        );
+                    }
                     Type::Str
                 }
             }
