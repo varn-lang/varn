@@ -31,6 +31,7 @@ pub fn execute(project: &Project, args: AddArgs) -> Result<(), CliError> {
         installer::resolve_and_install(&project_root, &deps, existing_lock.as_ref(), false)
             .map_err(CliError::fatal)?;
 
+    super::pkg::revoke_replaced(&mut manifest, existing_lock.as_ref(), &result.lock.packages);
     manifest.save(manifest_path)?;
     result.lock.save(&lock_path).map_err(CliError::fatal)?;
 

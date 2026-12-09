@@ -4,7 +4,7 @@ use vn_core::term::terminal;
 use vn_modules::project::Project;
 
 pub fn execute(project: &Project) -> Result<(), CliError> {
-    super::pkg::manifest_path(project)?;
+    let manifest_path = super::pkg::manifest_path(project)?;
     let project_root = project.root.as_path();
 
     let deps =
@@ -20,10 +20,15 @@ pub fn execute(project: &Project) -> Result<(), CliError> {
     let result = installer::resolve_and_install(&project_root, &deps, None, true)
         .map_err(CliError::fatal)?;
 
-    result
-        .lock
-        .save(&lockfile::lock_path(&project_root))
-        .map_err(CliError::fatal)?;
+    let lock_path = lockfile::lock_path(project_root);
+    let before = lockfile::PmLockfile::load(&lock_path).ok();
+    let mut manifest = project.manifest.clone();
+    if !super::pkg::revoke_replaced(&mut manifest, before.as_ref(), &result.lock.packages)
+        .is_empty()
+    {
+        manifest.save(manifest_path)?;
+    }
+    result.lock.save(&lock_path).map_err(CliError::fatal)?;
 
     for pkg in &result.lock.packages {
         terminal::log(format!("  {} → v{}", pkg.name, pkg.version));

@@ -18,7 +18,7 @@ pub fn execute(project: &Project, args: RemoveArgs) -> Result<(), CliError> {
     }
 
     manifest.dependencies.remove(&args.alias);
-    manifest.save(manifest_path)?;
+    let before = lockfile::PmLockfile::load(&lockfile::lock_path(project_root)).ok();
 
     let local_pkg = crate::pm::cache::local_package_path(&project_root, &args.alias);
     if local_pkg.exists() {
@@ -30,6 +30,7 @@ pub fn execute(project: &Project, args: RemoveArgs) -> Result<(), CliError> {
     let deps = crate::pm::parse_dependencies(&manifest.dependencies).map_err(CliError::fatal)?;
 
     if deps.is_empty() {
+        super::pkg::revoke_replaced(&mut manifest, before.as_ref(), &[]);
         if lock_path.exists() {
             std::fs::remove_file(&lock_path)
                 .map_err(|e| CliError::fatal(format!("cannot remove lockfile: {e}")))?;
@@ -42,8 +43,11 @@ pub fn execute(project: &Project, args: RemoveArgs) -> Result<(), CliError> {
         };
         let result = installer::resolve_and_install(&project_root, &deps, existing.as_ref(), false)
             .map_err(CliError::fatal)?;
+        super::pkg::revoke_replaced(&mut manifest, before.as_ref(), &result.lock.packages);
         result.lock.save(&lock_path).map_err(CliError::fatal)?;
     }
+    manifest.permissions.remove(&args.alias);
+    manifest.save(manifest_path)?;
 
     terminal::log(format!("Removed '{}'", args.alias));
     Ok(())

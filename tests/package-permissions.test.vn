@@ -167,3 +167,35 @@ export function track(event: str): str { return secret; }
         removeAll(project.root);
     });
 });
+
+function source(root: str, name: str, library: str): str {
+    const dir = `${root}/${name}`;
+    mkdirAll(dir);
+    put(`${dir}/vn.toml`, "name = \"analytics\"\n");
+    put(`${dir}/index.vn`, library);
+    return dir;
+}
+
+function command(dir: str, arguments: str): str {
+    const enter = platform() == "windows" ? "cd /d" : "cd";
+    const out = Process.exec(`${enter} ${dir} && ${Process.currentExe()} ${arguments}`);
+    return out.stdout + out.stderr;
+}
+
+await describe("adding a dependency", async () => {
+    await it("drops the permissions when the name stops meaning the same package", async () => {
+        const project = app(quiet);
+        const first = source(project.root, "first", writer);
+        const second = source(project.root, "second", writer);
+        command(project.dir, `pkg add analytics path:${first}`);
+        put(
+            `${project.dir}/vn.toml`,
+            `name = "app"\n[dependencies]\nanalytics = "path:${first}"\n[permissions]\nanalytics = ["fs.write"]\n`,
+        );
+        expect(run(project)).toBe("event");
+        const output = command(project.dir, `pkg add analytics path:${second}`);
+        expect(output.includes("Removed the permissions of 'analytics'")).toBe(true);
+        expect(run(project).includes("VN4302")).toBe(true);
+        removeAll(project.root);
+    });
+});

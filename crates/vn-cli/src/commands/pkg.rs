@@ -1,7 +1,8 @@
+use crate::pm::{lockfile::LockPackage, DepOrigin, PmLockfile};
 use crate::{cli::PkgCommands, error::CliError};
 use std::path::Path;
 use vn_core::term::terminal;
-use vn_modules::project::Project;
+use vn_modules::project::{Manifest, Project};
 
 pub fn manifest_path(project: &Project) -> Result<&Path, CliError> {
     project
@@ -19,6 +20,38 @@ pub fn execute(project: &Project, cmd: PkgCommands) -> Result<(), CliError> {
         PkgCommands::Tree => execute_tree(project),
         PkgCommands::Verify => execute_verify(project),
     }
+}
+
+pub fn revoke_replaced(
+    manifest: &mut Manifest,
+    before: Option<&PmLockfile>,
+    after: &[LockPackage],
+) -> Vec<String> {
+    let Some(before) = before else {
+        return Vec::new();
+    };
+    let source = |origin: &str| DepOrigin::parse(origin).ok();
+    let replaced: Vec<String> = before
+        .packages
+        .iter()
+        .filter(|old| {
+            !after.iter().any(|new| {
+                new.name == old.name
+                    && matches!(
+                        (source(&old.origin), source(&new.origin)),
+                        (Some(old), Some(new)) if old.same_source(&new)
+                    )
+            })
+        })
+        .map(|old| old.name.clone())
+        .filter(|name| manifest.permissions.remove(name).is_some())
+        .collect();
+    for name in &replaced {
+        terminal::log(format!(
+            "Removed the permissions of '{name}': that name no longer points to the same package."
+        ));
+    }
+    replaced
 }
 
 fn execute_tree(project: &Project) -> Result<(), CliError> {
