@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/varn-lang/varn/actions/workflows/ci.yml/badge.svg)](https://github.com/varn-lang/varn/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-orange.svg)](Cargo.toml)
+[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-orange.svg)](Cargo.toml)
 
 Varn is a statically typed programming language with a TypeScript-like surface and its own strict semantics. Source is compiled to register bytecode and runs on a custom VM with a Cranelift JIT. The type the checker sees is the type the runtime executes: no implicit `any`, no hidden coercions, no `undefined`.
 
@@ -25,7 +25,7 @@ print(area(Shape.Rect(2.0, 3.0)))   // 6.0
 print(pair[0] + point.x + point.y)  // 31
 ```
 
-> **Status:** pre-1.0 (`0.1.0`). APIs are unstable by design: a breaking change is accepted when it brings a measurable gain in correctness, determinism or simplicity.
+> **Status:** pre-1.0 (`0.2.0`). APIs are unstable by design: a breaking change is accepted when it brings a measurable gain in correctness, determinism or simplicity.
 
 ## Why Varn
 

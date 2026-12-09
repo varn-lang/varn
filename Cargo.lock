@@ -3709,7 +3709,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vn-aot"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
@@ -3728,7 +3728,7 @@ dependencies = [
 
 [[package]]
 name = "vn-aot-full"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-aot-rt",
  "vn-aot-set-full",
@@ -3737,7 +3737,7 @@ dependencies = [
 
 [[package]]
 name = "vn-aot-min"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-aot-rt",
  "vn-aot-set-min",
@@ -3746,7 +3746,7 @@ dependencies = [
 
 [[package]]
 name = "vn-aot-net"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-aot-rt",
  "vn-aot-set-net",
@@ -3755,7 +3755,7 @@ dependencies = [
 
 [[package]]
 name = "vn-aot-rt"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
@@ -3771,7 +3771,7 @@ dependencies = [
 
 [[package]]
 name = "vn-aot-set-full"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-native-compress",
  "vn-native-core",
@@ -3784,14 +3784,14 @@ dependencies = [
 
 [[package]]
 name = "vn-aot-set-min"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-native-core",
 ]
 
 [[package]]
 name = "vn-aot-set-net"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-native-core",
  "vn-native-net",
@@ -3799,7 +3799,7 @@ dependencies = [
 
 [[package]]
 name = "vn-binder"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustc-hash 1.1.0",
  "vn-core",
@@ -3809,7 +3809,7 @@ dependencies = [
 
 [[package]]
 name = "vn-builtins"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-contract",
  "vn-core",
@@ -3818,7 +3818,7 @@ dependencies = [
 
 [[package]]
 name = "vn-checker"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustc-hash 1.1.0",
  "vn-binder",
@@ -3828,7 +3828,7 @@ dependencies = [
 
 [[package]]
 name = "vn-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -3870,7 +3870,7 @@ dependencies = [
 
 [[package]]
 name = "vn-compiler"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bigdecimal",
  "num-bigint",
@@ -3882,7 +3882,7 @@ dependencies = [
 
 [[package]]
 name = "vn-contract"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
  "vn-lexer",
@@ -3891,7 +3891,7 @@ dependencies = [
 
 [[package]]
 name = "vn-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bigdecimal",
  "console",
@@ -3906,7 +3906,7 @@ dependencies = [
 
 [[package]]
 name = "vn-dap"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustc-hash 1.1.0",
  "serde",
@@ -3919,7 +3919,7 @@ dependencies = [
 
 [[package]]
 name = "vn-debug"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "console",
  "iced-x86",
@@ -3937,7 +3937,7 @@ dependencies = [
 
 [[package]]
 name = "vn-emit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustc-hash 1.1.0",
  "vn-core",
@@ -3948,7 +3948,7 @@ dependencies = [
 
 [[package]]
 name = "vn-fmt"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
  "vn-lexer",
@@ -3957,7 +3957,7 @@ dependencies = [
 
 [[package]]
 name = "vn-gpu"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "parking_lot",
@@ -3968,7 +3968,7 @@ dependencies = [
 
 [[package]]
 name = "vn-interp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
  "vn-types",
@@ -3977,7 +3977,7 @@ dependencies = [
 
 [[package]]
 name = "vn-jit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cranelift-codegen",
  "cranelift-frontend",
@@ -3990,7 +3990,7 @@ dependencies = [
 
 [[package]]
 name = "vn-jit-image"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "vn-core",
@@ -3999,21 +3999,21 @@ dependencies = [
 
 [[package]]
 name = "vn-lexer"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
 ]
 
 [[package]]
 name = "vn-lint"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
 ]
 
 [[package]]
 name = "vn-lsp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dashmap 5.5.3",
  "once_cell",
@@ -4037,7 +4037,7 @@ dependencies = [
 
 [[package]]
 name = "vn-machine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustc-hash 1.1.0",
  "vn-core",
@@ -4047,7 +4047,7 @@ dependencies = [
 
 [[package]]
 name = "vn-macros"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4060,7 +4060,7 @@ dependencies = [
 
 [[package]]
 name = "vn-modules"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rustc-hash 1.1.0",
  "semver",
@@ -4071,7 +4071,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-compress"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "tar",
@@ -4083,7 +4083,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.21.7",
  "bigdecimal",
@@ -4108,7 +4108,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-ffi"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libloading",
  "vn-core",
@@ -4118,7 +4118,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-gpu"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
  "vn-gpu",
@@ -4128,7 +4128,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-net"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "httparse",
  "mio",
@@ -4145,7 +4145,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-sqlite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "parking_lot",
  "rusqlite",
@@ -4157,7 +4157,7 @@ dependencies = [
 
 [[package]]
 name = "vn-native-ui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "parking_lot",
  "vn-core",
@@ -4168,14 +4168,14 @@ dependencies = [
 
 [[package]]
 name = "vn-parser"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "vn-core",
 ]
 
 [[package]]
 name = "vn-pipeline"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "parking_lot",
  "postcard",
@@ -4197,7 +4197,7 @@ dependencies = [
 
 [[package]]
 name = "vn-runtime"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
@@ -4223,7 +4223,7 @@ dependencies = [
 
 [[package]]
 name = "vn-sem"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
@@ -4235,7 +4235,7 @@ dependencies = [
 
 [[package]]
 name = "vn-tier"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "vn-core",
@@ -4247,7 +4247,7 @@ dependencies = [
 
 [[package]]
 name = "vn-tir"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "postcard",
  "rustc-hash 1.1.0",
@@ -4257,7 +4257,7 @@ dependencies = [
 
 [[package]]
 name = "vn-toolchain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "toml",
  "vn-core",
@@ -4266,7 +4266,7 @@ dependencies = [
 
 [[package]]
 name = "vn-types"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bigdecimal",
  "memchr",
@@ -4278,7 +4278,7 @@ dependencies = [
 
 [[package]]
 name = "vn-ui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "egui",
  "egui-wgpu",
@@ -4291,7 +4291,7 @@ dependencies = [
 
 [[package]]
 name = "vn-vm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bigdecimal",
  "libc",
@@ -5287,7 +5287,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",

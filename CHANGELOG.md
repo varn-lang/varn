@@ -5,6 +5,8 @@ Versionado: ver [estabilidad y versionado](https://varn.twwk.cc/guias/estabilida
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Changed (incompatible)
 
 - A record always has every field of its type: an omitted optional field is `null` in a literal and in a decoded document (`Json.stringify` writes it), and `as` rejects an object that lacks a field instead of accepting it.
@@ -73,11 +75,6 @@ Versionado: ver [estabilidad y versionado](https://varn.twwk.cc/guias/estabilida
 
 - The global `console` namespace is gone: it was declared with no implementation. `print` and `debug` are the global output functions.
 - The public documentation left this repo: guides, language reference and architecture now live at <https://varn.twwk.cc/> (source: `varn-lang/docs`). `docs/` keeps only `decisions/`, `dev/` and `superpowers/` (internal record).
-
-Desde `v0.1.0` (2026-09-12) hay más de mil commits sin release. Las decisiones de
-diseño que cambiaron el lenguaje o el runtime están en [`rfcs/`](rfcs/).
-Antes de publicar `0.2.0`, esta sección se reescribe agrupada en `Added`, `Changed`,
-`Removed` y `Fixed` con los cambios visibles para el usuario.
 
 ## [0.1.0] - 2026-09-12
 
