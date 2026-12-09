@@ -1,3 +1,5 @@
+pub const CAPABILITY_LABEL: &str = "capability";
+
 crate::named_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub enum Capability {
@@ -15,21 +17,6 @@ crate::named_enum! {
 impl Capability {
     pub const fn bit(self) -> u64 {
         1u64 << (self as u64)
-    }
-
-    pub fn canonicalize_all(domains: Vec<String>) -> Result<Vec<String>, String> {
-        let mut out = Vec::with_capacity(domains.len());
-        for d in domains {
-            let Some(cap) = Self::of(&d) else {
-                return Err(format!("unknown capability `{d}`"));
-            };
-            let name = cap.name().to_string();
-            if !out.contains(&name) {
-                out.push(name);
-            }
-        }
-        out.sort();
-        Ok(out)
     }
 
     pub const fn grant_flag(self) -> &'static str {

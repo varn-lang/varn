@@ -1,0 +1,7 @@
+// expect: error[VN3002]
+@capability("fs.read")
+function readIt(p: str): str {
+    return p;
+}
+
+print(readIt("x"));

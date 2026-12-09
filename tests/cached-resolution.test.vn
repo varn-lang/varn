@@ -12,7 +12,6 @@ version = "1.0.0"
 `);
 }
 
-@capability("sys.exec")
 function succeeds(entry: str): bool {
     return Process.exec(`${Process.currentExe()} run ${entry}`).success;
 }

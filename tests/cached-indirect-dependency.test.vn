@@ -4,7 +4,6 @@ import { mkdirAll, writeText, removeAll, tempDir } from "std:fs";
 import { Path } from "std:path";
 import { uuid } from "std:crypto";
 
-@capability("sys.exec")
 function expectStale(entry: str, change: () => void): void {
     expect(Process.exec(`${Process.currentExe()} run ${entry}`).success).toBe(true);
     change();

@@ -28,7 +28,6 @@ pub struct CompiledProgram {
     pub modules: BTreeMap<String, FunctionProto>,
     pub tests: Vec<TestEntry>,
     pub required_native_modules: Vec<String>,
-    pub required_capabilities: Vec<String>,
 }
 
 impl CompiledProgram {

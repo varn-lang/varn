@@ -223,7 +223,6 @@ fn apply_registered(flags: &mut DebugFlags, id: &str) {
         "check:types" => flags.check_types = true,
         "bytecode" => flags.bytecode = true,
         "scope" => flags.scope = true,
-        "caps" => flags.cap_trace = true,
         "graph" => flags.graph = true,
         "summary" => flags.summary = true,
         "typeloss" => flags.typeloss = true,

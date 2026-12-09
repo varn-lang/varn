@@ -124,7 +124,6 @@ pub(crate) struct CursorState {
     pub(crate) assert_body_pending: bool,
     pub(crate) in_async: bool,
     pub(crate) pure_scope: Option<ScopeId>,
-    pub(crate) enclosing_caps: Option<Option<Vec<String>>>,
 }
 
 impl CursorState {
@@ -156,7 +155,6 @@ impl CursorState {
             assert_body_pending: false,
             in_async: true,
             pure_scope: None,
-            enclosing_caps: None,
         }
     }
 }

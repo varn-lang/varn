@@ -35,14 +35,6 @@ impl Binder<'_> {
                     }
                     BuiltinDecorator::Pure => sym.is_pure = true,
                     BuiltinDecorator::Inline => sym.force_inline = true,
-                    BuiltinDecorator::Capability { domains } => {
-                        for d in domains {
-                            if !sym.capabilities.contains(&d) {
-                                sym.capabilities.push(d);
-                            }
-                        }
-                        sym.capabilities.sort();
-                    }
                     BuiltinDecorator::Test => sym.is_test = true,
                     BuiltinDecorator::Throws { classes } => {
                         for c in classes {

@@ -110,37 +110,6 @@ pub(crate) fn capability(
     interner: &AtomInterner,
 ) -> Result<Vec<String>, ContractError> {
     check_placement(kind, decorators, arena, interner)?;
-    let bad = || {
-        ContractError::BadDecorator("`@capability` takes one or more string domains".to_string())
-    };
-    let mut out = Vec::new();
-    for d in decorators {
-        if bare_kind(d, arena, interner) == Some(BuiltinDecoratorKind::Capability) {
-            return Err(bad());
-        }
-        let Some((BuiltinDecoratorKind::Capability, args)) = named(d, arena, interner) else {
-            continue;
-        };
-        if args.is_empty() {
-            return Err(bad());
-        }
-        for arg in args {
-            let Arg::Positional(arg) = arg else {
-                return Err(bad());
-            };
-            let ExprKind::StrLiteral { value } = &arena.expr(*arg).kind else {
-                return Err(bad());
-            };
-            if vn_core::sandbox::Capability::of(value).is_none() {
-                return Err(ContractError::BadDecorator(format!(
-                    "unknown capability `{value}`"
-                )));
-            }
-            if !out.contains(value) {
-                out.push(value.clone());
-            }
-        }
-    }
-    out.sort();
-    Ok(out)
+    vn_core::ast::decorators::capability_labels(arena, interner, decorators)
+        .map_err(ContractError::BadDecorator)
 }

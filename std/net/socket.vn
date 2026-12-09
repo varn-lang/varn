@@ -27,7 +27,6 @@ export class TcpStream implements AsyncReader, AsyncWriter {
         this._remotePort = remotePort;
     }
 
-    @capability("net.client")
     static async connect(
         host: str,
         port: int,
@@ -37,7 +36,6 @@ export class TcpStream implements AsyncReader, AsyncWriter {
         return await TcpStream.open(host, port, false, null, null, attempts, baseDelayMs);
     }
 
-    @capability("net.client")
     static async connectTls(
         host: str,
         port: int,
@@ -49,7 +47,6 @@ export class TcpStream implements AsyncReader, AsyncWriter {
         return await TcpStream.open(host, port, true, ca, identity, attempts, baseDelayMs);
     }
 
-    @capability("net.client")
     private static async open(
         host: str,
         port: int,
@@ -185,7 +182,6 @@ export class TcpListener {
         this._isListening = listenerId >= 0;
     }
 
-    @capability("net.server")
     static listenTls(
         port: int,
         cert: str,
@@ -197,7 +193,6 @@ export class TcpListener {
         return new TcpListener(id, socketLocalPort$(id), host);
     }
 
-    @capability("net.server")
     static listen(port: int, host: str = "127.0.0.1"): TcpListener {
         const id = tcpListen$(port, host);
         return new TcpListener(id, socketLocalPort$(id), host);
@@ -230,12 +225,10 @@ export class TcpListener {
     }
 }
 
-@capability("net.client")
 export async function connect(host: str, port: int): Task<TcpStream> {
     return await TcpStream.connect(host, port);
 }
 
-@capability("net.server")
 export function listen(port: int, host: str = "127.0.0.1"): TcpListener {
     return TcpListener.listen(port, host);
 }

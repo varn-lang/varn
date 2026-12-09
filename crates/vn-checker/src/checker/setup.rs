@@ -22,7 +22,6 @@ impl<'r> Checker<'r> {
             members: MemberState::fresh(),
             generics: GenericState::fresh(),
             cursor: CursorState::fresh(global_scope),
-            required_caps: std::collections::BTreeSet::new(),
             ty_table,
         }
     }

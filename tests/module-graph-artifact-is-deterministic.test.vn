@@ -3,7 +3,6 @@ import { Process } from "std:process";
 import { Uuid } from "std:crypto";
 import { readBytes, readDir, removeAll, tempDir } from "std:fs";
 
-@capability("sys.exec", "fs.read", "fs.write")
 function compileInto(caches: str[], entry: str): bool {
     const runner = `${import.meta.dirname}/helpers/run-with-cache.vn`;
     const running = caches.map((cache: str) =>
@@ -15,7 +14,6 @@ function compileInto(caches: str[], entry: str): bool {
     return succeeded;
 }
 
-@capability("fs.read", "fs.write")
 function takePrograms(cache: str): Bytes[] {
     const programs: Bytes[] = [];
     for(const generation in readDir(`${cache}/bytecode`)) {

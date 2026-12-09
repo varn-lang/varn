@@ -110,13 +110,6 @@ impl<'r> Checker<'r> {
                                 .insert(Arc::from(bind.interner.resolve(tp.name)));
                         }
 
-                        let saved_caps = self.cursor.enclosing_caps.replace(
-                            super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ),
-                        );
                         let saved_pure = self.cursor.pure_scope.take();
                         if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                             self.cursor.pure_scope = Some(self.cursor.current_scope);
@@ -131,7 +124,6 @@ impl<'r> Checker<'r> {
                         );
 
                         self.cursor.pure_scope = saved_pure;
-                        self.cursor.enclosing_caps = saved_caps;
 
                         for tp in type_params {
                             self.generics
@@ -191,13 +183,6 @@ impl<'r> Checker<'r> {
                             .as_ref()
                             .map(|rt| self.resolve_type_node_cached(rt, bind));
 
-                        let saved_caps = self.cursor.enclosing_caps.replace(
-                            super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ),
-                        );
                         let saved_pure = self.cursor.pure_scope.take();
                         if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                             self.cursor.pure_scope = Some(self.cursor.current_scope);
@@ -208,7 +193,6 @@ impl<'r> Checker<'r> {
                         });
 
                         self.cursor.pure_scope = saved_pure;
-                        self.cursor.enclosing_caps = saved_caps;
                         self.cursor.expected_return_type = saved_expected;
                         self.cursor.current_scope = saved_getter_scope;
                     }
@@ -275,13 +259,6 @@ impl<'r> Checker<'r> {
 
                         self.check_pattern(rec, &param.pattern, &param_ty, bind);
 
-                        let saved_caps = self.cursor.enclosing_caps.replace(
-                            super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ),
-                        );
                         let saved_pure = self.cursor.pure_scope.take();
                         if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                             self.cursor.pure_scope = Some(self.cursor.current_scope);
@@ -292,7 +269,6 @@ impl<'r> Checker<'r> {
                         });
 
                         self.cursor.pure_scope = saved_pure;
-                        self.cursor.enclosing_caps = saved_caps;
                         self.cursor.current_scope = saved_setter_scope;
                     }
                 }
@@ -332,17 +308,8 @@ impl<'r> Checker<'r> {
                         self.cursor.current_scope = ctor_scope;
                         self.record_scope(rec, self.ast_arena.stmt(body).range.start.offset);
                     }
-                    let saved_caps =
-                        self.cursor
-                            .enclosing_caps
-                            .replace(super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ));
                     self.check_param_defaults(rec, params, bind);
                     self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));
-                    self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }
             }

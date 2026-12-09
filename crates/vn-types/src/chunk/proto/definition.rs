@@ -43,9 +43,6 @@ pub struct FunctionProto {
     pub debug_globals: Vec<std::sync::Arc<str>>,
 
     #[serde(default)]
-    pub required_caps: Vec<std::sync::Arc<str>>,
-
-    #[serde(default)]
     pub state_size: u16,
 
     #[serde(default)]

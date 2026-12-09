@@ -4,7 +4,6 @@ import { Focus } from "std:ui/focus";
 import { run } from "std:ui/render";
 import { Theme } from "std:ui/style";
 
-@capability("ui")
 export function app(
     view: () => Widget,
     title: str = "Varn",

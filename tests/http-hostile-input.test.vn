@@ -14,7 +14,6 @@ async function readToEnd(client: TcpStream): Task<str> {
     }
 }
 
-@capability("net.client")
 async function exchange(port: int, raw: str): Task<str> {
     const client = await TcpStream.connect("127.0.0.1", port, 1);
     await client.write(Bytes.fromString(raw));
@@ -34,7 +33,6 @@ async function fakeServer(listener: TcpListener, script: str): Task<void> {
     conn.close();
 }
 
-@capability("net.server", "net.client")
 async function fetchFails(script: str): Task<bool> {
     const listener = TcpListener.listen(0);
     spawn(fakeServer(listener, script));

@@ -23,7 +23,6 @@ export class File implements Reader, Writer {
     private _path: str;
     private _mode: FileMode;
 
-    @capability("fs.read", "fs.write")
     constructor(path: str, mode: FileMode = FileMode.Read) {
         this._path = path;
         this._mode = mode;
@@ -31,7 +30,6 @@ export class File implements Reader, Writer {
             mode == FileMode.Read ? openRead$(path) : openWrite$(path, mode == FileMode.Append);
     }
 
-    @capability("fs.read", "fs.write")
     static open(path: str, mode: FileMode): File {
         return new File(path, mode);
     }
@@ -44,7 +42,6 @@ export class File implements Reader, Writer {
         return writeFdBytes$(this._fd, data);
     }
 
-    @capability("fs.write")
     append(content: str): int {
         const fd = openWrite$(this._path, true);
         const written = writeFd$(fd, content);
@@ -52,7 +49,6 @@ export class File implements Reader, Writer {
         return written;
     }
 
-    @capability("fs.write")
     appendBytes(data: Bytes): int {
         const fd = openWrite$(this._path, true);
         const written = writeFdBytes$(fd, data);
@@ -94,7 +90,6 @@ export class File implements Reader, Writer {
         this.close();
     }
 
-    @capability("fs.read", "fs.write")
     stream(): FileStream {
         return new FileStream(this._path, this._mode);
     }
@@ -105,7 +100,6 @@ export class FileStream implements AsyncReader, AsyncWriter {
     private _path: str;
     private _mode: FileMode;
 
-    @capability("fs.read", "fs.write")
     constructor(path: str, mode: FileMode = FileMode.Read) {
         this._path = path;
         this._mode = mode;
@@ -113,7 +107,6 @@ export class FileStream implements AsyncReader, AsyncWriter {
             mode == FileMode.Read ? openRead$(path) : openWrite$(path, mode == FileMode.Append);
     }
 
-    @capability("fs.read", "fs.write")
     static open(path: str, mode: FileMode): FileStream {
         return new FileStream(path, mode);
     }

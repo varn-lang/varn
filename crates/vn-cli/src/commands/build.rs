@@ -39,14 +39,9 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         out_path,
         size / 1024
     ));
-    if !compiled.program.required_capabilities.is_empty() {
-        terminal::tagged(
-            "Varn",
-            format_args!(
-                "requires {}",
-                compiled.program.required_capabilities.join(", ")
-            ),
-        );
+    let required = session.required_capabilities(&vn_pipeline::Source::file(&args.file)?)?;
+    if !required.is_empty() {
+        terminal::tagged("Varn", format_args!("requires {}", required.join(", ")));
     }
     Ok(())
 }

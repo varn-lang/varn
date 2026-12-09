@@ -3,7 +3,6 @@ use vn_sem::symbol::SymbolKind;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct MemberAuth {
-    pub capabilities: Vec<String>,
     pub pure: bool,
     pub kind: Option<SymbolKind>,
     pub deprecated: Option<String>,
@@ -23,7 +22,6 @@ impl MemberAuth {
             return Self::none();
         };
         Self {
-            capabilities: sym.capabilities.clone(),
             pure: sym.is_pure,
             kind: Some(sym.kind),
             deprecated: sym.deprecated.clone(),
@@ -33,7 +31,6 @@ impl MemberAuth {
 
     pub(crate) fn of_symbol(sym: &vn_sem::symbol::Symbol, sid: Option<usize>) -> Self {
         Self {
-            capabilities: sym.capabilities.clone(),
             pure: sym.is_pure,
             kind: Some(sym.kind),
             deprecated: sym.deprecated.clone(),
@@ -53,7 +50,6 @@ impl MemberAuth {
 
     pub(crate) fn of_info(info: &vn_sem::types::ClassMemberInfo) -> Self {
         Self {
-            capabilities: info.capabilities.clone(),
             pure: info.is_pure,
             kind: info.symbol_kind,
             deprecated: None,

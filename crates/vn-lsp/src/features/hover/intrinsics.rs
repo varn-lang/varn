@@ -208,10 +208,6 @@ pub fn decorator_hover(name: &str) -> Option<Hover> {
             "@pure",
             "Declara la función pura. El compilador rechaza throw, await/spawn/yield, `new`, mutación no local y llamadas a funciones no marcadas `@pure`.",
         )),
-        K::Capability => Some(make_doc_hover(
-            "@capability(domain: str, ...)",
-            "Declara la capacidad de host que la función requiere (dominios canónicos: `fs.read`, `fs.write`, `net.client`, `net.server`, `sys.env`, `sys.exec`, `sys.ffi`, `ui`). Quien la llame debe declararla también para propagar; dominios desconocidos son error de compilación.",
-        )),
         K::Throws => Some(make_doc_hover(
             "@throws(Clase, ...)",
             "Declara las clases de error que la función puede lanzar. Solo nombres del catálogo canónico.",

@@ -55,7 +55,6 @@ async function readUntilHeadEnd(conn: TcpStream): Task<str> {
     return text
 }
 
-@capability("net.server", "net.client")
 async function serverReadFails(send: Bytes[]): Task<bool> {
     const server = WsServer.listen(0);
     const outcome = new Outcome();

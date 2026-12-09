@@ -2,7 +2,6 @@ import { Process } from "std:process";
 import { Env } from "std:env";
 import { args } from "std:sys";
 
-@capability("sys.exec", "sys.env")
 function runWithCache(cache: str, entry: str): int {
     Env.set("VN_CACHE_DIR", cache);
     return Process.spawn(Process.currentExe(), ["run", entry]).wait().exitCode;

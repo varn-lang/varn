@@ -41,14 +41,6 @@ impl<'r> Checker<'r> {
             None
         };
 
-        let saved_caps =
-            self.cursor
-                .enclosing_caps
-                .replace(super::decorator_purity::declared_caps(
-                    &f.decorators,
-                    self.ast_arena,
-                    bind,
-                ));
         let saved_pure = self.cursor.pure_scope.take();
         if super::decorator_purity::is_pure_fn(&f.decorators, self.ast_arena, bind) {
             self.cursor.pure_scope = next_scope.or(Some(self.cursor.current_scope));
@@ -80,7 +72,6 @@ impl<'r> Checker<'r> {
         }
 
         self.cursor.pure_scope = saved_pure;
-        self.cursor.enclosing_caps = saved_caps;
 
         let inferred = if is_gen {
             let yields = self.cursor.yielded_types.take().unwrap_or_default();
@@ -137,9 +128,22 @@ impl<'r> Checker<'r> {
         }
         if !f.decorators.is_empty() {
             let name = bind.interner.resolve(f.id);
+            let written: Vec<_> = f
+                .decorators
+                .iter()
+                .filter(|d| {
+                    !(f.modifiers.is_declare
+                        && vn_core::ast::decorators::is_host_label(
+                            self.ast_arena,
+                            &bind.interner,
+                            d,
+                        ))
+                })
+                .cloned()
+                .collect();
             self.check_decorator_signatures(
                 rec,
-                &f.decorators,
+                &written,
                 super::decorator_signature::DecoratorTarget::Function,
                 name,
                 bind,

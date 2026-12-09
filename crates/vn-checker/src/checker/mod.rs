@@ -60,7 +60,6 @@ pub struct Checker<'r> {
     pub(crate) generics: GenericState,
     pub(crate) cursor: CursorState,
 
-    pub(crate) required_caps: std::collections::BTreeSet<String>,
     pub(crate) ty_table: std::sync::Arc<vn_sem::types::CheckerTyTable>,
 }
 

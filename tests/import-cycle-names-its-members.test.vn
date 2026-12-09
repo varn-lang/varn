@@ -4,7 +4,6 @@ import { mkdirAll, writeText, removeAll, tempDir } from "std:fs";
 import { Path } from "std:path";
 import { uuid } from "std:crypto";
 
-@capability("sys.exec")
 function failureOf(entry: str): str {
     const checked = Process.exec(`${Process.currentExe()} check ${entry}`);
     expect(checked.success).toBe(false);

@@ -20,7 +20,6 @@ pub struct DebugFlags {
     pub consts: bool,
     pub scope: bool,
     pub graph: bool,
-    pub cap_trace: bool,
     pub info: bool,
     pub lsp: bool,
     pub lsp_hovers: bool,

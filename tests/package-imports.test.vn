@@ -4,7 +4,6 @@ import { mkdirAll, writeText, removeAll, tempDir } from "std:fs";
 import { Path } from "std:path";
 import { uuid } from "std:crypto";
 
-@capability("sys.exec")
 function outputOf(entry: str): str {
     const run = Process.exec(`${Process.currentExe()} run ${entry}`);
     expect(run.success).toBe(true);

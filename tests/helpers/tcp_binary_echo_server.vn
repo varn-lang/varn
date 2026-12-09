@@ -2,7 +2,6 @@ import { TcpListener } from "std:net";
 import { args } from "std:sys";
 import { announcePort } from "./port_file.vn";
 
-@capability("net.server", "fs.read", "fs.write")
 async function main() {
     const argv = args();
     const listener = TcpListener.listen(0);

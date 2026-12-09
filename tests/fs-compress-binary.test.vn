@@ -6,7 +6,6 @@ import { Compress } from "std:compress";
 import { Stream } from "std:io";
 import { describe, it, expect } from "std:test";
 
-@capability("fs.read", "fs.write")
 function testBinaryFsOps(): void {
     const testPath = scratch + "-binary.bin";
     const testData = Bytes.alloc(4);
@@ -59,7 +58,6 @@ function testBinaryCompression(): void {
     expect(inflated.getByte(0)).toBe(42);;
     expect(inflated.getByte(255)).toBe(42);;
 }
-@capability("fs.read", "fs.write")
 async function testFileStreamAsync(): Task<void> {
     const srcPath = scratch + "-src.bin";
     const dstPath = scratch + "-dst.bin";

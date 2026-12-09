@@ -102,9 +102,6 @@ pub(crate) fn build_executable(
         &graph_build.modules,
         resolver.library(),
     );
-    let mut required_capabilities = graph_build.required_capabilities;
-    required_capabilities.extend(check.required_capabilities.iter().cloned());
-    let required_capabilities = required_capabilities.into_iter().collect();
     let mut warnings: Vec<_> =
         crate::stages::check::module_diagnostics(&check.diagnostics, &program.filename)
             .into_iter()
@@ -115,7 +112,6 @@ pub(crate) fn build_executable(
         modules: graph_build.modules,
         tests,
         required_native_modules,
-        required_capabilities,
     };
 
     Ok(Built {

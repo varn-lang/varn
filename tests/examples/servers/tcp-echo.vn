@@ -1,6 +1,5 @@
 import { TcpListener } from "std:net";
 
-@capability("net.server")
 async function main(): Task<void> {
     const listener = TcpListener.listen(19881);
     const client = await listener.accept();

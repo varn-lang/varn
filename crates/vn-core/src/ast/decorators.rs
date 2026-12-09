@@ -8,7 +8,6 @@ pub enum BuiltinDecorator {
     Deprecated { message: Option<String> },
     Pure,
     Inline,
-    Capability { domains: Vec<String> },
     Test,
     Throws { classes: Vec<String> },
     Decodes { op: String },
@@ -242,16 +241,6 @@ pub fn match_builtin(
                 None | Some([]) => Ok(BuiltinDecorator::Inline),
                 Some(_) => Err("`@inline` takes no arguments".to_string()),
             },
-            K::Capability => match args {
-                Some(a) if !a.is_empty() => match positional_strs(arena, a) {
-                    Some(domains) => match crate::sandbox::Capability::canonicalize_all(domains) {
-                        Ok(domains) => Ok(BuiltinDecorator::Capability { domains }),
-                        Err(bad) => Err(bad),
-                    },
-                    None => Err("`@capability` takes one or more string domains".to_string()),
-                },
-                Some(_) | None => Err("`@capability` takes one or more string domains".to_string()),
-            },
             K::Throws => match args {
                 Some(a) if !a.is_empty() => {
                     let mut out: Vec<String> = Vec::new();
@@ -320,20 +309,38 @@ pub fn match_builtin(
     out
 }
 
-pub fn capability_domains(
+pub fn is_host_label(arena: &AstArena, interner: &AtomInterner, d: &Decorator) -> bool {
+    decorator_parts(arena, d.expression)
+        .is_some_and(|(head, _)| interner.resolve(head) == crate::sandbox::CAPABILITY_LABEL)
+}
+
+pub fn capability_labels(
     arena: &AstArena,
     interner: &AtomInterner,
     decorators: &[Decorator],
-) -> Vec<String> {
+) -> Result<Vec<String>, String> {
+    let malformed = || "`@capability` takes one or more string domains".to_string();
     let mut out = Vec::new();
-    for m in match_builtin(arena, interner, decorators) {
-        if let Some(Ok(BuiltinDecorator::Capability { domains })) = m.result {
-            for d in domains {
-                if !out.contains(&d) {
-                    out.push(d);
-                }
+    for decorator in decorators {
+        let Some((head, args)) = decorator_parts(arena, decorator.expression) else {
+            continue;
+        };
+        if interner.resolve(head) != crate::sandbox::CAPABILITY_LABEL {
+            continue;
+        }
+        let domains = args
+            .filter(|args| !args.is_empty())
+            .and_then(|args| positional_strs(arena, args))
+            .ok_or_else(malformed)?;
+        for domain in domains {
+            if crate::sandbox::Capability::of(&domain).is_none() {
+                return Err(format!("unknown capability `{domain}`"));
+            }
+            if !out.contains(&domain) {
+                out.push(domain);
             }
         }
     }
-    out
+    out.sort();
+    Ok(out)
 }

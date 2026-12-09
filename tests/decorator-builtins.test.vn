@@ -21,16 +21,6 @@ function pureCompose(n: int): int {
     return pureMul(n, n + 1);
 }
 
-@capability("fs.read")
-function readPath(p: str): str {
-    return p;
-}
-
-@capability("fs.read")
-function readTwice(p: str): str {
-    return readPath(p) + readPath(p);
-}
-
 @inline
 function triple(n: int): int {
     return n * 3;
@@ -60,11 +50,6 @@ class WithOld {
     @pure
     clean(n: int): int {
         return n + 1;
-    }
-
-    @capability("net.client")
-    fetchIt(u: str): str {
-        return u;
     }
 }
 
@@ -129,11 +114,6 @@ await describe("116 decorator builtins", async () => {
         expect(pureMul(6, 7)).toBe(42);
         expect(pureCompose(6)).toBe(42);
         expect((new WithOld()).clean(41)).toBe(42);
-    });
-
-    await it("capabilities propagate and top level is ambient", async () => {
-        expect(readTwice("/x")).toBe("/x/x");
-        expect(readPath("/y")).toBe("/y");
     });
 
     await it("inline runs", async () => {

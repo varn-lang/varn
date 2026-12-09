@@ -114,9 +114,6 @@ pub struct Symbol {
     pub force_inline: bool,
 
     #[serde(default)]
-    pub capabilities: Vec<String>,
-
-    #[serde(default)]
     pub throws: Vec<String>,
 
     #[serde(default)]
@@ -173,7 +170,6 @@ impl Symbol {
             deprecated: None,
             is_pure: false,
             force_inline: false,
-            capabilities: Vec::new(),
             throws: Vec::new(),
             is_test: false,
             forward: None,

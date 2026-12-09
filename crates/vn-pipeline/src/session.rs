@@ -55,6 +55,17 @@ impl Session {
         &self.resolver
     }
 
+    pub fn required_capabilities(
+        &self,
+        source: &crate::Source,
+    ) -> Result<Vec<String>, PipelineError> {
+        crate::module_precompile::required_capabilities(
+            &self.resolver,
+            source.text(),
+            source.path(),
+        )
+    }
+
     pub fn shared_resolver(&self) -> Arc<ModuleResolver> {
         Arc::clone(&self.resolver)
     }

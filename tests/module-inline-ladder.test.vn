@@ -14,7 +14,6 @@ export function ${side}${depth}(x: int): int { if (x > 0) { return a${below}(x) 
 `);
 }
 
-@capability("sys.exec")
 function runs(entry: str): bool {
     return Process.spawn(Process.currentExe(), ["run", entry]).wait().success;
 }

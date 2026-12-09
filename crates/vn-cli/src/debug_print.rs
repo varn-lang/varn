@@ -163,10 +163,6 @@ fn compiled(
         );
     }
 
-    if debug.cap_trace {
-        vn_debug::debug_cap_trace(proto, &program.filename);
-    }
-
     if debug.binds {
         vn_debug::binds::debug_binds(&program.filename);
     }

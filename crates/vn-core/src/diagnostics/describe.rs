@@ -225,7 +225,7 @@ impl ErrorCode {
             ErrorCode::StaticNotInherited => "A static member is reached through a subclass: statics belong to the class that declares them.",
             ErrorCode::DispatchDuringConstruction => "A constructor or field initializer reaches an overridable member of `this`, which a subclass could run before its own fields exist.",
             ErrorCode::VarianceViolation => "A type parameter is declared `out` or `in` but is used in a position that breaks that promise.",
-            ErrorCode::CapabilityViolation => "The code uses a capability outside its declared `@capability` scope.",
+            ErrorCode::CapabilityViolation => "A dependency uses a capability that the project has not granted it in `[permissions]` of `vn.toml`.",
             ErrorCode::InvalidDecoratorSignature => "A decorator function does not have the signature its target requires.",
             ErrorCode::CompilationInternalError => "The compiler failed without a user-facing cause: this is a bug in Varn.",
         }

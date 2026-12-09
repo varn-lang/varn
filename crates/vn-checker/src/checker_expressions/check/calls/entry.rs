@@ -139,7 +139,6 @@ impl<'r> Checker<'r> {
             );
         }
         self.check_pure_callee(callee_sid, *range, bind);
-        self.check_capability_callee(callee_sid, *range, bind);
 
         let holds_value = self.callee_is_value_binding(callee, bind);
         let is_member = matches!(arena.expr(callee).kind, ExprKind::Member { .. });

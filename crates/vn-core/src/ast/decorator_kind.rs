@@ -6,7 +6,6 @@ crate::named_enum! {
         Deprecated => "deprecated",
         Pure => "pure",
         Inline => "inline",
-        Capability => "capability",
         Test => "test",
         Throws => "throws",
         Decodes => "decodes",
@@ -23,14 +22,6 @@ impl BuiltinDecoratorKind {
                     | DecoratorTarget::Method
                     | DecoratorTarget::Getter
                     | DecoratorTarget::Setter
-            ),
-            Self::Capability => matches!(
-                target,
-                DecoratorTarget::Function
-                    | DecoratorTarget::Method
-                    | DecoratorTarget::Getter
-                    | DecoratorTarget::Setter
-                    | DecoratorTarget::Constructor
             ),
             Self::Throws => matches!(
                 target,
@@ -53,7 +44,6 @@ impl BuiltinDecorator {
             Self::Deprecated { .. } => BuiltinDecoratorKind::Deprecated,
             Self::Pure => BuiltinDecoratorKind::Pure,
             Self::Inline => BuiltinDecoratorKind::Inline,
-            Self::Capability { .. } => BuiltinDecoratorKind::Capability,
             Self::Test => BuiltinDecoratorKind::Test,
             Self::Throws { .. } => BuiltinDecoratorKind::Throws,
             Self::Decodes { .. } => BuiltinDecoratorKind::Decodes,

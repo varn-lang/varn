@@ -36,7 +36,6 @@ export class UiWindow {
         this.id = id;
     }
 
-    @capability("ui")
     static open(title: str, w: int, h: int, headless: bool = true): UiWindow {
         return new UiWindow(headless ? openHeadless$(w, h) : open$(title, w, h));
     }

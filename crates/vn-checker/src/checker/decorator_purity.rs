@@ -15,18 +15,6 @@ pub(super) fn is_pure_fn(
         .any(|m| matches!(m.result, Some(Ok(BuiltinDecorator::Pure))))
 }
 
-pub(super) fn declared_caps(
-    decorators: &[Decorator],
-    arena: &vn_core::ast::AstArena,
-    bind: &BindResult,
-) -> Option<Vec<String>> {
-    let declared = match_builtin(arena, &bind.interner, decorators)
-        .into_iter()
-        .any(|m| matches!(m.result, Some(Ok(BuiltinDecorator::Capability { .. }))));
-    declared
-        .then(|| vn_core::ast::decorators::capability_domains(arena, &bind.interner, decorators))
-}
-
 impl<'r> Checker<'r> {
     pub(crate) fn forbid_pure(&mut self, what: &str, range: vn_core::SourceRange) {
         self.emit(
@@ -128,85 +116,12 @@ impl<'r> Checker<'r> {
         );
     }
 
-    pub(crate) fn check_capability_callee(
-        &mut self,
-        sid: Option<usize>,
-        range: vn_core::SourceRange,
-        bind: &BindResult,
-    ) {
-        let Some(sid) = sid else { return };
-        if sid >= bind.arena.len() {
-            return;
-        }
-        let sym = bind.arena.get(sid);
-        if sym.capabilities.is_empty() {
-            return;
-        }
-        self.required_caps.extend(sym.capabilities.iter().cloned());
-        let Some(granted) = self.cursor.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
-            return;
-        };
-        let missing: Vec<&String> = sym
-            .capabilities
-            .iter()
-            .filter(|c| !granted.contains(c))
-            .collect();
-        if missing.is_empty() {
-            return;
-        }
-        self.emit(
-            Diagnostic::error(
-                ErrorCode::CapabilityViolation,
-                format!(
-                    "calling '{}' requires capability '{}' (outside this scope's `@capability` declaration)",
-                    bind.interner.resolve(sym.name),
-                    missing[0],
-                ),
-            )
-            .with_range(range),
-        );
-    }
-
-    pub(crate) fn check_member_capabilities(
-        &mut self,
-        auth: &MemberAuth,
-        name: &str,
-        range: vn_core::SourceRange,
-    ) {
-        if auth.capabilities.is_empty() {
-            return;
-        }
-        self.required_caps.extend(auth.capabilities.iter().cloned());
-        let Some(granted) = self.cursor.enclosing_caps.as_ref().and_then(|o| o.as_ref()) else {
-            return;
-        };
-        let missing: Vec<&String> = auth
-            .capabilities
-            .iter()
-            .filter(|c| !granted.contains(c))
-            .collect();
-        if missing.is_empty() {
-            return;
-        }
-        self.emit(
-            Diagnostic::error(
-                ErrorCode::CapabilityViolation,
-                format!(
-                    "calling '{}' requires capability '{}' (outside this scope's `@capability` declaration)",
-                    name, missing[0],
-                ),
-            )
-            .with_range(range),
-        );
-    }
-
     pub(crate) fn check_member_callee(
         &mut self,
         auth: &MemberAuth,
         name: &str,
         range: vn_core::SourceRange,
     ) {
-        self.check_member_capabilities(auth, name, range);
         if self.cursor.pure_scope.is_none() || auth.pure {
             return;
         }

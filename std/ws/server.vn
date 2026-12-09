@@ -22,7 +22,6 @@ export class WsServer {
         this._isListening = true;
     }
 
-    @capability("net.server")
     static listen(port: int, host: str = "127.0.0.1"): WsServer {
         return new WsServer(tcpListen$(port, host));
     }

@@ -85,20 +85,15 @@ fn check_file(session: &vn_pipeline::Session, file: &Path, verbose: bool) -> Res
         &Default::default(),
         verbose,
     );
-    match compilation.failure {
-        Some(failure) => Err(CliError::from(failure)),
-        None => {
-            if !compilation.required_capabilities.is_empty() {
-                terminal::tagged(
-                    "Varn",
-                    format_args!(
-                        "{} requires {}",
-                        name,
-                        compilation.required_capabilities.join(", ")
-                    ),
-                );
-            }
-            Ok(())
-        }
+    if let Some(failure) = compilation.failure {
+        return Err(CliError::from(failure));
     }
+    let required = session.required_capabilities(&vn_pipeline::Source::file(&name)?)?;
+    if !required.is_empty() {
+        terminal::tagged(
+            "Varn",
+            format_args!("{} requires {}", name, required.join(", ")),
+        );
+    }
+    Ok(())
 }

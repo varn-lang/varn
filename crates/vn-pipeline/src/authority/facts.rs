@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use vn_core::ast::decorators::capability_domains;
+use vn_core::ast::decorators::capability_labels;
 use vn_core::ast::{
     AstArena, ClassMember, Decl, Decorator, ExportDecl, ExprKind, ImportSpecifier, Pattern,
     Program, StmtKind,
@@ -230,7 +230,8 @@ impl Reader<'_> {
     }
 
     fn mask(&self, decorators: &[Decorator]) -> u64 {
-        capability_domains(self.arena, self.interner, decorators)
+        capability_labels(self.arena, self.interner, decorators)
+            .unwrap_or_default()
             .iter()
             .filter_map(|domain| Capability::of(domain))
             .fold(0, |mask, capability| mask | capability.bit())

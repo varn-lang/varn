@@ -5,7 +5,6 @@ const vnBin = Process.currentExe();
 const headlessProbe = `${import.meta.dirname}/helpers/ui_open_probe.vn`;
 const realProbe = `${import.meta.dirname}/helpers/ui_open_real_probe.vn`;
 
-@capability("sys.exec")
 function run(args: str[], probe: str): bool {
     const proc = Process.spawn(vnBin, ["run", ...args, probe]);
     return proc.wait().success;

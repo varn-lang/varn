@@ -1,6 +1,6 @@
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::collections::BTreeMap;
 use std::collections::VecDeque;
-use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use vn_core::fingerprint::fingerprint;
 use vn_sem::resolver::ImportResolver;
@@ -20,16 +20,55 @@ pub struct ModuleGraphBuild {
     pub deps: HashMap<String, Vec<String>>,
     pub class_tables: HashMap<String, crate::link::class::ModuleClasses>,
     pub warnings: Vec<vn_types::ModuleDiagnostics>,
-    pub required_capabilities: BTreeSet<String>,
 }
+
+type NodeSources = HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)>;
 
 pub(crate) struct Discovered {
     canonical_entry: String,
     graph: HashMap<String, Vec<String>>,
     source_hashes: BTreeMap<String, u64>,
-    node_sources: HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)>,
+    node_sources: NodeSources,
     resolutions: Resolutions,
     sorted: Vec<String>,
+}
+
+fn modules_of<'a>(
+    entry: crate::authority::Module<'a>,
+    node_sources: &'a NodeSources,
+) -> Vec<crate::authority::Module<'a>> {
+    let mut modules: Vec<crate::authority::Module<'a>> = node_sources
+        .iter()
+        .map(
+            |(path, (source, program, arena, interner))| crate::authority::Module {
+                path,
+                source,
+                program,
+                arena,
+                interner,
+            },
+        )
+        .collect();
+    modules.push(entry);
+    modules.sort_by(|a, b| a.path.cmp(b.path));
+    modules
+}
+
+pub(crate) fn required_capabilities(
+    session: &crate::ModuleResolver,
+    source: &str,
+    path: &str,
+) -> Result<Vec<String>, crate::PipelineError> {
+    let (program, arena, interner) = crate::stages::quiet_parse::parse_module(source, path)?;
+    let found = discover(session, &program, &arena, source, path, &interner)?;
+    let entry = crate::authority::Module {
+        path: &found.canonical_entry,
+        source,
+        program: &program,
+        arena: &arena,
+        interner: &interner,
+    };
+    crate::authority::required(session, &modules_of(entry, &found.node_sources))
 }
 
 pub(crate) fn discover(
@@ -49,8 +88,7 @@ pub(crate) fn discover(
         fingerprint(entry_source.as_bytes()),
     );
 
-    let mut node_sources: HashMap<String, (String, Program, AstArena, vn_core::AtomInterner)> =
-        HashMap::default();
+    let mut node_sources: NodeSources = HashMap::default();
     let mut resolutions = Resolutions::new();
 
     let entry_dir = Path::new(&canonical_entry)
@@ -144,27 +182,17 @@ pub(crate) fn discover(
 
     let sorted = crate::import_graph::importers_first(&graph);
 
-    let mut reviewed: Vec<crate::authority::Module> = node_sources
-        .iter()
-        .map(
-            |(path, (source, program, arena, interner))| crate::authority::Module {
-                path,
-                source,
-                program,
-                arena,
-                interner,
-            },
-        )
-        .collect();
-    reviewed.push(crate::authority::Module {
+    let entry = crate::authority::Module {
         path: &canonical_entry,
         source: entry_source,
         program: entry_program,
         arena: entry_arena,
         interner: entry_interner,
-    });
-    reviewed.sort_by(|a, b| a.path.cmp(b.path));
-    source_hashes.extend(crate::authority::enforce(session, &reviewed)?);
+    };
+    source_hashes.extend(crate::authority::enforce(
+        session,
+        &modules_of(entry, &node_sources),
+    )?);
 
     Ok(Discovered {
         canonical_entry,
@@ -183,7 +211,7 @@ pub fn check_module_graph(
     entry_path: &str,
     entry_interner: &vn_core::AtomInterner,
     session: &crate::ModuleResolver,
-) -> Result<(Vec<vn_types::ModuleDiagnostics>, Vec<String>), crate::PipelineError> {
+) -> Result<Vec<vn_types::ModuleDiagnostics>, crate::PipelineError> {
     let found = discover(
         session,
         entry_program,
@@ -193,7 +221,6 @@ pub fn check_module_graph(
         entry_interner,
     )?;
     let mut warnings: Vec<vn_types::ModuleDiagnostics> = Vec::new();
-    let mut required: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for module_path in found.sorted.iter().rev() {
         if *module_path == found.canonical_entry {
             continue;
@@ -203,7 +230,6 @@ pub fn check_module_graph(
             continue;
         };
         let check = check_node(program, arena, interner, session);
-        required.extend(check.required_capabilities.iter().cloned());
         if let Some(report) =
             crate::stages::check::warnings_of(&check.diagnostics, &program.filename, module_source)?
         {
@@ -211,7 +237,7 @@ pub fn check_module_graph(
         }
         crate::stages::lower::check_exports(program, session)?;
     }
-    Ok((warnings, required.into_iter().collect()))
+    Ok(warnings)
 }
 
 fn check_node(
@@ -234,7 +260,6 @@ pub(crate) struct Dependencies {
     class_tables: HashMap<String, crate::link::class::ModuleClasses>,
     warnings: Vec<vn_types::ModuleDiagnostics>,
     pub(crate) library: crate::stages::lower::TemplateLibrary,
-    pub(crate) required_capabilities: std::collections::BTreeSet<String>,
 }
 
 pub(crate) fn lower_dependencies(
@@ -247,7 +272,6 @@ pub(crate) fn lower_dependencies(
         class_tables: HashMap::default(),
         warnings: Vec::new(),
         library: crate::stages::lower::TemplateLibrary::default(),
-        required_capabilities: BTreeSet::new(),
     };
 
     for module_path in found.sorted.iter().rev() {
@@ -261,9 +285,6 @@ pub(crate) fn lower_dependencies(
 
         let check = check_node(program, arena, interner, session);
 
-        dependencies
-            .required_capabilities
-            .extend(check.required_capabilities.iter().cloned());
         if let Some(report) =
             crate::stages::check::warnings_of(&check.diagnostics, &program.filename, module_source)?
         {
@@ -312,7 +333,6 @@ pub(crate) fn assemble_graph(
         mut modules,
         class_tables,
         warnings,
-        required_capabilities,
         ..
     } = dependencies;
     modules.insert(found.canonical_entry.clone(), entry_proto.clone());
@@ -332,7 +352,6 @@ pub(crate) fn assemble_graph(
         deps: found.graph,
         class_tables,
         warnings,
-        required_capabilities,
     }
 }
 

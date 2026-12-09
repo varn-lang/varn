@@ -15,7 +15,6 @@ impl PartialEq for FunctionProto {
             && self.cache_count == other.cache_count
             && self.direct_count == other.direct_count
             && self.chunk == other.chunk
-            && self.required_caps == other.required_caps
             && self.state_size == other.state_size
             && self.generator_homes == other.generator_homes
     }
@@ -38,7 +37,6 @@ impl std::hash::Hash for FunctionProto {
         self.cache_count.hash(state);
         self.direct_count.hash(state);
         self.chunk.hash(state);
-        self.required_caps.hash(state);
         self.state_size.hash(state);
         self.generator_homes.hash(state);
     }

@@ -19,7 +19,6 @@ import {
 } from "std:fs";
 import { join } from "std:path";
 
-@capability("fs.read", "fs.write")
 function clean(path: str): void {
     if(exists(path)) {
         removeAll(path);

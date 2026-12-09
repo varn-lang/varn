@@ -6,7 +6,6 @@ import { uuid } from "std:crypto";
 
 const DEPRECATION = "VN3025";
 
-@capability("sys.exec")
 function diagnosticsOf(entry: str): str {
     const run = Process.exec(`${Process.currentExe()} run ${entry}`);
     expect(run.success).toBe(true);

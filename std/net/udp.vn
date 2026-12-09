@@ -19,7 +19,6 @@ export class UdpSocket {
         this._port = port;
     }
 
-    @capability("net.server")
     static bind(port: int, host?: str): UdpSocket {
         const bindHost = host ?? "0.0.0.0";
         const id = udpBind$(bindHost, port);

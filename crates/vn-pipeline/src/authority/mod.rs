@@ -40,6 +40,12 @@ pub(crate) fn grants_of(project_root: &Path) -> Result<BTreeMap<String, u64>, St
         .collect()
 }
 
+struct Need {
+    mask: u64,
+    what: String,
+    range: SourceRange,
+}
+
 pub(crate) fn enforce(
     session: &crate::ModuleResolver,
     modules: &[Module],
@@ -57,10 +63,10 @@ pub(crate) fn enforce(
             .get(&owner.name)
             .copied()
             .unwrap_or(0);
-        let found = review(&mut derivation, module, &owner, allowed)?;
-        if !found.is_empty() {
+        let refused = refusals(&owner, allowed, &needs_of(&mut derivation, module)?);
+        if !refused.is_empty() {
             let mut bag = DiagnosticBag::new();
-            for diagnostic in found {
+            for diagnostic in refused {
                 bag.push(diagnostic.with_file(vn_core::paths::relative_to_cwd(module.path)));
             }
             return Err(crate::PipelineError::diagnostics(
@@ -76,6 +82,30 @@ pub(crate) fn enforce(
         .collect())
 }
 
+pub(crate) fn required(
+    session: &crate::ModuleResolver,
+    modules: &[Module],
+) -> Result<Vec<String>, crate::PipelineError> {
+    let mut derivation = Derivation::new(session);
+    let mut mask = 0;
+    for module in modules {
+        for need in needs_of(&mut derivation, module)? {
+            mask |= need.mask;
+        }
+    }
+    let mut names = names_of(mask);
+    names.sort();
+    Ok(names)
+}
+
+fn names_of(mask: u64) -> Vec<String> {
+    Capability::ALL
+        .iter()
+        .filter(|capability| mask & capability.bit() != 0)
+        .map(|capability| capability.name().to_string())
+        .collect()
+}
+
 fn manifest_stamp(project_root: &Path) -> Option<(String, u64)> {
     let path = project_root.join(MANIFEST_FILE);
     let text = std::fs::read(&path).ok()?;
@@ -85,19 +115,20 @@ fn manifest_stamp(project_root: &Path) -> Option<(String, u64)> {
     ))
 }
 
-fn review(
+fn needs_of(
     derivation: &mut Derivation,
     module: &Module,
-    owner: &PackageOwner,
-    allowed: u64,
-) -> Result<Vec<Diagnostic>, crate::PipelineError> {
+) -> Result<Vec<Need>, crate::PipelineError> {
     let facts = facts::read(module.program, module.arena, module.interner);
-    let mut needed: Vec<(u64, String, SourceRange)> = Vec::new();
+    let mut needs = Vec::new();
 
     for (specifier, range) in &facts.dependencies {
         if leaves_the_package(specifier) {
-            let mask = derivation.imported(module.path, specifier)?.load;
-            needed.push((mask, format!("importing {specifier}"), *range));
+            needs.push(Need {
+                mask: derivation.imported(module.path, specifier)?.load,
+                what: format!("importing {specifier}"),
+                range: *range,
+            });
         }
     }
 
@@ -112,47 +143,52 @@ fn review(
         if !leaves_the_package(&binding.source) {
             continue;
         }
-        let mask = derivation
-            .imported(module.path, &binding.source)?
-            .of(binding.member.as_deref());
-        let what = match &binding.member {
-            Some(member) => format!("`{member}` from {}", binding.source),
-            None => binding.source.clone(),
-        };
-        needed.push((mask, what, used.range));
+        needs.push(Need {
+            mask: derivation
+                .imported(module.path, &binding.source)?
+                .of(binding.member.as_deref()),
+            what: match &binding.member {
+                Some(member) => format!("`{member}` from {}", binding.source),
+                None => binding.source.clone(),
+            },
+            range: used.range,
+        });
     }
-    needed.sort_by_key(|(_, _, range)| range.start.offset);
+    needs.sort_by_key(|need| need.range.start.offset);
+    Ok(needs)
+}
 
+fn refusals(owner: &PackageOwner, allowed: u64, needs: &[Need]) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     let mut missing = 0;
     for capability in Capability::ALL {
-        let Some((_, what, range)) = needed
+        let Some(need) = needs
             .iter()
-            .find(|(mask, _, _)| mask & capability.bit() != 0 && allowed & capability.bit() == 0)
+            .find(|need| need.mask & capability.bit() != 0 && allowed & capability.bit() == 0)
         else {
             continue;
         };
         missing |= capability.bit();
-        let permissions: Vec<String> = Capability::ALL
+        let permissions: Vec<String> = names_of(allowed | missing)
             .iter()
-            .filter(|c| (allowed | missing) & c.bit() != 0)
-            .map(|c| format!("\"{}\"", c.name()))
+            .map(|name| format!("\"{name}\""))
             .collect();
         diagnostics.push(
             Diagnostic::error(
                 ErrorCode::CapabilityViolation,
                 format!(
-                    "package '{}' is not allowed {}: it needs it for {what}. To authorize it, write `{} = [{}]` under [permissions] in vn.toml",
+                    "package '{}' is not allowed {}: it needs it for {}. To authorize it, write `{} = [{}]` under [permissions] in vn.toml",
                     owner.name,
                     capability.name(),
+                    need.what,
                     owner.name,
                     permissions.join(", ")
                 ),
             )
-            .with_range(*range),
+            .with_range(need.range),
         );
     }
-    Ok(diagnostics)
+    diagnostics
 }
 
 fn leaves_the_package(specifier: &str) -> bool {

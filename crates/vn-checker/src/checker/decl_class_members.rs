@@ -58,12 +58,7 @@ impl<'r> Checker<'r> {
                         bind,
                     );
                 }
-                ClassMember::Constructor {
-                    params,
-                    body,
-                    decorators,
-                    ..
-                } => {
+                ClassMember::Constructor { params, body, .. } => {
                     let body = *body;
                     let saved_scope = self.cursor.current_scope;
                     let body_range = self.ast_arena.stmt(body).range;
@@ -76,21 +71,12 @@ impl<'r> Checker<'r> {
                             ctor_scope,
                         );
                     }
-                    let saved_caps =
-                        self.cursor
-                            .enclosing_caps
-                            .replace(super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ));
                     self.check_param_defaults(rec, params, bind);
                     self.require_super_call(body, bind);
                     self.in_function_body(bind, false, false, |c| {
                         c.cursor.in_constructor = true;
                         c.check_stmt(rec, body, bind)
                     });
-                    self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }
                 ClassMember::Method {
@@ -132,14 +118,6 @@ impl<'r> Checker<'r> {
                             bind,
                         )
                     });
-                    let saved_caps =
-                        self.cursor
-                            .enclosing_caps
-                            .replace(super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ));
                     let saved_pure = self.cursor.pure_scope.take();
                     if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                         self.cursor.pure_scope = Some(self.cursor.current_scope);
@@ -154,7 +132,6 @@ impl<'r> Checker<'r> {
                     }
 
                     self.cursor.pure_scope = saved_pure;
-                    self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                     self.cursor.expected_return_type = saved_expected;
                     self.cursor.declared_yield = old_declared_yield;
@@ -182,14 +159,6 @@ impl<'r> Checker<'r> {
                             g_scope,
                         );
                     }
-                    let saved_caps =
-                        self.cursor
-                            .enclosing_caps
-                            .replace(super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ));
                     let saved_pure = self.cursor.pure_scope.take();
                     if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                         self.cursor.pure_scope = Some(self.cursor.current_scope);
@@ -201,7 +170,6 @@ impl<'r> Checker<'r> {
                     }
 
                     self.cursor.pure_scope = saved_pure;
-                    self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                     self.cursor.expected_return_type = saved_expected;
                 }
@@ -222,14 +190,6 @@ impl<'r> Checker<'r> {
                             s_scope,
                         );
                     }
-                    let saved_caps =
-                        self.cursor
-                            .enclosing_caps
-                            .replace(super::decorator_purity::declared_caps(
-                                decorators,
-                                self.ast_arena,
-                                bind,
-                            ));
                     let saved_pure = self.cursor.pure_scope.take();
                     if super::decorator_purity::is_pure_fn(decorators, self.ast_arena, bind) {
                         self.cursor.pure_scope = Some(self.cursor.current_scope);
@@ -238,7 +198,6 @@ impl<'r> Checker<'r> {
                     self.in_function_body(bind, false, false, |c| c.check_stmt(rec, body, bind));
 
                     self.cursor.pure_scope = saved_pure;
-                    self.cursor.enclosing_caps = saved_caps;
                     self.cursor.current_scope = saved_scope;
                 }
                 ClassMember::Method { .. }
