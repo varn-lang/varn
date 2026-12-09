@@ -5,8 +5,8 @@ use crate::value::VmValue;
 use std::rc::Rc;
 use vn_types::ClassObj;
 
-pub fn op_class(name: &str, heap: &mut Heap) -> VmValue {
-    let cls = ClassObj::new_rc(name);
+pub fn op_class(module: &str, name: &str, heap: &mut Heap) -> VmValue {
+    let cls = ClassObj::new_rc(module, name);
     VmValue::from_heap(heap.alloc(HeapObj::Class(cls)))
 }
 

@@ -119,7 +119,11 @@ pub(crate) extern "C" fn jit_make_class(
         let closure_ref = &*closure;
         let name_nv = closure_ref.constants[name_idx];
         let name = ctx_ref.heap.str_val(name_nv).expect("non-string const");
-        let cls = crate::exec::class::op_class(&name, &mut ctx_ref.heap);
+        let cls = crate::exec::class::op_class(
+            &closure_ref.proto.chunk.source_file,
+            &name,
+            &mut ctx_ref.heap,
+        );
         let super_val = VmValue::from_raw_parts(super_tag, super_payload);
         if !super_val.is_null()
             && let Err(e) = crate::exec::class::op_inherit(cls, super_val, &mut ctx_ref.heap)

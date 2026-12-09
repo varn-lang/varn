@@ -25,7 +25,8 @@ pub(crate) fn exec_class_op(
                 .heap
                 .str_val(name_nv)
                 .ok_or_else(|| RuntimeError::new("MakeClass: non-string const"))?;
-            let cls = vn_vm::exec::class::op_class(&name, &mut cx.heap);
+            let cls =
+                vn_vm::exec::class::op_class(&closure.proto.chunk.source_file, &name, &mut cx.heap);
             cx.stack.unbox_into_reg(base, dest, cls)?;
             if super_reg != 0 {
                 let super_nv = cx.stack.box_reg(base, super_reg);

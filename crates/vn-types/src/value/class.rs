@@ -7,16 +7,21 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 use vn_core::AccessorKind;
 
+type ClassHome = (Arc<str>, String);
+
 static NEXT_CLASS_ID: AtomicU32 = AtomicU32::new(1);
 
 thread_local! {
     static CLASS_REGISTRY: RefCell<HashMap<u32, std::rc::Weak<ClassObj>>> =
+        RefCell::new(HashMap::default());
+    static CLASS_BY_HOME: RefCell<HashMap<ClassHome, std::rc::Weak<ClassObj>>> =
         RefCell::new(HashMap::default());
 }
 
 #[derive(Debug)]
 pub struct ClassObj {
     pub id: u32,
+    pub module: Arc<str>,
     pub name: String,
     pub is_native: bool,
     pub superclass: RefCell<Option<Rc<ClassObj>>>,
@@ -44,6 +49,7 @@ impl ClassObj {
     pub fn new(name: impl Into<String>) -> Self {
         ClassObj {
             id: NEXT_CLASS_ID.fetch_add(1, Ordering::Relaxed),
+            module: Arc::from(""),
             name: name.into(),
             is_native: false,
             superclass: RefCell::new(None),
@@ -71,13 +77,32 @@ impl ClassObj {
         cls
     }
 
-    pub fn new_rc(name: impl Into<String>) -> Rc<Self> {
-        let cls = Rc::new(Self::new(name));
+    pub fn new_rc(module: &str, name: impl Into<String>) -> Rc<Self> {
+        let mut cls = Self::new(name);
+        cls.module = Arc::from(vn_core::paths::portable_path(module));
+        let cls = Rc::new(cls);
         cls.init_root_shape();
         CLASS_REGISTRY.with(|reg| {
             reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));
         });
+        CLASS_BY_HOME.with(|reg| {
+            reg.borrow_mut().insert(
+                (Arc::clone(&cls.module), cls.name.clone()),
+                Rc::downgrade(&cls),
+            );
+        });
         cls
+    }
+
+    pub fn find_by_home(module: &str, name: &str) -> Option<Rc<Self>> {
+        CLASS_BY_HOME.with(|reg| {
+            reg.borrow()
+                .get(&(
+                    Arc::from(vn_core::paths::portable_path(module)),
+                    name.to_string(),
+                ))
+                .and_then(|w| w.upgrade())
+        })
     }
 
     pub fn new_native_rc(name: impl Into<String>) -> Rc<Self> {
