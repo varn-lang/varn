@@ -20,6 +20,11 @@ pub enum SendValue {
     Char(char),
     Array(Vec<SendValue>),
     Object(Vec<(String, SendValue)>),
+    Struct {
+        module: String,
+        name: String,
+        fields: Vec<(String, SendValue)>,
+    },
     Map(Vec<(SendValue, SendValue)>),
     Set(Vec<SendValue>),
     Endpoint(super::ChannelEndpoint, u64),
@@ -28,6 +33,7 @@ pub enum SendValue {
 
 #[derive(Clone, Debug)]
 pub struct SendEnumVariant {
+    pub enum_module: String,
     pub enum_name: String,
     pub variant_name: String,
     pub variant_tag: i64,
@@ -66,8 +72,30 @@ impl SendValue {
         }
     }
 
-    pub fn to_value_ctx(&self, ctx: &mut dyn crate::NativeCtx) -> VmValue {
-        match self {
+    pub fn error_value(ctx: &mut dyn crate::NativeCtx, class: &str, message: &str) -> VmValue {
+        let message_nv = ctx.alloc_str(message);
+        match Self::alloc_error(ctx, class, message_nv) {
+            Some(instance) => instance,
+            None => message_nv,
+        }
+    }
+
+    fn alloc_error(
+        ctx: &mut dyn crate::NativeCtx,
+        class: &str,
+        message_nv: VmValue,
+    ) -> Option<VmValue> {
+        let instance = ctx
+            .alloc_instance(class)
+            .or_else(|| ctx.alloc_instance(vn_core::RuntimeErrorKind::Error.name()))?;
+        ctx.set_field(instance, vn_core::MemberKey::Message.name(), message_nv);
+        let name_nv = ctx.alloc_str(class);
+        ctx.set_field(instance, vn_core::MemberKey::Name.name(), name_nv);
+        Some(instance)
+    }
+
+    pub fn to_value_ctx(&self, ctx: &mut dyn crate::NativeCtx) -> Result<VmValue, String> {
+        Ok(match self {
             SendValue::Null => ctx.null_val(),
             SendValue::Bool(b) => ctx.bool_val(*b),
             SendValue::Int(n) => ctx.int_val(*n),
@@ -80,17 +108,11 @@ impl SendValue {
                 fields,
             } => {
                 let message_nv = ctx.alloc_str(message);
-                let instance = ctx
-                    .alloc_instance(class)
-                    .or_else(|| ctx.alloc_instance(vn_core::RuntimeErrorKind::Error.name()));
-                let Some(inst) = instance else {
-                    return message_nv;
+                let Some(inst) = Self::alloc_error(ctx, class, message_nv) else {
+                    return Ok(message_nv);
                 };
-                ctx.set_field(inst, vn_core::MemberKey::Message.name(), message_nv);
-                let name_nv = ctx.alloc_str(class);
-                ctx.set_field(inst, vn_core::MemberKey::Name.name(), name_nv);
                 for (key, value) in fields {
-                    let value_nv = value.to_value_ctx(ctx);
+                    let value_nv = value.to_value_ctx(ctx)?;
                     ctx.set_field(inst, key, value_nv);
                 }
                 inst
@@ -101,23 +123,40 @@ impl SendValue {
             SendValue::Array(items) => {
                 let mut vm_items = Vec::with_capacity(items.len());
                 for item in items {
-                    vm_items.push(item.to_value_ctx(ctx));
+                    vm_items.push(item.to_value_ctx(ctx)?);
                 }
                 ctx.alloc_array_inferred(vm_items)
             }
             SendValue::Object(fields) => {
                 let obj = ctx.alloc_object();
                 for (k, v) in fields {
-                    let val_nv = v.to_value_ctx(ctx);
+                    let val_nv = v.to_value_ctx(ctx)?;
                     ctx.set_field(obj, k, val_nv);
                 }
                 obj
             }
+            SendValue::Struct {
+                module,
+                name,
+                fields,
+            } => {
+                let class_id = ctx.find_class_id(module, name).ok_or_else(|| {
+                    format!("struct '{name}' of module '{module}' is not defined in this isolate")
+                })?;
+                let instance = ctx.alloc_instance_of(class_id).ok_or_else(|| {
+                    format!("struct '{name}' of module '{module}' cannot be instantiated")
+                })?;
+                for (key, value) in fields {
+                    let value_nv = value.to_value_ctx(ctx)?;
+                    ctx.set_field(instance, key, value_nv);
+                }
+                instance
+            }
             SendValue::Map(entries) => {
                 let mut pairs = Vec::with_capacity(entries.len());
                 for (k, v) in entries {
-                    let k_nv = k.to_value_ctx(ctx);
-                    let v_nv = v.to_value_ctx(ctx);
+                    let k_nv = k.to_value_ctx(ctx)?;
+                    let v_nv = v.to_value_ctx(ctx)?;
                     pairs.push((k_nv, v_nv));
                 }
                 ctx.alloc_map(pairs)
@@ -125,13 +164,29 @@ impl SendValue {
             SendValue::Set(items) => {
                 let mut vm_items = Vec::with_capacity(items.len());
                 for item in items {
-                    vm_items.push(item.to_value_ctx(ctx));
+                    vm_items.push(item.to_value_ctx(ctx)?);
                 }
                 ctx.alloc_set(vm_items)
             }
             SendValue::Endpoint(end, id) => end.alloc(ctx, *id).unwrap_or(VmValue::null()),
             SendValue::EnumVariant(ev) => {
-                let slots = ev.slots.iter().map(|s| s.to_value_ctx(ctx)).collect();
+                let enum_class_id = if ev.enum_module.is_empty() {
+                    None
+                } else {
+                    Some(
+                        ctx.find_class_id(&ev.enum_module, &ev.enum_name)
+                            .ok_or_else(|| {
+                                format!(
+                                    "enum '{}' of module '{}' is not defined in this isolate",
+                                    ev.enum_name, ev.enum_module
+                                )
+                            })?,
+                    )
+                };
+                let mut slots = Vec::with_capacity(ev.slots.len());
+                for slot in &ev.slots {
+                    slots.push(slot.to_value_ctx(ctx)?);
+                }
                 let def = Arc::new(crate::value::VariantDef {
                     enum_name: Arc::from(ev.enum_name.as_str()),
                     variant_name: Arc::from(ev.variant_name.as_str()),
@@ -139,11 +194,11 @@ impl SendValue {
                     fields: ev.fields.iter().map(|f| Arc::from(f.as_str())).collect(),
                 });
                 ctx.alloc_enum_variant(crate::value::EnumVariantData {
-                    enum_class_id: None,
+                    enum_class_id,
                     def,
                     slots,
                 })
             }
-        }
+        })
     }
 }

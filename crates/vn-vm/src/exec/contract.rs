@@ -68,8 +68,8 @@ fn parallel_entry_native(ctx: &mut dyn NativeCtx, _args: &[VmValue]) -> NativeFn
 }
 
 fn parallel_failure(ctx: &mut dyn NativeCtx, message: String) -> NativeFnResult {
-    let error = vn_types::value::SendValue::error(vn_core::StdErrorClass::Std.name(), &message)
-        .to_value_ctx(ctx);
+    let error =
+        vn_types::value::SendValue::error_value(ctx, vn_core::StdErrorClass::Std.name(), &message);
     Ok(ctx.task_rejected(error))
 }
 

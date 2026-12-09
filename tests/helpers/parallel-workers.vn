@@ -100,3 +100,39 @@ export async function describeRoute(route: Route): Task<Route> {
     }
     return { name: route.name + "!", stops: stops, note: route.note }
 }
+
+export enum Shape {
+    Dot,
+    Circle(int),
+    Rect(int, int)
+}
+
+export struct Pixel {
+    x: int;
+    y: int;
+    label: str
+}
+
+export struct Canvas {
+    origin: Pixel;
+    marks: Pixel[];
+    shape: Shape
+}
+
+@parallel
+export async function grow(shape: Shape): Task<Shape> {
+    return match (shape) {
+        Dot => Shape.Circle(1),
+        Circle(r) => Shape.Circle(r + 1),
+        Rect(w, h) => Shape.Rect(w + 1, h + 1),
+    }
+}
+
+@parallel
+export async function shiftCanvas(canvas: Canvas): Task<Canvas> {
+    const marks: Pixel[] = []
+    for (const mark in canvas.marks) {
+        marks.push(new Pixel(mark.x + 1, mark.y + 1, mark.label))
+    }
+    return new Canvas(new Pixel(canvas.origin.x + 1, canvas.origin.y, canvas.origin.label), marks, canvas.shape)
+}

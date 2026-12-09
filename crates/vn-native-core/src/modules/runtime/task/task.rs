@@ -7,13 +7,12 @@ use vn_types::{HostOpen, NativeCtx, NativeError, VmValue};
 
 
 fn reject_with_message(ctx: &mut dyn NativeCtx, message: &str) -> VmValue {
-    let error = SendValue::error(StdErrorClass::Std.name(), message).to_value_ctx(ctx);
+    let error = SendValue::error_value(ctx, StdErrorClass::Std.name(), message);
     ctx.task_rejected(error)
 }
 
 fn reject_closed(ctx: &mut dyn NativeCtx) -> VmValue {
-    let error = SendValue::error(vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed")
-        .to_value_ctx(ctx);
+    let error = SendValue::error_value(ctx, vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed");
     ctx.task_rejected(error)
 }
 
@@ -81,8 +80,10 @@ natives! {
             };
             match crate::runtime::channel::try_receive(id) {
                 crate::runtime::channel::RecvOutcome::Item(item) => {
-                    let value = item.to_value_ctx(ctx);
-                    Ok(ctx.task_resolved(value))
+                    match item.to_value_ctx(ctx) {
+                        Ok(value) => Ok(ctx.task_resolved(value)),
+                        Err(message) => Ok(reject_with_message(ctx, &format!("receive: {message}"))),
+                    }
                 }
                 crate::runtime::channel::RecvOutcome::Closed => finished(ctx),
                 crate::runtime::channel::RecvOutcome::Parked(promise) => {
@@ -96,8 +97,10 @@ natives! {
             };
             match crate::runtime::channel::try_receive(id) {
                 crate::runtime::channel::RecvOutcome::Item(item) => {
-                    let value = item.to_value_ctx(ctx);
-                    ctx.task_resolved(value)
+                    match item.to_value_ctx(ctx) {
+                        Ok(value) => ctx.task_resolved(value),
+                        Err(message) => reject_with_message(ctx, &format!("receive: {message}")),
+                    }
                 }
                 crate::runtime::channel::RecvOutcome::Closed => reject_closed(ctx),
                 crate::runtime::channel::RecvOutcome::Parked(promise) => {

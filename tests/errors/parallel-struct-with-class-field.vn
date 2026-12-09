@@ -1,0 +1,11 @@
+// expect: error[VN2013]
+class Handle {
+    id: int = 0
+}
+struct Ticket {
+    handle: Handle
+}
+@parallel
+export async function work(ticket: Ticket): Task<int> {
+    return 1
+}

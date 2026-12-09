@@ -259,6 +259,22 @@ impl NativeCtx for ExecCtx {
         self.host_task_resolved(value)
     }
 
+    fn alloc_instance_of(&mut self, class_id: u32) -> Option<VmValue> {
+        let class = ClassObj::find_by_id(class_id)?;
+        let instance = std::ops::DerefMut::deref_mut(&mut self.heap)
+            .alloc_instance(&class)
+            .0;
+        Some(VmValue::from_heap(instance))
+    }
+
+    fn find_class_id(&mut self, module: &str, name: &str) -> Option<u32> {
+        if let Some(class) = ClassObj::find_by_home(module, name) {
+            return Some(class.id);
+        }
+        self.load_module(module).ok()?;
+        ClassObj::find_by_home(module, name).map(|class| class.id)
+    }
+
     fn take_worker_entry(&mut self) -> bool {
         self.worker_entry.replace(false)
     }

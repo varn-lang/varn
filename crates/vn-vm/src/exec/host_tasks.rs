@@ -18,21 +18,23 @@ pub(crate) fn complete_host(ctx: &mut ExecCtx, cell: &Rc<TaskCell>) {
     settle(&mut ctx.heap, cell, outcome);
 }
 
-fn open_value(ctx: &mut ExecCtx, sv: &SendValue) -> VmValue {
-    sv.to_value_ctx(ctx)
+fn open_value(ctx: &mut ExecCtx, sv: &SendValue) -> Outcome {
+    sv.to_value_ctx(ctx).map_err(|message| {
+        SendValue::error_value(ctx, vn_core::StdErrorClass::Std.name(), &message)
+    })
 }
 
 fn closed_error(ctx: &mut ExecCtx) -> VmValue {
-    SendValue::error(vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed").to_value_ctx(ctx)
+    SendValue::error_value(ctx, vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed")
 }
 
 fn materialize(ctx: &mut ExecCtx, done: Completion, open: HostOpen) -> Outcome {
     match (open, done) {
-        (HostOpen::Plain, Ok(sv)) => Ok(open_value(ctx, &sv)),
-        (HostOpen::Plain, Err(sv)) => Err(sv.to_value_ctx(ctx)),
-        (HostOpen::ReceiveNext, Ok(sv)) => Ok(open_value(ctx, &sv)),
+        (HostOpen::Plain, Ok(sv)) => open_value(ctx, &sv),
+        (HostOpen::Plain, Err(sv)) => Err(open_value(ctx, &sv).unwrap_or_else(|failure| failure)),
+        (HostOpen::ReceiveNext, Ok(sv)) => open_value(ctx, &sv),
         (HostOpen::ReceiveNext, Err(_)) => Ok(VmValue::null()),
-        (HostOpen::Receive, Ok(sv)) => Ok(open_value(ctx, &sv)),
+        (HostOpen::Receive, Ok(sv)) => open_value(ctx, &sv),
         (HostOpen::Receive, Err(_)) => Err(closed_error(ctx)),
         (HostOpen::SendAck, Ok(SendValue::Bool(true))) => Ok(VmValue::null()),
         (HostOpen::SendAck, _) => Err(closed_error(ctx)),

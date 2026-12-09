@@ -185,6 +185,12 @@ pub trait NativeCtx: crate::Buffers {
     fn task_resolved(&mut self, _value: VmValue) -> VmValue {
         VmValue::null()
     }
+    fn alloc_instance_of(&mut self, _class_id: u32) -> Option<VmValue> {
+        None
+    }
+    fn find_class_id(&mut self, _module: &str, _name: &str) -> Option<u32> {
+        None
+    }
     fn take_worker_entry(&mut self) -> bool {
         false
     }

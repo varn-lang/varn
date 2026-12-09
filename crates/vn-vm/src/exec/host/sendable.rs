@@ -38,7 +38,6 @@ pub(super) fn to_sendable(
         }
         if let Some(inst) = ctx.heap.instance_of(val)
             && let Some(cls) = vn_types::ClassObj::find_by_id(inst.class_id)
-            && cls.is_native
         {
             let layout = cls.layout();
             if let Some(end) = vn_types::value::ChannelEndpoint::of_class(&cls) {
@@ -52,13 +51,23 @@ pub(super) fn to_sendable(
                     })?;
                 return Ok(vn_types::value::SendValue::Endpoint(end, id));
             }
+            if cls.is_native || !layout.is_value {
+                return Err(format!(
+                    "an instance of '{}' cannot be sent to another isolate: only structs, enums, records and plain data cross",
+                    cls.name
+                ));
+            }
             let mut fields = Vec::with_capacity(layout.fields.len());
             for f in &layout.fields {
                 if let Some(v) = inst.read_field(f) {
                     fields.push((f.name.to_string(), ctx.to_sendable(v)?));
                 }
             }
-            return Ok(vn_types::value::SendValue::Object(fields));
+            return Ok(vn_types::value::SendValue::Struct {
+                module: cls.module.to_string(),
+                name: cls.name.clone(),
+                fields,
+            });
         }
         match ctx.heap.get(val.as_heap()) {
             Some(HeapObj::Str(s)) => Ok(vn_types::value::SendValue::Str(s.to_string())),
@@ -106,6 +115,11 @@ pub(super) fn to_sendable(
             Some(HeapObj::Decimal(d)) => Ok(vn_types::value::SendValue::Decimal((**d).clone())),
             Some(HeapObj::EnumVariant(d)) => {
                 let d = d.clone();
+                let enum_module = d
+                    .enum_class_id
+                    .and_then(vn_types::ClassObj::find_by_id)
+                    .map(|class| class.module.to_string())
+                    .unwrap_or_default();
                 let slots = d
                     .slots
                     .iter()
@@ -113,6 +127,7 @@ pub(super) fn to_sendable(
                     .collect::<Result<Vec<_>, _>>()?;
                 Ok(vn_types::value::SendValue::EnumVariant(Box::new(
                     vn_types::value::SendEnumVariant {
+                        enum_module,
                         enum_name: d.def.enum_name.to_string(),
                         variant_name: d.def.variant_name.to_string(),
                         variant_tag: d.tag(),

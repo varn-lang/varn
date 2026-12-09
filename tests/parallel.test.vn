@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 import { Task, channel, spawn, ChannelClosed } from "std:task";
 import { viaNamespace, countViaNamespace } from "./helpers/parallel-namespace-user.vn";
-import { mirror, describeRoute, countCall, square, sumAll, shout, maybe, fails, idle, incrementUntilZero } from "./helpers/parallel-workers.vn";
+import { Shape, Pixel, Canvas, grow, shiftCanvas, mirror, describeRoute, countCall, square, sumAll, shout, maybe, fails, idle, incrementUntilZero } from "./helpers/parallel-workers.vn";
 
 await describe("parallel functions run in their own isolate", async () => {
     await it("returns the result of the worker", async () => {
@@ -67,5 +67,23 @@ await describe("parallel functions run in their own isolate", async () => {
     await it("a parallel function is a value that still runs in a worker", async () => {
         const reference = square
         expect(await reference(9)).toBe(81)
+    });
+    await it("sends enums with their identity and payloads", async () => {
+        const dot = await grow(Shape.Dot)
+        expect(dot == Shape.Circle(1)).toBeTruthy()
+        const rect = await grow(Shape.Rect(2, 3))
+        const area = match (rect) {
+            Dot => -1,
+            Circle(r) => -2,
+            Rect(w, h) => w * 100 + h,
+        }
+        expect(area).toBe(304)
+    });
+    await it("sends structs that nest structs, arrays and enums", async () => {
+        const canvas = new Canvas(new Pixel(1, 2, "o"), [new Pixel(5, 6, "m")], Shape.Circle(7))
+        const moved = await shiftCanvas(canvas)
+        expect(moved.origin == new Pixel(2, 2, "o")).toBeTruthy()
+        expect(moved.marks[0] == new Pixel(6, 7, "m")).toBeTruthy()
+        expect(moved.shape == Shape.Circle(7)).toBeTruthy()
     });
 });

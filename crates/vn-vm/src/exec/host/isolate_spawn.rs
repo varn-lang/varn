@@ -74,7 +74,15 @@ pub(super) fn spawn_isolate(
 
             let mut vm_args = Vec::new();
             for arg in args {
-                vm_args.push(arg.to_value_ctx(&mut machine.ctx));
+                match arg.to_value_ctx(&mut machine.ctx) {
+                    Ok(value) => vm_args.push(value),
+                    Err(message) => {
+                        done_t.reject(worker_error(&format!(
+                            "isolate worker: an argument cannot be rebuilt: {message}"
+                        )));
+                        return;
+                    }
+                }
             }
 
             machine.ctx.worker_entry.set(true);

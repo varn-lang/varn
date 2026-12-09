@@ -71,7 +71,11 @@ natives! {
     query(ctx, db_id, sql, params, limit) => {
         let bound = rows::params(ctx, params)?;
         let found = rows::select(&lookup(db_id)?.lock(), sql, bound, limit)?;
-        Ok(found.iter().map(|row| row.to_value_ctx(ctx)).collect())
+        found
+            .iter()
+            .map(|row| row.to_value_ctx(ctx))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|message| NativeError::std(vn_core::StdErrorClass::Std, message))
     },
     queryAsync(ctx, db_id, sql, params, limit) => {
         let bound = rows::params(ctx, params)?;

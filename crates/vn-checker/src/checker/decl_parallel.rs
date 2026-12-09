@@ -2,7 +2,7 @@ use super::Checker;
 use vn_core::diagnostics::{Diagnostic, ErrorCode};
 use vn_core::LangPrimitive;
 use vn_sem::bind::BindResult;
-use vn_sem::types::{awaited, is_sendable, Type};
+use vn_sem::types::{awaited, is_sendable_at, CheckerTyTable, Type};
 
 fn function_of(decl: &vn_core::ast::Decl) -> Option<&vn_core::ast::FunctionDecl> {
     if let vn_core::ast::Decl::Function(f) = decl {
@@ -66,7 +66,7 @@ impl<'r> Checker<'r> {
                 return;
             };
             let ty = self.resolve_type_node_cached(annotation, bind);
-            if !is_sendable(&ty, &self.ty_table) {
+            if !self.type_sendable(&ty, &self.ty_table, bind, 0) {
                 let shown = ty.display(&self.ty_table, &bind.interner);
                 reject(
                     self,
@@ -89,13 +89,65 @@ impl<'r> Checker<'r> {
             self.ty_table.get(result.0),
             vn_core::TypeKind::Primitive(LangPrimitive::Void)
         );
-        if !is_void && !is_sendable(&result, &self.ty_table) {
+        if !is_void && !self.type_sendable(&result, &self.ty_table, bind, 0) {
             let shown = Type::display(&result, &self.ty_table, &bind.interner);
             reject(
                 self,
                 format!("returns '{shown}', which cannot be sent back from a worker: use numbers, `str`, `char`, `bool`, `bigint`, `decimal`, `null`, distinct types over them, or arrays and unions of those"),
             );
         }
+    }
+
+    fn type_sendable(
+        &self,
+        ty: &Type,
+        table: &CheckerTyTable,
+        bind: &BindResult,
+        depth: u32,
+    ) -> bool {
+        is_sendable_at(ty, table, depth, &mut |name, origin, depth| {
+            self.named_sendable(bind, name, origin, depth)
+        })
+    }
+
+    fn named_sendable(
+        &self,
+        bind: &BindResult,
+        name: vn_core::Atom,
+        origin: Option<vn_core::Atom>,
+        depth: u32,
+    ) -> bool {
+        let name = self.resolve_bind_atom(bind, name);
+        let origin = origin.map(|origin| self.resolve_bind_atom(bind, origin));
+        let foreign = self.foreign_owner(bind, &name, origin.as_deref());
+        let owner: &BindResult = foreign.as_deref().unwrap_or(bind);
+        if let Some(variants) = owner.sum_variant_fields.get(name.as_ref()) {
+            return variants.values().all(|fields| {
+                fields
+                    .iter()
+                    .all(|(_, ty)| self.type_sendable(ty, &owner.ty_table, owner, depth))
+            });
+        }
+        if let Some(info) = owner.type_members.classes.get(name.as_ref())
+            && info.is_struct
+        {
+            return info.members.iter().all(|member| {
+                member.is_static
+                    || match member.kind {
+                        vn_sem::types::ClassMemberKind::Property => {
+                            self.type_sendable(&member.ty, &owner.ty_table, owner, depth)
+                        }
+                        vn_sem::types::ClassMemberKind::Constructor
+                        | vn_sem::types::ClassMemberKind::Method
+                        | vn_sem::types::ClassMemberKind::Function
+                        | vn_sem::types::ClassMemberKind::Variable
+                        | vn_sem::types::ClassMemberKind::Getter
+                        | vn_sem::types::ClassMemberKind::Setter
+                        | vn_sem::types::ClassMemberKind::Type(_) => true,
+                    }
+            });
+        }
+        false
     }
 
     pub(super) fn check_parallel_module(

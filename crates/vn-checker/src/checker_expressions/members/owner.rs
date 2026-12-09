@@ -86,7 +86,7 @@ impl Checker<'_> {
         actual
     }
 
-    pub(super) fn foreign_owner(
+    pub(crate) fn foreign_owner(
         &self,
         bind: &BindResult,
         name: &str,

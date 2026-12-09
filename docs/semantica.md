@@ -122,15 +122,16 @@ manda el código (Ley 12).
   isolate: no hay `spawnIsolate` ni manejador que unir. Parámetros y resultado
   se anotan y deben ser enviables (`vn_sem::types::is_sendable`): números,
   `str`, `char`, `bool`, `bigint`, `decimal`, `null`, tipos `unique` sobre
-  ellos, arrays, uniones y records (solo campos, todos enviables) de esos, y
-  `Sender<T>`/`Receiver<T>` de un `T` enviable. Clases, structs, tuplas, enums
+  ellos, arrays, uniones y records de esos, enums cuyos payloads lo son,
+  structs cuyos campos lo son, y `Sender<T>`/`Receiver<T>` de un `T` enviable.
+  Los enums y structs viajan con su módulo y nombre y el receptor los
+  reconstruye con su tipo (`ClassObj::find_by_home`); si la clase no existe en
+  el isolate, el envío falla en vez de degradarse a un objeto plano. Clases
+  (identidad de referencia: una copia rompería el aliasing), tuplas, genéricos
   y cierres no se envían
-  (`parallel-class-parameter.vn`, `parallel-closure-result.vn`): el worker
-  recibe una copia y una instancia llegaría sin su tipo. Un enum
-  tampoco: su identidad en runtime es un id por hilo, y la variante recibida
-  no conforma con `Shape` (`expected 'Shape', got 'enum'`); enviarlos exige
-  una identidad de tipo portable entre hilos. La función es `export`
-  de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,
+  (`parallel-class-parameter.vn`, `parallel-closure-result.vn`,
+  `parallel-enum-with-class-payload.vn`, `parallel-struct-with-class-field.vn`).
+  La función es `export` de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,
   `parallel-not-async.vn`, `parallel-generic.vn`), y su módulo solo tiene
   declaraciones porque cada worker lo vuelve a cargar
   (`parallel-module-statement.vn`). Cada worker tiene su propia copia del estado

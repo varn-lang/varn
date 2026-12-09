@@ -22,7 +22,7 @@ pub use interned::{
     CheckerTyId, CheckerTyTable, FunctionTypeId, InternedTypeKind, ObjectMembersId, TyListId,
     TySlice,
 };
-pub use sendable::is_sendable;
+pub use sendable::{is_sendable, is_sendable_at, NamedSendable};
 pub use value_product::{is_reference_object, is_struct, is_value_product};
 
 use crate::symbol::{SymbolArena, SymbolKind};
