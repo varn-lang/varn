@@ -7,6 +7,16 @@ await describe("destructuring by position", async () => {
         expect(rest.length).toBe(3)
     })
 
+    await it("a str rest and a read-only view rest keep their kind", async () => {
+        const word: str = "hola"
+        const [initial, ...others] = word
+        const view: ReadonlyArray<int> = [1, 2, 3]
+        const [top, ...below] = view
+        expect(initial + others).toBe("hola")
+        expect(top + below.length).toBe(3)
+        expect(below[1]).toBe(3)
+    })
+
     await it("a tuple rest is the tuple of what is left", async () => {
         const t: [int, str, bool] = [1, "a", true]
         const [head, ...tail] = t

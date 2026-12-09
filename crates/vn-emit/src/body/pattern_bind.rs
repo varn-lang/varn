@@ -225,28 +225,30 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
-    fn tail_ty(&mut self, src: BackendTy, from: usize) -> BackendTy {
-        if let BackendTy::Tuple(slots) = src.non_nullable(self.tt)
+    pub(super) fn tail_read(&mut self, src: &TirExpr, from: usize) -> TirExpr {
+        if let BackendTy::Tuple(slots) = src.ty.non_nullable(self.tt)
             && self.tt.contains_list(slots)
         {
-            let tail: Vec<BackendTy> = self.tt.get_list(slots).iter().copied().skip(from).collect();
-            return BackendTy::Tuple(self.tt.intern_list(&tail));
+            let slots = self.tt.get_list(slots).to_vec();
+            let items = (from..slots.len())
+                .map(|i| self.element_read(src, i))
+                .collect();
+            let tail: Vec<BackendTy> = slots.into_iter().skip(from).collect();
+            return TirExpr {
+                kind: TirExprKind::TupleLit(items),
+                ty: BackendTy::Tuple(self.tt.intern_list(&tail)),
+                res: Resolution::None,
+                span: src.span,
+            };
         }
-        src
-    }
-
-    pub(super) fn tail_read(&mut self, src: &TirExpr, from: usize) -> TirExpr {
-        let ty = self.tail_ty(src.ty, from);
-        TirExpr {
-            kind: TirExprKind::MethodCall {
-                recv: Box::new(src.clone()),
-                name: Arc::from(vn_core::MemberKey::Slice.name()),
-                args: vec![TirArg::Expr(int_lit(from as i64))],
-            },
-            ty,
-            res: self.by_name(Arc::from(vn_core::MemberKey::Slice.name()), src.ty),
-            span: src.span,
-        }
+        self.member_call(
+            src.clone(),
+            Arc::from(vn_core::MemberKey::Slice.name()),
+            vec![TirArg::Expr(int_lit(from as i64))],
+            src.ty,
+            None,
+            src.span,
+        )
     }
 
     pub(super) fn field_read(&mut self, src: &TirExpr, key: Arc<str>) -> TirExpr {

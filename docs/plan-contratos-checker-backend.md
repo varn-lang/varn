@@ -272,6 +272,3 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
 - Reducción de `unsafe` en `jit_frame.rs` y en los helpers del JIT.
 - Caché global (forma, miembro) para sitios con más de `IC_WAYS` formas. No se ha
   medido que un programa real llegue ahí.
-- El resto de un patrón de array (`const [a, ...rest] = xs`) se lee con
-  `tail_read` (`vn-emit/src/body/pattern_bind.rs`), que llama a `slice` por
-  nombre.
