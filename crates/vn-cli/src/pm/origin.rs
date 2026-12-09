@@ -43,6 +43,25 @@ impl DepOrigin {
         })
     }
 
+    pub fn same_source(&self, other: &DepOrigin) -> bool {
+        match (self, other) {
+            (
+                DepOrigin::Remote {
+                    host, user, repo, ..
+                },
+                DepOrigin::Remote {
+                    host: other_host,
+                    user: other_user,
+                    repo: other_repo,
+                    ..
+                },
+            ) => (host, user, repo) == (other_host, other_user, other_repo),
+            (DepOrigin::LocalPath { path }, DepOrigin::LocalPath { path: other }) => path == other,
+            (DepOrigin::Remote { .. }, DepOrigin::LocalPath { .. })
+            | (DepOrigin::LocalPath { .. }, DepOrigin::Remote { .. }) => false,
+        }
+    }
+
     pub fn to_origin_string(&self) -> String {
         match self {
             DepOrigin::Remote {
@@ -82,12 +101,31 @@ impl DepOrigin {
     }
 }
 
+fn is_package_name(alias: &str) -> bool {
+    let plain = |part: &str| {
+        !part.is_empty()
+            && !part.starts_with('.')
+            && part
+                .chars()
+                .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    match alias.strip_prefix('@') {
+        Some(scoped) => scoped
+            .split_once('/')
+            .is_some_and(|(scope, name)| plain(scope) && plain(name)),
+        None => plain(alias),
+    }
+}
+
 pub fn parse_dependencies(
     dependencies: &BTreeMap<String, String>,
 ) -> Result<BTreeMap<String, DepOrigin>, String> {
     dependencies
         .iter()
         .map(|(alias, origin_str)| {
+            if !is_package_name(alias) {
+                return Err(format!("'{alias}' is not a package name"));
+            }
             DepOrigin::parse(origin_str).map(|origin| (alias.clone(), origin))
         })
         .collect()

@@ -1,4 +1,4 @@
-use rustc_hash::FxHashSet as HashSet;
+use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
 
 use crate::pm::{
@@ -14,21 +14,50 @@ pub struct InstallResult {
 
 pub fn resolve_and_install(
     project_root: &Path,
-    deps: &std::collections::BTreeMap<String, DepOrigin>,
+    deps: &BTreeMap<String, DepOrigin>,
     existing_lock: Option<&PmLockfile>,
     force_update: bool,
 ) -> Result<InstallResult, String> {
     let mut packages: Vec<LockPackage> = Vec::new();
-    let mut visited: HashSet<String> = HashSet::default();
+    let mut claimed: BTreeMap<String, DepOrigin> = deps.clone();
+    let mut queue: VecDeque<(String, DepOrigin)> = deps
+        .iter()
+        .map(|(alias, origin)| (alias.clone(), origin.clone()))
+        .collect();
 
-    resolve_recursive(
-        project_root,
-        deps,
-        existing_lock,
-        force_update,
-        &mut packages,
-        &mut visited,
-    )?;
+    while let Some((alias, origin)) = queue.pop_front() {
+        let children = install_one(
+            project_root,
+            &alias,
+            &origin,
+            existing_lock,
+            force_update,
+            &mut packages,
+        )?;
+        for (child, wanted) in children {
+            if matches!(wanted, DepOrigin::LocalPath { .. })
+                && !matches!(origin, DepOrigin::LocalPath { .. })
+            {
+                return Err(format!(
+                    "package '{alias}' asks for '{child}' from a path on this machine: only the project and its local packages may do that"
+                ));
+            }
+            match claimed.get(&child) {
+                Some(held) if !held.same_source(&wanted) => {
+                    return Err(format!(
+                        "package '{alias}' asks for '{child}' from {}, but it is already taken from {}",
+                        wanted.to_origin_string(),
+                        held.to_origin_string()
+                    ));
+                }
+                Some(_) => {}
+                None => {
+                    claimed.insert(child.clone(), wanted.clone());
+                    queue.push_back((child, wanted));
+                }
+            }
+        }
+    }
 
     packages.sort_by(|a, b| a.name.cmp(&b.name));
 
@@ -40,89 +69,78 @@ pub fn resolve_and_install(
     })
 }
 
-fn resolve_recursive(
+fn install_one(
     project_root: &Path,
-    deps: &std::collections::BTreeMap<String, DepOrigin>,
+    alias: &str,
+    origin: &DepOrigin,
     existing_lock: Option<&PmLockfile>,
     force_update: bool,
     packages: &mut Vec<LockPackage>,
-    visited: &mut HashSet<String>,
-) -> Result<(), String> {
-    for (alias, origin) in deps {
-        if !visited.insert(alias.clone()) {
-            continue;
+) -> Result<BTreeMap<String, DepOrigin>, String> {
+    let resolved = if !force_update {
+        if let Some(lock) = existing_lock
+            && let Some(entry) = lock.by_name().get(alias)
+            && let Ok(dep_origin) = DepOrigin::parse(&entry.origin)
+            && dep_origin == *origin
+            && cache::is_cached(&dep_origin, &entry.version, &entry.integrity)
+        {
+            packages.push((*entry).clone());
+            install_from_cache(project_root, alias, &dep_origin, &entry.version)?;
+            return declared_by(project_root, alias);
         }
+        resolver::resolve_version(origin)?
+    } else {
+        resolver::resolve_version(origin)?
+    };
 
-        let resolved = if !force_update {
-            if let Some(lock) = existing_lock
-                && let Some(entry) = lock.by_name().get(alias.as_str())
-                && let Ok(dep_origin) = DepOrigin::parse(&entry.origin)
-                && dep_origin == *origin
-                && cache::is_cached(&dep_origin, &entry.version, &entry.integrity)
-            {
-                packages.push((*entry).clone());
-                install_from_cache(project_root, alias, &dep_origin, &entry.version)?;
-                continue;
+    let integrity = match origin {
+        DepOrigin::LocalPath { path: src_path } => {
+            let dst = cache::local_package_path(project_root, alias);
+            if dst.exists() {
+                let _ = std::fs::remove_dir_all(&dst);
             }
-            resolver::resolve_version(origin)?
-        } else {
-            resolver::resolve_version(origin)?
-        };
-
-        let integrity = match origin {
-            DepOrigin::LocalPath { path: src_path } => {
-                let dst = cache::local_package_path(project_root, alias);
-                if dst.exists() {
-                    let _ = std::fs::remove_dir_all(&dst);
-                }
-                copy_dir_all(src_path, &dst)?;
-                "sha256:local".to_owned()
-            }
-            DepOrigin::Remote { .. } => {
-                let dest = cache::cached_package_path(origin, &resolved.version);
-                let integrity = if cache::is_cached(origin, &resolved.version, "") {
-                    let integrity_path = dest.join(".integrity");
-                    std::fs::read_to_string(&integrity_path)
-                        .map(|s| s.trim().to_owned())
-                        .unwrap_or_else(|_| "sha256:unknown".to_owned())
-                } else {
-                    let integrity = fetcher::fetch_and_extract(origin, &resolved.version, &dest)?;
-                    fetcher::write_integrity_file(&dest, &integrity)?;
-                    integrity
-                };
-
-                install_from_cache(project_root, alias, origin, &resolved.version)?;
+            copy_dir_all(src_path, &dst)?;
+            "sha256:local".to_owned()
+        }
+        DepOrigin::Remote { .. } => {
+            let dest = cache::cached_package_path(origin, &resolved.version);
+            let integrity = if cache::is_cached(origin, &resolved.version, "") {
+                let integrity_path = dest.join(".integrity");
+                std::fs::read_to_string(&integrity_path)
+                    .map(|s| s.trim().to_owned())
+                    .unwrap_or_else(|_| "sha256:unknown".to_owned())
+            } else {
+                let integrity = fetcher::fetch_and_extract(origin, &resolved.version, &dest)?;
+                fetcher::write_integrity_file(&dest, &integrity)?;
                 integrity
-            }
-        };
+            };
 
-        packages.push(LockPackage {
-            name: alias.clone(),
-            origin: origin.to_origin_string(),
-            version: resolved.version.clone(),
-            commit: resolved.commit.clone(),
-            integrity,
-            resolved: origin.tarball_url(&resolved.version),
-        });
-
-        let installed_pkg_dir = cache::local_package_path(project_root, alias);
-        let child_manifest_path = installed_pkg_dir.join(vn_modules::project::MANIFEST_FILE);
-        if child_manifest_path.exists() {
-            let child_manifest = vn_modules::project::Manifest::load(&child_manifest_path)
-                .map_err(|e| e.to_string())?;
-            let child_deps = parse_dependencies(&child_manifest.dependencies)?;
-            resolve_recursive(
-                project_root,
-                &child_deps,
-                existing_lock,
-                force_update,
-                packages,
-                visited,
-            )?;
+            install_from_cache(project_root, alias, origin, &resolved.version)?;
+            integrity
         }
-    }
+    };
 
-    Ok(())
+    packages.push(LockPackage {
+        name: alias.to_string(),
+        origin: origin.to_origin_string(),
+        version: resolved.version.clone(),
+        commit: resolved.commit.clone(),
+        integrity,
+        resolved: origin.tarball_url(&resolved.version),
+    });
+
+    declared_by(project_root, alias)
+}
+
+fn declared_by(project_root: &Path, alias: &str) -> Result<BTreeMap<String, DepOrigin>, String> {
+    let manifest_path =
+        cache::local_package_path(project_root, alias).join(vn_modules::project::MANIFEST_FILE);
+    if !manifest_path.exists() {
+        return Ok(BTreeMap::new());
+    }
+    let manifest =
+        vn_modules::project::Manifest::load(&manifest_path).map_err(|e| e.to_string())?;
+    parse_dependencies(&manifest.dependencies)
 }
 
 pub fn install_locked(project_root: &Path, lock: &PmLockfile) -> Result<(), String> {
