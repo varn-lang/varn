@@ -86,14 +86,19 @@ pub fn resolve_pkg_specifier_detailed(
             entry.display()
         )
     })?;
+    let root = canonical_or_original(&package_root);
+    if !Path::new(&resolved).starts_with(Path::new(&root)) {
+        return Err(format!(
+            "'{specifier}' resolves to {resolved}, outside its package at {root}"
+        ));
+    }
 
     Ok(PackageResolution {
         specifier: specifier.to_owned(),
         package: package_name,
         version,
         subpath: sub,
-        package_root: canonical_or_string(&package_root)
-            .unwrap_or_else(|| package_root.to_string_lossy().into_owned()),
+        package_root: root,
         resolved_path: resolved,
     })
 }
