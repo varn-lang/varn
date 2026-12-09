@@ -94,12 +94,18 @@ impl<'r> Checker<'r> {
                 alternate,
             } => {
                 let (test, consequent, alternate) = (*test, *consequent, *alternate);
+                let expected = self.expected_for(expr);
                 let t_ty = self.in_branch(rec, test, bind, true, |c, rec| {
-                    c.infer_type(rec, consequent, bind)
+                    let given = c.infer_type(rec, consequent, bind);
+                    c.settle_against_expected(rec, expected, consequent, given, bind)
                 });
                 let f_ty = self.in_branch(rec, test, bind, false, |c, rec| {
-                    c.infer_type(rec, alternate, bind)
+                    let given = c.infer_type(rec, alternate, bind);
+                    c.settle_against_expected(rec, expected, alternate, given, bind)
                 });
+                let mut branches = [(consequent, t_ty), (alternate, f_ty)];
+                self.settle_literal_siblings(rec, &mut branches);
+                let [(_, t_ty), (_, f_ty)] = branches;
                 let is_empty_object = |e: ExprId| matches!(&arena.expr(e).kind, ExprKind::Object { properties, .. } if properties.is_empty());
                 if self.source_file.as_ref() != bind.source_file.as_ref() {
                     t_ty

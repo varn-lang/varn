@@ -1,0 +1,36 @@
+import { describe, it, expect } from "std:test";
+
+function pick(bytes: Bytes, first: bool): int {
+    const conditional = first ? bytes[0] : 0
+    const mirrored = first ? 1 : bytes[0]
+    const listed = [bytes[0], 1]
+    const missing: u8? = null
+    const fallback = missing ?? 3
+    const matched = match (first) {
+        true => bytes[0],
+        false => 2,
+    }
+    const total: u8 = conditional + mirrored + listed[1] + fallback + matched
+    return total as int
+}
+
+function declared(first: bool): u8 {
+    const chosen: u8 = first ? 1 : 2
+    const list: u8[] = first ? [chosen] : [2, 3]
+    const half: f32 = first ? 0.5 : 1
+    expect(half).toBe(first ? 0.5 : 1);
+    return first ? list[0] : 9
+}
+
+await describe("a literal takes the width of the branch beside it", async () => {
+    await it("in conditionals, arrays, nullish and match", async () => {
+        const bytes = Bytes.fromString("a");
+        expect(pick(bytes, true)).toBe(97 + 1 + 1 + 3 + 97);
+        expect(pick(bytes, false)).toBe(0 + 97 + 1 + 3 + 2);
+    });
+
+    await it("and the declared type reaches every branch", async () => {
+        expect(declared(true)).toBe(1);
+        expect(declared(false)).toBe(9);
+    });
+});

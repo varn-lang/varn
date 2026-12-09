@@ -37,6 +37,9 @@ impl<'r> Checker<'r> {
             vn_core::ast::LogicalOp::Nullish => {
                 let l_non_null =
                     l_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
+                let mut sides = [(left, l_non_null), (right, r_ty)];
+                self.settle_literal_siblings(rec, &mut sides);
+                let [(_, l_non_null), (_, r_ty)] = sides;
                 if l_non_null == r_ty {
                     r_ty
                 } else {

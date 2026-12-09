@@ -13,6 +13,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Type {
         let mut elem_tys = Vec::new();
+        let mut written: Vec<(vn_core::ast::ExprId, Type)> = Vec::new();
         let mut holds_dynamic = false;
         let element_expected = self.expected_for(expr).and_then(|expected| {
             let element = expected
@@ -36,7 +37,7 @@ impl<'r> Checker<'r> {
                     if ty.is_dynamic() {
                         holds_dynamic = true;
                     } else if !ty.is_error() {
-                        elem_tys.push(ty);
+                        written.push((*e, ty));
                     }
                 }
                 vn_core::ast::ArrayEl::Spread(e) => {
@@ -57,6 +58,8 @@ impl<'r> Checker<'r> {
                 vn_core::ast::ArrayEl::Hole => {}
             }
         }
+        self.settle_literal_siblings(rec, &mut written);
+        elem_tys.extend(written.into_iter().map(|(_, ty)| ty));
         if holds_dynamic && !elem_tys.is_empty() {
             return Type::array(
                 Type::Dynamic,
@@ -136,6 +139,7 @@ impl<'r> Checker<'r> {
     ) -> Type {
         let arm_scopes = bind.match_arm_scopes.get(&subject.index());
         let mut tys = Vec::new();
+        let mut written: Vec<(vn_core::ast::ExprId, Type)> = Vec::new();
         for (i, case) in cases.iter().enumerate() {
             match &case.body {
                 vn_core::ast::MatchBody::Expr(e) => {
@@ -149,15 +153,9 @@ impl<'r> Checker<'r> {
                         ty = checker.infer_type(rec, *e, bind);
                     });
                     self.cursor.current_scope = saved_scope;
-                    if let Some(expected) = self.cursor.expected_type
-                        && !expected.is_error()
-                        && !ty.is_error()
-                        && ty != expected
-                        && self.value_fits(rec, &expected, &ty, Some(*e), Some(bind))
-                    {
-                        ty = expected;
-                    }
-                    tys.push(ty);
+                    let expected = self.cursor.expected_type;
+                    ty = self.settle_against_expected(rec, expected, *e, ty, bind);
+                    written.push((*e, ty));
                 }
                 vn_core::ast::MatchBody::Block(stmt) => {
                     if !crate::checker::completion::can_complete_normally(*stmt, arena) {
@@ -168,6 +166,8 @@ impl<'r> Checker<'r> {
                 }
             }
         }
+        self.settle_literal_siblings(rec, &mut written);
+        tys.extend(written.into_iter().map(|(_, ty)| ty));
         let non_never: Vec<Type> = tys.iter().filter(|t| !t.is_never()).cloned().collect();
         if non_never.is_empty() {
             if tys.is_empty() {

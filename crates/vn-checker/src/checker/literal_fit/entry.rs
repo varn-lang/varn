@@ -32,6 +32,60 @@ impl Checker<'_> {
         }
     }
 
+    pub(crate) fn settle_against_expected(
+        &mut self,
+        rec: &mut Recorder,
+        expected: Option<Type>,
+        branch: ExprId,
+        given: Type,
+        bind: &BindResult,
+    ) -> Type {
+        match expected {
+            Some(expected)
+                if !expected.is_error()
+                    && !given.is_error()
+                    && given != expected
+                    && self.value_fits(rec, &expected, &given, Some(branch), Some(bind)) =>
+            {
+                expected
+            }
+            Some(_) | None => given,
+        }
+    }
+
+    pub(crate) fn settle_literal_siblings(
+        &mut self,
+        rec: &mut Recorder,
+        parts: &mut [(ExprId, Type)],
+    ) {
+        use vn_sem::types::numeric_literal::literal_operand_class;
+        let is_literal = |arena, expr| {
+            let mut nodes = Vec::new();
+            vn_sem::types::numeric_literal::const_int_literal(arena, expr, &mut nodes).is_some()
+                || vn_sem::types::numeric_literal::const_float_literal(arena, expr, &mut nodes)
+                    .is_some()
+        };
+        let mut typed = parts
+            .iter()
+            .filter(|(expr, ty)| ty.num_kind().is_some() && !is_literal(self.ast_arena, *expr))
+            .map(|(_, ty)| *ty);
+        let Some(width) = typed.next() else {
+            return;
+        };
+        if typed.any(|other| other != width) {
+            return;
+        }
+        for (expr, ty) in parts.iter_mut() {
+            if *ty != width
+                && literal_operand_class(self.ast_arena, *expr, &width, &self.ty_table)
+                    == Some(width)
+            {
+                self.record_literal_adoption(rec, &width, *expr);
+                *ty = width;
+            }
+        }
+    }
+
     pub(crate) fn is_struct_type(&mut self, ty: &Type, bind: &BindResult) -> bool {
         vn_sem::types::is_struct(
             ty,
