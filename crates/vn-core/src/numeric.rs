@@ -31,6 +31,15 @@ pub fn pow_int(a: i64, e: u64) -> Option<i64> {
     }
 }
 
+#[inline]
+pub const fn capped_exponent(e: u64) -> u32 {
+    if e < 128 {
+        e as u32
+    } else {
+        128 + (e % 2) as u32
+    }
+}
+
 pub const FIXED_MAX_DIGITS: i64 = 100;
 
 pub fn fixed_digits(digits: Option<i64>) -> Option<usize> {

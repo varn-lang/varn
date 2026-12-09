@@ -9,6 +9,7 @@ natives! {
     class int {
         MAX_VALUE => INT_MAX,
         MIN_VALUE => INT_MIN,
+        BITS => i64::from(i64::BITS),
         parse(s) => {
             s.trim()
                 .parse::<i64>()
@@ -41,6 +42,13 @@ natives! {
         toBinary(this) => if this < 0 { format!("-{:b}", (this as i128).unsigned_abs()) } else { format!("{:b}", this) },
         toOctal(this) => if this < 0 { format!("-{:o}", (this as i128).unsigned_abs()) } else { format!("{:o}", this) },
         toFloat(this) => this as f64,
+        toInt(this) => this,
+        countOnes(this) => i64::from(this.count_ones()),
+        leadingZeros(this) => i64::from(this.leading_zeros()),
+        trailingZeros(this) => i64::from(this.trailing_zeros()),
+        rotateLeft(this, amount) => Ok(this.rotate_left(rotation("rotateLeft", amount)?)),
+        rotateRight(this, amount) => Ok(this.rotate_right(rotation("rotateRight", amount)?)),
+        swapBytes(this) => this.swap_bytes(),
         pow(this, exponent) => {
             let e = u64::try_from(exponent)
                 .map_err(|_| NativeError::range_error(format!("pow: the exponent must not be negative, got {exponent}")))?;
@@ -63,6 +71,15 @@ natives! {
         rem(this, other) => vn_core::rem_int(this, other).map_err(|f| div_fault(f, "rem", this, other)),
         r#mod(this, other) => vn_core::mod_int(this, other).map_err(|f| div_fault(f, "mod", this, other)),
     }
+}
+
+fn rotation(op: &str, amount: i64) -> Result<u32, NativeError> {
+    u64::try_from(amount)
+        .ok()
+        .and_then(|amount| u32::try_from(amount % u64::from(i64::BITS)).ok())
+        .ok_or_else(|| {
+            NativeError::range_error(format!("{op}: the amount must not be negative, got {amount}"))
+        })
 }
 
 fn overflow_error(op: &str, v: i64) -> NativeError {

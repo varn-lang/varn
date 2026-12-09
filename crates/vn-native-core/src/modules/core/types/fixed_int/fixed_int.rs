@@ -51,10 +51,13 @@ fn digits(value: i128, radix: u32) -> String {
     }
 }
 
-fn count(op: &str, amount: i64) -> Result<u32, NativeError> {
-    u32::try_from(amount).map_err(|_| {
-        NativeError::range_error(format!("{op}: the amount must not be negative, got {amount}"))
-    })
+fn rotation(op: &str, amount: i64, bits: u32) -> Result<u32, NativeError> {
+    u64::try_from(amount)
+        .ok()
+        .and_then(|amount| u32::try_from(amount % u64::from(bits)).ok())
+        .ok_or_else(|| {
+            NativeError::range_error(format!("{op}: the amount must not be negative, got {amount}"))
+        })
 }
 
 natives! {
@@ -88,7 +91,7 @@ natives! {
             Ok(this.max(lo).min(hi))
         },
         pow(this, exponent) => {
-            let e = u32::try_from(exponent).map_err(|_| {
+            let e = u64::try_from(exponent).map(vn_core::capped_exponent).map_err(|_| {
                 NativeError::range_error(format!("pow: the exponent must not be negative, got {exponent}"))
             })?;
             this.checked_pow(e).ok_or_else(|| overflow("pow", this, K))
@@ -99,8 +102,8 @@ natives! {
         countOnes(this) => i64::from(this.count_ones()),
         leadingZeros(this) => i64::from(this.leading_zeros()),
         trailingZeros(this) => i64::from(this.trailing_zeros()),
-        rotateLeft(this, amount) => Ok(this.rotate_left(count("rotateLeft", amount)?)),
-        rotateRight(this, amount) => Ok(this.rotate_right(count("rotateRight", amount)?)),
+        rotateLeft(this, amount) => Ok(this.rotate_left(rotation("rotateLeft", amount, T::BITS)?)),
+        rotateRight(this, amount) => Ok(this.rotate_right(rotation("rotateRight", amount, T::BITS)?)),
         swapBytes(this) => this.swap_bytes(),
 
         wrappingAdd(this, other) => this.wrapping_add(other),

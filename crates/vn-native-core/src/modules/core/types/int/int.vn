@@ -5,6 +5,7 @@
 export declare class int {
     static MAX_VALUE: int;
     static MIN_VALUE: int;
+    static BITS: int;
     @throws(ParseError) static parse(s: str): int;
     static tryParse(s: str): int?;
     static isSafeInteger(val: int): bool;
@@ -24,6 +25,13 @@ export declare class int {
     toBinary(): str;
     toOctal(): str;
     toFloat(): float;
+    toInt(): int;
+    countOnes(): int;
+    leadingZeros(): int;
+    trailingZeros(): int;
+    @throws(RangeError) rotateLeft(amount: int): int;
+    @throws(RangeError) rotateRight(amount: int): int;
+    swapBytes(): int;
     @throws(RangeError, IntegerOverflow) pow(exponent: int): int;
     isEven(): bool;
     isOdd(): bool;

@@ -30,5 +30,6 @@ export declare class float {
     ceil(): float;
     round(): float;
     trunc(): float;
+    toFloat(): float;
     @throws(IntegerOverflow) toInt(): int;
 }

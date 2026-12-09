@@ -45,6 +45,7 @@ natives! {
         ceil(this) => this.ceil(),
         round(this) => this.round(),
         trunc(this) => this.trunc(),
+        toFloat(this) => this,
         toInt(this) => {
             vn_core::float_to_int(this)
                 .ok_or_else(|| NativeError::integer_overflow(format!("integer overflow: {this} does not fit int")))

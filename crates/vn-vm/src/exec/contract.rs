@@ -76,18 +76,13 @@ fn u64_pow_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     };
     let base = ctx.as_int(*base) as u64;
     let exponent = ctx.as_int(*exponent) as u64;
-    let power = match base {
-        0 => u64::from(exponent == 0),
-        1 => 1,
-        _ => u32::try_from(exponent)
-            .ok()
-            .and_then(|exponent| base.checked_pow(exponent))
-            .ok_or_else(|| {
-                NativeError::integer_overflow(format!(
-                    "integer overflow: {base} ** {exponent} does not fit u64"
-                ))
-            })?,
-    };
+    let power = base
+        .checked_pow(vn_core::capped_exponent(exponent))
+        .ok_or_else(|| {
+            NativeError::integer_overflow(format!(
+                "integer overflow: {base} ** {exponent} does not fit u64"
+            ))
+        })?;
     Ok(VmValue::from_int(power as i64))
 }
 
