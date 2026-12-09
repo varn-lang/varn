@@ -338,6 +338,28 @@ impl std::fmt::Display for BuiltinType {
 
 crate::named_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    pub enum EndpointType {
+        Sender => "Sender",
+        Receiver => "Receiver",
+    }
+}
+
+impl EndpointType {
+    pub const ORIGIN: &'static str = "runtime:task";
+
+    pub fn identify(name: Atom, origin: Option<Atom>) -> Option<Self> {
+        let origin = origin?;
+        if origin != Atom::of_const(Self::ORIGIN) {
+            return None;
+        }
+        Self::ALL
+            .into_iter()
+            .find(|e| Atom::of_const(e.name()) == name)
+    }
+}
+
+crate::named_enum! {
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub enum CoreSum {
         Result => "Result",
     }

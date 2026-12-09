@@ -16,8 +16,8 @@ impl ChannelEndpoint {
 
     pub const fn class_name(self) -> &'static str {
         match self {
-            Self::Sender => "Sender",
-            Self::Receiver => "Receiver",
+            Self::Sender => vn_core::EndpointType::Sender.name(),
+            Self::Receiver => vn_core::EndpointType::Receiver.name(),
         }
     }
 
