@@ -28,8 +28,9 @@ manda el código (Ley 12).
   literal o en un documento que se decodifica (`Json.parse<T>`) lo deja en `null`;
   `as` no completa nada y rechaza un objeto al que le falte un campo
   (`record-fields-are-complete.test.vn`).
-- Un `{ ... }` es un literal de struct, clase o interface cuando el tipo esperado
-  es nominal, y un record en cualquier otro caso; en un tipo es siempre un record
+- Un `{ ... }` es un literal de struct o interface cuando el tipo esperado
+  es uno de ellos, y un record en cualquier otro caso; en un tipo es siempre un
+  record. Una clase se construye solo con `new`
   (`records-are-values.test.vn`, `record-is-not-a-map.vn`).
 - Un tipo con miembros nombrados (clase, struct, interface, record, enum) se lee y
   escribe solo con `.campo`; `[]` queda para `Array`, `Map`, `str`, `Bytes`,
