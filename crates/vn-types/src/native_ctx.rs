@@ -273,6 +273,28 @@ pub trait NativeCtx: crate::Buffers {
         self.capabilities().check_exec()
     }
 
+    fn require_fs_read(&self, path: &std::path::Path) -> Result<(), crate::NativeError> {
+        if self.check_fs_read_path(path) {
+            Ok(())
+        } else {
+            Err(crate::NativeError::capability(
+                vn_core::sandbox::Capability::FsRead.name(),
+                path.to_string_lossy(),
+            ))
+        }
+    }
+
+    fn require_fs_write(&self, path: &std::path::Path) -> Result<(), crate::NativeError> {
+        if self.check_fs_write_path(path) {
+            Ok(())
+        } else {
+            Err(crate::NativeError::capability(
+                vn_core::sandbox::Capability::FsWrite.name(),
+                path.to_string_lossy(),
+            ))
+        }
+    }
+
     fn resources(&mut self) -> &mut ResourceStore;
 
     fn is_static_receiver(&self, v: VmValue) -> bool {

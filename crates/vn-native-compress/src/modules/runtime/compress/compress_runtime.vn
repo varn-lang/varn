@@ -3,7 +3,11 @@ export declare function gzip$(data: Bytes | str): Bytes;
 export declare function gunzip$(bytes: Bytes): Bytes;
 export declare function deflate$(data: Bytes | str): Bytes;
 export declare function inflate$(bytes: Bytes): Bytes;
+@capability("fs.read", "fs.write")
 export declare function tarCreate$(sourceDir: str, tarPath: str): void;
+@capability("fs.read", "fs.write")
 export declare function tarExtract$(tarPath: str, destDir: str): void;
+@capability("fs.read", "fs.write")
 export declare function zipCreate$(sourceDir: str, zipPath: str): void;
+@capability("fs.read", "fs.write")
 export declare function zipExtract$(zipPath: str, destDir: str): void;

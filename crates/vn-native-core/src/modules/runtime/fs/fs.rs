@@ -1,8 +1,6 @@
 use std::fs;
 use vn_macros::natives;
 use vn_types::value::SendValue;
-use vn_core::sandbox::Capability;
-use vn_core::{ErrorField, StdErrorClass};
 use vn_types::{NativeCtx, NativeError, VmValue};
 
 use crate::runtime::blocking;
@@ -13,52 +11,13 @@ mod descriptors;
 mod paths;
 use descriptors::{encoding_error, fs_error, io_error, type_error};
 
-fn capability_denied(capability: &str, path: &str) -> NativeError {
-    NativeError::std(
-        StdErrorClass::Capability,
-        format!(
-            "permission denied ({capability}) for path '{path}' (run with {})",
-            Capability::grant_flag_for(capability)
-        ),
-    )
-    .with_str(ErrorField::Capability, capability)
-    .with_str(ErrorField::Target, path)
-}
-
-fn allow_read(ctx: &mut dyn NativeCtx, path: &std::path::Path) -> Result<(), NativeError> {
-    if ctx.check_fs_read_path(path) {
-        Ok(())
-    } else {
-        Err(capability_denied(
-            Capability::FsRead.name(),
-            &path.to_string_lossy(),
-        ))
-    }
-}
-
-fn allow_write(ctx: &mut dyn NativeCtx, path: &std::path::Path) -> Result<(), NativeError> {
-    if ctx.check_fs_write_path(path) {
-        Ok(())
-    } else {
-        Err(capability_denied(
-            Capability::FsWrite.name(),
-            &path.to_string_lossy(),
-        ))
-    }
-}
-
-fn allow_copy(
+fn require_copy(
     ctx: &mut dyn NativeCtx,
     from: &std::path::Path,
     to: &std::path::Path,
 ) -> Result<(), NativeError> {
-    if !ctx.check_fs_read_path(from) {
-        return Err(capability_denied(
-            Capability::FsRead.name(),
-            &from.to_string_lossy(),
-        ));
-    }
-    allow_write(ctx, to)
+    ctx.require_fs_read(from)?;
+    ctx.require_fs_write(to)
 }
 
 fn strings(ctx: &mut dyn NativeCtx, items: Vec<String>) -> Vec<VmValue> {
@@ -97,7 +56,7 @@ natives! {
     class RawStats {}
     openRead(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         let file = std::fs::OpenOptions::new()
             .read(true)
             .open(&full)
@@ -106,7 +65,7 @@ natives! {
     },
     openWrite(ctx, path, append) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         let file = if append {
             std::fs::OpenOptions::new()
                 .create(true)
@@ -141,22 +100,22 @@ natives! {
     },
     readFileBytes(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(ctx.alloc_buffer_from_bytes(&paths::read_bytes(&full)?))
     },
     readFileBytesAsync(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(blocking::task(ctx, move || paths::read_bytes(&full).map(SendValue::Bytes)))
     },
     writeFileBytes(ctx, path, data) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         paths::write(&full, &bytes_arg(ctx, data)?)
     },
     writeFileBytesAsync(ctx, path, data) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         let bytes = bytes_arg(ctx, data)?;
         Ok(blocking::task(ctx, move || paths::write(&full, &bytes).map(|()| SendValue::Null)))
     },
@@ -178,14 +137,12 @@ natives! {
     close(fd) => descriptors::unregister(fd),
     exists(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         std::path::Path::new(&full).try_exists().map_err(|e| fs_error(e, &full.to_string_lossy()))
     },
     stat(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        if !ctx.check_fs_read_path(&full) {
-            return Err(capability_denied(Capability::FsRead.name(), &full.to_string_lossy()));
-        }
+        ctx.require_fs_read(&full)?;
         let meta = fs::metadata(&full).map_err(|e| fs_error(e, &full.to_string_lossy()))?;
         let mtime = meta
             .modified()
@@ -203,33 +160,27 @@ natives! {
     },
     mkdir(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        if !ctx.check_fs_write_path(&full) {
-            return Err(capability_denied(Capability::FsWrite.name(), &full.to_string_lossy()));
-        }
+        ctx.require_fs_write(&full)?;
         fs::create_dir(&full).map_err(|e| fs_error(e, &full.to_string_lossy()))
     },
     mkdirAll(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        if !ctx.check_fs_write_path(&full) {
-            return Err(capability_denied(Capability::FsWrite.name(), &full.to_string_lossy()));
-        }
+        ctx.require_fs_write(&full)?;
         fs::create_dir_all(&full).map_err(|e| fs_error(e, &full.to_string_lossy()))
     },
     readDir(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(strings(ctx, paths::read_dir(&full)?))
     },
     readDirAsync(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(blocking::task(ctx, move || paths::read_dir(&full).map(text_array)))
     },
     remove(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        if !ctx.check_fs_write_path(&full) {
-            return Err(capability_denied(Capability::FsWrite.name(), &full.to_string_lossy()));
-        }
+        ctx.require_fs_write(&full)?;
         if full.is_dir() {
             fs::remove_dir(&full).map_err(|e| fs_error(e, &full.to_string_lossy()))
         } else {
@@ -238,74 +189,72 @@ natives! {
     },
     removeAll(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         paths::remove_all(&full)
     },
     removeAllAsync(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         Ok(blocking::task(ctx, move || paths::remove_all(&full).map(|()| SendValue::Null)))
     },
     rename(ctx, from, to) => {
         let full_from = ctx.resolve_fs_path(from);
         let full_to = ctx.resolve_fs_path(to);
-        if !ctx.check_fs_read_path(&full_from) || !ctx.check_fs_write_path(&full_to) {
-            return Err(capability_denied(Capability::FsWrite.name(), &full_to.to_string_lossy()));
-        }
+        require_copy(ctx, &full_from, &full_to)?;
         fs::rename(&full_from, &full_to).map_err(|e| fs_error(e, &full_from.to_string_lossy()))
     },
     copyFile(ctx, from, to) => {
         let full_from = ctx.resolve_fs_path(from);
         let full_to = ctx.resolve_fs_path(to);
-        allow_copy(ctx, &full_from, &full_to)?;
+        require_copy(ctx, &full_from, &full_to)?;
         paths::copy(&full_from, &full_to)
     },
     copyFileAsync(ctx, from, to) => {
         let full_from = ctx.resolve_fs_path(from);
         let full_to = ctx.resolve_fs_path(to);
-        allow_copy(ctx, &full_from, &full_to)?;
+        require_copy(ctx, &full_from, &full_to)?;
         Ok(blocking::task(ctx, move || paths::copy(&full_from, &full_to).map(|()| SendValue::Null)))
     },
     readFileText(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         paths::read_text(&full)
     },
     readFileTextAsync(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(blocking::task(ctx, move || paths::read_text(&full).map(SendValue::Str)))
     },
     writeFileText(ctx, path, data) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         paths::write(&full, data.as_bytes())
     },
     writeFileTextAsync(ctx, path, data) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         let data = data.to_owned();
         Ok(blocking::task(ctx, move || paths::write(&full, data.as_bytes()).map(|()| SendValue::Null)))
     },
     appendFileText(ctx, path, data) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         paths::append(&full, data.as_bytes())
     },
     appendFileTextAsync(ctx, path, data) => {
         let full = ctx.resolve_fs_path(path);
-        allow_write(ctx, &full)?;
+        ctx.require_fs_write(&full)?;
         let data = data.to_owned();
         Ok(blocking::task(ctx, move || paths::append(&full, data.as_bytes()).map(|()| SendValue::Null)))
     },
     readLines(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(strings(ctx, paths::read_lines(&full)?))
     },
     readLinesAsync(ctx, path) => {
         let full = ctx.resolve_fs_path(path);
-        allow_read(ctx, &full)?;
+        ctx.require_fs_read(&full)?;
         Ok(blocking::task(ctx, move || paths::read_lines(&full).map(text_array)))
     },
     readFdAll(fd) => {

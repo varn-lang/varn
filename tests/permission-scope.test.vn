@@ -27,3 +27,31 @@ writeText(Path.join(import.meta.dirname, "outside", "new.txt"), "x")
         removeAll(root);
     });
 });
+
+await describe("the sandbox", async () => {
+    await it("refuses to archive or extract", async () => {
+        const root = project(`import { Tar, Zip } from "std:compress"
+import { Path } from "std:path"
+const at = import.meta.dirname
+let refused = 0
+for (const attempt in [
+    () => Tar.create(Path.join(at, "inside"), Path.join(at, "a.tar")),
+    () => Zip.create(Path.join(at, "inside"), Path.join(at, "a.zip")),
+    () => Tar.extract(Path.join(at, "a.tar"), Path.join(at, "outside")),
+    () => Zip.extract(Path.join(at, "a.zip"), Path.join(at, "outside")),
+]) {
+    try {
+        attempt()
+    } catch (e) {
+        refused++
+    }
+}
+print(refused)
+`);
+        const run = Process.exec(`${Process.currentExe()} run --sandbox ${Path.join(root, "main.vn")}`);
+        expect(run.stdout.trim()).toBe("4");
+        expect(exists(Path.join(root, "a.tar"))).toBe(false);
+        expect(exists(Path.join(root, "a.zip"))).toBe(false);
+        removeAll(root);
+    });
+});
