@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use vn_pipeline::CapabilitySet;
 use vn_types::capabilities::*;
 
-fn canonical_or_raw(s: &str) -> PathBuf {
+fn allowed_root(s: &str) -> PathBuf {
     let raw = PathBuf::from(s);
-    raw.canonicalize().unwrap_or(raw)
+    scoped_path(&raw).unwrap_or(raw)
 }
 
 pub fn embedded_capabilities(args: &PermissionArgs) -> CapabilitySet {
@@ -52,7 +52,7 @@ pub fn capabilities(args: &PermissionArgs) -> CapabilitySet {
             fs_read_paths = Some(
                 read_spec
                     .split(',')
-                    .map(|s| canonical_or_raw(s.trim()))
+                    .map(|s| allowed_root(s.trim()))
                     .collect(),
             );
         }
@@ -64,7 +64,7 @@ pub fn capabilities(args: &PermissionArgs) -> CapabilitySet {
             fs_write_paths = Some(
                 write_spec
                     .split(',')
-                    .map(|s| canonical_or_raw(s.trim()))
+                    .map(|s| allowed_root(s.trim()))
                     .collect(),
             );
         }

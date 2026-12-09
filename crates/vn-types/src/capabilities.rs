@@ -145,9 +145,26 @@ impl CapabilitySet {
     }
 }
 
+pub fn scoped_path(path: &Path) -> Option<PathBuf> {
+    let mut existing = std::path::absolute(path).ok()?;
+    let mut missing = Vec::new();
+    loop {
+        if let Ok(canonical) = existing.canonicalize() {
+            return Some(
+                missing
+                    .into_iter()
+                    .rev()
+                    .fold(canonical, |at, name: std::ffi::OsString| at.join(name)),
+            );
+        }
+        if existing.symlink_metadata().is_ok() {
+            return None;
+        }
+        missing.push(existing.file_name()?.to_owned());
+        existing.pop();
+    }
+}
+
 fn path_matches_any(path: &Path, allowed: &[PathBuf]) -> bool {
-    let Ok(canonical) = path.canonicalize() else {
-        return false;
-    };
-    allowed.iter().any(|prefix| canonical.starts_with(prefix))
+    scoped_path(path).is_some_and(|at| allowed.iter().any(|prefix| at.starts_with(prefix)))
 }
