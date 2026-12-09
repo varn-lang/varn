@@ -258,15 +258,6 @@ impl<'r> Checker<'r> {
                 .with_range(range),
             );
         }
-        self.check_new_field_visibility(cls_name, args, bind);
-        if let Some(name) = cls_name {
-            self.check_member_visibility(
-                name,
-                vn_core::TokenKind::Constructor.as_str(),
-                &range,
-                bind,
-            );
-        }
         self.check_expr(rec, callee, bind);
         let constructed = self.infer_type(rec, callee, bind);
         self.reject_dynamic_operand(&constructed, "construct from", range);
@@ -283,6 +274,15 @@ impl<'r> Checker<'r> {
             );
         }
         let instance = self.infer_type(rec, expr, bind);
+        if let Some(class) = self.class_of(&instance, bind) {
+            self.check_new_field_visibility(&class, args, bind);
+            self.check_member_visibility(
+                &class,
+                vn_core::TokenKind::Constructor.as_str(),
+                &range,
+                bind,
+            );
+        }
         if let Some((_, auth)) =
             self.find_member_info(&instance, vn_core::TokenKind::Constructor.as_str(), bind)
         {

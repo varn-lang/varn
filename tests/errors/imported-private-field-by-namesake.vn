@@ -1,0 +1,7 @@
+// expect: error[VN4104]
+import { Sealed as Held } from "../helpers/sealed.vn"
+class Sealed {
+    static steal(held: Held): int {
+        return held.id
+    }
+}

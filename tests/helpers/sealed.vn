@@ -1,0 +1,15 @@
+export class Sealed {
+    private id: int = 0
+
+    private constructor(id: int) {
+        this.id = id
+    }
+
+    static open(): Sealed {
+        return new Sealed(1)
+    }
+
+    private reveal(): int {
+        return this.id
+    }
+}

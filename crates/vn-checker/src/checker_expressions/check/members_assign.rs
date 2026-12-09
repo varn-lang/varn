@@ -6,8 +6,13 @@ use vn_core::ast::operators::Visibility;
 use vn_core::ast::{Arg, ExprId, ExprKind};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
-use vn_sem::bind::BindResult;
-use vn_sem::types::{ClassMemberKind, ObjectTypeMember};
+use vn_sem::bind::{BindResult, TypeContext};
+use vn_sem::types::{ClassMemberKind, ObjectTypeMember, Type};
+
+pub(super) struct ClassRef {
+    name: String,
+    origin: Option<String>,
+}
 
 impl<'r> Checker<'r> {
     fn assigns_through_optional_chain(&self, target: ExprId) -> bool {
@@ -173,14 +178,41 @@ impl<'r> Checker<'r> {
         }
     }
 
+    pub(super) fn class_of(&self, ty: &Type, bind: &BindResult) -> Option<ClassRef> {
+        let (name, origin) = match self.ty_table.get(ty.0) {
+            TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => (name, origin),
+            TypeKind::Primitive(_)
+            | TypeKind::Literal(_)
+            | TypeKind::This
+            | TypeKind::Array(_)
+            | TypeKind::Union(_)
+            | TypeKind::Tuple(_)
+            | TypeKind::Fn(_)
+            | TypeKind::Record(_)
+            | TypeKind::Interface(_)
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::TypePredicate { .. } => return None,
+        };
+        let origin = origin
+            .map(|o| self.resolve_bind_atom(bind, o).to_string())
+            .filter(|o| o.as_str() != bind.source_file.as_ref());
+        Some(ClassRef {
+            name: self.resolve_bind_atom(bind, name).to_string(),
+            origin,
+        })
+    }
+
     pub(super) fn check_member_visibility(
         &mut self,
-        class_name: &str,
+        class: &ClassRef,
         prop_name: &str,
         range: &SourceRange,
         bind: &BindResult,
     ) {
-        let Some(members) = bind.get_class_entry(class_name) else {
+        let class_name = class.name.as_str();
+        let Some(members) = vn_sem::bind::BindView::new(bind, self.resolver)
+            .class_entry(class_name, class.origin.as_deref())
+        else {
             return;
         };
         let Some(m) = members
@@ -196,7 +228,9 @@ impl<'r> Checker<'r> {
                 let owner = self
                     .inheriting_declarer(class_name, m, bind)
                     .unwrap_or_else(|| class_name.into());
-                if self.cursor.current_class.as_deref() != Some(owner.as_ref()) {
+                if class.origin.is_some()
+                    || self.cursor.current_class.as_deref() != Some(owner.as_ref())
+                {
                     self.emit(
                         Diagnostic::error(ErrorCode::PrivateMemberAccess, format!(
                             "property '{prop_name}' is private and only accessible within class '{owner}'"
@@ -208,7 +242,8 @@ impl<'r> Checker<'r> {
             Some(Visibility::Protected) => {
                 let current_class = self.cursor.current_class.as_deref();
                 let is_authorized = current_class.is_some_and(|c| {
-                    c == class_name || self.is_subclass_or_same(c, class_name, bind)
+                    (class.origin.is_none() && c == class_name)
+                        || self.descends_from(c, class_name, class.origin.as_deref(), bind)
                 });
                 if !is_authorized {
                     self.emit(
@@ -225,14 +260,13 @@ impl<'r> Checker<'r> {
 
     pub(super) fn check_new_field_visibility(
         &mut self,
-        class_name: Option<&str>,
+        class: &ClassRef,
         args: &[Arg],
         bind: &BindResult,
     ) {
-        let Some(class_name) = class_name else {
-            return;
-        };
-        let Some(entry) = bind.get_class_entry(class_name) else {
+        let Some(entry) = vn_sem::bind::BindView::new(bind, self.resolver)
+            .class_entry(&class.name, class.origin.as_deref())
+        else {
             return;
         };
         if !entry.is_struct {
@@ -265,7 +299,7 @@ impl<'r> Checker<'r> {
             match arg {
                 Arg::Named { label, value } => {
                     let at = self.ast_arena.expr(*value).range;
-                    self.check_member_visibility(class_name, label.as_str(), &at, bind);
+                    self.check_member_visibility(class, label.as_str(), &at, bind);
                 }
                 Arg::Positional(value) => {
                     if has_named {
@@ -277,7 +311,7 @@ impl<'r> Checker<'r> {
                     }
                     if let Some(field) = fields.get(positional_idx) {
                         let at = self.ast_arena.expr(*value).range;
-                        self.check_member_visibility(class_name, field, &at, bind);
+                        self.check_member_visibility(class, field, &at, bind);
                     }
                     positional_idx += 1;
                 }

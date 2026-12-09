@@ -76,6 +76,7 @@ impl<'r> Checker<'r> {
                     let member_ty = if present.is_error() {
                         Type::Error
                     } else if let Some((found, _)) = self.find_member_info(&present, name, bind) {
+                        self.check_member_access_rights(&present, name, &field.range, bind);
                         found
                     } else {
                         self.emit(

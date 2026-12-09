@@ -292,24 +292,8 @@ impl<'r> Checker<'r> {
         range: &SourceRange,
         bind: &BindResult,
     ) {
-        let class_name = match self.ty_table.get(owner.0) {
-            TypeKind::Named(n, _origin) | TypeKind::Generic(n, _, _origin) => {
-                Some(self.resolve_bind_atom(bind, n).to_string())
-            }
-            TypeKind::Primitive(_)
-            | TypeKind::Literal(_)
-            | TypeKind::This
-            | TypeKind::Array(_)
-            | TypeKind::Union(_)
-            | TypeKind::Tuple(_)
-            | TypeKind::Fn(_)
-            | TypeKind::Record(_)
-            | TypeKind::Interface(_)
-            | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => None,
-        };
-        if let Some(class_name) = class_name {
-            self.check_member_visibility(&class_name, prop_name, range, bind);
+        if let Some(class) = self.class_of(&owner, bind) {
+            self.check_member_visibility(&class, prop_name, range, bind);
         }
     }
 }

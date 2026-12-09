@@ -1,0 +1,5 @@
+// expect: error[VN4104]
+import { Sealed } from "../helpers/sealed.vn"
+const found = match (Sealed.open()) {
+    { id: n } => n,
+}

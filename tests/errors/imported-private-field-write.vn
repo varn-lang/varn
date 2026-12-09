@@ -1,0 +1,4 @@
+// expect: error[VN4104]
+import { Sealed } from "../helpers/sealed.vn"
+const open = Sealed.open()
+open.id = 9

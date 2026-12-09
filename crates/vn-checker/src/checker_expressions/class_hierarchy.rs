@@ -2,10 +2,11 @@ use crate::checker::Checker;
 use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
-    pub(crate) fn is_subclass_or_same(
+    pub(crate) fn descends_from(
         &self,
         candidate: &str,
         target: &str,
+        origin: Option<&str>,
         bind: &vn_sem::bind::BindResult,
     ) -> bool {
         let start = vn_sem::bind::ClassParent {
@@ -13,7 +14,14 @@ impl<'r> Checker<'r> {
             origin: None,
             args: Vec::new(),
         };
-        self.ancestry_any(start, bind, |class| class.name.as_ref() == target)
+        self.ancestry_any(start, bind, |class| {
+            class.name.as_ref() == target
+                && class
+                    .origin
+                    .as_deref()
+                    .filter(|o| *o != bind.source_file.as_ref())
+                    == origin
+        })
     }
 
     fn ancestry_any(
