@@ -122,8 +122,9 @@ manda el código (Ley 12).
   isolate: no hay `spawnIsolate` ni manejador que unir. Parámetros y resultado
   se anotan y deben ser enviables (`vn_sem::types::is_sendable`): números,
   `str`, `char`, `bool`, `bigint`, `decimal`, `null`, tipos `unique` sobre
-  ellos, arrays y uniones de esos, y `Sender<T>`/`Receiver<T>` de un `T`
-  enviable. Clases, structs, records, tuplas, enums y cierres no se envían
+  ellos, arrays, uniones y records (solo campos, todos enviables) de esos, y
+  `Sender<T>`/`Receiver<T>` de un `T` enviable. Clases, structs, tuplas, enums
+  y cierres no se envían
   (`parallel-class-parameter.vn`, `parallel-closure-result.vn`): el worker
   recibe una copia y una instancia llegaría sin su tipo. La función es `export`
   de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,

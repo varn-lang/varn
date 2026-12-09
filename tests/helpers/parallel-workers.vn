@@ -83,3 +83,20 @@ export async function countCall(): Task<int> {
     calls += 1
     return calls
 }
+
+export type Point = { x: int, y: int }
+export type Route = { name: str, stops: Point[], note: str? }
+
+@parallel
+export async function mirror(p: Point): Task<Point> {
+    return { x: p.y, y: p.x }
+}
+
+@parallel
+export async function describeRoute(route: Route): Task<Route> {
+    const stops: Point[] = []
+    for (const s in route.stops) {
+        stops.push({ x: s.x + 1, y: s.y + 1 })
+    }
+    return { name: route.name + "!", stops: stops, note: route.note }
+}
