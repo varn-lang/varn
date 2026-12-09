@@ -41,7 +41,7 @@ impl<'m> Builder<'m> {
             && kind.bits() < vn_core::IntKind::I64.bits()
         {
             if op == BinOp::Shl {
-                return Ok(self.lower_narrow_shl(l, r, op_ty));
+                return Ok(self.lower_narrow_shl(l, r, kind));
             }
             if op == BinOp::Ushr && kind.is_signed() {
                 return Ok(self.lower_signed_narrow_ushr(l, r, kind));
@@ -77,11 +77,9 @@ impl<'m> Builder<'m> {
         self.emit(SsaOp::ConstInt(value), BackendTy::INT)
     }
 
-    fn lower_narrow_shl(&mut self, value: Value, amount: Value, ty: BackendTy) -> Value {
-        let one = self.int_const(1);
-        let scale = self.typed_binary(BinOp::Shl, one, amount, BackendTy::INT);
-        let product = self.typed_binary(BinOp::Mul, value, scale, BackendTy::INT);
-        self.narrow_to(product, ty)
+    fn lower_narrow_shl(&mut self, value: Value, amount: Value, kind: vn_core::IntKind) -> Value {
+        let shifted = self.typed_binary(BinOp::Shl, value, amount, BackendTy::INT);
+        self.truncate_to_width(shifted, kind)
     }
 
     fn lower_signed_narrow_ushr(
@@ -90,14 +88,22 @@ impl<'m> Builder<'m> {
         amount: Value,
         kind: vn_core::IntKind,
     ) -> Value {
-        let spare = i64::from(vn_core::IntKind::I64.bits() - kind.bits());
         let mask = self.int_const((1i64 << kind.bits()) - 1);
         let pattern = self.typed_binary(BinOp::BitAnd, value, mask, BackendTy::INT);
         let shifted = self.typed_binary(BinOp::Ushr, pattern, amount, BackendTy::INT);
-        let spare = self.int_const(spare);
-        let raised = self.typed_binary(BinOp::Shl, shifted, spare, BackendTy::INT);
-        let extended = self.typed_binary(BinOp::Shr, raised, spare, BackendTy::INT);
-        self.narrow_to(extended, BackendTy::Num(vn_core::NumKind::Int(kind)))
+        self.truncate_to_width(shifted, kind)
+    }
+
+    fn truncate_to_width(&mut self, bits: Value, kind: vn_core::IntKind) -> Value {
+        let kept = if kind.is_signed() {
+            let spare = self.int_const(i64::from(vn_core::IntKind::I64.bits() - kind.bits()));
+            let raised = self.typed_binary(BinOp::Shl, bits, spare, BackendTy::INT);
+            self.typed_binary(BinOp::Shr, raised, spare, BackendTy::INT)
+        } else {
+            let mask = self.int_const((1i64 << kind.bits()) - 1);
+            self.typed_binary(BinOp::BitAnd, bits, mask, BackendTy::INT)
+        };
+        self.narrow_to(kept, BackendTy::Num(vn_core::NumKind::Int(kind)))
     }
 
     fn lower_str_chain(&mut self, lhs: &TirExpr, rhs: &TirExpr) -> Result<Value> {
@@ -162,7 +168,12 @@ impl<'m> Builder<'m> {
         use vn_core::ValueConv as C;
         let boxed = BackendTy::Dynamic(DynReason::Boxed);
         match op {
-            BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor | BinOp::Shr | BinOp::Ushr => {
+            BinOp::BitAnd
+            | BinOp::BitOr
+            | BinOp::BitXor
+            | BinOp::Shl
+            | BinOp::Shr
+            | BinOp::Ushr => {
                 let (lb, rb) = (
                     self.u64_convert(l, C::U64ToBits),
                     self.u64_convert(r, C::U64ToBits),
@@ -170,18 +181,6 @@ impl<'m> Builder<'m> {
                 let op = if op == BinOp::Shr { BinOp::Ushr } else { op };
                 let bits = self.typed_binary(op, lb, rb, BackendTy::INT);
                 self.u64_convert(bits, C::U64FromBits)
-            }
-            BinOp::Shl => {
-                let amount = self.u64_convert(r, C::U64ToBits);
-                let one = self.int_const(1);
-                let bit = self.typed_binary(BinOp::Shl, one, amount, BackendTy::INT);
-                let scale = self.u64_convert(bit, C::U64FromBits);
-                let (lb, sb) = (
-                    self.u64_convert(l, C::U64ToBigInt),
-                    self.u64_convert(scale, C::U64ToBigInt),
-                );
-                let product = self.typed_binary(BinOp::Mul, lb, sb, boxed);
-                self.narrow_to(product, ty)
             }
             BinOp::Pow => {
                 let (base, exponent) = (

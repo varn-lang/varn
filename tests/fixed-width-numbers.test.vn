@@ -87,7 +87,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(overflows(() => -lowest == 0)).toBe(true);
         expect(overflows(() => lowest / -1 == 0)).toBe(true);
         const small: u8 = 1;
-        expect(overflows(() => small << 8 == 0)).toBe(true);
+        expect(small << 8).toBe(0);
         const top: u32 = 4294967295;
         expect(overflows(() => top + 1 == 0)).toBe(true);
     });
@@ -186,7 +186,7 @@ await describe("359 fixed-width numbers", async () => {
         expect(TOP >> 60).toBe(15);
         expect(~(0 as u64)).toBe(TOP);
         expect(1 as u64 << 63).toBe(9223372036854775808n as u64);
-        expect(overflows(() => (3 as u64 << 63) == 0)).toBe(true);
+        expect(3 as u64 << 63).toBe(9223372036854775808n as u64);
         expect((TOP | 0) == TOP).toBe(true);
     });
 

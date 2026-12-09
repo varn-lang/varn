@@ -38,15 +38,17 @@ await describe("shifts and powers stay inside the declared width", async () => {
         expect(x).toBe(16384);
     });
 
-    await it("a left shift never loses bits in silence", async () => {
+    await it("a left shift drops the bits that leave the width, hot or cold", async () => {
+        for(let i = 0; i < 400; i = i + 1) {
+            expect(shl8(64, 1)).toBe(-128);
+        }
         expect(shl8(-1, 7)).toBe(-128);
-        expect(shl8(0, 63)).toBe(0);
-        expect(kind(() => shl8(-128, 63).toString())).toBe("IntegerOverflow");
-        expect(kind(() => shl8(64, 1).toString())).toBe("IntegerOverflow");
+        expect(shl8(-128, 63)).toBe(0);
+        expect(shl8(65, 2)).toBe(4);
         expect(kind(() => shl8(1, 64).toString())).toBe("RangeError");
         expect(shlU64(1, 63)).toBe(9223372036854775808n as u64);
         expect(kind(() => shlU64(0, 64).toString())).toBe("RangeError");
-        expect(kind(() => shlU64(2, 63).toString())).toBe("IntegerOverflow");
+        expect(shlU64(3, 63)).toBe(9223372036854775808n as u64);
     });
 
     await it("a u64 power overflows like every other width", async () => {

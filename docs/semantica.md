@@ -88,6 +88,12 @@ manda el código (Ley 12).
 
 ## 3. Números
 
+- La aritmética que sale del ancho declarado lanza `IntegerOverflow`; envolver,
+  saturar o comprobar se pide por nombre (`wrappingAdd`, `saturatingAdd`,
+  `checkedAdd`) (`fixed-width-numbers.test.vn`).
+- `<<`, `>>`, `>>>`, `&`, `|`, `^` y `~` son operaciones sobre los bits del ancho
+  declarado: lo que sale del ancho se descarta, y la cantidad desplazada va de 0 a
+  63 en todos los anchos (`fixed-width-shifts-and-powers.test.vn`).
 - Dividir, hacer módulo por el literal `0`, desplazar fuera de 0..=63, elevar un entero a un exponente literal
   negativo o indexar con un literal negativo es un error de compilación
   (`integer-division-by-literal-zero.vn`, `integer-modulo-by-literal-zero.vn`,
