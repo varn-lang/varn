@@ -1,0 +1,4 @@
+// expect: error[VN3002]
+function f(value: int | str): bool {
+    return value is Zorp
+}

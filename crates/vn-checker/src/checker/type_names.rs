@@ -129,6 +129,32 @@ impl<'r> Checker<'r> {
         }
     }
 
+    pub(crate) fn check_tested_type_names(&mut self, node: &TypeNode, bind: &BindResult) -> bool {
+        match &node.kind {
+            TypeKind::Named(path, ()) | TypeKind::Generic(path, _, ()) => {
+                self.check_type_name(path, node, bind)
+            }
+            TypeKind::Union(members) => {
+                let mut known = true;
+                for member in members {
+                    known &= self.check_tested_type_names(member, bind);
+                }
+                known
+            }
+            TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
+            | TypeKind::Literal(_)
+            | TypeKind::This
+            | TypeKind::Array(_)
+            | TypeKind::Tuple(_)
+            | TypeKind::Fn(_)
+            | TypeKind::Record(_)
+            | TypeKind::Interface(_)
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::TypePredicate { .. } => self.check_type_names(node, bind),
+        }
+    }
+
     fn check_type_argument_count(
         &mut self,
         path: &vn_core::ast::QualifiedName,
