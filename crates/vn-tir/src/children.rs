@@ -109,9 +109,11 @@ fn stmt_exprs(s: &TirStmt) -> Vec<&TirExpr> {
         TirStmt::Let { init, .. } => init.iter().collect(),
         TirStmt::Return(v) => v.iter().collect(),
         TirStmt::If { cond, .. } | TirStmt::Loop { cond, .. } => vec![cond],
-        TirStmt::Break | TirStmt::Continue | TirStmt::Try { .. } | TirStmt::BuildClass(_) => {
-            Vec::new()
-        }
+        TirStmt::Break
+        | TirStmt::Continue
+        | TirStmt::NoMatch(_)
+        | TirStmt::Try { .. }
+        | TirStmt::BuildClass(_) => Vec::new(),
     }
 }
 

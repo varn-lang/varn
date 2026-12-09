@@ -56,7 +56,7 @@ impl Census {
                 self.expr(cond);
                 self.stmts(body);
             }
-            TirStmt::Break | TirStmt::Continue => {}
+            TirStmt::Break | TirStmt::Continue | TirStmt::NoMatch(_) => {}
             TirStmt::Try { .. } | TirStmt::BuildClass(_) => self.inlinable = false,
         }
     }

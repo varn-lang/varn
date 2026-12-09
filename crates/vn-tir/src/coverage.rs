@@ -178,6 +178,7 @@ impl Coverage {
             TirStmt::Break => {}
             TirStmt::Continue => {}
             TirStmt::BuildClass(_) => {}
+            TirStmt::NoMatch(_) => {}
             TirStmt::Throw(e) => self.walk_expr(e),
         }
     }

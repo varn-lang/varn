@@ -60,7 +60,7 @@ fn splice_finally_impl(
                 out.extend(fin.iter().cloned());
                 out.push(s);
             }
-            TirStmt::Throw(_) if on_throw => {
+            TirStmt::Throw(_) | TirStmt::NoMatch(_) if on_throw => {
                 out.extend(fin.iter().cloned());
                 out.push(s);
             }
@@ -91,6 +91,7 @@ fn splice_finally_impl(
             other @ TirStmt::Expr(_)
             | other @ TirStmt::Let { .. }
             | other @ TirStmt::Throw(_)
+            | other @ TirStmt::NoMatch(_)
             | other @ TirStmt::BuildClass(_) => out.push(other),
         }
     }
@@ -129,6 +130,7 @@ fn splice_returns_only(stmts: Vec<TirStmt>, fin: &[TirStmt], fresh: FreshLocal) 
             | other @ TirStmt::Break
             | other @ TirStmt::Continue
             | other @ TirStmt::Throw(_)
+            | other @ TirStmt::NoMatch(_)
             | other @ TirStmt::BuildClass(_) => out.push(other),
         }
     }

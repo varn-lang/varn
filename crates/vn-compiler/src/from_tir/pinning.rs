@@ -63,6 +63,7 @@ pub(super) fn captured_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
                 TirStmt::Let { .. }
                 | TirStmt::Return(_)
                 | TirStmt::Break
+                | TirStmt::NoMatch(_)
                 | TirStmt::Continue
                 | TirStmt::BuildClass(_) => {}
             }
@@ -127,6 +128,7 @@ pub(super) fn try_pinned_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
                 }
                 TirStmt::Return(_)
                 | TirStmt::Break
+                | TirStmt::NoMatch(_)
                 | TirStmt::Continue
                 | TirStmt::BuildClass(_) => {}
             }
@@ -172,6 +174,7 @@ pub(super) fn try_pinned_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
                 | TirStmt::Let { .. }
                 | TirStmt::Return(_)
                 | TirStmt::Break
+                | TirStmt::NoMatch(_)
                 | TirStmt::Continue
                 | TirStmt::Throw(_)
                 | TirStmt::BuildClass(_) => {}

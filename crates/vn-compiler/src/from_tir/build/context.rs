@@ -156,6 +156,7 @@ impl<'m> Builder<'m> {
                     | TirStmt::Return(_)
                     | TirStmt::Loop { .. }
                     | TirStmt::Break
+                    | TirStmt::NoMatch(_)
                     | TirStmt::Continue
                     | TirStmt::Throw(_)
                     | TirStmt::BuildClass(_) => {}

@@ -235,6 +235,7 @@ fn before_continues(stmts: Vec<TirStmt>, prefix: &[TirStmt]) -> Vec<TirStmt> {
             | other @ TirStmt::Loop { .. }
             | other @ TirStmt::Break
             | other @ TirStmt::Throw(_)
+            | other @ TirStmt::NoMatch(_)
             | other @ TirStmt::BuildClass(_) => out.push(other),
         }
     }

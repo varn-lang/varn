@@ -272,10 +272,6 @@ Hecho cuando: ninguna regla semántica vive dos veces y hay prueba diferencial.
 - Reducción de `unsafe` en `jit_frame.rs` y en los helpers del JIT.
 - Caché global (forma, miembro) para sitios con más de `IC_WAYS` formas. No se ha
   medido que un programa real llegue ahí.
-- Un `match` baja su caso de agotamiento (`no_match_arm`,
-  `vn-emit/src/body/stmt_match.rs`) como una llamada a `MatchError` tipada
-  `Dynamic(Runtime)`, aunque el último brazo sea `_`. Repro:
-  `const y = match (3) { 1 => 2, _ => 0 }` da 2 nodos `runtime` en `tir:check`.
 - El resto de un patrón de array (`const [a, ...rest] = xs`) se lee con
   `tail_read` (`vn-emit/src/body/pattern_bind.rs`), que llama a `slice` por
   nombre.

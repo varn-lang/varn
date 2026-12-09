@@ -1,9 +1,8 @@
 use super::context::FnEmitter;
 use super::match_pattern::MatchDest;
 use crate::ty::lower_type;
-use std::sync::Arc;
 use vn_core::ast::{ExprId, MatchBody, MatchCase};
-use vn_tir::{BackendTy, DynReason, Resolution, TirArg, TirExpr, TirExprKind, TirStmt};
+use vn_tir::{BackendTy, Resolution, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_match(
@@ -63,7 +62,7 @@ impl<'a> FnEmitter<'a> {
         let Some(case) = cases.get(i) else {
             return match dest {
                 MatchDest::Statement => vec![],
-                MatchDest::Return | MatchDest::Assign(_) => vec![self.no_match_arm(s.span)],
+                MatchDest::Return | MatchDest::Assign(_) => vec![TirStmt::NoMatch(s.span)],
             };
         };
 
@@ -111,6 +110,12 @@ impl<'a> FnEmitter<'a> {
         }
         self.close_scope(s.span.end);
 
+        if guard.is_none() && matches!(cond.kind, TirExprKind::BoolLit(true)) {
+            let mut taken = bindings;
+            taken.extend(then_body);
+            return taken;
+        }
+
         let else_body = self.match_cases(s, subject, cases, i + 1, dest);
         match guard {
             None => {
@@ -137,31 +142,6 @@ impl<'a> FnEmitter<'a> {
                 }]
             }
         }
-    }
-
-    pub(super) fn no_match_arm(&mut self, span: vn_tir::Span) -> TirStmt {
-        let class_name = vn_core::RuntimeErrorKind::MatchError.name();
-        let callee = TirExpr {
-            kind: TirExprKind::Var,
-            ty: BackendTy::Dynamic(DynReason::Runtime),
-            res: self.resolve_name(class_name),
-            span,
-        };
-        let message = TirExpr {
-            kind: TirExprKind::StrLit(Arc::from("no match arm matched the value")),
-            ty: BackendTy::Str,
-            res: Resolution::None,
-            span,
-        };
-        TirStmt::Throw(TirExpr {
-            kind: TirExprKind::Call {
-                callee: Box::new(callee),
-                args: vec![TirArg::Expr(message)],
-            },
-            ty: BackendTy::Dynamic(DynReason::Runtime),
-            res: Resolution::None,
-            span,
-        })
     }
 
     fn arm_subject(&mut self, s: &TirExpr, subject: ExprId, arm: usize) -> TirExpr {

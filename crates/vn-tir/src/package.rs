@@ -88,7 +88,7 @@ fn visit_stmts(stmts: &[TirStmt], f: &mut dyn FnMut(&TirExpr)) {
                 visit_stmts(body, f);
                 visit_stmts(catch_body, f);
             }
-            TirStmt::Break | TirStmt::Continue | TirStmt::BuildClass(_) => {}
+            TirStmt::Break | TirStmt::Continue | TirStmt::NoMatch(_) | TirStmt::BuildClass(_) => {}
         }
     }
 }
@@ -463,6 +463,7 @@ pub(crate) fn stmt_types(stmts: &mut [TirStmt], f: &mut impl FnMut(&mut BackendT
             | TirStmt::Break
             | TirStmt::Continue
             | TirStmt::Throw(_)
+            | TirStmt::NoMatch(_)
             | TirStmt::BuildClass(_) => {}
         }
     }

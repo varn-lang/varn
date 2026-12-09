@@ -106,12 +106,21 @@ impl Builder<'_> {
                 BackendTy::Str,
             );
         }
-        let type_error =
-            vn_core::abi::native_global_index(vn_core::RuntimeErrorKind::TypeError.name()).ok_or(
-                crate::OptError::Unsupported("from_tir: TypeError is not a native global"),
-            )?;
+        self.throw_runtime_error(vn_core::RuntimeErrorKind::TypeError, message)?;
+        self.current = join_blk;
+        Ok(())
+    }
+
+    pub(super) fn throw_runtime_error(
+        &mut self,
+        kind: vn_core::RuntimeErrorKind,
+        message: Value,
+    ) -> Result<()> {
+        let index = vn_core::abi::native_global_index(kind.name()).ok_or(
+            crate::OptError::Unsupported("from_tir: a runtime error is not a native global"),
+        )?;
         let ctor = self.emit(
-            SsaOp::LoadNativeGlobalIdx(type_error),
+            SsaOp::LoadNativeGlobalIdx(index),
             BackendTy::Dynamic(DynReason::Runtime),
         );
         let error = self.emit(
@@ -123,7 +132,6 @@ impl Builder<'_> {
             BackendTy::Dynamic(DynReason::Runtime),
         );
         self.set_term(crate::ssa::ir::Terminator::Throw(error));
-        self.current = join_blk;
         Ok(())
     }
 

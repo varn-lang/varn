@@ -71,7 +71,7 @@ fn stmt_mut(stmt: &mut TirStmt, f: &mut impl FnMut(&mut TirExpr)) {
             stmts_mut(body, f);
             stmts_mut(catch_body, f);
         }
-        TirStmt::Break | TirStmt::Continue | TirStmt::BuildClass(_) => {}
+        TirStmt::Break | TirStmt::Continue | TirStmt::NoMatch(_) | TirStmt::BuildClass(_) => {}
     }
 }
 

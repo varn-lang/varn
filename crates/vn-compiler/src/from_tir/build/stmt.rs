@@ -11,6 +11,7 @@ pub(super) fn stmt_offset(s: &TirStmt) -> Option<u32> {
         TirStmt::Let { init: Some(e), .. } => first_real_span(e),
         TirStmt::Return(Some(e)) => first_real_span(e),
         TirStmt::Throw(e) => first_real_span(e),
+        TirStmt::NoMatch(span) => (span.end > 0).then_some(span.start),
         TirStmt::If { cond, .. } => first_real_span(cond),
         TirStmt::Loop { cond, .. } => first_real_span(cond),
         TirStmt::Try { body, .. } => body.first().and_then(stmt_offset),
@@ -138,6 +139,13 @@ impl<'m> Builder<'m> {
             TirStmt::Throw(e) => {
                 let v = self.lower_expr(e)?;
                 self.set_term(Terminator::Throw(v));
+            }
+            TirStmt::NoMatch(_) => {
+                let message = self.emit(
+                    SsaOp::ConstStr(std::sync::Arc::from("no match arm matched the value")),
+                    BackendTy::Str,
+                );
+                self.throw_runtime_error(vn_core::RuntimeErrorKind::MatchError, message)?;
             }
             TirStmt::Break => {
                 if let Some(c) = self.loops.last().copied() {

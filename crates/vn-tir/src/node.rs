@@ -253,6 +253,7 @@ pub enum TirStmt {
     Break,
     Continue,
     Throw(TirExpr),
+    NoMatch(crate::Span),
     Try {
         body: Vec<TirStmt>,
         catch_local: crate::ty::LocalId,
