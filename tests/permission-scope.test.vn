@@ -70,3 +70,16 @@ rename(Path.join(at, "outside", "kept.txt"), Path.join(at, "inside", "taken.txt"
         removeAll(root);
     });
 });
+
+await describe("a datagram", async () => {
+    await it("goes only to a granted host", async () => {
+        const root = project(`import { UdpSocket } from "std:net"
+const socket = UdpSocket.bind(0, "127.0.0.1")
+socket.send("example.invalid", 9, "x")
+`);
+        const run = Process.exec(`${Process.currentExe()} run --allow-net=127.0.0.1 ${Path.join(root, "main.vn")}`);
+        expect(run.success).toBe(false);
+        expect(run.stderr.includes("net.client")).toBe(true);
+        removeAll(root);
+    });
+});

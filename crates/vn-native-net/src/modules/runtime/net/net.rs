@@ -127,6 +127,9 @@ natives! {
         driver().udp_bind(host, port).map_err(|e| NativeError::std(StdErrorClass::Net, e.to_string()).with_str(ErrorField::Host, host).with_int(ErrorField::Port, port))
     },
     udpSendTo(ctx, socket_id, host, port, data) => {
+        if !ctx.check_net_connect(host) {
+            return Err(NativeError::capability(Capability::NetClient.name(), host));
+        }
         let bytes = payload(ctx, data).map_err(|e| NativeError::std(StdErrorClass::Net, e))?;
         let mut retries = 32;
         let sent = loop {
