@@ -13,15 +13,6 @@ export declare function cancelTask$<T>(handle: TaskHandle<T>): void;
 @capability()
 export declare function yieldTask$(): TaskHandle<void>;
 
-export declare class IsolateHandle {
-    private done: TaskHandle<void>;
-    @capability()
-    join(): TaskHandle<void>;
-}
-
-@capability()
-export declare function spawnIsolate$(fn: dynamic, args: dynamic): TaskHandle<IsolateHandle>;
-
 export declare class ChannelClosed extends Error {}
 
 export declare class Sender<in T> {

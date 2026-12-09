@@ -4,16 +4,10 @@ import {
     Receiver,
     Channel,
     ChannelClosed,
-    IsolateHandle,
-    spawnIsolate$,
 } from "runtime:task";
 
-export { Sender, Receiver, Channel, ChannelClosed, IsolateHandle };
+export { Sender, Receiver, Channel, ChannelClosed };
 
 export function channel<T>(capacity: int): Channel<T> {
     return channel$<T>(capacity);
-}
-
-export function spawnIsolate<A, R>(fn: (...args: A) => R, args: A): TaskHandle<IsolateHandle> {
-    return spawnIsolate$(fn, args);
 }

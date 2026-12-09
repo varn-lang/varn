@@ -17,7 +17,7 @@ import { platform as sysPlatform, cwd as sysCwd } from 'std:sys';
 import { isIP as netIsIP, Url } from 'std:net';
 import { Path } from 'std:path';
 import { defineMetadata, getMetadata, hasMetadata, MetaKey } from 'std:reflect';
-import { delay, TaskGroup, spawn, parallel } from 'std:task';
+import { delay, TaskGroup, spawn, Task } from 'std:task';
 
 // Disposable, AsyncDisposable, Partial, Required, Readonly, Mutable, Record
 // are now globally available (prelude) — no import needed.
@@ -151,7 +151,7 @@ async function runComprehensiveTest(): Task<void> {
     async function two(): Task<int> {
         return 2;
     }
-    const all = await parallel([one(), two()]);
+    const all = await Task.all([one(), two()]);
     expect(all[0] == 1 && all[1] == 2).toBeTruthy();
 
     using group = new TaskGroup<int>();

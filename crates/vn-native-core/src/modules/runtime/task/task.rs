@@ -19,24 +19,8 @@ fn reject_closed(ctx: &mut dyn NativeCtx) -> VmValue {
 
 vn_macros::vn_record! {
     contract: "src/modules/runtime/task/task_runtime.vn",
-    class: "IsolateHandle",
-    struct IsolateHandleRecord;
-}
-
-vn_macros::vn_record! {
-    contract: "src/modules/runtime/task/task_runtime.vn",
     class: "Channel",
     struct ChannelRecord;
-}
-
-fn module_key(path: &str) -> String {
-    let unified = path.replace('\\', "/");
-    let trimmed = unified.strip_prefix("//?/").unwrap_or(&unified);
-    trimmed.to_lowercase()
-}
-
-fn same_module(a: &str, b: &str) -> bool {
-    module_key(a) == module_key(b)
 }
 
 natives! {
@@ -49,54 +33,6 @@ natives! {
         Ok(())
     },
     yieldTask(ctx) => ctx.task_yield(),
-    spawnIsolate(ctx, func, args) => {
-        let (resolved_path, export_name) = ctx
-            .get_function_location(func)
-            .ok_or_else(|| "spawnIsolate: first argument must be a function reference".to_string()).map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
-
-        if ctx
-            .entry_module()
-            .is_some_and(|entry| same_module(&entry, &resolved_path))
-        {
-            let err_msg = format!(
-                "spawnIsolate: '{export_name}' lives in the entry module '{resolved_path}'; the worker would load that module and run its top-level code again, so move the worker function to its own module"
-            );
-            return Ok(reject_with_message(ctx, &err_msg));
-        }
-
-        let module_val = match ctx.load_module(&resolved_path) {
-            Ok(m) => m,
-            Err(e) => {
-                let err_msg = format!("spawnIsolate: failed to load module '{resolved_path}': {e}");
-                return Ok(reject_with_message(ctx, &err_msg));
-            }
-        };
-
-        let exported_fn = ctx.get_field(module_val, &export_name);
-        if exported_fn != Some(func) {
-            let err_msg = if export_name.starts_with('<') {
-                "spawnIsolate: first argument must be a function reference, not an anonymous closure".to_string()
-            } else {
-                format!("spawnIsolate: function '{export_name}' is not a top-level exported function of module '{resolved_path}'")
-            };
-            return Ok(reject_with_message(ctx, &err_msg));
-        }
-
-        if !ctx.is_array(args) {
-            return Err(NativeError::type_error("spawnIsolate: arguments must be an array".to_string()));
-        }
-        let mut worker_args = Vec::new();
-        let len = ctx.array_len(args);
-        for i in 0..len {
-            if let Some(item_nv) = ctx.array_get(args, i) {
-                worker_args.push(ctx.to_sendable(item_nv).map_err(|e| NativeError::std(StdErrorClass::Std, e))?);
-            }
-        }
-
-        let done = ctx.spawn_isolate(&resolved_path, &export_name, worker_args).map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
-        let done = ctx.task_from_host(done, HostOpen::Plain);
-        (IsolateHandleRecord { done }.alloc(ctx)).map_err(|e| NativeError::std(StdErrorClass::Std, e))
-    },
     channel(ctx, capacity) => {
         if capacity < 1 {
             return Err(NativeError::range_error("channel: capacity must be >= 1".to_string()));
@@ -106,12 +42,6 @@ natives! {
         let rx = ChannelEndpoint::Receiver.alloc(ctx, id).map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
         (ChannelRecord { tx, rx }.alloc(ctx)).map_err(|e| NativeError::std(StdErrorClass::Std, e))
     },
-    class IsolateHandle {
-        join(ctx, this) => {
-            ctx.get_field(this, IsolateHandleRecord::DONE)
-                .unwrap_or(VmValue::null())
-        },
-    }
     class Sender {
         send(ctx, this, msg) => {
             let Some(id) = endpoint_id(ctx, this) else {

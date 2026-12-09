@@ -1,6 +1,6 @@
 import { describe, it, expect } from "std:test";
-import { Task } from "std:task";
-import { square, sumAll, shout, maybe, fails, idle } from "./helpers/parallel-workers.vn";
+import { Task, channel, ChannelClosed } from "std:task";
+import { square, sumAll, shout, maybe, fails, idle, incrementUntilZero } from "./helpers/parallel-workers.vn";
 
 await describe("parallel functions run in their own isolate", async () => {
     await it("returns the result of the worker", async () => {
@@ -25,5 +25,23 @@ await describe("parallel functions run in their own isolate", async () => {
             message = e.message
         }
         expect(message).toBe("worker-failed")
+    });
+    await it("talks to a worker through channels", async () => {
+        const toWorker = channel<int>(2)
+        const fromWorker = channel<int>(2)
+        const done = incrementUntilZero(toWorker.rx, fromWorker.tx)
+        await toWorker.tx.send(1)
+        expect(await fromWorker.rx.receive()).toBe(2)
+        await toWorker.tx.send(100)
+        expect(await fromWorker.rx.receive()).toBe(101)
+        await toWorker.tx.send(0)
+        await done
+        let closed = false
+        try {
+            await fromWorker.rx.receive()
+        } catch(e) {
+            closed = e is ChannelClosed
+        }
+        expect(closed).toBeTruthy()
     });
 });

@@ -116,6 +116,24 @@ manda el código (Ley 12).
   no pierde información (`advanced-generics.test.vn`).
 - Un cierre síncrono no se pasa donde se espera un cierre que devuelve `Task`
   (`sync-closure-is-not-a-task-closure.vn`).
+- Paralelismo: `@parallel export async function f(x: int): Task<int>` ejecuta
+  cada llamada en un worker propio y la `Task` devuelve lo que el worker
+  devuelve; si lanza, la `Task` se rechaza con ese error. Es la única forma de
+  isolate: no hay `spawnIsolate` ni manejador que unir. Parámetros y resultado
+  se anotan y deben ser enviables (`vn_sem::types::is_sendable`): números,
+  `str`, `char`, `bool`, `bigint`, `decimal`, `null`, tipos `unique` sobre
+  ellos, arrays y uniones de esos, y `Sender<T>`/`Receiver<T>` de un `T`
+  enviable. Clases, structs, records, tuplas, enums y cierres no se envían
+  (`parallel-class-parameter.vn`, `parallel-closure-result.vn`): el worker
+  recibe una copia y una instancia llegaría sin su tipo. La función es `export`
+  de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,
+  `parallel-not-async.vn`, `parallel-generic.vn`), solo se llama, nunca se usa
+  como valor (`parallel-used-as-value.vn`), y su módulo solo tiene
+  declaraciones porque cada worker lo vuelve a cargar
+  (`parallel-module-statement.vn`). Cada worker tiene su propia copia del estado
+  de nivel superior del módulo: una `let` que otro módulo muta no se ve. Un
+  worker cuesta unos 2,5 ms de arranque; no es para tareas cortas. La llamada
+  arranca el worker al instante.
 
 ## 5. Clases y construcción
 

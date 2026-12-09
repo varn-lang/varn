@@ -1,3 +1,6 @@
+import { sleep, Sender, Receiver } from "std:task"
+import { readText } from "std:fs"
+
 export type Ticket = unique int
 
 @parallel
@@ -35,4 +38,40 @@ export async function fails(): Task<int> {
 
 @parallel
 export async function idle(): Task<void> {
+}
+
+@parallel
+export async function echoDoubled(rx: Receiver<int>, tx: Sender<int>): Task<void> {
+    for await (const v in rx) {
+        await tx.send(v * 2)
+    }
+    tx.close()
+}
+
+@parallel
+export async function incrementUntilZero(rx: Receiver<int>, tx: Sender<int>): Task<void> {
+    for await (const v in rx) {
+        if (v == 0) {
+            break
+        }
+        await tx.send(v + 1)
+    }
+    tx.close()
+}
+
+@parallel
+export async function replyAfter(tx: Sender<int>, id: int, delayMs: int): Task<void> {
+    await sleep(delayMs)
+    await tx.send(id * 10)
+}
+
+@parallel
+export async function reportMain(tx: Sender<bool>): Task<void> {
+    await tx.send(import.meta.main)
+    tx.close()
+}
+
+@parallel
+export async function readsMissingFile(path: str): Task<void> {
+    readText(path)
 }

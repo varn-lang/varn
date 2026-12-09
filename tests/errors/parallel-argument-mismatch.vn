@@ -1,0 +1,6 @@
+// expect: error[VN3001]
+@parallel
+export async function work(count: int): Task<int> {
+    return count
+}
+const pending = work("text")

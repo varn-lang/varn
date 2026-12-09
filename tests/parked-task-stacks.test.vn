@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { parallel, Task as Tasks } from "std:task";
+import { Task as Tasks } from "std:task";
 
 class Mailbox {
     send: ((v: str) => void)?;
@@ -61,14 +61,14 @@ async function deep(n: int): Task<int> {
 await describe("a parked task keeps its stack", async () => {
     await it("sees a captured variable written by another task while parked", async () => {
         const box = new Mailbox();
-        expect(await parallel([receiver(box), sender(box)])).toEqual(["sent-1", "ok"]);
+        expect(await Tasks.all([receiver(box), sender(box)])).toEqual(["sent-1", "ok"]);
     });
 
     await it("keeps its handlers across suspensions several frames down", async () => {
-        expect(await parallel([guarded(3), guarded(5)])).toEqual(["g3:bottom", "g5:bottom"]);
+        expect(await Tasks.all([guarded(3), guarded(5)])).toEqual(["g3:bottom", "g5:bottom"]);
     });
 
     await it("resumes a deep chain of frames", async () => {
-        expect(await parallel([deep(60), deep(80)])).toEqual([1830, 3240]);
+        expect(await Tasks.all([deep(60), deep(80)])).toEqual([1830, 3240]);
     });
 });
