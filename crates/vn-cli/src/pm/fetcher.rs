@@ -87,6 +87,15 @@ fn extract_tarball(bytes: &[u8], dest_dir: &Path, _version: &str) -> Result<(), 
             continue;
         }
         let relative: PathBuf = components[strip_prefix_len..].iter().collect();
+        if !relative
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+        {
+            return Err(format!(
+                "tarball entry '{}' leaves the package directory",
+                entry_path.display()
+            ));
+        }
         let out_path = dest_dir.join(&relative);
 
         if entry.header().entry_type().is_dir() {
