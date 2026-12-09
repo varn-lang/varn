@@ -51,9 +51,7 @@ natives! {
         },
         fill(ctx, this, value, start, end) => {
             let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), start, end);
-            for idx in from..to {
-                ctx.buffer_set_byte(this, idx, value);
-            }
+            ctx.buffer_fill(this, from, to, value);
             Ok(this)
         },
         copy(ctx, this, target, target_start, source_start, source_end) => {
@@ -61,11 +59,7 @@ natives! {
             let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), source_start, source_end);
             let at = vn_core::clamp_index(target_start.unwrap_or(0), target_len);
             let count = (to - from).min(target_len - at);
-            for offset in 0..count {
-                if let Some(byte) = ctx.buffer_get_byte(this, from + offset) {
-                    ctx.buffer_set_byte(target, at + offset, byte);
-                }
-            }
+            ctx.buffer_copy(this, from, target, at, count);
             count as i64
         },
         alloc(ctx, size) => {

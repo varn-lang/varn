@@ -72,6 +72,23 @@ impl VmBuffer {
         })
     }
 
+    pub fn fill(&self, from: usize, to: usize, byte: u8) {
+        self.as_mut_slice()[from..to].fill(byte);
+    }
+
+    pub fn copy_to(&self, from: usize, target: &VmBuffer, at: usize, count: usize) {
+        if Rc::ptr_eq(&self.data, &target.data) {
+            let source = self.offset as usize + from;
+            let destination = target.offset as usize + at;
+            self.data
+                .borrow_mut()
+                .copy_within(source..source + count, destination);
+        } else {
+            target.as_mut_slice()[at..at + count]
+                .copy_from_slice(&self.as_slice()[from..from + count]);
+        }
+    }
+
     pub fn heap_bytes(&self) -> u64 {
         if Rc::strong_count(&self.data) == 1 {
             self.data.borrow().capacity() as u64

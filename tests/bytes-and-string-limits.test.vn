@@ -89,6 +89,20 @@ await describe("307 Bytes indices, values and sizes are checked", async () => {
         expect(b.copy(target, MAX)).toBe(0);
     });
 
+    await it("copy between overlapping views reads the source as it was", async () => {
+        const forward = bytes("abcdef");
+        expect(forward.copy(forward, 2, 0, 4)).toBe(4);
+        expect(forward.toString()).toBe("ababcd");
+        const backward = bytes("abcdef");
+        expect(backward.copy(backward, 0, 2, 6)).toBe(4);
+        expect(backward.toString()).toBe("cdefef");
+        const whole = bytes("abcdef");
+        whole.slice(0, 4).copy(whole.slice(1));
+        expect(whole.toString()).toBe("aabcdf");
+        whole.slice(2, 4).fill(122);
+        expect(whole.toString()).toBe("aazzdf");
+    });
+
     await it("alloc refuses a negative or unbounded size", async () => {
         expect(outcome(() => Bytes.alloc(-1).length.toString())).toBe("range");
         expect(outcome(() => Bytes.alloc(MAX).length.toString())).toBe("range");

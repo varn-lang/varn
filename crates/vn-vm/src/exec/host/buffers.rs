@@ -43,6 +43,29 @@ impl ExecCtx {
         }
         false
     }
+    pub(super) fn host_buffer_fill(&mut self, v: VmValue, from: usize, to: usize, byte: u8) {
+        if v.is_heap()
+            && let Some(HeapObj::Buffer(b)) = self.heap.get(v.as_heap())
+        {
+            b.fill(from, to, byte);
+        }
+    }
+    pub(super) fn host_buffer_copy(
+        &mut self,
+        source: VmValue,
+        from: usize,
+        target: VmValue,
+        at: usize,
+        count: usize,
+    ) {
+        if source.is_heap()
+            && target.is_heap()
+            && let Some(HeapObj::Buffer(read)) = self.heap.get(source.as_heap())
+            && let Some(HeapObj::Buffer(write)) = self.heap.get(target.as_heap())
+        {
+            read.copy_to(from, write, at, count);
+        }
+    }
     pub(super) fn host_buffer_slice(
         &mut self,
         v: VmValue,
@@ -99,6 +122,21 @@ impl vn_types::Buffers for ExecCtx {
 
     fn buffer_set_byte(&mut self, v: VmValue, idx: usize, byte: u8) -> bool {
         self.host_buffer_set_byte(v, idx, byte)
+    }
+
+    fn buffer_fill(&mut self, v: VmValue, from: usize, to: usize, byte: u8) {
+        self.host_buffer_fill(v, from, to, byte)
+    }
+
+    fn buffer_copy(
+        &mut self,
+        source: VmValue,
+        from: usize,
+        target: VmValue,
+        at: usize,
+        count: usize,
+    ) {
+        self.host_buffer_copy(source, from, target, at, count)
     }
 
     fn buffer_slice(&mut self, v: VmValue, start: usize, end: usize) -> Option<VmValue> {

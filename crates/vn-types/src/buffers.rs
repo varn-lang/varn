@@ -21,6 +21,18 @@ pub trait Buffers {
         false
     }
 
+    fn buffer_fill(&mut self, _v: VmValue, _from: usize, _to: usize, _byte: u8) {}
+
+    fn buffer_copy(
+        &mut self,
+        _source: VmValue,
+        _from: usize,
+        _target: VmValue,
+        _at: usize,
+        _count: usize,
+    ) {
+    }
+
     fn buffer_slice(&mut self, _v: VmValue, _start: usize, _end: usize) -> Option<VmValue> {
         None
     }
