@@ -46,6 +46,8 @@ manda el código (Ley 12).
   `for-constant-counter-is-incremented.vn`).
 - Una variable guarda su tipo declarado; un `true | false` es un `bool`
   (`boolean-discriminant-narrows.test.vn`).
+- Un alias vale en todo su alcance, también antes de declararse
+  (`type-alias-before-its-declaration.test.vn`).
 
 ## 2. Nulabilidad y estrechamiento
 

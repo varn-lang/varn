@@ -24,6 +24,7 @@ mod definite_field_assignment;
 mod diagnostics;
 mod forwarder;
 mod heritage;
+mod hoisting;
 mod imports;
 mod interface;
 mod native_contract;

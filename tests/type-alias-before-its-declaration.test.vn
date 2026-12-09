@@ -1,0 +1,36 @@
+import { describe, it, expect } from "std:test";
+
+function next(value: Count): int {
+    return value + 1;
+}
+
+function ratio(value: Count): float {
+    return value as float;
+}
+
+function total(prices: Prices): int {
+    let sum = 0;
+    for (const price in prices) {
+        sum += price.cents;
+    }
+    return sum;
+}
+
+type Count = int;
+type Prices = PriceList;
+type PriceList = Price[];
+
+class Price {
+    cents: int = 5;
+}
+
+await describe("a type alias used before its declaration", async () => {
+    await it("is the type it names", async () => {
+        expect(next(1)).toBe(2);
+        expect(ratio(1)).toBe(1.0);
+    });
+
+    await it("follows aliases that name later aliases", async () => {
+        expect(total([new Price(), new Price()])).toBe(10);
+    });
+});
