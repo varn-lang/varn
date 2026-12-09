@@ -19,6 +19,7 @@ export declare function decodeURIComponent$(value: str): str;
 
 @capability("net.server")
 export declare function tcpListen$(port: int, host: str): int;
+@capability("net.server")
 export declare function tcpAccept$(listenerId: int): TaskHandle<int>;
 @capability("net.client")
 export declare function tcpConnect$(host: str, port: int): TaskHandle<int>;
@@ -37,10 +38,14 @@ export declare function tcpListenTls$(
     key: str,
     clientCa?: str,
 ): int;
+@capability("net.client")
 export declare function tcpRead$(connId: int, len: int): TaskHandle<Bytes?>;
+@capability("net.client")
 export declare function tcpWrite$(connId: int, data: Bytes | str): TaskHandle<int>;
+@capability("net.client")
 export declare function tcpClose$(connId: int): void;
 export declare function socketLocalPort$(socketId: int): int;
+@capability("net.server")
 export declare function tcpCloseListener$(listenerId: int): void;
 export struct HttpRequestHead {
     method: HttpMethod?;
@@ -54,6 +59,7 @@ export declare function httpMethodName$(method: HttpMethod): str;
 export declare function isHttpToken$(name: str): bool;
 export declare function isHttpFieldValue$(value: str): bool;
 @throws(TypeError, RangeError)
+@capability("net.server")
 export declare function sendHttpResponse$(
     connId: int,
     status: int,
@@ -64,6 +70,7 @@ export declare function sendHttpResponse$(
     cookies: str[],
 ): TaskHandle<int>;
 @throws(TypeError, RangeError)
+@capability("net.server")
 export declare function sendHttpHead$(
     connId: int,
     status: int,
@@ -77,5 +84,7 @@ export declare function sendHttpHead$(
 export declare function udpBind$(host: str, port: int): int;
 @capability("net.client")
 export declare function udpSendTo$(socketId: int, host: str, port: int, data: Bytes | str): int;
+@capability("net.client")
 export declare function udpRecvFrom$(socketId: int, maxLen: int): TaskHandle<[Bytes, str, int]?>;
+@capability("net.client")
 export declare function udpClose$(socketId: int): void;

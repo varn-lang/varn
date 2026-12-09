@@ -15,10 +15,14 @@ export interface ProcessStatus {
 export declare function exec$(command: str): ProcessOutput;
 @capability("sys.exec")
 export declare function execAsync$(command: str): TaskHandle<int>;
+@capability("sys.exec")
 export declare function execResult$(id: int): ProcessOutput;
 export declare function currentExe$(): str;
 @capability("sys.exec")
 export declare function spawnProcess$(command: str, args: str[]): int;
+@capability("sys.exec")
 export declare function waitProcess$(pid: int): ProcessStatus;
+@capability("sys.exec")
 export declare function waitProcessAsync$(pid: int): TaskHandle<int>;
+@capability("sys.exec")
 export declare function killProcess$(pid: int): bool;

@@ -24,9 +24,13 @@ export declare function stat$(path: str): RawStats;
 export declare function openRead$(path: str): int;
 @capability("fs.write")
 export declare function openWrite$(path: str, append: bool): int;
+@capability("fs.read")
 export declare function readFd$(fd: int, len: int): str;
+@capability("fs.read")
 export declare function readFdBytes$(fd: int, len: int): Bytes;
+@capability("fs.write")
 export declare function writeFd$(fd: int, data: str): int;
+@capability("fs.write")
 export declare function writeFdBytes$(fd: int, data: Bytes): int;
 @capability("fs.read")
 export declare function readFileBytes$(path: str): Bytes;
@@ -42,10 +46,15 @@ export declare function appendFileText$(path: str, data: str): void;
 export declare function copyFile$(from: str, to: str): void;
 @capability("fs.read")
 export declare function readLines$(path: str): str[];
+@capability("fs.read")
 export declare function readFdAll$(fd: int): str;
+@capability("fs.read")
 export declare function readFdAllBytes$(fd: int): Bytes;
+@capability("fs.read")
 export declare function readFdBytesAsync$(fd: int, len: int): TaskHandle<Bytes>;
+@capability("fs.read")
 export declare function readFdAllBytesAsync$(fd: int): TaskHandle<Bytes>;
+@capability("fs.write")
 export declare function writeFdBytesAsync$(fd: int, data: Bytes): TaskHandle<int>;
 export declare function seek$(fd: int, offset: int, origin: SeekOrigin): int;
 export declare function close$(fd: int): void;
