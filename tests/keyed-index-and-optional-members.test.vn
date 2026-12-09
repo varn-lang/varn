@@ -126,9 +126,7 @@ await describe("187 keyed index and optional members", async () => {
         expect(describeValue(null)).toBe(-1)
         expect(describeValue("abc")).toBe(3)
         expect(describeValue(["a", "b"])).toBe(2)
-        expect(afterContinue(new Map<str, str | str[]>([["a", "xx"], ["b", ["y", "zzz"]]]))).toBe(
-            6,
-        )
+        expect(afterContinue(new Map<str, str | str[]>([["a", "xx"], ["b", ["y", "zzz"]]]))).toBe(6)
         expect(parenthesised("four")).toBe(4)
         expect(parenthesised(null)).toBe(0)
     })

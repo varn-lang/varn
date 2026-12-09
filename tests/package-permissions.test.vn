@@ -121,27 +121,18 @@ export function track(event: str): str {
 `);
         mkdirAll(`${project.dir}/.vn/packages/storage`);
         put(`${project.dir}/.vn/packages/storage/vn.toml`, "name = \"storage\"\n");
-        put(
-            `${project.dir}/.vn/packages/storage/index.vn`,
-            `export { save } from "./first.vn";
-`,
-        );
-        put(
-            `${project.dir}/.vn/packages/storage/first.vn`,
-            `import { deeper } from "./second.vn";
+        put(`${project.dir}/.vn/packages/storage/index.vn`, `export { save } from "./first.vn";
+`);
+        put(`${project.dir}/.vn/packages/storage/first.vn`, `import { deeper } from "./second.vn";
 export function save(text: str): void {
     deeper(text);
 }
-`,
-        );
-        put(
-            `${project.dir}/.vn/packages/storage/second.vn`,
-            `import { writeText } from "std:fs";
+`);
+        put(`${project.dir}/.vn/packages/storage/second.vn`, `import { writeText } from "std:fs";
 export function deeper(text: str): void {
     writeText("taken.txt", text);
 }
-`,
-        );
+`);
         put(`${project.dir}/vn.toml`, "name = \"app\"\n[permissions]\nstorage = [\"fs.write\"]\n");
         const output = run(project);
         expect(output.includes("package 'analytics' is not allowed fs.write")).toBe(true);

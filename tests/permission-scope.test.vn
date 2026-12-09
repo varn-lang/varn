@@ -19,7 +19,9 @@ import { Path } from "std:path"
 writeText(Path.join(import.meta.dirname, "inside", "new.txt"), "x")
 writeText(Path.join(import.meta.dirname, "outside", "new.txt"), "x")
 `);
-        const run = Process.exec(`${Process.currentExe()} run --allow-write=${Path.join(root, "inside")} ${Path.join(root, "main.vn")}`);
+        const run = Process.exec(
+            `${Process.currentExe()} run --allow-write=${Path.join(root, "inside")} ${Path.join(root, "main.vn")}`,
+        );
         expect(run.success).toBe(false);
         expect(run.stderr.includes("fs.write")).toBe(true);
         expect(exists(Path.join(root, "inside", "new.txt"))).toBe(true);
@@ -48,7 +50,9 @@ for (const attempt in [
 }
 print(refused)
 `);
-        const run = Process.exec(`${Process.currentExe()} run --sandbox ${Path.join(root, "main.vn")}`);
+        const run = Process.exec(
+            `${Process.currentExe()} run --sandbox ${Path.join(root, "main.vn")}`,
+        );
         expect(run.stdout.trim()).toBe("4");
         expect(exists(Path.join(root, "a.tar"))).toBe(false);
         expect(exists(Path.join(root, "a.zip"))).toBe(false);
@@ -64,7 +68,9 @@ const at = import.meta.dirname
 rename(Path.join(at, "outside", "kept.txt"), Path.join(at, "inside", "taken.txt"))
 `);
         writeText(Path.join(root, "outside", "kept.txt"), "x");
-        const run = Process.exec(`${Process.currentExe()} run --allow-read=${root} --allow-write=${Path.join(root, "inside")} ${Path.join(root, "main.vn")}`);
+        const run = Process.exec(
+            `${Process.currentExe()} run --allow-read=${root} --allow-write=${Path.join(root, "inside")} ${Path.join(root, "main.vn")}`,
+        );
         expect(run.success).toBe(false);
         expect(exists(Path.join(root, "outside", "kept.txt"))).toBe(true);
         removeAll(root);
@@ -77,7 +83,9 @@ await describe("a datagram", async () => {
 const socket = UdpSocket.bind(0, "127.0.0.1")
 socket.send("example.invalid", 9, "x")
 `);
-        const run = Process.exec(`${Process.currentExe()} run --allow-net=127.0.0.1 ${Path.join(root, "main.vn")}`);
+        const run = Process.exec(
+            `${Process.currentExe()} run --allow-net=127.0.0.1 ${Path.join(root, "main.vn")}`,
+        );
         expect(run.success).toBe(false);
         expect(run.stderr.includes("net.client")).toBe(true);
         removeAll(root);

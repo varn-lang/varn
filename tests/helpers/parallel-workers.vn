@@ -11,7 +11,7 @@ export async function square(n: int): Task<int> {
 @parallel
 export async function sumAll(values: int[]): Task<int> {
     let total = 0
-    for (const v in values) {
+    for(const v in values) {
         total += v
     }
     return total
@@ -20,7 +20,7 @@ export async function sumAll(values: int[]): Task<int> {
 @parallel
 export async function shout(text: str, times: int): Task<str> {
     let out = ""
-    for (let i = 0; i < times; i++) {
+    for(let i = 0; i < times; i++) {
         out += text
     }
     return out
@@ -37,8 +37,7 @@ export async function fails(): Task<int> {
 }
 
 @parallel
-export async function idle(): Task<void> {
-}
+export async function idle(): Task<void> {}
 
 @parallel
 export async function echoDoubled(rx: Receiver<int>, tx: Sender<int>): Task<void> {
@@ -51,7 +50,7 @@ export async function echoDoubled(rx: Receiver<int>, tx: Sender<int>): Task<void
 @parallel
 export async function incrementUntilZero(rx: Receiver<int>, tx: Sender<int>): Task<void> {
     for await (const v in rx) {
-        if (v == 0) {
+        if(v == 0) {
             break
         }
         await tx.send(v + 1)
@@ -95,7 +94,7 @@ export async function mirror(p: Point): Task<Point> {
 @parallel
 export async function describeRoute(route: Route): Task<Route> {
     const stops: Point[] = []
-    for (const s in route.stops) {
+    for(const s in route.stops) {
         stops.push({ x: s.x + 1, y: s.y + 1 })
     }
     return { name: route.name + "!", stops: stops, note: route.note }
@@ -131,8 +130,12 @@ export async function grow(shape: Shape): Task<Shape> {
 @parallel
 export async function shiftCanvas(canvas: Canvas): Task<Canvas> {
     const marks: Pixel[] = []
-    for (const mark in canvas.marks) {
+    for(const mark in canvas.marks) {
         marks.push(new Pixel(mark.x + 1, mark.y + 1, mark.label))
     }
-    return new Canvas(new Pixel(canvas.origin.x + 1, canvas.origin.y, canvas.origin.label), marks, canvas.shape)
+    return new Canvas(
+        new Pixel(canvas.origin.x + 1, canvas.origin.y, canvas.origin.label),
+        marks,
+        canvas.shape,
+    )
 }

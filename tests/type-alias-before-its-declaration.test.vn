@@ -10,7 +10,7 @@ function ratio(value: Count): float {
 
 function total(prices: Prices): int {
     let sum = 0;
-    for (const price in prices) {
+    for(const price in prices) {
         sum += price.cents;
     }
     return sum;

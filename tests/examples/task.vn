@@ -2,7 +2,6 @@ import { describe, it, expect, summary } from "std:test";
 import {
     sleep,
     delay,
-    parallel,
     spawn,
     channel,
     cancel,
@@ -41,7 +40,7 @@ await describe("example std:task", async () => {
     });
 
     await it("runs tasks in parallel", async () => {
-        const results = await parallel([work(1), work(2), work(3)]);
+        const results = await Task.all([work(1), work(2), work(3)]);
         expect(results.length).toBe(3);
         expect(results[0]).toBe(2);
         expect(results[2]).toBe(6);
@@ -177,7 +176,7 @@ await describe("example std:task", async () => {
         })();
         let cancelled = false;
         try {
-            await parallel([group.join(), canceller]);
+            await Task.all([group.join(), canceller]);
         } catch {
             cancelled = true;
         }

@@ -82,8 +82,6 @@ std/signals/task.vn|runtime|2|0|2
 std/signals/task.vn|type parameter|13|0|8
 std/sqlite/db.vn|runtime|2|0|2
 std/sqlite/db.vn|type parameter|4|0|3
-std/task/channel.vn|declared|1|0|0
-std/task/channel.vn|type parameter|1|0|1
 std/task/combinators.vn|core member|0|4|0
 std/task/combinators.vn|runtime|3|0|3
 std/task/combinators.vn|type parameter|7|0|3
@@ -241,7 +239,6 @@ tests/captures-are-shared-not-copied.test.vn|runtime|1|0|1
 tests/captures-survive-a-pumped-await.test.vn|declared|0|0|1
 tests/catch-values-survive-the-try.test.vn|declared|0|0|1
 tests/catch-values-survive-the-try.test.vn|runtime|0|0|1
-tests/channel-endpoints-nested.test.vn|declared|0|0|1
 tests/channels.test.vn|declared|0|0|1
 tests/channels.test.vn|runtime|9|0|5
 tests/char-literals.test.vn|declared|0|0|1
@@ -264,6 +261,7 @@ tests/compiled-defaults-try-loops.test.vn|declared|2|0|2
 tests/compiled-defaults-try-loops.test.vn|runtime|3|0|5
 tests/complex-closures.test.vn|declared|0|0|1
 tests/complex-closures.test.vn|type parameter|6|0|6
+tests/compound-assignment-operators.test.vn|declared|0|0|1
 tests/consolidated-std.test.vn|declared|4|0|15
 tests/construction-may-use-assigned-fields.test.vn|declared|0|0|1
 tests/construction-uses-private-helpers.test.vn|declared|0|0|1
@@ -392,6 +390,7 @@ tests/flow-narrowing.test.vn|declared|0|0|1
 tests/flow-narrowing.test.vn|union|7|3|3
 tests/for-in-collections.test.vn|declared|0|0|1
 tests/for-in-collections.test.vn|union|1|0|1
+tests/for-in-over-inline-closures.test.vn|declared|0|0|1
 tests/foreign-class-chain.test.vn|declared|0|0|1
 tests/foreign-class-chain.test.vn|runtime|1|0|0
 tests/foreign-subclass-and-native-new.test.vn|declared|0|0|1
@@ -474,6 +473,8 @@ tests/index-of-is-optional.test.vn|declared|0|0|1
 tests/initialization-order.test.vn|declared|0|0|1
 tests/inline-callee-locals.test.vn|declared|0|0|1
 tests/inline-strings.test.vn|declared|0|0|1
+tests/installer-refuses-smuggling.test.vn|declared|0|0|1
+tests/installer-refuses-smuggling.test.vn|interface|3|2|1
 tests/int-api.test.vn|declared|2|0|2
 tests/int-api.test.vn|runtime|3|0|1
 tests/int-division.test.vn|declared|2|0|2
@@ -491,11 +492,7 @@ tests/is-tests-identity.test.vn|runtime|3|0|1
 tests/is-type-tests.test.vn|runtime|1|0|0
 tests/is-type-tests.test.vn|type parameter|3|0|4
 tests/is-type-tests.test.vn|union|31|0|9
-tests/isolate-join-rejects-with-error.test.vn|declared|0|0|1
-tests/isolate-join-rejects-with-error.test.vn|runtime|1|0|1
 tests/isolates-load-modules-concurrently.test.vn|declared|0|0|1
-tests/isolates-multithread.test.vn|declared|0|0|1
-tests/isolates-multithread.test.vn|runtime|4|0|3
 tests/jit-arrays.test.vn|declared|2|0|1
 tests/jit-arrays.test.vn|runtime|0|0|1
 tests/jit-branch-on-a-dynamic-bool.test.vn|declared|6|0|4
@@ -642,6 +639,7 @@ tests/objects.test.vn|type parameter|5|0|4
 tests/objetos.test.vn|declared|0|0|1
 tests/objetos.test.vn|interface|4|2|1
 tests/operator-capabilities.test.vn|declared|0|0|1
+tests/operators-generic-and-extension.test.vn|type parameter|6|2|7
 tests/opt-unsupported-phase1.test.vn|declared|14|0|3
 tests/opt-unsupported-phase2.test.vn|declared|0|0|1
 tests/opt-unsupported-phase3.test.vn|declared|3|1|2
@@ -652,8 +650,14 @@ tests/option-destructuring.test.vn|declared|0|0|1
 tests/optional-method-call.test.vn|declared|0|0|1
 tests/package-imports.test.vn|declared|0|0|1
 tests/package-imports.test.vn|interface|3|2|1
+tests/package-permissions.test.vn|declared|0|0|1
+tests/package-permissions.test.vn|interface|7|5|2
+tests/parallel.test.vn|declared|0|0|1
+tests/parallel.test.vn|runtime|3|0|2
 tests/parked-task-stacks.test.vn|declared|0|0|1
 tests/parked-task-stacks.test.vn|runtime|1|0|1
+tests/permission-scope.test.vn|declared|0|0|1
+tests/permission-scope.test.vn|interface|10|6|4
 tests/phase2-std-features.test.vn|declared|0|0|1
 tests/pipeline.test.vn|declared|0|0|1
 tests/polymorphic-interface-sites.test.vn|declared|0|0|1
@@ -668,6 +672,8 @@ tests/qualified-variant-patterns.test.vn|declared|0|0|1
 tests/qualified-variants-on-open-subjects.test.vn|declared|11|0|3
 tests/qualified-variants-on-open-subjects.test.vn|runtime|4|0|0
 tests/qualified-variants-on-open-subjects.test.vn|union|9|0|2
+tests/quoted-field-names.test.vn|core member|0|1|0
+tests/quoted-field-names.test.vn|declared|0|0|1
 tests/range-generic.test.vn|declared|0|0|1
 tests/range-generic.test.vn|runtime|0|0|1
 tests/range-indexing.test.vn|declared|0|0|1
@@ -731,6 +737,8 @@ tests/signals.test.vn|runtime|0|0|3
 tests/simple-file-test.test.vn|declared|2|0|3
 tests/simple-file-test.test.vn|runtime|2|0|2
 tests/spread-sources.test.vn|declared|1|0|2
+tests/spread-takes-declared-fields.test.vn|interface|1|1|0
+tests/spread-takes-declared-fields.test.vn|type parameter|3|0|3
 tests/sqlite-contract.test.vn|declared|0|0|1
 tests/sqlite-contract.test.vn|runtime|35|0|8
 tests/sqlite-contract.test.vn|union|64|0|1
@@ -843,6 +851,7 @@ tests/tuple-spread-arguments.test.vn|declared|0|0|1
 tests/tuple-syntax.test.vn|declared|0|0|1
 tests/tuples-structs.test.vn|declared|0|0|1
 tests/tuples.test.vn|declared|0|0|1
+tests/type-alias-before-its-declaration.test.vn|declared|0|0|1
 tests/type-alias-defaults.test.vn|type parameter|0|0|1
 tests/type-member-separators.test.vn|declared|0|0|1
 tests/type-predicates.test.vn|declared|0|0|1
@@ -889,6 +898,8 @@ tests/unbounded-recursion.test.vn|declared|0|0|1
 tests/unbounded-recursion.test.vn|runtime|0|0|1
 tests/unions.test.vn|declared|0|0|1
 tests/unions.test.vn|union|5|1|2
+tests/unique-types.test.vn|declared|0|0|1
+tests/unique-types.test.vn|union|3|0|1
 tests/unit.test.vn|declared|0|0|1
 tests/upvalue-gc-roots.test.vn|declared|0|0|1
 tests/url-parsing-and-resolution.test.vn|declared|12|0|5

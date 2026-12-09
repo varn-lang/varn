@@ -111,7 +111,20 @@ class C11 implements Counter {
 }
 
 function build(): Counter[] {
-    return [new C0(), new C1(), new C2(), new C3(), new C4(), new C5(), new C6(), new C7(), new C8(), new C9(), new C10(), new C11()]
+    return [
+        new C0(),
+        new C1(),
+        new C2(),
+        new C3(),
+        new C4(),
+        new C5(),
+        new C6(),
+        new C7(),
+        new C8(),
+        new C9(),
+        new C10(),
+        new C11(),
+    ]
 }
 
 function reads(xs: Counter[], rounds: int): int {

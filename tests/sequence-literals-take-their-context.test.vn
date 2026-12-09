@@ -26,8 +26,8 @@ await describe("sequence literals take their context", async () => {
         expect(n + 1).toBe(2)
         expect(label.length).toBe(3)
         let a = 0
-        let b = ""
-        ;[a, b] = [5, "five"]
+        let b = "";
+        [a, b] = [5, "five"]
         expect(a).toBe(5)
         expect(b).toBe("five")
     })

@@ -163,8 +163,7 @@ router.add("GET", "/api/v1/health", (_req: ReqContext) =>
     jsonRes(200, { status: "OK", uptime: 3600 }));
 router.add("GET", "/api/v1/users", (req: ReqContext) =>
     jsonRes(200, { users: ["Alice", "Bob"], page: req.query["page"] }));
-router.add("POST", "/api/v1/users", (_req: ReqContext) =>
-    jsonRes(201, { created: true, id: 999 }));
+router.add("POST", "/api/v1/users", (_req: ReqContext) => jsonRes(201, { created: true, id: 999 }));
 router.add("GET", "/api/v1/users/:id", (req: ReqContext) =>
     jsonRes(200, { id: req.params["id"], name: "User_" + (req.params["id"] as str) }));
 router.add("PUT", "/api/v1/users/:id", (req: ReqContext) =>

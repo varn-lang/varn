@@ -92,7 +92,10 @@ await describe("354 records are values", async () => {
 
     await it("a match takes a record apart with a record pattern", async () => {
         const p: Point = { x: 1, y: 5 }
-        const y = match (p) { { x: 1, y } => y, _ => 0 }
+        const y = match (p) {
+            { x: 1, y } => y,
+            _ => 0
+        }
         expect(y).toBe(5)
     })
 })

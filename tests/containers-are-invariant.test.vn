@@ -46,9 +46,7 @@ await describe("199 containers are invariant", async () => {
         const name = "ada"
         const tags: str[] = ["a", "b"]
         expect(count([new Map<str, Json>([["id", 1], ["name", name]])])).toBe(1)
-        expect(count(new Map<str, Json>([["users", [...tags]], ["depth", [1, [2, [3]]]]]))).toBe(
-            1,
-        )
+        expect(count(new Map<str, Json>([["users", [...tags]], ["depth", [1, [2, [3]]]]]))).toBe(1)
     })
 
     await it("what can only be read still widens", async () => {
