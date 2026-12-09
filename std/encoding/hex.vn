@@ -27,12 +27,12 @@ export namespace Hex {
         if(hexString.length % 2 != 0) {
             throw new ParseError("invalid hex string length");
         }
-        const bytes: int[] = [];
+        const bytes: u8[] = [];
         const length: int = hexString.length;
         for(let index = 0; index < length; index = index + 2) {
             const high = hexCharToNibble(hexString[index]);
             const low = hexCharToNibble(hexString[index + 1]);
-            bytes.push(high * 16 + low);
+            bytes.push((high * 16 + low) as u8);
         }
         return Bytes.fromBytes(bytes);
     }

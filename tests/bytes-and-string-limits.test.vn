@@ -36,22 +36,38 @@ await describe("307 Bytes indices, values and sizes are checked", async () => {
         })).toBe("Abc");
     });
 
-    await it("a byte value outside 0..=255 is refused, not truncated", async () => {
+    await it("a byte value outside 0..=255 never reaches a buffer", async () => {
         const b = bytes("abc");
+        const wide: int = 256;
+        const negative: int = -1;
         expect(outcome(() => {
-            b.setByte(0, 256);
+            b.setByte(0, wide as u8);
             return "set";
-        })).toBe("range");
+        })).toBe("other:IntegerOverflow");
         expect(outcome(() => {
-            b.setByte(0, -1);
+            b[0] = negative as u8;
             return "set";
-        })).toBe("range");
+        })).toBe("other:IntegerOverflow");
         expect(outcome(() => {
-            b.fill(300);
-            return "fill";
-        })).toBe("range");
-        expect(outcome(() => Bytes.fromBytes([1, 2, 256]).length.toString())).toBe("range");
-        expect(outcome(() => Bytes.fromBytes([1, 2, 3]).length.toString())).toBe("3");
+            b[1] = b[1] + 200;
+            return "set";
+        })).toBe("other:IntegerOverflow");
+        expect(b.toString()).toBe("abc");
+    });
+
+    await it("an element read is a u8 and a u8 is written back unchanged", async () => {
+        const b = bytes("abc");
+        const first: u8 = b[0];
+        b[2] = first;
+        b.setByte(1, b.getByte(0));
+        expect(b.toString()).toBe("aaa");
+        let total: int = 0;
+        for(const value in b) {
+            total += value as int;
+        }
+        expect(total).toBe(291);
+        const raw: u8[] = [1, 2, 255];
+        expect(Bytes.fromBytes(raw).toHex()).toBe("0102ff");
     });
 
     await it("slice, fill and copy normalize their bounds like Array.slice", async () => {

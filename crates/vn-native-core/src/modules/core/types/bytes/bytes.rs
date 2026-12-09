@@ -2,11 +2,6 @@ use vn_macros::natives;
 use vn_types::{NativeCtx, NativeError, VmValue};
 
 
-fn byte_value(value: i64, what: &str) -> Result<u8, NativeError> {
-    u8::try_from(value)
-        .map_err(|_| NativeError::range_error(format!("{what}: {value} is not a byte (0..=255)")))
-}
-
 fn byte_index(ctx: &mut dyn NativeCtx, this: VmValue, index: i64) -> Result<usize, NativeError> {
     let len = ctx.buffer_len(this);
     usize::try_from(index)
@@ -21,13 +16,11 @@ natives! {
         getByte(ctx, this, index) => {
             let at = byte_index(ctx, this, index)?;
             ctx.buffer_get_byte(this, at)
-                .map(i64::from)
                 .ok_or_else(|| NativeError::type_error("getByte: not a Bytes"))
         },
         setByte(ctx, this, index, value) => {
             let at = byte_index(ctx, this, index)?;
-            let byte = byte_value(value, "setByte")?;
-            ctx.buffer_set_byte(this, at, byte);
+            ctx.buffer_set_byte(this, at, value);
             Ok(())
         },
         slice(ctx, this, start, end) => {
@@ -57,10 +50,9 @@ natives! {
             }
         },
         fill(ctx, this, value, start, end) => {
-            let byte = byte_value(value, "fill")?;
             let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), start, end);
             for idx in from..to {
-                ctx.buffer_set_byte(this, idx, byte);
+                ctx.buffer_set_byte(this, idx, value);
             }
             Ok(this)
         },
@@ -89,13 +81,6 @@ natives! {
             Ok(ctx.alloc_buffer(bytes))
         },
         fromString(ctx, s) => ctx.alloc_buffer_from_bytes(s.as_bytes()),
-        fromBytes(ctx, bytes) => {
-            let raw = bytes
-                .iter()
-                .enumerate()
-                .map(|(i, value)| byte_value(*value, &format!("fromBytes: element {i}")))
-                .collect::<Result<Vec<u8>, _>>()?;
-            ctx.alloc_buffer_from_bytes(&raw)
-        },
+        fromBytes(ctx, bytes) => ctx.alloc_buffer_from_bytes(&bytes),
     }
 }

@@ -238,8 +238,8 @@ export class WebSocket implements AsyncReader, AsyncWriter {
     private async _fail(code: int): Task<void> {
         try {
             const body = Bytes.alloc(2);
-            body.setByte(0, code / 256);
-            body.setByte(1, code % 256);
+            body.setByte(0, (code / 256) as u8);
+            body.setByte(1, (code % 256) as u8);
             await tcpWrite$(this._conn, wsFrameBytes$(body, WsOpcode.Close, !this._server));
         } catch {
             // best effort: the connection may already be closed
@@ -262,7 +262,7 @@ export class WebSocket implements AsyncReader, AsyncWriter {
             await this._reject(1002, "a close frame carries one byte");
         }
         if(payload.length >= 2) {
-            const code = payload.getByte(0) * 256 + payload.getByte(1);
+            const code = (payload.getByte(0) as int) * 256 + (payload.getByte(1) as int);
             const valid =
                 (code >= 1000 && code <= 1003) ||
                     (code >= 1007 && code <= 1011) ||

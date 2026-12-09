@@ -54,7 +54,7 @@ await describe("289 tls", async () => {
         const size = 300000;
         const payload = Bytes.alloc(size);
         for(let i = 0; i < size; i = i + 1) {
-            payload.setByte(i, i % 251);
+            payload.setByte(i, (i % 251) as u8);
         }
         const sender = spawn((async (): Task<void> => {
             await client.write(payload);
@@ -68,7 +68,7 @@ await describe("289 tls", async () => {
             }
             const bytes = chunk as Bytes;
             for(let i = 0; i < bytes.length; i = i + 1) {
-                sum = sum + bytes.getByte(i);
+                sum = sum + (bytes.getByte(i) as int);
             }
             received = received + bytes.length;
         }

@@ -106,9 +106,9 @@ impl Checker<'_> {
                     return Some((
                         ForOfPlan::Collection {
                             method: None,
-                            elem: Type::Int,
+                            elem: Type::byte(),
                         },
-                        Type::Int,
+                        Type::byte(),
                     ));
                 }
                 BuiltinType::Map | BuiltinType::ReadonlyMap => {

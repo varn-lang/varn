@@ -35,10 +35,10 @@ function frame(first: int, payload: Bytes, masked: bool = true, lengthBytes: int
     }
     const out = Bytes.alloc(head.length + size);
     for(let i = 0; i < head.length; i = i + 1) {
-        out.setByte(i, head[i]);
+        out.setByte(i, head[i] as u8);
     }
     for(let i = 0; i < size; i = i + 1) {
-        out.setByte(head.length + i, masked ? payload.getByte(i) ^ key[i % 4] : payload.getByte(i));
+        out.setByte(head.length + i, masked ? payload.getByte(i) ^ (key[i % 4] as u8) : payload.getByte(i));
     }
     return out;
 }
@@ -84,7 +84,7 @@ await describe("325 websocket framing", async () => {
         const server = WsServer.listen(0);
         const big = Bytes.alloc(70000);
         for(let i = 0; i < big.length; i = i + 1) {
-            big.setByte(i, i % 251);
+            big.setByte(i, (i % 251) as u8);
         }
         const echoed: str[] = [];
         spawn((async (): Task<void> => {
@@ -102,7 +102,7 @@ await describe("325 websocket framing", async () => {
         expect((await client.read() as Bytes).toString()).toBe("pong é");
         const back = await client.read() as Bytes;
         expect(back.length).toBe(70000);
-        expect(back.getByte(69999)).toBe(69999 % 251);
+        expect(back.getByte(69999)).toBe((69999 % 251) as u8);
         expect(echoed[0]).toBe("ping é");
         expect(echoed[1]).toBe("70000");
         client.close();

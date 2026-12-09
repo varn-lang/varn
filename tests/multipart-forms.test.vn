@@ -55,7 +55,7 @@ await describe("327 multipart forms", async () => {
     await it("binary content survives byte for byte", async () => {
         const raw = Bytes.alloc(300);
         for(let i = 0; i < raw.length; i = i + 1) {
-            raw.setByte(i, i % 256);
+            raw.setByte(i, (i % 256) as u8);
         }
         const head = Bytes.fromString(
             "--B\r\nContent-Disposition: form-data; name=\"f\"; filename=\"b.bin\"\r\n\r\n",
@@ -68,7 +68,7 @@ await describe("327 multipart forms", async () => {
         const parts = Multipart.parse(message, "B");
         expect(parts[0].data.length).toBe(300);
         for(let i = 0; i < 300; i = i + 1) {
-            expect(parts[0].data.getByte(i)).toBe(i % 256);
+            expect(parts[0].data.getByte(i)).toBe((i % 256) as u8);
         }
     });
 

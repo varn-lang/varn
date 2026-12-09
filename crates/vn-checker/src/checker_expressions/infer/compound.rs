@@ -113,7 +113,7 @@ impl<'r> Checker<'r> {
             TypeKind::Named(..)
                 if builtin == Some(vn_core::BuiltinType::Bytes) && prop_ty.is_int() =>
             {
-                Type::Int
+                Type::byte()
             }
             TypeKind::Generic(..)
                 if prop_ty.is_int() && obj_ty.sequence_element(&self.ty_table).is_some() =>

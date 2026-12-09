@@ -148,13 +148,12 @@ pub(super) fn emit_set(
             }
             None => resolve_parts(b, &lay, kind_off, obj_tag, obj_payload, slow),
         };
-        let byte = b.ins().band_imm_u(raw, 0xFF);
         let in_bounds = b.ins().icmp(IntCC::UnsignedLessThan, key, len);
         let hit = b.create_block();
         b.ins().brif(in_bounds, hit, &[], slow, &[]);
         b.switch_to_block(hit);
         let at = b.ins().iadd(data, key);
-        b.ins().istore8(m, byte, at, 0);
+        b.ins().istore8(m, raw, at, 0);
         b.ins().jump(merge, &[]);
     } else {
         b.ins().jump(slow, &[]);

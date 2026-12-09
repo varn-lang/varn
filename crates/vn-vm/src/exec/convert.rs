@@ -178,22 +178,24 @@ fn u64_from_bits(v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     }
 }
 
+pub(crate) fn int_in_width(kind: vn_core::IntKind, v: VmValue, heap: &Heap) -> VmResult<i64> {
+    if !heap.is_int(v) {
+        return Err(not_a(LangPrimitive::INT, false, v, heap));
+    }
+    let value = heap.as_int(v);
+    if kind.contains(i128::from(value)) {
+        Ok(value)
+    } else {
+        Err(RuntimeError::integer_overflow(format!(
+            "integer overflow: {value} does not fit {}",
+            kind.name()
+        )))
+    }
+}
+
 fn narrow(conv: ValueConv, v: VmValue, heap: &Heap) -> VmResult<VmValue> {
     match conv.narrowed() {
-        Some(vn_core::NumKind::Int(kind)) => {
-            if !heap.is_int(v) {
-                return Err(not_a(LangPrimitive::INT, false, v, heap));
-            }
-            let value = heap.as_int(v);
-            if kind.contains(i128::from(value)) {
-                Ok(v)
-            } else {
-                Err(RuntimeError::integer_overflow(format!(
-                    "integer overflow: {value} does not fit {}",
-                    kind.name()
-                )))
-            }
-        }
+        Some(vn_core::NumKind::Int(kind)) => int_in_width(kind, v, heap).map(|_| v),
         Some(vn_core::NumKind::Float(_)) => {
             let value = if heap.is_int(v) {
                 heap.as_int(v) as f64

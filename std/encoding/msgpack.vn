@@ -19,30 +19,30 @@ class ByteWriter {
 
     writeU8(b: int): void {
         this.ensure(1);
-        this.buf.setByte(this.pos, b & 0xFF);
+        this.buf.setByte(this.pos, (b & 0xFF) as u8);
         this.pos = this.pos + 1;
     }
 
     writeU16(val: int): void {
         this.ensure(2);
-        this.buf.setByte(this.pos, (val >> 8) & 0xFF);
-        this.buf.setByte(this.pos + 1, val & 0xFF);
+        this.buf.setByte(this.pos, ((val >> 8) & 0xFF) as u8);
+        this.buf.setByte(this.pos + 1, (val & 0xFF) as u8);
         this.pos = this.pos + 2;
     }
 
     writeU32(val: int): void {
         this.ensure(4);
-        this.buf.setByte(this.pos, (val >> 24) & 0xFF);
-        this.buf.setByte(this.pos + 1, (val >> 16) & 0xFF);
-        this.buf.setByte(this.pos + 2, (val >> 8) & 0xFF);
-        this.buf.setByte(this.pos + 3, val & 0xFF);
+        this.buf.setByte(this.pos, ((val >> 24) & 0xFF) as u8);
+        this.buf.setByte(this.pos + 1, ((val >> 16) & 0xFF) as u8);
+        this.buf.setByte(this.pos + 2, ((val >> 8) & 0xFF) as u8);
+        this.buf.setByte(this.pos + 3, (val & 0xFF) as u8);
         this.pos = this.pos + 4;
     }
 
     writeI64(val: int): void {
         this.ensure(8);
         for(let i = 7; i >= 0; i = i - 1) {
-            this.buf.setByte(this.pos + (7 - i), (val >> (i * 8)) & 0xFF);
+            this.buf.setByte(this.pos + (7 - i), ((val >> (i * 8)) & 0xFF) as u8);
         }
         this.pos = this.pos + 8;
     }
@@ -68,7 +68,7 @@ class ByteReader {
 
     readU8(): int {
         if(this.pos >= this.buf.length) throw new ParseError("MsgPack: unexpected EOF");
-        const b = this.buf.getByte(this.pos);
+        const b = this.buf.getByte(this.pos) as int;
         this.pos = this.pos + 1;
         return b;
     }

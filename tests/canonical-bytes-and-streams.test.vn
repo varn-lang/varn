@@ -30,7 +30,7 @@ function testBytesBasics(): void {
     expect(b64).toBe("SGVsbG8=");;
 
     // Test binary transparency: arbitrary non-UTF8 bytes with null byte
-    const rawArr = [0x00, 0xFF, 0xFE, 0x80, 0x7F];
+    const rawArr: u8[] = [0x00, 0xFF, 0xFE, 0x80, 0x7F];
     const bin = Bytes.fromBytes(rawArr);
     expect(bin.length).toBe(5);;
     expect(bin[0]).toBe(0x00);;

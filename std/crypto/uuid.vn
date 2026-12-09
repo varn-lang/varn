@@ -32,8 +32,8 @@ export namespace Uuid {
         for(let i = 0; i < 16; i = i + 1) {
             const bitpos = i * 5;
             const byteIdx = bitpos >> 3;
-            const b0 = rand.getByte(byteIdx);
-            const b1 = byteIdx + 1 < 10 ? rand.getByte(byteIdx + 1) : 0;
+            const b0 = rand.getByte(byteIdx) as int;
+            const b1 = byteIdx + 1 < 10 ? rand.getByte(byteIdx + 1) as int : 0;
             out = out + ULID_ALPHABET[(((b0 << 8) | b1) >> (11 - (bitpos & 7))) & 31];
         }
         return out;

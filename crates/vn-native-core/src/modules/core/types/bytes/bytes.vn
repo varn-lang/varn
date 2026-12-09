@@ -1,16 +1,16 @@
 export declare class Bytes {
     readonly length: int;
 
-    @throws(RangeError, TypeError) getByte(index: int): int;
-    @throws(RangeError) setByte(index: int, value: int): void;
+    @throws(RangeError, TypeError) getByte(index: int): u8;
+    @throws(RangeError) setByte(index: int, value: u8): void;
     @throws(TypeError) slice(start?: int, end?: int): Bytes;
     toString(): str;
     toHex(): str;
     toBase64(): str;
-    @throws(RangeError) fill(value: int, start?: int, end?: int): Bytes;
+    @throws(RangeError) fill(value: u8, start?: int, end?: int): Bytes;
     copy(target: Bytes, targetStart?: int, sourceStart?: int, sourceEnd?: int): int;
 
     @throws(RangeError) static alloc(size: int): Bytes;
     static fromString(s: str): Bytes;
-    @throws(RangeError, TypeError) static fromBytes(bytes: int[]): Bytes;
+    @throws(RangeError, TypeError) static fromBytes(bytes: u8[]): Bytes;
 }

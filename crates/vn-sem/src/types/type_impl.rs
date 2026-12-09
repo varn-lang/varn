@@ -21,6 +21,10 @@ impl Type {
         Type::resolved(CheckerTyId::num(kind))
     }
 
+    pub const fn byte() -> Type {
+        Type::num(vn_core::NumKind::Int(vn_core::IntKind::U8))
+    }
+
     pub fn primitive(p: vn_core::LangPrimitive, table: &mut CheckerTyTable) -> Self {
         Type::resolved(table.intern(TypeKind::Primitive(p)))
     }

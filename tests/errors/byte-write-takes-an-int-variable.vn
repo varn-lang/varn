@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+const b = Bytes.alloc(1)
+const wide: int = 7
+b[0] = wide

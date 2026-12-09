@@ -48,7 +48,7 @@ export class ByteBuilder {
         this.used = this.used + count;
     }
 
-    byteAt(index: int): int {
+    byteAt(index: int): u8 {
         return this.data.getByte(index);
     }
 

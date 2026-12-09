@@ -77,7 +77,7 @@ pub fn bytes_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap
                 .ok()
                 .and_then(|at| slice.get_mut(at))
                 .ok_or_else(|| RuntimeError::out_of_range(idx_i, len))?;
-            *slot = heap.as_int(val) as u8;
+            *slot = byte_of(heap, val)?;
             return Ok(());
         }
     }
@@ -154,6 +154,10 @@ pub fn array_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap
         }
     }
     set_index(obj, key, val, heap)
+}
+
+fn byte_of(heap: &Heap, val: VmValue) -> VmResult<u8> {
+    crate::exec::convert::int_in_width(vn_core::IntKind::U8, val, heap).map(|wide| wide as u8)
 }
 
 pub(crate) fn buffer_at(b: &vn_types::VmBuffer, idx: i64) -> VmResult<VmValue> {
@@ -344,7 +348,7 @@ pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> V
                 .ok()
                 .and_then(|at| slice.get_mut(at))
                 .ok_or_else(|| RuntimeError::out_of_range(idx_i, len))?;
-            *slot = heap.as_int(val) as u8;
+            *slot = byte_of(heap, val)?;
             Ok(())
         }
         Some(

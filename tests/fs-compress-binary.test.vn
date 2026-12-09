@@ -63,7 +63,7 @@ async function testFileStreamAsync(): Task<void> {
     const dstPath = scratch + "-dst.bin";
     const payload = Bytes.alloc(1024);
     for(let i = 0; i < 1024; i = i + 1) {
-        payload.setByte(i, i & 0xFF);
+        payload.setByte(i, (i & 0xFF) as u8);
     }
     writeBytes(srcPath, payload);
     const srcStream = new FileStream(srcPath, FileMode.Read);
