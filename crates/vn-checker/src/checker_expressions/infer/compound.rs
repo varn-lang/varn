@@ -47,6 +47,9 @@ impl<'r> Checker<'r> {
             return (obj_ty, false);
         }
         let prop_ty = self.infer_type(rec, property, bind);
+        if prop_ty.is_error() {
+            return (Type::Error, false);
+        }
         let obj_kind = self.ty_table.get(obj_ty.0);
         let builtin = obj_ty.builtin_of(&self.ty_table);
         let keyed = match obj_kind {
