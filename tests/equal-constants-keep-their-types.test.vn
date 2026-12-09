@@ -1,0 +1,12 @@
+import { describe, it, expect } from "std:test";
+
+function firstByte(): u8 {
+    const bytes = Bytes.fromBytes([0, 1])
+    return bytes[0]
+}
+
+await describe("equal constants of different widths stay apart", async () => {
+    await it("a u8 zero does not stand in for an int index", async () => {
+        expect(firstByte()).toBe(0);
+    });
+});

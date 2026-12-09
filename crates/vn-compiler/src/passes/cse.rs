@@ -1,4 +1,5 @@
 use rustc_hash::FxHashMap;
+use vn_tir::BackendTy;
 use vn_types::ssa::SsaOp;
 
 use crate::ssa::ir::{SsaFunc, Value};
@@ -54,11 +55,11 @@ pub fn run(func: &mut SsaFunc) -> bool {
     let mut rewrites: FxHashMap<Value, Value> = FxHashMap::default();
 
     for block in &func.blocks {
-        let mut table: FxHashMap<Key, Value> = FxHashMap::default();
+        let mut table: FxHashMap<(Key, BackendTy), Value> = FxHashMap::default();
 
         for inst in &block.insts {
             if !super::dce::is_pure(&inst.kind) {
-                table.retain(|k, _| !k.reads_memory());
+                table.retain(|(k, _), _| !k.reads_memory());
                 continue;
             }
             let Some(dest) = inst.dest else { continue };
@@ -67,6 +68,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 continue;
             };
 
+            let key = (key, func.value_ty(dest));
             match table.get(&key) {
                 Some(&existing) => {
                     rewrites.insert(dest, existing);
@@ -100,7 +102,7 @@ pub fn run_global(func: &mut SsaFunc) -> bool {
         }
         block.term.for_each_use(&mut push);
     }
-    let mut seen: FxHashMap<Key, (Value, usize)> = FxHashMap::default();
+    let mut seen: FxHashMap<(Key, BackendTy), (Value, usize)> = FxHashMap::default();
     let mut rewrites: FxHashMap<Value, Value> = FxHashMap::default();
     for b in 0..func.blocks.len() {
         for inst in &func.blocks[b].insts {
@@ -117,6 +119,7 @@ pub fn run_global(func: &mut SsaFunc) -> bool {
             if !matches!(key, Key::Binary(..) | Key::Unary(..)) {
                 continue;
             }
+            let key = (key, func.value_ty(dest));
             match seen.get(&key) {
                 Some((existing, def)) => {
                     let dominated = uses
