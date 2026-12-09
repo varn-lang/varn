@@ -208,10 +208,6 @@ pub fn decorator_hover(name: &str) -> Option<Hover> {
             "@pure",
             "Declara la función pura. El compilador rechaza throw, await/spawn/yield, `new`, mutación no local y llamadas a funciones no marcadas `@pure`.",
         )),
-        K::Throws => Some(make_doc_hover(
-            "@throws(Clase, ...)",
-            "Declara las clases de error que la función puede lanzar. Solo nombres del catálogo canónico.",
-        )),
         K::Decodes => Some(make_doc_hover(
             "@decodes(op: str)",
             "Declara la variante tipada de un nativo en su contrato.",

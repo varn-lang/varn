@@ -49,7 +49,9 @@ impl<'r> Checker<'r> {
         }
 
         self.check_class_type_names(c, bind);
+        self.cursor.declaring_host = c.modifiers.is_declare;
         self.check_class_decorators(rec, c, bind);
+        self.cursor.declaring_host = false;
         self.check_member_modifiers(c, bind);
         self.check_class_overrides(c, &superclass_members, bind);
         self.check_implements(c, bind);

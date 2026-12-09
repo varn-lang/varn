@@ -7,7 +7,6 @@ crate::named_enum! {
         Pure => "pure",
         Inline => "inline",
         Test => "test",
-        Throws => "throws",
         Decodes => "decodes",
     }
 }
@@ -23,14 +22,6 @@ impl BuiltinDecoratorKind {
                     | DecoratorTarget::Getter
                     | DecoratorTarget::Setter
             ),
-            Self::Throws => matches!(
-                target,
-                DecoratorTarget::Function
-                    | DecoratorTarget::Method
-                    | DecoratorTarget::Getter
-                    | DecoratorTarget::Setter
-                    | DecoratorTarget::Constructor
-            ),
             Self::Inline | Self::Test | Self::Decodes => {
                 matches!(target, DecoratorTarget::Function)
             }
@@ -45,7 +36,6 @@ impl BuiltinDecorator {
             Self::Pure => BuiltinDecoratorKind::Pure,
             Self::Inline => BuiltinDecoratorKind::Inline,
             Self::Test => BuiltinDecoratorKind::Test,
-            Self::Throws { .. } => BuiltinDecoratorKind::Throws,
             Self::Decodes { .. } => BuiltinDecoratorKind::Decodes,
         }
     }

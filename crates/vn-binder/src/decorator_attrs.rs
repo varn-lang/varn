@@ -1,5 +1,5 @@
 use super::Binder;
-use vn_core::ast::decorators::{decorator_head, match_builtin, BuiltinDecorator};
+use vn_core::ast::decorators::{decorator_head, match_builtin, throws_labels, BuiltinDecorator};
 use vn_core::ast::types::Decorator;
 use vn_sem::symbol::SymbolId;
 
@@ -16,6 +16,8 @@ impl Binder<'_> {
     pub(super) fn resolve_decorator_roles(&mut self) {
         let pending = std::mem::take(&mut self.pending_decorator_roles);
         for (symid, decorators) in pending {
+            self.arena.get_mut(symid).throws =
+                throws_labels(self.ast_arena, &self.interner, &decorators).unwrap_or_default();
             for d in &decorators {
                 if decorator_head(self.ast_arena, &self.interner, d).is_none() {
                     continue;
@@ -36,13 +38,6 @@ impl Binder<'_> {
                     BuiltinDecorator::Pure => sym.is_pure = true,
                     BuiltinDecorator::Inline => sym.force_inline = true,
                     BuiltinDecorator::Test => sym.is_test = true,
-                    BuiltinDecorator::Throws { classes } => {
-                        for c in classes {
-                            if !sym.throws.contains(&c) {
-                                sym.throws.push(c);
-                            }
-                        }
-                    }
                     BuiltinDecorator::Decodes { op } => {
                         sym.decode_op = Some(op.into());
                     }

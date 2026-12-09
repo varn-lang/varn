@@ -1,0 +1,6 @@
+// expect: error[VN4401]
+@throws(RangeError)
+function f(): int {
+    return 1;
+}
+print(f());

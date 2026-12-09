@@ -9,7 +9,6 @@ pub enum BuiltinDecorator {
     Pure,
     Inline,
     Test,
-    Throws { classes: Vec<String> },
     Decodes { op: String },
 }
 
@@ -123,9 +122,10 @@ pub fn decorator_head(arena: &AstArena, interner: &AtomInterner, d: &Decorator) 
 }
 
 pub fn is_builtin(arena: &AstArena, interner: &AtomInterner, d: &Decorator) -> bool {
-    match_builtin(arena, interner, std::slice::from_ref(d))
-        .into_iter()
-        .any(|m| m.result.is_some())
+    is_host_label(arena, interner, d)
+        || match_builtin(arena, interner, std::slice::from_ref(d))
+            .into_iter()
+            .any(|m| m.result.is_some())
 }
 
 pub fn wraps_at_runtime(
@@ -133,9 +133,7 @@ pub fn wraps_at_runtime(
     interner: &AtomInterner,
     decorators: &[Decorator],
 ) -> bool {
-    match_builtin(arena, interner, decorators)
-        .into_iter()
-        .any(|m| m.result.is_none())
+    decorators.iter().any(|d| !is_builtin(arena, interner, d))
 }
 
 fn str_arg(arena: &AstArena, id: ExprId) -> Option<String> {
@@ -241,41 +239,6 @@ pub fn match_builtin(
                 None | Some([]) => Ok(BuiltinDecorator::Inline),
                 Some(_) => Err("`@inline` takes no arguments".to_string()),
             },
-            K::Throws => match args {
-                Some(a) if !a.is_empty() => {
-                    let mut out: Vec<String> = Vec::new();
-                    let mut malformed = false;
-                    let mut unknown: Option<String> = None;
-                    for arg in a {
-                        let Arg::Positional(e) = arg else {
-                            malformed = true;
-                            break;
-                        };
-                        let Some(name) = head_atom(arena, *e) else {
-                            malformed = true;
-                            break;
-                        };
-                        let name = interner.resolve(name).to_string();
-                        if crate::ErrorClass::of(&name).is_none() {
-                            unknown = Some(name);
-                            break;
-                        }
-                        if !out.contains(&name) {
-                            out.push(name);
-                        }
-                    }
-                    if let Some(name) = unknown {
-                        Err(format!(
-                            "`@throws({name})`: `{name}` is not an error class of the canonical tables"
-                        ))
-                    } else if malformed || out.is_empty() {
-                        Err("`@throws` takes error class names".to_string())
-                    } else {
-                        Ok(BuiltinDecorator::Throws { classes: out })
-                    }
-                }
-                Some(_) | None => Err("`@throws` takes error class names".to_string()),
-            },
             K::Decodes => match args {
                 Some([single]) => match single {
                     Arg::Positional(e) => match str_arg(arena, *e) {
@@ -310,8 +273,44 @@ pub fn match_builtin(
 }
 
 pub fn is_host_label(arena: &AstArena, interner: &AtomInterner, d: &Decorator) -> bool {
-    decorator_parts(arena, d.expression)
-        .is_some_and(|(head, _)| interner.resolve(head) == crate::sandbox::CAPABILITY_LABEL)
+    decorator_parts(arena, d.expression).is_some_and(|(head, _)| {
+        let name = interner.resolve(head);
+        name == crate::sandbox::CAPABILITY_LABEL || name == crate::errors::THROWS_LABEL
+    })
+}
+
+pub fn throws_labels(
+    arena: &AstArena,
+    interner: &AtomInterner,
+    decorators: &[Decorator],
+) -> Result<Vec<String>, String> {
+    let malformed = || "`@throws` takes error class names".to_string();
+    let mut out: Vec<String> = Vec::new();
+    for decorator in decorators {
+        let Some((head, args)) = decorator_parts(arena, decorator.expression) else {
+            continue;
+        };
+        if interner.resolve(head) != crate::errors::THROWS_LABEL {
+            continue;
+        }
+        let args = args.filter(|args| !args.is_empty()).ok_or_else(malformed)?;
+        for arg in args {
+            let Arg::Positional(e) = arg else {
+                return Err(malformed());
+            };
+            let name = head_atom(arena, *e).ok_or_else(malformed)?;
+            let name = interner.resolve(name).to_string();
+            if crate::ErrorClass::of(&name).is_none() {
+                return Err(format!(
+                    "`@throws({name})`: `{name}` is not an error class of the canonical tables"
+                ));
+            }
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
+    Ok(out)
 }
 
 pub fn capability_labels(

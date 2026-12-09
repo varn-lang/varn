@@ -1,34 +1,8 @@
 use vn_core::ast::decorator_kind::{BuiltinDecoratorKind, DecoratorTarget};
-use vn_core::ast::{Arg, AstArena, Decorator, ExprKind};
+use vn_core::ast::{AstArena, Decorator};
 use vn_core::AtomInterner;
 
 use crate::{ContractError, Kind};
-
-fn named<'a>(
-    decorator: &Decorator,
-    arena: &'a AstArena,
-    interner: &AtomInterner,
-) -> Option<(BuiltinDecoratorKind, &'a [Arg])> {
-    let ExprKind::Call { callee, args, .. } = &arena.expr(decorator.expression).kind else {
-        return None;
-    };
-    let ExprKind::Identifier { name } = &arena.expr(*callee).kind else {
-        return None;
-    };
-    BuiltinDecoratorKind::of(interner.resolve(*name)).map(|kind| (kind, args.as_slice()))
-}
-
-fn bare_kind(
-    decorator: &Decorator,
-    arena: &AstArena,
-    interner: &AtomInterner,
-) -> Option<BuiltinDecoratorKind> {
-    let (head, args) = vn_core::ast::decorators::decorator_parts(arena, decorator.expression)?;
-    if args.is_some() {
-        return None;
-    }
-    BuiltinDecoratorKind::of(interner.resolve(head))
-}
 
 fn target_of(kind: Kind) -> DecoratorTarget {
     match kind {
@@ -70,37 +44,8 @@ pub(crate) fn throws(
     interner: &AtomInterner,
 ) -> Result<Vec<String>, ContractError> {
     check_placement(kind, decorators, arena, interner)?;
-    let bad = || ContractError::BadDecorator("`@throws` takes error class names".to_string());
-    let mut out = Vec::new();
-    for d in decorators {
-        if bare_kind(d, arena, interner) == Some(BuiltinDecoratorKind::Throws) {
-            return Err(bad());
-        }
-        let Some((BuiltinDecoratorKind::Throws, args)) = named(d, arena, interner) else {
-            continue;
-        };
-        if args.is_empty() {
-            return Err(bad());
-        }
-        for arg in args {
-            let Arg::Positional(arg) = arg else {
-                return Err(bad());
-            };
-            let ExprKind::Identifier { name } = &arena.expr(*arg).kind else {
-                return Err(bad());
-            };
-            let class = interner.resolve(*name).to_string();
-            if vn_core::ErrorClass::of(&class).is_none() {
-                return Err(ContractError::BadDecorator(format!(
-                    "`@throws({class})`: `{class}` is not an error class of the canonical tables"
-                )));
-            }
-            if !out.contains(&class) {
-                out.push(class);
-            }
-        }
-    }
-    Ok(out)
+    vn_core::ast::decorators::throws_labels(arena, interner, decorators)
+        .map_err(ContractError::BadDecorator)
 }
 
 pub(crate) fn capability(

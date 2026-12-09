@@ -128,6 +128,7 @@ impl<'r> Checker<'r> {
         }
         if !f.decorators.is_empty() {
             let name = bind.interner.resolve(f.id);
+            self.cursor.declaring_host = f.modifiers.is_declare;
             self.check_decorator_signatures(
                 rec,
                 &f.decorators,
@@ -135,8 +136,9 @@ impl<'r> Checker<'r> {
                 name,
                 bind,
                 f.modifiers.is_async,
-                f.modifiers.is_declare,
+                false,
             );
+            self.cursor.declaring_host = false;
             let has_test = vn_core::ast::decorators::match_builtin(
                 self.ast_arena,
                 &bind.interner,

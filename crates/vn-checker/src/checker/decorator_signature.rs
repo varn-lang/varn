@@ -24,9 +24,16 @@ impl<'r> Checker<'r> {
         let check_return = target.returns_value();
         let builtins = match_builtin(self.ast_arena, &bind.interner, decorators);
         for (d, b) in decorators.iter().zip(builtins.iter()) {
-            if is_abstract_target
-                && vn_core::ast::decorators::is_host_label(self.ast_arena, &bind.interner, d)
-            {
+            if vn_core::ast::decorators::is_host_label(self.ast_arena, &bind.interner, d) {
+                if !self.cursor.declaring_host {
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::InvalidDecoratorSignature,
+                            "this name labels the contracts of native functions: it is not a decorator",
+                        )
+                        .with_range(d.range),
+                    );
+                }
                 continue;
             }
             if is_abstract_target && b.result.is_none() {

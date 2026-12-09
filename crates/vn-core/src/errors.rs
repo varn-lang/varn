@@ -1,3 +1,5 @@
+pub const THROWS_LABEL: &str = "throws";
+
 crate::named_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
     pub enum RuntimeErrorKind {
