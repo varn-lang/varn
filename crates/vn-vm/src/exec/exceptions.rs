@@ -265,7 +265,11 @@ pub(crate) fn thrown_value_for(err: &RuntimeError, heap: &mut Heap) -> VmValue {
     let Some(cls) = heap.get_intrinsic_class(class_name) else {
         return msg;
     };
-    let name = heap.alloc_str_dynamic(class_name);
+    let raised_as = err
+        .std
+        .as_ref()
+        .map_or(class_name, |info| info.class.name());
+    let name = heap.alloc_str_dynamic(raised_as);
     let stack = heap.alloc_str_dynamic(format_stack(&err.trace));
     let err_obj = VmValue::from_heap(heap.alloc_instance(&cls).0);
     let layout = cls.layout();
