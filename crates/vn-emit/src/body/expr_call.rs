@@ -204,6 +204,20 @@ impl<'a> FnEmitter<'a> {
             };
         }
 
+        if self.m.desugar.parallel_calls.contains(&call_id) {
+            let function = self.lower_expr(callee);
+            let targs = self.lower_call_args(call_id, args);
+            let callee_sig = self.callee_signature(callee);
+            let (function, targs) = self.settle_args(
+                Some(call_id),
+                Callee::Value(function),
+                targs,
+                callee_sig,
+                span,
+            );
+            return self.parallel_call(function.into_expr(), targs, ty, span);
+        }
+
         if let Some(call) = self.lower_namespace_call(call_id, callee, args, ty, span) {
             return call;
         }

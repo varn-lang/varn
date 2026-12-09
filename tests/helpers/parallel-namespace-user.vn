@@ -1,0 +1,9 @@
+import * as workers from "./parallel-workers.vn"
+
+export async function viaNamespace(n: int): Task<int> {
+    return await workers.square(n)
+}
+
+export async function countViaNamespace(): Task<int> {
+    return await workers.countCall()
+}

@@ -77,6 +77,9 @@ impl<'r> Checker<'r> {
                     let prop_name = bind.interner.resolve(*prop);
                     let obj_ty = self.infer_type(rec, *object, bind);
                     if let Some((_, auth)) = self.find_member_info(&obj_ty, prop_name, bind) {
+                        if auth.parallel {
+                            rec.desugar.parallel_calls.insert(call_id);
+                        }
                         self.check_member_callee(&auth, prop_name, *range);
                     }
                     None

@@ -128,7 +128,7 @@ manda el código (Ley 12).
   recibe una copia y una instancia llegaría sin su tipo. La función es `export`
   de nivel superior, `async`, sin genéricos ni rest (`parallel-not-exported.vn`,
   `parallel-not-async.vn`, `parallel-generic.vn`), solo se llama, nunca se usa
-  como valor (`parallel-used-as-value.vn`), y su módulo solo tiene
+  como valor (`parallel-used-as-value.vn`, `parallel-namespace-member-as-value.vn`), también a través de `import * as ns`, y su módulo solo tiene
   declaraciones porque cada worker lo vuelve a cargar
   (`parallel-module-statement.vn`). Cada worker tiene su propia copia del estado
   de nivel superior del módulo: una `let` que otro módulo muta no se ve. Un

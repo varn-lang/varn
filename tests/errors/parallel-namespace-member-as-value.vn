@@ -1,0 +1,3 @@
+// expect: error[VN2013]
+import * as workers from "../helpers/parallel-workers.vn"
+const reference = workers.square

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "std:test";
 import { Task, channel, ChannelClosed } from "std:task";
-import { square, sumAll, shout, maybe, fails, idle, incrementUntilZero } from "./helpers/parallel-workers.vn";
+import { viaNamespace, countViaNamespace } from "./helpers/parallel-namespace-user.vn";
+import { countCall, square, sumAll, shout, maybe, fails, idle, incrementUntilZero } from "./helpers/parallel-workers.vn";
 
 await describe("parallel functions run in their own isolate", async () => {
     await it("returns the result of the worker", async () => {
@@ -43,5 +44,14 @@ await describe("parallel functions run in their own isolate", async () => {
             closed = e is ChannelClosed
         }
         expect(closed).toBeTruthy()
+    });
+    await it("runs in a worker when called through a namespace import", async () => {
+        expect(await viaNamespace(6)).toBe(36)
+    });
+    await it("gives every call a fresh copy of the module state", async () => {
+        expect(await countCall()).toBe(1)
+        expect(await countCall()).toBe(1)
+        expect(await countViaNamespace()).toBe(1)
+        expect(await countViaNamespace()).toBe(1)
     });
 });

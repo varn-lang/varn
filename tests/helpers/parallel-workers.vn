@@ -75,3 +75,11 @@ export async function reportMain(tx: Sender<bool>): Task<void> {
 export async function readsMissingFile(path: str): Task<void> {
     readText(path)
 }
+
+let calls = 0
+
+@parallel
+export async function countCall(): Task<int> {
+    calls += 1
+    return calls
+}
