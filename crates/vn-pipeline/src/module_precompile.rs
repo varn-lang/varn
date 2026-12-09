@@ -144,6 +144,28 @@ pub(crate) fn discover(
 
     let sorted = crate::import_graph::importers_first(&graph);
 
+    let mut reviewed: Vec<crate::authority::Module> = node_sources
+        .iter()
+        .map(
+            |(path, (source, program, arena, interner))| crate::authority::Module {
+                path,
+                source,
+                program,
+                arena,
+                interner,
+            },
+        )
+        .collect();
+    reviewed.push(crate::authority::Module {
+        path: &canonical_entry,
+        source: entry_source,
+        program: entry_program,
+        arena: entry_arena,
+        interner: entry_interner,
+    });
+    reviewed.sort_by(|a, b| a.path.cmp(b.path));
+    source_hashes.extend(crate::authority::enforce(session, &reviewed)?);
+
     Ok(Discovered {
         canonical_entry,
         graph,

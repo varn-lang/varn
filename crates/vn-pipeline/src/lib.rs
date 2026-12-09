@@ -1,4 +1,5 @@
 mod analysis;
+mod authority;
 mod cache;
 mod compilation;
 mod compile;
