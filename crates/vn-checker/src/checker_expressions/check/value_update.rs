@@ -87,7 +87,7 @@ impl<'r> Checker<'r> {
                 let refusal = match kind {
                     Some(SymbolKind::Let | SymbolKind::Var | SymbolKind::Parameter) => None,
                     Some(SymbolKind::Const) => Some(format!(
-                        "cannot update a field of constant '{}': a record is a value, declare it with `let` or build a new one with `with`",
+                        "cannot update a field of constant '{}': it holds a value, declare it with `let` or build a new one with `with`",
                         bind.interner.resolve(*name)
                     )),
                     Some(
