@@ -1,0 +1,60 @@
+import { describe, it, expect } from "std:test";
+
+function kind(f: () => str): str {
+    try {
+        return f()
+    } catch(e) {
+        return e.name
+    }
+}
+
+function ushr8(a: i8, n: i8): i8 {
+    return a >>> n
+}
+function ushr32(a: i32, n: i32): i32 {
+    return a >>> n
+}
+function shl8(a: i8, n: i8): i8 {
+    return a << n
+}
+function shlU64(a: u64, n: u64): u64 {
+    return a << n
+}
+function powU64(a: u64, b: u64): u64 {
+    return a ** b
+}
+
+await describe("shifts and powers stay inside the declared width", async () => {
+    await it("an unsigned shift moves the bits of the width, not of 64", async () => {
+        for(let i = 0; i < 400; i = i + 1) {
+            expect(ushr8(-128, 1)).toBe(64);
+            expect(ushr32(-1, 28)).toBe(15);
+        }
+        expect(ushr8(-1, 0)).toBe(-1);
+        expect(ushr8(-1, 8)).toBe(0);
+        expect(ushr8(-1, 63)).toBe(0);
+        let x: i16 = -32768;
+        x >>>= 1;
+        expect(x).toBe(16384);
+    });
+
+    await it("a left shift never loses bits in silence", async () => {
+        expect(shl8(-1, 7)).toBe(-128);
+        expect(shl8(0, 63)).toBe(0);
+        expect(kind(() => shl8(-128, 63).toString())).toBe("IntegerOverflow");
+        expect(kind(() => shl8(64, 1).toString())).toBe("IntegerOverflow");
+        expect(kind(() => shl8(1, 64).toString())).toBe("RangeError");
+        expect(shlU64(1, 63)).toBe(9223372036854775808n as u64);
+        expect(kind(() => shlU64(0, 64).toString())).toBe("RangeError");
+        expect(kind(() => shlU64(2, 63).toString())).toBe("IntegerOverflow");
+    });
+
+    await it("a u64 power overflows like every other width", async () => {
+        const huge: u64 = u64.MAX_VALUE;
+        expect(powU64(2, 63)).toBe(9223372036854775808n as u64);
+        expect(powU64(0, huge)).toBe(0);
+        expect(powU64(1, huge)).toBe(1);
+        expect(kind(() => powU64(2, 64).toString())).toBe("IntegerOverflow");
+        expect(kind(() => powU64(2, huge).toString())).toBe("IntegerOverflow");
+    });
+});

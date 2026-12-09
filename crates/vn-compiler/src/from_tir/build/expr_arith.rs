@@ -37,6 +37,16 @@ impl<'m> Builder<'m> {
         } else {
             BackendTy::Dynamic(DynReason::Boxed)
         };
+        if let BackendTy::Num(vn_core::NumKind::Int(kind)) = op_ty
+            && kind.bits() < vn_core::IntKind::I64.bits()
+        {
+            if op == BinOp::Shl {
+                return Ok(self.lower_narrow_shl(l, r, op_ty));
+            }
+            if op == BinOp::Ushr && kind.is_signed() {
+                return Ok(self.lower_signed_narrow_ushr(l, r, kind));
+            }
+        }
         let result_ty = if is_cmp && op_ty != BackendTy::Dynamic(DynReason::Boxed) {
             BackendTy::Bool
         } else if op_ty != BackendTy::Dynamic(DynReason::Boxed) {
@@ -61,6 +71,33 @@ impl<'m> Builder<'m> {
         } else {
             self.narrow_to(result, result_ty)
         })
+    }
+
+    fn int_const(&mut self, value: i64) -> Value {
+        self.emit(SsaOp::ConstInt(value), BackendTy::INT)
+    }
+
+    fn lower_narrow_shl(&mut self, value: Value, amount: Value, ty: BackendTy) -> Value {
+        let one = self.int_const(1);
+        let scale = self.typed_binary(BinOp::Shl, one, amount, BackendTy::INT);
+        let product = self.typed_binary(BinOp::Mul, value, scale, BackendTy::INT);
+        self.narrow_to(product, ty)
+    }
+
+    fn lower_signed_narrow_ushr(
+        &mut self,
+        value: Value,
+        amount: Value,
+        kind: vn_core::IntKind,
+    ) -> Value {
+        let spare = i64::from(vn_core::IntKind::I64.bits() - kind.bits());
+        let mask = self.int_const((1i64 << kind.bits()) - 1);
+        let pattern = self.typed_binary(BinOp::BitAnd, value, mask, BackendTy::INT);
+        let shifted = self.typed_binary(BinOp::Ushr, pattern, amount, BackendTy::INT);
+        let spare = self.int_const(spare);
+        let raised = self.typed_binary(BinOp::Shl, shifted, spare, BackendTy::INT);
+        let extended = self.typed_binary(BinOp::Shr, raised, spare, BackendTy::INT);
+        self.narrow_to(extended, BackendTy::Num(vn_core::NumKind::Int(kind)))
     }
 
     fn lower_str_chain(&mut self, lhs: &TirExpr, rhs: &TirExpr) -> Result<Value> {
@@ -106,7 +143,7 @@ impl<'m> Builder<'m> {
         self.emit(SsaOp::Convert { operand: v, conv }, ty)
     }
 
-    fn u64_binary(&mut self, op: BinOp, l: Value, r: Value, ty: BackendTy) -> Value {
+    fn typed_binary(&mut self, op: BinOp, l: Value, r: Value, ty: BackendTy) -> Value {
         let ty_slot = crate::ssa::emit::slot_kind_of(ty);
         let lhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(l));
         let rhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(r));
@@ -131,18 +168,35 @@ impl<'m> Builder<'m> {
                     self.u64_convert(r, C::U64ToBits),
                 );
                 let op = if op == BinOp::Shr { BinOp::Ushr } else { op };
-                let bits = self.u64_binary(op, lb, rb, BackendTy::INT);
+                let bits = self.typed_binary(op, lb, rb, BackendTy::INT);
                 self.u64_convert(bits, C::U64FromBits)
             }
             BinOp::Shl => {
-                let (lb, rb) = (
+                let amount = self.u64_convert(r, C::U64ToBits);
+                let one = self.int_const(1);
+                let bit = self.typed_binary(BinOp::Shl, one, amount, BackendTy::INT);
+                let scale = self.u64_convert(bit, C::U64FromBits);
+                let (lb, sb) = (
                     self.u64_convert(l, C::U64ToBigInt),
-                    self.u64_convert(r, C::U64ToBigInt),
+                    self.u64_convert(scale, C::U64ToBigInt),
                 );
-                let two = self.emit(SsaOp::ConstBigInt(std::sync::Arc::from("2")), boxed);
-                let scale = self.u64_binary(BinOp::Pow, two, rb, boxed);
-                let product = self.u64_binary(BinOp::Mul, lb, scale, boxed);
+                let product = self.typed_binary(BinOp::Mul, lb, sb, boxed);
                 self.narrow_to(product, ty)
+            }
+            BinOp::Pow => {
+                let (base, exponent) = (
+                    self.u64_convert(l, C::U64ToBits),
+                    self.u64_convert(r, C::U64ToBits),
+                );
+                let bits = self.emit(
+                    SsaOp::CallNativeOp {
+                        object: base,
+                        args: vec![exponent],
+                        op_id: vn_core::runtime_ops::RuntimeOp::U64Pow.id(),
+                    },
+                    BackendTy::INT,
+                );
+                self.u64_convert(bits, C::U64FromBits)
             }
             BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
                 let (lb, rb) = (
@@ -162,18 +216,12 @@ impl<'m> Builder<'m> {
                     BackendTy::Bool,
                 )
             }
-            BinOp::Add
-            | BinOp::Sub
-            | BinOp::Mul
-            | BinOp::Div
-            | BinOp::Mod
-            | BinOp::Pow
-            | BinOp::In => {
+            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod | BinOp::In => {
                 let (lb, rb) = (
                     self.u64_convert(l, C::U64ToBigInt),
                     self.u64_convert(r, C::U64ToBigInt),
                 );
-                let result = self.u64_binary(op, lb, rb, boxed);
+                let result = self.typed_binary(op, lb, rb, boxed);
                 self.narrow_to(result, ty)
             }
         }

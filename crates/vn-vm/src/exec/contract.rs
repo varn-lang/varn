@@ -65,7 +65,31 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         vn_core::runtime_ops::RuntimeOp::AdoptElements,
         adopt_elements_native,
     ),
+    (vn_core::runtime_ops::RuntimeOp::U64Pow, u64_pow_native),
 ];
+
+fn u64_pow_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [base, exponent] = args else {
+        return Err(NativeError::type_error(
+            "u64-pow: expected a base and an exponent",
+        ));
+    };
+    let base = ctx.as_int(*base) as u64;
+    let exponent = ctx.as_int(*exponent) as u64;
+    let power = match base {
+        0 => u64::from(exponent == 0),
+        1 => 1,
+        _ => u32::try_from(exponent)
+            .ok()
+            .and_then(|exponent| base.checked_pow(exponent))
+            .ok_or_else(|| {
+                NativeError::integer_overflow(format!(
+                    "integer overflow: {base} ** {exponent} does not fit u64"
+                ))
+            })?,
+    };
+    Ok(VmValue::from_int(power as i64))
+}
 
 fn adopt_elements_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let [array, storage] = args else {
