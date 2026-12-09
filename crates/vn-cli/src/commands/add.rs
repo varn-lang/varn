@@ -15,7 +15,6 @@ pub fn execute(project: &Project, args: AddArgs) -> Result<(), CliError> {
     manifest
         .dependencies
         .insert(args.alias.clone(), args.origin.clone());
-    manifest.save(manifest_path)?;
 
     let deps = crate::pm::parse_dependencies(&manifest.dependencies).map_err(CliError::fatal)?;
 
@@ -32,6 +31,7 @@ pub fn execute(project: &Project, args: AddArgs) -> Result<(), CliError> {
         installer::resolve_and_install(&project_root, &deps, existing_lock.as_ref(), false)
             .map_err(CliError::fatal)?;
 
+    manifest.save(manifest_path)?;
     result.lock.save(&lock_path).map_err(CliError::fatal)?;
 
     terminal::log(format!("Added {} → {}", args.alias, args.origin));
