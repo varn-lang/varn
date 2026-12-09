@@ -87,7 +87,7 @@ pub fn run(cmd: Commands, session: &Arc<Session>) -> Result<(), CliError> {
         Commands::Dap(args) => commands::dap::execute(session.distribution().clone(), args),
         Commands::Pkg(sub) => {
             let project = vn_modules::project::Project::owning(vn_modules::project::Anchor::Cwd)?;
-            commands::pkg::execute(&project, sub)
+            commands::pkg::execute(session, &project, sub)
         }
         Commands::Seal(args) => commands::seal::execute(session, args),
     }

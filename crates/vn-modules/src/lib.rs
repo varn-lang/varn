@@ -16,7 +16,7 @@ pub mod uri;
 
 pub use ids::{DEFAULT_PACKAGE_VERSION, PKG_PREFIX, RELATIVE_EXPORT_PREFIX};
 pub use package::{
-    canonical_or_original, is_pkg_specifier, resolve_pkg_specifier, resolve_pkg_specifier_detailed,
-    PackageResolution,
+    canonical_or_original, is_pkg_specifier, public_entries, resolve_pkg_specifier,
+    resolve_pkg_specifier_detailed, PackageResolution,
 };
 pub use spec::{ModuleKind, ModuleSpec};

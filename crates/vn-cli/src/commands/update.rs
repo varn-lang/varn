@@ -3,7 +3,7 @@ use crate::pm::{installer, lockfile};
 use vn_core::term::terminal;
 use vn_modules::project::Project;
 
-pub fn execute(project: &Project) -> Result<(), CliError> {
+pub fn execute(session: &vn_pipeline::Session, project: &Project) -> Result<(), CliError> {
     let manifest_path = super::pkg::manifest_path(project)?;
     let project_root = project.root.as_path();
 
@@ -34,5 +34,6 @@ pub fn execute(project: &Project) -> Result<(), CliError> {
         terminal::log(format!("  {} → v{}", pkg.name, pkg.version));
     }
     terminal::log("Lockfile updated.");
+    super::pkg::report_permissions(session, project_root, &result.lock.packages);
     Ok(())
 }

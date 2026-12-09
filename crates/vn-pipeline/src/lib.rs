@@ -20,6 +20,7 @@ pub mod stdlib_image;
 pub use resolver::ModuleResolver;
 
 pub use analysis::Analysis;
+pub use authority::report::{PackageAuthority, Reason};
 pub use compilation::{CacheStatus, Compilation, Stage};
 pub use error::{DiagnosticFailure, DiagnosticReport, PipelineError};
 pub use executable::Executable;

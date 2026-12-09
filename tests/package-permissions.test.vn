@@ -183,6 +183,16 @@ function command(dir: str, arguments: str): str {
 }
 
 await describe("adding a dependency", async () => {
+    await it("says what it needs and never grants it", async () => {
+        const project = app(quiet);
+        const asking = source(project.root, "asking", writer);
+        const output = command(project.dir, `pkg add analytics path:${asking}`);
+        expect(output.includes("fs.write")).toBe(true);
+        expect(output.includes("analytics = [\"fs.write\"]")).toBe(true);
+        expect(run(project).includes("VN4302")).toBe(true);
+        removeAll(project.root);
+    });
+
     await it("drops the permissions when the name stops meaning the same package", async () => {
         const project = app(quiet);
         const first = source(project.root, "first", writer);

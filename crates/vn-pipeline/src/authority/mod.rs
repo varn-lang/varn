@@ -1,5 +1,6 @@
 mod derive;
 mod facts;
+pub(crate) mod report;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

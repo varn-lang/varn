@@ -4,7 +4,11 @@ use crate::pm::{installer, lockfile, DepOrigin};
 use vn_core::term::terminal;
 use vn_modules::project::Project;
 
-pub fn execute(project: &Project, args: AddArgs) -> Result<(), CliError> {
+pub fn execute(
+    session: &vn_pipeline::Session,
+    project: &Project,
+    args: AddArgs,
+) -> Result<(), CliError> {
     let manifest_path = super::pkg::manifest_path(project)?;
     let project_root = project.root.as_path();
 
@@ -36,5 +40,6 @@ pub fn execute(project: &Project, args: AddArgs) -> Result<(), CliError> {
     result.lock.save(&lock_path).map_err(CliError::fatal)?;
 
     terminal::log(format!("Added {} → {}", args.alias, args.origin));
+    super::pkg::report_permissions(session, project_root, &result.lock.packages);
     Ok(())
 }

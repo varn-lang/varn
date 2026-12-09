@@ -3,6 +3,7 @@ use crate::{cli::PkgCommands, error::CliError};
 use std::path::Path;
 use vn_core::term::terminal;
 use vn_modules::project::{Manifest, Project};
+use vn_pipeline::Session;
 
 pub fn manifest_path(project: &Project) -> Result<&Path, CliError> {
     project
@@ -11,14 +12,60 @@ pub fn manifest_path(project: &Project) -> Result<&Path, CliError> {
         .ok_or_else(|| CliError::fatal("no vn.toml found — run `vn init` first"))
 }
 
-pub fn execute(project: &Project, cmd: PkgCommands) -> Result<(), CliError> {
+pub fn execute(session: &Session, project: &Project, cmd: PkgCommands) -> Result<(), CliError> {
     match cmd {
-        PkgCommands::Add(args) => super::add::execute(project, args),
+        PkgCommands::Add(args) => super::add::execute(session, project, args),
         PkgCommands::Remove(args) => super::remove::execute(project, args),
-        PkgCommands::Install => super::install::execute(project),
-        PkgCommands::Update => super::update::execute(project),
+        PkgCommands::Install => super::install::execute(session, project),
+        PkgCommands::Update => super::update::execute(session, project),
         PkgCommands::Tree => execute_tree(project),
         PkgCommands::Verify => execute_verify(project),
+    }
+}
+
+pub fn report_permissions(session: &Session, project_root: &Path, packages: &[LockPackage]) {
+    for pkg in packages {
+        let authority = match session.package_authority(project_root, &pkg.name) {
+            Ok(authority) => authority,
+            Err(error) => {
+                terminal::info(format!("cannot tell what '{}' needs: {error}", pkg.name));
+                continue;
+            }
+        };
+        if authority.missing.is_empty() {
+            continue;
+        }
+        terminal::log(format!(
+            "\n'{}' needs permissions that you have not given it:",
+            authority.package
+        ));
+        for reason in &authority.missing {
+            terminal::log(format!(
+                "  {:<11} {} ({}:{})",
+                reason.capability, reason.what, reason.file, reason.line
+            ));
+        }
+        let permissions: Vec<String> = authority
+            .permissions
+            .iter()
+            .map(|name| format!("\"{name}\""))
+            .collect();
+        terminal::log(format!(
+            "Without them it does not compile. If you trust it, write in vn.toml:\n\n  [permissions]\n  {} = [{}]",
+            quoted_key(&authority.package),
+            permissions.join(", ")
+        ));
+    }
+}
+
+fn quoted_key(name: &str) -> String {
+    if name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+    {
+        name.to_string()
+    } else {
+        format!("\"{name}\"")
     }
 }
 

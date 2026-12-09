@@ -66,6 +66,14 @@ impl Session {
         )
     }
 
+    pub fn package_authority(
+        &self,
+        project_root: &std::path::Path,
+        package: &str,
+    ) -> Result<crate::PackageAuthority, PipelineError> {
+        crate::authority::report::of_package(&self.resolver, project_root, package)
+    }
+
     pub fn shared_resolver(&self) -> Arc<ModuleResolver> {
         Arc::clone(&self.resolver)
     }

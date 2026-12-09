@@ -103,6 +103,64 @@ pub fn resolve_pkg_specifier_detailed(
     })
 }
 
+pub fn public_entries(package_root: &Path) -> Result<Vec<String>, String> {
+    let manifest = load_package_manifest(package_root)?;
+    let root = canonical_or_original(package_root);
+    let mut targets: Vec<PathBuf> = resolve_export_target(package_root, &manifest, &root, "")
+        .ok()
+        .into_iter()
+        .collect();
+    for target in manifest.exports.values() {
+        let relative = target.trim_start_matches(RELATIVE_EXPORT_PREFIX);
+        match relative.split_once('*') {
+            Some((prefix, suffix)) => {
+                for file in source_files(package_root)? {
+                    let name = vn_core::paths::portable_path(&file.to_string_lossy());
+                    let inside = name
+                        .strip_prefix(&vn_core::paths::portable_path(
+                            &package_root.to_string_lossy(),
+                        ))
+                        .unwrap_or(&name)
+                        .trim_start_matches('/');
+                    if inside.starts_with(prefix) && inside.ends_with(suffix) {
+                        targets.push(file);
+                    }
+                }
+            }
+            None => targets.push(package_root.join(relative)),
+        }
+    }
+    Ok(targets
+        .iter()
+        .filter_map(|target| canonical_or_string(target))
+        .filter(|path| Path::new(path).starts_with(Path::new(&root)))
+        .collect())
+}
+
+fn source_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut files = Vec::new();
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        let entries =
+            std::fs::read_dir(&dir).map_err(|e| format!("cannot read {}: {e}", dir.display()))?;
+        for entry in entries {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if path.is_dir() {
+                if path.file_name().is_none_or(|name| name != ENV_DIR_NAME) {
+                    pending.push(path);
+                }
+            } else if path
+                .extension()
+                .is_some_and(|ext| ext == vn_core::file_ext::SOURCE)
+            {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
 fn resolve_export_target(
     package_root: &Path,
     manifest: &Manifest,
