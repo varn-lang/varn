@@ -1,7 +1,6 @@
 use parking_lot::Mutex;
 use std::collections::VecDeque;
 use std::sync::OnceLock;
-use vn_core::sandbox::Capability;
 use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::NativeError;
@@ -111,40 +110,49 @@ vn_macros::vn_record! {
     struct DrawnItem;
 }
 
+fn check_size(w: i64, h: i64) -> Result<(), NativeError> {
+    if w <= 0 || h <= 0 {
+        return Err(NativeError::range_error(format!(
+            "ui.open: bad size ({w}x{h})"
+        )));
+    }
+    Ok(())
+}
+
+fn add_window(w: i64, h: i64, real: Option<u64>) -> i64 {
+    let mut all = windows().lock();
+    let id = all.len() as i64;
+    all.push(Some(Window {
+        alive: true,
+        closed: false,
+        w,
+        h,
+        events: VecDeque::new(),
+        commands: Vec::new(),
+        real,
+        canvas: vn_ui::Canvas::new(),
+        dark: true,
+        activated: Vec::new(),
+        typed: Vec::new(),
+    }));
+    id
+}
+
 natives! {
     class UiEvent {}
     class TypedText {}
-    open(ctx, title, w, h, headless) => {
-        if w <= 0 || h <= 0 {
-            return Err(NativeError::range_error(format!("ui.open: bad size ({w}x{h})")));
-        }
-        if !headless && !ctx.has_capability(Capability::Ui) {
-            return Err(NativeError::capability(Capability::Ui.name(), title));
-        }
-        let mut all = windows().lock();
-        let real = if !headless && w <= u32::MAX as i64 && h <= u32::MAX as i64 {
-            drop(all);
-            let r = vn_ui::try_open(title, w as u32, h as u32);
-            all = windows().lock();
-            r
+    open(title, w, h) => {
+        check_size(w, h)?;
+        let real = if w <= u32::MAX as i64 && h <= u32::MAX as i64 {
+            vn_ui::try_open(title, w as u32, h as u32)
         } else {
             None
         };
-        let id = all.len() as i64;
-        all.push(Some(Window {
-            alive: true,
-            closed: false,
-            w,
-            h,
-            events: VecDeque::new(),
-            commands: Vec::new(),
-            real,
-            canvas: vn_ui::Canvas::new(),
-            dark: true,
-            activated: Vec::new(),
-            typed: Vec::new(),
-        }));
-        Ok(id)
+        Ok(add_window(w, h, real))
+    },
+    openHeadless(w, h) => {
+        check_size(w, h)?;
+        Ok(add_window(w, h, None))
     },
     close(id) => {
         let real = with_win(id, |w| {

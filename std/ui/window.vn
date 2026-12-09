@@ -1,5 +1,6 @@
 import {
     open$,
+    openHeadless$,
     close$,
     setDark$,
     shouldClose$,
@@ -37,7 +38,7 @@ export class UiWindow {
 
     @capability("ui")
     static open(title: str, w: int, h: int, headless: bool = true): UiWindow {
-        return new UiWindow(open$(title, w, h, headless));
+        return new UiWindow(headless ? openHeadless$(w, h) : open$(title, w, h));
     }
 
     close(): void {
