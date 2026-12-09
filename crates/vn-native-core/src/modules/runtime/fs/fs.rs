@@ -201,6 +201,7 @@ natives! {
         let full_from = ctx.resolve_fs_path(from);
         let full_to = ctx.resolve_fs_path(to);
         require_copy(ctx, &full_from, &full_to)?;
+        ctx.require_fs_write(&full_from)?;
         fs::rename(&full_from, &full_to).map_err(|e| fs_error(e, &full_from.to_string_lossy()))
     },
     copyFile(ctx, from, to) => {

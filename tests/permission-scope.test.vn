@@ -55,3 +55,18 @@ print(refused)
         removeAll(root);
     });
 });
+
+await describe("moving a file out of a directory", async () => {
+    await it("needs permission to write where it was", async () => {
+        const root = project(`import { rename } from "std:fs"
+import { Path } from "std:path"
+const at = import.meta.dirname
+rename(Path.join(at, "outside", "kept.txt"), Path.join(at, "inside", "taken.txt"))
+`);
+        writeText(Path.join(root, "outside", "kept.txt"), "x");
+        const run = Process.exec(`${Process.currentExe()} run --allow-read=${root} --allow-write=${Path.join(root, "inside")} ${Path.join(root, "main.vn")}`);
+        expect(run.success).toBe(false);
+        expect(exists(Path.join(root, "outside", "kept.txt"))).toBe(true);
+        removeAll(root);
+    });
+});
