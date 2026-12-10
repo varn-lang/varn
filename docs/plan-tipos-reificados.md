@@ -68,6 +68,4 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - El sellado es una llamada nativa por nacimiento: `http_routing` pasa de unos
   160 a unos 205 ms (+30 %); el resto de la batería queda dentro del ruido. Se
   quita con una instrucción propia que el JIT resuelva en línea.
-- `dynamic[] as int[]` falla siempre en ejecución y el comprobador aún lo acepta;
-  debe rechazarlo.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.

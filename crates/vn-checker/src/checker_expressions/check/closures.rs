@@ -259,6 +259,22 @@ impl<'r> Checker<'r> {
                 .with_range(range));
             return;
         }
+        if !self.value_fits(rec, &target, &source, Some(expression), Some(bind))
+            && self.is_another_collection(source, target, bind)
+        {
+            let source_s = source.display(&self.ty_table, &bind.interner);
+            let target_s = target.display(&self.ty_table, &bind.interner);
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::InvalidAsCast,
+                    format!(
+                        "a '{source_s}' is never a '{target_s}': a collection keeps its element type; convert the elements"
+                    ),
+                )
+                .with_range(range),
+            );
+            return;
+        }
         if self.cast_related(rec, &source, &target, Some(expression), bind) {
             if !rec.decoder_returns.contains(&at.index())
                 && !self.value_fits(rec, &target, &source, Some(expression), Some(bind))

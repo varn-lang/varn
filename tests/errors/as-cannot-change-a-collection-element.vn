@@ -1,0 +1,5 @@
+// expect: error[VN3014]
+
+const loose: dynamic[] = [1]
+const ints = loose as int[]
+print(`${ints}`)

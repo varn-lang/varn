@@ -96,6 +96,9 @@ manda el código (Ley 12).
   vacío, y `is` y `as` comparan ese tipo: un `str[]` no es un `int[]` ni un
   `dynamic[]`. Los datos que nadie ha tipado (`Json.parse<dynamic>`) toman el
   primer tipo con el que se miran (`containers-keep-their-type.test.vn`).
+  Por eso `as` e `is` entre dos colecciones de elementos distintos son un error
+  (`as-cannot-change-a-collection-element.vn`,
+  `is-between-different-collections.vn`).
 - Los argumentos de una clase, un enum o una tarea se borran: `is` y `as` solo
   admiten `Box<int>` si el tipo de partida ya fija ese argumento; `Box<dynamic>`
   vale siempre, y `is Box` toma los que declare el tipo o los deja `dynamic`

@@ -106,12 +106,13 @@ impl<'r> Checker<'r> {
             | TypeKind::EnumVariant { .. }
             | TypeKind::TypePredicate { .. } => false,
         };
-        if !exact(self, held) || !exact(self, target) {
+        let another = self.is_another_collection(held, target, bind);
+        if !another && (!exact(self, held) || !exact(self, target)) {
             return;
         }
         let comparable = self.types_compatible_cached(&target, &held, Some(bind))
             || self.types_compatible_cached(&held, &target, Some(bind));
-        if comparable {
+        if comparable && !another {
             return;
         }
         let held_s = held.display(&self.ty_table, &bind.interner);

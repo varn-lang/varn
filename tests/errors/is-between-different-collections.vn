@@ -1,0 +1,4 @@
+// expect: error[VN3043]
+
+const words: str[] = []
+print(`${words is int[]}`)

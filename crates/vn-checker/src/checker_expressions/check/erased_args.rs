@@ -29,6 +29,32 @@ impl<'r> Checker<'r> {
         Type::resolved(table.intern(TypeKind::Generic(name, args, origin)))
     }
 
+    pub(crate) fn is_another_collection(
+        &mut self,
+        held: Type,
+        target: Type,
+        bind: &BindResult,
+    ) -> bool {
+        let held = held.non_nullified(std::sync::Arc::make_mut(&mut self.ty_table));
+        let target = target.non_nullified(std::sync::Arc::make_mut(&mut self.ty_table));
+        let same_kind = self
+            .collection_kind(held)
+            .is_some_and(|kind| self.collection_kind(target) == Some(kind));
+        same_kind
+            && self.open_parameters(held, bind).is_empty()
+            && self.open_parameters(target, bind).is_empty()
+            && !(self.types_compatible_cached(&target, &held, Some(bind))
+                && self.types_compatible_cached(&held, &target, Some(bind)))
+    }
+
+    fn collection_kind(&self, ty: Type) -> Option<BuiltinType> {
+        if matches!(self.ty_table.get(ty.0), TypeKind::Array(_)) {
+            return Some(BuiltinType::Array);
+        }
+        ty.builtin_of(&self.ty_table)
+            .filter(|_| self.is_structural_generic(ty))
+    }
+
     pub(crate) fn unproven_instance(
         &mut self,
         held: Type,
