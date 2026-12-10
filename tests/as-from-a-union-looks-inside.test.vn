@@ -1,0 +1,28 @@
+import { describe, it, expect } from "std:test";
+
+type Value = int | str | Value[]
+
+type Listed = int | str[] | int[]
+
+function words(value: Value): str {
+    try {
+        const held = value as str[];
+        return `${held.length}`
+    } catch (error) {
+        return error is TypeError ? "rejected" : "other"
+    }
+}
+
+await describe("`as` out of a union checks what the collection holds", async () => {
+    await it("and not only that it is an object", async () => {
+        const numbers: Value[] = [1];
+        expect(words(numbers)).toBe("rejected");
+        expect(words("a")).toBe("rejected");
+    });
+
+    await it("and accepts the member that really is one", async () => {
+        const names: str[] = ["a", "b"];
+        const listed: Listed = names;
+        expect((listed as str[]).length).toBe(2);
+    });
+});

@@ -76,18 +76,27 @@ impl<'a> FnEmitter<'a> {
         if matches!(to.non_nullable(self.tt), BackendTy::Literal(_)) {
             return true;
         }
-        let container = |t: BackendTy| {
+        let from = from.non_nullable(self.tt);
+        let to = to.non_nullable(self.tt);
+        let collection = |t: BackendTy| {
             matches!(
-                t.non_nullable(self.tt),
-                BackendTy::Array(_)
-                    | BackendTy::Map(..)
-                    | BackendTy::Set(_)
-                    | BackendTy::Tuple(_)
-                    | BackendTy::Record(_)
-                    | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
+                t,
+                BackendTy::Array(_) | BackendTy::Map(..) | BackendTy::Set(_) | BackendTy::Tuple(_)
             )
         };
-        container(from) && container(to)
+        let shaped = |t: BackendTy| {
+            matches!(
+                t,
+                BackendTy::Record(_) | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
+            )
+        };
+        if collection(to) {
+            return from != to;
+        }
+        shaped(to)
+            && (collection(from)
+                || shaped(from)
+                || matches!(from, BackendTy::Dynamic(vn_tir::DynReason::Union(_))))
     }
 
     fn check_structure(&self, inner: TirExpr, ty: BackendTy) -> TirExpr {
