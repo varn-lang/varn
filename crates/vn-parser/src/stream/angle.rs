@@ -194,6 +194,7 @@ impl TokenStream {
             splits: self.split_tokens.len(),
             names: self.name_tokens.len(),
             diagnostics: self.errors.len(),
+            nodes: self.arena.mark(),
         }
     }
 
@@ -204,6 +205,7 @@ impl TokenStream {
         self.split_tokens.truncate(state.splits);
         self.name_tokens.truncate(state.names);
         self.errors.truncate(state.diagnostics);
+        self.arena.truncate(state.nodes);
     }
 }
 
@@ -214,4 +216,5 @@ pub struct StreamState {
     splits: usize,
     names: usize,
     diagnostics: usize,
+    nodes: vn_core::ast::ArenaMark,
 }

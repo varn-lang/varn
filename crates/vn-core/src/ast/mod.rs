@@ -11,7 +11,7 @@ pub mod program;
 pub mod stmt;
 pub mod types;
 
-pub use arena::{AstArena, ExprId, StmtId};
+pub use arena::{ArenaMark, AstArena, ExprId, StmtId};
 pub use program::{DocBlock, Program};
 
 pub use decl::{

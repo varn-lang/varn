@@ -32,6 +32,12 @@ pub struct StmtNode {
     pub kind: StmtKind,
 }
 
+#[derive(Clone, Copy)]
+pub struct ArenaMark {
+    exprs: usize,
+    stmts: usize,
+}
+
 #[derive(Debug, Default)]
 pub struct AstArena {
     exprs: Vec<ExprNode>,
@@ -41,6 +47,18 @@ pub struct AstArena {
 impl AstArena {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn mark(&self) -> ArenaMark {
+        ArenaMark {
+            exprs: self.exprs.len(),
+            stmts: self.stmts.len(),
+        }
+    }
+
+    pub fn truncate(&mut self, mark: ArenaMark) {
+        self.exprs.truncate(mark.exprs);
+        self.stmts.truncate(mark.stmts);
     }
 
     pub fn alloc_expr(&mut self, kind: ExprKind, range: SourceRange) -> ExprId {
