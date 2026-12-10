@@ -110,9 +110,11 @@ impl<'r> Checker<'r> {
             .iter()
             .map(|member| Type::resolved(*member))
             .find(|member| {
-                member
-                    .num_kind()
-                    .is_some_and(|kind| kind != tested && kind.is_int() == tested.is_int())
+                member.num_kind().is_some_and(|kind| {
+                    kind != tested
+                        && vn_core::RuntimeKind::of_num(kind)
+                            == vn_core::RuntimeKind::of_num(tested)
+                })
             })
     }
 

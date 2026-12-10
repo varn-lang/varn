@@ -183,6 +183,10 @@ fn write_vm_value_csv(out: &mut String, ctx: &ExecCtx, val: VmValue, delimiter: 
         out.push_str(&val.as_int().to_string());
         return;
     }
+    if val.is_u64() {
+        out.push_str(&val.as_u64().to_string());
+        return;
+    }
     if val.is_f64() {
         let f = val.as_f64();
         if f.is_finite() {

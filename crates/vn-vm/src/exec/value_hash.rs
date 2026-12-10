@@ -14,9 +14,12 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
     if depth > MAX_DEPTH {
         return;
     }
-    if heap.is_int(v) {
+    if let Some(n) = v.integral() {
         0u8.hash(h);
-        heap.as_int(v).hash(h);
+        match i64::try_from(n) {
+            Ok(small) => small.hash(h),
+            Err(_) => n.hash(h),
+        }
         return;
     }
     if v.is_f64() {

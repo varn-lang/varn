@@ -68,6 +68,9 @@ fn natural_scalar_cmp(ctx: &dyn NativeCtx, a: VmValue, b: VmValue) -> Option<Ord
     if ctx.is_int(a) && ctx.is_int(b) {
         return Some(ctx.as_int(a).cmp(&ctx.as_int(b)));
     }
+    if a.is_u64() && b.is_u64() {
+        return Some(a.as_u64().cmp(&b.as_u64()));
+    }
     if a.is_f64() && b.is_f64() {
         return Some(a.as_f64().total_cmp(&b.as_f64()));
     }

@@ -14,6 +14,7 @@ pub(crate) fn value_kind_name(v: VmValue) -> &'static str {
         KIND_HEAP => K::Object.name(),
         KIND_SSO => K::Str.name(),
         KIND_CHAR => K::Char.name(),
+        KIND_U64 => K::U64.name(),
         _ => vn_core::LangPrimitive::Dynamic.name(),
     }
 }
@@ -34,7 +35,7 @@ impl FrameStore {
         let (dc, di) = self.slot(id, dst);
         if sc == dc {
             match sc {
-                SlotClass::Gpr => self.gpr[di] = self.gpr[si],
+                SlotClass::Gpr | SlotClass::Uns => self.gpr[di] = self.gpr[si],
                 SlotClass::Fpr => self.fpr[di] = self.fpr[si],
                 SlotClass::Ref => self.refs[di] = self.refs[si],
                 SlotClass::Dyn => self.dyn_[di] = self.dyn_[si],
@@ -57,7 +58,7 @@ impl FrameStore {
         let (dc, di) = self.slot(dst_id, dst);
         if sc == dc {
             match sc {
-                SlotClass::Gpr => {
+                SlotClass::Gpr | SlotClass::Uns => {
                     let v = self.gpr[si];
                     self.gpr[di] = v;
                 }
@@ -84,6 +85,7 @@ impl FrameStore {
     pub(crate) fn box_slot(&self, class: SlotClass, i: usize) -> VmValue {
         match class {
             SlotClass::Gpr => VmValue::from_int(self.gpr[i]),
+            SlotClass::Uns => VmValue::from_u64(self.gpr[i] as u64),
             SlotClass::Fpr => VmValue::from_f64(self.fpr[i]),
             SlotClass::Ref => self.refs[i].map_or(VmValue::null(), VmValue::from_heap),
             SlotClass::Dyn => self.dyn_[i],
@@ -98,6 +100,12 @@ impl FrameStore {
                     return Err(rejected(vn_core::RuntimeKind::Int.name(), v));
                 }
                 self.gpr[i] = v.as_int();
+            }
+            SlotClass::Uns => {
+                if !v.is_u64() {
+                    return Err(rejected(vn_core::RuntimeKind::U64.name(), v));
+                }
+                self.gpr[i] = v.as_u64() as i64;
             }
             SlotClass::Fpr => {
                 if v.is_f64() {
@@ -150,6 +158,7 @@ impl FrameStore {
             let (class, i) = self.slot(id, r);
             match class {
                 SlotClass::Gpr => self.gpr[i] = if v.is_int() { v.as_int() } else { 0 },
+                SlotClass::Uns => self.gpr[i] = if v.is_u64() { v.as_u64() as i64 } else { 0 },
                 SlotClass::Fpr => self.fpr[i] = if v.is_f64() { v.as_f64() } else { 0.0 },
                 SlotClass::Ref => self.refs[i] = v.is_heap().then(|| v.as_heap()),
                 SlotClass::Dyn => self.dyn_[i] = v,

@@ -26,6 +26,7 @@ pub(super) fn emit_inst(
     let dest_ty = dest.map(|d| ctx.ssa.value_ty(d));
     let v = match op {
         SsaOp::ConstInt(n) => b.ins().iconst(types::I64, *n),
+        SsaOp::ConstU64(n) => b.ins().iconst(types::I64, *n as i64),
         SsaOp::ConstFloat(f) => b.ins().f64const(*f),
         SsaOp::ConstBool(x) => b.ins().iconst(types::I64, i64::from(*x)),
         SsaOp::Convert { operand, conv } => {
@@ -74,16 +75,20 @@ pub(super) fn emit_inst(
                     Out::Native(b.ins().fcvt_from_sint(types::F64, a))
                 }
                 (SlotKind::Int, SlotKind::Int)
+                | (SlotKind::U64, SlotKind::U64)
                 | (SlotKind::Float, SlotKind::Float)
                 | (SlotKind::Bool, SlotKind::Bool)
                 | (SlotKind::Char, SlotKind::Char)
                 | (SlotKind::Bool, SlotKind::Int)
                 | (SlotKind::Int, SlotKind::Bool) => Out::Native(a),
-                (SlotKind::Int | SlotKind::Float | SlotKind::Bool | SlotKind::Char, to)
-                    if is_heap(to) =>
-                {
-                    Out::Boxed(heap::boxed_value(b, ctx, values, *operand)?)
-                }
+                (
+                    SlotKind::Int
+                    | SlotKind::U64
+                    | SlotKind::Float
+                    | SlotKind::Bool
+                    | SlotKind::Char,
+                    to,
+                ) if is_heap(to) => Out::Boxed(heap::boxed_value(b, ctx, values, *operand)?),
                 (from, _) if is_heap(from) => Out::Boxed(a),
                 (from, to) => return Err(format!("from_ssa: cast {from:?} -> {to:?}")),
             }));

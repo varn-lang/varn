@@ -71,7 +71,8 @@ fn field_trusts_dest(
         | K::Enum
         | K::TaskHandle
         | K::Bytes
-        | K::AsyncGenerator => false,
+        | K::AsyncGenerator
+        | K::U64 => false,
     }
 }
 
@@ -224,6 +225,7 @@ fn emit_get_fixed_field_native(
     let merge_ty = match dest {
         vn_types::register_meta::SlotKind::Float => types::F64,
         vn_types::register_meta::SlotKind::Int
+        | vn_types::register_meta::SlotKind::U64
         | vn_types::register_meta::SlotKind::Bool
         | vn_types::register_meta::SlotKind::Char
         | vn_types::register_meta::SlotKind::Str

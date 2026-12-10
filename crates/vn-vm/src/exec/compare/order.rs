@@ -64,6 +64,9 @@ pub fn lt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     if heap.is_int(a) && heap.is_int(b) {
         return heap.as_int(a) < heap.as_int(b);
     }
+    if let (Some(x), Some(y)) = (a.integral(), b.integral()) {
+        return x < y;
+    }
     if let Some(order) = text_order(a, b, heap) {
         return order == std::cmp::Ordering::Less;
     }
@@ -107,8 +110,8 @@ pub fn lt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
 }
 
 pub fn lte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
-    if heap.is_int(a) && heap.is_int(b) {
-        return heap.as_int(a) <= heap.as_int(b);
+    if let (Some(x), Some(y)) = (a.integral(), b.integral()) {
+        return x <= y;
     }
     !gt_heap(a, b, heap)
 }
@@ -118,8 +121,8 @@ pub fn gt_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
 }
 
 pub fn gte_heap(a: VmValue, b: VmValue, heap: &Heap) -> bool {
-    if heap.is_int(a) && heap.is_int(b) {
-        return heap.as_int(a) >= heap.as_int(b);
+    if let (Some(x), Some(y)) = (a.integral(), b.integral()) {
+        return x >= y;
     }
     !lt_heap(a, b, heap)
 }

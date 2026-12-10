@@ -114,6 +114,7 @@ pub(super) fn spill(
         };
         let boxed = match ctx.ssa.value_ty(v) {
             vn_types::register_meta::SlotKind::Int => super::super::super::emit::box_int(b, x),
+            vn_types::register_meta::SlotKind::U64 => super::super::super::emit::box_u64(b, x),
             vn_types::register_meta::SlotKind::Float => super::super::super::emit::box_f64(b, x),
             vn_types::register_meta::SlotKind::Bool => super::super::super::emit::box_bool(b, x),
             vn_types::register_meta::SlotKind::Char => super::super::super::emit::box_char(b, x),

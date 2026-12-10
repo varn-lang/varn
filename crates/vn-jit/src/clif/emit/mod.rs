@@ -20,6 +20,16 @@ pub(super) fn box_int(
     b.ins().iconcat(tag, v)
 }
 
+pub(super) fn box_u64(
+    b: &mut FunctionBuilder,
+    v: cranelift_codegen::ir::Value,
+) -> cranelift_codegen::ir::Value {
+    let tag = b
+        .ins()
+        .iconst(types::I64, vn_types::vm_value::KIND_U64 as i64);
+    b.ins().iconcat(tag, v)
+}
+
 pub(super) fn box_bool(
     b: &mut FunctionBuilder,
     v: cranelift_codegen::ir::Value,

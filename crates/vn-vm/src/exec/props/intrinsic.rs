@@ -120,6 +120,8 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
     }
     let kind = if val.is_int() {
         vn_core::RuntimeKind::Int
+    } else if val.is_u64() {
+        vn_core::RuntimeKind::U64
     } else if val.is_f64() {
         vn_core::RuntimeKind::Float
     } else if val.is_bool() {

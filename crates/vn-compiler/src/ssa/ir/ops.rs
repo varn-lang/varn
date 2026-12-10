@@ -4,6 +4,7 @@ use vn_types::ssa::SsaOp;
 pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
     match kind {
         SsaOp::ConstInt(_) => Some(BackendTy::INT),
+        SsaOp::ConstU64(_) => Some(BackendTy::Num(vn_core::NumKind::U64)),
         SsaOp::ConstFloat(_) => Some(BackendTy::FLOAT),
         SsaOp::ConstBool(_) => Some(BackendTy::Bool),
         SsaOp::ConstStr(_) => Some(BackendTy::Str),

@@ -13,6 +13,7 @@ fn bool_out(b: &mut FunctionBuilder, cond: Value, dest: Option<SlotKind>) -> Out
     match dest {
         Some(SlotKind::Bool) => Out::Native(cond),
         Some(SlotKind::Int)
+        | Some(SlotKind::U64)
         | Some(SlotKind::Float)
         | Some(SlotKind::Char)
         | Some(SlotKind::Str)

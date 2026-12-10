@@ -4,6 +4,7 @@ impl SsaOp {
     pub fn for_each_use(&self, mut f: impl FnMut(ValueId)) {
         match self {
             SsaOp::ConstInt(_)
+            | SsaOp::ConstU64(_)
             | SsaOp::ConstFloat(_)
             | SsaOp::ConstBool(_)
             | SsaOp::ConstNull
@@ -176,6 +177,7 @@ impl SsaOp {
     pub fn for_each_use_mut(&mut self, mut f: impl FnMut(&mut ValueId)) {
         match self {
             SsaOp::ConstInt(_)
+            | SsaOp::ConstU64(_)
             | SsaOp::ConstFloat(_)
             | SsaOp::ConstBool(_)
             | SsaOp::ConstNull

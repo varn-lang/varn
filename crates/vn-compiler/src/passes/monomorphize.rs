@@ -78,6 +78,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     changed = true;
                 }
                 SsaOp::ConstInt(_)
+                | SsaOp::ConstU64(_)
                 | SsaOp::ConstFloat(_)
                 | SsaOp::ConstBool(_)
                 | SsaOp::ConstStr(_)

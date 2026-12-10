@@ -16,6 +16,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         }
         other @ SsaOp::KindOf { .. }
         | other @ SsaOp::ConstInt(_)
+        | other @ SsaOp::ConstU64(_)
         | other @ SsaOp::ConstFloat(_)
         | other @ SsaOp::ConstBool(_)
         | other @ SsaOp::ConstStr(_)

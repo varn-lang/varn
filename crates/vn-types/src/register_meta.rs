@@ -3,6 +3,7 @@
 )]
 pub enum SlotKind {
     Int,
+    U64,
     Float,
     Bool,
     Char,
@@ -19,6 +20,7 @@ impl SlotKind {
         use vn_core::ArrayStorage;
         match self {
             SlotKind::Int => ArrayStorage::Int,
+            SlotKind::U64 => ArrayStorage::Boxed,
             SlotKind::Float => ArrayStorage::Float,
             SlotKind::Char => ArrayStorage::Char,
             SlotKind::Bool => ArrayStorage::Bool,
@@ -31,6 +33,7 @@ impl SlotKind {
         use vn_core::ValueConv;
         match self {
             SlotKind::Int => Some(ValueConv::ExpectInt),
+            SlotKind::U64 => Some(ValueConv::NarrowU64),
             SlotKind::Float => Some(ValueConv::ExpectFloat),
             SlotKind::Bool => Some(ValueConv::ExpectBool),
             SlotKind::Char => Some(ValueConv::ExpectChar),
@@ -46,6 +49,7 @@ impl SlotKind {
 )]
 pub enum SlotClass {
     Gpr,
+    Uns,
     Fpr,
     Ref,
     Dyn,
@@ -56,6 +60,7 @@ impl SlotClass {
     pub fn of_kind(kind: SlotKind) -> Self {
         match kind {
             SlotKind::Int => SlotClass::Gpr,
+            SlotKind::U64 => SlotClass::Uns,
             SlotKind::Float => SlotClass::Fpr,
             SlotKind::Ref => SlotClass::Ref,
             SlotKind::Dynamic | SlotKind::Bool | SlotKind::Char | SlotKind::Str => SlotClass::Dyn,
@@ -65,7 +70,7 @@ impl SlotClass {
     #[inline(always)]
     pub fn index(self) -> usize {
         match self {
-            SlotClass::Gpr => 0,
+            SlotClass::Gpr | SlotClass::Uns => 0,
             SlotClass::Fpr => 1,
             SlotClass::Ref => 2,
             SlotClass::Dyn => 3,

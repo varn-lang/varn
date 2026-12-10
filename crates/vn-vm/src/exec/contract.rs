@@ -83,12 +83,7 @@ fn fits_width_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResul
     };
     let kind = vn_core::NumKind::of(&ctx.str_repr_borrowed(*width));
     let fits = kind.is_some_and(|kind| match kind {
-        vn_core::NumKind::Int(vn_core::IntKind::U64) => {
-            (ctx.is_int(*value) && ctx.as_int(*value) >= 0)
-                || ctx
-                    .as_bigint(*value)
-                    .is_some_and(|big| u64::try_from(big).is_ok())
-        }
+        vn_core::NumKind::Int(vn_core::IntKind::U64) => value.is_u64(),
         vn_core::NumKind::Int(width) => {
             ctx.is_int(*value) && width.contains(i128::from(ctx.as_int(*value)))
         }
@@ -112,44 +107,7 @@ fn u64_binary_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResul
         .ok()
         .and_then(|at| vn_core::BinOp::ALL.get(at).copied())
         .ok_or_else(|| NativeError::type_error("u64-binary: unknown operator"))?;
-    let (a, b) = (u64_operand(ctx, *lhs)?, u64_operand(ctx, *rhs)?);
-    match vn_core::u64_binary(op, a, b) {
-        Ok(vn_core::U64Outcome::Test(holds)) => Ok(VmValue::from_bool(holds)),
-        Ok(vn_core::U64Outcome::Value(value)) => Ok(match i64::try_from(value) {
-            Ok(small) => VmValue::from_int(small),
-            Err(_) => ctx.alloc_bigint(value.into()),
-        }),
-        Err(fault) => Err(u64_fault(fault, op, a, b)),
-    }
-}
-
-fn u64_operand(ctx: &mut dyn NativeCtx, value: VmValue) -> Result<u64, NativeError> {
-    let operand = if value.is_int() {
-        u64::try_from(value.as_int()).ok()
-    } else {
-        ctx.as_bigint(value).and_then(|big| u64::try_from(big).ok())
-    };
-    operand.ok_or_else(|| NativeError::type_error("u64-binary: an operand is not a u64"))
-}
-
-#[cold]
-fn u64_fault(fault: vn_core::U64Fault, op: vn_core::BinOp, a: u64, b: u64) -> NativeError {
-    let written = format!("{a} {} {b}", op.symbol());
-    match fault {
-        vn_core::U64Fault::DivisionByZero => {
-            NativeError::division_by_zero(format!("{written}: division by zero"))
-        }
-        vn_core::U64Fault::Overflow => {
-            NativeError::integer_overflow(format!("integer overflow: {written} does not fit u64"))
-        }
-        vn_core::U64Fault::ShiftAmount => NativeError::range_error(format!(
-            "{written}: the shift amount must be within 0..={}",
-            vn_core::SHIFT_MAX
-        )),
-        vn_core::U64Fault::NotNumeric => {
-            NativeError::type_error(format!("{written}: not a u64 operation"))
-        }
-    }
+    crate::exec::arith::u64_binary(op, *lhs, *rhs)
 }
 
 fn adopt_elements_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {

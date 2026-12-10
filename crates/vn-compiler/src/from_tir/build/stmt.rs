@@ -79,9 +79,7 @@ impl<'m> Builder<'m> {
                     }
                     None => match declared {
                         BackendTy::Literal(_) => self.zero_value(declared.representation()),
-                        BackendTy::Num(vn_core::NumKind::Int(_)) => {
-                            self.emit(SsaOp::ConstInt(0), declared)
-                        }
+                        BackendTy::Num(vn_core::NumKind::Int(_)) => self.int_literal(0, declared),
                         BackendTy::Num(vn_core::NumKind::Float(_)) => {
                             self.emit(SsaOp::ConstFloat(0.0), declared)
                         }

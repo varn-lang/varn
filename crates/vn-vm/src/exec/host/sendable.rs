@@ -16,6 +16,9 @@ pub(super) fn to_sendable(
     if val.is_int() {
         return Ok(vn_types::value::SendValue::Int(val.as_int()));
     }
+    if val.is_u64() {
+        return Ok(vn_types::value::SendValue::U64(val.as_u64()));
+    }
     if let Some(c) = val.as_char() {
         return Ok(vn_types::value::SendValue::Char(c));
     }

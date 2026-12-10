@@ -4,6 +4,7 @@ use vn_types::ssa::SsaOp;
 pub fn inst_kind(kind: &SsaOp) -> String {
     match kind {
         SsaOp::ConstInt(n) => format!("int {n}"),
+        SsaOp::ConstU64(n) => format!("u64 {n}"),
         SsaOp::ConstFloat(n) => format!("float {n}"),
         SsaOp::ConstBool(b) => format!("bool {b}"),
         SsaOp::ConstStr(s) => format!("str {s:?}"),

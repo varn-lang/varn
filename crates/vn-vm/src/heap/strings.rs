@@ -254,6 +254,8 @@ impl HeapInner {
         } else if nv.is_int() {
             let mut buf = [0u8; INT_MAX_DIGITS];
             let _ = out.write_str(itoa(nv.as_int(), &mut buf));
+        } else if nv.is_u64() {
+            let _ = write!(out, "{}", nv.as_u64());
         } else if nv.is_f64() {
             let _ = vn_core::write_float(out, nv.as_f64());
         } else if nv.is_sso() {

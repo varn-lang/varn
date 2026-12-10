@@ -214,6 +214,7 @@ pub(crate) fn store_compact_native(
     let slot_v = b.ins().iconst(types::I64, slot as i64);
     let boxed = match value {
         SlotKind::Int => emit::box_int(b, native),
+        SlotKind::U64 => emit::box_u64(b, native),
         SlotKind::Bool => emit::box_bool(b, native),
         SlotKind::Char => emit::box_char(b, native),
         SlotKind::Float => emit::box_f64(b, native),

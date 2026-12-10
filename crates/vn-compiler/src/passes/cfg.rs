@@ -199,6 +199,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                     .filter_map(|i| match &i.kind {
                         SsaOp::Try { handler } => Some(*handler),
                         SsaOp::ConstInt(_)
+                        | SsaOp::ConstU64(_)
                         | SsaOp::ConstFloat(_)
                         | SsaOp::ConstBool(_)
                         | SsaOp::ConstStr(_)

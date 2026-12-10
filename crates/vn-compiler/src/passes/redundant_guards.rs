@@ -22,6 +22,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 } else if matches!(
                     &inst.kind,
                     SsaOp::ConstInt(_)
+                        | SsaOp::ConstU64(_)
                         | SsaOp::ConstFloat(_)
                         | SsaOp::ConstBool(_)
                         | SsaOp::ConstStr(_)

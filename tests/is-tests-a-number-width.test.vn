@@ -8,15 +8,28 @@ function describeByte(v: u8 | str | null): str {
     return v is u8 ? "byte " + v.toString() : "other"
 }
 
+function tell(v: u64 | int): str {
+    return v is u64 ? "u64" : "int"
+}
+
 await describe("`is` with a fixed width asks whether the value is one", async () => {
     await it("like `as` does from dynamic", async () => {
-        expect(widths(5)).toBe("true true true false");
-        expect(widths(300)).toBe("false true true false");
+        expect(widths(5)).toBe("true true false false");
+        expect(widths(300)).toBe("false true false false");
         expect(widths(-1)).toBe("false true false false");
         expect(widths(u64.MAX_VALUE)).toBe("false false true false");
+        expect(widths(5 as u64)).toBe("false false true false");
         expect(widths(0.5)).toBe("false false false true");
         expect(widths(0.1)).toBe("false false false false");
         expect(widths("5")).toBe("false false false false");
+    });
+
+    await it("a u64 is neither an int nor a bigint", async () => {
+        const wide: dynamic = u64.MAX_VALUE;
+        const small: dynamic = 5 as u64;
+        expect(`${wide is int} ${wide is bigint} ${small is int} ${small is u64}`).toBe("false false false true");
+        expect(tell(7 as u64)).toBe("u64");
+        expect(tell(7)).toBe("int");
     });
 
     await it("and narrows a union", async () => {

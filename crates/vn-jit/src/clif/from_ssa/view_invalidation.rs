@@ -17,6 +17,7 @@ pub(super) fn may_collect(ssa: &SsaProto, op: &SsaOp) -> bool {
 pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
     match op {
         SsaOp::ConstInt(_)
+        | SsaOp::ConstU64(_)
         | SsaOp::ConstFloat(_)
         | SsaOp::ConstBool(_)
         | SsaOp::ConstNull

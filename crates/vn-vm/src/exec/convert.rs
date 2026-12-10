@@ -32,6 +32,12 @@ fn numeric_of(v: VmValue, heap: &Heap) -> VmResult<Numeric> {
     if v.is_f64() {
         return Ok(Numeric::Float(v.as_f64()));
     }
+    if v.is_u64() {
+        return Ok(match i64::try_from(v.as_u64()) {
+            Ok(small) => Numeric::Int(small),
+            Err(_) => Numeric::Big(BigInt::from(v.as_u64())),
+        });
+    }
     let obj = if v.is_heap() {
         heap.get(v.as_heap())
     } else {
@@ -132,13 +138,6 @@ fn not_a(expected: LangPrimitive, nullable: bool, v: VmValue, heap: &Heap) -> Ru
     ))
 }
 
-fn u64_value(n: u64, heap: &mut Heap) -> VmValue {
-    match i64::try_from(n) {
-        Ok(small) => VmValue::from_int(small),
-        Err(_) => heap.alloc_bigint(BigInt::from(n)),
-    }
-}
-
 fn u64_overflow(what: impl std::fmt::Display) -> RuntimeError {
     RuntimeError::integer_overflow(format!("integer overflow: {what} does not fit u64"))
 }
@@ -151,18 +150,17 @@ fn u64_of(n: Numeric) -> VmResult<u64> {
     }
 }
 
-fn narrow_u64(v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
-    let n = numeric_of(v, heap)?;
-    Ok(u64_value(u64_of(n)?, heap))
+fn narrow_u64(v: VmValue, heap: &Heap) -> VmResult<VmValue> {
+    Ok(VmValue::from_u64(u64_of(numeric_of(v, heap)?)?))
 }
 
 fn u64_to_bits(v: VmValue, heap: &Heap) -> VmResult<VmValue> {
     Ok(VmValue::from_int(u64_of(numeric_of(v, heap)?)? as i64))
 }
 
-fn u64_from_bits(v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+fn u64_from_bits(v: VmValue, heap: &Heap) -> VmResult<VmValue> {
     match numeric_of(v, heap)? {
-        Numeric::Int(bits) => Ok(u64_value(bits as u64, heap)),
+        Numeric::Int(bits) => Ok(VmValue::from_u64(bits as u64)),
         Numeric::Float(_) | Numeric::Big(_) | Numeric::Dec(_) => {
             Err(RuntimeError::new("convert: not a bit pattern"))
         }

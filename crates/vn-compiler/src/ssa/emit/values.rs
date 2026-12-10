@@ -33,6 +33,7 @@ pub(super) fn emit_value(
     let line = inst.line;
     match &inst.kind {
         SsaOp::ConstInt(n) => scalars::emit_const_int(chunk, d, *n, line),
+        SsaOp::ConstU64(n) => scalars::emit_const_u64(chunk, d, *n, line),
         SsaOp::ConstFloat(f) => scalars::emit_const_float(chunk, d, *f, line),
         SsaOp::ConstBool(b) => scalars::emit_const_bool(chunk, d, *b, line),
         SsaOp::ConstStr(s) => scalars::emit_const_str(chunk, d, s, line),

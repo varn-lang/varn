@@ -90,7 +90,8 @@ pub(super) fn emit_get(
             .unwrap_or(SlotKind::Dynamic)
         {
             SlotKind::Int => Out::Native(res),
-            SlotKind::Float
+            SlotKind::U64
+            | SlotKind::Float
             | SlotKind::Bool
             | SlotKind::Char
             | SlotKind::Str

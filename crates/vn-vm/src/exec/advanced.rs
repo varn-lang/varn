@@ -17,6 +17,9 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     if val.is_f64() {
         return RuntimeKind::Float.name();
     }
+    if val.is_u64() {
+        return RuntimeKind::U64.name();
+    }
     if val.is_sso() {
         return RuntimeKind::Str.name();
     }
@@ -84,6 +87,7 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
                     f == f.floor()
                 })
         }
+        n if n == vn_core::RuntimeKind::U64.name() => return obj.is_u64(),
         n if n == vn_core::RuntimeKind::Float.name() => return obj.is_f64() || obj.is_int(),
         n if n == vn_core::RuntimeKind::Bool.name() => return obj.is_bool(),
         n if n == vn_core::RuntimeKind::Null.name() => return obj.is_null(),

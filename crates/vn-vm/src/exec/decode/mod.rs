@@ -20,6 +20,14 @@ pub(super) fn rebuild(heap: &mut Heap, layout: &ObjectLayout, values: Vec<VmValu
     }
 }
 
+pub(crate) fn to_u64(heap: &Heap, v: VmValue) -> Option<VmValue> {
+    let value = match v.integral() {
+        Some(n) => u64::try_from(n).ok(),
+        None => heap.bigint_of(v).and_then(|big| u64::try_from(big).ok()),
+    };
+    value.map(VmValue::from_u64)
+}
+
 pub(super) struct ProjectionPlan {
     shape: std::rc::Rc<vn_types::Shape>,
     sources: Vec<(usize, Option<usize>)>,

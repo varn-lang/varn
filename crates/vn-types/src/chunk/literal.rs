@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-static LITERAL_VARIANTS: [&str; 8] = [
+static LITERAL_VARIANTS: [&str; 9] = [
     vn_core::RuntimeKind::Null.name(),
     vn_core::RuntimeKind::Bool.name(),
     vn_core::RuntimeKind::Int.name(),
@@ -9,6 +9,7 @@ static LITERAL_VARIANTS: [&str; 8] = [
     vn_core::RuntimeKind::BigInt.name(),
     vn_core::RuntimeKind::Decimal.name(),
     vn_core::RuntimeKind::Char.name(),
+    vn_core::RuntimeKind::U64.name(),
 ];
 
 pub(super) mod rc_str_serde {
@@ -46,6 +47,7 @@ pub enum Literal {
     BigInt(num_bigint::BigInt),
     Decimal(bigdecimal::BigDecimal),
     Char(char),
+    U64(u64),
 }
 
 impl PartialEq for Literal {
@@ -54,6 +56,7 @@ impl PartialEq for Literal {
             (Self::Null, Self::Null) => true,
             (Self::Bool(a), Self::Bool(b)) => a == b,
             (Self::Int(a), Self::Int(b)) => a == b,
+            (Self::U64(a), Self::U64(b)) => a == b,
 
             (Self::Float(a), Self::Float(b)) => a.to_bits() == b.to_bits(),
             (Self::Str(a), Self::Str(b)) => a == b,
@@ -92,6 +95,7 @@ impl serde::Serialize for Literal {
                 &d.to_plain_string(),
             ),
             Literal::Char(c) => ser.serialize_newtype_variant("Literal", 7, LITERAL_VARIANTS[7], c),
+            Literal::U64(n) => ser.serialize_newtype_variant("Literal", 8, LITERAL_VARIANTS[8], n),
         }
     }
 }
@@ -129,9 +133,10 @@ impl<'de> serde::Deserialize<'de> for Literal {
                             .map_err(|_| de::Error::custom("malformed decimal literal"))
                     }
                     7 => Ok(Literal::Char(variant.newtype_variant()?)),
+                    8 => Ok(Literal::U64(variant.newtype_variant()?)),
                     _ => Err(de::Error::unknown_variant(
                         &idx.to_string(),
-                        &["0", "1", "2", "3", "4", "5", "6", "7"],
+                        &["0", "1", "2", "3", "4", "5", "6", "7", "8"],
                     )),
                 }
             }
@@ -153,6 +158,7 @@ impl std::hash::Hash for Literal {
             Self::BigInt(b) => b.hash(state),
             Self::Decimal(d) => d.as_bigint_and_scale().hash(state),
             Self::Char(c) => c.hash(state),
+            Self::U64(n) => n.hash(state),
         }
     }
 }

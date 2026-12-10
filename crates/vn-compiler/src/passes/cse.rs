@@ -9,6 +9,7 @@ use std::sync::Arc;
 #[derive(PartialEq, Eq, Hash)]
 enum Key {
     Int(i64),
+    U64(u64),
     FloatBits(u64),
     Bool(bool),
     Str(Arc<str>),
@@ -156,6 +157,7 @@ fn resolve(rewrites: &FxHashMap<Value, Value>, v: Value) -> u32 {
 fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
     Some(match kind {
         SsaOp::ConstInt(i) => Key::Int(*i),
+        SsaOp::ConstU64(i) => Key::U64(*i),
         SsaOp::ConstFloat(f) => Key::FloatBits(f.to_bits()),
         SsaOp::ConstBool(b) => Key::Bool(*b),
         SsaOp::ConstStr(s) => Key::Str(s.clone()),

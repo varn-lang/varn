@@ -24,6 +24,7 @@ pub(crate) fn resolve_constants(proto: &FunctionProto, heap: &mut Heap) -> Vec<V
                 Literal::BigInt(n) => heap.alloc_bigint(n.clone()),
                 Literal::Decimal(d) => heap.alloc_decimal(d.clone()),
                 Literal::Char(c) => VmValue::from_char(*c),
+                Literal::U64(n) => VmValue::from_u64(*n),
             },
             PoolEntry::Function(_) => VmValue::null(),
             PoolEntry::Shape(_) => VmValue::null(),

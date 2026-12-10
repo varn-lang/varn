@@ -159,6 +159,7 @@ fn window_size(kind: &SsaOp) -> u32 {
 
         SsaOp::BuildArraySpread { .. }
         | SsaOp::ConstInt(_)
+        | SsaOp::ConstU64(_)
         | SsaOp::ConstFloat(_)
         | SsaOp::ConstBool(_)
         | SsaOp::ConstStr(_)
@@ -298,7 +299,7 @@ pub(crate) fn var_reg(var: SsaVar, nparams: usize) -> u8 {
     }
 }
 
-const POOLS: usize = 7;
+const POOLS: usize = 8;
 
 fn pool_index(k: vn_types::register_meta::SlotKind) -> usize {
     use vn_types::register_meta::SlotKind;
@@ -310,5 +311,6 @@ fn pool_index(k: vn_types::register_meta::SlotKind) -> usize {
         SlotKind::Ref => 4,
         SlotKind::Dynamic => 5,
         SlotKind::Char => 6,
+        SlotKind::U64 => 7,
     }
 }

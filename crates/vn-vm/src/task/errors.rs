@@ -9,6 +9,8 @@ pub(super) fn plain_field(heap: &HeapInner, value: VmValue) -> Option<vn_types::
     use vn_types::value::SendValue;
     if value.is_int() {
         Some(SendValue::Int(value.as_int()))
+    } else if value.is_u64() {
+        Some(SendValue::U64(value.as_u64()))
     } else if value.is_bool() {
         Some(SendValue::Bool(value.as_bool()))
     } else if heap.is_string(value) {

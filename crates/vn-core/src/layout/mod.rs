@@ -89,7 +89,7 @@ impl TypeLayout {
         match kind {
             RuntimeKind::Bool => Self::new(1, 1, ScalarRepr::NullableBool),
             RuntimeKind::Char => Self::new(4, 4, ScalarRepr::NullableChar),
-            RuntimeKind::Int | RuntimeKind::Float => Self::BOXED,
+            RuntimeKind::Int | RuntimeKind::U64 | RuntimeKind::Float => Self::BOXED,
             RuntimeKind::Null
             | RuntimeKind::Str
             | RuntimeKind::Opaque
@@ -134,7 +134,9 @@ impl TypeLayout {
             | RuntimeKind::Range
             | RuntimeKind::Enum
             | RuntimeKind::TaskHandle => Self::new(8, 8, ScalarRepr::Ref),
-            RuntimeKind::Null | RuntimeKind::Str | RuntimeKind::Opaque => Self::BOXED,
+            RuntimeKind::Null | RuntimeKind::Str | RuntimeKind::Opaque | RuntimeKind::U64 => {
+                Self::BOXED
+            }
         }
     }
 }

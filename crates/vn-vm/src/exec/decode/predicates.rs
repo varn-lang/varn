@@ -2,11 +2,11 @@ use super::{walk::walk, Scope};
 use crate::exec::value_views::object_entries;
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
-use vn_core::{NumKind, TypeDesc};
+use vn_core::{IntKind, NumKind, TypeDesc};
 
 pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
     match desc {
-        TypeDesc::Num(NumKind::Float(_))
+        TypeDesc::Num(NumKind::Float(_) | NumKind::Int(IntKind::U64))
         | TypeDesc::Decimal
         | TypeDesc::BigInt
         | TypeDesc::Map(..)
@@ -18,7 +18,15 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         TypeDesc::Any
         | TypeDesc::Null
         | TypeDesc::Literal(_)
-        | TypeDesc::Num(NumKind::Int(_))
+        | TypeDesc::Num(NumKind::Int(
+            IntKind::I8
+            | IntKind::I16
+            | IntKind::I32
+            | IntKind::I64
+            | IntKind::U8
+            | IntKind::U16
+            | IntKind::U32,
+        ))
         | TypeDesc::Bool
         | TypeDesc::Char
         | TypeDesc::Str
@@ -34,6 +42,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
 pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> bool {
     match desc {
         TypeDesc::Num(NumKind::Float(_)) => v.is_f64(),
+        TypeDesc::Num(NumKind::Int(IntKind::U64)) => v.is_u64(),
         TypeDesc::Nullable(inner) => v.is_null() || projects_as(heap, v, inner, scope),
         TypeDesc::Union(alternatives) => alternatives
             .iter()
@@ -64,7 +73,15 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         TypeDesc::Any
         | TypeDesc::Null
         | TypeDesc::Literal(_)
-        | TypeDesc::Num(NumKind::Int(_))
+        | TypeDesc::Num(NumKind::Int(
+            IntKind::I8
+            | IntKind::I16
+            | IntKind::I32
+            | IntKind::I64
+            | IntKind::U8
+            | IntKind::U16
+            | IntKind::U32,
+        ))
         | TypeDesc::Bool
         | TypeDesc::Char
         | TypeDesc::Str

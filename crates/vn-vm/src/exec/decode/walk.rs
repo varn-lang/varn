@@ -74,7 +74,15 @@ pub(super) fn walk(
         TypeDesc::Any
         | TypeDesc::Null
         | TypeDesc::Literal(_)
-        | TypeDesc::Num(NumKind::Int(_))
+        | TypeDesc::Num(NumKind::Int(
+            vn_core::IntKind::I8
+            | vn_core::IntKind::I16
+            | vn_core::IntKind::I32
+            | vn_core::IntKind::I64
+            | vn_core::IntKind::U8
+            | vn_core::IntKind::U16
+            | vn_core::IntKind::U32,
+        ))
         | TypeDesc::Bool
         | TypeDesc::Char
         | TypeDesc::Str
@@ -84,7 +92,10 @@ pub(super) fn walk(
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. } => v,
+        TypeDesc::Num(NumKind::Int(vn_core::IntKind::U64)) => super::to_u64(heap, v).unwrap_or(v),
         TypeDesc::BigInt if v.is_int() => heap.alloc_bigint(v.as_int().into()),
+        TypeDesc::BigInt if v.is_u64() => heap.alloc_bigint(v.as_u64().into()),
+        TypeDesc::Decimal if v.is_u64() => heap.alloc_decimal(v.as_u64().into()),
         TypeDesc::Decimal if v.is_int() => heap.alloc_decimal(v.as_int().into()),
         TypeDesc::Decimal if v.is_f64() => match v.as_f64().to_string().parse() {
             Ok(decimal) => heap.alloc_decimal(decimal),

@@ -9,7 +9,7 @@ use vn_types::ssa::{BlockId, ValueId};
 fn scalar_return(k: SlotKind) -> bool {
     matches!(
         k,
-        SlotKind::Int | SlotKind::Float | SlotKind::Bool | SlotKind::Char
+        SlotKind::Int | SlotKind::U64 | SlotKind::Float | SlotKind::Bool | SlotKind::Char
     )
 }
 
@@ -41,6 +41,7 @@ fn condition(
     match ctx.ssa.value_ty(v) {
         SlotKind::Bool => load_value(b, ctx, values, v),
         kind @ (SlotKind::Int
+        | SlotKind::U64
         | SlotKind::Float
         | SlotKind::Char
         | SlotKind::Str

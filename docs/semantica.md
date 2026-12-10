@@ -88,6 +88,10 @@ manda el código (Ley 12).
 
 ## 3. Números
 
+- En ejecución hay `int`, `u64` y `float`: un `u64` no es un `int` ni un `bigint`,
+  así que `is` y `kindof` lo distinguen. Los anchos `i8`..`u32` son `int` y `f32`
+  es `float`, por eso `is` rechaza separar dos que comparten representación
+  (`is-tests-a-number-width.test.vn`, `is-cannot-tell-two-widths-apart.vn`).
 - La aritmética que sale del ancho declarado lanza `IntegerOverflow`; envolver,
   saturar o comprobar se pide por nombre (`wrappingAdd`, `saturatingAdd`,
   `checkedAdd`) (`fixed-width-numbers.test.vn`).

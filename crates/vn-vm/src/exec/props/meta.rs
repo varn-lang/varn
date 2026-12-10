@@ -58,6 +58,9 @@ pub(crate) fn type_name(obj: VmValue, heap: &Heap) -> String {
     if obj.is_int() {
         return RuntimeKind::Int.name().into();
     }
+    if obj.is_u64() {
+        return RuntimeKind::U64.name().into();
+    }
     if obj.is_f64() {
         return RuntimeKind::Float.name().into();
     }

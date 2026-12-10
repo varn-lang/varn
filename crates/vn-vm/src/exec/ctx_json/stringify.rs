@@ -106,6 +106,10 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         write_int(val.as_int(), out);
         return;
     }
+    if val.is_u64() {
+        out.push_str(&val.as_u64().to_string());
+        return;
+    }
     if val.is_f64() {
         let f = val.as_f64();
         write_json_float(f, out);

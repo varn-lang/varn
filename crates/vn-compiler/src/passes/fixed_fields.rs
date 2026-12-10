@@ -36,7 +36,8 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     SsaOp::BuildArray { elements, .. } => {
                         array_literals.insert(d.0, elements.clone());
                     }
-                    SsaOp::ConstFloat(_)
+                    SsaOp::ConstU64(_)
+                    | SsaOp::ConstFloat(_)
                     | SsaOp::ConstBool(_)
                     | SsaOp::ConstStr(_)
                     | SsaOp::ConstChar(_)

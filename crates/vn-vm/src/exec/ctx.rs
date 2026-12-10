@@ -293,6 +293,7 @@ impl ExecCtx {
             vn_core::RuntimeKind::Array.name(),
             vn_core::RuntimeKind::Str.name(),
             vn_core::RuntimeKind::Int.name(),
+            vn_core::RuntimeKind::U64.name(),
             vn_core::RuntimeKind::Float.name(),
             vn_core::RuntimeKind::Decimal.name(),
             vn_core::RuntimeKind::Bool.name(),

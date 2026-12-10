@@ -7,6 +7,7 @@ pub(in crate::clif) fn retag_raw_return(
 ) -> cranelift_codegen::ir::Value {
     match return_kind {
         SlotKind::Int => box_int(b, raw_res),
+        SlotKind::U64 => box_u64(b, raw_res),
         SlotKind::Float => box_f64(b, raw_res),
         SlotKind::Bool => box_bool(b, raw_res),
         SlotKind::Char => box_char(b, raw_res),

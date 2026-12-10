@@ -26,12 +26,22 @@ pub enum RuntimeKind {
     TaskHandle,
     Bytes,
     AsyncGenerator,
+    U64,
 }
 
 impl RuntimeKind {
     pub const fn of_num(kind: crate::NumKind) -> Self {
         match kind {
-            crate::NumKind::Int(_) => Self::Int,
+            crate::NumKind::Int(crate::IntKind::U64) => Self::U64,
+            crate::NumKind::Int(
+                crate::IntKind::I8
+                | crate::IntKind::I16
+                | crate::IntKind::I32
+                | crate::IntKind::I64
+                | crate::IntKind::U8
+                | crate::IntKind::U16
+                | crate::IntKind::U32,
+            ) => Self::Int,
             crate::NumKind::Float(_) => Self::Float,
         }
     }
@@ -61,6 +71,7 @@ impl RuntimeKind {
             Self::TaskHandle => "TaskHandle",
             Self::Bytes => "Bytes",
             Self::AsyncGenerator => "AsyncGenerator",
+            Self::U64 => "u64",
         }
     }
 }
@@ -91,11 +102,12 @@ impl RuntimeKind {
             20 => Some(Self::TaskHandle),
             21 => Some(Self::Bytes),
             22 => Some(Self::AsyncGenerator),
+            23 => Some(Self::U64),
             _ => None,
         }
     }
 
-    pub const COUNT: usize = Self::AsyncGenerator as usize + 1;
+    pub const COUNT: usize = Self::U64 as usize + 1;
 
     pub fn named(name: &str) -> Option<Self> {
         (0..Self::COUNT as u8)

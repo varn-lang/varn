@@ -111,6 +111,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
             parts.iter().filter(|p| p.key.is_some()).count() as u16
         }
         SsaOp::ConstInt(_)
+        | SsaOp::ConstU64(_)
         | SsaOp::ConstFloat(_)
         | SsaOp::ConstBool(_)
         | SsaOp::ConstStr(_)

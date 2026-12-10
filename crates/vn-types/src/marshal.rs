@@ -75,31 +75,19 @@ macro_rules! narrow_int_into {
 narrow_int_into!(i8, i16, u8, u16, u32);
 
 impl FromVm for u64 {
-    fn from_vm(ctx: &dyn NativeCtx, v: VmValue) -> Result<Self, NativeError> {
-        if v.is_int() {
-            let value = v.as_int();
-            return u64::try_from(value).map_err(|_| {
-                NativeError::integer_overflow(format!("integer overflow: {value} does not fit u64"))
-            });
-        }
-        ctx.as_bigint(v)
-            .ok_or_else(|| NativeError::type_error(format!("expected u64, got {v:?}")))
-            .and_then(|big| {
-                u64::try_from(&big).map_err(|_| {
-                    NativeError::integer_overflow(format!(
-                        "integer overflow: {big} does not fit u64"
-                    ))
-                })
-            })
+    fn from_vm(_ctx: &dyn NativeCtx, v: VmValue) -> Result<Self, NativeError> {
+        let Some(value) = v.integral() else {
+            return Err(NativeError::type_error(format!("expected u64, got {v:?}")));
+        };
+        u64::try_from(value).map_err(|_| {
+            NativeError::integer_overflow(format!("integer overflow: {value} does not fit u64"))
+        })
     }
 }
 
 impl IntoVm for u64 {
-    fn into_vm(self, ctx: &mut dyn NativeCtx) -> VmValue {
-        match i64::try_from(self) {
-            Ok(small) => VmValue::from_int(small),
-            Err(_) => ctx.alloc_bigint(num_bigint::BigInt::from(self)),
-        }
+    fn into_vm(self, _ctx: &mut dyn NativeCtx) -> VmValue {
+        VmValue::from_u64(self)
     }
 }
 

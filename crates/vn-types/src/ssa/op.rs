@@ -7,6 +7,7 @@ use super::{BlockId, ValueId};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum SsaOp {
     ConstInt(i64),
+    ConstU64(u64),
     ConstFloat(f64),
     ConstBool(bool),
     ConstNull,

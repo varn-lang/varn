@@ -82,6 +82,17 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
                 }
             }
         }
+        SsaOp::ConstU64(_) => {
+            if let Some(dest) = inst.dest {
+                let dty = func.value_ty(dest);
+                if dty != BackendTy::Num(vn_core::NumKind::U64) {
+                    return Err(format!(
+                        "ConstU64 defines v{}: {dty:?}, expected u64",
+                        dest.0
+                    ));
+                }
+            }
+        }
         SsaOp::ConstFloat(_) => {
             if let Some(dest) = inst.dest {
                 let dty = func.value_ty(dest);

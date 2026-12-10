@@ -14,6 +14,7 @@ type HostThunk = unsafe extern "C" fn(*mut c_void, *const c_void, *const VmValue
 fn kind_accepts(kind: SlotKind, arg: VmValue) -> bool {
     match kind {
         SlotKind::Int => arg.is_int(),
+        SlotKind::U64 => arg.is_u64(),
         SlotKind::Bool => arg.is_bool(),
         SlotKind::Char => arg.is_char(),
         SlotKind::Float => arg.is_f64() || arg.is_int(),

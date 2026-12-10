@@ -29,7 +29,7 @@ pub(super) fn raw_signature(proto: &FunctionProto, nparams: usize, cc: CallConv)
     }
     if matches!(
         proto.return_kind,
-        SlotKind::Int | SlotKind::Bool | SlotKind::Char
+        SlotKind::Int | SlotKind::U64 | SlotKind::Bool | SlotKind::Char
     ) {
         sig.returns.push(AbiParam::new(types::I64));
     } else if proto.return_kind == SlotKind::Float {
@@ -195,7 +195,7 @@ pub(super) fn build_wrapper(
             for i in 0..nparams {
                 let boxed = homes.load(&mut b, 1 + i);
                 let un = match proto.param_kinds.get(i) {
-                    Some(SlotKind::Int) => super::emit::unbox_int(&mut b, boxed),
+                    Some(SlotKind::Int | SlotKind::U64) => super::emit::unbox_int(&mut b, boxed),
                     Some(SlotKind::Bool) => super::emit::unbox_bool(&mut b, boxed),
                     Some(SlotKind::Char) => super::emit::unbox_char(&mut b, boxed),
                     _ if proto.param_kinds.get(i) == Some(&SlotKind::Float)
@@ -213,7 +213,11 @@ pub(super) fn build_wrapper(
             }
             let call = b.ins().call(raw_ref, &args);
             match proto.return_kind {
-                SlotKind::Int | SlotKind::Bool | SlotKind::Char | SlotKind::Float => {
+                SlotKind::Int
+                | SlotKind::U64
+                | SlotKind::Bool
+                | SlotKind::Char
+                | SlotKind::Float => {
                     let raw_res = b.inst_results(call)[0];
                     retag_raw_return(&mut b, raw_res, proto.return_kind)
                 }

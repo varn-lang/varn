@@ -11,6 +11,11 @@ pub(super) fn emit_const_int(chunk: &mut Chunk, d: u8, n: i64, line: u32) {
     chunk.emit_load_int(d, n, line);
 }
 
+pub(super) fn emit_const_u64(chunk: &mut Chunk, d: u8, n: u64, line: u32) {
+    let idx = chunk.add_constant(PoolEntry::Literal(Literal::U64(n)));
+    chunk.emit_rc(OpCode::LoadConst, d, idx, line);
+}
+
 pub(super) fn emit_const_float(chunk: &mut Chunk, d: u8, f: f64, line: u32) {
     let idx = chunk.add_constant(PoolEntry::Literal(Literal::Float(f)));
     chunk.emit_rc(OpCode::LoadConst, d, idx, line);

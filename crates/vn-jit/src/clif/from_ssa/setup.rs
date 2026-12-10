@@ -49,7 +49,7 @@ pub(super) fn prepare<'s>(
     let scalar = |k: SlotKind| {
         matches!(
             k,
-            SlotKind::Int | SlotKind::Float | SlotKind::Bool | SlotKind::Char
+            SlotKind::Int | SlotKind::U64 | SlotKind::Float | SlotKind::Bool | SlotKind::Char
         )
     };
     let frameless = !(ssa.values.iter().any(|v| is_heap(v.ty))

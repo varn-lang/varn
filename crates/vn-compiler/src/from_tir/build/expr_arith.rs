@@ -77,6 +77,14 @@ impl<'m> Builder<'m> {
         self.emit(SsaOp::ConstInt(value), BackendTy::INT)
     }
 
+    pub(super) fn int_literal(&mut self, value: i64, ty: BackendTy) -> Value {
+        if ty == BackendTy::Num(vn_core::NumKind::U64) {
+            self.emit(SsaOp::ConstU64(value as u64), ty)
+        } else {
+            self.emit(SsaOp::ConstInt(value), ty)
+        }
+    }
+
     fn lower_narrow_shl(&mut self, value: Value, amount: Value, kind: vn_core::IntKind) -> Value {
         let shifted = self.typed_binary(BinOp::Shl, value, amount, BackendTy::INT);
         self.truncate_to_width(shifted, kind)

@@ -17,6 +17,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
     use SsaOp::*;
     match kind {
         ConstInt(_)
+        | ConstU64(_)
         | ConstFloat(_)
         | ConstBool(_)
         | ConstStr(_)

@@ -18,6 +18,8 @@ pub const KIND_SSO: u64 = 5;
 
 pub const KIND_CHAR: u64 = 6;
 
+pub const KIND_U64: u64 = 7;
+
 const SSO_LEN_SHIFT: u32 = 8;
 
 pub const SSO_MAX_LEN: usize = 8;
@@ -92,6 +94,33 @@ impl VmValue {
         Self {
             tag: KIND_INT,
             payload: n as u64,
+        }
+    }
+
+    #[inline(always)]
+    pub fn from_u64(n: u64) -> Self {
+        Self {
+            tag: KIND_U64,
+            payload: n,
+        }
+    }
+
+    #[inline(always)]
+    pub fn is_u64(self) -> bool {
+        self.kind() == KIND_U64
+    }
+
+    #[inline(always)]
+    pub fn as_u64(self) -> u64 {
+        self.payload
+    }
+
+    #[inline(always)]
+    pub fn integral(self) -> Option<i128> {
+        match self.kind() {
+            KIND_INT => Some(i128::from(self.as_int())),
+            KIND_U64 => Some(i128::from(self.as_u64())),
+            _ => None,
         }
     }
 

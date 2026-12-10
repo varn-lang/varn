@@ -84,6 +84,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
             match operand_const {
                 SsaOp::ConstNull => Some(SsaOp::ConstBool(true)),
                 SsaOp::ConstInt(_)
+                | SsaOp::ConstU64(_)
                 | SsaOp::ConstFloat(_)
                 | SsaOp::ConstBool(_)
                 | SsaOp::ConstStr(_)
@@ -179,6 +180,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
             }
         }
         SsaOp::ConstInt(_)
+        | SsaOp::ConstU64(_)
         | SsaOp::ConstFloat(_)
         | SsaOp::ConstBool(_)
         | SsaOp::ConstStr(_)

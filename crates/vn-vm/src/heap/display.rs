@@ -20,6 +20,8 @@ impl HeapInner {
             out.push_str(if nv.as_bool() { "true" } else { "false" });
         } else if nv.is_int() {
             let _ = write!(out, "{}", nv.as_int());
+        } else if nv.is_u64() {
+            let _ = write!(out, "{}", nv.as_u64());
         } else if nv.is_f64() {
             let _ = vn_core::write_float(out, nv.as_f64());
         } else if nv.is_sso() {

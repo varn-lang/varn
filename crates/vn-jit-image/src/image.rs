@@ -80,6 +80,7 @@ fn kind_code(kind: SlotKind) -> u64 {
         SlotKind::Ref => 4,
         SlotKind::Dynamic => 5,
         SlotKind::Char => 6,
+        SlotKind::U64 => 7,
     }
 }
 

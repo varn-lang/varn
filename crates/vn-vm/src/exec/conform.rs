@@ -132,14 +132,9 @@ fn conform_to(
     }
 }
 
-pub(crate) fn num_fits(heap: &Heap, v: VmValue, kind: NumKind) -> bool {
+pub(crate) fn num_fits(v: VmValue, kind: NumKind) -> bool {
     match kind {
-        NumKind::Int(IntKind::U64) => {
-            (v.is_int() && v.as_int() >= 0)
-                || heap
-                    .bigint_of(v)
-                    .is_some_and(|b| num_traits::ToPrimitive::to_u64(&b).is_some())
-        }
+        NumKind::Int(IntKind::U64) => v.is_u64(),
         NumKind::Int(width) => v.is_int() && width.contains(i128::from(v.as_int())),
         NumKind::Float(width) => {
             v.is_f64() && {
@@ -202,7 +197,7 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                 heap.is_string(v) && heap.str_repr_borrowed(v).as_ref() == s
             }
         }),
-        TypeDesc::Num(kind) => exact(num_fits(heap, v, *kind)),
+        TypeDesc::Num(kind) => exact(num_fits(v, *kind)),
         TypeDesc::Bool => exact(v.is_bool()),
         TypeDesc::Str => exact(heap.is_string(v)),
         TypeDesc::Char => exact(kind_is(heap, v, RuntimeKind::Char)),

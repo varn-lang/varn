@@ -147,6 +147,7 @@ impl<'m> Builder<'m> {
             matches!(
                 kind,
                 vn_types::register_meta::SlotKind::Int
+                    | vn_types::register_meta::SlotKind::U64
                     | vn_types::register_meta::SlotKind::Float
                     | vn_types::register_meta::SlotKind::Bool
                     | vn_types::register_meta::SlotKind::Char

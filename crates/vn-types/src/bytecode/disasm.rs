@@ -141,6 +141,7 @@ pub fn constant_text(entry: &PoolEntry) -> String {
             Literal::BigInt(n) => format!("{n}n"),
             Literal::Decimal(d) => format!("{d}d"),
             Literal::Char(c) => format!("{c:?}"),
+            Literal::U64(n) => format!("{n}u64"),
         },
         PoolEntry::Function(f) => format!("fn {}", f.name.as_deref().unwrap_or("<anonymous>")),
         PoolEntry::Shape(keys) => format!("shape {{{}}}", keys.join(", ")),

@@ -19,6 +19,12 @@ pub fn params(ctx: &mut dyn NativeCtx, array: VnArray) -> Result<Vec<Value>, Nat
                 Ok(Value::Integer(i64::from(v.as_bool())))
             } else if v.is_int() {
                 Ok(Value::Integer(v.as_int()))
+            } else if v.is_u64() {
+                i64::try_from(v.as_u64()).map(Value::Integer).map_err(|_| {
+                    NativeError::range_error(format!(
+                        "sqlite: parameter {i} does not fit a 64-bit signed integer"
+                    ))
+                })
             } else if v.is_f64() {
                 Ok(Value::Real(v.as_f64()))
             } else if ctx.is_buffer(v) {

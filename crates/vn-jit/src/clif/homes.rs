@@ -16,7 +16,7 @@ impl Homes<'_> {
     fn class_ptr_offset(&self, class: SlotClass) -> i32 {
         let fl = self.offsets;
         (match class {
-            SlotClass::Gpr => fl.gpr_ptr_offset,
+            SlotClass::Gpr | SlotClass::Uns => fl.gpr_ptr_offset,
             SlotClass::Fpr => fl.fpr_ptr_offset,
             SlotClass::Ref => fl.refs_ptr_offset,
             SlotClass::Dyn => fl.dyn_ptr_offset,
@@ -49,7 +49,7 @@ impl Homes<'_> {
         let m = cranelift_codegen::ir::MemFlagsData::trusted();
         let boxed = b.func.dfg.value_type(value) == types::I128;
         match class {
-            SlotClass::Gpr => {
+            SlotClass::Gpr | SlotClass::Uns => {
                 let payload = if boxed {
                     b.ins().isplit(value).1
                 } else {
@@ -106,6 +106,10 @@ impl Homes<'_> {
                 let i = b.ins().load(types::I64, m, home, 0);
                 super::emit::box_int(b, i)
             }
+            SlotClass::Uns => {
+                let i = b.ins().load(types::I64, m, home, 0);
+                super::emit::box_u64(b, i)
+            }
             SlotClass::Fpr => {
                 let f = b.ins().load(types::F64, m, home, 0);
                 super::emit::box_f64(b, f)
@@ -125,7 +129,7 @@ impl Homes<'_> {
 
 fn elem_size(class: SlotClass) -> i64 {
     match class {
-        SlotClass::Gpr | SlotClass::Fpr => 8,
+        SlotClass::Gpr | SlotClass::Uns | SlotClass::Fpr => 8,
         SlotClass::Ref => 8,
         SlotClass::Dyn => 16,
     }

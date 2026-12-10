@@ -193,6 +193,7 @@ fn is_transparent(kind: &SsaOp) -> bool {
     matches!(
         kind,
         SsaOp::ConstInt(_)
+            | SsaOp::ConstU64(_)
             | SsaOp::ConstFloat(_)
             | SsaOp::ConstBool(_)
             | SsaOp::ConstStr(_)

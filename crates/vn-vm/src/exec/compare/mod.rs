@@ -23,6 +23,14 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     if a.is_null() || b.is_null() {
         return false;
     }
+    if a.is_u64() || b.is_u64() {
+        return match (a.integral(), b.integral()) {
+            (Some(x), Some(y)) => x == y,
+            (Some(x), None) => b.is_f64() && x as f64 == b.as_f64(),
+            (None, Some(y)) => a.is_f64() && a.as_f64() == y as f64,
+            (None, None) => false,
+        };
+    }
     if a.is_char() || b.is_char() {
         return a.bits_eq(b);
     }

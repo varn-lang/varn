@@ -18,8 +18,7 @@ impl FastJsonParser<'_, '_> {
             TypeDesc::Any => self.parse_value(),
             TypeDesc::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => {
                 let value = self.parse_scalar_number()?;
-                crate::exec::conform::num_fits(&self.ctx.heap, value, vn_core::NumKind::U64)
-                    .then_some(value)
+                crate::exec::decode::to_u64(&self.ctx.heap, value)
             }
             TypeDesc::BigInt => {
                 let value = self.parse_scalar_number()?;

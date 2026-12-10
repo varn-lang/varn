@@ -37,6 +37,47 @@ pub fn int_div_fault(fault: vn_core::IntDivFault, op: &str, a: i64, b: i64) -> R
     }
 }
 
+#[cold]
+pub(crate) fn u64_binary(
+    op: vn_core::BinOp,
+    a: VmValue,
+    b: VmValue,
+) -> Result<VmValue, vn_types::NativeError> {
+    use vn_core::{U64Fault, U64Outcome};
+    use vn_types::NativeError;
+    let operand = |v: VmValue| {
+        v.integral()
+            .and_then(|n| u64::try_from(n).ok())
+            .ok_or_else(|| NativeError::type_error(format!("'{}' takes u64 operands", op.symbol())))
+    };
+    let (a, b) = (operand(a)?, operand(b)?);
+    let written = || format!("{a} {} {b}", op.symbol());
+    match vn_core::u64_binary(op, a, b) {
+        Ok(U64Outcome::Value(value)) => Ok(VmValue::from_u64(value)),
+        Ok(U64Outcome::Test(holds)) => Ok(VmValue::from_bool(holds)),
+        Err(U64Fault::DivisionByZero) => Err(NativeError::division_by_zero(format!(
+            "{}: division by zero",
+            written()
+        ))),
+        Err(U64Fault::Overflow) => Err(NativeError::integer_overflow(format!(
+            "integer overflow: {} does not fit u64",
+            written()
+        ))),
+        Err(U64Fault::ShiftAmount) => Err(NativeError::range_error(format!(
+            "{}: the shift amount must be within 0..={SHIFT_MAX}",
+            written()
+        ))),
+        Err(U64Fault::NotNumeric) => Err(NativeError::type_error(format!(
+            "'{}' is not an operator on u64",
+            op.symbol()
+        ))),
+    }
+}
+
+fn u64_arith(op: vn_core::BinOp, a: VmValue, b: VmValue) -> VmResult<VmValue> {
+    u64_binary(op, a, b).map_err(RuntimeError::from)
+}
+
 #[inline(always)]
 fn decimal_of(v: VmValue, heap: &Heap) -> Option<Decimal> {
     if !v.is_heap() {
@@ -89,6 +130,9 @@ pub fn add(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
             None => Err(overflow("+", x, y)),
         };
     }
+    if a.is_u64() || b.is_u64() {
+        return u64_arith(vn_core::BinOp::Add, a, b);
+    }
 
     if (a.is_f64() || heap.is_int(a)) && (b.is_f64() || heap.is_int(b)) {
         return Ok(VmValue::from_f64(heap.to_f64_val(a) + heap.to_f64_val(b)));
@@ -125,6 +169,9 @@ pub fn sub(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
             None => Err(overflow("-", x, y)),
         };
     }
+    if a.is_u64() || b.is_u64() {
+        return u64_arith(vn_core::BinOp::Sub, a, b);
+    }
     if a.is_heap() || b.is_heap() {
         if let Some(r) =
             crate::exec::arith_big::binary(crate::exec::arith_big::BigOp::Sub, a, b, heap)
@@ -147,6 +194,9 @@ pub fn mul(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
             None => Err(overflow("*", x, y)),
         };
     }
+    if a.is_u64() || b.is_u64() {
+        return u64_arith(vn_core::BinOp::Mul, a, b);
+    }
     if a.is_heap() || b.is_heap() {
         if let Some(r) =
             crate::exec::arith_big::binary(crate::exec::arith_big::BigOp::Mul, a, b, heap)
@@ -167,6 +217,9 @@ pub fn div(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
         return vn_core::div_int(x, y)
             .map(VmValue::from_int)
             .map_err(|f| int_div_fault(f, "/", x, y));
+    }
+    if a.is_u64() || b.is_u64() {
+        return u64_arith(vn_core::BinOp::Div, a, b);
     }
     if a.is_heap() || b.is_heap() {
         if let Some(r) =
@@ -193,6 +246,9 @@ pub fn modulo(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
         return vn_core::rem_int(x, y)
             .map(|r| heap.make_int(r))
             .map_err(|f| int_div_fault(f, "%", x, y));
+    }
+    if a.is_u64() || b.is_u64() {
+        return u64_arith(vn_core::BinOp::Mod, a, b);
     }
     if a.is_heap() || b.is_heap() {
         if let Some(r) =
@@ -222,6 +278,9 @@ pub fn pow(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
             Some(r) => Ok(VmValue::from_int(r)),
             None => Err(overflow("**", base, exp)),
         };
+    }
+    if a.is_u64() || b.is_u64() {
+        return u64_arith(vn_core::BinOp::Pow, a, b);
     }
     if let Some(r) = crate::exec::arith_big::binary(crate::exec::arith_big::BigOp::Pow, a, b, heap)
     {
@@ -260,18 +319,27 @@ pub fn negate(a: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
 
 #[inline(always)]
 pub fn bit_and(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
+    if a.is_u64() {
+        return VmValue::from_u64(a.as_u64() & b.as_u64());
+    }
     let r = heap.as_int(a) & heap.as_int(b);
     heap.make_int(r)
 }
 
 #[inline(always)]
 pub fn bit_or(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
+    if a.is_u64() {
+        return VmValue::from_u64(a.as_u64() | b.as_u64());
+    }
     let r = heap.as_int(a) | heap.as_int(b);
     heap.make_int(r)
 }
 
 #[inline(always)]
 pub fn bit_xor(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
+    if a.is_u64() {
+        return VmValue::from_u64(a.as_u64() ^ b.as_u64());
+    }
     let r = heap.as_int(a) ^ heap.as_int(b);
     heap.make_int(r)
 }
@@ -321,25 +389,28 @@ fn shift(
     a: VmValue,
     b: VmValue,
     heap: &mut Heap,
-    op: &str,
+    op: vn_core::BinOp,
     apply: fn(i64, i64) -> Option<i64>,
 ) -> VmResult<VmValue> {
+    if a.is_u64() {
+        return u64_arith(op, a, b);
+    }
     let (lhs, count) = (heap.as_int(a), heap.as_int(b));
-    let r = apply(lhs, count).ok_or_else(|| shift_out_of_range(op, lhs, count))?;
+    let r = apply(lhs, count).ok_or_else(|| shift_out_of_range(op.symbol(), lhs, count))?;
     Ok(VmValue::from_int_wrapping(r))
 }
 
 #[inline(always)]
 pub fn shl(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
-    shift(a, b, heap, "<<", shl_int)
+    shift(a, b, heap, vn_core::BinOp::Shl, shl_int)
 }
 
 #[inline(always)]
 pub fn shr(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
-    shift(a, b, heap, ">>", shr_int)
+    shift(a, b, heap, vn_core::BinOp::Shr, shr_int)
 }
 
 #[inline(always)]
 pub fn ushr(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
-    shift(a, b, heap, ">>>", ushr_int)
+    shift(a, b, heap, vn_core::BinOp::Ushr, ushr_int)
 }
