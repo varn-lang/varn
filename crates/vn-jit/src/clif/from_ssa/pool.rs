@@ -35,7 +35,8 @@ fn payload_is_value(v: VmValue) -> bool {
         KIND_BOOL, KIND_CHAR, KIND_FLOAT, KIND_HEAP, KIND_INT, KIND_NULL, KIND_SSO,
     };
     match v.kind() {
-        KIND_NULL | KIND_BOOL | KIND_INT | KIND_FLOAT | KIND_SSO | KIND_CHAR => true,
+        KIND_NULL => v.token_type().is_none(),
+        KIND_BOOL | KIND_INT | KIND_FLOAT | KIND_SSO | KIND_CHAR => true,
         KIND_HEAP => false,
         _ => false,
     }

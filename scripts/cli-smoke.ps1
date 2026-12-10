@@ -155,6 +155,21 @@ Check "cache-hit-on-second-run" {
     $first.Out -match "compile cache miss" -and $second.Out -match "compile cache hit" -and $second.Code -eq 0
 }
 
+Check "jit-cache-code-carries-no-type-of-another-program" {
+    Write-Vn "tokens\shared.vn" 'export function makeInts(): bool {
+    let last: int[] = [];
+    for (let i = 0; i < 3; i = i + 1) { const made: int[] = []; made.push(i); last = made; }
+    const seen: int[] | str = last;
+    return seen is int[];
+}' | Out-Null
+    $program = 'let ok = true; for (let i = 0; i < 200; i = i + 1) { ok = ok && makeInts(); } print(ok);'
+    $first = Write-Vn "tokens\first.vn" ('import { makeInts } from "./shared.vn";' + "`n" + $program)
+    $second = Write-Vn "tokens\second.vn" ('import { makeInts } from "./shared.vn";' + "`n" + 'const a: str[] = ["x"]; const b: float[] = [1.0]; const c: bool[] = [true]; print(a.length + b.length + c.length);' + "`n" + $program)
+    $one = Vn run $first
+    $two = Vn run $second
+    $one.Out.Trim() -eq "true" -and $two.Out.Trim() -match "true$"
+}
+
 Check "cache-concurrent-writers" {
     $f = Write-Vn "concurrent\hello.vn" 'print("same");'
     $runs = 1..8 | ForEach-Object -ThrottleLimit 8 -Parallel {
