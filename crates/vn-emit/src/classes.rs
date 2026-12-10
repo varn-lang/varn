@@ -88,6 +88,24 @@ pub(super) fn emit_class(
     types: &mut TyTable,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::TirClassDef {
+    types.open_params(
+        vn_tir::ParamOwner::Type(ctx.class_name(class)),
+        super::functions::param_names_of(&class.type_params, ctx.interner),
+    );
+    let def = emit_class_in_scope(class, ast_arena, bind, ctx, expr_table, types, out);
+    types.close_params();
+    def
+}
+
+fn emit_class_in_scope(
+    class: &vn_core::ast::ClassDecl,
+    ast_arena: &AstArena,
+    bind: &BindResult,
+    ctx: &ModuleCtx<'_>,
+    expr_table: &FxHashMap<AstId, TypeEntry>,
+    types: &mut TyTable,
+    out: &mut Vec<TirFunction>,
+) -> vn_tir::TirClassDef {
     let class_name = ctx.class_name(class);
     let class_id = ctx.names.class_id(&class_name);
 

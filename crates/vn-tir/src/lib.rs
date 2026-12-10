@@ -5,6 +5,7 @@ pub use ty::{
     BackendTy, ClassId, DynReason, EnumId, FnId, LiteralStrId, LocalId, ModuleId, ShapeField,
     ShapeId, SigId, TyId, TyListId, TyTable, UnionId,
 };
+pub use ty::{ParamId, ParamOwner, TypeParamInfo};
 
 mod resolution;
 pub use resolution::Resolution;

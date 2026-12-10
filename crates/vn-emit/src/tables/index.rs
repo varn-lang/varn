@@ -1,6 +1,6 @@
 use super::classes::build_classes;
 use super::enums::build_enums;
-use crate::ty::{lower_type, NameResolver, ScopedTypeParams};
+use crate::ty::{lower_type, NameResolver};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_sem::bind::BindResult;
@@ -16,6 +16,7 @@ pub struct NameIndex {
     foreign_classes: FxHashMap<(Arc<str>, Arc<str>), ClassId>,
     aliases: FxHashMap<Arc<str>, vn_sem::types::Type>,
     type_params: rustc_hash::FxHashSet<Arc<str>>,
+    declared_params: FxHashMap<Arc<str>, Vec<Arc<str>>>,
     shapes: FxHashMap<vn_sem::types::Type, (usize, vn_sem::output::ResolvedShape)>,
 }
 
@@ -54,6 +55,10 @@ impl NameResolver for NameIndex {
 }
 
 impl NameIndex {
+    pub fn declared_params(&self, name: &str) -> Vec<Arc<str>> {
+        self.declared_params.get(name).cloned().unwrap_or_default()
+    }
+
     pub fn parent_class_id(&self, parent: &vn_sem::bind::ClassParent) -> Option<ClassId> {
         if let Some(id) = self.classes.get(parent.name.as_ref()).copied() {
             return Some(id);
@@ -124,6 +129,20 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             names
                 .type_params
                 .insert(Arc::from(bind.interner.resolve(symbol.name)));
+        }
+        if matches!(
+            symbol.kind,
+            vn_sem::symbol::SymbolKind::Class | vn_sem::symbol::SymbolKind::Enum
+        ) && !symbol.type_params.is_empty()
+        {
+            let params = symbol
+                .type_params
+                .iter()
+                .map(|p| Arc::from(bind.interner.resolve(*p)))
+                .collect();
+            names
+                .declared_params
+                .insert(Arc::from(bind.interner.resolve(symbol.name)), params);
         }
         if symbol.kind != vn_sem::symbol::SymbolKind::TypeAlias || !symbol.type_params.is_empty() {
             continue;
@@ -252,11 +271,11 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         &enum_names,
     );
     enums.extend(foreign.iter().map(|f| {
-        let scoped = ScopedTypeParams {
-            inner: &names,
-            params: &f.type_params,
-        };
-        EnumInfo {
+        tt.open_params(
+            vn_tir::ParamOwner::Type(f.name.clone()),
+            f.type_params.clone(),
+        );
+        let info = EnumInfo {
             name: f.name.clone(),
             binding: f.binding.clone(),
             members: super::enums::enum_members(
@@ -266,7 +285,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                 &bind.ty_table,
                 &bind.interner,
                 tt,
-                &scoped,
+                &names,
             ),
             variants: f
                 .variants
@@ -277,7 +296,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                     payload: variant
                         .fields
                         .iter()
-                        .map(|(_, ty)| lower_type(ty, &bind.ty_table, &bind.interner, tt, &scoped))
+                        .map(|(_, ty)| lower_type(ty, &bind.ty_table, &bind.interner, tt, &names))
                         .collect(),
                     field_names: variant
                         .fields
@@ -286,7 +305,9 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                         .collect(),
                 })
                 .collect(),
-        }
+        };
+        tt.close_params();
+        info
     }));
 
     Tables {

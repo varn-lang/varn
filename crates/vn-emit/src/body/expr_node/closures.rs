@@ -12,22 +12,29 @@ impl<'a> FnEmitter<'a> {
     ) -> Option<TirExpr> {
         match &self.ast_arena.expr(e).kind {
             ExprKind::Function {
+                type_params,
                 params,
                 body,
                 is_async,
                 is_generator,
                 ..
-            } => Some(self.lower_closure(
-                params,
-                ClosureBody::Stmt(*body),
-                *is_async,
-                *is_generator,
-                ty,
-                self.expr_table.get(&e.index()).map(|entry| entry.ty),
-                span,
-            )),
+            } => {
+                self.open_closure_params(e, type_params);
+                let closure = self.lower_closure(
+                    params,
+                    ClosureBody::Stmt(*body),
+                    *is_async,
+                    *is_generator,
+                    ty,
+                    self.expr_table.get(&e.index()).map(|entry| entry.ty),
+                    span,
+                );
+                self.tt.close_params();
+                Some(closure)
+            }
 
             ExprKind::Arrow {
+                type_params,
                 params,
                 body,
                 is_async,
@@ -38,7 +45,10 @@ impl<'a> FnEmitter<'a> {
                     vn_core::ast::ArrowBody::Block(s) => ClosureBody::Stmt(*s),
                 };
                 let fn_ty = self.expr_table.get(&e.index()).map(|entry| entry.ty);
-                Some(self.lower_closure(params, cb, *is_async, false, ty, fn_ty, span))
+                self.open_closure_params(e, type_params);
+                let closure = self.lower_closure(params, cb, *is_async, false, ty, fn_ty, span);
+                self.tt.close_params();
+                Some(closure)
             }
 
             ExprKind::IntLiteral { .. }
@@ -82,5 +92,11 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => None,
         }
+    }
+
+    fn open_closure_params(&mut self, e: ExprId, type_params: &[vn_core::ast::TypeParam]) {
+        let names = crate::functions::param_names_of(type_params, self.m.interner);
+        self.tt
+            .open_params(vn_tir::ParamOwner::Closure(e.index()), names);
     }
 }

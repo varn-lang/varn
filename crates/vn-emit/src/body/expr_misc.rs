@@ -144,6 +144,7 @@ impl<'a> FnEmitter<'a> {
                     || matches!(
                         reason,
                         vn_tir::DynReason::Generic
+                            | vn_tir::DynReason::Param(_)
                             | vn_tir::DynReason::Interface(_)
                             | vn_tir::DynReason::CoreMember
                             | vn_tir::DynReason::Spread
@@ -157,6 +158,7 @@ impl<'a> FnEmitter<'a> {
                 | vn_tir::DynReason::CoreMember
                 | vn_tir::DynReason::Spread
                 | vn_tir::DynReason::Generic
+                | vn_tir::DynReason::Param(_)
                 | vn_tir::DynReason::Boxed
                 | vn_tir::DynReason::Runtime,
             )
@@ -221,6 +223,7 @@ pub(super) fn untyped_reason(reason: vn_tir::DynReason) -> bool {
         | vn_tir::DynReason::CoreMember
         | vn_tir::DynReason::Spread
         | vn_tir::DynReason::Generic
+        | vn_tir::DynReason::Param(_)
         | vn_tir::DynReason::Boxed
         | vn_tir::DynReason::Runtime => false,
     }

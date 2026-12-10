@@ -121,6 +121,7 @@ pub(super) fn emit_class_members(
             ),
             ClassMember::Method {
                 key,
+                type_params,
                 params,
                 body: Some(body),
                 modifiers,
@@ -128,6 +129,13 @@ pub(super) fn emit_class_members(
                 ..
             } => {
                 let key_str = ctx.interner.resolve(*key);
+                types.open_params(
+                    vn_tir::ParamOwner::Member {
+                        of: Arc::from(class_name.as_ref()),
+                        name: Arc::from(key_str),
+                    },
+                    super::functions::param_names_of(type_params, ctx.interner),
+                );
                 let sig = if modifiers.is_static {
                     bind.type_members
                         .classes
@@ -154,6 +162,7 @@ pub(super) fn emit_class_members(
                     types,
                     out,
                 );
+                types.close_params();
                 let decos = lower_decorator_exprs(
                     decorators,
                     ast_arena,

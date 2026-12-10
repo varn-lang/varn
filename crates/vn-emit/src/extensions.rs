@@ -191,6 +191,10 @@ pub(super) fn emit_extensions(
         ) else {
             continue;
         };
+        types.open_params(
+            vn_tir::ParamOwner::Extension(ext.range.start.offset),
+            super::functions::param_names_of(&ext.type_params, ctx.interner),
+        );
         let recv_ty = ctx
             .annotation_types
             .get(&ext.target.id)
@@ -322,6 +326,7 @@ pub(super) fn emit_extensions(
             });
             out.extend(mcls);
         }
+        types.close_params();
     }
 }
 

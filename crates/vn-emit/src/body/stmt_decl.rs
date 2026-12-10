@@ -223,6 +223,7 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::CoreMember
                                 | DynReason::Spread
                                 | DynReason::Generic
+                                | DynReason::Param(_)
                                 | DynReason::Boxed
                                 | DynReason::Runtime,
                             ) => false,

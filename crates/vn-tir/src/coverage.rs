@@ -34,7 +34,7 @@ fn reason_index(r: DynReason) -> usize {
         DynReason::Declared => 3,
         DynReason::Boxed => 4,
         DynReason::Runtime => 5,
-        DynReason::Generic => 6,
+        DynReason::Generic | DynReason::Param(_) => 6,
         DynReason::Interface(_) => 7,
         DynReason::CoreMember => 8,
         DynReason::Spread => 9,

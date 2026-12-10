@@ -11,6 +11,16 @@ use vn_tir::{BackendTy, SigId, Signature, TirExpr, TirFunction, TirStmt, TyTable
 
 use super::free_functions::param_name;
 
+pub(crate) fn param_names_of(
+    type_params: &[vn_core::ast::TypeParam],
+    interner: &vn_core::AtomInterner,
+) -> Vec<Arc<str>> {
+    type_params
+        .iter()
+        .map(|p| Arc::from(interner.resolve(p.name)))
+        .collect()
+}
+
 pub(super) fn emit_member_fn(
     display_name: Arc<str>,
     params: &[Param],
@@ -182,6 +192,37 @@ pub(super) fn static_accessor_sig(
     ))
 }
 pub(super) fn emit_function(
+    f: &FunctionDecl,
+    ns: Option<&str>,
+    ast_arena: &AstArena,
+    expr_table: &FxHashMap<AstId, TypeEntry>,
+    types: &mut TyTable,
+    ctx: &ModuleCtx<'_>,
+    closures: &mut Vec<TirFunction>,
+    closure_base: u32,
+) -> TirFunction {
+    types.open_params(
+        vn_tir::ParamOwner::Function(crate::namespaces::scoped_name(
+            ns,
+            ctx.interner.resolve(f.id),
+        )),
+        param_names_of(&f.type_params, ctx.interner),
+    );
+    let function = emit_scoped_function(
+        f,
+        ns,
+        ast_arena,
+        expr_table,
+        types,
+        ctx,
+        closures,
+        closure_base,
+    );
+    types.close_params();
+    function
+}
+
+fn emit_scoped_function(
     f: &FunctionDecl,
     ns: Option<&str>,
     ast_arena: &AstArena,

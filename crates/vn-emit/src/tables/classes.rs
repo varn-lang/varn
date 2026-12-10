@@ -67,6 +67,10 @@ fn build_with_parents(
     }
     for &c in chain.iter().rev() {
         if built[c].is_none() {
+            tt.open_params(
+                vn_tir::ParamOwner::Type(class_names[c].clone()),
+                names.declared_params(&class_names[c]),
+            );
             let info = build_one_class(
                 bind,
                 table,
@@ -79,6 +83,7 @@ fn build_with_parents(
                 foreign_parent_infos,
                 built,
             );
+            tt.close_params();
             built[c] = Some(info);
         }
     }
@@ -169,7 +174,20 @@ fn build_one_class(
                 }
             }
             ClassMemberKind::Method | ClassMemberKind::Function => {
+                let generics = if let vn_core::TypeKind::Fn(function) = table.get(m.ty.0) {
+                    table.get_function(function).type_params.clone()
+                } else {
+                    Vec::new()
+                };
+                tt.open_params(
+                    vn_tir::ParamOwner::Member {
+                        of: name.clone(),
+                        name: m.name.clone(),
+                    },
+                    generics,
+                );
                 let mut sig = intern_signature(&m.ty, table, interner, tt, names);
+                tt.close_params();
                 if let vn_core::TypeKind::Fn(function) = table.get(m.ty.0)
                     && table.get_function(function).return_type == vn_sem::types::Type::This.0
                     && let Some(class) = names.class_id(name)

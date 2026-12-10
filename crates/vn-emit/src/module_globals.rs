@@ -25,6 +25,25 @@ pub(crate) struct CoreStatic {
     pub(crate) kind: CoreStaticKind,
 }
 
+fn lower_global(
+    name: &Arc<str>,
+    ty: &vn_sem::types::Type,
+    table: &vn_sem::types::CheckerTyTable,
+    interner: &vn_core::AtomInterner,
+    types: &mut TyTable,
+    names: &dyn crate::ty::NameResolver,
+) -> BackendTy {
+    let generics = if let vn_core::TypeKind::Fn(function) = table.get(ty.0) {
+        table.get_function(function).type_params.clone()
+    } else {
+        Vec::new()
+    };
+    types.open_params(vn_tir::ParamOwner::Function(name.clone()), generics);
+    let lowered = lower_type(ty, table, interner, types, names);
+    types.close_params();
+    lowered
+}
+
 pub(super) fn core_static_ops(
     library: &vn_modules::library::Library,
     bind: &BindResult,
@@ -202,7 +221,7 @@ pub(super) fn assign_global_slots(
         let lowered = sym
             .ty
             .as_ref()
-            .map(|t| lower_type(t, &bind.ty_table, interner, types, names))
+            .map(|t| lower_global(&sym_name, t, &bind.ty_table, interner, types, names))
             .unwrap_or_else(|| unreachable!("the binder types every module global"));
         globals.push(if declares_type_object(sym.kind) {
             BackendTy::ClassObject(types.intern(lowered))
@@ -233,7 +252,7 @@ pub(super) fn assign_global_slots(
                 Some(declared) => BackendTy::ClassObject(types.intern(declared)),
                 None => member_types
                     .get(name.as_ref())
-                    .map(|ty| lower_type(ty, &bind.ty_table, interner, types, names))
+                    .map(|ty| lower_global(&name, ty, &bind.ty_table, interner, types, names))
                     .unwrap_or_else(|| unreachable!("the binder types every module global")),
             };
             globals.push(held);

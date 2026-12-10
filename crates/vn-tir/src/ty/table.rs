@@ -17,6 +17,8 @@ pub struct TyTable {
     pub(super) pending_union: Option<UnionId>,
     pub(super) referenced_unions: rustc_hash::FxHashSet<u32>,
     pub(super) open_aliases: Vec<std::sync::Arc<str>>,
+    pub(super) params: Vec<super::TypeParamInfo>,
+    pub(super) open_params: Vec<super::params::OpenParams>,
 }
 
 impl TyTable {

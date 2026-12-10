@@ -105,6 +105,12 @@ impl TyTable {
                 | DynReason::Boxed
                 | DynReason::Runtime => Some(ty),
                 DynReason::Interface(_) | DynReason::Union(_) => None,
+                DynReason::Param(id) => {
+                    let info = from.param(id)?.clone();
+                    Some(BackendTy::Dynamic(DynReason::Param(
+                        self.intern_param(info),
+                    )))
+                }
             },
             BackendTy::Fn(signature) => {
                 Some(BackendTy::Fn(self.import_signature(from, signature)?))

@@ -228,6 +228,7 @@ impl<'a> FnEmitter<'a> {
                 | vn_tir::DynReason::Boxed
                 | vn_tir::DynReason::Runtime
                 | vn_tir::DynReason::Generic
+                | vn_tir::DynReason::Param(_)
                 | vn_tir::DynReason::Interface(_)
                 | vn_tir::DynReason::CoreMember
                 | vn_tir::DynReason::Spread,

@@ -1,7 +1,9 @@
 mod kinds;
+mod params;
 mod portable;
 mod table;
 
+pub use params::{ParamId, ParamOwner, TypeParamInfo};
 pub use portable::PortableTable;
 pub use table::TyTable;
 use vn_core::TypeLiteral;
@@ -64,6 +66,8 @@ pub enum DynReason {
     Interface(ShapeId),
 
     Generic,
+
+    Param(ParamId),
 
     Boxed,
 

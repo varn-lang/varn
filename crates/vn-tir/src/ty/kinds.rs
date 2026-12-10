@@ -94,6 +94,7 @@ impl BackendTy {
                 | DynReason::Spread
                 | DynReason::Interface(_)
                 | DynReason::Generic
+                | DynReason::Param(_)
                 | DynReason::Boxed
                 | DynReason::Runtime,
             )

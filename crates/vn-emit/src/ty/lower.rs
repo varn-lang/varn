@@ -100,6 +100,9 @@ fn lower_alias(
     tt: &mut TyTable,
     names: &dyn NameResolver,
 ) -> BackendTy {
+    if let Some(param) = tt.param_in_scope(name) {
+        return param;
+    }
     if names.is_type_param(name) {
         return BackendTy::Dynamic(DynReason::Generic);
     }
@@ -168,6 +171,9 @@ fn lower_kind(
             let local = origin
                 .and_then(|o| interner.try_resolve(o))
                 .is_none_or(|o| names.is_local_origin(o));
+            if local && let Some(param) = tt.param_in_scope(interner.resolve(name)) {
+                return param;
+            }
             match resolve_type_ref(name, origin, interner, names) {
                 None if local || names.alias(interner.resolve(name)).is_some() => {
                     lower_alias(interner.resolve(name), table, interner, tt, names)

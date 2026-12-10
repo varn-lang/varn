@@ -214,6 +214,7 @@ impl<'m> Describer<'m> {
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Generic
+                | DynReason::Param(_)
                 | DynReason::Boxed
                 | DynReason::Runtime,
             ) => TypeDesc::Erased,

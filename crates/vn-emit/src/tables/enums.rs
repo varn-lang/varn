@@ -18,40 +18,48 @@ pub(super) fn build_enums(
 ) -> Vec<EnumInfo> {
     enum_names
         .iter()
-        .map(|name| EnumInfo {
-            name: name.clone(),
-            binding: Some(name.clone()),
-            members: enum_members(
-                bind.type_members
-                    .enums
-                    .get(name)
+        .map(|name| {
+            tt.open_params(
+                vn_tir::ParamOwner::Type(name.clone()),
+                names.declared_params(name),
+            );
+            let info = EnumInfo {
+                name: name.clone(),
+                binding: Some(name.clone()),
+                members: enum_members(
+                    bind.type_members
+                        .enums
+                        .get(name)
+                        .into_iter()
+                        .flatten()
+                        .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
+                    table,
+                    interner,
+                    tt,
+                    names,
+                ),
+                variants: bind
+                    .enum_layout(name)
+                    .unwrap_or_default()
                     .into_iter()
-                    .flatten()
-                    .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
-                table,
-                interner,
-                tt,
-                names,
-            ),
-            variants: bind
-                .enum_layout(name)
-                .unwrap_or_default()
-                .into_iter()
-                .map(|variant| VariantInfo {
-                    name: variant.name,
-                    tag: variant.tag,
-                    payload: variant
-                        .fields
-                        .iter()
-                        .map(|(_, ty)| lower_type(ty, table, interner, tt, names))
-                        .collect(),
-                    field_names: variant
-                        .fields
-                        .iter()
-                        .map(|(field, _)| field.clone())
-                        .collect(),
-                })
-                .collect(),
+                    .map(|variant| VariantInfo {
+                        name: variant.name,
+                        tag: variant.tag,
+                        payload: variant
+                            .fields
+                            .iter()
+                            .map(|(_, ty)| lower_type(ty, table, interner, tt, names))
+                            .collect(),
+                        field_names: variant
+                            .fields
+                            .iter()
+                            .map(|(field, _)| field.clone())
+                            .collect(),
+                    })
+                    .collect(),
+            };
+            tt.close_params();
+            info
         })
         .collect()
 }

@@ -16,6 +16,28 @@ pub(super) fn emit_enum(
     types: &mut TyTable,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::TirClassDef {
+    types.open_params(
+        vn_tir::ParamOwner::Type(crate::namespace_scope::declared_name(
+            ctx.type_names,
+            en.ast_id,
+            ctx.interner.resolve(en.id),
+        )),
+        super::functions::param_names_of(&en.type_params, ctx.interner),
+    );
+    let def = emit_enum_in_scope(en, ast_arena, ctx, bind, expr_table, types, out);
+    types.close_params();
+    def
+}
+
+fn emit_enum_in_scope(
+    en: &vn_core::ast::EnumDecl,
+    ast_arena: &AstArena,
+    ctx: &ModuleCtx<'_>,
+    bind: &vn_sem::bind::BindResult,
+    expr_table: &FxHashMap<AstId, TypeEntry>,
+    types: &mut TyTable,
+    out: &mut Vec<TirFunction>,
+) -> vn_tir::TirClassDef {
     use vn_core::ast::ClassMember;
     let name: Arc<str> = crate::namespace_scope::declared_name(
         ctx.type_names,
@@ -116,6 +138,7 @@ pub(super) fn emit_enum(
         match member {
             ClassMember::Method {
                 key,
+                type_params,
                 params,
                 body: Some(body),
                 modifiers,
@@ -123,6 +146,13 @@ pub(super) fn emit_enum(
                 ..
             } => {
                 let key_str = ctx.interner.resolve(*key);
+                types.open_params(
+                    vn_tir::ParamOwner::Member {
+                        of: name.clone(),
+                        name: Arc::from(key_str),
+                    },
+                    super::functions::param_names_of(type_params, ctx.interner),
+                );
                 let sig = method_sig(
                     &EnumScope {
                         ctx,
@@ -149,6 +179,7 @@ pub(super) fn emit_enum(
                     types,
                     out,
                 );
+                types.close_params();
                 def.methods.push(vn_tir::TirClassMember {
                     key: Arc::from(key_str),
                     func: id,
