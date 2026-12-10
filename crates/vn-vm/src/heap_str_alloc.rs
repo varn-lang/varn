@@ -3,8 +3,6 @@ use crate::value::VmValue;
 
 impl HeapInner {
     pub(crate) fn alloc_str_concat_inline(&mut self, a: VmValue, b: VmValue) -> Option<VmValue> {
-        use crate::strbuf::{itoa, INT_MAX_DIGITS};
-
         let mut a_sso_buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
         let a_bytes: &[u8] = if a.is_sso() {
             a.sso_as_str(&mut a_sso_buf).as_bytes()
@@ -45,9 +43,9 @@ impl HeapInner {
         }
 
         let mut b_sso_buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
-        let mut digits = [0u8; INT_MAX_DIGITS];
+        let mut digits = itoa::Buffer::new();
         let b_bytes: &[u8] = if b.is_int() {
-            itoa(b.as_int(), &mut digits).as_bytes()
+            digits.format(b.as_int()).as_bytes()
         } else if b.is_sso() {
             b.sso_as_str(&mut b_sso_buf).as_bytes()
         } else if b.is_heap() {

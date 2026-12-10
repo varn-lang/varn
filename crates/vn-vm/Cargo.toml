@@ -19,6 +19,7 @@ vn-jit-image = { path = "../vn-jit-image" }
 serde         = { workspace = true }
 serde_json    = { workspace = true }
 ryu           = { workspace = true }
+itoa          = { workspace = true }
 memchr        = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]

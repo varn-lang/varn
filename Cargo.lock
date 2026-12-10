@@ -4294,6 +4294,7 @@ name = "vn-vm"
 version = "0.2.0"
 dependencies = [
  "bigdecimal",
+ "itoa",
  "libc",
  "memchr",
  "num-bigint",

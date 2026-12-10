@@ -248,9 +248,8 @@ pub fn to_string(val: VmValue, heap: &mut Heap) -> VmValue {
         return val;
     }
     if val.is_int() {
-        use crate::strbuf::{itoa, INT_MAX_DIGITS};
-        let mut buf = [0u8; INT_MAX_DIGITS];
-        let s = itoa(val.as_int(), &mut buf);
+        let mut digits = itoa::Buffer::new();
+        let s = digits.format(val.as_int());
         if let Some(sso) = VmValue::try_from_sso(s) {
             return sso;
         }

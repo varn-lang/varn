@@ -246,14 +246,12 @@ impl HeapInner {
     }
 
     pub(crate) fn str_repr_into<W: std::fmt::Write>(&self, nv: VmValue, out: &mut W) {
-        use crate::strbuf::{itoa, INT_MAX_DIGITS};
         if nv.is_null() {
             let _ = out.write_str("null");
         } else if nv.is_bool() {
             let _ = out.write_str(if nv.as_bool() { "true" } else { "false" });
         } else if nv.is_int() {
-            let mut buf = [0u8; INT_MAX_DIGITS];
-            let _ = out.write_str(itoa(nv.as_int(), &mut buf));
+            let _ = out.write_str(itoa::Buffer::new().format(nv.as_int()));
         } else if nv.is_u64() {
             let _ = write!(out, "{}", nv.as_u64());
         } else if nv.is_f64() {

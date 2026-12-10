@@ -1,5 +1,6 @@
 use crate::exec::ExecCtx;
 use crate::heap::HeapObj;
+use crate::wire_number::{write_finite_float, write_int};
 use vn_types::VmValue;
 
 pub(crate) fn stringify_csv(
@@ -43,6 +44,7 @@ pub(crate) fn stringify_csv(
                         write_csv_cell(&mut out, name, delim_char);
                     }
                     out.push('\n');
+                    out.reserve(items.len() * (out.len() + prop_names.len() * 4));
 
                     for item in items {
                         if !item.is_heap() {
@@ -180,7 +182,7 @@ fn write_vm_value_csv(out: &mut String, ctx: &ExecCtx, val: VmValue, delimiter: 
         return;
     }
     if val.is_int() {
-        out.push_str(&val.as_int().to_string());
+        write_int(val.as_int(), out);
         return;
     }
     if val.is_u64() {
@@ -190,7 +192,7 @@ fn write_vm_value_csv(out: &mut String, ctx: &ExecCtx, val: VmValue, delimiter: 
     if val.is_f64() {
         let f = val.as_f64();
         if f.is_finite() {
-            out.push_str(ryu::Buffer::new().format(f));
+            write_finite_float(f, out);
         }
         return;
     }

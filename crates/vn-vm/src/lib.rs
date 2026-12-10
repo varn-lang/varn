@@ -39,6 +39,7 @@ pub(crate) mod task;
 pub mod value;
 pub(crate) mod vec_words;
 pub(crate) mod vm;
+mod wire_number;
 
 pub use cpu_profile::{CpuProfile, CpuProfiler, ProfileFrame};
 pub use error::{FrameInfo, RuntimeError, StackTrace, TraceEntry, VmResult};
