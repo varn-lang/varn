@@ -361,7 +361,7 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
-    fn pass_type_args(
+    pub(super) fn pass_type_args(
         &mut self,
         targs: Vec<TirArg>,
         call_id: AstId,

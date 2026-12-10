@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { make as imported, around as wrapped, Dog } from "./helpers/generic-functions.vn";
+import { make as imported, around as wrapped, crate, Dog } from "./helpers/generic-functions.vn";
 
 class Cat {
     name: str = "c"
@@ -96,6 +96,12 @@ await describe("a generic function knows its type arguments", async () => {
         expect(ask(wrapped("x", 2))).toBe("true false");
         const cats: dynamic = imported<Cat>();
         expect(`${cats is Cat[]} ${cats is Dog[]}`).toBe("true false");
+    });
+
+    await it("when it comes from a namespace of another module", async () => {
+        expect(ask(crate.empty<str>())).toBe("true false");
+        expect(ask(crate.around(1))).toBe("false true");
+        expect(ask(crate.around("x", 2))).toBe("true false");
     });
 
     await it("and passes them on", async () => {

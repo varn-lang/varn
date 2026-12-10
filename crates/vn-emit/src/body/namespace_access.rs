@@ -149,6 +149,14 @@ impl FnEmitter<'_> {
         } else {
             None
         };
+        if known.is_none()
+            && native.is_none()
+            && all_positional
+            && !takes_rest
+            && self.m.desugar.typed_calls.contains(&call_id)
+        {
+            targs = self.pass_type_args(targs, call_id, callee_sig);
+        }
         let res = match (known, native) {
             (_, Some(resolved)) => resolved,
             (Some((fn_id, arity)), None) if all_positional && arity as usize == targs.len() => {
