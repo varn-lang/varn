@@ -87,6 +87,24 @@ impl<'a> FnEmitter<'a> {
                 span,
             }
         };
+        let narrow = self
+            .builtin_tag(type_ann)
+            .and_then(vn_core::NumKind::of)
+            .filter(|kind| !kind.is_default_width());
+        if let Some(kind) = narrow {
+            let width = TirExpr {
+                kind: TirExprKind::StrLit(Arc::from(kind.name())),
+                ty: BackendTy::Str,
+                res: Resolution::None,
+                span,
+            };
+            return self.call_runtime(
+                vn_core::runtime_ops::RuntimeOp::FitsWidth,
+                vec![v.clone(), width],
+                bool_ty,
+                span,
+            );
+        }
         match &type_ann.kind {
             vn_core::TypeKind::Named(path, ()) | vn_core::TypeKind::Generic(path, _, ()) => {
                 let written = path.scoped(self.m.interner);

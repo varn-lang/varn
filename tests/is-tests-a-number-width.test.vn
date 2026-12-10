@@ -1,0 +1,27 @@
+import { describe, it, expect } from "std:test";
+
+function widths(v: dynamic): str {
+    return `${v is u8} ${v is i16} ${v is u64} ${v is f32}`
+}
+
+function describeByte(v: u8 | str | null): str {
+    return v is u8 ? "byte " + v.toString() : "other"
+}
+
+await describe("`is` with a fixed width asks whether the value is one", async () => {
+    await it("like `as` does from dynamic", async () => {
+        expect(widths(5)).toBe("true true true false");
+        expect(widths(300)).toBe("false true true false");
+        expect(widths(-1)).toBe("false true false false");
+        expect(widths(u64.MAX_VALUE)).toBe("false false true false");
+        expect(widths(0.5)).toBe("false false false true");
+        expect(widths(0.1)).toBe("false false false false");
+        expect(widths("5")).toBe("false false false false");
+    });
+
+    await it("and narrows a union", async () => {
+        expect(describeByte(7)).toBe("byte 7");
+        expect(describeByte("7")).toBe("other");
+        expect(describeByte(null)).toBe("other");
+    });
+});

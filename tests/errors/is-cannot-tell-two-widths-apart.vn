@@ -1,0 +1,5 @@
+// expect: error[VN3036]
+function pick(v: u8 | i16): bool {
+    return v is u8
+}
+print(pick(1))
