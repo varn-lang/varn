@@ -62,7 +62,7 @@ impl<'m> Builder<'m> {
                     BackendTy::Dynamic(DynReason::Runtime),
                 );
                 let mut argv = self.lower_args(args)?;
-                let shape = self.declared_call_shape(callee.ty, &mut argv);
+                let shape = self.declared_call_shape(callee.ty, args, &mut argv);
                 return Ok(self.emit(
                     SsaOp::CallDirect {
                         target,

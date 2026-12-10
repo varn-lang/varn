@@ -111,8 +111,8 @@ impl<'m> Builder<'m> {
             Ok(self.emit(spread, ty))
         } else {
             let mut plain: Vec<Value> = vals.into_iter().map(|a| a.value).collect();
-            let shape =
-                callee_ty.and_then(|callee_ty| self.declared_call_shape(callee_ty, &mut plain));
+            let shape = callee_ty
+                .and_then(|callee_ty| self.declared_call_shape(callee_ty, args, &mut plain));
             Ok(self.emit(
                 SsaOp::Call {
                     callee,
@@ -127,20 +127,32 @@ impl<'m> Builder<'m> {
     pub(super) fn declared_call_shape(
         &mut self,
         callee_ty: BackendTy,
+        passed: &[vn_tir::TirArg],
         args: &mut Vec<Value>,
     ) -> Option<u32> {
         let BackendTy::Fn(sig) = callee_ty else {
             return None;
         };
         let signature = self.tir.signature(sig)?;
-        if signature.has_rest || args.len() > signature.params.len() {
+        let takes_type_args = matches!(
+            passed.last(),
+            Some(vn_tir::TirArg::Expr(vn_tir::TirExpr {
+                kind: vn_tir::TirExprKind::TypeArgs(_),
+                ..
+            }))
+        );
+        let arity = signature.params.len() + usize::from(takes_type_args);
+        if signature.has_rest || args.len() > arity {
             return None;
         }
-        let params: Vec<_> = signature
+        let mut params: Vec<_> = signature
             .params
             .iter()
             .map(|param| crate::ssa::emit::slot_kind_of(*param))
             .collect();
+        if takes_type_args {
+            params.push(vn_types::register_meta::SlotKind::Dynamic);
+        }
         let ret = crate::ssa::emit::slot_kind_of(signature.return_ty);
         let padding = &params[args.len()..];
         if padding.iter().any(|kind| {
