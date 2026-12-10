@@ -3,6 +3,7 @@ use super::obj::HeapObj;
 use super::str::{HeapStr, INLINE_STR_CAP};
 use super::structs::HeapInner;
 use crate::value::VmValue;
+use std::rc::Rc;
 use std::sync::Arc;
 use vn_types::RuntimeString;
 
@@ -27,7 +28,8 @@ fn part_of(whole: &str, byte_start: usize, byte_len: usize) -> StrPart {
 
 enum StrSource {
     Base(Arc<str>, usize, bool),
-    Parts(Vec<StrPart>),
+    Buffer(Rc<std::cell::UnsafeCell<String>>, usize),
+    Inline([u8; INLINE_STR_CAP], usize),
 }
 
 impl HeapInner {
@@ -152,24 +154,10 @@ impl HeapInner {
                 ascii.get() & !super::str::ascii_flag::INTERNED_BIT == super::str::ascii_flag::YES,
             ),
             Some(HeapObj::Str(HeapStr::Ext { buf, len, .. })) => {
-                // Transient borrow of the append-only buffer; see `HeapStr::ext`.
-                let whole = unsafe { &(&*buf.get())[..*len] };
-                StrSource::Parts(
-                    ranges
-                        .iter()
-                        .map(|&(start, len)| part_of(whole, start, len))
-                        .collect(),
-                )
+                StrSource::Buffer(Rc::clone(buf), *len)
             }
             Some(HeapObj::Str(HeapStr::Inline { len, bytes, .. })) => {
-                // Bytes come from a valid `str` via `HeapStr::inline`; parts are copied out.
-                let whole = unsafe { std::str::from_utf8_unchecked(&bytes[..*len as usize]) };
-                StrSource::Parts(
-                    ranges
-                        .iter()
-                        .map(|&(start, len)| part_of(whole, start, len))
-                        .collect(),
-                )
+                StrSource::Inline(*bytes, *len as usize)
             }
             _ => {
                 for _ in ranges {
@@ -178,22 +166,27 @@ impl HeapInner {
                 return;
             }
         };
-        match source {
+        let whole: &str = match &source {
             StrSource::Base(base, base_start, ascii_yes) => {
                 for &(byte_start, byte_len) in ranges {
-                    let start = base_start + byte_start.min(base.len().saturating_sub(base_start));
+                    let start = base_start + byte_start.min(base.len().saturating_sub(*base_start));
                     let len = byte_len.min(base.len() - start);
-                    sink(self.alloc_substr(&base, start, len, ascii_yes));
+                    sink(self.alloc_substr(base, start, len, *ascii_yes));
                 }
+                return;
             }
-            StrSource::Parts(parts) => {
-                for part in parts {
-                    sink(match part {
-                        StrPart::Value(value) => value,
-                        StrPart::Owned(owned) => self.alloc_str_view(owned),
-                    });
-                }
-            }
+            // Transient borrow of the append-only buffer; see `HeapStr::ext`.
+            StrSource::Buffer(buf, len) => unsafe { &(&*buf.get())[..*len] },
+            // Bytes come from a valid `str` via `HeapStr::inline`.
+            StrSource::Inline(bytes, len) => unsafe {
+                std::str::from_utf8_unchecked(&bytes[..*len])
+            },
+        };
+        for &(byte_start, byte_len) in ranges {
+            sink(match part_of(whole, byte_start, byte_len) {
+                StrPart::Value(value) => value,
+                StrPart::Owned(owned) => self.alloc_str_view(owned),
+            });
         }
     }
 
