@@ -77,18 +77,28 @@ fn print_markdown(runtimes: &[RuntimeInfo], results: &[RowResult]) {
 
 fn print_compact(term: &Term, results: &[RowResult]) {
     let hdr = format!(
-        "  {:<20} {:>10} {:>10} {:>10}   {:<22}   {}",
-        "Benchmark", "Varn", "Bun", "Node", "Relative (Varn vs Bun)", "Verdict (vs fastest rival)"
+        "  {:<20} {:>10} {:>10} {:>10} {:>10}   {:<22}   {}",
+        "Benchmark",
+        "Varn",
+        "Cached",
+        "Bun",
+        "Node",
+        "Relative (Varn vs Bun)",
+        "Verdict (vs fastest rival)"
     );
     println!("{}", term.bold_cyan(&hdr));
     println!("  {}", term.gray(&"─".repeat(hdr.len() - 2)));
 
     for r in results {
         let vn_w = r.work_stats.get("vn").map(|w| w.median);
+        let cached_w = r.work_stats.get("vn-cached").map(|w| w.median);
         let bun_w = r.work_stats.get("bun").map(|w| w.median);
         let node_w = r.work_stats.get("node").map(|w| w.median);
 
         let v_str = vn_w
+            .map(|w| format!("{:>7.1} ms", w))
+            .unwrap_or_else(|| format!("{:>10}", "--"));
+        let c_str = cached_w
             .map(|w| format!("{:>7.1} ms", w))
             .unwrap_or_else(|| format!("{:>10}", "--"));
         let b_str = bun_w
@@ -116,8 +126,8 @@ fn print_compact(term: &Term, results: &[RowResult]) {
 
         let badge = get_verdict_badge(r, term);
         println!(
-            "  {:<20} {} {} {}   {}   {}",
-            r.bench_name, v_str, b_str, n_str, rel_bar, badge
+            "  {:<20} {} {} {} {}   {}   {}",
+            r.bench_name, v_str, c_str, b_str, n_str, rel_bar, badge
         );
     }
 }

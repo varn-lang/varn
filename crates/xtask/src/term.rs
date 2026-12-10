@@ -47,6 +47,7 @@ impl Term {
             "node" => self.color("1;32", s),
             "python" => self.color("1;34", s),
             "vn-base" => self.color("1;35", s),
+            "vn-cached" => self.color("36", s),
             _ => self.white(s),
         }
     }

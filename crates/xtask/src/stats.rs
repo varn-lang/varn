@@ -3,8 +3,16 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Engine {
+    Varn { jit_cache: bool },
+    Script,
+    Python,
+}
+
 #[derive(Debug, Clone)]
 pub(super) struct RuntimeInfo {
+    pub(super) engine: Engine,
     pub(super) name: String,
     pub(super) bin: PathBuf,
     pub(super) args_prefix: Vec<String>,

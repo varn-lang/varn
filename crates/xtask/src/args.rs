@@ -153,6 +153,9 @@ USAGE:
     cargo run -p xtask -- compare [OPTIONS]
     cargo run -p xtask -- bench [OPTIONS]
 
+`vn` compiles on every run, as bun and node do; `vn-cached` reuses the machine
+code persisted by an earlier run. Verdicts are judged on `vn`.
+
 OPTIONS:
     -r, --runs <N>         Total runs per benchmark per runtime (default: 7, min: 3)
     -w, --warmup <N>       Warmup runs discarded before sampling (default: 2)

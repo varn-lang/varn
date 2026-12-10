@@ -1,5 +1,5 @@
 use super::args::Opts;
-use super::stats::{get_result_signature, RunResult, RuntimeInfo};
+use super::stats::{get_result_signature, Engine, RunResult, RuntimeInfo};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
@@ -7,26 +7,23 @@ use std::time::Instant;
 pub(super) fn discover_runtimes(opts: &Opts, target_vn: &Path) -> Vec<RuntimeInfo> {
     let mut runtimes = Vec::new();
 
-    runtimes.push(RuntimeInfo {
-        name: "vn".to_string(),
-        bin: target_vn.to_path_buf(),
+    let varn = |name: &str, bin: &Path, jit_cache: bool| RuntimeInfo {
+        engine: Engine::Varn { jit_cache },
+        name: name.to_string(),
+        bin: bin.to_path_buf(),
         args_prefix: vec!["run".to_string()],
         empty_ext: ".vn",
         empty_body: "print(1)",
-    });
-
+    };
+    runtimes.push(varn("vn", target_vn, false));
+    runtimes.push(varn("vn-cached", target_vn, true));
     if let Some(ref base_path) = opts.baseline {
-        runtimes.push(RuntimeInfo {
-            name: "vn-base".to_string(),
-            bin: base_path.clone(),
-            args_prefix: vec!["run".to_string()],
-            empty_ext: ".vn",
-            empty_body: "print(1)",
-        });
+        runtimes.push(varn("vn-base", base_path, false));
     }
 
     if let Some(bun_path) = find_binary("bun") {
         runtimes.push(RuntimeInfo {
+            engine: Engine::Script,
             name: "bun".to_string(),
             bin: bun_path,
             args_prefix: vec!["run".to_string()],
@@ -37,6 +34,7 @@ pub(super) fn discover_runtimes(opts: &Opts, target_vn: &Path) -> Vec<RuntimeInf
 
     if let Some(node_path) = find_binary("node") {
         runtimes.push(RuntimeInfo {
+            engine: Engine::Script,
             name: "node".to_string(),
             bin: node_path,
             args_prefix: vec![],
@@ -49,6 +47,7 @@ pub(super) fn discover_runtimes(opts: &Opts, target_vn: &Path) -> Vec<RuntimeInf
         && let Some(py_path) = find_binary("python").or_else(|| find_binary("python3"))
     {
         runtimes.push(RuntimeInfo {
+            engine: Engine::Python,
             name: "python".to_string(),
             bin: py_path,
             args_prefix: vec![],
@@ -122,6 +121,13 @@ pub(super) fn invoke_once(
     }
     cmd.arg(file);
     cmd.env(vn_core::env::EnvVar::CacheDir.name(), cache_dir);
+    match rt.engine {
+        Engine::Varn { jit_cache } => {
+            let mode = if jit_cache { "on" } else { "off" };
+            cmd.env(vn_core::env::EnvVar::JitCache.name(), mode);
+        }
+        Engine::Script | Engine::Python => {}
+    }
 
     let start = Instant::now();
     let output = cmd.output()?;

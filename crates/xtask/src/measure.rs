@@ -2,7 +2,7 @@ use super::args::Opts;
 use super::benches::BenchDef;
 use super::run::invoke_once;
 use super::stats::round2;
-use super::stats::{RowResult, RuntimeInfo, SampleStats};
+use super::stats::{Engine, RowResult, RuntimeInfo, SampleStats};
 use super::term::Term;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -121,10 +121,10 @@ pub(super) fn measure_benchmarks(
 
         let mut bench_files: HashMap<String, PathBuf> = HashMap::new();
         for rt in runtimes {
-            let rel = match rt.name.as_str() {
-                "vn" | "vn-base" => Some(bench.vn_file()),
-                "python" => bench.py_file(),
-                _ => Some(bench.ts_file()),
+            let rel = match rt.engine {
+                Engine::Varn { .. } => Some(bench.vn_file()),
+                Engine::Python => bench.py_file(),
+                Engine::Script => Some(bench.ts_file()),
             };
             if let Some(r) = rel {
                 let full = bench_dir.join(r);
@@ -217,8 +217,7 @@ pub(super) fn measure_benchmarks(
         let mut best_rival_work: Option<f64> = None;
 
         for rt in &present_rts {
-            if rt.name != "vn"
-                && rt.name != "vn-base"
+            if !matches!(rt.engine, Engine::Varn { .. })
                 && let Some(w) = work_stats.get(&rt.name)
                 && (best_rival_work.is_none() || w.median < best_rival_work.unwrap())
             {

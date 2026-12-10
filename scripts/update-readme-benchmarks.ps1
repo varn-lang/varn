@@ -150,7 +150,7 @@ $block = @(
     "| OS | $os |"
     "| Runtimes | Varn ``$vnVersion``, Bun ``$bunVersion``, Node ``$nodeVersion`` |"
     ''
-    'Times are steady-state medians (process time minus runtime startup); the fastest time in each row is highlighted. A row only counts when every runtime prints the same checksum; rows that do not are listed as `output mismatch` and carry no timings. A tie means the steady-state difference is under 5% or inside the run-to-run range. Methodology and caveats: [`tests/benchmarks/README.md`](tests/benchmarks/README.md).'
+    'Times are medians of process time minus runtime startup; Varn compiles on every run, without its persisted machine-code cache, as Bun and Node do. The fastest time in each row is highlighted. A row only counts when every runtime prints the same checksum; rows that do not are listed as `output mismatch` and carry no timings. A tie means the steady-state difference is under 5% or inside the run-to-run range. Methodology and caveats: [`tests/benchmarks/README.md`](tests/benchmarks/README.md).'
     $endMarker
 )
 
