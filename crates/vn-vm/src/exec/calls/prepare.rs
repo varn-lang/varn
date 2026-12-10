@@ -213,7 +213,8 @@ pub fn prepare_call(
                         bundle_rest_args(&nc.proto, &mut full_arg_count, staging, heap);
                         let window: Vec<VmValue> = stage_window(staging, full_arg_count).to_vec();
                         let mut frame = materialize_frame(store, nc, &window)?;
-                        frame.current_class = Some(cls.clone());
+                        frame.current_class =
+                            Some(cls.defining_class(vn_core::TokenKind::Constructor.as_str()));
                         return Ok(PreparedCall::Constructor(frame, instance_nv));
                     }
                     if let Some((f, _, mask)) = heap.native_of(ctor) {

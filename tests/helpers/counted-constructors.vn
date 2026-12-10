@@ -1,0 +1,12 @@
+export const runs: str[] = []
+
+export class Base {
+    a: int = 11
+}
+
+export class Stacked extends Base {
+    constructor(public first: int) {
+        super()
+        runs.push(`ran with ${first}`)
+    }
+}

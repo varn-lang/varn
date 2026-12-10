@@ -1,0 +1,15 @@
+import { describe, it, expect } from "std:test";
+import { Stacked, runs } from "./helpers/counted-constructors.vn";
+
+class Mine extends Stacked {}
+
+class Further extends Mine {}
+
+await describe("a constructor inherited from another module", async () => {
+    await it("runs once and its `super` goes to its own parent", async () => {
+        const mine = new Mine(7);
+        const further = new Further(9);
+        expect(`${mine.a} ${mine.first} ${further.a} ${further.first}`).toBe("11 7 11 9");
+        expect(runs.join(", ")).toBe("ran with 7, ran with 9");
+    });
+});

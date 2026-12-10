@@ -372,6 +372,14 @@ impl ClassObj {
         None
     }
 
+    pub fn defining_class(self: &Rc<Self>, method: &str) -> Rc<ClassObj> {
+        self.method_map
+            .borrow()
+            .get(method)
+            .and_then(|&slot| self.vtable_owners.borrow().get(slot).cloned().flatten())
+            .unwrap_or_else(|| Rc::clone(self))
+    }
+
     pub fn constructor(&self) -> Option<VmValue> {
         if self.is_frozen() {
             if let Some((_, ctor)) = self.ctor_cache.borrow().as_ref() {
