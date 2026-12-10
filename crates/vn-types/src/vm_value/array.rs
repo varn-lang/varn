@@ -28,6 +28,8 @@ pub enum ArrayRepr {
     U32(CellVec<u32>) = vn_core::ArrayStorage::U32 as u8,
 
     F32(CellVec<f32>) = vn_core::ArrayStorage::F32 as u8,
+
+    U64(CellVec<u64>) = vn_core::ArrayStorage::U64 as u8,
 }
 
 fn vec_bytes<T: Copy>(items: &CellVec<T>) -> u64 {
@@ -83,6 +85,7 @@ impl ArrayRepr {
             ArrayRepr::I32(_) => ArrayStorage::I32,
             ArrayRepr::U32(_) => ArrayStorage::U32,
             ArrayRepr::F32(_) => ArrayStorage::F32,
+            ArrayRepr::U64(_) => ArrayStorage::U64,
         }
     }
 

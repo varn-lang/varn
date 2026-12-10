@@ -1,0 +1,54 @@
+import { describe, it, expect } from "std:test";
+
+const TOP: u64 = 18446744073709551615
+
+function total(values: u64[]): u64 {
+    let sum: u64 = 0
+    for (const value in values) {
+        sum = sum.wrappingAdd(value)
+    }
+    return sum
+}
+
+function overwrite(values: u64[], at: int, value: u64): void {
+    values[at] = value
+}
+
+function appended<T>(values: T[], value: T): T[] {
+    values.push(value)
+    return values
+}
+
+await describe("a u64[] stores its words unboxed", async () => {
+    await it("keeps every bit through reads, writes and updates", async () => {
+        const values: u64[] = [3, TOP, 1, 9223372036854775808];
+        values.push(7);
+        overwrite(values, 0, TOP - 1);
+        values[2] += 4;
+        expect(`${values}`).toBe("[18446744073709551614, 18446744073709551615, 5, 9223372036854775808, 7]");
+        expect(total(values).toString()).toBe("9223372036854775817");
+        expect(values.indexOf(TOP)).toBe(1);
+        expect(`${[...values].sort()}`).toBe("[5, 7, 9223372036854775808, 18446744073709551614, 18446744073709551615]");
+    });
+
+    await it("and works when generic code built it", async () => {
+        const values = appended<u64>([], TOP);
+        overwrite(values, 0, 2);
+        expect(total(values).toString()).toBe("2");
+    });
+
+    await it("while a union array stays free to hold other values", async () => {
+        const values: (u64 | str)[] = [TOP, 1 as u64];
+        values.push("s");
+        expect(`${values}`).toBe(`[18446744073709551615, 1, "s"]`);
+    });
+
+    await it("survives growing past its first allocation", async () => {
+        const values: u64[] = [];
+        for (let i = 0; i < 200000; i += 1) {
+            values.push(i as u64 * 3);
+        }
+        expect(total(values).toString()).toBe("59999700000");
+        expect(values[199999].toString()).toBe("599997");
+    });
+});

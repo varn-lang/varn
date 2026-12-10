@@ -25,6 +25,23 @@ impl Packed for i64 {
     }
 }
 
+impl Packed for u64 {
+    #[inline(always)]
+    fn pack(value: VmValue) -> Option<Self> {
+        value.is_u64().then(|| value.as_u64())
+    }
+
+    #[inline(always)]
+    fn unpack(self) -> VmValue {
+        VmValue::from_u64(self)
+    }
+
+    #[inline(always)]
+    fn wrap(items: CellVec<Self>) -> ArrayRepr {
+        ArrayRepr::U64(items)
+    }
+}
+
 impl Packed for f64 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
@@ -152,6 +169,7 @@ macro_rules! match_repr {
             $crate::vm_value::ArrayRepr::I32($items) => $typed,
             $crate::vm_value::ArrayRepr::U32($items) => $typed,
             $crate::vm_value::ArrayRepr::F32($items) => $typed,
+            $crate::vm_value::ArrayRepr::U64($items) => $typed,
         }
     };
 }
@@ -178,6 +196,7 @@ macro_rules! for_storage {
             vn_core::ArrayStorage::I32 => arm!(i32),
             vn_core::ArrayStorage::U32 => arm!(u32),
             vn_core::ArrayStorage::F32 => arm!(f32),
+            vn_core::ArrayStorage::U64 => arm!(u64),
         }
     }};
 }

@@ -3,8 +3,8 @@ use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
 
 use super::super::emit::{
-    array_disc, box_bool, box_char, box_f64, box_int, emit_array_payload, unbox_bool, unbox_char,
-    unbox_f64_coerce, unbox_int,
+    array_disc, box_bool, box_char, box_f64, box_int, box_u64, emit_array_payload, unbox_bool,
+    unbox_char, unbox_f64_coerce, unbox_int,
 };
 use super::{heap, load_value, Ctx, Out};
 use vn_types::ssa::ValueId;
@@ -42,7 +42,7 @@ impl ElemCodegen for ArrayStorage {
                 let tag = b.ins().iconst(types::I64, KIND_HEAP as i64);
                 b.ins().iconcat(tag, raw)
             }
-            ArrayStorage::Int | ArrayStorage::Float | ArrayStorage::Boxed => {
+            ArrayStorage::Int | ArrayStorage::U64 | ArrayStorage::Float | ArrayStorage::Boxed => {
                 b.ins().load(self.clif_ty(), m, addr, 0)
             }
         }
@@ -72,7 +72,7 @@ impl ElemCodegen for ArrayStorage {
                 };
                 b.ins().store(m, raw, addr, 0);
             }
-            ArrayStorage::Int | ArrayStorage::Float | ArrayStorage::Boxed => {
+            ArrayStorage::Int | ArrayStorage::U64 | ArrayStorage::Float | ArrayStorage::Boxed => {
                 b.ins().store(m, v, addr, 0);
             }
         }
@@ -80,7 +80,9 @@ impl ElemCodegen for ArrayStorage {
 
     fn clif_ty(self) -> types::Type {
         match self.widened() {
-            ArrayStorage::Int | ArrayStorage::Char | ArrayStorage::Bool => types::I64,
+            ArrayStorage::Int | ArrayStorage::U64 | ArrayStorage::Char | ArrayStorage::Bool => {
+                types::I64
+            }
             ArrayStorage::Float => types::F64,
             ArrayStorage::Ref | ArrayStorage::Boxed => types::I128,
             ArrayStorage::I8
@@ -101,7 +103,8 @@ impl ElemCodegen for ArrayStorage {
             | ArrayStorage::I16
             | ArrayStorage::U16
             | ArrayStorage::I32
-            | ArrayStorage::U32 => unbox_int(b, v),
+            | ArrayStorage::U32
+            | ArrayStorage::U64 => unbox_int(b, v),
             ArrayStorage::Float | ArrayStorage::F32 => unbox_f64_coerce(b, v),
             ArrayStorage::Char => unbox_char(b, v),
             ArrayStorage::Bool => unbox_bool(b, v),
@@ -118,6 +121,7 @@ impl ElemCodegen for ArrayStorage {
             | ArrayStorage::U16
             | ArrayStorage::I32
             | ArrayStorage::U32 => box_int(b, v),
+            ArrayStorage::U64 => box_u64(b, v),
             ArrayStorage::Float | ArrayStorage::F32 => box_f64(b, v),
             ArrayStorage::Char => box_char(b, v),
             ArrayStorage::Bool => box_bool(b, v),
@@ -336,7 +340,8 @@ pub(super) fn emit_get(
         | ArrayStorage::U16
         | ArrayStorage::I32
         | ArrayStorage::U32
-        | ArrayStorage::F32 => Out::Native(res),
+        | ArrayStorage::F32
+        | ArrayStorage::U64 => Out::Native(res),
         ArrayStorage::Ref => Out::Boxed(res),
         ArrayStorage::Boxed => Out::Boxed(res),
     })

@@ -86,6 +86,8 @@ impl FromVm for u64 {
 }
 
 impl IntoVm for u64 {
+    const STORAGE: Option<vn_core::ArrayStorage> = Some(vn_core::ArrayStorage::U64);
+
     fn into_vm(self, _ctx: &mut dyn NativeCtx) -> VmValue {
         VmValue::from_u64(self)
     }

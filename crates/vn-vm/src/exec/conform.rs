@@ -371,7 +371,8 @@ fn fit_elements(cx: &Cx, arr: &VmArray, el: &TypeDesc, scope: Option<&Scope>) ->
         | ArrayStorage::U16
         | ArrayStorage::I32
         | ArrayStorage::U32
-        | ArrayStorage::F32 => {
+        | ArrayStorage::F32
+        | ArrayStorage::U64 => {
             matches!(el, TypeDesc::Num(kind) if ArrayStorage::of_num(*kind) == storage)
         }
         ArrayStorage::Char => matches!(el, TypeDesc::Char),

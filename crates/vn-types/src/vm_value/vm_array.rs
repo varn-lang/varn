@@ -20,6 +20,8 @@ impl ArrayRepr {
         };
         if first.is_int() && items.iter().all(|v| v.is_int()) {
             ArrayStorage::Int
+        } else if first.is_u64() && items.iter().all(|v| v.is_u64()) {
+            ArrayStorage::U64
         } else if first.is_f64() && items.iter().all(|v| v.is_f64()) {
             ArrayStorage::Float
         } else if first.is_char() && items.iter().all(|v| v.as_char().is_some()) {

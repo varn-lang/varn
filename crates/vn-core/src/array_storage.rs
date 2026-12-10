@@ -16,10 +16,11 @@ pub enum ArrayStorage {
     I32 = 10,
     U32 = 11,
     F32 = 12,
+    U64 = 13,
 }
 
 impl ArrayStorage {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Boxed,
         Self::Int,
         Self::Float,
@@ -33,6 +34,7 @@ impl ArrayStorage {
         Self::I32,
         Self::U32,
         Self::F32,
+        Self::U64,
     ];
 
     pub const fn bits(self) -> u8 {
@@ -52,7 +54,7 @@ impl ArrayStorage {
             NumKind::Int(IntKind::I32) => Self::I32,
             NumKind::Int(IntKind::U32) => Self::U32,
             NumKind::Int(IntKind::I64) => Self::Int,
-            NumKind::Int(IntKind::U64) => Self::Boxed,
+            NumKind::Int(IntKind::U64) => Self::U64,
             NumKind::Float(FloatKind::F32) => Self::F32,
             NumKind::Float(FloatKind::F64) => Self::Float,
         }
@@ -61,7 +63,13 @@ impl ArrayStorage {
     pub const fn is_narrow(self) -> bool {
         match self {
             Self::I8 | Self::U8 | Self::I16 | Self::U16 | Self::I32 | Self::U32 | Self::F32 => true,
-            Self::Boxed | Self::Int | Self::Float | Self::Char | Self::Bool | Self::Ref => false,
+            Self::Boxed
+            | Self::Int
+            | Self::U64
+            | Self::Float
+            | Self::Char
+            | Self::Bool
+            | Self::Ref => false,
         }
     }
 
@@ -69,7 +77,13 @@ impl ArrayStorage {
         match self {
             Self::I8 | Self::U8 | Self::I16 | Self::U16 | Self::I32 | Self::U32 => Self::Int,
             Self::F32 => Self::Float,
-            Self::Boxed | Self::Int | Self::Float | Self::Char | Self::Bool | Self::Ref => self,
+            Self::Boxed
+            | Self::Int
+            | Self::U64
+            | Self::Float
+            | Self::Char
+            | Self::Bool
+            | Self::Ref => self,
         }
     }
 
@@ -78,7 +92,7 @@ impl ArrayStorage {
             Self::Bool | Self::I8 | Self::U8 => 0,
             Self::I16 | Self::U16 => 1,
             Self::Char | Self::I32 | Self::U32 | Self::F32 => 2,
-            Self::Int | Self::Float | Self::Ref => 3,
+            Self::Int | Self::U64 | Self::Float | Self::Ref => 3,
             Self::Boxed => 4,
         }
     }
@@ -99,7 +113,8 @@ impl ArrayStorage {
             | Self::U16
             | Self::I32
             | Self::U32
-            | Self::F32 => true,
+            | Self::F32
+            | Self::U64 => true,
             Self::Ref | Self::Boxed => false,
         }
     }

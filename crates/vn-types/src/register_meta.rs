@@ -20,7 +20,7 @@ impl SlotKind {
         use vn_core::ArrayStorage;
         match self {
             SlotKind::Int => ArrayStorage::Int,
-            SlotKind::U64 => ArrayStorage::Boxed,
+            SlotKind::U64 => ArrayStorage::U64,
             SlotKind::Float => ArrayStorage::Float,
             SlotKind::Char => ArrayStorage::Char,
             SlotKind::Bool => ArrayStorage::Bool,
