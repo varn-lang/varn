@@ -9,10 +9,10 @@ impl<'r> Checker<'r> {
             return target;
         };
         let written = self.resolve_bind_atom(bind, name);
-        let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
-        let arity = view
-            .generic_defaults(&written)
-            .map_or(0, |defaults| defaults.len());
+        let declared_in = origin.map(|o| self.resolve_bind_atom(bind, o));
+        let arity = BindView::new(bind, self.resolver)
+            .type_param_names(&written, declared_in.as_deref())
+            .map_or(0, |params| params.len());
         if arity == 0 {
             return target;
         }

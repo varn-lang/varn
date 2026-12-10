@@ -10,6 +10,21 @@ class Shape<T> {
 
 class Circle<T> extends Shape<T> {}
 
+enum Maybe<T> { Some(value: T), Nothing }
+
+function unwrap(x: dynamic): str {
+    if (x is Maybe) {
+        return match (x) {
+            Maybe.Some(value) => {
+                const held: dynamic = value
+                return `some ${held}`
+            },
+            Maybe.Nothing => "nothing",
+        }
+    }
+    return "no"
+}
+
 function declared(x: int | Box<int>): int {
     if (x is Box) {
         return x.value + 1
@@ -41,6 +56,11 @@ await describe("`is` takes a generic class's arguments from the value's type", a
     await it("and leaves them dynamic when nothing declares them", async () => {
         expect(loose(new Box<str>("s"))).toBe("box s");
         expect(loose(1)).toBe("no");
+    });
+
+    await it("a generic enum likewise", async () => {
+        expect(unwrap(Maybe.Some("s"))).toBe("some s");
+        expect(unwrap(1)).toBe("no");
     });
 
     await it("a subclass inherits them from the base", async () => {
