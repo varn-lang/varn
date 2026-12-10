@@ -242,6 +242,9 @@ impl<'m> Builder<'m> {
             }
             return Ok(None);
         }
+        if !force && !vn_tir::inlinable::body_inlinable(tf, false) {
+            return Ok(None);
+        }
         if !tf.locals.is_empty() || tf.body.len() != 1 {
             return self.try_inline_body_call(f, args, call_ty, force, None);
         }
