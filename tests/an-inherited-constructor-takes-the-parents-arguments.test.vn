@@ -1,0 +1,29 @@
+import { describe, it, expect } from "std:test";
+import { Crate, Listed } from "./helpers/generic-crates.vn";
+
+class Rooted<X> {
+    constructor(public root: X) {}
+}
+
+class Many<Y> extends Rooted<Y[]> {}
+
+class Numbers extends Many<int> {}
+
+class Counted extends Listed<int> {}
+
+class Boxed extends Crate<int> {}
+
+class Forwarded<Z> extends Rooted<Z> {
+    constructor(value: Z) {
+        super(value)
+    }
+}
+
+await describe("an inherited constructor takes what `extends` passes up", async () => {
+    await it("through every level", async () => {
+        expect(new Numbers([1, 2]).root[1] + 1).toBe(3);
+        expect(new Counted([4]).root[0] + 1).toBe(5);
+        expect(new Boxed(7).first + 1).toBe(8);
+        expect(new Forwarded<str>("ab").root.length).toBe(2);
+    });
+});

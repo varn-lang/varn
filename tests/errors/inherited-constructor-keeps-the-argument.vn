@@ -1,0 +1,7 @@
+// expect: error[VN3001]
+
+import { Listed } from "../helpers/generic-crates.vn";
+
+class Counted extends Listed<int> {}
+
+const c = new Counted(1)

@@ -1,5 +1,6 @@
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
+use crate::checker_expressions::members::member_util::generic_mapping;
 use vn_core::ast::{Arg, ExprKind, StmtId, StmtKind};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
@@ -48,11 +49,13 @@ impl<'r> Checker<'r> {
                 .with_range(*range),
             );
         }
-        if !class_type_params(self.resolver, &parent.name, parent.origin.as_ref(), bind).is_empty()
+        if parent.args.is_empty()
+            && !class_type_params(self.resolver, &parent.name, parent.origin.as_ref(), bind)
+                .is_empty()
         {
             return;
         }
-        let constructor = vn_sem::bind::BindView::new(bind, self.resolver)
+        let declared = vn_sem::bind::BindView::new(bind, self.resolver)
             .type_members(
                 vn_sem::types::DeclKind::Class,
                 &parent.name,
@@ -63,43 +66,51 @@ impl<'r> Checker<'r> {
                     .iter()
                     .find(|m| m.kind == ClassMemberKind::Constructor)
                     .map(|m| m.ty)
-            });
-        let Some(TypeKind::Fn(fid)) = constructor.map(|ty| self.ty_table.get(ty.0)) else {
-            let owner = match parent.origin.as_deref() {
-                Some(origin) => {
-                    let Some(found) = self
-                        .resolver
-                        .module_bind(origin)
-                        .or_else(|| self.resolver.stdlib_bind(origin))
-                    else {
-                        return;
-                    };
-                    crate::checker::foreign_classes::OwnerRef::Foreign(found)
-                }
-                None => crate::checker::foreign_classes::OwnerRef::Current(bind),
-            };
-            let ty = self.effective_ctor_ty(&parent.name, owner);
-            let params = match self.ty_table.get(ty.0) {
-                TypeKind::Fn(fid) => self.ty_table.get_function(fid).params.clone(),
-                TypeKind::Primitive(_)
-                | TypeKind::Unique(..)
-                | TypeKind::Literal(_)
-                | TypeKind::This
-                | TypeKind::Array(_)
-                | TypeKind::Union(_)
-                | TypeKind::Tuple(_)
-                | TypeKind::Named(..)
-                | TypeKind::Generic(..)
-                | TypeKind::Record(_)
-                | TypeKind::Interface(_)
-                | TypeKind::EnumVariant { .. }
-                | TypeKind::TypePredicate { .. } => Vec::new(),
-            };
-            self.check_call_args_with_context(rec, args, &params, bind);
-            self.validate_call_arguments(rec, args, &params, range, call_id, bind);
-            return;
+            })
+            .filter(|ty| matches!(self.ty_table.get(ty.0), TypeKind::Fn(_)));
+        let constructor = match declared {
+            Some(ty) => ty,
+            None => {
+                let owner = match parent.origin.as_deref() {
+                    Some(origin) => {
+                        let Some(found) = self
+                            .resolver
+                            .module_bind(origin)
+                            .or_else(|| self.resolver.stdlib_bind(origin))
+                        else {
+                            return;
+                        };
+                        crate::checker::foreign_classes::OwnerRef::Foreign(found)
+                    }
+                    None => crate::checker::foreign_classes::OwnerRef::Current(bind),
+                };
+                self.effective_ctor_ty(&parent.name, owner)
+            }
         };
-        let params = self.ty_table.get_function(fid).params.clone();
+        let mapping = generic_mapping(
+            self.resolver,
+            &parent.name,
+            &parent.args,
+            parent.origin.as_ref(),
+            bind,
+        );
+        let ty = constructor.map_generics(&mapping, std::sync::Arc::make_mut(&mut self.ty_table));
+        let params = match self.ty_table.get(ty.0) {
+            TypeKind::Fn(fid) => self.ty_table.get_function(fid).params.clone(),
+            TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
+            | TypeKind::Literal(_)
+            | TypeKind::This
+            | TypeKind::Array(_)
+            | TypeKind::Union(_)
+            | TypeKind::Tuple(_)
+            | TypeKind::Named(..)
+            | TypeKind::Generic(..)
+            | TypeKind::Record(_)
+            | TypeKind::Interface(_)
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::TypePredicate { .. } => Vec::new(),
+        };
         self.check_call_args_with_context(rec, args, &params, bind);
         self.validate_call_arguments(rec, args, &params, range, call_id, bind);
     }

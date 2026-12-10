@@ -1,0 +1,11 @@
+// expect: error[VN3001]
+
+class Crate<T> {
+    constructor(public first: T) {}
+}
+
+class Mine extends Crate<int> {
+    constructor() {
+        super("not an int")
+    }
+}

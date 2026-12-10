@@ -49,7 +49,18 @@ impl Checker<'_> {
     }
 
     pub(crate) fn effective_ctor_ty(&mut self, name: &str, owner: OwnerRef<'_>) -> Type {
+        let mut inherited: Option<Vec<Type>> = None;
+        let mut mapping = rustc_hash::FxHashMap::default();
         for level in self.foreign_chain(name, owner) {
+            if let Some(args) = inherited.take() {
+                mapping = vn_sem::bind::BindView::new(level.owner.get(), self.resolver)
+                    .type_param_names(&level.name, None)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|param| vn_core::Atom::of(param))
+                    .zip(args)
+                    .collect();
+            }
             let found = level
                 .owner
                 .get()
@@ -62,8 +73,23 @@ impl Checker<'_> {
                 })
                 .map(|m| self.reintern_foreign_ty(level.owner.get(), m.ty));
             if let Some(ty) = found {
-                return ty;
+                return ty.map_generics(&mapping, std::sync::Arc::make_mut(&mut self.ty_table));
             }
+            let written = level
+                .owner
+                .get()
+                .get_class_parent(&level.name)
+                .map(|parent| parent.args.clone())
+                .unwrap_or_default();
+            inherited = Some(
+                written
+                    .into_iter()
+                    .map(|arg| {
+                        let arg = self.reintern_foreign_ty(level.owner.get(), arg);
+                        arg.map_generics(&mapping, std::sync::Arc::make_mut(&mut self.ty_table))
+                    })
+                    .collect(),
+            );
         }
         Type::fn_(
             FunctionType {

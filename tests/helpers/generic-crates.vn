@@ -17,3 +17,9 @@ class Middle<U> extends Hidden<U> {}
 export class Texts extends Middle<str> {}
 
 export class Numbers extends Middle<int> {}
+
+class Rooted<X> {
+    constructor(public root: X) {}
+}
+
+export class Listed<Y> extends Rooted<Y[]> {}
