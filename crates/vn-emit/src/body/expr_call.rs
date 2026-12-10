@@ -138,16 +138,8 @@ impl<'a> FnEmitter<'a> {
                 .is_none_or(|sig| sig.has_rest);
             let mut targs = targs;
             let known = self.known_fn(*name).filter(|_| !shadowed);
-            if let Some((_, arity)) = known.filter(|_| all_positional && !takes_rest) {
-                targs = self.fill_omitted(targs, Some(call_id), callee_sig);
-                while targs.len() < arity as usize {
-                    targs.push(TirArg::Expr(TirExpr {
-                        kind: TirExprKind::NullLit,
-                        ty: crate::ty::NULL_TY,
-                        res: Resolution::None,
-                        span: Span::EMPTY,
-                    }));
-                }
+            if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
+                targs = self.complete_known_call(targs, call_id, callee_sig, known);
             }
             let res = match known {
                 Some((fn_id, arity))
@@ -332,5 +324,56 @@ impl<'a> FnEmitter<'a> {
         let read = self.expr_ty(callee).non_nullable(self.tt);
         let field = self.member_access(recv, name, read, span, true);
         self.call_value(call_id, callee, field, targs, ty, span)
+    }
+
+    fn type_args_of(&mut self, call_id: AstId) -> TirExpr {
+        let chosen = self
+            .m
+            .desugar
+            .call_type_args
+            .get(&call_id)
+            .cloned()
+            .unwrap_or_default();
+        let args = chosen
+            .iter()
+            .map(|ty| {
+                crate::ty::lower_type(
+                    ty,
+                    self.m.checker_table,
+                    self.m.interner,
+                    self.tt,
+                    self.m.names,
+                )
+            })
+            .collect();
+        TirExpr {
+            kind: TirExprKind::TypeArgs(args),
+            ty: BackendTy::Dynamic(vn_tir::DynReason::Boxed),
+            res: Resolution::None,
+            span: Span::EMPTY,
+        }
+    }
+
+    pub(super) fn complete_known_call(
+        &mut self,
+        targs: Vec<TirArg>,
+        call_id: AstId,
+        callee_sig: Option<vn_tir::SigId>,
+        (fn_id, arity): (u32, u32),
+    ) -> Vec<TirArg> {
+        let mut targs = self.fill_omitted(targs, Some(call_id), callee_sig);
+        let typed = self.m.typed_fns.contains(&fn_id);
+        while targs.len() + usize::from(typed) < arity as usize {
+            targs.push(TirArg::Expr(TirExpr {
+                kind: TirExprKind::NullLit,
+                ty: crate::ty::NULL_TY,
+                res: Resolution::None,
+                span: Span::EMPTY,
+            }));
+        }
+        if typed {
+            targs.push(TirArg::Expr(self.type_args_of(call_id)));
+        }
+        targs
     }
 }

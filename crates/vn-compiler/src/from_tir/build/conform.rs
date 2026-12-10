@@ -3,7 +3,7 @@ use crate::from_tir::describe::Describer;
 use crate::ssa::ir::Value;
 use std::sync::Arc;
 use vn_core::runtime_ops::RuntimeOp;
-use vn_core::type_desc::Binding;
+use vn_core::type_desc::{Binding, FUNCTION_BINDING};
 use vn_core::TypeDesc;
 use vn_tir::BackendTy;
 use vn_tir::ClassId;
@@ -78,6 +78,7 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::SuperCall { .. }
         | TirExprKind::SuperField { .. }
         | TirExprKind::RangeLit { .. }
+        | TirExprKind::TypeArgs(_)
         | TirExprKind::ObjectRest { .. }
         | TirExprKind::BindExtension { .. } => false,
     }
@@ -146,12 +147,11 @@ impl<'m> Builder<'m> {
             return Ok(value);
         }
         let held = self.value_ty(value);
-        let mut describer = Describer::within(self.tir, self.receiver_class());
+        let mut describer = self.describer();
         let desc = describer.describe(ty)?;
-        let (op, receiver) = if describer.uses_receiver {
-            (RuntimeOp::ReifyIn, Some(self.this_value()))
-        } else {
-            (RuntimeOp::Reify, None)
+        let (op, receiver) = match self.type_source(&describer)? {
+            Some(source) => (RuntimeOp::ReifyIn, Some(source)),
+            None => (RuntimeOp::Reify, None),
         };
         Ok(self.call_typed_op(
             value,
@@ -173,6 +173,69 @@ impl<'m> Builder<'m> {
         let mut describer = Describer::new(self.tir);
         let desc = describer.describe(node_ty)?;
         Ok(self.call_typed_op(v, &desc, &describer.witnesses, &[], ty, op_id))
+    }
+
+    pub(super) fn lower_type_args(&mut self, type_args: &[BackendTy]) -> Result<Value> {
+        let mut describer = self.describer();
+        let args: Vec<TypeDesc> = type_args
+            .iter()
+            .map(|arg| describer.describe(*arg))
+            .collect::<Result<_>>()?;
+        let desc = TypeDesc::Instance(vec![Binding {
+            owner: FUNCTION_BINDING,
+            args,
+        }]);
+        let source = self.type_source_or_null(&describer)?;
+        Ok(self.call_typed_op(
+            source,
+            &desc,
+            &describer.witnesses,
+            &[],
+            BackendTy::Dynamic(DynReason::Boxed),
+            RuntimeOp::TypeArgs.id(),
+        ))
+    }
+
+    fn running_function(&self) -> Option<&'m vn_tir::TirFunction> {
+        let id = match self.inlining.last() {
+            Some(frame) => Some(frame.func),
+            None => self.self_fn,
+        };
+        self.tir.function(id?)
+    }
+
+    fn describer(&self) -> Describer<'m> {
+        let mut describer = Describer::within(self.tir, self.receiver_class());
+        describer.function = self
+            .running_function()
+            .filter(|function| function.type_args_param.is_some())
+            .map(|function| function.name.clone());
+        describer
+    }
+
+    fn type_source(&mut self, describer: &Describer<'_>) -> Result<Option<Value>> {
+        if describer.uses_type_args
+            && let Some(slot) = self
+                .running_function()
+                .and_then(|function| function.type_args_param)
+        {
+            return self
+                .lower_expr(&vn_tir::TirExpr {
+                    kind: TirExprKind::Var,
+                    ty: BackendTy::Dynamic(DynReason::Boxed),
+                    res: vn_tir::Resolution::Param(slot),
+                    span: vn_tir::Span::EMPTY,
+                })
+                .map(Some);
+        }
+        Ok(describer.uses_receiver.then(|| self.this_value()))
+    }
+
+    fn type_source_or_null(&mut self, describer: &Describer<'_>) -> Result<Value> {
+        Ok(match self.type_source(describer)? {
+            Some(source) => source,
+            None => self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed)),
+        })
     }
 
     fn call_typed_op(
@@ -227,7 +290,7 @@ impl<'m> Builder<'m> {
         class: ClassId,
         type_args: &[BackendTy],
     ) -> Result<()> {
-        let mut describer = Describer::within(self.tir, self.receiver_class());
+        let mut describer = self.describer();
         let mut bindings = Vec::new();
         let mut depth = 0;
         let mut current = Some(class);
@@ -254,11 +317,7 @@ impl<'m> Builder<'m> {
         if bindings.is_empty() {
             return Ok(());
         }
-        let receiver = if describer.uses_receiver {
-            self.this_value()
-        } else {
-            self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed))
-        };
+        let receiver = self.type_source_or_null(&describer)?;
         self.call_typed_op(
             instance,
             &TypeDesc::Instance(bindings),

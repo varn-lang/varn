@@ -49,6 +49,8 @@ pub enum TypeDesc {
     Instance(Vec<Binding>),
 }
 
+pub const FUNCTION_BINDING: u32 = u32::MAX - 1;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Binding {
     pub owner: u32,

@@ -289,6 +289,9 @@ impl Extractor<'_> {
     }
 
     fn portable(&mut self, function: &mut TirFunction) -> bool {
+        if function.type_args_param.is_some() {
+            return false;
+        }
         let mut ok = true;
         function.sig = crate::SigId(0);
         for ty in function.params.iter_mut().chain(function.locals.iter_mut()) {
@@ -390,6 +393,7 @@ impl Extractor<'_> {
             | TirExprKind::ShapeTest { .. }
             | TirExprKind::Closure { .. }
             | TirExprKind::New { .. }
+            | TirExprKind::TypeArgs(_)
             | TirExprKind::MakeVariant { .. }
             | TirExprKind::ObjectKeys { .. }
             | TirExprKind::SuperCall { .. }

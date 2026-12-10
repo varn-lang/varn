@@ -54,10 +54,13 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    - **Los de una clase: hechos.** La instancia se sella al construirse con los
      argumentos de cada clase genérica de su cadena, y sus métodos los leen de
      `this`.
-   - Faltan los de función y método genérico (argumento oculto de la llamada),
-     las closures dentro de un método, los structs construidos con literal o
-     `with` y las variantes de un enum genérico. Ahí un contenedor sigue
-     naciendo no demostrable.
+   - **Los de una función del módulo: hechos.** Cada función genérica tiene un
+     parámetro oculto tras los declarados; la llamada le pasa una ficha que el
+     código no puede fabricar. Quien llama sin conocerla (función usada como
+     valor, callback, `|>`) deja `T` sin reclamar, nunca equivocado.
+   - Faltan: funciones importadas, métodos genéricos, funciones con `rest` o
+     decorador, valores de función con instanciación conocida, closures, structs
+     construidos con literal o `with` y variantes de un enum genérico.
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y
    `as Box<dynamic>` se rechazan y el nombre a secas entrega argumentos
    desconocidos, que no admiten escrituras. Con la instancia llevando sus
@@ -76,4 +79,7 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - Sellar una instancia genérica cuesta otra llamada nativa y le quita al
   optimizador la posibilidad de no reservarla: un millón de `new Box<int>` en un
   bucle pasa de unos 25-35 a 60-65 ms. La misma instrucción lo resuelve.
+- Llamar a una función genérica construye la ficha con otra llamada nativa,
+  use o no `T`: un millón de llamadas pasa de unos 17 a 46 ms. La misma
+  instrucción lo resuelve.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.

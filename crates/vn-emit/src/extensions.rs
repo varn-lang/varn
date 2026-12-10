@@ -323,6 +323,7 @@ pub(super) fn emit_extensions(
                 is_generator,
                 has_rest: matches!(member, ExtensionMember::Method(f) if f.params.last().is_some_and(|p| p.is_rest)),
                 force_inline: false,
+                type_args_param: None,
             });
             out.extend(mcls);
         }

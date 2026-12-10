@@ -80,6 +80,7 @@ impl Census {
             | TirExprKind::StrLit(_)
             | TirExprKind::CharLit(_)
             | TirExprKind::NullLit
+            | TirExprKind::TypeArgs(_)
             | TirExprKind::Binary { .. }
             | TirExprKind::Unary { .. }
             | TirExprKind::Field { .. }

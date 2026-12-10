@@ -106,6 +106,7 @@ pub fn emit_module(
         scoped: scoped_fns,
         scoped_direct,
         decorated: decorated_fns,
+        typed: typed_fns,
     } = free_functions::collect_free_functions(program, ast_arena, interner);
 
     let (mut namespace_scope, namespace_exports) =
@@ -122,6 +123,7 @@ pub fn emit_module(
         scoped_fns: &scoped_direct,
         namespaces: &namespace_scope,
         decorated_fns: &decorated_fns,
+        typed_fns: &typed_fns,
         call_mappings,
         desugar,
         core_ops: &core_ops,
@@ -182,6 +184,7 @@ pub fn emit_module(
         is_generator: false,
         has_rest: false,
         force_inline: false,
+        type_args_param: None,
     };
 
     functions.extend(closures);

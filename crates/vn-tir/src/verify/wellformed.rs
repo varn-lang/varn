@@ -308,6 +308,7 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
         | TirExprKind::StrLit(_)
         | TirExprKind::CharLit(_)
         | TirExprKind::NullLit
+        | TirExprKind::TypeArgs(_)
         | TirExprKind::Var => {}
     }
 }

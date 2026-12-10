@@ -110,6 +110,7 @@ pub(super) fn emit_member_fn(
         is_generator,
         has_rest: params.last().is_some_and(|p| p.is_rest),
         force_inline: false,
+        type_args_param: None,
     });
     out.extend(mcls);
     fn_id
@@ -296,17 +297,23 @@ fn emit_scoped_function(
         (param_tys, return_ty)
     };
 
+    let hidden = crate::free_functions::takes_type_args(f, ast_arena, ctx.interner);
+    let mut param_tys = param_tys;
+    let mut param_names: Vec<Arc<str>> = f
+        .params
+        .iter()
+        .map(|p| param_name(p, ctx.interner))
+        .collect();
+    let type_args_param = hidden.then(|| {
+        param_tys.push(BackendTy::Dynamic(vn_tir::DynReason::Boxed));
+        param_names.push(Arc::from(vn_core::TYPE_ARGS_BINDING));
+        arity as u32
+    });
     let sig = types.intern_signature(Signature {
         params: param_tys.clone(),
         return_ty,
         has_rest: f.params.last().is_some_and(|p| p.is_rest),
     });
-
-    let param_names: Vec<Arc<str>> = f
-        .params
-        .iter()
-        .map(|p| param_name(p, ctx.interner))
-        .collect();
     let (body, (locals, bindings)) = {
         let mut em = FnEmitter::new(
             ast_arena,
@@ -382,5 +389,6 @@ fn emit_scoped_function(
                 Some(Ok(vn_core::ast::decorators::BuiltinDecorator::Inline))
             )
         }),
+        type_args_param,
     }
 }

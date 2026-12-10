@@ -213,6 +213,7 @@ pub enum TirExprKind {
 
     BigIntLit(Arc<str>),
 
+    TypeArgs(Vec<BackendTy>),
     RangeLit {
         start: Box<TirExpr>,
         end: Box<TirExpr>,

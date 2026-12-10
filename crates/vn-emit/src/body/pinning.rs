@@ -43,6 +43,7 @@ impl<'a> FnEmitter<'a> {
             | TirExprKind::DecimalLit(_)
             | TirExprKind::BigIntLit(_)
             | TirExprKind::RangeLit { .. }
+            | TirExprKind::TypeArgs(_)
             | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. } => self.hoist(e),
@@ -102,6 +103,7 @@ impl<'a> FnEmitter<'a> {
             | other @ TirExprKind::DecimalLit(_)
             | other @ TirExprKind::BigIntLit(_)
             | other @ TirExprKind::RangeLit { .. }
+            | other @ TirExprKind::TypeArgs(_)
             | other @ TirExprKind::ObjectRest { .. }
             | other @ TirExprKind::ExtensionCall { .. }
             | other @ TirExprKind::BindExtension { .. } => other,

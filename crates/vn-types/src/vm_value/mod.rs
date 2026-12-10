@@ -58,6 +58,19 @@ impl VmValue {
     }
 
     #[inline(always)]
+    pub const fn type_token(type_id: u32) -> Self {
+        Self {
+            tag: KIND_NULL,
+            payload: type_id as u64,
+        }
+    }
+
+    #[inline(always)]
+    pub fn token_type(self) -> Option<u32> {
+        (self.is_null() && self.payload != 0).then_some(self.payload as u32)
+    }
+
+    #[inline(always)]
     pub const fn null() -> Self {
         Self {
             tag: KIND_NULL,

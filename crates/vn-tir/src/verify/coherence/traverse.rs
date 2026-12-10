@@ -268,6 +268,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
         | TirExprKind::CharLit(_)
         | TirExprKind::NullLit
         | TirExprKind::Closure { .. }
+        | TirExprKind::TypeArgs(_)
         | TirExprKind::Var => {}
     }
 }

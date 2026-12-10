@@ -329,6 +329,7 @@ impl Coverage {
             | TirExprKind::CharLit(_)
             | TirExprKind::NullLit
             | TirExprKind::Closure { .. }
+            | TirExprKind::TypeArgs(_)
             | TirExprKind::Var => {}
         }
     }

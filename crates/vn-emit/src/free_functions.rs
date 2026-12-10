@@ -19,6 +19,7 @@ pub(super) struct FreeFunctions<'a> {
     pub(super) scoped: FxHashMap<Arc<str>, (u32, u32)>,
     pub(super) scoped_direct: FxHashMap<Arc<str>, (u32, u32)>,
     pub(super) decorated: FxHashSet<Atom>,
+    pub(super) typed: FxHashSet<u32>,
 }
 
 pub(super) fn collect_free_functions<'a>(
@@ -100,7 +101,8 @@ pub(super) fn collect_free_functions<'a>(
     let mut fn_index: FxHashMap<Atom, (u32, u32)> = FxHashMap::default();
     let mut scoped: FxHashMap<Arc<str>, (u32, u32)> = FxHashMap::default();
     for (i, (f, ns)) in free_fns.iter().enumerate() {
-        let entry = (i as u32, f.params.len() as u32);
+        let hidden = u32::from(takes_type_args(f, ast_arena, interner));
+        let entry = (i as u32, f.params.len() as u32 + hidden);
         match ns {
             Some(ns) => {
                 let key = super::namespaces::scoped_name(Some(ns), interner.resolve(f.id));
@@ -134,11 +136,39 @@ pub(super) fn collect_free_functions<'a>(
         })
         .map(|(f, _)| f.id)
         .collect();
+    let typed = free_fns
+        .iter()
+        .enumerate()
+        .filter(|(_, (f, _))| takes_type_args(f, ast_arena, interner))
+        .map(|(i, _)| i as u32)
+        .collect();
     FreeFunctions {
+        typed,
         list: free_fns,
         index: fn_index,
         scoped,
         scoped_direct,
         decorated: decorated_fns,
     }
+}
+
+pub(crate) fn takes_type_args(
+    f: &FunctionDecl,
+    ast_arena: &AstArena,
+    interner: &vn_core::AtomInterner,
+) -> bool {
+    !f.type_params.is_empty()
+        && !f.modifiers.is_declare
+        && !f.params.iter().any(|p| p.is_rest)
+        && f.decorators
+            .iter()
+            .all(|d| vn_core::ast::decorators::is_builtin(ast_arena, interner, d))
+        && !vn_core::ast::decorators::match_builtin(ast_arena, interner, &f.decorators)
+            .into_iter()
+            .any(|m| {
+                matches!(
+                    m.result,
+                    Some(Ok(vn_core::ast::decorators::BuiltinDecorator::Parallel))
+                )
+            })
 }

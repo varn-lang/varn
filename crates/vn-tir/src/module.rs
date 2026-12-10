@@ -34,6 +34,8 @@ pub struct TirFunction {
     pub has_rest: bool,
 
     pub force_inline: bool,
+
+    pub type_args_param: Option<u32>,
 }
 
 impl TirFunction {

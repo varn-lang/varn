@@ -141,16 +141,8 @@ impl FnEmitter<'_> {
             .is_none_or(|sig| sig.has_rest);
         let known = self.m.scoped_fns.get(&key).copied();
         let mut targs = targs;
-        if let Some((_, arity)) = known.filter(|_| all_positional && !takes_rest) {
-            targs = self.fill_omitted(targs, Some(call_id), callee_sig);
-            while targs.len() < arity as usize {
-                targs.push(TirArg::Expr(TirExpr {
-                    kind: TirExprKind::NullLit,
-                    ty: crate::ty::NULL_TY,
-                    res: Resolution::None,
-                    span: Span::EMPTY,
-                }));
-            }
+        if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
+            targs = self.complete_known_call(targs, call_id, callee_sig, known);
         }
         let native = if all_positional {
             self.native_resolution(&key, &targs, callee_sig)

@@ -166,6 +166,13 @@ impl<'r> Checker<'r> {
                 build_call_mapping(call_id, callee, type_args, args, &ft, self, rec, bind);
             uninferred = missing;
             let type_params = fn_type_param_names(callee, &ft, self, bind);
+            if !type_params.is_empty() {
+                let chosen = type_params
+                    .iter()
+                    .map(|param| mapping.get(param).copied().unwrap_or(Type::Error))
+                    .collect();
+                rec.desugar.call_type_args.insert(call_id, chosen);
+            }
             if self.returns_caller_chosen_type(&ft, &type_params, &mapping) {
                 let result = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);
                 if !self.open_parameters(result, bind).is_empty()

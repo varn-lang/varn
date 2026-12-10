@@ -92,6 +92,7 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
         | TirExprKind::StrLit(_)
         | TirExprKind::CharLit(_)
         | TirExprKind::NullLit
+        | TirExprKind::TypeArgs(_)
         | TirExprKind::Var
         | TirExprKind::SuperField { .. }
         | TirExprKind::DecimalLit(_)

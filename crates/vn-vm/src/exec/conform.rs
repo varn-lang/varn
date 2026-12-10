@@ -76,6 +76,16 @@ pub(crate) fn instantiate_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> N
     }
 }
 
+pub(crate) fn type_args_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [receiver, desc, witnesses @ ..] = args else {
+        return Err(mismatch("type-args: missing type descriptor".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.type_args(*receiver, *desc, witnesses),
+        None => Err(mismatch("type-args: this context has no heap".to_string())),
+    }
+}
+
 pub(crate) fn reify(
     heap: &Heap,
     stack_floor: u64,

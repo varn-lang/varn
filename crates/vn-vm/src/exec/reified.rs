@@ -1,7 +1,7 @@
 use crate::exec::conform::{mismatch, parse_descriptor, Scope, UNPROVABLE};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
-use vn_core::type_desc::{Binding, FieldDesc};
+use vn_core::type_desc::{Binding, FieldDesc, FUNCTION_BINDING};
 use vn_core::TypeDesc;
 use vn_types::NativeFnResult;
 
@@ -62,6 +62,16 @@ pub(crate) fn instantiate(
     Ok(value)
 }
 
+pub(crate) fn type_args(
+    heap: &Heap,
+    receiver: VmValue,
+    desc: VmValue,
+    witnesses: &[VmValue],
+) -> NativeFnResult {
+    let type_id = born_in(heap, desc, receiver, None, witnesses)?;
+    Ok(VmValue::type_token(type_id))
+}
+
 fn born_in(
     heap: &Heap,
     desc: VmValue,
@@ -69,7 +79,10 @@ fn born_in(
     class: Option<VmValue>,
     witnesses: &[VmValue],
 ) -> Result<u32, vn_types::NativeError> {
-    let receiver = heap.heap_ref(receiver).map_or(0, |at| heap.type_id(at));
+    let receiver = receiver
+        .token_type()
+        .or_else(|| heap.heap_ref(receiver).map(|at| heap.type_id(at)))
+        .unwrap_or(0);
     let context = [
         VmValue::from_int(i64::from(receiver)),
         class.unwrap_or_else(VmValue::null),
@@ -142,7 +155,11 @@ impl Canon<'_> {
     }
 
     fn bound(&self, owner: u32, index: u32) -> TypeDesc {
-        let owner = self.class_identity(owner);
+        let owner = if owner == FUNCTION_BINDING {
+            FUNCTION_BINDING
+        } else {
+            self.class_identity(owner)
+        };
         let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(self.receiver) else {
             return TypeDesc::Erased;
         };
@@ -216,7 +233,11 @@ impl Canon<'_> {
                 bindings
                     .iter()
                     .map(|binding| Binding {
-                        owner: self.ancestor_identity(binding.owner),
+                        owner: if binding.owner == FUNCTION_BINDING {
+                            FUNCTION_BINDING
+                        } else {
+                            self.ancestor_identity(binding.owner)
+                        },
                         args: self.all(&binding.args, scope, depth),
                     })
                     .collect(),

@@ -328,6 +328,7 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::DecimalLit(_)
             | vn_tir::TirExprKind::BigIntLit(_)
             | vn_tir::TirExprKind::RangeLit { .. }
+            | vn_tir::TirExprKind::TypeArgs(_)
             | vn_tir::TirExprKind::ObjectRest { .. }
             | vn_tir::TirExprKind::ExtensionCall { .. }
             | vn_tir::TirExprKind::BindExtension { .. } => arg,

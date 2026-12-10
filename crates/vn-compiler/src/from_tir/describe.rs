@@ -2,6 +2,7 @@ use crate::OptError;
 type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
 use vn_core::type_desc::FieldDesc;
+use vn_core::type_desc::FUNCTION_BINDING;
 use vn_core::{RuntimeKind, TypeDesc};
 use vn_tir::{
     BackendTy, DynReason, ParamId, ParamOwner, ShapeId, TirFunction, TirModule, TyId, UnionId,
@@ -15,6 +16,8 @@ pub(crate) struct Describer<'m> {
     receiver_class: Option<Arc<str>>,
     pub substitutions: Vec<(Arc<str>, Vec<TypeDesc>)>,
     pub uses_receiver: bool,
+    pub function: Option<Arc<str>>,
+    pub uses_type_args: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -32,6 +35,8 @@ impl<'m> Describer<'m> {
             receiver_class: None,
             substitutions: Vec::new(),
             uses_receiver: false,
+            function: None,
+            uses_type_args: false,
         }
     }
 
@@ -59,10 +64,20 @@ impl<'m> Describer<'m> {
         };
         let owner = match &info.owner {
             ParamOwner::Type(owner) => owner.clone(),
-            ParamOwner::Function(_)
-            | ParamOwner::Member { .. }
-            | ParamOwner::Closure(_)
-            | ParamOwner::Extension(_) => return TypeDesc::Erased,
+            ParamOwner::Function(function) => {
+                if self.function.as_ref() != Some(function) {
+                    return TypeDesc::Erased;
+                }
+                self.uses_type_args = true;
+                return TypeDesc::Param {
+                    owner: FUNCTION_BINDING,
+                    index: u32::from(info.index),
+                    name: info.name.to_string(),
+                };
+            }
+            ParamOwner::Member { .. } | ParamOwner::Closure(_) | ParamOwner::Extension(_) => {
+                return TypeDesc::Erased
+            }
         };
         let (index, name) = (info.index, info.name.to_string());
         if let Some((_, args)) = self.substitutions.iter().find(|(of, _)| *of == owner) {

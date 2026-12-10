@@ -202,6 +202,7 @@ impl<'m> Builder<'m> {
             | TirExprKind::DecimalLit(_)
             | TirExprKind::BigIntLit(_)
             | TirExprKind::RangeLit { .. }
+            | TirExprKind::TypeArgs(_)
             | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. } => {

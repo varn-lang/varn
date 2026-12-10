@@ -16,6 +16,12 @@ pub trait Boundary {
         receiver: VmValue,
         witnesses: &[VmValue],
     ) -> NativeFnResult;
+    fn type_args(
+        &mut self,
+        receiver: VmValue,
+        desc: VmValue,
+        witnesses: &[VmValue],
+    ) -> NativeFnResult;
     fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult;
     fn fits(
         &mut self,

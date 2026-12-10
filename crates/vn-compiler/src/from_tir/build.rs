@@ -64,6 +64,7 @@ impl<'m> Builder<'m> {
                 SsaOp::ConstBigInt(n.clone()),
                 BackendTy::Dynamic(DynReason::Boxed),
             )),
+            TirExprKind::TypeArgs(type_args) => self.lower_type_args(type_args),
             TirExprKind::RangeLit {
                 start,
                 end,

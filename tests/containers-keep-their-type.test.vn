@@ -77,7 +77,12 @@ await describe("a container answers for the type it was born with", async () => 
     });
 
     await it("one born where its type is not known cannot be claimed", async () => {
-        expect(spy<str>()).toBe("false false");
+        const unaware: () => str = spy;
+        expect(unaware()).toBe("false false");
+    });
+
+    await it("inside a generic function the call says what it is", async () => {
+        expect(spy<str>()).toBe("false true");
     });
 
     await it("inside a generic class the instance says what it is", async () => {

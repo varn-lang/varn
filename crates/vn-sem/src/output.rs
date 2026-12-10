@@ -124,6 +124,7 @@ pub struct Desugarings {
     pub match_arm_subjects: FxHashMap<vn_core::ast::AstId, Vec<Type>>,
     pub for_of_plans: FxHashMap<vn_core::ast::AstId, ForOfPlan>,
     pub spread_methods: FxHashMap<u32, vn_core::MemberKey>,
+    pub call_type_args: FxHashMap<vn_core::ast::AstId, Vec<Type>>,
 }
 
 #[derive(Clone, Copy, Debug)]

@@ -29,6 +29,7 @@ pub(crate) struct ModuleCtx<'a> {
     pub namespaces: &'a crate::namespace_scope::NamespaceScope,
 
     pub decorated_fns: &'a FxHashSet<Atom>,
+    pub typed_fns: &'a FxHashSet<u32>,
 
     pub call_mappings: &'a FxHashMap<AstId, Vec<Option<usize>>>,
 

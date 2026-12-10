@@ -85,6 +85,10 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         vn_core::runtime_ops::RuntimeOp::Instantiate,
         crate::exec::conform::instantiate_native,
     ),
+    (
+        vn_core::runtime_ops::RuntimeOp::TypeArgs,
+        crate::exec::conform::type_args_native,
+    ),
 ];
 
 fn fits_width_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
@@ -442,6 +446,15 @@ impl Boundary for ExecCtx {
         witnesses: &[VmValue],
     ) -> NativeFnResult {
         crate::exec::reified::instantiate(&self.heap, value, desc, receiver, witnesses)
+    }
+
+    fn type_args(
+        &mut self,
+        receiver: VmValue,
+        desc: VmValue,
+        witnesses: &[VmValue],
+    ) -> NativeFnResult {
+        crate::exec::reified::type_args(&self.heap, receiver, desc, witnesses)
     }
 
     fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {

@@ -94,3 +94,5 @@ pub const HOST_API_VERSION: u32 = 3;
 pub const UNKNOWN: &str = "unknown";
 
 pub const DEEP_STACK_BYTES: usize = 64 << 20;
+
+pub const TYPE_ARGS_BINDING: &str = "$types";

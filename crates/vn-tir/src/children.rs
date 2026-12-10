@@ -18,6 +18,7 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
         | StrLit(_)
         | CharLit(_)
         | NullLit
+        | TypeArgs(_)
         | Var
         | Closure { .. }
         | SuperField { .. }
