@@ -23,7 +23,15 @@ pub fn emit(
 ) -> Result<(), CliError> {
     record.profile = profile.map(profile_record);
     let changes = match &opts.baseline {
-        Some(path) => compare(&Record::load(path)?, &record),
+        Some(path) => {
+            let baseline = Record::load(path)?;
+            if baseline.build.jit_cache != record.build.jit_cache {
+                return Err(CliError::usage(
+                    "the baseline and this run differ in --jit-cache, they are not comparable",
+                ));
+            }
+            compare(&baseline, &record)
+        }
         None => Vec::new(),
     };
     record.comparison = changes.clone();

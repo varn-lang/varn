@@ -20,7 +20,7 @@ pub fn configure(mode: JitCacheMode) -> bool {
     MODE.set(mode).is_ok()
 }
 
-fn mode() -> JitCacheMode {
+pub fn jit_cache_mode() -> JitCacheMode {
     *MODE.get_or_init(JitCacheMode::default)
 }
 
@@ -44,7 +44,7 @@ pub fn compile(
     epochs: &dyn vn_jit_image::EpochSource,
     osr: Option<vn_types::ssa::OsrRequest>,
 ) -> Result<vn_jit_image::Compiled, String> {
-    let store = match (STORE.get(), mode()) {
+    let store = match (STORE.get(), jit_cache_mode()) {
         (Some(store), JitCacheMode::On | JitCacheMode::Verify) => *store,
         (None, _) | (_, JitCacheMode::Off) => {
             return vn_jit::compile(proto, constants, helpers, epochs, osr)
@@ -56,7 +56,7 @@ pub fn compile(
         .and_then(|k| store.load(generation, k))
         .and_then(|bytes| postcard::from_bytes::<vn_jit_image::CodeImage>(&bytes).ok());
     if let Some(image) = cached {
-        if mode() == JitCacheMode::Verify {
+        if jit_cache_mode() == JitCacheMode::Verify {
             verify(proto, constants, helpers, osr, &image);
         }
         if let Ok(compiled) = vn_jit_image::install(&image, proto, constants, helpers, epochs) {

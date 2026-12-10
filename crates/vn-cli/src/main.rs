@@ -45,11 +45,12 @@ fn main() {
 
     ice::install();
     let settings = vn_core::env::install_from_process_or_exit();
-    vn_runtime::configure_process(settings);
+    let cli = Cli::parse_from(cli::with_implicit_run(std::env::args().collect()));
+    vn_runtime::configure_process(settings, cli.command.jit_cache(settings.jit_cache));
 
     match std::thread::Builder::new()
         .stack_size(vn_runtime::STACK_BYTES)
-        .spawn(run_cli)
+        .spawn(move || run_cli(cli))
     {
         Ok(handle) => {
             if handle.join().is_err() {
@@ -63,9 +64,7 @@ fn main() {
     }
 }
 
-fn run_cli() {
-    let cli = Cli::parse_from(cli::with_implicit_run(std::env::args().collect()));
-
+fn run_cli(cli: Cli) {
     let project = match dispatch::project_for(&cli.command) {
         Ok(project) => project,
         Err(e) => {

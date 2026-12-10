@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::stats::PhaseStats;
 use crate::error::CliError;
 
-const SCHEMA: u32 = 1;
+const SCHEMA: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 pub struct PhaseRecord {
@@ -44,6 +44,7 @@ impl PhaseRecord {
 pub struct BuildRecord {
     pub profile: String,
     pub backend: String,
+    pub jit_cache: bool,
     pub commit: Option<String>,
 }
 

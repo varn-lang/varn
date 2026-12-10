@@ -1,4 +1,5 @@
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
+use vn_core::env::JitCacheMode;
 
 #[derive(Parser)]
 #[command(
@@ -107,6 +108,22 @@ pub enum Commands {
 
     #[command(hide = true)]
     CompareTiers(CompareTiersArgs),
+}
+
+impl Commands {
+    pub fn jit_cache(&self, configured: JitCacheMode) -> JitCacheMode {
+        if let Self::Bench(BenchArgs {
+            jit_cache: false, ..
+        })
+        | Self::Profile(ProfileArgs {
+            jit_cache: false, ..
+        }) = self
+        {
+            JitCacheMode::Off
+        } else {
+            configured
+        }
+    }
 }
 
 /// De donde sale el codigo: un fichero o `-e`, exactamente uno de los dos.
@@ -267,6 +284,10 @@ pub struct BenchArgs {
 
     #[arg(long, value_name = "PCT", requires = "baseline")]
     pub max_regression: Option<f64>,
+
+    /// Reutiliza el codigo maquina persistido en vez de compilar en cada medida
+    #[arg(long)]
+    pub jit_cache: bool,
 }
 
 #[derive(Args)]
@@ -296,6 +317,10 @@ pub struct ProfileArgs {
 
     #[arg(long, value_name = "PCT")]
     pub min_clif_coverage: Option<f64>,
+
+    /// Reutiliza el codigo maquina persistido en vez de compilar en cada medida
+    #[arg(long)]
+    pub jit_cache: bool,
 
     #[arg(short, long)]
     pub verbose: bool,

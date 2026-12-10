@@ -13,6 +13,7 @@ use crate::bench::stats::{PhaseStats, CV_UNRELIABLE};
 pub struct BuildId {
     pub profile: &'static str,
     pub backend: &'static str,
+    pub jit_cache: bool,
     pub commit: Option<&'static str>,
 }
 
@@ -30,6 +31,7 @@ impl BuildId {
                 "release"
             },
             backend,
+            jit_cache: vn_runtime::jit_cache_mode() != vn_core::env::JitCacheMode::Off,
             commit: option_env!("VN_GIT_SHA"),
         }
     }
@@ -83,6 +85,7 @@ impl Summary<'_> {
             BuildRecord {
                 profile: build.profile.to_owned(),
                 backend: build.backend.to_owned(),
+                jit_cache: build.jit_cache,
                 commit: build.commit.map(str::to_owned),
             },
             JitRecord {
@@ -119,6 +122,10 @@ impl Summary<'_> {
             meta.row(["lines".to_owned(), source.lines.to_string()]);
             meta.row(["tokens".to_owned(), source.tokens.to_string()]);
         }
+        meta.row([
+            "jit cache".to_owned(),
+            if build.jit_cache { "on" } else { "off" }.to_owned(),
+        ]);
         report.table(&meta);
 
         self.phases_table(report);

@@ -1,6 +1,6 @@
 mod code_cache;
 
-pub use code_cache::{configure, register_code_store, CodeStore};
+pub use code_cache::{configure, jit_cache_mode, register_code_store, CodeStore};
 
 use vn_jit_image::{Compiled, EpochSource, JitHelpers};
 use vn_types::{FunctionProto, VmValue};

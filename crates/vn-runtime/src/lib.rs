@@ -20,9 +20,13 @@ pub mod debug {
     pub use vn_vm::Vm;
 }
 
-pub fn configure_process(settings: &vn_core::env::Settings) {
+pub fn configure_process(settings: &vn_core::env::Settings, jit_cache: vn_core::env::JitCacheMode) {
     vn_vm::configure_process(settings);
-    vn_tier::configure(settings.jit_cache);
+    vn_tier::configure(jit_cache);
+}
+
+pub fn jit_cache_mode() -> vn_core::env::JitCacheMode {
+    vn_tier::jit_cache_mode()
 }
 
 pub fn report_alloc_profile() {
