@@ -169,10 +169,19 @@ impl<'r> Checker<'r> {
             if !type_params.is_empty() {
                 let chosen = type_params
                     .iter()
-                    .map(|param| mapping.get(param).copied().unwrap_or(Type::Error))
+                    .map(|param| {
+                        mapping
+                            .get(param)
+                            .copied()
+                            .filter(|chosen| !chosen.is_error())
+                            .unwrap_or(Type::Unknown)
+                    })
                     .collect();
                 rec.desugar.call_type_args.insert(call_id, chosen);
-                if callee_sid.is_some_and(|sid| bind.arena.get(sid).takes_type_args) {
+                if holds_value
+                    || is_member
+                    || callee_sid.is_some_and(|sid| bind.arena.get(sid).takes_type_args)
+                {
                     rec.desugar.typed_calls.insert(call_id);
                 }
             }

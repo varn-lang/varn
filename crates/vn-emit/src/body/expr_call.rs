@@ -141,7 +141,7 @@ impl<'a> FnEmitter<'a> {
             if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
                 targs = self.complete_known_call(targs, call_id, callee_sig, known);
             } else if all_positional
-                && !shadowed
+                && !takes_rest
                 && !matches!(c.res, Resolution::NativeGlobal(_))
                 && !self.m.math_intrinsics.contains_key(name)
                 && self.m.desugar.typed_calls.contains(&call_id)
@@ -390,6 +390,7 @@ impl<'a> FnEmitter<'a> {
         };
         if let Some(declared) = callee_sig
             .and_then(|sig| self.tt.signature(sig))
+            .filter(|sig| !sig.has_rest)
             .map(|sig| sig.params.len())
         {
             self.pad_to(targs, declared);

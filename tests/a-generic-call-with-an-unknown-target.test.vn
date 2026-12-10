@@ -1,0 +1,80 @@
+import { describe, it, expect } from "std:test";
+import * as lib from "./helpers/generic-values.vn";
+import { seen } from "./helpers/generic-values.vn";
+
+function show<T>(): str {
+    const out: T[] = []
+    const held: dynamic = out
+    return `${held is str[]} ${held is int[]}`
+}
+
+interface Seer {
+    seen<T>(): str
+}
+
+class Direct implements Seer {
+    seen<T>(): str {
+        return show<T>()
+    }
+}
+
+interface Counter {
+    count<T>(first: int, second: int): str
+}
+
+class Shorter implements Counter {
+    count<T>(first: int): str {
+        return `${first} ${show<T>()}`
+    }
+}
+
+interface Taker {
+    take<T>(first: int): str
+}
+
+class Longer implements Taker {
+    take<T>(first: int, second?: int): str {
+        return `${first} ${second == null} ${second ?? 7}`
+    }
+}
+
+function through(value: Seer): str {
+    return value.seen<int>()
+}
+
+function forwarding<T>(value: Seer): str {
+    return value.seen<T>()
+}
+
+const held = show
+
+await describe("a generic call whose target is only known at run time", async () => {
+    await it("through an interface", async () => {
+        expect(through(new Direct())).toBe("false true");
+        expect(forwarding<str>(new Direct())).toBe("true false");
+    });
+
+    await it("through a function held as a value", async () => {
+        const local = show
+        const method = new Direct().seen
+        const imported = seen
+        expect(local<str>()).toBe("true false");
+        expect(held<int>()).toBe("false true");
+        expect(method<str>()).toBe("true false");
+        expect(imported<int>()).toBe("false true");
+    });
+
+    await it("through a namespace import", async () => {
+        expect(lib.seen<str>()).toBe("true false");
+    });
+
+    await it("leaves T unknown when the implementation takes fewer parameters", async () => {
+        const value: Counter = new Shorter()
+        expect(value.count<str>(1, 2)).toBe("1 false false");
+    });
+
+    await it("reads as null where the implementation takes more", async () => {
+        const value: Taker = new Longer()
+        expect(value.take<str>(1)).toBe("1 true 7");
+    });
+});

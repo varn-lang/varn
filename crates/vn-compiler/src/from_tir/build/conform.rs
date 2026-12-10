@@ -194,6 +194,9 @@ impl<'m> Builder<'m> {
         if is_constant(describer, &desc) {
             return Ok(self.constant_type(&desc));
         }
+        if !depends_on_the_run(describer) {
+            return Ok(self.null_value());
+        }
         let [receiver, token] = match self.type_sources(describer)? {
             Some(sources) => sources,
             None => [self.null_value(), self.null_value()],
@@ -358,11 +361,12 @@ impl<'m> Builder<'m> {
     }
 }
 
+fn depends_on_the_run(describer: &Describer<'_>) -> bool {
+    !describer.witnesses.is_empty() || describer.uses_receiver || describer.uses_type_args
+}
+
 fn is_constant(describer: &Describer<'_>, desc: &TypeDesc) -> bool {
-    describer.witnesses.is_empty()
-        && !describer.uses_receiver
-        && !describer.uses_type_args
-        && desc.is_closed()
+    !depends_on_the_run(describer) && desc.is_closed()
 }
 
 pub(super) fn owner_of(

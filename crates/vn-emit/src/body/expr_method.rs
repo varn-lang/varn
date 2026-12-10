@@ -127,6 +127,17 @@ impl<'a> FnEmitter<'a> {
         self.by_name(name.clone(), recv_ty)
     }
 
+    fn hands_type_args(&self, res: &Resolution, recv: BackendTy, call: Option<AstId>) -> bool {
+        if let Resolution::VtableSlot(slot) = res {
+            return self
+                .class_of(recv)
+                .and_then(|ci| ci.method_at(*slot))
+                .is_some_and(|method| method.takes_type_args);
+        }
+        self.core_class_name(recv).is_none()
+            && call.is_some_and(|call| self.m.desugar.typed_calls.contains(&call))
+    }
+
     pub(super) fn static_call(
         &mut self,
         recv: TirExpr,
@@ -218,14 +229,8 @@ impl<'a> FnEmitter<'a> {
         let res =
             self.method_resolution(recv.ty, &name, targs.len(), all_positional, spread_static);
         let mut targs = targs;
-        if let Resolution::VtableSlot(slot) = res
-            && all_positional
-            && self
-                .class_of(recv.ty)
-                .and_then(|ci| ci.method_at(slot))
-                .is_some_and(|method| method.takes_type_args)
-        {
-            self.push_type_args(&mut targs, call, method_sig);
+        if all_positional && self.hands_type_args(&res, recv.ty, call) {
+            self.push_type_args(&mut targs, call, method_sig.or(checked));
         }
 
         TirExpr {
