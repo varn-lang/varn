@@ -65,7 +65,10 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         vn_core::runtime_ops::RuntimeOp::AdoptElements,
         adopt_elements_native,
     ),
-    (vn_core::runtime_ops::RuntimeOp::U64Pow, u64_pow_native),
+    (
+        vn_core::runtime_ops::RuntimeOp::U64Binary,
+        u64_binary_native,
+    ),
     (
         vn_core::runtime_ops::RuntimeOp::FitsWidth,
         fits_width_native,
@@ -99,22 +102,54 @@ fn fits_width_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResul
     Ok(VmValue::from_bool(fits))
 }
 
-fn u64_pow_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [base, exponent] = args else {
+fn u64_binary_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [lhs, rhs, op] = args else {
         return Err(NativeError::type_error(
-            "u64-pow: expected a base and an exponent",
+            "u64-binary: expected two operands and an operator",
         ));
     };
-    let base = ctx.as_int(*base) as u64;
-    let exponent = ctx.as_int(*exponent) as u64;
-    let power = base
-        .checked_pow(vn_core::capped_exponent(exponent))
-        .ok_or_else(|| {
-            NativeError::integer_overflow(format!(
-                "integer overflow: {base} ** {exponent} does not fit u64"
-            ))
-        })?;
-    Ok(VmValue::from_int(power as i64))
+    let op = usize::try_from(ctx.as_int(*op))
+        .ok()
+        .and_then(|at| vn_core::BinOp::ALL.get(at).copied())
+        .ok_or_else(|| NativeError::type_error("u64-binary: unknown operator"))?;
+    let (a, b) = (u64_operand(ctx, *lhs)?, u64_operand(ctx, *rhs)?);
+    match vn_core::u64_binary(op, a, b) {
+        Ok(vn_core::U64Outcome::Test(holds)) => Ok(VmValue::from_bool(holds)),
+        Ok(vn_core::U64Outcome::Value(value)) => Ok(match i64::try_from(value) {
+            Ok(small) => VmValue::from_int(small),
+            Err(_) => ctx.alloc_bigint(value.into()),
+        }),
+        Err(fault) => Err(u64_fault(fault, op, a, b)),
+    }
+}
+
+fn u64_operand(ctx: &mut dyn NativeCtx, value: VmValue) -> Result<u64, NativeError> {
+    let operand = if value.is_int() {
+        u64::try_from(value.as_int()).ok()
+    } else {
+        ctx.as_bigint(value).and_then(|big| u64::try_from(big).ok())
+    };
+    operand.ok_or_else(|| NativeError::type_error("u64-binary: an operand is not a u64"))
+}
+
+#[cold]
+fn u64_fault(fault: vn_core::U64Fault, op: vn_core::BinOp, a: u64, b: u64) -> NativeError {
+    let written = format!("{a} {} {b}", op.symbol());
+    match fault {
+        vn_core::U64Fault::DivisionByZero => {
+            NativeError::division_by_zero(format!("{written}: division by zero"))
+        }
+        vn_core::U64Fault::Overflow => {
+            NativeError::integer_overflow(format!("integer overflow: {written} does not fit u64"))
+        }
+        vn_core::U64Fault::ShiftAmount => NativeError::range_error(format!(
+            "{written}: the shift amount must be within 0..={}",
+            vn_core::SHIFT_MAX
+        )),
+        vn_core::U64Fault::NotNumeric => {
+            NativeError::type_error(format!("{written}: not a u64 operation"))
+        }
+    }
 }
 
 fn adopt_elements_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {

@@ -45,13 +45,12 @@ pub enum ValueConv {
     NarrowU32 = 29,
     NarrowF32 = 30,
     NarrowU64 = 31,
-    U64ToBigInt = 32,
-    U64ToBits = 33,
-    U64FromBits = 34,
+    U64ToBits = 32,
+    U64FromBits = 33,
 }
 
 impl ValueConv {
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 34] = [
         Self::IntToFloat,
         Self::FloatToInt,
         Self::IntToBigInt,
@@ -84,7 +83,6 @@ impl ValueConv {
         Self::NarrowU32,
         Self::NarrowF32,
         Self::NarrowU64,
-        Self::U64ToBigInt,
         Self::U64ToBits,
         Self::U64FromBits,
     ];
@@ -155,7 +153,6 @@ impl ValueConv {
             | Self::ExpectFloatOrNull
             | Self::ExpectRef
             | Self::ExpectChar
-            | Self::U64ToBigInt
             | Self::U64ToBits
             | Self::U64FromBits => None,
         }

@@ -156,15 +156,6 @@ fn narrow_u64(v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     Ok(u64_value(u64_of(n)?, heap))
 }
 
-fn u64_to_bigint(v: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
-    match numeric_of(v, heap)? {
-        Numeric::Big(_) => Ok(v),
-        n @ (Numeric::Int(_) | Numeric::Float(_) | Numeric::Dec(_)) => {
-            Ok(heap.alloc_bigint(BigInt::from(u64_of(n)?)))
-        }
-    }
-}
-
 fn u64_to_bits(v: VmValue, heap: &Heap) -> VmResult<VmValue> {
     Ok(VmValue::from_int(u64_of(numeric_of(v, heap)?)? as i64))
 }
@@ -220,7 +211,6 @@ pub fn convert(conv: ValueConv, v: VmValue, heap: &mut Heap) -> VmResult<VmValue
         | ValueConv::NarrowU32
         | ValueConv::NarrowF32 => return narrow(conv, v, heap),
         ValueConv::NarrowU64 => return narrow_u64(v, heap),
-        ValueConv::U64ToBigInt => return u64_to_bigint(v, heap),
         ValueConv::U64ToBits => return u64_to_bits(v, heap),
         ValueConv::U64FromBits => return u64_from_bits(v, heap),
         ValueConv::ExpectRef => {
@@ -310,7 +300,6 @@ pub fn convert(conv: ValueConv, v: VmValue, heap: &mut Heap) -> VmResult<VmValue
         | ValueConv::NarrowU32
         | ValueConv::NarrowF32 => narrow(conv, v, heap),
         ValueConv::NarrowU64 => narrow_u64(v, heap),
-        ValueConv::U64ToBigInt => u64_to_bigint(v, heap),
         ValueConv::U64ToBits => u64_to_bits(v, heap),
         ValueConv::U64FromBits => u64_from_bits(v, heap),
         ValueConv::FloatToInt

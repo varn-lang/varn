@@ -40,6 +40,54 @@ pub const fn capped_exponent(e: u64) -> u32 {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum U64Fault {
+    DivisionByZero,
+    Overflow,
+    ShiftAmount,
+    NotNumeric,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum U64Outcome {
+    Value(u64),
+    Test(bool),
+}
+
+#[inline]
+pub fn u64_binary(op: crate::BinOp, a: u64, b: u64) -> Result<U64Outcome, U64Fault> {
+    use crate::BinOp;
+    use U64Outcome::{Test, Value};
+    let checked = |r: Option<u64>| r.map(Value).ok_or(U64Fault::Overflow);
+    let divided = |r: Option<u64>| r.map(Value).ok_or(U64Fault::DivisionByZero);
+    let amount = || {
+        u32::try_from(b)
+            .ok()
+            .filter(|n| i64::from(*n) <= SHIFT_MAX)
+            .ok_or(U64Fault::ShiftAmount)
+    };
+    match op {
+        BinOp::Add => checked(a.checked_add(b)),
+        BinOp::Sub => checked(a.checked_sub(b)),
+        BinOp::Mul => checked(a.checked_mul(b)),
+        BinOp::Div => divided(a.checked_div(b)),
+        BinOp::Mod => divided(a.checked_rem(b)),
+        BinOp::Pow => checked(a.checked_pow(capped_exponent(b))),
+        BinOp::Eq => Ok(Test(a == b)),
+        BinOp::Ne => Ok(Test(a != b)),
+        BinOp::Lt => Ok(Test(a < b)),
+        BinOp::Le => Ok(Test(a <= b)),
+        BinOp::Gt => Ok(Test(a > b)),
+        BinOp::Ge => Ok(Test(a >= b)),
+        BinOp::BitAnd => Ok(Value(a & b)),
+        BinOp::BitOr => Ok(Value(a | b)),
+        BinOp::BitXor => Ok(Value(a ^ b)),
+        BinOp::Shl => Ok(Value(a << amount()?)),
+        BinOp::Shr | BinOp::Ushr => Ok(Value(a >> amount()?)),
+        BinOp::In => Err(U64Fault::NotNumeric),
+    }
+}
+
 pub const FIXED_MAX_DIGITS: i64 = 100;
 
 pub fn fixed_digits(digits: Option<i64>) -> Option<usize> {

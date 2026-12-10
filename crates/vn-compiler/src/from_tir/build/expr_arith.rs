@@ -165,65 +165,25 @@ impl<'m> Builder<'m> {
     }
 
     fn lower_u64_binary(&mut self, op: BinOp, l: Value, r: Value, ty: BackendTy) -> Value {
-        use vn_core::ValueConv as C;
-        let boxed = BackendTy::Dynamic(DynReason::Boxed);
-        match op {
-            BinOp::BitAnd
-            | BinOp::BitOr
-            | BinOp::BitXor
-            | BinOp::Shl
-            | BinOp::Shr
-            | BinOp::Ushr => {
-                let (lb, rb) = (
-                    self.u64_convert(l, C::U64ToBits),
-                    self.u64_convert(r, C::U64ToBits),
-                );
-                let op = if op == BinOp::Shr { BinOp::Ushr } else { op };
-                let bits = self.typed_binary(op, lb, rb, BackendTy::INT);
-                self.u64_convert(bits, C::U64FromBits)
-            }
-            BinOp::Pow => {
-                let (base, exponent) = (
-                    self.u64_convert(l, C::U64ToBits),
-                    self.u64_convert(r, C::U64ToBits),
-                );
-                let bits = self.emit(
-                    SsaOp::CallNativeOp {
-                        object: base,
-                        args: vec![exponent],
-                        op_id: vn_core::runtime_ops::RuntimeOp::U64Pow.id(),
-                    },
-                    BackendTy::INT,
-                );
-                self.u64_convert(bits, C::U64FromBits)
-            }
-            BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
-                let (lb, rb) = (
-                    self.u64_convert(l, C::U64ToBigInt),
-                    self.u64_convert(r, C::U64ToBigInt),
-                );
-                let ty_slot = crate::ssa::emit::slot_kind_of(boxed);
-                let lhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(lb));
-                let rhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(rb));
-                let sel = vn_types::ssa::select_bin(op, ty_slot, lhs_slot, rhs_slot);
-                self.emit(
-                    SsaOp::Binary {
-                        op: sel,
-                        lhs: lb,
-                        rhs: rb,
-                    },
-                    BackendTy::Bool,
-                )
-            }
-            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod | BinOp::In => {
-                let (lb, rb) = (
-                    self.u64_convert(l, C::U64ToBigInt),
-                    self.u64_convert(r, C::U64ToBigInt),
-                );
-                let result = self.typed_binary(op, lb, rb, boxed);
-                self.narrow_to(result, ty)
-            }
-        }
+        let at = BinOp::ALL
+            .iter()
+            .zip(0i64..)
+            .find_map(|(known, at)| (*known == op).then_some(at))
+            .unwrap_or_else(|| unreachable!("every operator is listed in BinOp::ALL"));
+        let code = self.int_const(at);
+        let result = if op.is_comparison() {
+            BackendTy::Bool
+        } else {
+            ty
+        };
+        self.emit(
+            SsaOp::CallNativeOp {
+                object: l,
+                args: vec![r, code],
+                op_id: vn_core::runtime_ops::RuntimeOp::U64Binary.id(),
+            },
+            result,
+        )
     }
 
     pub(super) fn narrow_to(&mut self, v: Value, ty: BackendTy) -> Value {

@@ -245,7 +245,6 @@ impl Expected {
             | ValueConv::NarrowU32
             | ValueConv::NarrowU64
             | ValueConv::NarrowF32
-            | ValueConv::U64ToBigInt
             | ValueConv::U64ToBits
             | ValueConv::U64FromBits => return None,
         };
