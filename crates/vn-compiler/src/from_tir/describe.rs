@@ -35,7 +35,7 @@ impl<'m> Describer<'m> {
         if self.tir.types.contains(id) {
             self.at(self.tir.types.get(id))
         } else {
-            Ok(TypeDesc::Any)
+            Ok(TypeDesc::Erased)
         }
     }
 
@@ -85,11 +85,13 @@ impl<'m> Describer<'m> {
             alternatives.push(desc);
         }
         self.open.pop();
-        Ok(if alternatives.iter().any(TypeDesc::is_any) {
-            TypeDesc::Any
-        } else {
-            TypeDesc::Union(alternatives)
-        })
+        Ok(
+            if let Some(top) = alternatives.iter().find(|a| a.is_any()) {
+                top.clone()
+            } else {
+                TypeDesc::Union(alternatives)
+            },
+        )
     }
 
     fn at(&mut self, ty: BackendTy) -> Result<TypeDesc> {
@@ -163,7 +165,7 @@ impl<'m> Describer<'m> {
             BackendTy::Nullable(inner) => {
                 let inner = self.of(inner)?;
                 if inner.is_any() {
-                    TypeDesc::Any
+                    inner
                 } else {
                     TypeDesc::Nullable(Box::new(inner))
                 }
@@ -203,18 +205,18 @@ impl<'m> Describer<'m> {
                 TypeDesc::Object(fields)
             }
             BackendTy::Dynamic(DynReason::Union(id)) => self.union(id)?,
+            BackendTy::Dynamic(DynReason::Declared) => TypeDesc::Any,
             BackendTy::Void
             | BackendTy::Never
             | BackendTy::Dynamic(
                 DynReason::HostBoundary
                 | DynReason::IndexSignature
-                | DynReason::Declared
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Generic
                 | DynReason::Boxed
                 | DynReason::Runtime,
-            ) => TypeDesc::Any,
+            ) => TypeDesc::Erased,
         })
     }
 }
@@ -236,7 +238,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
         .map(|(ty, defaulted)| {
             let desc = describer.describe(*ty)?;
             Ok(match desc {
-                TypeDesc::Any | TypeDesc::Nullable(_) | TypeDesc::Null => desc,
+                TypeDesc::Any | TypeDesc::Erased | TypeDesc::Nullable(_) | TypeDesc::Null => desc,
                 required @ TypeDesc::Literal(_)
                 | required @ TypeDesc::Num(_)
                 | required @ TypeDesc::Bool

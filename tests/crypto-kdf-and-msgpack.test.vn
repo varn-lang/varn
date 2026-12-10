@@ -101,7 +101,7 @@ function testMsgPackStructured(): void {
     expect(userDec.get("name")).toBe("Alice");;
     expect(userDec.get("age")).toBe(30);;
     expect(userDec.get("active")).toBe(true);;
-    const skills = userDec.get("skills") as str[];
+    const skills = (userDec.get("skills") as MsgPackValue[]).map((skill) => skill as str);
     expect(skills.length).toBe(2);;
     expect(skills[0]).toBe("systems");;
     expect(skills[1]).toBe("compilers");;

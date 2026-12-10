@@ -1,10 +1,12 @@
 use std::fmt;
 
+mod equivalence;
 mod literal;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypeDesc {
     Any,
+    Erased,
     Literal(crate::TypeLiteral<String>),
     Num(crate::NumKind),
     Bool,
@@ -51,7 +53,69 @@ pub struct FieldDesc {
 
 impl TypeDesc {
     pub fn is_any(&self) -> bool {
-        matches!(self, TypeDesc::Any)
+        matches!(self, TypeDesc::Any | TypeDesc::Erased)
+    }
+
+    pub fn holds_collections(&self) -> bool {
+        let is_one =
+            |d: &TypeDesc| matches!(d, TypeDesc::Array(_) | TypeDesc::Map(..) | TypeDesc::Set(_));
+        let reaches = |d: &TypeDesc| is_one(d) || d.holds_collections();
+        match self {
+            TypeDesc::Array(inner) | TypeDesc::Set(inner) => reaches(inner),
+            TypeDesc::Nullable(inner) => reaches(inner),
+            TypeDesc::Map(key, value) => reaches(key) || reaches(value),
+            TypeDesc::Tuple(els) | TypeDesc::Union(els) => els.iter().any(reaches),
+            TypeDesc::Object(fields) => fields.iter().any(|field| reaches(&field.ty)),
+            TypeDesc::Args { fixed, rest } => {
+                fixed.iter().any(reaches) || rest.as_ref().is_some_and(|r| reaches(r))
+            }
+            TypeDesc::Enclosing { .. } => true,
+            TypeDesc::Any
+            | TypeDesc::Erased
+            | TypeDesc::Literal(_)
+            | TypeDesc::Num(_)
+            | TypeDesc::Bool
+            | TypeDesc::Char
+            | TypeDesc::Str
+            | TypeDesc::Bytes
+            | TypeDesc::Decimal
+            | TypeDesc::BigInt
+            | TypeDesc::Callable
+            | TypeDesc::Kind(_)
+            | TypeDesc::Class { .. }
+            | TypeDesc::Enum { .. }
+            | TypeDesc::Null => false,
+        }
+    }
+
+    pub fn is_closed(&self) -> bool {
+        match self {
+            TypeDesc::Erased => false,
+            TypeDesc::Array(inner) | TypeDesc::Set(inner) | TypeDesc::Nullable(inner) => {
+                inner.is_closed()
+            }
+            TypeDesc::Map(key, value) => key.is_closed() && value.is_closed(),
+            TypeDesc::Tuple(els) | TypeDesc::Union(els) => els.iter().all(TypeDesc::is_closed),
+            TypeDesc::Object(fields) => fields.iter().all(|field| field.ty.is_closed()),
+            TypeDesc::Args { fixed, rest } => {
+                fixed.iter().all(TypeDesc::is_closed) && rest.as_ref().is_none_or(|r| r.is_closed())
+            }
+            TypeDesc::Any
+            | TypeDesc::Literal(_)
+            | TypeDesc::Num(_)
+            | TypeDesc::Bool
+            | TypeDesc::Char
+            | TypeDesc::Str
+            | TypeDesc::Bytes
+            | TypeDesc::Decimal
+            | TypeDesc::BigInt
+            | TypeDesc::Callable
+            | TypeDesc::Kind(_)
+            | TypeDesc::Class { .. }
+            | TypeDesc::Enum { .. }
+            | TypeDesc::Null
+            | TypeDesc::Enclosing { .. } => true,
+        }
     }
 
     pub fn encode(&self) -> String {
@@ -63,6 +127,7 @@ impl TypeDesc {
     fn encode_into(&self, out: &mut String) {
         match self {
             TypeDesc::Any => out.push('*'),
+            TypeDesc::Erased => out.push('%'),
             TypeDesc::Literal(value) => literal::encode(value, out),
             TypeDesc::Num(kind) => {
                 out.push('N');
@@ -190,6 +255,7 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
     *rest = &rest[tag.len_utf8()..];
     Some(match tag {
         '*' => TypeDesc::Any,
+        '%' => TypeDesc::Erased,
         'L' => TypeDesc::Literal(literal::decode(rest)?),
         'N' => TypeDesc::Num(crate::NumKind::of(take_until(rest, ';')?)?),
         'b' => TypeDesc::Bool,
@@ -292,7 +358,7 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
 impl fmt::Display for TypeDesc {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            TypeDesc::Any => f.write_str("dynamic"),
+            TypeDesc::Any | TypeDesc::Erased => f.write_str("dynamic"),
             TypeDesc::Literal(value) => literal::display(value, f),
             TypeDesc::Num(kind) => f.write_str(kind.name()),
             TypeDesc::Bool => f.write_str("bool"),

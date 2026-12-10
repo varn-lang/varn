@@ -34,6 +34,7 @@ impl GcTime {
 pub struct HeapInner {
     pub gc_time: GcTime,
     pub jit_epoch: u64,
+    types: std::cell::RefCell<TypeTable>,
     pub intrinsic_classes: FxHashMap<String, Rc<ClassObj>>,
     pub(crate) kind_classes: [Option<Rc<ClassObj>>; vn_core::RuntimeKind::COUNT],
     pub gc_collections: u64,
@@ -62,6 +63,40 @@ pub struct HeapInner {
     pub(crate) verified_at_births: u64,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct Birth {
+    pub(crate) type_id: u32,
+    pub(crate) nested: bool,
+}
+
+type Births = Vec<(Vec<u64>, Birth)>;
+
+#[derive(Default)]
+struct TypeTable {
+    births: FxHashMap<Box<str>, Births>,
+    by_spelling: FxHashMap<String, u32>,
+    distinct: Vec<vn_core::TypeDesc>,
+}
+
+impl TypeTable {
+    fn intern(&mut self, desc: vn_core::TypeDesc) -> u32 {
+        let spelling = desc.encode();
+        if let Some(&id) = self.by_spelling.get(&spelling) {
+            return id;
+        }
+        let at = match self.distinct.iter().position(|d| d.equivalent(&desc)) {
+            Some(at) => at,
+            None => {
+                self.distinct.push(desc);
+                self.distinct.len() - 1
+            }
+        };
+        let id = at as u32 + 1;
+        self.by_spelling.insert(spelling, id);
+        id
+    }
+}
+
 impl Drop for HeapInner {
     fn drop(&mut self) {
         vn_types::memory::ExternalLedger::detach();
@@ -70,6 +105,48 @@ impl Drop for HeapInner {
 }
 
 impl HeapInner {
+    pub(crate) fn intern_type(&self, canonical: vn_core::TypeDesc) -> u32 {
+        self.types.borrow_mut().intern(canonical)
+    }
+
+    pub(crate) fn birth(&self, spelling: &str, witnesses: &[vn_types::VmValue]) -> Option<Birth> {
+        let types = self.types.borrow();
+        let known = types.births.get(spelling)?;
+        known
+            .iter()
+            .find(|(seen, _)| {
+                seen.iter()
+                    .copied()
+                    .eq(witnesses.iter().map(|w| w.raw_payload()))
+            })
+            .map(|(_, birth)| *birth)
+    }
+
+    pub(crate) fn remember_birth(
+        &self,
+        spelling: &str,
+        witnesses: &[vn_types::VmValue],
+        birth: Birth,
+    ) {
+        let seen = witnesses.iter().map(|w| w.raw_payload()).collect();
+        let mut types = self.types.borrow_mut();
+        types
+            .births
+            .entry(spelling.into())
+            .or_default()
+            .push((seen, birth));
+    }
+
+    #[inline(always)]
+    pub(crate) fn type_id(&self, r: vn_types::HeapRef) -> u32 {
+        self.cells.type_id(r)
+    }
+
+    #[inline(always)]
+    pub(crate) fn set_type_id(&self, r: vn_types::HeapRef, type_id: u32) {
+        self.cells.set_type_id(r, type_id)
+    }
+
     pub(crate) fn new(settings: &crate::settings::ExecSettings) -> Self {
         let nursery_bytes = settings.nursery_bytes();
         let mut cells = CellSpace::default();
@@ -90,6 +167,7 @@ impl HeapInner {
             major_work: Vec::new(),
             gc_collections: 0,
             gc_time: GcTime::default(),
+            types: Default::default(),
             gc_total_freed: 0,
             gc_threshold: Self::major_threshold(0, nursery_bytes),
             nursery_bytes,

@@ -21,16 +21,31 @@ function pick(v: str[] | int[]): str {
 
 await describe("`is` asks whether the value is of the whole type", async () => {
     await it("elements included", async () => {
-        expect(arrays([1, 2])).toBe("true false true false true false true");
+        const tree: Tree[] = [1, [2, [3]]];
+        const bytes: u8[] = [1, 2];
+        expect(arrays([1, 2])).toBe("true false false false true false false");
         expect(arrays(["a"])).toBe("false true false false false false false");
-        expect(arrays([300])).toBe("true false false false true false true");
+        expect(arrays(bytes)).toBe("false false true false false false false");
         expect(arrays([5 as u64])).toBe("false false false true false false false");
         expect(arrays([new Dog()])).toBe("false false false false false true false");
         expect(arrays([new Cat()])).toBe("false false false false false false false");
-        expect(arrays([1, [2, [3]]])).toBe("false false false false false false true");
+        expect(arrays(tree)).toBe("false false false false false false true");
         expect(arrays(5)).toBe("false false false false false false false");
         expect(pick(["a"])).toBe("strs");
         expect(pick([1])).toBe("ints");
+    });
+
+    await it("an empty array is still of its own type", async () => {
+        const words: str[] = [];
+        const loose: dynamic[] = [];
+        expect(arrays(words)).toBe("false true false false false false false");
+        expect(arrays(loose)).toBe("false false false false false false false");
+    });
+
+    await it("what a value is does not change with who asks first", async () => {
+        const words: str[] = ["a"];
+        const held: dynamic = words;
+        expect(`${held is int[]} ${held is dynamic[]} ${held is str[]}`).toBe("false false true");
     });
 
     await it("in unions, maps and sets", async () => {
@@ -39,6 +54,8 @@ await describe("`is` asks whether the value is of the whole type", async () => {
         const map: dynamic = new Map<str, int>([["a", 1]]);
         const set: dynamic = new Set<str>(["a"]);
         expect(`${mixed is str[] | int[]} ${mixed is (str | int)[]} ${nothing is int[] | null}`).toBe("false true true");
+        const empty: dynamic = new Map<str, int>();
+        expect(`${empty is Map<str, int>} ${empty is Map<int, str>}`).toBe("true false");
         expect(`${map is Map<str, int>} ${map is Map<str, str>} ${set is Set<str>} ${set is Set<int>}`).toBe("true false true false");
     });
 

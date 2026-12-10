@@ -86,7 +86,7 @@ function passInts(d: dynamic): int {
 await describe("167 dynamic boundary: collections", async () => {
     await it("an array is checked as a container and by element", async () => {
         expect(ints(Json.parse("[1, 2, 3]"))).toBe(3)
-        expect(ints([])).toBe(0)
+        expect(ints(Json.parse("[]"))).toBe(0)
         expect(outcome(() => {
             ints(["a"])
         })).toBe("type mismatch: expected 'int[]', got 'Array'")

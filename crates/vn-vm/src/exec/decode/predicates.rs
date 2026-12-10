@@ -16,6 +16,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         TypeDesc::Tuple(slots) => slots.iter().any(inner_changes),
         TypeDesc::Union(alternatives) => alternatives.iter().any(inner_changes),
         TypeDesc::Any
+        | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
         | TypeDesc::Num(NumKind::Int(
@@ -72,6 +73,7 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
             v.is_heap() && projects_as(heap, v, target.desc, target.parent)
         }
         TypeDesc::Any
+        | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
         | TypeDesc::Num(NumKind::Int(

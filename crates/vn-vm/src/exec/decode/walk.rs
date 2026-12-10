@@ -18,6 +18,7 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. }
         | TypeDesc::Any
+        | TypeDesc::Erased
         | TypeDesc::Literal(_)
         | TypeDesc::Bool
         | TypeDesc::Char
@@ -73,6 +74,7 @@ pub(super) fn walk(
     }
     match desc {
         TypeDesc::Any
+        | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
         | TypeDesc::Num(NumKind::Int(

@@ -4,6 +4,7 @@ use crate::ssa::ir::Value;
 use std::sync::Arc;
 use vn_tir::BackendTy;
 use vn_tir::DynReason;
+use vn_tir::TirExprKind;
 use vn_types::ssa::SsaOp;
 
 pub(super) fn is_structural(ty: BackendTy) -> bool {
@@ -31,6 +32,53 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
     )
 }
 
+fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
+    match kind {
+        TirExprKind::ArrayLit(_)
+        | TirExprKind::ObjectLit { .. }
+        | TirExprKind::Binary { .. }
+        | TirExprKind::Call { .. }
+        | TirExprKind::MethodCall { .. }
+        | TirExprKind::ExtensionCall { .. }
+        | TirExprKind::SuperMethodCall { .. }
+        | TirExprKind::New { .. }
+        | TirExprKind::Await { .. }
+        | TirExprKind::Cast { .. }
+        | TirExprKind::Checked { .. } => true,
+        TirExprKind::IntLit(_)
+        | TirExprKind::FloatLit(_)
+        | TirExprKind::BoolLit(_)
+        | TirExprKind::StrLit(_)
+        | TirExprKind::CharLit(_)
+        | TirExprKind::NullLit
+        | TirExprKind::DecimalLit(_)
+        | TirExprKind::BigIntLit(_)
+        | TirExprKind::Var
+        | TirExprKind::Unary { .. }
+        | TirExprKind::Field { .. }
+        | TirExprKind::Index { .. }
+        | TirExprKind::Assign { .. }
+        | TirExprKind::TupleLit(_)
+        | TirExprKind::Yield { .. }
+        | TirExprKind::Discriminant { .. }
+        | TirExprKind::VariantPayload { .. }
+        | TirExprKind::TypeTest { .. }
+        | TirExprKind::ShapeTest { .. }
+        | TirExprKind::DynamicTypeTest { .. }
+        | TirExprKind::Closure { .. }
+        | TirExprKind::MakeVariant { .. }
+        | TirExprKind::Select { .. }
+        | TirExprKind::Seq { .. }
+        | TirExprKind::ObjectKeys { .. }
+        | TirExprKind::Length { .. }
+        | TirExprKind::SuperCall { .. }
+        | TirExprKind::SuperField { .. }
+        | TirExprKind::RangeLit { .. }
+        | TirExprKind::ObjectRest { .. }
+        | TirExprKind::BindExtension { .. } => false,
+    }
+}
+
 impl<'m> Builder<'m> {
     pub(super) fn lower_conform(
         &mut self,
@@ -44,6 +92,30 @@ impl<'m> Builder<'m> {
             vn_tir::CheckKind::Decode => vn_core::runtime_ops::RuntimeOp::Decode,
         };
         self.lower_conform_op(v, node_ty, ty, op.id())
+    }
+
+    pub(super) fn reify_container(&mut self, e: &vn_tir::TirExpr, value: Value) -> Result<Value> {
+        if !may_hold_an_untyped_container(&e.kind) {
+            return Ok(value);
+        }
+        self.reify_as(e.ty.representation(), value)
+    }
+
+    pub(super) fn reify_as(&mut self, mut ty: BackendTy, value: Value) -> Result<Value> {
+        if let BackendTy::Nullable(inner) = ty
+            && self.tir.types.contains(inner)
+        {
+            ty = self.tir.types.get(inner);
+        }
+        if !matches!(
+            ty,
+            BackendTy::Array(_) | BackendTy::Map(..) | BackendTy::Set(_)
+        ) || !Describer::new(self.tir).describe(ty)?.is_closed()
+        {
+            return Ok(value);
+        }
+        let held = self.value_ty(value);
+        self.lower_conform_op(value, ty, held, vn_core::runtime_ops::RuntimeOp::Reify.id())
     }
 
     pub(super) fn lower_conform_op(

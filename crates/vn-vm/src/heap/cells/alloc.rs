@@ -142,15 +142,15 @@ impl CellSpace {
             bytes <= u32::MAX as usize,
             "a single cell over 4 GiB is not supported"
         );
-        let (r, class, aux) = match class_for(bytes) {
-            Some(class) => (self.take(class), class as u8, 0u32),
+        let (r, class) = match class_for(bytes) {
+            Some(class) => (self.take(class), class as u8),
             None => {
                 let ptr = unsafe { alloc_zeroed(large_layout(bytes)) };
                 let ptr = NonNull::new(ptr)
                     .unwrap_or_else(|| std::alloc::handle_alloc_error(large_layout(bytes)));
                 let r = unsafe { HeapRef::from_addr_unchecked(ptr.as_ptr() as u64) };
                 self.large.insert(r.addr(), bytes);
-                (r, CELL_CLASS_LARGE, bytes as u32)
+                (r, CELL_CLASS_LARGE)
             }
         };
         *header(r) = ObjHeader {
@@ -158,7 +158,7 @@ impl CellSpace {
             kind,
             class,
             _pad: 0,
-            _aux: aux,
+            type_id: 0,
         };
         if state == SlotState::Old {
             self.old_births += 1;

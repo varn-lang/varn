@@ -19,6 +19,7 @@ crate::named_enum! {
         AdoptElements => "adopt-elements",
         FitsWidth => "fits-width",
         Fits => "fits",
+        Reify => "reify",
     }
 }
 

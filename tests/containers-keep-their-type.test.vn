@@ -1,0 +1,57 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+type Row = { items: str[] }
+class Shelf { items: str[] = [] }
+
+function isInts(value: dynamic): bool {
+    return value is int[]
+}
+
+function isWords(value: dynamic): bool {
+    return value is str[]
+}
+
+function collect(...words: str[]): dynamic {
+    return words
+}
+
+function make<T>(): T[] {
+    const out: T[] = []
+    return out
+}
+
+function onlyWords(value: dynamic): str {
+    return `${isInts(value)} ${isWords(value)}`
+}
+
+await describe("a container answers for the type it was born with", async () => {
+    await it("however it was made, even empty", async () => {
+        const words: str[] = ["a"];
+        const [head, ...tail] = words;
+        const row: Row = { items: [] };
+        const grouped = new Map<str, str[]>();
+        grouped.set("k", []);
+        const parsed = Json.parse<str[][]>("[[]]");
+        const keyed = Json.parse<Map<str, str[]>>("{\"k\":[]}");
+
+        expect(onlyWords(collect())).toBe("false true");
+        expect(onlyWords(tail)).toBe("false true");
+        expect(onlyWords(row.items)).toBe("false true");
+        expect(onlyWords(make<str>())).toBe("false true");
+        expect(onlyWords(grouped.get("k"))).toBe("false true");
+        expect(onlyWords(words.slice(1))).toBe("false true");
+        expect(onlyWords(words.filter((word) => word == head + "x"))).toBe("false true");
+        expect(onlyWords([...words].slice(1))).toBe("false true");
+        expect(onlyWords("".split(",").slice(1))).toBe("false true");
+        expect(onlyWords(new Shelf().items)).toBe("false true");
+        expect(onlyWords(parsed[0])).toBe("false true");
+        expect(onlyWords(keyed.get("k"))).toBe("false true");
+    });
+
+    await it("data that nobody typed takes the first type it is seen as", async () => {
+        const parsed: dynamic = Json.parse<dynamic>("[]");
+        expect(parsed is int[]).toBe(true);
+        expect(parsed is str[]).toBe(false);
+    });
+});

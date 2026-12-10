@@ -15,7 +15,7 @@ impl ExecCtx {
 impl FastJsonParser<'_, '_> {
     fn parse_typed(&mut self, desc: &TypeDesc) -> Option<VmValue> {
         match desc {
-            TypeDesc::Any => self.parse_value(),
+            TypeDesc::Any | TypeDesc::Erased => self.parse_value(),
             TypeDesc::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => {
                 let value = self.parse_scalar_number()?;
                 crate::exec::decode::to_u64(&self.ctx.heap, value)

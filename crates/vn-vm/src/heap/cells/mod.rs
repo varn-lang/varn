@@ -38,7 +38,7 @@ pub(in crate::heap) struct ObjHeader {
     pub(in crate::heap) kind: u8,
     pub(in crate::heap) class: u8,
     pub(in crate::heap) _pad: u8,
-    pub(in crate::heap) _aux: u32,
+    pub(in crate::heap) type_id: u32,
 }
 
 #[repr(u8)]
@@ -181,10 +181,20 @@ impl CellSpace {
     pub(crate) fn cell_bytes(&self, r: HeapRef) -> u64 {
         let h = header(r);
         if h.class == CELL_CLASS_LARGE {
-            h._aux as u64
+            self.large.get(&r.addr()).map_or(0, |&bytes| bytes as u64)
         } else {
             CELL_CLASSES[h.class as usize] as u64
         }
+    }
+
+    #[inline(always)]
+    pub(crate) fn type_id(&self, r: HeapRef) -> u32 {
+        header(r).type_id
+    }
+
+    #[inline(always)]
+    pub(crate) fn set_type_id(&self, r: HeapRef, type_id: u32) {
+        header(r).type_id = type_id;
     }
 
     #[inline(always)]

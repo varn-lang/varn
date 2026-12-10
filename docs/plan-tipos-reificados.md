@@ -49,12 +49,24 @@ optimización. La monomorfización obligaría a quitar métodos genéricos virtu
 
 Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 
-1. Contenedores con tipo de elemento. Cierra el agujero de `push`.
-2. Escalares: anchos fijos y `unique`.
-3. Instanciaciones nominales y argumentos ocultos.
-4. Closures, tareas, generadores y rangos.
-5. Borrar lo que existe solo por el borrado: los rechazos VN3036 por argumentos y
-   parámetros de tipo, `indistinguishable_width`, el rechazo de `unique` bajo `is`
-   y el recorrido de elementos de `ShapeTest`, que pasa a comparar identificadores.
+1. **Contenedores con tipo exacto. Hecha**, salvo lo que depende de la fase 2.
+2. Argumentos de tipo en código genérico. Hoy un contenedor creado con un `T`
+   nace sin tipo hasta que cruza a un tipo concreto. Siguen sin sellar el que se
+   mira como `dynamic` dentro del propio cuerpo genérico y el que se guarda en un
+   campo `T[]` de una clase genérica: ambos admiten todavía el primer tipo con el
+   que se miran.
+3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`).
+4. Escalares: anchos fijos y `unique`.
+5. Closures, tareas, generadores y rangos.
+6. Borrar lo que existe solo por el borrado: `TypeDesc::Erased`, los rechazos
+   VN3036 por argumentos y parámetros de tipo, `indistinguishable_width` y el
+   rechazo de `unique` bajo `is`.
 
-Las fases 1 y 2 no dependen de la decisión sobre el código genérico.
+## Pendiente de la fase 1
+
+- El sellado es una llamada nativa por nacimiento: `http_routing` pasa de unos
+  160 a unos 205 ms (+30 %); el resto de la batería queda dentro del ruido. Se
+  quita con una instrucción propia que el JIT resuelva en línea.
+- `dynamic[] as int[]` falla siempre en ejecución y el comprobador aún lo acepta;
+  debe rechazarlo.
+- El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.

@@ -33,7 +33,8 @@ pub(super) use context::{Builder, Result};
 impl<'m> Builder<'m> {
     fn lower_expr(&mut self, e: &TirExpr) -> Result<Value> {
         let value = self.lower_node(e)?;
-        Ok(self.adopt_element_storage(e, value))
+        let value = self.adopt_element_storage(e, value);
+        self.reify_container(e, value)
     }
 
     fn lower_node(&mut self, e: &TirExpr) -> Result<Value> {

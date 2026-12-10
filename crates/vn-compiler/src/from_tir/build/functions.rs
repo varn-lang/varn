@@ -99,6 +99,13 @@ fn build_inner(
         b.build_exports(export_slots);
     }
 
+    if func.has_rest
+        && let Some((last, pty)) = func.params.iter().enumerate().next_back()
+    {
+        let rest = b.read_var(SsaVar::Param(last as u32), entry)?;
+        b.reify_as(*pty, rest)?;
+    }
+
     b.lower_block(&func.body)?;
     if register_module_fns && b.is_open() {
         b.build_exports(export_slots);

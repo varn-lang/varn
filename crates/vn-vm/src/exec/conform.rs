@@ -1,9 +1,10 @@
 use crate::exec::advanced::{kind_of_val, type_test};
-use crate::heap::{Heap, HeapObj};
+use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
 use vn_core::ArrayStorage;
 use vn_core::{IntKind, NumKind, RuntimeErrorKind, RuntimeKind, TypeDesc};
+use vn_types::HeapRef;
 use vn_types::{NativeCtx, NativeError, NativeFnResult, VmArray};
 
 pub(crate) fn mismatch(message: String) -> NativeError {
@@ -39,6 +40,67 @@ pub(crate) fn fits_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFn
             .map(VmValue::from_bool),
         None => Err(mismatch("fits: this context has no heap".to_string())),
     }
+}
+
+pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [value, desc, witnesses @ ..] = args else {
+        return Err(mismatch("reify: missing type descriptor".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.reify(*value, *desc, witnesses),
+        None => Err(mismatch("reify: this context has no heap".to_string())),
+    }
+}
+
+pub(crate) fn reify(
+    heap: &Heap,
+    stack_floor: u64,
+    value: VmValue,
+    desc: VmValue,
+    witnesses: &[VmValue],
+) -> NativeFnResult {
+    let Some(at) = heap.heap_ref(value).filter(|&at| heap.type_id(at) == 0) else {
+        return Ok(value);
+    };
+    if !matches!(
+        heap.get(at),
+        Some(HeapObj::Array(_) | HeapObj::Map(_) | HeapObj::Set(_))
+    ) {
+        return Ok(value);
+    }
+    let text = heap.str_repr_borrowed(desc);
+    let birth = match heap.birth(&text, witnesses) {
+        Some(birth) => birth,
+        None => {
+            let parsed = parse_descriptor(&text)?;
+            let born = if let TypeDesc::Nullable(inner) = &*parsed {
+                inner
+            } else {
+                &*parsed
+            };
+            let birth = Birth {
+                type_id: if born.is_closed() {
+                    crate::exec::reified::identity(heap, born, None, witnesses)
+                } else {
+                    0
+                },
+                nested: born.holds_collections(),
+            };
+            heap.remember_birth(&text, witnesses, birth);
+            birth
+        }
+    };
+    if birth.type_id == 0 {
+        return Ok(value);
+    }
+    if birth.nested {
+        let parsed = parse_descriptor(&text)?;
+        if fit(heap, stack_floor, value, &parsed, witnesses).is_some() {
+            return Ok(value);
+        }
+    }
+    heap.set_type_id(at, birth.type_id);
+    Ok(value)
 }
 
 pub(crate) fn decode_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
@@ -186,8 +248,13 @@ pub(crate) fn fit(
         heap,
         witnesses,
         visiting: RefCell::new(Vec::new()),
+        views: RefCell::new(Vec::new()),
     };
-    fit_in(&cx, v, desc, None)
+    fit_in(&cx, v, desc, None)?;
+    for (at, type_id) in cx.views.into_inner() {
+        heap.set_type_id(at, type_id);
+    }
+    Some(())
 }
 
 struct Cx<'a> {
@@ -195,11 +262,41 @@ struct Cx<'a> {
     heap: &'a Heap,
     witnesses: &'a [VmValue],
     visiting: RefCell<Vec<(u64, *const TypeDesc)>>,
+    views: RefCell<Vec<(HeapRef, u32)>>,
 }
 
-struct Scope<'a> {
-    desc: &'a TypeDesc,
-    parent: Option<&'a Scope<'a>>,
+pub(crate) struct Scope<'a> {
+    pub(crate) desc: &'a TypeDesc,
+    pub(crate) parent: Option<&'a Scope<'a>>,
+}
+
+impl Cx<'_> {
+    fn view(
+        &self,
+        at: HeapRef,
+        desc: &TypeDesc,
+        scope: Option<&Scope>,
+        holds_its_contents: impl FnOnce() -> bool,
+    ) -> Option<()> {
+        if !desc.is_closed() {
+            return exact(holds_its_contents());
+        }
+        let wanted = crate::exec::reified::identity(self.heap, desc, scope, self.witnesses);
+        let known = match self.heap.type_id(at) {
+            0 => self
+                .views
+                .borrow()
+                .iter()
+                .find(|(seen, _)| *seen == at)
+                .map(|(_, type_id)| *type_id),
+            type_id => Some(type_id),
+        };
+        if let Some(known) = known {
+            return exact(known == wanted);
+        }
+        self.views.borrow_mut().push((at, wanted));
+        exact(holds_its_contents())
+    }
 }
 
 fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option<()> {
@@ -209,7 +306,7 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
     let heap = cx.heap;
     let witnesses = cx.witnesses;
     match desc {
-        TypeDesc::Any => Some(()),
+        TypeDesc::Any | TypeDesc::Erased => Some(()),
         TypeDesc::Literal(value) => exact(match value {
             vn_core::TypeLiteral::Int(n) => v.is_int() && v.as_int() == *n,
             vn_core::TypeLiteral::Bool(b) => v.is_bool() && v.as_bool() == *b,
@@ -236,7 +333,9 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
             let Some(HeapObj::Array(arr)) = heap.get(v.as_heap()) else {
                 return None;
             };
-            exact(fit_elements(cx, arr, el, scope))
+            cx.view(v.as_heap(), desc, scope, || {
+                fit_elements(cx, arr, el, scope)
+            })
         }
         TypeDesc::Tuple(els) => {
             if !v.is_heap() {
@@ -255,18 +354,19 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
         }
         TypeDesc::Map(key, val) => {
             let map = heap.map_of(v)?;
-            for (k, x) in map.read().iter() {
-                fit_in(cx, k.0, key, scope)?;
-                fit_in(cx, *x, val, scope)?;
-            }
-            Some(())
+            cx.view(v.as_heap(), desc, scope, || {
+                map.read().iter().all(|(k, x)| {
+                    fit_in(cx, k.0, key, scope).is_some() && fit_in(cx, *x, val, scope).is_some()
+                })
+            })
         }
         TypeDesc::Set(el) => {
             let set = heap.set_of(v)?;
-            for k in set.read().iter() {
-                fit_in(cx, k.0, el, scope)?;
-            }
-            Some(())
+            cx.view(v.as_heap(), desc, scope, || {
+                set.read()
+                    .iter()
+                    .all(|k| fit_in(cx, k.0, el, scope).is_some())
+            })
         }
         TypeDesc::Class { witness, .. } => {
             let class = *witnesses.get(*witness as usize)?;
@@ -298,9 +398,14 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                 desc,
                 parent: scope,
             };
-            alternatives
-                .iter()
-                .find_map(|alternative| fit_in(cx, v, alternative, Some(&inner)))
+            alternatives.iter().find_map(|alternative| {
+                let proven = cx.views.borrow().len();
+                let outcome = fit_in(cx, v, alternative, Some(&inner));
+                if outcome.is_none() {
+                    cx.views.borrow_mut().truncate(proven);
+                }
+                outcome
+            })
         }
         TypeDesc::Args { fixed, rest } => {
             if !v.is_heap() {

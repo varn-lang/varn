@@ -92,6 +92,10 @@ manda el código (Ley 12).
   probar; un destino genérico solo se admite si el tipo de partida ya lo declara
   (`is-cannot-test-a-type-parameter.vn`,
   `is-cannot-test-elements-of-a-type-parameter.vn`).
+- Un `Array`, un `Map` o un `Set` lleva su tipo exacto desde que nace, también
+  vacío, y `is` y `as` comparan ese tipo: un `str[]` no es un `int[]` ni un
+  `dynamic[]`. Los datos que nadie ha tipado (`Json.parse<dynamic>`) toman el
+  primer tipo con el que se miran (`containers-keep-their-type.test.vn`).
 - Los argumentos de una clase, un enum o una tarea se borran: `is` y `as` solo
   admiten `Box<int>` si el tipo de partida ya fija ese argumento; `Box<dynamic>`
   vale siempre, y `is Box` toma los que declare el tipo o los deja `dynamic`
