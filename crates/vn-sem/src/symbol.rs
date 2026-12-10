@@ -89,6 +89,8 @@ pub struct Symbol {
     pub type_param_defaults: Vec<Option<Type>>,
     pub type_param_variances: Vec<Option<vn_core::ast::DeclaredVariance>>,
     pub decorated: bool,
+    #[serde(default)]
+    pub takes_type_args: bool,
     pub offset: u32,
     #[serde(default)]
     pub binding_origin: vn_core::ast::BindingOrigin,
@@ -158,6 +160,7 @@ impl Symbol {
             type_param_defaults: Vec::new(),
             type_param_variances: Vec::new(),
             decorated: false,
+            takes_type_args: false,
             offset: 0,
             binding_origin: vn_core::ast::BindingOrigin::Written,
             full_range: SourceRange::default(),

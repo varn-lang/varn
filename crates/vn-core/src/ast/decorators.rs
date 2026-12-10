@@ -349,3 +349,13 @@ pub fn capability_labels(
     out.sort();
     Ok(labelled.then_some(out))
 }
+
+pub fn takes_type_args(f: &super::FunctionDecl, arena: &AstArena, interner: &AtomInterner) -> bool {
+    !f.type_params.is_empty()
+        && !f.modifiers.is_declare
+        && !f.params.iter().any(|p| p.is_rest)
+        && f.decorators.iter().all(|d| is_builtin(arena, interner, d))
+        && !match_builtin(arena, interner, &f.decorators)
+            .into_iter()
+            .any(|m| matches!(m.result, Some(Ok(BuiltinDecorator::Parallel))))
+}

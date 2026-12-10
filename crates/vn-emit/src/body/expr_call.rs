@@ -140,6 +140,13 @@ impl<'a> FnEmitter<'a> {
             let known = self.known_fn(*name).filter(|_| !shadowed);
             if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
                 targs = self.complete_known_call(targs, call_id, callee_sig, known);
+            } else if all_positional
+                && !shadowed
+                && !matches!(c.res, Resolution::NativeGlobal(_))
+                && !self.m.math_intrinsics.contains_key(name)
+                && self.m.desugar.typed_calls.contains(&call_id)
+            {
+                targs = self.pass_type_args(targs, call_id, callee_sig);
             }
             let res = match known {
                 Some((fn_id, arity))
@@ -352,6 +359,31 @@ impl<'a> FnEmitter<'a> {
             res: Resolution::None,
             span: Span::EMPTY,
         }
+    }
+
+    fn pass_type_args(
+        &mut self,
+        targs: Vec<TirArg>,
+        call_id: AstId,
+        callee_sig: Option<vn_tir::SigId>,
+    ) -> Vec<TirArg> {
+        let Some(declared) = callee_sig
+            .and_then(|sig| self.tt.signature(sig))
+            .map(|sig| sig.params.len())
+        else {
+            return targs;
+        };
+        let mut targs = self.fill_omitted(targs, Some(call_id), callee_sig);
+        while targs.len() < declared {
+            targs.push(TirArg::Expr(TirExpr {
+                kind: TirExprKind::NullLit,
+                ty: crate::ty::NULL_TY,
+                res: Resolution::None,
+                span: Span::EMPTY,
+            }));
+        }
+        targs.push(TirArg::Expr(self.type_args_of(call_id)));
+        targs
     }
 
     pub(super) fn complete_known_call(

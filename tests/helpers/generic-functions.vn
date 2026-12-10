@@ -1,0 +1,12 @@
+export class Dog {
+    name: str = "d"
+}
+
+export function make<T>(): dynamic {
+    const out: T[] = []
+    return out
+}
+
+export function around<T>(value: T, extra?: int): dynamic {
+    return make<T>()
+}

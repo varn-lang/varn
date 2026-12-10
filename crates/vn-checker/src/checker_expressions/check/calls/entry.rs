@@ -172,6 +172,9 @@ impl<'r> Checker<'r> {
                     .map(|param| mapping.get(param).copied().unwrap_or(Type::Error))
                     .collect();
                 rec.desugar.call_type_args.insert(call_id, chosen);
+                if callee_sid.is_some_and(|sid| bind.arena.get(sid).takes_type_args) {
+                    rec.desugar.typed_calls.insert(call_id);
+                }
             }
             if self.returns_caller_chosen_type(&ft, &type_params, &mapping) {
                 let result = map_generics_cached(self, &Type::resolved(ft.return_type), &mapping);

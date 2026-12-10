@@ -101,7 +101,9 @@ pub(super) fn collect_free_functions<'a>(
     let mut fn_index: FxHashMap<Atom, (u32, u32)> = FxHashMap::default();
     let mut scoped: FxHashMap<Arc<str>, (u32, u32)> = FxHashMap::default();
     for (i, (f, ns)) in free_fns.iter().enumerate() {
-        let hidden = u32::from(takes_type_args(f, ast_arena, interner));
+        let hidden = u32::from(vn_core::ast::decorators::takes_type_args(
+            f, ast_arena, interner,
+        ));
         let entry = (i as u32, f.params.len() as u32 + hidden);
         match ns {
             Some(ns) => {
@@ -139,7 +141,7 @@ pub(super) fn collect_free_functions<'a>(
     let typed = free_fns
         .iter()
         .enumerate()
-        .filter(|(_, (f, _))| takes_type_args(f, ast_arena, interner))
+        .filter(|(_, (f, _))| vn_core::ast::decorators::takes_type_args(f, ast_arena, interner))
         .map(|(i, _)| i as u32)
         .collect();
     FreeFunctions {
@@ -150,25 +152,4 @@ pub(super) fn collect_free_functions<'a>(
         scoped_direct,
         decorated: decorated_fns,
     }
-}
-
-pub(crate) fn takes_type_args(
-    f: &FunctionDecl,
-    ast_arena: &AstArena,
-    interner: &vn_core::AtomInterner,
-) -> bool {
-    !f.type_params.is_empty()
-        && !f.modifiers.is_declare
-        && !f.params.iter().any(|p| p.is_rest)
-        && f.decorators
-            .iter()
-            .all(|d| vn_core::ast::decorators::is_builtin(ast_arena, interner, d))
-        && !vn_core::ast::decorators::match_builtin(ast_arena, interner, &f.decorators)
-            .into_iter()
-            .any(|m| {
-                matches!(
-                    m.result,
-                    Some(Ok(vn_core::ast::decorators::BuiltinDecorator::Parallel))
-                )
-            })
 }

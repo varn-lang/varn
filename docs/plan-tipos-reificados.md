@@ -54,11 +54,11 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    - **Los de una clase: hechos.** La instancia se sella al construirse con los
      argumentos de cada clase genérica de su cadena, y sus métodos los leen de
      `this`.
-   - **Los de una función del módulo: hechos.** Cada función genérica tiene un
+   - **Los de una función, propia o importada: hechos.** Cada función genérica tiene un
      parámetro oculto tras los declarados; la llamada le pasa una ficha que el
      código no puede fabricar. Quien llama sin conocerla (función usada como
      valor, callback, `|>`) deja `T` sin reclamar, nunca equivocado.
-   - Faltan: funciones importadas, métodos genéricos, funciones con `rest` o
+   - Faltan: métodos genéricos (y `lib.f()` tras `import * as lib`), funciones con `rest` o
      decorador, valores de función con instanciación conocida, closures, structs
      construidos con literal o `with` y variantes de un enum genérico.
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y

@@ -297,7 +297,7 @@ fn emit_scoped_function(
         (param_tys, return_ty)
     };
 
-    let hidden = crate::free_functions::takes_type_args(f, ast_arena, ctx.interner);
+    let hidden = vn_core::ast::decorators::takes_type_args(f, ast_arena, ctx.interner);
     let mut param_tys = param_tys;
     let mut param_names: Vec<Arc<str>> = f
         .params
