@@ -25,6 +25,7 @@ pub(crate) fn emit_direct(
 ) -> Result<Out, String> {
     use super::super::direct::{entry_out_slot, run_entered_or};
     use super::super::invoke::{boxed_window, emit_invoke};
+    use super::super::slow_note::{code, note};
     use crate::clif::emit::call_helper;
 
     let frame = ctx.frame_for("direct call")?;
@@ -138,6 +139,8 @@ pub(crate) fn emit_direct(
     b.ins().jump(merge, &[direct.into()]);
 
     b.switch_to_block(miss_blk);
+    let reason = code(b, vn_jit_image::SlowCall::DirectSiteMiss);
+    note(b, ctx, reason)?;
     let window = boxed_window(b, ctx, values, callee_v, call.args)?;
     let total = b.ins().iconst(types::I64, (call.args.len() + 1) as i64);
     let shape_imm = b.ins().iconst(types::I64, id as i64);

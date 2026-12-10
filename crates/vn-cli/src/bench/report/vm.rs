@@ -121,6 +121,20 @@ pub fn counters(report: &mut Report, profile: &VmProfile) {
     table.row(["total".to_owned(), calls.to_string(), share(calls, calls)]);
     report.table(&table);
 
+    let left: u64 = profile.slow_calls.iter().map(|(_, n)| *n).sum();
+    if left > 0 {
+        report.title("compiled call sites that took the slow path");
+        let mut table = Table::new(["reason", "count", "share%"], [Left, Right, Right]);
+        for (reason, count) in profile.slow_calls.iter().filter(|(_, n)| *n > 0) {
+            table.row([
+                reason.label().to_owned(),
+                count.to_string(),
+                share(*count, left),
+            ]);
+        }
+        report.table(&table);
+    }
+
     report.title("gc");
     let mut table = Table::pairs();
     for (name, value) in [

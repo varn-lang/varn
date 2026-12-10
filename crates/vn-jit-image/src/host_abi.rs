@@ -1,6 +1,6 @@
 use vn_types::{NativeOpTarget, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 27;
+pub const JIT_HELPERS_VERSION: u32 = 28;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
@@ -211,6 +211,7 @@ pub struct JitHelpers {
     pub jit_call_self_window: usize,
     pub jit_call_spread_window: usize,
     pub jit_invoke_window: usize,
+    pub jit_note_slow_call: usize,
     pub jit_push_native_frame: usize,
     pub jit_release_closure: usize,
     pub load_global_by_name: usize,

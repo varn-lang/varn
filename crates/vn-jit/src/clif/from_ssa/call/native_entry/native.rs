@@ -7,7 +7,8 @@ use super::super::super::super::emit::{HEAP_KIND, KIND_MASK};
 use super::super::super::super::native_abi::NativeShape;
 use super::super::super::store::{clif_ty, drop_home_addrs};
 use super::super::super::{heap, stack_exit, Ctx, Out};
-use vn_jit_image::NATIVE_FRAMELESS;
+use super::super::slow_note::{because, code, enter_noted, note, noted_block};
+use vn_jit_image::{SlowCall, NATIVE_FRAMELESS};
 use vn_types::ssa::ValueId;
 
 use super::*;
@@ -37,6 +38,8 @@ pub(crate) fn emit(
     let shape = declared_shape(ctx, &arg_kinds, dest_kind)
         .unwrap_or_else(|| NativeShape::new(&arg_kinds, dest_kind));
     let Some(id) = shape.id() else {
+        let reason = code(b, SlowCall::UnsupportedShape);
+        note(b, ctx, reason)?;
         return Ok(Out::Boxed(slow(b)?));
     };
 
@@ -45,14 +48,15 @@ pub(crate) fn emit(
         merge,
         clif_ty(dest_kind).ok_or("from_ssa: unsupported call destination")?,
     );
-    let slow_blk = b.create_block();
-    b.set_cold_block(slow_blk);
+    let slow_blk = noted_block(b);
 
     let (ctag, cpayload) = b.ins().isplit(call.callee);
     let kind = b.ins().band_imm_u(ctag, KIND_MASK);
     let is_heap_ref = b.ins().icmp_imm_u(IntCC::Equal, kind, HEAP_KIND);
     let walk = b.create_block();
-    b.ins().brif(is_heap_ref, walk, &[], slow_blk, &[]);
+    let not_closure = because(b, SlowCall::CalleeNotClosure);
+    b.ins()
+        .brif(is_heap_ref, walk, &[], slow_blk, &[not_closure]);
 
     b.switch_to_block(walk);
     let slot = cpayload;
@@ -66,7 +70,9 @@ pub(crate) fn emit(
         .ins()
         .icmp_imm_u(IntCC::Equal, slot_tag, lay.closure_tag as i64);
     let read = b.create_block();
-    b.ins().brif(is_closure, read, &[], slow_blk, &[]);
+    let not_closure = because(b, SlowCall::CalleeNotClosure);
+    b.ins()
+        .brif(is_closure, read, &[], slow_blk, &[not_closure]);
 
     b.switch_to_block(read);
     let control = b
@@ -94,7 +100,17 @@ pub(crate) fn emit(
     let matched = b.ins().band(same_sig, same_epoch);
     let enter = b.ins().band(has_entry, matched);
     let entered = b.create_block();
-    b.ins().brif(enter, entered, &[], slow_blk, &[]);
+    let rejected = b.create_block();
+    b.set_cold_block(rejected);
+    b.ins().brif(enter, entered, &[], rejected, &[]);
+
+    b.switch_to_block(rejected);
+    let signature = code(b, SlowCall::SignatureMismatch);
+    let stale = code(b, SlowCall::StaleEpoch);
+    let missing = code(b, SlowCall::CalleeNotNative);
+    let compiled_reason = b.ins().select(same_sig, stale, signature);
+    let reason = b.ins().select(has_entry, compiled_reason, missing);
+    b.ins().jump(slow_blk, &[reason.into()]);
 
     b.switch_to_block(entered);
     stack_exit::guard_headroom(b, ctx);
@@ -142,7 +158,7 @@ pub(crate) fn emit(
     drop_home_addrs(ctx);
     b.ins().jump(merge, &[direct.into()]);
 
-    b.switch_to_block(slow_blk);
+    enter_noted(b, ctx, slow_blk)?;
     let boxed = slow(b)?;
     let fallback = heap::unbox_checked(b, ctx, dest_kind, boxed)?;
     drop_home_addrs(ctx);

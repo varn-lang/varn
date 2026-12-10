@@ -4,6 +4,7 @@ mod image;
 mod key;
 pub(crate) mod loop_hoist;
 pub mod mem;
+mod slow_call;
 pub mod stack_roots;
 pub mod stats;
 
@@ -26,6 +27,7 @@ pub use key::image_key;
 pub use loop_hoist::{
     diagnose_loops, is_alloc_free_op, CacheSource, HoistCandidate, LoopDiagnostic,
 };
+pub use slow_call::SlowCall;
 pub use stats::{CompileOutcome, CompileRecord, JitStats, JitStatsSnapshot, JIT_STATS};
 pub use vn_types::JitFn;
 

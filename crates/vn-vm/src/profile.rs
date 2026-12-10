@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use vn_jit_image::SlowCall;
 
 pub struct ProfileCounters {
     pub ic_hits: AtomicU64,
@@ -19,6 +20,7 @@ pub struct ProfileCounters {
     pub heap_allocs: AtomicU64,
     pub frame_pushes: AtomicU64,
     pub frame_pops: AtomicU64,
+    slow_calls: [AtomicU64; SlowCall::ALL.len()],
 }
 
 pub struct TaskStats {
@@ -79,6 +81,7 @@ impl ProfileCounters {
             heap_allocs: AtomicU64::new(0),
             frame_pushes: AtomicU64::new(0),
             frame_pops: AtomicU64::new(0),
+            slow_calls: std::array::from_fn(|_| AtomicU64::new(0)),
         })
     }
 
@@ -128,6 +131,12 @@ impl ProfileCounters {
         self.calls_prepare_slow.fetch_add(1, Ordering::Relaxed);
     }
 
+    pub(crate) fn record_slow_call(&self, reason: usize) {
+        if let Some(counter) = self.slow_calls.get(reason) {
+            counter.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     #[inline(always)]
     pub(crate) fn record_call_native(&self) {
         self.calls_native.fetch_add(1, Ordering::Relaxed);
@@ -136,6 +145,7 @@ impl ProfileCounters {
 
 #[derive(Debug)]
 pub struct VmProfile {
+    pub slow_calls: [(SlowCall, u64); SlowCall::ALL.len()],
     pub ic_hits: u64,
     pub ic_misses: u64,
     pub ic_hits_getprop: u64,
@@ -173,6 +183,10 @@ pub struct VmProfile {
 impl VmProfile {
     pub(crate) fn from_counters(c: &ProfileCounters) -> Self {
         Self {
+            slow_calls: SlowCall::ALL.map(|reason| {
+                let counter = &c.slow_calls[reason as usize];
+                (reason, counter.load(Ordering::Relaxed))
+            }),
             ic_hits: c.ic_hits.load(Ordering::Relaxed),
             ic_misses: c.ic_misses.load(Ordering::Relaxed),
             ic_hits_getprop: c.ic_hits_getprop.load(Ordering::Relaxed),

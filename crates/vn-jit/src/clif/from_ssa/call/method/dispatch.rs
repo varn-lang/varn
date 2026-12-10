@@ -6,7 +6,9 @@ use super::super::super::{heap, props, store, Ctx, Out};
 use super::super::direct::{entry_out_slot, run_entered_or};
 use super::super::invoke::boxed_window;
 use super::super::native_entry::{self, NativeCall};
+use super::super::slow_note::{because, code, enter_noted, note, noted_block};
 use super::probe::emit_is_str;
+use vn_jit_image::SlowCall;
 use vn_types::ssa::ValueId;
 
 use vn_core::intrinsic_ops::StrProbe;
@@ -32,8 +34,7 @@ pub(crate) fn emit_method_call(
     let cs_v = b.ins().iconst(types::I64, i64::from(cs));
     let total = b.ins().iconst(types::I64, (args.len() + 1) as i64);
 
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = noted_block(b);
     let merge = b.create_block();
     b.append_block_param(merge, types::I128);
     let out = entry_out_slot(b);
@@ -84,7 +85,8 @@ pub(crate) fn emit_method_call(
     let is_heap = b.ins().icmp_imm_u(IntCC::Equal, kind, emit::HEAP_KIND);
     let is_heap = props::only_when_cached(b, cs, is_heap);
     let chk = b.create_block();
-    b.ins().brif(is_heap, chk, &[], slow, &[]);
+    let uncached = because(b, SlowCall::NoCachedClass);
+    b.ins().brif(is_heap, chk, &[], slow, &[uncached]);
     b.switch_to_block(chk);
     let slot_addr = rp;
     let tagb = b.ins().uload8(
@@ -99,7 +101,8 @@ pub(crate) fn emit_method_call(
         vn_types::cell::CELL_KIND_INSTANCE as i64,
     );
     let ok = b.create_block();
-    b.ins().brif(is_inst, ok, &[], slow, &[]);
+    let uncached = because(b, SlowCall::NoCachedClass);
+    b.ins().brif(is_inst, ok, &[], slow, &[uncached]);
     b.switch_to_block(ok);
     let cid32 = b.ins().load(
         types::I32,
@@ -172,7 +175,8 @@ pub(crate) fn emit_method_call(
         );
     }
     b.switch_to_block(next);
-    b.ins().jump(slow, &[]);
+    let uncached = because(b, SlowCall::NoCachedClass);
+    b.ins().jump(slow, &[uncached]);
 
     b.switch_to_block(resolved);
     let p = b.block_params(resolved).to_vec();
@@ -233,10 +237,12 @@ pub(crate) fn emit_method_call(
     b.ins().jump(merge, &[boxed.into()]);
 
     b.switch_to_block(cached_blk);
+    let reason = code(b, SlowCall::StaleVtable);
+    note(b, ctx, reason)?;
     let boxed = cached(b)?;
     b.ins().jump(merge, &[boxed.into()]);
 
-    b.switch_to_block(slow);
+    enter_noted(b, ctx, slow)?;
     let entry = call_helper(
         b,
         ctx.cc,

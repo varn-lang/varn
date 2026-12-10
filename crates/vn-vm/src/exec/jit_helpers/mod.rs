@@ -14,6 +14,7 @@ pub(crate) mod objects;
 pub(crate) mod props;
 pub(crate) mod safepoint;
 mod shape;
+pub(crate) mod slow_call;
 pub(crate) mod str_search;
 pub(crate) mod strings;
 pub(crate) mod suspend;

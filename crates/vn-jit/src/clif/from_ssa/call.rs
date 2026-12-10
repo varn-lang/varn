@@ -5,6 +5,7 @@ mod method;
 mod native;
 mod native_entry;
 mod scratch;
+mod slow_note;
 
 pub(super) use base::{emit_call, emit_self_call_framed};
 pub(super) use direct::{entry_out_slot, run_entered, run_entered_or};
