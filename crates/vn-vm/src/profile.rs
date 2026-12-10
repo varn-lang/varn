@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -239,6 +240,7 @@ pub struct HotspotCounters {
     pub native_ns: FxHashMap<Arc<str>, u64>,
     pub global_accesses: FxHashMap<Arc<str>, u64>,
     pub alloc_types: FxHashMap<&'static str, u64>,
+    pub rejected_callees: BTreeMap<(String, &'static str, String), u64>,
 }
 
 impl HotspotCounters {
@@ -276,6 +278,16 @@ impl HotspotCounters {
 
     pub(crate) fn record_global_access(&mut self, name: Arc<str>) {
         *self.global_accesses.entry(name).or_default() += 1;
+    }
+
+    pub(crate) fn record_rejected_callee(
+        &mut self,
+        callee: &str,
+        reason: SlowCall,
+        signatures: String,
+    ) {
+        let key = (callee.to_owned(), reason.label(), signatures);
+        *self.rejected_callees.entry(key).or_default() += 1;
     }
 
     pub(crate) fn record_alloc(&mut self, type_name: &'static str) {

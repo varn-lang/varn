@@ -79,6 +79,25 @@ pub fn hotspots(report: &mut Report, h: &HotspotCounters) {
         report.table(&table);
     }
 
+    if !h.rejected_callees.is_empty() {
+        let mut entries: Vec<_> = h.rejected_callees.iter().collect();
+        entries.sort_by_key(|(_, count)| std::cmp::Reverse(**count));
+        report.title("callees rejected by a compiled call site");
+        let mut table = Table::new(
+            ["callee", "reason", "signatures", "count"],
+            [Left, Left, Left, Right],
+        );
+        for ((callee, reason, signatures), count) in entries.into_iter().take(TOP_N) {
+            table.row([
+                callee.clone(),
+                (*reason).to_owned(),
+                signatures.clone(),
+                count.to_string(),
+            ]);
+        }
+        report.table(&table);
+    }
+
     if !h.alloc_types.is_empty() {
         let mut entries: Vec<_> = h.alloc_types.iter().collect();
         entries.sort_by_key(|(name, count)| (std::cmp::Reverse(**count), name.to_string()));

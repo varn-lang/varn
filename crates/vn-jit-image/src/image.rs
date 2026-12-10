@@ -84,6 +84,32 @@ fn kind_code(kind: SlotKind) -> u64 {
     }
 }
 
+fn kind_of(code: u64) -> SlotKind {
+    match code {
+        0 => SlotKind::Int,
+        1 => SlotKind::Float,
+        2 => SlotKind::Bool,
+        3 => SlotKind::Str,
+        4 => SlotKind::Ref,
+        5 => SlotKind::Dynamic,
+        6 => SlotKind::Char,
+        7 => SlotKind::U64,
+        8.. => unreachable!("a kind code is three bits"),
+    }
+}
+
+impl std::fmt::Display for NativeShape {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let params: Vec<String> = self
+            .params
+            .iter()
+            .skip(1)
+            .map(|kind| format!("{kind:?}"))
+            .collect();
+        write!(f, "({}) -> {:?}", params.join(", "), self.ret)
+    }
+}
+
 impl NativeShape {
     pub fn new(param_kinds: &[SlotKind], return_kind: SlotKind) -> Self {
         let mut params = Vec::with_capacity(param_kinds.len() + 1);
@@ -97,6 +123,14 @@ impl NativeShape {
 
     pub fn of_proto(proto: &FunctionProto) -> Self {
         Self::new(&proto.param_kinds, proto.return_kind)
+    }
+
+    pub fn from_id(id: u64) -> Self {
+        let count = (id >> 3) & 31;
+        Self {
+            params: (0..count).map(|i| kind_of(id >> (8 + 3 * i) & 7)).collect(),
+            ret: kind_of(id & 7),
+        }
     }
 
     pub fn id(&self) -> Option<u64> {

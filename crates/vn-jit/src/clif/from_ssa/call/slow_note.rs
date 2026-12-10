@@ -31,7 +31,23 @@ pub(crate) fn enter_noted(
 }
 
 pub(crate) fn note(b: &mut FunctionBuilder, ctx: &Ctx<'_>, reason: Value) -> Result<(), String> {
+    let none = b.ins().iconst(types::I64, 0);
+    note_callee(b, ctx, reason, none, none)
+}
+
+pub(crate) fn note_callee(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    reason: Value,
+    proto: Value,
+    expected: Value,
+) -> Result<(), String> {
     let ectx = ctx.frame_for("slow call")?.exec_ctx;
-    call_helper(b, ctx.cc, ctx.helpers.jit_note_slow_call, &[ectx, reason]);
+    call_helper(
+        b,
+        ctx.cc,
+        ctx.helpers.jit_note_slow_call,
+        &[ectx, reason, proto, expected],
+    );
     Ok(())
 }

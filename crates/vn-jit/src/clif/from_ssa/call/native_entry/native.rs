@@ -7,7 +7,7 @@ use super::super::super::super::emit::{HEAP_KIND, KIND_MASK};
 use super::super::super::super::native_abi::NativeShape;
 use super::super::super::store::{clif_ty, drop_home_addrs};
 use super::super::super::{heap, stack_exit, Ctx, Out};
-use super::super::slow_note::{because, code, enter_noted, note, noted_block};
+use super::super::slow_note::{because, code, enter_noted, note, note_callee, noted_block};
 use vn_jit_image::{SlowCall, NATIVE_FRAMELESS};
 use vn_types::ssa::ValueId;
 
@@ -110,7 +110,11 @@ pub(crate) fn emit(
     let missing = code(b, SlowCall::CalleeNotNative);
     let compiled_reason = b.ins().select(same_sig, stale, signature);
     let reason = b.ins().select(has_entry, compiled_reason, missing);
-    b.ins().jump(slow_blk, &[reason.into()]);
+    let expected = b.ins().iconst(types::I64, id as i64);
+    note_callee(b, ctx, reason, proto, expected)?;
+    let fallback_blk = b.create_block();
+    b.set_cold_block(fallback_blk);
+    b.ins().jump(fallback_blk, &[]);
 
     b.switch_to_block(entered);
     stack_exit::guard_headroom(b, ctx);
@@ -159,6 +163,9 @@ pub(crate) fn emit(
     b.ins().jump(merge, &[direct.into()]);
 
     enter_noted(b, ctx, slow_blk)?;
+    b.ins().jump(fallback_blk, &[]);
+
+    b.switch_to_block(fallback_blk);
     let boxed = slow(b)?;
     let fallback = heap::unbox_checked(b, ctx, dest_kind, boxed)?;
     drop_home_addrs(ctx);
