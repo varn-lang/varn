@@ -304,9 +304,20 @@ impl Checker<'_> {
                 p.origin.clone().unwrap_or_else(|| origin.clone()),
             )
         });
+        let parent_args: Vec<_> = owner
+            .get_class_parent(name.as_ref())
+            .map(|p| p.args.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|arg| self.reintern_foreign_ty(owner.as_ref(), arg))
+            .collect();
+        let type_params = vn_sem::bind::BindView::new(bind, self.resolver)
+            .type_param_names(name.as_ref(), Some(origin.as_ref()))
+            .unwrap_or_default();
         let field_tys = fields
             .iter()
             .map(|f| f.ty)
+            .chain(parent_args.iter().copied())
             .chain(vtable.iter().map(|e| e.ty))
             .chain(statics.iter().map(|s| s.ty))
             .collect();
@@ -321,6 +332,8 @@ impl Checker<'_> {
                 import_binding,
                 is_struct,
                 parent,
+                parent_args,
+                type_params,
             },
             field_tys,
         ))

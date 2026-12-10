@@ -41,6 +41,18 @@ pub enum TypeDesc {
         up: u32,
         name: String,
     },
+    Param {
+        owner: u32,
+        index: u32,
+        name: String,
+    },
+    Instance(Vec<Binding>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Binding {
+    pub owner: u32,
+    pub args: Vec<TypeDesc>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +84,8 @@ impl TypeDesc {
             TypeDesc::Enclosing { .. } => true,
             TypeDesc::Any
             | TypeDesc::Erased
+            | TypeDesc::Param { .. }
+            | TypeDesc::Instance(_)
             | TypeDesc::Literal(_)
             | TypeDesc::Num(_)
             | TypeDesc::Bool
@@ -90,7 +104,7 @@ impl TypeDesc {
 
     pub fn is_closed(&self) -> bool {
         match self {
-            TypeDesc::Erased => false,
+            TypeDesc::Erased | TypeDesc::Param { .. } => false,
             TypeDesc::Array(inner) | TypeDesc::Set(inner) | TypeDesc::Nullable(inner) => {
                 inner.is_closed()
             }
@@ -101,6 +115,7 @@ impl TypeDesc {
                 fixed.iter().all(TypeDesc::is_closed) && rest.as_ref().is_none_or(|r| r.is_closed())
             }
             TypeDesc::Any
+            | TypeDesc::Instance(_)
             | TypeDesc::Literal(_)
             | TypeDesc::Num(_)
             | TypeDesc::Bool
@@ -216,6 +231,29 @@ impl TypeDesc {
                 out.push_str(name);
                 out.push(';');
             }
+            TypeDesc::Param { owner, index, name } => {
+                out.push('P');
+                out.push_str(&owner.to_string());
+                out.push(':');
+                out.push_str(&index.to_string());
+                out.push(':');
+                out.push_str(name);
+                out.push(';');
+            }
+            TypeDesc::Instance(bindings) => {
+                out.push('I');
+                out.push_str(&bindings.len().to_string());
+                out.push(';');
+                for binding in bindings {
+                    out.push_str(&binding.owner.to_string());
+                    out.push(':');
+                    out.push_str(&binding.args.len().to_string());
+                    out.push(';');
+                    for arg in &binding.args {
+                        arg.encode_into(out);
+                    }
+                }
+            }
             TypeDesc::Object(fields) => {
                 out.push('O');
                 out.push_str(&fields.len().to_string());
@@ -328,6 +366,26 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             let name = take_until(rest, ';')?.to_string();
             TypeDesc::Enclosing { up, name }
         }
+        'P' => {
+            let owner = take_until(rest, ':')?.parse().ok()?;
+            let index = take_until(rest, ':')?.parse().ok()?;
+            let name = take_until(rest, ';')?.to_string();
+            TypeDesc::Param { owner, index, name }
+        }
+        'I' => {
+            let count: usize = take_until(rest, ';')?.parse().ok()?;
+            let mut bindings = Vec::with_capacity(count);
+            for _ in 0..count {
+                let owner = take_until(rest, ':')?.parse().ok()?;
+                let arity: usize = take_until(rest, ';')?.parse().ok()?;
+                let mut args = Vec::with_capacity(arity);
+                for _ in 0..arity {
+                    args.push(decode_one(rest)?);
+                }
+                bindings.push(Binding { owner, args });
+            }
+            TypeDesc::Instance(bindings)
+        }
         'O' => {
             let count: usize = take_until(rest, ';')?.parse().ok()?;
             let mut fields = Vec::with_capacity(count);
@@ -411,7 +469,8 @@ impl fmt::Display for TypeDesc {
                 }
                 f.write_str(")")
             }
-            TypeDesc::Enclosing { name, .. } => f.write_str(name),
+            TypeDesc::Enclosing { name, .. } | TypeDesc::Param { name, .. } => f.write_str(name),
+            TypeDesc::Instance(_) => f.write_str("instance"),
             TypeDesc::Object(fields) => {
                 f.write_str("{ ")?;
                 for (i, field) in fields.iter().enumerate() {

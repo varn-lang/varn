@@ -264,7 +264,11 @@ impl<'a> FnEmitter<'a> {
             })
             .collect();
         Some(TirExpr {
-            kind: TirExprKind::New { class, args },
+            kind: TirExprKind::New {
+                class,
+                type_args: Vec::new(),
+                args,
+            },
             ty,
             res: Resolution::None,
             span,
@@ -316,7 +320,11 @@ impl<'a> FnEmitter<'a> {
             })
             .collect();
         TirExpr {
-            kind: TirExprKind::New { class, args },
+            kind: TirExprKind::New {
+                class,
+                type_args: Vec::new(),
+                args,
+            },
             ty,
             res: Resolution::None,
             span,

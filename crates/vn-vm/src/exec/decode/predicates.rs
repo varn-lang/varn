@@ -37,7 +37,9 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
-        | TypeDesc::Args { .. } => false,
+        | TypeDesc::Args { .. }
+        | TypeDesc::Param { .. }
+        | TypeDesc::Instance(_) => false,
     }
 }
 
@@ -96,7 +98,9 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Set(_)
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
-        | TypeDesc::Args { .. } => false,
+        | TypeDesc::Args { .. }
+        | TypeDesc::Param { .. }
+        | TypeDesc::Instance(_) => false,
     }
 }
 

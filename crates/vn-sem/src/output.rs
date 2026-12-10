@@ -97,6 +97,8 @@ pub struct ForeignClass {
     pub import_binding: Option<Arc<str>>,
     pub is_struct: bool,
     pub parent: Option<(Arc<str>, Arc<str>)>,
+    pub parent_args: Vec<Type>,
+    pub type_params: Vec<Arc<str>>,
 }
 
 #[derive(Clone, Debug, Default)]

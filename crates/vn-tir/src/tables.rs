@@ -30,6 +30,7 @@ pub struct VtableEntry {
 pub struct ClassInfo {
     pub name: Arc<str>,
     pub parent: Option<ClassId>,
+    pub parent_args: Vec<BackendTy>,
     pub fields: Vec<FieldInfo>,
     pub statics: Vec<StaticInfo>,
     pub vtable: Vec<VtableEntry>,
@@ -108,6 +109,7 @@ impl ClassInfo {
         layout.method_slots = vtable.iter().map(|entry| entry.name.clone()).collect();
 
         ClassInfo {
+            parent_args: Vec::new(),
             name,
             parent: parent_id,
             fields: out,

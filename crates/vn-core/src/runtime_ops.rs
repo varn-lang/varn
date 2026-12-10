@@ -20,6 +20,8 @@ crate::named_enum! {
         FitsWidth => "fits-width",
         Fits => "fits",
         Reify => "reify",
+        ReifyIn => "reify-in",
+        Instantiate => "instantiate",
     }
 }
 

@@ -298,6 +298,12 @@ fn build_one_class(
     };
     let mut info =
         ClassInfo::new_with_methods(name.clone(), ancestry, fields, methods, statics, tt);
+    info.parent_args = parent_name
+        .map(|parent| parent.args.as_slice())
+        .unwrap_or_default()
+        .iter()
+        .map(|arg| crate::ty::lower_type(arg, table, interner, tt, names))
+        .collect();
     info.constructor = constructor;
     info.layout.is_value = bind
         .get_class_entry(name)

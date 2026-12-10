@@ -181,6 +181,10 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
 
     let mut foreign_parent_infos: Vec<ClassInfo> = Vec::with_capacity(foreign_classes_sorted.len());
     for f in &foreign_classes_sorted {
+        tt.open_params(
+            vn_tir::ParamOwner::Type(f.name.clone()),
+            f.type_params.clone(),
+        );
         let mut fields: Vec<(Arc<str>, BackendTy)> = Vec::with_capacity(f.fields.len());
         for field in &f.fields {
             let inner =
@@ -238,6 +242,12 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             .map(|ctor| super::intern_signature(&ctor, &bind.ty_table, &bind.interner, tt, &names));
         info.import_binding = f.import_binding.clone();
         info.layout.is_value = f.is_struct;
+        info.parent_args = f
+            .parent_args
+            .iter()
+            .map(|arg| crate::ty::lower_type(arg, &bind.ty_table, &bind.interner, tt, &names))
+            .collect();
+        tt.close_params();
         foreign_parent_infos.push(info);
     }
     let mut classes = build_classes(

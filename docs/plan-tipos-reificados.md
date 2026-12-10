@@ -50,12 +50,14 @@ optimización. La monomorfización obligaría a quitar métodos genéricos virtu
 Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 
 1. **Contenedores con tipo exacto. Hecha**, salvo lo que depende de la fase 2.
-2. Argumentos de tipo en código genérico. El TIR ya identifica cada parámetro
-   (`DynReason::Param`: declarante, posición y nombre). Falta darle valor en
-   ejecución: desde `this` para los de un tipo y como argumento de la llamada
-   para los de una función. Hasta entonces un contenedor creado con un `T` nace
-   marcado como no demostrable y se sella al llegar a un tipo concreto, así que
-   dentro del cuerpo genérico `is` responde «no».
+2. Argumentos de tipo en código genérico.
+   - **Los de una clase: hechos.** La instancia se sella al construirse con los
+     argumentos de cada clase genérica de su cadena, y sus métodos los leen de
+     `this`.
+   - Faltan los de función y método genérico (argumento oculto de la llamada),
+     las closures dentro de un método, los structs construidos con literal o
+     `with` y las variantes de un enum genérico. Ahí un contenedor sigue
+     naciendo no demostrable.
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y
    `as Box<dynamic>` se rechazan y el nombre a secas entrega argumentos
    desconocidos, que no admiten escrituras. Con la instancia llevando sus
@@ -71,4 +73,7 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - El sellado es una llamada nativa por nacimiento: `http_routing` pasa de unos
   160 a unos 205 ms (+30 %); el resto de la batería queda dentro del ruido. Se
   quita con una instrucción propia que el JIT resuelva en línea.
+- Sellar una instancia genérica cuesta otra llamada nativa y le quita al
+  optimizador la posibilidad de no reservarla: un millón de `new Box<int>` en un
+  bucle pasa de unos 25-35 a 60-65 ms. La misma instrucción lo resuelve.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.

@@ -3,13 +3,18 @@ type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
 use vn_core::type_desc::FieldDesc;
 use vn_core::{RuntimeKind, TypeDesc};
-use vn_tir::{BackendTy, DynReason, ShapeId, TirFunction, TirModule, TyId, UnionId};
+use vn_tir::{
+    BackendTy, DynReason, ParamId, ParamOwner, ShapeId, TirFunction, TirModule, TyId, UnionId,
+};
 use vn_types::chunk::{ContractWitness, ParamContract};
 
 pub(crate) struct Describer<'m> {
     tir: &'m TirModule,
     pub witnesses: Vec<Arc<str>>,
     open: Vec<OpenScope>,
+    receiver_class: Option<Arc<str>>,
+    pub substitutions: Vec<(Arc<str>, Vec<TypeDesc>)>,
+    pub uses_receiver: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -24,6 +29,56 @@ impl<'m> Describer<'m> {
             tir,
             witnesses: Vec::new(),
             open: Vec::new(),
+            receiver_class: None,
+            substitutions: Vec::new(),
+            uses_receiver: false,
+        }
+    }
+
+    pub(crate) fn within(tir: &'m TirModule, receiver_class: Option<Arc<str>>) -> Self {
+        Describer {
+            receiver_class,
+            ..Describer::new(tir)
+        }
+    }
+
+    pub(crate) fn witness_of_class(&mut self, class: &Arc<str>) -> u32 {
+        let binding = self
+            .tir
+            .classes
+            .iter()
+            .find(|info| info.name == *class)
+            .and_then(|info| info.import_binding.clone())
+            .unwrap_or_else(|| class.clone());
+        self.witness(&binding)
+    }
+
+    fn param(&mut self, id: ParamId) -> TypeDesc {
+        let Some(info) = self.tir.types.param(id) else {
+            return TypeDesc::Erased;
+        };
+        let owner = match &info.owner {
+            ParamOwner::Type(owner) => owner.clone(),
+            ParamOwner::Function(_)
+            | ParamOwner::Member { .. }
+            | ParamOwner::Closure(_)
+            | ParamOwner::Extension(_) => return TypeDesc::Erased,
+        };
+        let (index, name) = (info.index, info.name.to_string());
+        if let Some((_, args)) = self.substitutions.iter().find(|(of, _)| *of == owner) {
+            return args
+                .get(usize::from(index))
+                .cloned()
+                .unwrap_or(TypeDesc::Erased);
+        }
+        if self.receiver_class.as_ref() != Some(&owner) {
+            return TypeDesc::Erased;
+        }
+        self.uses_receiver = true;
+        TypeDesc::Param {
+            owner: self.witness_of_class(&owner),
+            index: u32::from(index),
+            name,
         }
     }
 
@@ -215,7 +270,8 @@ impl<'m> Describer<'m> {
                 TypeDesc::Object(fields)
             }
             BackendTy::Dynamic(DynReason::Union(id)) => self.union(id)?,
-            BackendTy::Dynamic(DynReason::Declared | DynReason::Opaque) => TypeDesc::Any,
+            BackendTy::Dynamic(DynReason::Declared) => TypeDesc::Any,
+            BackendTy::Dynamic(DynReason::Param(id)) => self.param(id),
             BackendTy::Void
             | BackendTy::Never
             | BackendTy::Dynamic(
@@ -224,7 +280,7 @@ impl<'m> Describer<'m> {
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Generic
-                | DynReason::Param(_)
+                | DynReason::Opaque
                 | DynReason::Boxed
                 | DynReason::Runtime,
             ) => TypeDesc::Erased,
@@ -249,7 +305,12 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
         .map(|(ty, defaulted)| {
             let desc = describer.describe(*ty)?;
             Ok(match desc {
-                TypeDesc::Any | TypeDesc::Erased | TypeDesc::Nullable(_) | TypeDesc::Null => desc,
+                TypeDesc::Any
+                | TypeDesc::Erased
+                | TypeDesc::Param { .. }
+                | TypeDesc::Instance(_)
+                | TypeDesc::Nullable(_)
+                | TypeDesc::Null => desc,
                 required @ TypeDesc::Literal(_)
                 | required @ TypeDesc::Num(_)
                 | required @ TypeDesc::Bool

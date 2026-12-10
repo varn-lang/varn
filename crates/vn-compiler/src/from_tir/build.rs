@@ -103,7 +103,11 @@ impl<'m> Builder<'m> {
             TirExprKind::MethodCall { recv, name, args } => {
                 self.lower_method_call(recv, name, args, &e.res, ty)
             }
-            TirExprKind::New { class, args } => self.lower_new_expr(*class, args, ty),
+            TirExprKind::New {
+                class,
+                type_args,
+                args,
+            } => self.lower_new_expr(*class, type_args, args, ty),
             TirExprKind::MakeVariant { args } => self.lower_make_variant(args, &e.res, ty),
 
             TirExprKind::ArrayLit(els) => self.lower_array_lit(els, ty),

@@ -1,0 +1,19 @@
+class Hidden<T> {
+    held: T[] = []
+    all(): dynamic {
+        const out: T[] = []
+        return out
+    }
+}
+
+export class Crate<T> extends Hidden<T> {
+    constructor(public first: T) {
+        super()
+    }
+}
+
+class Middle<U> extends Hidden<U> {}
+
+export class Texts extends Middle<str> {}
+
+export class Numbers extends Middle<int> {}

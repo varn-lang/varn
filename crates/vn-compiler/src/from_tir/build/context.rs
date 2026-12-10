@@ -15,6 +15,7 @@ pub(crate) struct LoopCtx {
 pub(crate) struct Builder<'m> {
     pub(super) tir: &'m TirModule,
     pub(super) self_fn: Option<vn_tir::FnId>,
+    pub(super) member_of: Option<std::sync::Arc<str>>,
     pub(super) defaulted: Vec<Option<vn_tir::BackendTy>>,
     pub(super) line_starts: Vec<u32>,
     pub(super) cur_line: u32,
@@ -63,6 +64,7 @@ impl<'m> Builder<'m> {
         let mut b = Builder {
             tir,
             self_fn: None,
+            member_of: None,
             defaulted: Vec::new(),
             line_starts: lines.to_vec(),
             cur_line: 1,

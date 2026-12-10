@@ -52,7 +52,29 @@ pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
     }
 }
 
-const UNPROVABLE: u32 = u32::MAX;
+pub(crate) const UNPROVABLE: u32 = u32::MAX;
+
+pub(crate) fn reify_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [value, desc, receiver, witnesses @ ..] = args else {
+        return Err(mismatch("reify-in: missing type descriptor".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.reify_in(*value, *desc, *receiver, witnesses),
+        None => Err(mismatch("reify-in: this context has no heap".to_string())),
+    }
+}
+
+pub(crate) fn instantiate_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [value, desc, receiver, witnesses @ ..] = args else {
+        return Err(mismatch("instantiate: missing type descriptor".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.instantiate(*value, *desc, *receiver, witnesses),
+        None => Err(mismatch(
+            "instantiate: this context has no heap".to_string(),
+        )),
+    }
+}
 
 pub(crate) fn reify(
     heap: &Heap,
@@ -74,7 +96,7 @@ pub(crate) fn reify(
         return Ok(value);
     }
     let text = heap.str_repr_borrowed(desc);
-    let birth = match heap.birth(&text, witnesses) {
+    let birth = match heap.birth(&text, witnesses, &[]) {
         Some(birth) => birth,
         None => {
             let parsed = parse_descriptor(&text)?;
@@ -91,7 +113,7 @@ pub(crate) fn reify(
                 },
                 nested: born.holds_collections(),
             };
-            heap.remember_birth(&text, witnesses, birth);
+            heap.remember_birth(&text, witnesses, &[], birth);
             birth
         }
     };
@@ -150,7 +172,7 @@ thread_local! {
         RefCell::new(rustc_hash::FxHashMap::default());
 }
 
-fn parse_descriptor(text: &str) -> Result<std::rc::Rc<TypeDesc>, NativeError> {
+pub(crate) fn parse_descriptor(text: &str) -> Result<std::rc::Rc<TypeDesc>, NativeError> {
     DESCRIPTORS.with(|cache| {
         if let Some(desc) = cache.borrow().get(text) {
             return Ok(std::rc::Rc::clone(desc));
@@ -344,7 +366,8 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
     let heap = cx.heap;
     let witnesses = cx.witnesses;
     match desc {
-        TypeDesc::Any | TypeDesc::Erased => Some(()),
+        TypeDesc::Any | TypeDesc::Erased | TypeDesc::Param { .. } => Some(()),
+        TypeDesc::Instance(_) => None,
         TypeDesc::Literal(value) => exact(match value {
             vn_core::TypeLiteral::Int(n) => v.is_int() && v.as_int() == *n,
             vn_core::TypeLiteral::Bool(b) => v.is_bool() && v.as_bool() == *b,

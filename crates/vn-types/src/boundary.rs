@@ -2,6 +2,20 @@ use crate::{NativeError, NativeFnResult, VmValue};
 
 pub trait Boundary {
     fn reify(&mut self, value: VmValue, desc: VmValue, witnesses: &[VmValue]) -> NativeFnResult;
+    fn reify_in(
+        &mut self,
+        value: VmValue,
+        desc: VmValue,
+        receiver: VmValue,
+        witnesses: &[VmValue],
+    ) -> NativeFnResult;
+    fn instantiate(
+        &mut self,
+        value: VmValue,
+        desc: VmValue,
+        receiver: VmValue,
+        witnesses: &[VmValue],
+    ) -> NativeFnResult;
     fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult;
     fn fits(
         &mut self,

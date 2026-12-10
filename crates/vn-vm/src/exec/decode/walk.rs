@@ -31,7 +31,9 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
-        | TypeDesc::Args { .. } => inner_changes(desc),
+        | TypeDesc::Args { .. }
+        | TypeDesc::Param { .. }
+        | TypeDesc::Instance(_) => inner_changes(desc),
     }
 }
 
@@ -95,7 +97,9 @@ pub(super) fn walk(
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
-        | TypeDesc::Args { .. } => v,
+        | TypeDesc::Args { .. }
+        | TypeDesc::Param { .. }
+        | TypeDesc::Instance(_) => v,
         TypeDesc::Num(NumKind::Int(vn_core::IntKind::U64)) => super::to_u64(heap, v).unwrap_or(v),
         TypeDesc::BigInt if v.is_int() => heap.alloc_bigint(v.as_int().into()),
         TypeDesc::BigInt if v.is_u64() => heap.alloc_bigint(v.as_u64().into()),

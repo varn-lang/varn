@@ -81,7 +81,9 @@ fn alternatives<'a>(
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Null
-        | TypeDesc::Args { .. } => out.push(place),
+        | TypeDesc::Args { .. }
+        | TypeDesc::Param { .. }
+        | TypeDesc::Instance(_) => out.push(place),
     }
 }
 
@@ -125,6 +127,16 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
             TypeDesc::Tuple(r)
                 if l.len() == r.len() && l.iter().zip(r).all(|(l, r)| at(l, r, assumed))
         ),
+        TypeDesc::Instance(l) => matches!(
+            right.desc,
+            TypeDesc::Instance(r)
+                if l.len() == r.len()
+                    && l.iter().zip(r).all(|(l, r)| {
+                        l.owner == r.owner
+                            && l.args.len() == r.args.len()
+                            && l.args.iter().zip(&r.args).all(|(l, r)| at(l, r, assumed))
+                    })
+        ),
         TypeDesc::Object(l) => matches!(
             right.desc,
             TypeDesc::Object(r)
@@ -152,6 +164,7 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
         | TypeDesc::Enum { .. }
         | TypeDesc::Null
         | TypeDesc::Args { .. }
+        | TypeDesc::Param { .. }
         | TypeDesc::Union(_)
         | TypeDesc::Nullable(_)
         | TypeDesc::Enclosing { .. } => left.desc == right.desc,

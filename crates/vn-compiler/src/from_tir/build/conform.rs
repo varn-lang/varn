@@ -2,7 +2,11 @@ use super::context::{Builder, Result};
 use crate::from_tir::describe::Describer;
 use crate::ssa::ir::Value;
 use std::sync::Arc;
+use vn_core::runtime_ops::RuntimeOp;
+use vn_core::type_desc::Binding;
+use vn_core::TypeDesc;
 use vn_tir::BackendTy;
+use vn_tir::ClassId;
 use vn_tir::DynReason;
 use vn_tir::TirExprKind;
 use vn_types::ssa::SsaOp;
@@ -142,7 +146,21 @@ impl<'m> Builder<'m> {
             return Ok(value);
         }
         let held = self.value_ty(value);
-        self.lower_conform_op(value, ty, held, vn_core::runtime_ops::RuntimeOp::Reify.id())
+        let mut describer = Describer::within(self.tir, self.receiver_class());
+        let desc = describer.describe(ty)?;
+        let (op, receiver) = if describer.uses_receiver {
+            (RuntimeOp::ReifyIn, Some(self.this_value()))
+        } else {
+            (RuntimeOp::Reify, None)
+        };
+        Ok(self.call_typed_op(
+            value,
+            &desc,
+            &describer.witnesses,
+            receiver.as_slice(),
+            held,
+            op.id(),
+        ))
     }
 
     pub(super) fn lower_conform_op(
@@ -154,9 +172,22 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         let mut describer = Describer::new(self.tir);
         let desc = describer.describe(node_ty)?;
+        Ok(self.call_typed_op(v, &desc, &describer.witnesses, &[], ty, op_id))
+    }
+
+    fn call_typed_op(
+        &mut self,
+        v: Value,
+        desc: &TypeDesc,
+        witnesses: &[Arc<str>],
+        leading: &[Value],
+        ty: BackendTy,
+        op_id: u64,
+    ) -> Value {
         let text = self.emit(SsaOp::ConstStr(Arc::from(desc.encode())), BackendTy::Str);
         let mut args = vec![text];
-        for name in &describer.witnesses {
+        args.extend_from_slice(leading);
+        for name in witnesses {
             args.push(self.emit(
                 self.global_load(name),
                 BackendTy::Dynamic(DynReason::Runtime),
@@ -170,6 +201,85 @@ impl<'m> Builder<'m> {
             },
             BackendTy::Dynamic(DynReason::Boxed),
         );
-        Ok(self.emit(SsaOp::Cast { operand: checked }, ty))
+        self.emit(SsaOp::Cast { operand: checked }, ty)
     }
+
+    fn this_value(&mut self) -> Value {
+        match self.inlining.last().and_then(|frame| frame.this) {
+            Some(this) => this,
+            None => self.emit(SsaOp::This, BackendTy::Dynamic(DynReason::Runtime)),
+        }
+    }
+
+    fn receiver_class(&self) -> Option<Arc<str>> {
+        match self.inlining.last() {
+            Some(frame) => frame
+                .this
+                .and_then(|_| owner_of(self.tir, |func| func == frame.func)),
+            None => self.member_of.clone(),
+        }
+    }
+
+    pub(super) fn instantiate(
+        &mut self,
+        instance: Value,
+        class_value: Value,
+        class: ClassId,
+        type_args: &[BackendTy],
+    ) -> Result<()> {
+        let mut describer = Describer::within(self.tir, self.receiver_class());
+        let mut bindings = Vec::new();
+        let mut depth = 0;
+        let mut current = Some(class);
+        let mut args: Vec<BackendTy> = type_args.to_vec();
+        while let Some(id) = current
+            && depth as usize <= self.tir.classes.len()
+            && let Some(info) = self.tir.class(id)
+        {
+            let described: Vec<TypeDesc> = args
+                .iter()
+                .map(|arg| describer.describe(*arg))
+                .collect::<Result<_>>()?;
+            if !described.is_empty() {
+                bindings.push(Binding {
+                    owner: depth,
+                    args: described.clone(),
+                });
+                describer.substitutions.push((info.name.clone(), described));
+            }
+            args = info.parent_args.clone();
+            current = info.parent;
+            depth += 1;
+        }
+        if bindings.is_empty() {
+            return Ok(());
+        }
+        let receiver = if describer.uses_receiver {
+            self.this_value()
+        } else {
+            self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed))
+        };
+        self.call_typed_op(
+            instance,
+            &TypeDesc::Instance(bindings),
+            &describer.witnesses,
+            &[receiver, class_value],
+            BackendTy::Dynamic(DynReason::Boxed),
+            RuntimeOp::Instantiate.id(),
+        );
+        Ok(())
+    }
+}
+
+pub(super) fn owner_of(
+    tir: &vn_tir::TirModule,
+    is_it: impl Fn(vn_tir::FnId) -> bool,
+) -> Option<Arc<str>> {
+    tir.class_defs
+        .iter()
+        .find(|def| {
+            def.methods.iter().any(|m| !m.is_static && is_it(m.func))
+                || def.accessors.iter().any(|a| !a.is_static && is_it(a.func))
+        })
+        .map(|def| def.name.clone())
 }

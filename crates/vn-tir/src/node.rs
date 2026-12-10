@@ -170,6 +170,7 @@ pub enum TirExprKind {
 
     New {
         class: ClassId,
+        type_args: Vec<BackendTy>,
         args: Vec<TirArg>,
     },
 

@@ -220,7 +220,7 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
                 ));
             }
         }
-        TirExprKind::New { class, args } => {
+        TirExprKind::New { class, args, .. } => {
             if m.class(*class).is_none() {
                 errors.push(VerifyError::new(
                     format!("New names ClassId({}), which has no entry", class.0),

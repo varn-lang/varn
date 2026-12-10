@@ -5,6 +5,30 @@ use vn_core::ast::{Arg, AstId, ExprId, ExprKind};
 use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind};
 
 impl<'a> FnEmitter<'a> {
+    fn instance_args(&mut self, at: AstId) -> Vec<BackendTy> {
+        let Some(entry) = self.expr_table.get(&at) else {
+            return Vec::new();
+        };
+        let table = self.m.checker_table;
+        let vn_core::TypeKind::Generic(_, args, _) = table.get(entry.ty.0) else {
+            return Vec::new();
+        };
+        table
+            .get_list(args)
+            .to_vec()
+            .into_iter()
+            .map(|arg| {
+                crate::ty::lower_type(
+                    &vn_sem::types::Type::resolved(arg),
+                    table,
+                    self.m.interner,
+                    self.tt,
+                    self.m.names,
+                )
+            })
+            .collect()
+    }
+
     pub(super) fn lower_new(
         &mut self,
         call_id: AstId,
@@ -115,7 +139,11 @@ impl<'a> FnEmitter<'a> {
             self.settle_args(Some(call_id), Callee::Value(c), targs, ctor_sig, span);
         match class {
             Some(class) => TirExpr {
-                kind: TirExprKind::New { class, args: targs },
+                kind: TirExprKind::New {
+                    class,
+                    type_args: self.instance_args(call_id),
+                    args: targs,
+                },
                 ty,
                 res: Resolution::None,
                 span,

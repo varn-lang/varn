@@ -105,11 +105,21 @@ impl Drop for HeapInner {
 }
 
 impl HeapInner {
+    pub(crate) fn type_desc(&self, type_id: u32) -> Option<vn_core::TypeDesc> {
+        let at = (type_id as usize).checked_sub(1)?;
+        self.types.borrow().distinct.get(at).cloned()
+    }
+
     pub(crate) fn intern_type(&self, canonical: vn_core::TypeDesc) -> u32 {
         self.types.borrow_mut().intern(canonical)
     }
 
-    pub(crate) fn birth(&self, spelling: &str, witnesses: &[vn_types::VmValue]) -> Option<Birth> {
+    pub(crate) fn birth(
+        &self,
+        spelling: &str,
+        witnesses: &[vn_types::VmValue],
+        context: &[vn_types::VmValue],
+    ) -> Option<Birth> {
         let types = self.types.borrow();
         let known = types.births.get(spelling)?;
         known
@@ -117,7 +127,7 @@ impl HeapInner {
             .find(|(seen, _)| {
                 seen.iter()
                     .copied()
-                    .eq(witnesses.iter().map(|w| w.raw_payload()))
+                    .eq(witnesses.iter().chain(context).map(|w| w.raw_payload()))
             })
             .map(|(_, birth)| *birth)
     }
@@ -126,9 +136,14 @@ impl HeapInner {
         &self,
         spelling: &str,
         witnesses: &[vn_types::VmValue],
+        context: &[vn_types::VmValue],
         birth: Birth,
     ) {
-        let seen = witnesses.iter().map(|w| w.raw_payload()).collect();
+        let seen = witnesses
+            .iter()
+            .chain(context)
+            .map(|w| w.raw_payload())
+            .collect();
         let mut types = self.types.borrow_mut();
         types
             .births

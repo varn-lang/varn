@@ -59,6 +59,9 @@ fn build_inner(
     let mut b = Builder::with_pinned(tir, pinned, lines);
     b.mode = mode;
     b.self_fn = self_fn;
+    b.member_of = super::conform::owner_of(tir, |id| {
+        tir.function(id).is_some_and(|f| std::ptr::eq(f, func))
+    });
     b.next_synthetic = func.locals.len() as u32;
     let entry = b.current;
 
