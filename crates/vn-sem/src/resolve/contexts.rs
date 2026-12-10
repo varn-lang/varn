@@ -45,7 +45,7 @@ impl TypeContext for AliasSubstitutionContext<'_> {
         self.inner.and_then(|c| c.resolve_symbol(name))
     }
 
-    fn generic_defaults(&self, name: &str) -> Option<Vec<Option<Type>>> {
+    fn generic_defaults(&self, name: &str) -> Option<Vec<(vn_core::Atom, Option<Type>)>> {
         self.inner.and_then(|c| c.generic_defaults(name))
     }
 

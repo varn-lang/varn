@@ -354,7 +354,13 @@ impl<'r> Checker<'r> {
                     .core
                     .as_ref()
                     .is_some_and(|b| b.class_type_params.contains_key(class));
-            if known && expected.len() != type_args.len() {
+            let required = vn_sem::bind::BindView::new(bind, self.resolver)
+                .at(self.cursor.current_scope)
+                .generic_defaults(class)
+                .map_or(expected.len(), |defaults| {
+                    defaults.iter().filter(|(_, d)| d.is_none()).count()
+                });
+            if known && !(required..=expected.len()).contains(&type_args.len()) {
                 self.emit(
                     vn_core::Diagnostic::error(
                         vn_core::ErrorCode::WrongTypeArgCount,

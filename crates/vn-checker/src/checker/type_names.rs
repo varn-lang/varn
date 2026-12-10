@@ -168,7 +168,7 @@ impl<'r> Checker<'r> {
             return;
         };
         let accepted = defaults.len();
-        let required = defaults.iter().filter(|d| d.is_none()).count();
+        let required = defaults.iter().filter(|(_, d)| d.is_none()).count();
         if given >= required && given <= accepted {
             return;
         }

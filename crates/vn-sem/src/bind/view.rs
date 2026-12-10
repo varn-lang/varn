@@ -151,7 +151,7 @@ impl TypeContext for BindView<'_> {
         self.bind.arena.get(id).ty
     }
 
-    fn generic_defaults(&self, name: &str) -> Option<Vec<Option<Type>>> {
+    fn generic_defaults(&self, name: &str) -> Option<Vec<(vn_core::Atom, Option<Type>)>> {
         let scope = self.bind.scopes.get(self.scope);
         let atom = self.bind.interner.get(name)?;
         let id = scope.resolve(atom, &self.bind.scopes)?;
@@ -159,9 +159,13 @@ impl TypeContext for BindView<'_> {
         match sym.kind {
             crate::symbol::SymbolKind::Class
             | crate::symbol::SymbolKind::Interface
-            | crate::symbol::SymbolKind::TypeAlias => {
-                (!sym.type_params.is_empty()).then(|| sym.type_param_defaults.clone())
-            }
+            | crate::symbol::SymbolKind::TypeAlias => (!sym.type_params.is_empty()).then(|| {
+                sym.type_params
+                    .iter()
+                    .map(|param| vn_core::Atom::of(self.bind.interner.resolve(*param)))
+                    .zip(sym.type_param_defaults.iter().copied())
+                    .collect()
+            }),
             crate::symbol::SymbolKind::Var
             | crate::symbol::SymbolKind::Let
             | crate::symbol::SymbolKind::Const

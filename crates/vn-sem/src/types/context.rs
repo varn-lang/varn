@@ -18,7 +18,7 @@ pub trait TypeContext {
     /// `reintern_member_type` (binder) y `reintern_foreign_ty` (checker).
     fn resolve_symbol(&self, name: &str) -> Option<Type>;
 
-    fn generic_defaults(&self, _name: &str) -> Option<Vec<Option<Type>>> {
+    fn generic_defaults(&self, _name: &str) -> Option<Vec<(vn_core::Atom, Option<Type>)>> {
         None
     }
 

@@ -39,9 +39,10 @@ pub(super) fn resolve_generic_type(
     if let Some((params, alias_node)) = ctx.and_then(|c| c.get_alias_node(&name_str))
         && !params.is_empty()
     {
-        let Some(args) = alias_arguments(&name_str, &params, &resolved_args, ctx) else {
+        let args = complete_arguments(&name_str, &resolved_args, ctx, table);
+        if args.len() != params.len() {
             return Type::Error;
-        };
+        }
         if ctx.map_or(0, |c| c.alias_expansion_depth()) >= MAX_ALIAS_EXPANSION {
             return Type::Error;
         }
@@ -58,27 +59,34 @@ pub(super) fn resolve_generic_type(
     }
 
     let origin = nominal_origin(&name_str, ctx, table);
-    Type::generic_atom(name, resolved_args, origin, table)
+    let args = complete_arguments(&name_str, &resolved_args, ctx, table);
+    Type::generic_atom(name, args, origin, table)
 }
 
-fn alias_arguments(
+pub fn complete_arguments(
     name: &str,
-    params: &[String],
     given: &[Type],
     ctx: Option<&dyn TypeContext>,
-) -> Option<Vec<Type>> {
-    if given.len() > params.len() {
-        return None;
-    }
-    if given.len() == params.len() {
-        return Some(given.to_vec());
-    }
-    let defaults = ctx?.generic_defaults(name)?;
+    table: &mut CheckerTyTable,
+) -> Vec<Type> {
+    let Some(defaults) = ctx.and_then(|c| c.generic_defaults(name)) else {
+        return given.to_vec();
+    };
+    let mut mapping: rustc_hash::FxHashMap<vn_core::Atom, Type> = defaults
+        .iter()
+        .map(|(param, _)| *param)
+        .zip(given.iter().copied())
+        .collect();
     let mut args = given.to_vec();
-    for default in defaults.into_iter().skip(given.len()) {
-        args.push(default?);
+    for (param, default) in defaults.into_iter().skip(given.len()) {
+        let Some(default) = default else {
+            return given.to_vec();
+        };
+        let filled = default.map_generics(&mapping, table);
+        mapping.insert(param, filled);
+        args.push(filled);
     }
-    (args.len() == params.len()).then_some(args)
+    args
 }
 
 pub fn nominal_origin(
@@ -146,7 +154,8 @@ pub(super) fn resolve_named_type(
         if params.is_empty() {
             return resolve_type_node(&alias_node, ctx, table);
         }
-        if let Some(args) = alias_arguments(&name_str, &params, &[], ctx) {
+        let args = complete_arguments(&name_str, &[], ctx, table);
+        if args.len() == params.len() {
             if ctx.map_or(0, |c| c.alias_expansion_depth()) >= MAX_ALIAS_EXPANSION {
                 return Type::Error;
             }
@@ -166,13 +175,11 @@ pub(super) fn resolve_named_type(
         ) {
             return resolved.with_origin(origin, table);
         }
-        if let TypeKind::Named(n, o) = table.get(resolved.0)
-            && let Some(defaults) = ctx.and_then(|c| c.generic_defaults(&name_str))
-            && !defaults.is_empty()
-            && defaults.iter().all(|d| d.is_some())
-        {
-            let args = defaults.into_iter().flatten().collect();
-            return Type::generic_atom(n, args, o, table);
+        if let TypeKind::Named(n, o) = table.get(resolved.0) {
+            let args = complete_arguments(&name_str, &[], ctx, table);
+            if !args.is_empty() {
+                return Type::generic_atom(n, args, o, table);
+            }
         }
         return resolved;
     }

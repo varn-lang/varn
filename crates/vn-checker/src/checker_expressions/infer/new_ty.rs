@@ -31,13 +31,7 @@ impl<'r> Checker<'r> {
                 let name_str = bind.interner.resolve(name).to_string();
                 let origin_str = origin.map(|o| std::sync::Arc::from(bind.interner.resolve(o)));
                 if !type_args.is_empty() {
-                    let args: Vec<Type> = type_args
-                        .iter()
-                        .map(|a| {
-                            self.check_type_names(a, bind);
-                            self.resolve_type_node_cached(a, bind)
-                        })
-                        .collect();
+                    let args = self.written_arguments(&name_str, type_args, bind);
                     Type::generic_with_origin(
                         name_str,
                         args,
@@ -105,13 +99,7 @@ impl<'r> Checker<'r> {
                     );
                     let origin_str = origin.map(|o| self.resolve_bind_atom(bind, o));
                     if !type_args.is_empty() {
-                        let args: Vec<Type> = type_args
-                            .iter()
-                            .map(|a| {
-                                self.check_type_names(a, bind);
-                                self.resolve_type_node_cached(a, bind)
-                            })
-                            .collect();
+                        let args = self.written_arguments(&name_str, type_args, bind);
                         Type::generic_atom(
                             *name,
                             args,
@@ -146,6 +134,28 @@ impl<'r> Checker<'r> {
                 }
             }
         }
+    }
+
+    fn written_arguments(
+        &mut self,
+        class: &str,
+        type_args: &[vn_core::ast::TypeNode],
+        bind: &BindResult,
+    ) -> Vec<Type> {
+        let written: Vec<Type> = type_args
+            .iter()
+            .map(|arg| {
+                self.check_type_names(arg, bind);
+                self.resolve_type_node_cached(arg, bind)
+            })
+            .collect();
+        let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.cursor.current_scope);
+        vn_sem::resolve::complete_arguments(
+            class,
+            &written,
+            Some(&view),
+            std::sync::Arc::make_mut(&mut self.ty_table),
+        )
     }
 
     fn instantiation_from_args(
@@ -188,16 +198,22 @@ impl<'r> Checker<'r> {
             bind,
         );
         let defaults = self.declared_type_defaults(callee, bind);
-        type_params
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                mapping
-                    .get(p)
+        let mut filled = rustc_hash::FxHashMap::default();
+        let mut args = Vec::with_capacity(type_params.len());
+        for (i, p) in type_params.iter().enumerate() {
+            let atom = vn_core::Atom::of(p);
+            let arg = match mapping.get(p) {
+                Some(inferred) => *inferred,
+                None => defaults
+                    .get(i)
                     .copied()
-                    .or_else(|| defaults.get(i).copied().flatten())
-            })
-            .collect()
+                    .flatten()?
+                    .map_generics(&filled, std::sync::Arc::make_mut(&mut self.ty_table)),
+            };
+            filled.insert(atom, arg);
+            args.push(arg);
+        }
+        Some(args)
     }
 
     fn declared_type_defaults(&self, callee: ExprId, bind: &BindResult) -> Vec<Option<Type>> {

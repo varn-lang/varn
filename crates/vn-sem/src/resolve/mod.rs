@@ -4,7 +4,7 @@ mod contexts;
 mod functions;
 mod names;
 mod nominal;
-pub use nominal::nominal_origin;
+pub use nominal::{complete_arguments, nominal_origin};
 mod objects;
 mod qualified;
 mod scalar;
