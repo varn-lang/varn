@@ -1,0 +1,11 @@
+// expect: error[VN3036]
+class Coded<T> extends Error {
+    constructor(public code: T) {
+        super("coded")
+    }
+}
+try {
+    throw new Coded<str>("s")
+} catch (error: Coded<int>) {
+    print(error.code)
+}
