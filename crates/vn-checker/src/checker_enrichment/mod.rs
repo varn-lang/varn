@@ -261,7 +261,7 @@ fn never_when_diverging(
     body: vn_core::ast::StmtId,
     ast_arena: &vn_core::ast::AstArena,
 ) -> Vec<Type> {
-    if inferred.is_empty() && !crate::checker::completion::can_complete_normally(body, ast_arena) {
+    if inferred.is_empty() && !vn_core::ast::can_complete_normally(body, ast_arena) {
         vec![Type::Never]
     } else {
         inferred

@@ -158,7 +158,7 @@ impl<'r> Checker<'r> {
                     written.push((*e, ty));
                 }
                 vn_core::ast::MatchBody::Block(stmt) => {
-                    if !crate::checker::completion::can_complete_normally(*stmt, arena) {
+                    if !vn_core::ast::can_complete_normally(*stmt, arena) {
                         tys.push(Type::Never);
                     } else {
                         tys.push(Type::Void);

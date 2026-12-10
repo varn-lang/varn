@@ -106,7 +106,7 @@ impl<'r> Checker<'r> {
         if alternate.is_some() {
             return None;
         }
-        if super::super::completion::can_complete_normally(consequent, self.ast_arena) {
+        if vn_core::ast::can_complete_normally(consequent, self.ast_arena) {
             return None;
         }
         if !self.can_extract_narrowings(test) {

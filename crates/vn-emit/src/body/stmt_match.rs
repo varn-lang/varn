@@ -51,6 +51,33 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
+    fn deliver_arm(
+        &mut self,
+        body: &mut Vec<TirStmt>,
+        value: TirExpr,
+        dest: MatchDest,
+        span: vn_tir::Span,
+    ) {
+        match dest {
+            MatchDest::Statement => body.push(TirStmt::Expr(value)),
+            MatchDest::Return => body.push(TirStmt::Return(Some(value))),
+            MatchDest::Assign(local) => body.push(TirStmt::Expr(TirExpr {
+                kind: TirExprKind::Assign {
+                    target: Box::new(TirExpr {
+                        kind: TirExprKind::Var,
+                        ty: value.ty,
+                        res: Resolution::Local(local),
+                        span,
+                    }),
+                    value: Box::new(value),
+                },
+                ty: BackendTy::Void,
+                res: Resolution::None,
+                span,
+            })),
+        }
+    }
+
     pub(super) fn match_cases(
         &mut self,
         s: &TirExpr,
@@ -78,35 +105,20 @@ impl<'a> FnEmitter<'a> {
         let mut then_body: Vec<TirStmt> = Vec::new();
 
         let value = match &case.body {
-            MatchBody::Expr(e) => self.lower_expr(*e),
+            MatchBody::Expr(e) => Some(self.lower_expr(*e)),
             MatchBody::Block(stmt) => {
                 then_body.extend(self.lower_stmt_as_block(*stmt));
-                TirExpr {
+                vn_core::ast::can_complete_normally(*stmt, self.ast_arena).then_some(TirExpr {
                     kind: TirExprKind::NullLit,
                     ty: crate::ty::NULL_TY,
                     res: Resolution::None,
                     span: s.span,
-                }
+                })
             }
         };
         then_body.extend(std::mem::take(&mut self.pending));
-        match dest {
-            MatchDest::Statement => then_body.push(TirStmt::Expr(value)),
-            MatchDest::Return => then_body.push(TirStmt::Return(Some(value))),
-            MatchDest::Assign(local) => then_body.push(TirStmt::Expr(TirExpr {
-                kind: TirExprKind::Assign {
-                    target: Box::new(TirExpr {
-                        kind: TirExprKind::Var,
-                        ty: value.ty,
-                        res: Resolution::Local(local),
-                        span: s.span,
-                    }),
-                    value: Box::new(value),
-                },
-                ty: BackendTy::Void,
-                res: Resolution::None,
-                span: s.span,
-            })),
+        if let Some(value) = value {
+            self.deliver_arm(&mut then_body, value, dest, s.span);
         }
         self.close_scope(s.span.end);
 

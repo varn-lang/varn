@@ -1,6 +1,6 @@
-use vn_core::ast::{AstArena, StmtId, StmtKind};
+use super::{AstArena, StmtId, StmtKind};
 
-pub(crate) fn can_complete_normally(stmt: StmtId, arena: &AstArena) -> bool {
+pub fn can_complete_normally(stmt: StmtId, arena: &AstArena) -> bool {
     match &arena.stmt(stmt).kind {
         StmtKind::Return { .. } | StmtKind::Throw { .. } | StmtKind::Break | StmtKind::Continue => {
             false

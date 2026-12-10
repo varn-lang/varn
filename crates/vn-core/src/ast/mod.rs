@@ -1,4 +1,6 @@
 pub mod arena;
+mod completion;
+pub use completion::can_complete_normally;
 pub mod decl;
 pub mod decorator_kind;
 pub mod decorators;

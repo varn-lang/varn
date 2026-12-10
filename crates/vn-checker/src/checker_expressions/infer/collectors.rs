@@ -28,18 +28,12 @@ pub(crate) fn arrow_body_return_type(
             }
             let mut return_tys = returns.typed;
             if !return_tys.is_empty()
-                && crate::checker::completion::can_complete_normally(block, checker.ast_arena)
+                && vn_core::ast::can_complete_normally(block, checker.ast_arena)
             {
                 return_tys.push(Type::Void);
             }
             match return_tys.len() {
-                0 if !crate::checker::completion::can_complete_normally(
-                    block,
-                    checker.ast_arena,
-                ) =>
-                {
-                    Type::Never
-                }
+                0 if !vn_core::ast::can_complete_normally(block, checker.ast_arena) => Type::Never,
                 0 => Type::Void,
                 1 => return_tys.into_iter().next().unwrap_or(Type::Never),
                 _ => Type::union(
