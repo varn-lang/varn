@@ -23,6 +23,14 @@ impl StrBuf {
         }
     }
 
+    pub(crate) fn expecting(bytes: usize) -> Self {
+        let mut buf = Self::new();
+        if bytes > INLINE_CAP {
+            buf.spilled = Some(String::with_capacity(bytes * 2));
+        }
+        buf
+    }
+
     #[inline]
     pub(crate) fn as_str(&self) -> &str {
         match &self.spilled {
@@ -53,10 +61,17 @@ impl StrBuf {
         self.spilled = Some(spilled);
     }
 
-    pub(crate) fn into_string(self) -> String {
+    pub(crate) fn into_appendable(self) -> String {
         match self.spilled {
-            Some(s) => s,
-            None => self.as_str().to_owned(),
+            Some(mut s) => {
+                s.reserve(s.len());
+                s
+            }
+            None => {
+                let mut s = String::with_capacity((self.len * 2).max(INLINE_CAP));
+                s.push_str(self.as_str());
+                s
+            }
         }
     }
 }

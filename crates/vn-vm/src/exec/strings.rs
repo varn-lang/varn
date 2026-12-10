@@ -54,6 +54,8 @@ fn str_bytes(v: VmValue, heap: &Heap) -> usize {
     0
 }
 
+const NON_STR_LEN_HINT: usize = 8;
+
 #[cold]
 fn too_long() -> crate::error::RuntimeError {
     crate::error::RuntimeError::range_error(format!(
@@ -121,10 +123,10 @@ fn str_concat_unchecked(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
         return v;
     }
 
-    let mut out = StrBuf::new();
+    let mut out = StrBuf::expecting(parts_len_hint(&[a, b], heap));
     heap.str_repr_into(a, &mut out);
     heap.str_repr_into(b, &mut out);
-    fresh_ext(heap, out.into_string())
+    fresh_ext(heap, out)
 }
 
 fn is_str(v: VmValue, heap: &Heap) -> bool {
@@ -159,11 +161,11 @@ fn str_concat_parts_unchecked(parts: &[VmValue], heap: &mut Heap) -> VmValue {
     if let Some(v) = try_append_tip(heap, parts[0], &parts[1..]) {
         return v;
     }
-    let mut out = StrBuf::new();
+    let mut out = StrBuf::expecting(parts_len_hint(parts, heap));
     for v in parts {
         heap.str_repr_into(*v, &mut out);
     }
-    fresh_ext(heap, out.into_string())
+    fresh_ext(heap, out)
 }
 
 fn sso_pack(parts: &[VmValue]) -> Option<VmValue> {
@@ -203,10 +205,11 @@ fn try_append_tip(heap: &mut Heap, first: VmValue, rest: &[VmValue]) -> Option<V
         }
         _ => return None,
     };
-    let mut sb = String::new();
+    let mut appended = StrBuf::new();
     for v in rest {
-        sb.push_str(&heap.str_repr(*v));
+        heap.str_repr_into(*v, &mut appended);
     }
+    let sb = appended.as_str();
     let flag = match a_ascii {
         crate::heap::ascii_flag::NO => crate::heap::ascii_flag::NO,
         crate::heap::ascii_flag::YES if sb.is_ascii() => crate::heap::ascii_flag::YES,
@@ -227,9 +230,23 @@ fn try_append_tip(heap: &mut Heap, first: VmValue, rest: &[VmValue]) -> Option<V
     Some(heap.alloc_str_view(HeapStr::ext(buf, target_len, flag)))
 }
 
-fn fresh_ext(heap: &mut Heap, s: String) -> VmValue {
+fn parts_len_hint(parts: &[VmValue], heap: &Heap) -> usize {
+    parts
+        .iter()
+        .map(|&v| {
+            if is_str(v, heap) {
+                str_bytes(v, heap)
+            } else {
+                NON_STR_LEN_HINT
+            }
+        })
+        .sum()
+}
+
+fn fresh_ext(heap: &mut Heap, out: StrBuf) -> VmValue {
+    let s = out.as_str();
     if s.len() <= INLINE_STR_CAP {
-        return heap.alloc_str_view(HeapStr::inline(&s));
+        return heap.alloc_str_view(HeapStr::inline(s));
     }
     let len = s.len();
     let flag = if s.is_ascii() {
@@ -237,9 +254,7 @@ fn fresh_ext(heap: &mut Heap, s: String) -> VmValue {
     } else {
         crate::heap::ascii_flag::NO
     };
-    let mut st = String::with_capacity((len * 2).max(64));
-    st.push_str(&s);
-    let buf = Rc::new(std::cell::UnsafeCell::new(st));
+    let buf = Rc::new(std::cell::UnsafeCell::new(out.into_appendable()));
     heap.alloc_str_view(HeapStr::ext(buf, len, flag))
 }
 
