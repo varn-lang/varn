@@ -144,6 +144,8 @@ pub struct SsaProto {
     pub call_sites: Vec<(u32, u32)>,
 
     pub closure_sites: Vec<(u32, u32)>,
+
+    pub guarded_loops: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -155,6 +157,7 @@ pub struct CallShape {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SsaEntryKind {
     Loop,
+    LoopExit,
     Resume,
     Catch,
 }
@@ -227,6 +230,12 @@ impl SsaProto {
                     .iter()
                     .find(|e| e.ip as usize == ip && e.kind == SsaEntryKind::Loop)
             })
+    }
+
+    pub fn loop_exit(&self, block: BlockId) -> Option<&SsaSecondaryEntry> {
+        self.secondary_entries
+            .iter()
+            .find(|e| e.block == block && e.kind == SsaEntryKind::LoopExit)
     }
 
     pub fn catch_at(&self, ip: usize) -> Option<&SsaSecondaryEntry> {

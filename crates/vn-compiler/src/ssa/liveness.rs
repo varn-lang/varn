@@ -172,7 +172,7 @@ impl Liveness {
     }
 }
 
-fn protecting_handlers(ssa: &SsaFunc) -> Vec<Vec<usize>> {
+pub(crate) fn protecting_handlers(ssa: &SsaFunc) -> Vec<Vec<usize>> {
     let nblocks = ssa.blocks.len();
     let mut entry: Vec<Option<Vec<usize>>> = vec![None; nblocks];
     let mut protecting: Vec<Vec<usize>> = vec![Vec::new(); nblocks];

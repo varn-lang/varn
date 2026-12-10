@@ -1,6 +1,6 @@
 use vn_types::{NativeOpTarget, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 28;
+pub const JIT_HELPERS_VERSION: u32 = 29;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
@@ -277,6 +277,7 @@ pub struct JitHelpers {
     pub jit_native_result_offset: usize,
     pub generator_frame_offset: usize,
     pub jit_error_flag_offset: usize,
+    pub jit_leave_at_offset: usize,
     pub jit_site_ip_offset: usize,
     pub jit_exit_offset: usize,
     pub jit_stack_floor_offset: usize,
@@ -314,6 +315,7 @@ impl JitHelpers {
             self.jit_native_result_offset,
             self.generator_frame_offset,
             self.jit_error_flag_offset,
+            self.jit_leave_at_offset,
             self.jit_site_ip_offset,
             self.jit_exit_offset,
             self.jit_stack_floor_offset,

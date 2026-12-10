@@ -102,7 +102,7 @@ pub(super) fn spawn(
     Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
 }
 
-pub(super) fn spill(
+pub(in crate::clif::from_ssa) fn spill(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &[Option<Value>],

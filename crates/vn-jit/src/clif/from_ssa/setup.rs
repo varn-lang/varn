@@ -136,8 +136,13 @@ pub(super) struct Reach {
     pub full_entry_stacks: Vec<Vec<usize>>,
 }
 
-pub(super) fn reachability(ssa: &SsaProto, start: usize, with_full: bool) -> Result<Reach, String> {
-    let rpo = super::cfg::order(ssa, start);
+pub(super) fn reachability(
+    ssa: &SsaProto,
+    start: usize,
+    with_full: bool,
+    exits: &super::osr::Exits<'_>,
+) -> Result<Reach, String> {
+    let rpo = super::cfg::order(ssa, start, |b| exits.contains_key(&b));
     let preds = super::cfg::predecessors(ssa);
     let mut rpo_pos = vec![0usize; ssa.blocks.len()];
     let mut reached = vec![false; ssa.blocks.len()];
@@ -146,7 +151,7 @@ pub(super) fn reachability(ssa: &SsaProto, start: usize, with_full: bool) -> Res
         reached[blk] = true;
     }
     let full_rpo = if with_full {
-        super::cfg::order(ssa, ssa.entry.0 as usize)
+        super::cfg::order(ssa, ssa.entry.0 as usize, |_| false)
     } else {
         rpo.clone()
     };

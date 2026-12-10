@@ -5,10 +5,12 @@ use vn_types::FunctionProto;
 
 impl VmClosure {
     fn tier_threshold(proto: &FunctionProto, settings: &ExecSettings) -> u32 {
-        if proto.has_backedge() {
+        if !proto.has_backedge() {
+            settings.tier_straight
+        } else if proto.loops_enter_mid_run() {
             settings.tier_loop
         } else {
-            settings.tier_straight
+            settings.tier_loop.min(1)
         }
     }
 

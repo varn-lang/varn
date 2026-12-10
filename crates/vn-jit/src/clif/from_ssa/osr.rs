@@ -2,11 +2,92 @@ use rustc_hash::FxHashMap;
 
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::{FunctionBuilder, Variable};
-use vn_types::ssa::{SsaOp, SsaProto, SsaSecondaryEntry, SsaTerm};
+use std::collections::BTreeMap;
+use vn_types::ssa::{BlockId, SsaEntryKind, SsaOp, SsaProto, SsaSecondaryEntry, SsaTerm};
 
 use super::store::{clif_ty, define, is_heap, land, load_home_value};
 use super::Ctx;
 use vn_types::ssa::ValueId;
+
+pub(super) type Exits<'s> = BTreeMap<usize, &'s SsaSecondaryEntry>;
+
+pub(super) fn region_exits<'s>(
+    ssa: &'s SsaProto,
+    entry: &SsaSecondaryEntry,
+) -> Result<Exits<'s>, String> {
+    let whole_rest = Exits::new();
+    match entry.kind {
+        SsaEntryKind::Loop => {}
+        SsaEntryKind::LoopExit | SsaEntryKind::Resume | SsaEntryKind::Catch => {
+            return Ok(whole_rest)
+        }
+    }
+    let start = entry.block.0 as usize;
+    let all = super::setup::reachability(ssa, ssa.entry.0 as usize, false, &whole_rest)?;
+    let Some(body) = all
+        .rpo
+        .iter()
+        .map(|&header| super::cfg::loop_body(&all.preds, &all.rpo_pos, &all.reached, header))
+        .filter(|body| body.contains(&start))
+        .max_by_key(|body| body.len())
+    else {
+        return Ok(whole_rest);
+    };
+    let in_try = |b: usize| !all.full_entry_stacks[b].is_empty();
+    let mut exits = Exits::new();
+    for (b, blk) in ssa.blocks.iter().enumerate() {
+        if !body.contains(&b) {
+            continue;
+        }
+        if in_try(b) || blk.insts.iter().any(|i| i.try_landing().is_some()) {
+            return Ok(whole_rest);
+        }
+        let targets = match &blk.term {
+            SsaTerm::Jump { target, .. } => vec![target.0 as usize],
+            SsaTerm::Branch {
+                then_blk, else_blk, ..
+            } => vec![then_blk.0 as usize, else_blk.0 as usize],
+            SsaTerm::Return(_) | SsaTerm::Throw(_) | SsaTerm::Unreachable => Vec::new(),
+        };
+        for target in targets.into_iter().filter(|t| !body.contains(t)) {
+            match ssa.loop_exit(BlockId(target as u32)) {
+                Some(exit) if !in_try(target) => exits.insert(target, exit),
+                Some(_) | None => return Ok(whole_rest),
+            };
+        }
+    }
+    Ok(exits)
+}
+
+pub(super) fn emit_exit(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &mut [Option<Value>],
+    exit: &SsaSecondaryEntry,
+    blk: Block,
+) -> Result<(), String> {
+    b.switch_to_block(blk);
+    super::store::drop_home_addrs(ctx);
+    let params: Vec<Value> = b.block_params(blk).to_vec();
+    let declared = &ctx.ssa.blocks[exit.block.0 as usize].params;
+    for (&p, &value) in declared.iter().zip(&params) {
+        define(b, ctx, values, p, value);
+    }
+    let live: Vec<ValueId> = declared.iter().chain(&exit.live).copied().collect();
+    for &v in &live {
+        super::load_value(b, ctx, values, v)?;
+    }
+    super::extra::spill(b, ctx, values, &live)?;
+    let resume_at = b.ins().iconst(types::I64, i64::from(exit.ip) + 1);
+    b.ins().store(
+        MemFlagsData::trusted(),
+        resume_at,
+        ctx.exec_ctx,
+        ctx.helpers.jit_leave_at_offset as i32,
+    );
+    super::exceptions::emit_placeholder_return(b, ctx);
+    Ok(())
+}
 
 pub(super) fn carried(
     b: &mut FunctionBuilder,

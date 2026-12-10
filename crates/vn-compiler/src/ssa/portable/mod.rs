@@ -210,6 +210,7 @@ pub(crate) fn project(
         call_shapes: ssa.call_shapes.clone(),
         call_sites,
         closure_sites,
+        guarded_loops: entries::guarded_loops(ssa, &emitted),
     })
 }
 

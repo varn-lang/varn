@@ -69,6 +69,8 @@ fn runtime_note(proto: &FunctionProto, policy: TierPolicy, is_entry: bool) -> St
     if is_entry && !proto.has_backedge() {
         "the module body runs once and has no loop: the VM interprets it and never compiles it"
             .to_owned()
+    } else if is_entry && proto.loops_enter_mid_run() {
+        "the module body runs once: the VM compiles only its hot loops".to_owned()
     } else if threshold <= 1 {
         "the VM compiles it on its first call".to_owned()
     } else {

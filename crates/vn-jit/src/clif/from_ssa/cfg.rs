@@ -56,7 +56,7 @@ pub(super) fn loop_may_collect(
     })
 }
 
-pub(super) fn order(ssa: &SsaProto, entry: usize) -> Vec<usize> {
+pub(super) fn order(ssa: &SsaProto, entry: usize, leaf: impl Fn(usize) -> bool) -> Vec<usize> {
     let n = ssa.blocks.len();
     let mut visited = vec![false; n];
     let mut post = Vec::with_capacity(n);
@@ -64,6 +64,11 @@ pub(super) fn order(ssa: &SsaProto, entry: usize) -> Vec<usize> {
     visited[entry] = true;
     while let Some(&(b, stage)) = stack.last() {
         stack.last_mut().unwrap().1 += 1;
+        if leaf(b) {
+            post.push(b);
+            stack.pop();
+            continue;
+        }
         let mut succs: Vec<usize> = match &ssa.blocks[b].term {
             SsaTerm::Jump { target, .. } => vec![target.0 as usize],
             SsaTerm::Branch {

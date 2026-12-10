@@ -143,6 +143,11 @@ pub(crate) unsafe fn run_compiled_frame(
                 };
                 return JitFrameOutcome::Failed(e);
             }
+            let leave_at = unsafe { std::mem::take(&mut (*ctx).jit.leave_at) };
+            if leave_at != 0 {
+                unsafe { (*ctx).frames.resume_top_at((leave_at - 1) as usize) };
+                return JitFrameOutcome::Continue;
+            }
             val
         }
         Err(code) => {

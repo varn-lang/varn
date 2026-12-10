@@ -17,7 +17,7 @@ pub struct ExecSettings {
 
 impl ExecSettings {
     const OSR_BACKEDGES: u32 = 1000;
-    const TIER_LOOP: u32 = 1;
+    const TIER_LOOP: u32 = 2;
     const TIER_STRAIGHT: u32 = 128;
     const NURSERY_BYTES: u64 = 16 << 20;
     const STRESS_CELL_BYTES: u64 = 24;

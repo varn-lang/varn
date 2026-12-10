@@ -89,7 +89,11 @@ pub(in crate::clif) fn try_lower(
 
     let (blocks, entry_blk) = setup::create_blocks(&mut b, ssa, call_entry, &landing_live)?;
 
-    let mut reach = setup::reachability(ssa, start, osr.is_some())?;
+    let exits = match osr {
+        Some(entry) => osr::region_exits(ssa, entry)?,
+        None => Default::default(),
+    };
+    let mut reach = setup::reachability(ssa, start, osr.is_some(), &exits)?;
     if osr.is_some() {
         osr::expand_resume(
             ssa,
@@ -317,6 +321,13 @@ pub(in crate::clif) fn try_lower(
     for (n, i) in reach.rpo.iter().enumerate() {
         let i = *i;
         if emitted[i] {
+            continue;
+        }
+        if let Some(exit) = exits.get(&i) {
+            let cb = blocks[i].expect("block created");
+            osr::emit_exit(&mut b, &ctx, &mut values, exit, cb)
+                .map_err(|e| format!("{e} [salida {i}]"))?;
+            emitted[i] = true;
             continue;
         }
         if let Some(&pi) = plan_by_pre.get(&i) {

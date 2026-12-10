@@ -31,6 +31,13 @@ impl FrameStack {
         }
     }
 
+    pub(crate) fn resume_top_at(&mut self, ip: usize) {
+        self.pending_ip = 0;
+        if let Some(top) = self.frames.last_mut() {
+            top.ip = ip;
+        }
+    }
+
     pub(crate) fn with_capacity(cap: usize) -> Self {
         Self {
             frames: Vec::with_capacity(cap),

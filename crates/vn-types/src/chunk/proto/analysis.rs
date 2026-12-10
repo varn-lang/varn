@@ -3,6 +3,10 @@ use vn_core::OpCode;
 use super::definition::FunctionProto;
 
 impl FunctionProto {
+    pub fn loops_enter_mid_run(&self) -> bool {
+        !self.is_async && !self.is_generator && self.ssa.get().is_some_and(|ssa| !ssa.guarded_loops)
+    }
+
     pub fn has_backedge(&self) -> bool {
         match self.backedge_memo.get() {
             1 => return true,

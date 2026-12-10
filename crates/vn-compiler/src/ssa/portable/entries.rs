@@ -6,6 +6,7 @@ use super::Emitted;
 
 pub(super) fn secondary_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry> {
     let mut out = loop_entries(ssa, emitted);
+    out.extend(loop_exit_entries(ssa, emitted));
     out.extend(resume_entries(ssa, emitted));
     out.extend(catch_entries(ssa, emitted));
     out.sort_by_key(|e| (e.ip, e.block));
@@ -57,6 +58,77 @@ fn loop_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry> 
             })
         })
         .collect()
+}
+
+fn successors(term: &Terminator) -> Vec<usize> {
+    match term {
+        Terminator::Jump { target, .. } => vec![target.0 as usize],
+        Terminator::Branch {
+            then_blk, else_blk, ..
+        } => vec![then_blk.0 as usize, else_blk.0 as usize],
+        Terminator::Return(_) | Terminator::Throw(_) | Terminator::Unreachable => Vec::new(),
+    }
+}
+
+fn loop_exit_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry> {
+    let off = |b: usize| emitted.block_offset.get(b).copied().unwrap_or(usize::MAX);
+    let mut preds = vec![Vec::new(); ssa.blocks.len()];
+    for (b, block) in ssa.blocks.iter().enumerate() {
+        for target in successors(&block.term) {
+            preds[target].push(b);
+        }
+    }
+    let mut is_exit = vec![false; ssa.blocks.len()];
+    for (latch, block) in ssa.blocks.iter().enumerate() {
+        for header in successors(&block.term) {
+            if off(latch) == usize::MAX || off(header) > off(latch) {
+                continue;
+            }
+            let mut inside = vec![false; ssa.blocks.len()];
+            inside[header] = true;
+            let mut stack = vec![latch];
+            while let Some(b) = stack.pop() {
+                if !std::mem::replace(&mut inside[b], true) {
+                    stack.extend(preds[b].iter().copied());
+                }
+            }
+            for (b, block) in ssa.blocks.iter().enumerate() {
+                if !inside[b] {
+                    continue;
+                }
+                for target in successors(&block.term) {
+                    is_exit[target] |= !inside[target];
+                }
+            }
+        }
+    }
+    is_exit
+        .iter()
+        .enumerate()
+        .filter(|(_, exit)| **exit)
+        .filter_map(|(b, _)| {
+            let ip = block_ip(emitted, b)?;
+            let mut live: Vec<ValueId> = emitted.liveness.live_in[b]
+                .iter()
+                .copied()
+                .map(ValueId)
+                .collect();
+            live.sort_unstable();
+            Some(SsaSecondaryEntry {
+                block: BlockId(b as u32),
+                ip,
+                live,
+                kind: SsaEntryKind::LoopExit,
+            })
+        })
+        .collect()
+}
+
+pub(super) fn guarded_loops(ssa: &SsaFunc, emitted: &Emitted<'_>) -> bool {
+    let protecting = crate::ssa::liveness::protecting_handlers(ssa);
+    loop_entries(ssa, emitted)
+        .iter()
+        .any(|entry| !protecting[entry.block.0 as usize].is_empty())
 }
 
 fn resume_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<SsaSecondaryEntry> {
