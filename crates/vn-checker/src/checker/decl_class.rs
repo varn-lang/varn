@@ -59,7 +59,16 @@ impl<'r> Checker<'r> {
         self.check_member_names(c, bind);
         self.check_abstract_members(c, &superclass_members, bind);
         let outer_super = std::mem::replace(&mut self.cursor.super_reachable, true);
+        let injected: Vec<Arc<str>> = c
+            .type_params
+            .iter()
+            .map(|tp| Arc::from(bind.interner.resolve(tp.name)))
+            .filter(|name: &Arc<str>| self.generics.active_type_params.insert(name.clone()))
+            .collect();
         self.check_class_members(rec, c, bind);
+        for name in injected {
+            self.generics.active_type_params.remove(name.as_ref());
+        }
         self.cursor.super_reachable = outer_super;
 
         self.cursor.current_scope = saved_scope;
