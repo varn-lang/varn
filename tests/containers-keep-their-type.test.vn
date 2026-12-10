@@ -44,6 +44,10 @@ class Index<V> {
     by: Map<str, V> = new Map<str, V>()
 }
 
+function collectionKind(value: dynamic): str {
+    return `${value is Array} ${value is Map} ${value is Set}`
+}
+
 function onlyWords(value: dynamic): str {
     return `${isInts(value)} ${isWords(value)}`
 }
@@ -82,6 +86,12 @@ await describe("a container answers for the type it was born with", async () => 
         expect(onlyWords(new Shelves<str>().all())).toBe("false true");
         const by: dynamic = new Index<int>().by;
         expect(`${by is Map<str, int>} ${by is Map<str, str>}`).toBe("true false");
+    });
+
+    await it("a test by name asks only which collection it is", async () => {
+        expect(collectionKind(new Array<str>())).toBe("true false false");
+        expect(collectionKind(new Map<str, int>())).toBe("false true false");
+        expect(collectionKind(new Set<int>())).toBe("false false true");
     });
 
     await it("data that nobody typed takes the first type it is seen as", async () => {

@@ -92,7 +92,8 @@ impl<'a> FnEmitter<'a> {
                 span,
             }
         };
-        if let Some(target) = self.annotation_target(type_ann)
+        if !self.names_a_builtin(type_ann)
+            && let Some(target) = self.annotation_target(type_ann)
             && self.holds_a_container(target)
         {
             return Some(shape_test(v.clone(), target, span));
@@ -255,6 +256,16 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Void
             | BackendTy::Never => false,
         }
+    }
+
+    fn names_a_builtin(&self, type_ann: &vn_core::ast::TypeNode) -> bool {
+        let vn_core::TypeKind::Named(path, ()) = &type_ann.kind else {
+            return false;
+        };
+        path.simple().is_some_and(|name| {
+            let name = self.m.interner.resolve(name);
+            vn_core::BuiltinType::ALL.iter().any(|b| b.name() == name)
+        })
     }
 
     fn builtin_tag(&self, type_ann: &vn_core::ast::TypeNode) -> Option<&'static str> {
