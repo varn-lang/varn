@@ -350,12 +350,33 @@ pub fn capability_labels(
     Ok(labelled.then_some(out))
 }
 
-pub fn takes_type_args(f: &super::FunctionDecl, arena: &AstArena, interner: &AtomInterner) -> bool {
-    !f.type_params.is_empty()
-        && !f.modifiers.is_declare
-        && !f.params.iter().any(|p| p.is_rest)
-        && f.decorators.iter().all(|d| is_builtin(arena, interner, d))
-        && !match_builtin(arena, interner, &f.decorators)
+pub struct GenericShape<'a> {
+    pub type_params: &'a [super::TypeParam],
+    pub params: &'a [super::Param],
+    pub decorators: &'a [super::Decorator],
+    pub is_declare: bool,
+}
+
+impl<'a> From<&'a super::FunctionDecl> for GenericShape<'a> {
+    fn from(f: &'a super::FunctionDecl) -> Self {
+        Self {
+            type_params: &f.type_params,
+            params: &f.params,
+            decorators: &f.decorators,
+            is_declare: f.modifiers.is_declare,
+        }
+    }
+}
+
+pub fn takes_type_args(shape: GenericShape<'_>, arena: &AstArena, interner: &AtomInterner) -> bool {
+    !shape.type_params.is_empty()
+        && !shape.is_declare
+        && !shape.params.iter().any(|p| p.is_rest)
+        && shape
+            .decorators
+            .iter()
+            .all(|d| is_builtin(arena, interner, d))
+        && !match_builtin(arena, interner, shape.decorators)
             .into_iter()
             .any(|m| matches!(m.result, Some(Ok(BuiltinDecorator::Parallel))))
 }

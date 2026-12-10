@@ -55,11 +55,11 @@ pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
 pub(crate) use vn_types::cell::TYPE_UNPROVABLE as UNPROVABLE;
 
 pub(crate) fn reify_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, desc, receiver, witnesses @ ..] = args else {
+    let [value, desc, receiver, token, witnesses @ ..] = args else {
         return Err(mismatch("reify-in: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.reify_in(*value, *desc, *receiver, witnesses),
+        Some(boundary) => boundary.reify_in(*value, *desc, [*receiver, *token], witnesses),
         None => Err(mismatch("reify-in: this context has no heap".to_string())),
     }
 }
@@ -75,11 +75,11 @@ pub(crate) fn stamp_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
 }
 
 pub(crate) fn type_args_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [receiver, desc, witnesses @ ..] = args else {
+    let [receiver, desc, token, witnesses @ ..] = args else {
         return Err(mismatch("type-args: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.type_args(*receiver, *desc, witnesses),
+        Some(boundary) => boundary.type_args([*receiver, *token], *desc, witnesses),
         None => Err(mismatch("type-args: this context has no heap".to_string())),
     }
 }

@@ -247,6 +247,7 @@ impl<'a> FnEmitter<'a> {
             vec![TirArg::Expr(int_lit(from as i64))],
             src.ty,
             None,
+            None,
             src.span,
         )
     }

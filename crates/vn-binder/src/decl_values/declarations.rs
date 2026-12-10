@@ -135,7 +135,7 @@ impl<'r> super::super::Binder<'r> {
             .collect();
         sym.forward = self.forwarder_of(f);
         sym.takes_type_args = sym.forward.is_none()
-            && vn_core::ast::decorators::takes_type_args(f, self.ast_arena, &self.interner);
+            && vn_core::ast::decorators::takes_type_args(f.into(), self.ast_arena, &self.interner);
         let sym_id = self.define(f.id, sym);
         crate::decorator_attrs::record_decorators(self, sym_id, &f.decorators);
 

@@ -48,6 +48,7 @@ fn emit_constructor(
         class_id,
         None,
         sig,
+        false,
         ctx,
         expr_table,
         types,
@@ -147,6 +148,17 @@ pub(super) fn emit_class_members(
                 } else {
                     class_info_sig(ctx, class_id, key_str)
                 };
+                let takes_type_args =
+                    bind.type_members
+                        .classes
+                        .get(class_name)
+                        .is_some_and(|info| {
+                            info.members.iter().any(|m| {
+                                m.takes_type_args
+                                    && m.is_static == modifiers.is_static
+                                    && m.name.as_ref() == key_str
+                            })
+                        });
                 let id = emit_member_fn(
                     Arc::from(format!("{class_name}.{key_str}")),
                     params,
@@ -157,6 +169,7 @@ pub(super) fn emit_class_members(
                     (!modifiers.is_static).then_some(()).and(class_id),
                     None,
                     sig,
+                    takes_type_args,
                     ctx,
                     expr_table,
                     types,
@@ -223,6 +236,7 @@ pub(super) fn emit_class_members(
                     (!modifiers.is_static).then_some(()).and(class_id),
                     None,
                     sig,
+                    false,
                     ctx,
                     expr_table,
                     types,
@@ -287,6 +301,7 @@ pub(super) fn emit_class_members(
                     (!modifiers.is_static).then_some(()).and(class_id),
                     None,
                     sig,
+                    false,
                     ctx,
                     expr_table,
                     types,

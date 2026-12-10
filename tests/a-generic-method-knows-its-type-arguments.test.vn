@@ -1,0 +1,124 @@
+import { describe, it, expect } from "std:test";
+import { Shelf, Holder, isStr, isInt } from "./helpers/generic-methods.vn";
+
+let received = 0
+
+function counted(target: dynamic, context: dynamic): dynamic {
+    return function (...args: dynamic[]): dynamic {
+        received = args.length
+        return ""
+    }
+}
+
+class Local {
+    seen<T>(): str {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)}`
+    }
+
+    static blank<T>(): str {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)}`
+    }
+
+    outer<T>(): str {
+        return this.seen<T>()
+    }
+
+    defaulted<T>(count: int = 2): str {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)} ${count}`
+    }
+
+    async later<T>(): Task<str> {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)}`
+    }
+}
+
+class Box<K> {
+    seen<V>(): str {
+        const keys: K[] = []
+        const values: V[] = []
+        return `${isStr(keys)} ${isInt(values)} ${isInt(keys)} ${isStr(values)}`
+    }
+}
+
+class Words extends Box<str> {}
+
+class Base {
+    seen<T>(): str {
+        return "base"
+    }
+
+    noted<T>(count: int): str {
+        return ""
+    }
+}
+
+class Child extends Base {
+    override seen<T>(): str {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)}`
+    }
+
+    @counted
+    override noted<T>(count: int): str {
+        return ""
+    }
+}
+
+class Upper extends Local {
+    override seen<T>(): str {
+        return super.seen<T>()
+    }
+}
+
+function through(value: Base): str {
+    return value.seen<int>()
+}
+
+await describe("a generic method knows its type arguments", async () => {
+    await it("on an instance, a static and through this", async () => {
+        expect(new Local().seen<str>()).toBe("true false");
+        expect(Local.blank<int>()).toBe("false true");
+        expect(new Local().outer<int>()).toBe("false true");
+    });
+
+    await it("beside the arguments of its class", async () => {
+        expect(new Box<str>().seen<int>()).toBe("true true false false");
+        expect(new Words().seen<int>()).toBe("true true false false");
+    });
+
+    await it("when the argument is omitted or the method is async", async () => {
+        expect(new Local().defaulted<str>()).toBe("true false 2");
+        expect(await new Local().later<int>()).toBe("false true");
+    });
+
+    await it("through an override and super", async () => {
+        expect(through(new Child())).toBe("false true");
+        expect(new Upper().seen<int>()).toBe("false true");
+    });
+
+    await it("when imported", async () => {
+        expect(new Shelf().seen<str>()).toBe("true false");
+        expect(Shelf.blank<int>()).toBe("false true");
+        expect(new Holder<str>().seen<int>()).toBe("true true false false");
+    });
+
+    await it("without showing it to a decorator", async () => {
+        const held: Base = new Child()
+        held.noted<int>(1)
+        expect(received).toBe(1);
+    });
+
+    await it("in a hot loop", async () => {
+        let right = 0
+        for (const i in 0..20000) {
+            if (new Local().outer<int>() == "false true") {
+                right += 1
+            }
+        }
+        expect(right).toBe(20000);
+    });
+});

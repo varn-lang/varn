@@ -304,7 +304,7 @@ impl<'a> FnEmitter<'a> {
             let call = if self.record_slot(present.ty, &name).is_some() {
                 self.call_record_field(call_id, callee, present, name, targs, ty, span)
             } else {
-                self.member_call(present, name, targs, ty, checked, span)
+                self.member_call(present, name, targs, ty, checked, Some(call_id), span)
             };
             let call = self.sealed_since(mark, call);
             return self.null_or(is_null, call, span);
@@ -315,7 +315,7 @@ impl<'a> FnEmitter<'a> {
             return self.call_record_field(call_id, callee, recv, name, targs, ty, span);
         }
         let checked = self.checked_signature(call_id, ty);
-        self.member_call(recv, name, targs, ty, checked, span)
+        self.member_call(recv, name, targs, ty, checked, Some(call_id), span)
     }
 
     fn call_record_field(
@@ -374,6 +374,30 @@ impl<'a> FnEmitter<'a> {
             return targs;
         };
         let mut targs = self.fill_omitted(targs, Some(call_id), callee_sig);
+        self.pad_to(&mut targs, declared);
+        targs.push(TirArg::Expr(self.type_args_of(call_id)));
+        targs
+    }
+
+    pub(super) fn push_type_args(
+        &mut self,
+        targs: &mut Vec<TirArg>,
+        call: Option<AstId>,
+        callee_sig: Option<vn_tir::SigId>,
+    ) {
+        let Some(call_id) = call else {
+            return;
+        };
+        if let Some(declared) = callee_sig
+            .and_then(|sig| self.tt.signature(sig))
+            .map(|sig| sig.params.len())
+        {
+            self.pad_to(targs, declared);
+            targs.push(TirArg::Expr(self.type_args_of(call_id)));
+        }
+    }
+
+    fn pad_to(&mut self, targs: &mut Vec<TirArg>, declared: usize) {
         while targs.len() < declared {
             targs.push(TirArg::Expr(TirExpr {
                 kind: TirExprKind::NullLit,
@@ -382,8 +406,6 @@ impl<'a> FnEmitter<'a> {
                 span: Span::EMPTY,
             }));
         }
-        targs.push(TirArg::Expr(self.type_args_of(call_id)));
-        targs
     }
 
     pub(super) fn complete_known_call(

@@ -260,6 +260,7 @@ fn emit_class_in_scope(
             class_id,
             None,
             sig,
+            false,
             ctx,
             expr_table,
             types,

@@ -191,6 +191,7 @@ pub(crate) fn exec_call_reg(
                             let rest_items: Vec<VmValue> = if arg_count > rest_idx {
                                 (rest_idx..arg_count)
                                     .map(|i| cx.stack.box_reg(base, arg_start + i))
+                                    .filter(|v| v.token_type().is_none())
                                     .collect()
                             } else {
                                 vec![]

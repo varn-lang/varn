@@ -102,7 +102,9 @@ pub(super) fn collect_free_functions<'a>(
     let mut scoped: FxHashMap<Arc<str>, (u32, u32)> = FxHashMap::default();
     for (i, (f, ns)) in free_fns.iter().enumerate() {
         let hidden = u32::from(vn_core::ast::decorators::takes_type_args(
-            f, ast_arena, interner,
+            (&**f).into(),
+            ast_arena,
+            interner,
         ));
         let entry = (i as u32, f.params.len() as u32 + hidden);
         match ns {
@@ -141,7 +143,9 @@ pub(super) fn collect_free_functions<'a>(
     let typed = free_fns
         .iter()
         .enumerate()
-        .filter(|(_, (f, _))| vn_core::ast::decorators::takes_type_args(f, ast_arena, interner))
+        .filter(|(_, (f, _))| {
+            vn_core::ast::decorators::takes_type_args((&**f).into(), ast_arena, interner)
+        })
         .map(|(i, _)| i as u32)
         .collect();
     FreeFunctions {

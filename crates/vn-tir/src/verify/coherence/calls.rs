@@ -69,6 +69,15 @@ pub(super) fn check_method_call(
     if !is_positional(args) {
         return;
     }
+    let args = match args.split_last() {
+        Some((TirArg::Expr(last), declared))
+            if vtable_entry.takes_type_args
+                && matches!(last.kind, crate::TirExprKind::TypeArgs(_)) =>
+        {
+            declared
+        }
+        Some(_) | None => args,
+    };
     if !check_args(m, sig, args, "method call", e, errors) {
         return;
     }

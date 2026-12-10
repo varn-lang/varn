@@ -64,6 +64,18 @@ impl<'m> Describer<'m> {
         level
     }
 
+    fn own_param(&mut self, running: bool, index: u16, name: &str) -> TypeDesc {
+        if !running {
+            return TypeDesc::Erased;
+        }
+        self.uses_type_args = true;
+        TypeDesc::Param {
+            owner: FUNCTION_BINDING,
+            index: u32::from(index),
+            name: name.to_string(),
+        }
+    }
+
     fn param(&mut self, id: ParamId) -> TypeDesc {
         let Some(info) = self.tir.types.param(id) else {
             return TypeDesc::Erased;
@@ -71,19 +83,19 @@ impl<'m> Describer<'m> {
         let owner = match &info.owner {
             ParamOwner::Type(owner) => owner.clone(),
             ParamOwner::Function(function) => {
-                if self.function.as_ref() != Some(function) {
-                    return TypeDesc::Erased;
-                }
-                self.uses_type_args = true;
-                return TypeDesc::Param {
-                    owner: FUNCTION_BINDING,
-                    index: u32::from(info.index),
-                    name: info.name.to_string(),
-                };
+                let running = self.function.as_deref() == Some(function.as_ref());
+                return self.own_param(running, info.index, &info.name);
             }
-            ParamOwner::Member { .. } | ParamOwner::Closure(_) | ParamOwner::Extension(_) => {
-                return TypeDesc::Erased
+            ParamOwner::Member { of, name } => {
+                let running = self
+                    .function
+                    .as_deref()
+                    .and_then(|function| function.strip_prefix(of.as_ref()))
+                    .and_then(|rest| rest.strip_prefix('.'))
+                    == Some(name.as_ref());
+                return self.own_param(running, info.index, &info.name);
             }
+            ParamOwner::Closure(_) | ParamOwner::Extension(_) => return TypeDesc::Erased,
         };
         let (index, name) = (info.index, info.name.to_string());
         if let Some((_, args)) = self.substitutions.iter().find(|(of, _)| *of == owner) {

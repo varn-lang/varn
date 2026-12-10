@@ -165,6 +165,7 @@ pub struct ClassMemberInfo {
     pub is_pure: bool,
     pub symbol_kind: Option<SymbolKind>,
     pub has_init: bool,
+    pub takes_type_args: bool,
 }
 
 impl ClassMemberInfo {

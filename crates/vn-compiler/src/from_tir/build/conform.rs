@@ -158,18 +158,11 @@ impl<'m> Builder<'m> {
             let token = self.constant_type(born);
             return Ok(self.stamp(value, token));
         }
-        let (op, receiver) = match self.type_source(&describer)? {
-            Some(source) => (RuntimeOp::ReifyIn, Some(source)),
-            None => (RuntimeOp::Reify, None),
+        let (op, sources) = match self.type_sources(&describer)? {
+            Some(sources) => (RuntimeOp::ReifyIn, sources.to_vec()),
+            None => (RuntimeOp::Reify, Vec::new()),
         };
-        Ok(self.call_typed_op(
-            value,
-            &desc,
-            &describer.witnesses,
-            receiver.as_slice(),
-            held,
-            op.id(),
-        ))
+        Ok(self.call_typed_op(value, &desc, &describer.witnesses, &sources, held, op.id()))
     }
 
     pub(super) fn lower_conform_op(
@@ -201,12 +194,15 @@ impl<'m> Builder<'m> {
         if is_constant(describer, &desc) {
             return Ok(self.constant_type(&desc));
         }
-        let source = self.type_source_or_null(describer)?;
+        let [receiver, token] = match self.type_sources(describer)? {
+            Some(sources) => sources,
+            None => [self.null_value(), self.null_value()],
+        };
         Ok(self.call_typed_op(
-            source,
+            receiver,
             &desc,
             &describer.witnesses,
-            &[],
+            &[token],
             BackendTy::Dynamic(DynReason::Boxed),
             RuntimeOp::TypeArgs.id(),
         ))
@@ -249,29 +245,33 @@ impl<'m> Builder<'m> {
         describer
     }
 
-    fn type_source(&mut self, describer: &Describer<'_>) -> Result<Option<Value>> {
-        if describer.uses_type_args
-            && let Some(slot) = self
-                .running_function()
-                .and_then(|function| function.type_args_param)
-        {
-            return self
-                .lower_expr(&vn_tir::TirExpr {
-                    kind: TirExprKind::Var,
-                    ty: BackendTy::Dynamic(DynReason::Boxed),
-                    res: vn_tir::Resolution::Param(slot),
-                    span: vn_tir::Span::EMPTY,
-                })
-                .map(Some);
+    fn type_sources(&mut self, describer: &Describer<'_>) -> Result<Option<[Value; 2]>> {
+        if !describer.uses_receiver && !describer.uses_type_args {
+            return Ok(None);
         }
-        Ok(describer.uses_receiver.then(|| self.this_value()))
+        let receiver = if describer.uses_receiver {
+            self.this_value()
+        } else {
+            self.null_value()
+        };
+        let slot = self
+            .running_function()
+            .and_then(|function| function.type_args_param)
+            .filter(|_| describer.uses_type_args);
+        let token = match slot {
+            Some(slot) => self.lower_expr(&vn_tir::TirExpr {
+                kind: TirExprKind::Var,
+                ty: BackendTy::Dynamic(DynReason::Boxed),
+                res: vn_tir::Resolution::Param(slot),
+                span: vn_tir::Span::EMPTY,
+            })?,
+            None => self.null_value(),
+        };
+        Ok(Some([receiver, token]))
     }
 
-    fn type_source_or_null(&mut self, describer: &Describer<'_>) -> Result<Value> {
-        Ok(match self.type_source(describer)? {
-            Some(source) => source,
-            None => self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed)),
-        })
+    fn null_value(&mut self) -> Value {
+        self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed))
     }
 
     fn call_typed_op(

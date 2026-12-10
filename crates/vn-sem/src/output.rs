@@ -76,6 +76,7 @@ pub struct ForeignVtableEntry {
     pub key: Arc<str>,
     pub ty: Type,
     pub accessor: Option<vn_core::AccessorKind>,
+    pub takes_type_args: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -84,6 +85,7 @@ pub struct ForeignStatic {
     pub name: Arc<str>,
     pub ty: Type,
     pub optional: bool,
+    pub takes_type_args: bool,
 }
 
 #[derive(Clone, Debug)]

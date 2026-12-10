@@ -88,7 +88,11 @@ pub(super) fn enum_members<'a>(
         if let Some(entry) = out.iter_mut().find(|e| e.name == key) {
             entry.sig = sig;
         } else {
-            out.push(VtableEntry { name: key, sig });
+            out.push(VtableEntry {
+                name: key,
+                sig,
+                takes_type_args: false,
+            });
         }
     };
     for (kind, name, ty, _, is_static, is_abstract) in ordered.iter().copied() {

@@ -2,7 +2,7 @@ use super::call_contract::Callee;
 use super::context::FnEmitter;
 use super::small_utils::int_lit;
 use std::sync::Arc;
-use vn_core::ast::ExprId;
+use vn_core::ast::{AstId, ExprId};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirArg, TirExpr, TirExprKind, TirUnOp};
 
 impl<'a> FnEmitter<'a> {
@@ -13,6 +13,7 @@ impl<'a> FnEmitter<'a> {
         targs: Vec<TirArg>,
         ty: BackendTy,
         checked: Option<vn_tir::SigId>,
+        call: Option<AstId>,
         span: Span,
     ) -> TirExpr {
         let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
@@ -59,7 +60,7 @@ impl<'a> FnEmitter<'a> {
             };
         }
 
-        self.method_call(recv, name, targs, ty, checked, span)
+        self.method_call(recv, name, targs, ty, checked, call, span)
     }
 
     pub(super) fn method_resolution(
@@ -134,6 +135,7 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         checked: Option<vn_tir::SigId>,
         slot: u16,
+        call: Option<AstId>,
         span: Span,
     ) -> TirExpr {
         let ci = self.class_ref_of(&recv).or_else(|| {
@@ -143,10 +145,10 @@ impl<'a> FnEmitter<'a> {
                 None
             }
         });
-        let (sig, declared) = ci
+        let (sig, declared, typed) = ci
             .and_then(|ci| ci.static_at(slot))
-            .map(|s| (checked.or(s.sig), s.ty))
-            .unwrap_or((checked, ty));
+            .map(|s| (checked.or(s.sig), s.ty, s.takes_type_args))
+            .unwrap_or((checked, ty, false));
         let callee = TirExpr {
             kind: TirExprKind::Field {
                 object: Box::new(recv),
@@ -157,7 +159,10 @@ impl<'a> FnEmitter<'a> {
             span,
         };
         let targs = self.fill_omitted(targs, None, sig);
-        let (target, targs) = self.settle_args(None, Callee::Value(callee), targs, sig, span);
+        let (target, mut targs) = self.settle_args(None, Callee::Value(callee), targs, sig, span);
+        if typed && targs.iter().all(|a| matches!(a, TirArg::Expr(_))) {
+            self.push_type_args(&mut targs, call, sig);
+        }
         TirExpr {
             kind: TirExprKind::Call {
                 callee: Box::new(target.into_expr()),
@@ -176,18 +181,19 @@ impl<'a> FnEmitter<'a> {
         targs: Vec<TirArg>,
         ty: BackendTy,
         checked: Option<vn_tir::SigId>,
+        call: Option<AstId>,
         span: Span,
     ) -> TirExpr {
         if let Some(ci) = self.class_ref_of(&recv)
             && let Some(slot) = ci.static_slot(&name)
         {
-            return self.static_call(recv, name, targs, ty, checked, slot, span);
+            return self.static_call(recv, name, targs, ty, checked, slot, call, span);
         }
         if let BackendTy::ClassObject(instance) = recv.ty.non_nullable(self.tt)
             && let Some(ci) = self.class_of(self.tt.get(instance))
             && let Some(slot) = ci.static_slot(&name)
         {
-            return self.static_call(recv, name, targs, ty, checked, slot, span);
+            return self.static_call(recv, name, targs, ty, checked, slot, call, span);
         }
         let class = self.class_of(recv.ty);
         let table_sig = class.and_then(|ci| {
@@ -211,6 +217,16 @@ impl<'a> FnEmitter<'a> {
             && targs.iter().all(|a| !matches!(a, TirArg::Named { .. }));
         let res =
             self.method_resolution(recv.ty, &name, targs.len(), all_positional, spread_static);
+        let mut targs = targs;
+        if let Resolution::VtableSlot(slot) = res
+            && all_positional
+            && self
+                .class_of(recv.ty)
+                .and_then(|ci| ci.method_at(slot))
+                .is_some_and(|method| method.takes_type_args)
+        {
+            self.push_type_args(&mut targs, call, method_sig);
+        }
 
         TirExpr {
             kind: TirExprKind::MethodCall {
@@ -305,7 +321,7 @@ impl<'a> FnEmitter<'a> {
                 res: Resolution::None,
                 span,
             },
-            None => self.method_call(recv, name, args, ty, None, span),
+            None => self.method_call(recv, name, args, ty, None, None, span),
         }
     }
 }

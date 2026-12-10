@@ -1,0 +1,27 @@
+export function isStr(value: dynamic): bool {
+    return value is str[]
+}
+
+export function isInt(value: dynamic): bool {
+    return value is int[]
+}
+
+export class Shelf {
+    seen<T>(): str {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)}`
+    }
+
+    static blank<T>(): str {
+        const out: T[] = []
+        return `${isStr(out)} ${isInt(out)}`
+    }
+}
+
+export class Holder<K> {
+    seen<V>(): str {
+        const keys: K[] = []
+        const values: V[] = []
+        return `${isStr(keys)} ${isInt(values)} ${isInt(keys)} ${isStr(values)}`
+    }
+}

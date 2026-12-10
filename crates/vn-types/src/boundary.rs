@@ -6,13 +6,13 @@ pub trait Boundary {
         &mut self,
         value: VmValue,
         desc: VmValue,
-        receiver: VmValue,
+        sources: [VmValue; 2],
         witnesses: &[VmValue],
     ) -> NativeFnResult;
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult;
     fn type_args(
         &mut self,
-        receiver: VmValue,
+        sources: [VmValue; 2],
         desc: VmValue,
         witnesses: &[VmValue],
     ) -> NativeFnResult;

@@ -67,15 +67,22 @@ impl<'a> FnEmitter<'a> {
             res: self.resolve_name(&info.name),
             span,
         };
+        let typed = info
+            .method_slot(method)
+            .and_then(|slot| info.method_at(slot))
+            .is_some_and(|entry| entry.takes_type_args);
         let args = self.fill_omitted(args, Some(call_id), sig);
-        self.settle_args(
+        let (_, mut args) = self.settle_args(
             Some(call_id),
             Callee::Inherited { class, name },
             args,
             sig,
             span,
-        )
-        .1
+        );
+        if typed && args.iter().all(|a| matches!(a, TirArg::Expr(_))) {
+            self.push_type_args(&mut args, Some(call_id), sig);
+        }
+        args
     }
 
     pub(super) fn settle_args(

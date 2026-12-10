@@ -432,10 +432,10 @@ impl Boundary for ExecCtx {
         &mut self,
         value: VmValue,
         desc: VmValue,
-        receiver: VmValue,
+        sources: [VmValue; 2],
         witnesses: &[VmValue],
     ) -> NativeFnResult {
-        crate::exec::reified::reify_in(&self.heap, value, desc, receiver, witnesses)
+        crate::exec::reified::reify_in(&self.heap, value, desc, sources, witnesses)
     }
 
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult {
@@ -444,11 +444,11 @@ impl Boundary for ExecCtx {
 
     fn type_args(
         &mut self,
-        receiver: VmValue,
+        sources: [VmValue; 2],
         desc: VmValue,
         witnesses: &[VmValue],
     ) -> NativeFnResult {
-        crate::exec::reified::type_args(&self.heap, receiver, desc, witnesses)
+        crate::exec::reified::type_args(&self.heap, sources, desc, witnesses)
     }
 
     fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {

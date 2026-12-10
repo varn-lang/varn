@@ -31,16 +31,26 @@ pub(super) fn emit_member_fn(
     this_class: Option<vn_tir::ClassId>,
     this_enum: Option<vn_tir::EnumId>,
     sig: SigId,
+    takes_type_args: bool,
     ctx: &ModuleCtx<'_>,
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
     out: &mut Vec<TirFunction>,
 ) -> vn_tir::FnId {
-    let sig_snapshot = types
+    let mut sig_snapshot = types
         .signature(sig)
         .expect("the member signature was interned")
         .clone();
-    let param_names: Vec<Arc<str>> = params.iter().map(|p| param_name(p, ctx.interner)).collect();
+    let mut param_names: Vec<Arc<str>> =
+        params.iter().map(|p| param_name(p, ctx.interner)).collect();
+    let type_args_param = takes_type_args.then(|| {
+        sig_snapshot
+            .params
+            .push(BackendTy::Dynamic(vn_tir::DynReason::Boxed));
+        param_names.push(Arc::from(vn_core::TYPE_ARGS_BINDING));
+        params.len() as u32
+    });
+    let sig = types.intern_signature(sig_snapshot.clone());
     let fn_id = vn_tir::FnId(out.len() as u32);
     let base = out.len() as u32 + 1;
     let mut mcls: Vec<TirFunction> = Vec::new();
@@ -110,7 +120,7 @@ pub(super) fn emit_member_fn(
         is_generator,
         has_rest: params.last().is_some_and(|p| p.is_rest),
         force_inline: false,
-        type_args_param: None,
+        type_args_param,
     });
     out.extend(mcls);
     fn_id
@@ -297,7 +307,7 @@ fn emit_scoped_function(
         (param_tys, return_ty)
     };
 
-    let hidden = vn_core::ast::decorators::takes_type_args(f, ast_arena, ctx.interner);
+    let hidden = vn_core::ast::decorators::takes_type_args(f.into(), ast_arena, ctx.interner);
     let mut param_tys = param_tys;
     let mut param_names: Vec<Arc<str>> = f
         .params

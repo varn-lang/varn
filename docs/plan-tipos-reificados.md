@@ -58,9 +58,13 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      parámetro oculto tras los declarados; la llamada le pasa una ficha que el
      código no puede fabricar. Quien llama sin conocerla (función usada como
      valor, callback, `|>`) deja `T` sin reclamar, nunca equivocado.
-   - Faltan: métodos genéricos (y `lib.f()` tras `import * as lib`), funciones con `rest` o
-     decorador, valores de función con instanciación conocida, closures, structs
-     construidos con literal o `with` y variantes de un enum genérico.
+   - **Los de un método de clase, propio o importado: hechos.** Instancia,
+     estático, `super` y override. La entrada de la vtable dice si el método los
+     recibe, y su cuerpo los combina con los de la clase.
+   - Faltan: llamadas por interfaz, `lib.f()` tras `import * as lib`, métodos de
+     enum y de extensión, funciones o métodos con `rest` o decorador, valores de
+     función con instanciación conocida, closures, structs construidos con
+     literal o `with` y variantes de un enum genérico.
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y
    `as Box<dynamic>` se rechazan y el nombre a secas entrega argumentos
    desconocidos, que no admiten escrituras. Con la instancia llevando sus

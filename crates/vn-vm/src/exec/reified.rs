@@ -1,7 +1,7 @@
 use crate::exec::conform::{parse_descriptor, Scope, UNPROVABLE};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
-use vn_core::type_desc::{Binding, FieldDesc};
+use vn_core::type_desc::{Binding, FieldDesc, FUNCTION_BINDING};
 use vn_core::TypeDesc;
 use vn_types::NativeFnResult;
 
@@ -15,6 +15,7 @@ pub(crate) fn identity(
         heap,
         witnesses,
         receiver: 0,
+        token: 0,
     }
     .of(desc, scope, 0);
     heap.intern_type(canonical)
@@ -24,7 +25,7 @@ pub(crate) fn reify_in(
     heap: &Heap,
     value: VmValue,
     desc: VmValue,
-    receiver: VmValue,
+    sources: [VmValue; 2],
     witnesses: &[VmValue],
 ) -> NativeFnResult {
     let Some(at) = heap
@@ -39,7 +40,7 @@ pub(crate) fn reify_in(
     ) {
         return Ok(value);
     }
-    let type_id = born_in(heap, desc, receiver, witnesses)?;
+    let type_id = born_in(heap, desc, sources, witnesses)?;
     heap.set_type_id(at, if type_id == 0 { UNPROVABLE } else { type_id });
     Ok(value)
 }
@@ -73,25 +74,27 @@ pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
 
 pub(crate) fn type_args(
     heap: &Heap,
-    receiver: VmValue,
+    sources: [VmValue; 2],
     desc: VmValue,
     witnesses: &[VmValue],
 ) -> NativeFnResult {
-    let type_id = born_in(heap, desc, receiver, witnesses)?;
+    let type_id = born_in(heap, desc, sources, witnesses)?;
     Ok(VmValue::type_token(type_id))
 }
 
 fn born_in(
     heap: &Heap,
     desc: VmValue,
-    receiver: VmValue,
+    sources: [VmValue; 2],
     witnesses: &[VmValue],
 ) -> Result<u32, vn_types::NativeError> {
-    let receiver = receiver
-        .token_type()
-        .or_else(|| heap.heap_ref(receiver).map(|at| heap.type_id(at)))
-        .unwrap_or(0);
-    let context = [VmValue::from_int(i64::from(receiver))];
+    let [receiver, token] = sources;
+    let receiver = heap.heap_ref(receiver).map_or(0, |at| heap.type_id(at));
+    let token = token.token_type().unwrap_or(0);
+    let context = [
+        VmValue::from_int(i64::from(receiver)),
+        VmValue::from_int(i64::from(token)),
+    ];
     let text = heap.str_repr_borrowed(desc);
     if let Some(birth) = heap.birth(&text, witnesses, &context) {
         return Ok(birth.type_id);
@@ -106,6 +109,7 @@ fn born_in(
         heap,
         witnesses,
         receiver,
+        token,
     }
     .of(declared, None, 0);
     let type_id = if canonical.is_closed() {
@@ -125,6 +129,7 @@ struct Canon<'a> {
     heap: &'a Heap,
     witnesses: &'a [VmValue],
     receiver: u32,
+    token: u32,
 }
 
 impl Canon<'_> {
@@ -139,7 +144,12 @@ impl Canon<'_> {
     }
 
     fn bound(&self, owner: u32, index: u32) -> TypeDesc {
-        let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(self.receiver) else {
+        let source = if owner == FUNCTION_BINDING {
+            self.token
+        } else {
+            self.receiver
+        };
+        let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(source) else {
             return TypeDesc::Erased;
         };
         bindings

@@ -90,6 +90,7 @@ impl<'a> FnEmitter<'a> {
                             vec![],
                             ty,
                             None,
+                            None,
                             Span::EMPTY,
                         )
                     }

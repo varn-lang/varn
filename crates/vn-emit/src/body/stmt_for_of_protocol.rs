@@ -32,6 +32,7 @@ impl FnEmitter<'_> {
             vec![],
             awaited_close.unwrap_or(BackendTy::Void),
             None,
+            None,
             Span::EMPTY,
         );
         let close = TirStmt::Expr(if awaited_close.is_some() {
@@ -83,6 +84,7 @@ impl FnEmitter<'_> {
                     vec![],
                     ty,
                     None,
+                    None,
                     Span::EMPTY,
                 )
             }
@@ -103,6 +105,7 @@ impl FnEmitter<'_> {
             Arc::from(MemberKey::IterNext.name()),
             vec![],
             next_ty,
+            None,
             None,
             Span::EMPTY,
         );

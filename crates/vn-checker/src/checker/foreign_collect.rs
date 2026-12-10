@@ -167,15 +167,9 @@ impl Checker<'_> {
         let mut vtable: Vec<ForeignVtableEntry> = Vec::new();
         let ctor_ty = self.effective_ctor_ty(name.as_ref(), OwnerRef::Foreign(owner.clone()));
         let mut upsert =
-            |key: Arc<str>, ty: Type, accessor: Option<vn_core::AccessorKind>| match vtable
-                .iter_mut()
-                .find(|e| e.key == key)
-            {
-                Some(slot) => {
-                    slot.ty = ty;
-                    slot.accessor = accessor;
-                }
-                None => vtable.push(ForeignVtableEntry { key, ty, accessor }),
+            |entry: ForeignVtableEntry| match vtable.iter_mut().find(|e| e.key == entry.key) {
+                Some(slot) => *slot = entry,
+                None => vtable.push(entry),
             };
 
         for level in chain.iter().rev() {
@@ -208,19 +202,21 @@ impl Checker<'_> {
                         });
                     }
                     ClassMemberKind::Method | ClassMemberKind::Function => {
-                        upsert(
-                            m.name.clone(),
-                            self.reintern_foreign_ty(level.owner.get(), m.ty),
-                            None,
-                        );
+                        upsert(ForeignVtableEntry {
+                            key: m.name.clone(),
+                            ty: self.reintern_foreign_ty(level.owner.get(), m.ty),
+                            accessor: None,
+                            takes_type_args: m.takes_type_args,
+                        });
                     }
                     ClassMemberKind::Constructor => {
                         level_has_ctor = true;
-                        upsert(
-                            Arc::from(TokenKind::Constructor.as_str()),
-                            self.reintern_foreign_ty(level.owner.get(), m.ty),
-                            None,
-                        );
+                        upsert(ForeignVtableEntry {
+                            key: Arc::from(TokenKind::Constructor.as_str()),
+                            ty: self.reintern_foreign_ty(level.owner.get(), m.ty),
+                            accessor: None,
+                            takes_type_args: false,
+                        });
                     }
                     ClassMemberKind::Getter
                     | ClassMemberKind::Setter
@@ -228,7 +224,12 @@ impl Checker<'_> {
                 }
             }
             if !level_has_ctor && level_has_init {
-                upsert(Arc::from(TokenKind::Constructor.as_str()), ctor_ty, None);
+                upsert(ForeignVtableEntry {
+                    key: Arc::from(TokenKind::Constructor.as_str()),
+                    ty: ctor_ty,
+                    accessor: None,
+                    takes_type_args: false,
+                });
             }
             for m in &ordered {
                 if m.is_static {
@@ -241,11 +242,12 @@ impl Checker<'_> {
                         } else {
                             vn_core::AccessorKind::Set
                         };
-                        upsert(
-                            Arc::from(kind.key(&m.name)),
-                            self.reintern_foreign_ty(level.owner.get(), m.ty),
-                            Some(kind),
-                        );
+                        upsert(ForeignVtableEntry {
+                            key: Arc::from(kind.key(&m.name)),
+                            ty: self.reintern_foreign_ty(level.owner.get(), m.ty),
+                            accessor: Some(kind),
+                            takes_type_args: false,
+                        });
                     }
                     ClassMemberKind::Property
                     | ClassMemberKind::Variable
@@ -269,6 +271,7 @@ impl Checker<'_> {
                         name: m.name.clone(),
                         ty: self.reintern_foreign_ty(owner.as_ref(), m.ty),
                         optional: m.is_optional,
+                        takes_type_args: m.takes_type_args,
                     })
                     .collect()
             })

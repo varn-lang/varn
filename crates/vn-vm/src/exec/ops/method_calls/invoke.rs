@@ -188,6 +188,7 @@ impl ExecCtx {
                 let rest_items: Vec<VmValue> = if arg_count > rest_idx {
                     (rest_idx..arg_count)
                         .map(|i| args.get(&self.stack, i))
+                        .filter(|v| v.token_type().is_none())
                         .collect()
                 } else {
                     vec![]

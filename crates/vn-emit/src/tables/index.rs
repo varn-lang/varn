@@ -196,7 +196,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             };
             fields.push((field.name.clone(), bt));
         }
-        let methods: Vec<(Arc<str>, vn_tir::SigId)> = f
+        let methods: Vec<vn_tir::VtableEntry> = f
             .vtable
             .iter()
             .map(|entry| {
@@ -217,13 +217,21 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                         &names,
                     ),
                 };
-                (entry.key.clone(), sig)
+                vn_tir::VtableEntry {
+                    name: entry.key.clone(),
+                    sig,
+                    takes_type_args: entry.takes_type_args,
+                }
             })
             .collect();
         let statics = super::classes::build_statics(
-            f.statics
-                .iter()
-                .map(|s| (s.kind, &s.name, &s.ty, s.optional)),
+            f.statics.iter().map(|s| super::classes::StaticMember {
+                kind: s.kind,
+                name: &s.name,
+                ty: &s.ty,
+                optional: s.optional,
+                takes_type_args: s.takes_type_args,
+            }),
             &bind.ty_table,
             &bind.interner,
             tt,

@@ -204,6 +204,16 @@ impl<'r> Binder<'r> {
                 ..
             } => {
                 let key_rc: Arc<str> = Arc::from(self.interner.resolve(*key));
+                let takes_type_args = vn_core::ast::decorators::takes_type_args(
+                    vn_core::ast::decorators::GenericShape {
+                        type_params,
+                        params,
+                        decorators,
+                        is_declare: class_is_declare || modifiers.is_declare,
+                    },
+                    self.ast_arena,
+                    &self.interner,
+                );
                 let declared_ret = return_type.as_ref().map(|ann| self.resolve_type(ann));
                 if (class_is_declare || modifiers.is_declare || modifiers.is_abstract)
                     && let Some(declared) = declared_ret
@@ -252,6 +262,7 @@ impl<'r> Binder<'r> {
                 crate::decorator_attrs::record_decorators(self, symbol_id, decorators);
 
                 members.push(ClassMemberInfo {
+                    takes_type_args,
                     name: key_rc,
                     kind: ClassMemberKind::Method,
                     is_async: modifiers.is_async,

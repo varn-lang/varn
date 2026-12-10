@@ -18,12 +18,14 @@ pub struct StaticInfo {
     pub sig: Option<crate::ty::SigId>,
 
     pub slot: u16,
+    pub takes_type_args: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct VtableEntry {
     pub name: Arc<str>,
     pub sig: SigId,
+    pub takes_type_args: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -61,8 +63,8 @@ impl ClassInfo {
         name: Arc<str>,
         parent: Ancestry<'_>,
         fields: Vec<(Arc<str>, BackendTy)>,
-        methods: Vec<(Arc<str>, SigId)>,
-        statics: Vec<(Arc<str>, BackendTy, Option<SigId>)>,
+        methods: Vec<VtableEntry>,
+        statics: Vec<StaticInfo>,
         types: &TyTable,
     ) -> Self {
         let (parent_id, parent_info, foreign) = match parent {
@@ -95,14 +97,11 @@ impl ClassInfo {
 
         let mut vtable: Vec<VtableEntry> =
             parent_info.map(|p| p.vtable.clone()).unwrap_or_default();
-        for (m_name, m_sig) in methods {
-            if let Some(entry) = vtable.iter_mut().find(|e| e.name == m_name) {
-                entry.sig = m_sig;
+        for method in methods {
+            if let Some(entry) = vtable.iter_mut().find(|e| e.name == method.name) {
+                *entry = method;
             } else {
-                vtable.push(VtableEntry {
-                    name: m_name,
-                    sig: m_sig,
-                });
+                vtable.push(method);
             }
         }
 
@@ -113,15 +112,9 @@ impl ClassInfo {
             name,
             parent: parent_id,
             fields: out,
-            statics: statics
-                .into_iter()
-                .enumerate()
-                .map(|(slot, (name, ty, sig))| StaticInfo {
-                    name,
-                    ty,
-                    sig,
-                    slot: slot as u16,
-                })
+            statics: (0u16..)
+                .zip(statics)
+                .map(|(slot, info)| StaticInfo { slot, ..info })
                 .collect(),
             vtable,
             layout,

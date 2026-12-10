@@ -52,6 +52,7 @@ impl<'a> FnEmitter<'a> {
                 Vec::new(),
                 BackendTy::Str,
                 None,
+                None,
                 span,
             );
         }

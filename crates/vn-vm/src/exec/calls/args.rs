@@ -12,7 +12,10 @@ pub fn bundle_rest_args(
         if *arg_count > rest_idx {
             let num_to_bundle = *arg_count - rest_idx;
             let start = staging.len() - num_to_bundle;
-            let items: Vec<VmValue> = staging.drain(start..).collect();
+            let items: Vec<VmValue> = staging
+                .drain(start..)
+                .filter(|v| v.token_type().is_none())
+                .collect();
             let nv = heap.alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(items));
             staging.push(nv);
             *arg_count = rest_idx + 1;

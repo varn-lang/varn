@@ -1,12 +1,14 @@
 use super::signatures::{accessor_signature, intern_signature};
 use super::NameIndex;
 use crate::ty::{lower_type, NameResolver};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 use vn_core::AtomInterner;
 use vn_sem::bind::BindResult;
 use vn_sem::types::{CheckerTyTable, ClassMemberKind};
-use vn_tir::{Ancestry, BackendTy, ClassInfo, DynReason, Signature, TyTable};
+use vn_tir::{
+    Ancestry, BackendTy, ClassInfo, DynReason, Signature, StaticInfo, TyTable, VtableEntry,
+};
 
 type ForeignFields = std::collections::BTreeMap<Arc<str>, Vec<vn_sem::output::InheritedField>>;
 pub(super) fn build_classes(
@@ -137,7 +139,7 @@ fn build_one_class(
         members
             .iter()
             .filter(|m| m.is_static)
-            .map(|m| (m.kind, &m.name, &m.ty, m.is_optional)),
+            .map(StaticMember::from),
         table,
         interner,
         tt,
@@ -147,6 +149,11 @@ fn build_one_class(
     let mut seen_field: FxHashMap<Arc<str>, ()> = FxHashMap::default();
     let mut method_names: Vec<Arc<str>> = Vec::new();
     let mut method_sig: FxHashMap<Arc<str>, vn_tir::SigId> = FxHashMap::default();
+    let typed: FxHashSet<Arc<str>> = members
+        .iter()
+        .filter(|m| !m.is_static && m.takes_type_args)
+        .map(|m| m.name.clone())
+        .collect();
 
     let mut constructor = None;
     let mut push_method = |key: Arc<str>, sig: vn_tir::SigId, order: &mut Vec<Arc<str>>| {
@@ -286,9 +293,13 @@ fn build_one_class(
         }
     }
 
-    let methods: Vec<(Arc<str>, vn_tir::SigId)> = method_names
+    let methods: Vec<VtableEntry> = method_names
         .into_iter()
-        .map(|n| (n.clone(), method_sig[&n]))
+        .map(|name| VtableEntry {
+            sig: method_sig[&name],
+            takes_type_args: typed.contains(&name),
+            name,
+        })
         .collect();
 
     let ancestry = match parent_id.zip(parent_info) {
@@ -311,7 +322,26 @@ fn build_one_class(
     info
 }
 
-pub(super) type StaticMember<'a> = (ClassMemberKind, &'a Arc<str>, &'a vn_sem::types::Type, bool);
+#[derive(Clone, Copy)]
+pub(super) struct StaticMember<'a> {
+    pub(super) kind: ClassMemberKind,
+    pub(super) name: &'a Arc<str>,
+    pub(super) ty: &'a vn_sem::types::Type,
+    pub(super) optional: bool,
+    pub(super) takes_type_args: bool,
+}
+
+impl<'a> From<&'a vn_sem::types::ClassMemberInfo> for StaticMember<'a> {
+    fn from(m: &'a vn_sem::types::ClassMemberInfo) -> Self {
+        Self {
+            kind: m.kind,
+            name: &m.name,
+            ty: &m.ty,
+            optional: m.is_optional,
+            takes_type_args: m.takes_type_args,
+        }
+    }
+}
 
 pub(super) fn build_statics<'a>(
     members: impl Iterator<Item = StaticMember<'a>> + Clone,
@@ -319,16 +349,29 @@ pub(super) fn build_statics<'a>(
     interner: &AtomInterner,
     tt: &mut TyTable,
     names: &dyn NameResolver,
-) -> Vec<(Arc<str>, BackendTy, Option<vn_tir::SigId>)> {
-    let mut statics: Vec<(Arc<str>, BackendTy, Option<vn_tir::SigId>)> = Vec::new();
-    for (kind, name, ty, optional) in members.clone() {
+) -> Vec<StaticInfo> {
+    let mut statics: Vec<StaticInfo> = Vec::new();
+    for StaticMember {
+        kind,
+        name,
+        ty,
+        optional,
+        ..
+    } in members.clone()
+    {
         match kind {
             ClassMemberKind::Property | ClassMemberKind::Variable => {
-                if statics.iter().any(|(n, _, _)| n == name) {
+                if statics.iter().any(|s| s.name == *name) {
                     continue;
                 }
                 let static_bt = field_backend_ty(*ty, optional, table, interner, tt, names);
-                statics.push((name.clone(), static_bt, None));
+                statics.push(StaticInfo {
+                    name: name.clone(),
+                    ty: static_bt,
+                    sig: None,
+                    slot: 0,
+                    takes_type_args: false,
+                });
             }
             ClassMemberKind::Method
             | ClassMemberKind::Function
@@ -338,18 +381,27 @@ pub(super) fn build_statics<'a>(
             | ClassMemberKind::Type(_) => {}
         }
     }
-    for (kind, name, ty, _) in members {
+    for StaticMember {
+        kind,
+        name,
+        ty,
+        takes_type_args,
+        ..
+    } in members
+    {
         match kind {
             ClassMemberKind::Method | ClassMemberKind::Function => {
-                if statics.iter().any(|(n, _, _)| n == name) {
+                if statics.iter().any(|s| s.name == *name) {
                     continue;
                 }
                 let sig = intern_signature(ty, table, interner, tt, names);
-                statics.push((
-                    name.clone(),
-                    BackendTy::Dynamic(DynReason::Declared),
-                    Some(sig),
-                ));
+                statics.push(StaticInfo {
+                    name: name.clone(),
+                    ty: BackendTy::Dynamic(DynReason::Declared),
+                    sig: Some(sig),
+                    slot: 0,
+                    takes_type_args,
+                });
             }
             ClassMemberKind::Property
             | ClassMemberKind::Variable
