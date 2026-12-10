@@ -68,7 +68,8 @@ const TOP_OPCODES: usize = 16;
 pub fn counters(report: &mut Report, profile: &VmProfile) {
     let rate = |hits: u64, misses: u64| share(hits, hits + misses);
 
-    report.title("inline caches");
+    report
+        .title("inline caches (lookups made by the vm; hits inside compiled code are not counted)");
     let mut table = Table::new(
         ["site", "hits", "misses", "hit%"],
         [Left, Right, Right, Right],

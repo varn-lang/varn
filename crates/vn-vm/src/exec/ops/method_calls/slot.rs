@@ -22,6 +22,7 @@ impl ExecCtx {
             return Err(RuntimeError::new("InvokeSlot: value has no class"));
         };
         if let Some((method_val, owner)) = probe_slot(closure, cs, &cls, slot) {
+            self.record_ic_hit_callmethod();
             return self.dispatch_slot_method(method_val, owner, this_val, args, frame_idx);
         }
         self.record_ic_miss_callmethod();
@@ -85,11 +86,9 @@ impl ExecCtx {
             && !nc.proto.is_async
             && args.len() <= nc.proto.arity
         {
-            self.record_ic_hit_callmethod();
             return self.invoke_vm_method_fast(nc, owner, this_val, args, "#slot");
         }
         if let Some((f, _, mask)) = self.heap.native_of(method_val) {
-            self.record_ic_hit_callmethod();
             return self.call_native_method(f, mask, this_val, args, "#slot");
         }
         self.finish_generic_method_call(method_val, this_val, args, frame_idx)

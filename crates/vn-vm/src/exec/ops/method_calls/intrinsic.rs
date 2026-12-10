@@ -33,7 +33,6 @@ impl ExecCtx {
                 let val = args.get(&self.stack, 0);
                 arr.push_vm(val);
                 self.heap.write_barrier(this_val.as_heap(), val);
-                self.record_ic_hit_callmethod();
                 self.record_call_native(
                     |_, _| Ok(VmValue::null()),
                     Some(vn_core::MemberKey::Push.name()),
@@ -42,7 +41,6 @@ impl ExecCtx {
             }
             if name == MemberKey::Pop.name() && arg_count == 0 {
                 let val = arr.pop_vm().unwrap_or(VmValue::null());
-                self.record_ic_hit_callmethod();
                 self.record_call_native(
                     |_, _| Ok(VmValue::null()),
                     Some(vn_core::MemberKey::Pop.name()),
@@ -68,7 +66,6 @@ impl ExecCtx {
             StrProbe::IndexOf => vn_types::str_util::char_index_of(s, p)
                 .map_or_else(VmValue::null, |at| VmValue::from_int(at as i64)),
         };
-        self.record_ic_hit_callmethod();
         Some(result)
     }
 }
