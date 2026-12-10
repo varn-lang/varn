@@ -86,6 +86,13 @@ manda el código (Ley 12).
 - Un `is` entre tipos que no comparten ningún valor es un error
   (`is-between-unrelated-classes.vn`, `is-between-unrelated-primitives.vn`).
 
+- `is` prueba el tipo entero, como `as`: los elementos de un array, una tupla, un
+  `Map` o un `Set`, y a través de un alias o una unión
+  (`is-tests-the-whole-type.test.vn`). Un parámetro de tipo se borra y no se puede
+  probar; un destino genérico solo se admite si el tipo de partida ya lo declara
+  (`is-cannot-test-a-type-parameter.vn`,
+  `is-cannot-test-elements-of-a-type-parameter.vn`).
+
 ## 3. Números
 
 - En ejecución hay `int`, `u64` y `float`: un `u64` no es un `int` ni un `bigint`,

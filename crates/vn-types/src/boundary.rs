@@ -2,6 +2,12 @@ use crate::{NativeError, NativeFnResult, VmValue};
 
 pub trait Boundary {
     fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult;
+    fn fits(
+        &mut self,
+        value: VmValue,
+        desc: &str,
+        witnesses: &[VmValue],
+    ) -> Result<bool, NativeError>;
     fn decode(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult;
     fn parse_typed(&mut self, text: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult;
     fn verify_call(&mut self, callee: VmValue, args: &[VmValue]) -> Result<(), NativeError>;

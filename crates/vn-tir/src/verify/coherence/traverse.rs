@@ -193,6 +193,15 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
                 ));
             }
         }
+        TirExprKind::ShapeTest { value, .. } => {
+            walk_expr(m, f, value, errors);
+            if e.ty != BackendTy::Bool {
+                errors.push(VerifyError::new(
+                    format!("ShapeTest must produce Bool, node says {:?}", e.ty),
+                    e.span,
+                ));
+            }
+        }
         TirExprKind::DynamicTypeTest { value, class } => {
             walk_expr(m, f, value, errors);
             walk_expr(m, f, class, errors);

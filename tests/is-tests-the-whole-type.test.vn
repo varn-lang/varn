@@ -1,0 +1,51 @@
+import { describe, it, expect } from "std:test";
+
+class Dog {}
+class Cat {}
+type Hound = Dog
+type Pet = Dog | str
+type Ids = int[]
+type Tree = int | Tree[]
+
+function arrays(v: dynamic): str {
+    return `${v is int[]} ${v is str[]} ${v is u8[]} ${v is u64[]} ${v is Ids} ${v is Dog[]} ${v is Tree[]}`
+}
+
+function aliases(v: dynamic): str {
+    return `${v is Hound} ${v is Pet}`
+}
+
+function pick(v: str[] | int[]): str {
+    return v is int[] ? "ints" : "strs"
+}
+
+await describe("`is` asks whether the value is of the whole type", async () => {
+    await it("elements included", async () => {
+        expect(arrays([1, 2])).toBe("true false true false true false true");
+        expect(arrays(["a"])).toBe("false true false false false false false");
+        expect(arrays([300])).toBe("true false false false true false true");
+        expect(arrays([5 as u64])).toBe("false false false true false false false");
+        expect(arrays([new Dog()])).toBe("false false false false false true false");
+        expect(arrays([new Cat()])).toBe("false false false false false false false");
+        expect(arrays([1, [2, [3]]])).toBe("false false false false false false true");
+        expect(arrays(5)).toBe("false false false false false false false");
+        expect(pick(["a"])).toBe("strs");
+        expect(pick([1])).toBe("ints");
+    });
+
+    await it("in unions, maps and sets", async () => {
+        const mixed: dynamic = ["a", 1];
+        const nothing: dynamic = null;
+        const map: dynamic = new Map<str, int>([["a", 1]]);
+        const set: dynamic = new Set<str>(["a"]);
+        expect(`${mixed is str[] | int[]} ${mixed is (str | int)[]} ${nothing is int[] | null}`).toBe("false true true");
+        expect(`${map is Map<str, int>} ${map is Map<str, str>} ${set is Set<str>} ${set is Set<int>}`).toBe("true false true false");
+    });
+
+    await it("through an alias", async () => {
+        expect(aliases(new Dog())).toBe("true true");
+        expect(aliases(new Cat())).toBe("false false");
+        expect(aliases("x")).toBe("false true");
+        expect(aliases(5)).toBe("false false");
+    });
+});

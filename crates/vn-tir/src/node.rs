@@ -144,6 +144,11 @@ pub enum TirExprKind {
         class: ClassId,
     },
 
+    ShapeTest {
+        value: Box<TirExpr>,
+        target: BackendTy,
+    },
+
     DynamicTypeTest {
         value: Box<TirExpr>,
         class: Box<TirExpr>,

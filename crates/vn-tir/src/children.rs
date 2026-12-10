@@ -78,9 +78,10 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
         }
         Await { future } => out.push(future),
         Yield { value, .. } => out.extend(value.as_deref()),
-        Discriminant { value } | VariantPayload { value, .. } | TypeTest { value, .. } => {
-            out.push(value)
-        }
+        Discriminant { value }
+        | VariantPayload { value, .. }
+        | TypeTest { value, .. }
+        | ShapeTest { value, .. } => out.push(value),
         DynamicTypeTest { value, class } => {
             out.push(value);
             out.push(class);

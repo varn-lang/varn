@@ -31,6 +31,16 @@ pub(crate) fn conform_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Nativ
     }
 }
 
+pub(crate) fn fits_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let (value, text) = descriptor_args(ctx, args)?;
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary
+            .fits(value, &text, &args[2..])
+            .map(VmValue::from_bool),
+        None => Err(mismatch("fits: this context has no heap".to_string())),
+    }
+}
+
 pub(crate) fn decode_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let (value, text) = descriptor_args(ctx, args)?;
     match ctx.boundary_mut() {
@@ -102,6 +112,17 @@ pub(crate) fn conform(
         &*parse_descriptor(text)?,
         witnesses,
     )
+}
+
+pub(crate) fn fits(
+    heap: &Heap,
+    stack_floor: u64,
+    value: VmValue,
+    text: &str,
+    witnesses: &[VmValue],
+) -> Result<bool, NativeError> {
+    let desc = parse_descriptor(text)?;
+    Ok(fit(heap, stack_floor, value, &desc, witnesses).is_some())
 }
 
 pub(crate) fn decode(

@@ -279,7 +279,8 @@ impl Coverage {
             }
             TirExprKind::Discriminant { value }
             | TirExprKind::VariantPayload { value, .. }
-            | TirExprKind::TypeTest { value, .. } => self.walk_expr(value),
+            | TirExprKind::TypeTest { value, .. }
+            | TirExprKind::ShapeTest { value, .. } => self.walk_expr(value),
             TirExprKind::DynamicTypeTest { value, class } => {
                 self.walk_expr(value);
                 self.walk_expr(class);

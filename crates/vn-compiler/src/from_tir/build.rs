@@ -158,6 +158,11 @@ impl<'m> Builder<'m> {
                     BackendTy::Bool,
                 ))
             }
+            TirExprKind::ShapeTest { value, target } => {
+                let v = self.lower_expr(value)?;
+                let op = vn_core::runtime_ops::RuntimeOp::Fits.id();
+                self.lower_conform_op(v, *target, BackendTy::Bool, op)
+            }
             TirExprKind::DynamicTypeTest { value, class } => {
                 let v = self.lower_expr(value)?;
                 let cls = self.lower_expr(class)?;

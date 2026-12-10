@@ -94,6 +94,7 @@ impl Census {
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
+            | TirExprKind::ShapeTest { .. }
             | TirExprKind::Cast { .. }
             | TirExprKind::Checked { .. }
             | TirExprKind::New { .. }

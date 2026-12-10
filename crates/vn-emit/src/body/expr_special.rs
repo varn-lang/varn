@@ -48,7 +48,12 @@ impl<'a> FnEmitter<'a> {
         let v = self.pin(v);
         match self.type_test(&v, type_ann, span) {
             Some(test) => test,
-            None => self.cast_to(v, BackendTy::Bool),
+            None => {
+                let Some(target) = self.annotation_target(type_ann) else {
+                    unreachable!("the checker records the type of every `is` target")
+                };
+                shape_test(v, target, span)
+            }
         }
     }
 
@@ -87,6 +92,11 @@ impl<'a> FnEmitter<'a> {
                 span,
             }
         };
+        if let Some(target) = self.annotation_target(type_ann)
+            && self.holds_a_container(target)
+        {
+            return Some(shape_test(v.clone(), target, span));
+        }
         let narrow = self
             .builtin_tag(type_ann)
             .and_then(vn_core::NumKind::of)
@@ -183,6 +193,69 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
+    fn annotation_target(&mut self, type_ann: &vn_core::ast::TypeNode) -> Option<BackendTy> {
+        let resolved = self.m.annotation_types.get(&type_ann.id)?;
+        Some(crate::ty::lower_type(
+            resolved,
+            self.m.checker_table,
+            self.m.interner,
+            self.tt,
+            self.m.names,
+        ))
+    }
+
+    fn holds_a_container(&self, ty: BackendTy) -> bool {
+        match ty.non_nullable(self.tt) {
+            BackendTy::Array(_) | BackendTy::Tuple(_) | BackendTy::Map(..) | BackendTy::Set(_) => {
+                true
+            }
+            BackendTy::Dynamic(vn_tir::DynReason::Union(id)) => {
+                self.tt.contains_union(id)
+                    && self.tt.get_union(id).iter().any(|member| {
+                        matches!(
+                            member,
+                            BackendTy::Array(_)
+                                | BackendTy::Tuple(_)
+                                | BackendTy::Map(..)
+                                | BackendTy::Set(_)
+                        )
+                    })
+            }
+            BackendTy::Dynamic(
+                vn_tir::DynReason::HostBoundary
+                | vn_tir::DynReason::IndexSignature
+                | vn_tir::DynReason::Declared
+                | vn_tir::DynReason::Boxed
+                | vn_tir::DynReason::Runtime
+                | vn_tir::DynReason::Generic
+                | vn_tir::DynReason::Interface(_)
+                | vn_tir::DynReason::CoreMember
+                | vn_tir::DynReason::Spread,
+            )
+            | BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Class(_)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never => false,
+        }
+    }
+
     fn builtin_tag(&self, type_ann: &vn_core::ast::TypeNode) -> Option<&'static str> {
         if let Some(name) = type_ann.kind.lang_name() {
             return Some(name);
@@ -199,5 +272,17 @@ impl<'a> FnEmitter<'a> {
                 .map(|b| b.runtime_kind().name())
                 .or_else(|| table.get(ty.0).lang_name())
         })
+    }
+}
+
+fn shape_test(value: TirExpr, target: BackendTy, span: Span) -> TirExpr {
+    TirExpr {
+        kind: TirExprKind::ShapeTest {
+            value: Box::new(value),
+            target,
+        },
+        ty: BackendTy::Bool,
+        res: Resolution::None,
+        span,
     }
 }

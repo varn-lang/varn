@@ -316,6 +316,11 @@ impl Extractor<'_> {
             expr.kind = literal.kind.clone();
             expr.res = Resolution::None;
         }
+        if let TirExprKind::ShapeTest { target, .. } = &mut expr.kind
+            && !self.ty(target)
+        {
+            return false;
+        }
         match &mut expr.kind {
             TirExprKind::IntLit(_)
             | TirExprKind::FloatLit(_)
@@ -382,6 +387,7 @@ impl Extractor<'_> {
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
+            | TirExprKind::ShapeTest { .. }
             | TirExprKind::Closure { .. }
             | TirExprKind::New { .. }
             | TirExprKind::MakeVariant { .. }

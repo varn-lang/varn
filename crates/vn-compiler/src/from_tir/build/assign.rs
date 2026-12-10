@@ -186,6 +186,7 @@ impl<'m> Builder<'m> {
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
+            | TirExprKind::ShapeTest { .. }
             | TirExprKind::Cast { .. }
             | TirExprKind::Checked { .. }
             | TirExprKind::Closure { .. }
