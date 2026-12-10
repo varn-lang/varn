@@ -35,7 +35,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Nullable(_)
                 | BackendTy::Void
                 | BackendTy::Never
-                | BackendTy::Dynamic(_) => TirExprKind::IntLit(*value),
+                | BackendTy::Dynamic(_) => TirExprKind::IntLit(*value as i64),
             }),
             ExprKind::FloatLiteral { value, .. } => Some(TirExprKind::FloatLit(match ty {
                 BackendTy::Num(vn_core::NumKind::Float(kind)) => kind.round(*value),

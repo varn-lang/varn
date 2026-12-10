@@ -1,0 +1,59 @@
+import { describe, it, expect } from "std:test";
+
+function name(x: u64): str {
+    return match (x) {
+        18446744073709551615 => "top",
+        9223372036854775808 => "middle",
+        _ => "other",
+    }
+}
+
+function defaulted(x: u64 = 18446744073709551614): u64 {
+    return x
+}
+
+function same<T>(x: T): T {
+    return x
+}
+
+class Holder {
+    field: u64 = 18446744073709551613
+}
+
+function below(x: u64): bool {
+    return x < 18446744073709551615
+}
+
+await describe("an integer literal reaches u64.MAX_VALUE", async () => {
+    await it("where a u64, a bigint or a decimal gives it a type", async () => {
+        const wide: u64 = 18446744073709551615;
+        const hex: u64 = 0x8000_0000_0000_0000;
+        const big: bigint = -18446744073709551615;
+        const exact: decimal = 18446744073709551615;
+        expect(wide.toString()).toBe("18446744073709551615");
+        expect(hex.toString()).toBe("9223372036854775808");
+        expect(big.toString()).toBe("-18446744073709551615");
+        expect(exact.toString()).toBe("18446744073709551615");
+        expect(wide == u64.MAX_VALUE).toBe(true);
+    });
+
+    await it("in patterns, defaults, fields, generics and casts", async () => {
+        expect(name(18446744073709551615)).toBe("top");
+        expect(name(9223372036854775808)).toBe("middle");
+        expect(name(3)).toBe("other");
+        expect(defaulted().toString()).toBe("18446744073709551614");
+        expect(new Holder().field.toString()).toBe("18446744073709551613");
+        expect(same<u64>(18446744073709551615).toString()).toBe("18446744073709551615");
+        expect((18446744073709551615 as u64).toString()).toBe("18446744073709551615");
+    });
+
+    await it("in containers and next to an operator", async () => {
+        const list: u64[] = [18446744073709551615, 0];
+        list.push(9223372036854775808);
+        const pair: [u64, str] = [18446744073709551615, "x"];
+        expect(`${list}`).toBe("[18446744073709551615, 0, 9223372036854775808]");
+        expect(`${pair}`).toBe(`[18446744073709551615, "x"]`);
+        expect(below(1)).toBe(true);
+        expect(list[0] - 18446744073709551614 == 1).toBe(true);
+    });
+});

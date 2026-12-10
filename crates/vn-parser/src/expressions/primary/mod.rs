@@ -36,14 +36,14 @@ pub fn parse_primary_expr(s: &mut TokenStream) -> PResult<ExprId> {
             let pre_parsed = s.parsed_num();
             let raw = s.consume_lexeme();
             let raw_text = s.interner.resolve(raw);
-            let value: i64 = match pre_parsed {
-                Some(ParsedNumber::Int(v)) => v,
+            let value: i128 = match pre_parsed {
+                Some(ParsedNumber::Int(v)) => i128::from(v),
                 Some(ParsedNumber::Float(_)) | None => match parse_int_radix(raw_text) {
                     Ok(value) => value,
                     Err(IntErrorKind::PosOverflow | IntErrorKind::NegOverflow) => {
-                        return Err(ParseError::invalid(format!(
-                            "integer literal `{raw_text}` overflows i64"
-                        )));
+                        let message = format!("integer literal `{raw_text}` overflows u64");
+                        s.push_diagnostic(vn_core::ErrorCode::IntegerOverflow, message, range);
+                        return Ok(s.expr(range, ExprKind::Missing));
                     }
                     Err(_) => return Ok(s.expr(range, ExprKind::Missing)),
                 },

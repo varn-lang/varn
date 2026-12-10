@@ -42,7 +42,7 @@ pub(super) fn plain_literal_matches(
     };
     let kind = &arena.expr(expr).kind;
     if let (ExprKind::IntLiteral { value, .. }, P::Num(vn_core::NumKind::Int(width))) = (kind, p) {
-        return width.contains(i128::from(*value));
+        return width.contains(*value);
     }
     matches!(
         (kind, p),
@@ -77,7 +77,7 @@ pub(super) fn literal_expr_admitted(
         TypeLiteral::Char(c) => {
             matches!(&arena.expr(expr).kind, ExprKind::CharLiteral { value } if c == *value)
         }
-        TypeLiteral::Int(v) => const_int_value(arena, expr) == Some(v),
+        TypeLiteral::Int(v) => const_int_value(arena, expr) == Some(i128::from(v)),
     };
     match table.get(target.0) {
         TypeKind::Literal(l) => is_value(l),

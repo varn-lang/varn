@@ -284,7 +284,8 @@ fn pattern_covers(
                     matches!(expr_kind, ExprKind::CharLiteral { value } if c == *value)
                 }
                 TypeLiteral::Int(v) => {
-                    vn_sem::types::numeric_literal::const_int_value(arena, *e) == Some(v)
+                    vn_sem::types::numeric_literal::const_int_value(arena, *e)
+                        == Some(i128::from(v))
                 }
             }
         }

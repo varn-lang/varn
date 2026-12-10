@@ -74,6 +74,7 @@ pub(super) fn run_pass(
         checker.check_parallel_module(program, bind);
         checker.check_generic_type_uses(bind);
         checker.check_definite_assignment(program, bind);
+        checker.check_wide_literals(rec);
     });
 
     if rec.enabled {

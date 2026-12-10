@@ -1,6 +1,6 @@
-// expect: error[VN2007]
+// expect: error[VN3021]
 //
-// The unsigned magnitude `9223372036854775808` is one past i64::MAX, so it is
-// rejected as a literal even before any negation could apply.
+// `9223372036854775808` is one past i64::MAX: a `u64`, a `bigint` or a
+// `decimal` can hold it, an `int` cannot.
 let x: int = 9223372036854775808
 print(x)

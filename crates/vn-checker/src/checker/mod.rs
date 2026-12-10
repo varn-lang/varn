@@ -38,6 +38,7 @@ mod stmts;
 mod this_type;
 mod type_names;
 mod type_queries;
+mod wide_literals;
 
 pub(crate) use state::{CursorState, GenericState, InferState, MemberState, NarrowState};
 

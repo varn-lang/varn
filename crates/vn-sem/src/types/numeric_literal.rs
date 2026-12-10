@@ -2,11 +2,11 @@ use super::{CheckerTyTable, Type};
 use vn_core::ast::{AstArena, ExprId, ExprKind, UnaryOp};
 use vn_core::TypeKind;
 
-pub fn const_int_value(arena: &AstArena, expr: ExprId) -> Option<i64> {
+pub fn const_int_value(arena: &AstArena, expr: ExprId) -> Option<i128> {
     const_int_literal(arena, expr, &mut Vec::new())
 }
 
-pub fn const_int_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprId>) -> Option<i64> {
+pub fn const_int_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprId>) -> Option<i128> {
     nodes.push(expr);
     match &arena.expr(expr).kind {
         ExprKind::IntLiteral { value, .. } => Some(*value),
@@ -16,7 +16,7 @@ pub fn const_int_literal(arena: &AstArena, expr: ExprId, nodes: &mut Vec<ExprId>
             prefix: true,
             operand,
             ..
-        } => const_int_literal(arena, *operand, nodes).and_then(i64::checked_neg),
+        } => const_int_literal(arena, *operand, nodes).and_then(i128::checked_neg),
         ExprKind::Unary {
             op: UnaryOp::Plus,
             prefix: true,
@@ -163,21 +163,21 @@ pub fn float_literal_adoption(target: &Type, value: f64, table: &CheckerTyTable)
     }
 }
 
-pub fn int_literal_adopts(target: &Type, value: i64, table: &CheckerTyTable) -> bool {
+pub fn int_literal_adopts(target: &Type, value: i128, table: &CheckerTyTable) -> bool {
     int_literal_adoption(target, value, table).is_some()
 }
 
-pub fn int_literal_adoption(target: &Type, value: i64, table: &CheckerTyTable) -> Option<Type> {
+pub fn int_literal_adoption(target: &Type, value: i128, table: &CheckerTyTable) -> Option<Type> {
     use vn_core::LangPrimitive as P;
     match table.get(target.0) {
         TypeKind::Primitive(P::Num(vn_core::NumKind::Float(k))) => {
-            let exact = 1i64 << k.mantissa_bits();
+            let exact = 1i128 << k.mantissa_bits();
             (-exact..=exact)
                 .contains(&value)
                 .then_some(Type::num(vn_core::NumKind::Float(k)))
         }
         TypeKind::Primitive(P::Num(vn_core::NumKind::Int(k))) => (k != vn_core::IntKind::I64
-            && k.contains(i128::from(value)))
+            && k.contains(value))
         .then_some(Type::num(vn_core::NumKind::Int(k))),
         TypeKind::Primitive(P::Decimal) => Some(Type::Decimal),
         TypeKind::Primitive(P::BigInt) => Some(Type::BigInt),

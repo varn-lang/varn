@@ -38,9 +38,8 @@ impl<'r> Checker<'r> {
         } else if let ExprKind::CharLiteral { value } = kind {
             TypeLiteral::Char(*value)
         } else {
-            TypeLiteral::Int(vn_sem::types::numeric_literal::const_int_value(
-                arena, expr,
-            )?)
+            let value = vn_sem::types::numeric_literal::const_int_value(arena, expr)?;
+            TypeLiteral::Int(i64::try_from(value).ok()?)
         };
         let table = std::sync::Arc::make_mut(&mut self.ty_table);
         Some(Type::resolved(table.intern(TypeKind::Literal(literal))))

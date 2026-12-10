@@ -142,7 +142,8 @@ pub(crate) fn declared_enum_variants(
             if let Some(init) = member.init
                 && let vn_core::ast::ExprKind::IntLiteral { value, .. } = &arena.expr(init).kind
             {
-                tag = *value;
+                tag = i64::try_from(*value)
+                    .map_err(|_| format!("native enum `{name}`: a tag does not fit int"))?;
             }
             variants.push((interner.resolve(member.id).to_string(), tag));
             tag += 1;

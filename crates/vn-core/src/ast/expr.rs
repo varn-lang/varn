@@ -7,7 +7,7 @@ pub type AstId = u32;
 #[derive(Clone, Debug)]
 pub enum ExprKind {
     IntLiteral {
-        value: i64,
+        value: i128,
         raw: Atom,
     },
     FloatLiteral {

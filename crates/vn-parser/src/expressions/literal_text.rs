@@ -34,13 +34,13 @@ pub(crate) fn take_min_integer(s: &mut TokenStream, start: SourceRange) -> Optio
     Some(s.expr(
         range,
         ExprKind::IntLiteral {
-            value: i64::MIN,
+            value: i128::from(i64::MIN),
             raw,
         },
     ))
 }
 
-pub(super) fn parse_int_radix(raw: &str) -> Result<i64, std::num::IntErrorKind> {
+pub(super) fn parse_int_radix(raw: &str) -> Result<i128, std::num::IntErrorKind> {
     let cleaned = raw.replace('_', "");
     let (digits, radix) = if let Some(hex) = cleaned
         .strip_prefix("0x")
@@ -60,7 +60,9 @@ pub(super) fn parse_int_radix(raw: &str) -> Result<i64, std::num::IntErrorKind> 
     } else {
         (cleaned.as_str(), 10)
     };
-    i64::from_str_radix(digits, radix).map_err(|error| *error.kind())
+    u64::from_str_radix(digits, radix)
+        .map(i128::from)
+        .map_err(|error| *error.kind())
 }
 
 pub(crate) struct EscapeIssue {

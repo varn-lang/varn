@@ -123,13 +123,24 @@ fn parse_prop_key(s: &mut TokenStream) -> PResult<PropKey> {
             ))
         }
         TokenKind::IntegerLiteral => {
+            let range = s.range();
             let pre_parsed = s.parsed_num();
             let raw = s.consume_lexeme();
             let raw_text = s.interner.resolve(raw);
             let v = match pre_parsed {
                 Some(vn_core::ParsedNumber::Int(n)) => n,
                 Some(vn_core::ParsedNumber::Float(_)) | None => {
-                    super::super::literal_text::parse_int_radix(raw_text).unwrap_or_default()
+                    let parsed = super::super::literal_text::parse_int_radix(raw_text)
+                        .ok()
+                        .and_then(|value| i64::try_from(value).ok());
+                    match parsed {
+                        Some(value) => value,
+                        None => {
+                            let message = format!("integer key `{raw_text}` does not fit int");
+                            s.push_diagnostic(vn_core::ErrorCode::IntegerOverflow, message, range);
+                            0
+                        }
+                    }
                 }
             };
             Ok(PropKey::Int(v))

@@ -106,6 +106,7 @@ impl<'r> super::super::Binder<'r> {
         for member in &e.members {
             if let Some(value) = member.init.and_then(|init| {
                 vn_sem::types::numeric_literal::const_int_value(self.ast_arena, init)
+                    .and_then(|value| i64::try_from(value).ok())
             }) {
                 next = value;
             }

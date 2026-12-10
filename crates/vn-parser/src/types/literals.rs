@@ -11,15 +11,20 @@ pub(crate) fn parse_literal_type(
     use vn_core::TypeLiteral;
     let expr = crate::expressions::parse_literal_atom(s)?;
     let literal = match &s.arena.expr(expr).kind {
-        ExprKind::IntLiteral { value, .. } => TypeLiteral::Int(*value),
+        ExprKind::IntLiteral { value, .. } => {
+            TypeLiteral::Int(i64::try_from(*value).map_err(|_| literal_type_error())?)
+        }
         ExprKind::Unary {
             op: UnaryOp::Minus,
             operand,
             ..
         } => match &s.arena.expr(*operand).kind {
-            ExprKind::IntLiteral { value, .. } => {
-                TypeLiteral::Int(value.checked_neg().ok_or_else(literal_type_error)?)
-            }
+            ExprKind::IntLiteral { value, .. } => TypeLiteral::Int(
+                value
+                    .checked_neg()
+                    .and_then(|negated| i64::try_from(negated).ok())
+                    .ok_or_else(literal_type_error)?,
+            ),
             ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }
             | ExprKind::DecimalLiteral { .. }

@@ -107,7 +107,7 @@ impl Checker<'_> {
     fn check_enum_values(&mut self, e: &EnumDecl) {
         use vn_core::ast::ExprKind;
         let arena = self.ast_arena;
-        let mut ints: Vec<i64> = Vec::new();
+        let mut ints: Vec<i128> = Vec::new();
         let mut strs: Vec<&str> = Vec::new();
         let mut previous_was_str = false;
         for variant in &e.members {

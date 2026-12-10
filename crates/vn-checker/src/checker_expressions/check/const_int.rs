@@ -58,7 +58,7 @@ pub(super) fn const_int_expr(e: ExprId, arena: &vn_core::ast::AstArena) -> Const
     use ConstInt::*;
     let lift = |o: Option<i64>| o.map_or(Overflow, Value);
     match &arena.expr(e).kind {
-        ExprKind::IntLiteral { value, .. } => Value(*value),
+        ExprKind::IntLiteral { value, .. } => lift(i64::try_from(*value).ok()),
         ExprKind::Unary { op, operand, .. } => {
             use vn_core::ast::operators::UnaryOp;
             let v = match const_int_expr(*operand, arena) {
