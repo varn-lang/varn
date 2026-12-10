@@ -45,6 +45,12 @@ responde que es `int[]`, admite `push(1)` y queda con un `int` dentro.
 Recomendación: argumentos ocultos, y especializar después los casos calientes como
 optimización. La monomorfización obligaría a quitar métodos genéricos virtuales.
 
+## Por dónde seguir (anotado el 2026-12-10)
+
+La fase 3, antes que los casos sueltos que quedan de la 2: es lo que más se nota
+al usar el lenguaje, porque `x is Box<int>` se rechaza aunque la instancia ya
+lleva sus argumentos. Las variantes de un enum genérico todavía no los llevan.
+
 ## Fases
 
 Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
@@ -56,8 +62,8 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      `this`.
    - **Los de una función, propia o importada: hechos.** Cada función genérica tiene un
      parámetro oculto tras los declarados; la llamada le pasa una ficha que el
-     código no puede fabricar. Quien llama sin conocerla (función usada como
-     valor, callback, `|>`) deja `T` sin reclamar, nunca equivocado.
+     código no puede fabricar. Quien llama sin pasarla (callback, `|>`) deja `T`
+     sin reclamar, nunca equivocado.
    - **Los de un método de clase, propio o importado: hechos.** Instancia,
      estático, `super` y override. La entrada de la vtable dice si el método los
      recibe, y su cuerpo los combina con los de la clase.
