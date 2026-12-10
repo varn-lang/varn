@@ -126,7 +126,11 @@ impl<'r> Checker<'r> {
                 expression,
                 type_ann,
             } => {
-                self.check_type_names(type_ann, bind);
+                if matches!(type_ann.kind, vn_core::TypeKind::Named(..)) {
+                    self.check_tested_type_names(type_ann, bind);
+                } else {
+                    self.check_type_names(type_ann, bind);
+                }
                 self.check_expr(rec, *expression, bind);
                 self.adopt_wide_literal(rec, *expression, type_ann, bind);
                 self.check_as_cast(rec, expr, *expression, type_ann, range, bind)

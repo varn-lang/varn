@@ -99,6 +99,12 @@ manda el código (Ley 12).
   Por eso `as` e `is` entre dos colecciones de elementos distintos son un error
   (`as-cannot-change-a-collection-element.vn`,
   `is-between-different-collections.vn`).
+- Un test sin argumentos (`is Box`, `is Array`, `as Maybe`) sobre un valor cuyo
+  tipo no los declara entrega argumentos **desconocidos**. Lo que salga de ellos
+  se puede pasar, probar y convertir; nada se puede escribir dentro, ni siquiera
+  lo leído de otro valor igual. Por la misma razón `as Box<dynamic>` no se puede
+  afirmar de un valor cualquiera (`a-test-by-name-cannot-write-elements.vn`,
+  `unknown-arguments-do-not-mix.vn`, `as-cannot-claim-dynamic-arguments.vn`).
 - Los argumentos de una clase, un enum o una tarea se borran: `is` y `as` solo
   admiten `Box<int>` si el tipo de partida ya fija ese argumento; `Box<dynamic>`
   vale siempre, y `is Box` toma los que declare el tipo o los deja `dynamic`

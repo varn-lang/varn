@@ -16,9 +16,6 @@ pub fn types_compatible(
     bind: Option<&BindView>,
     table: &CheckerTyTable,
 ) -> bool {
-    if declared.0 == inferred.0 {
-        return true;
-    }
     let mut cache = FxHashMap::default();
     types_compatible_with_cache(declared, inferred, bind, &mut cache, table)
 }
@@ -26,6 +23,8 @@ pub fn types_compatible(
 pub(super) fn unknown_shortcut(declared: &Type, inferred: &Type) -> Option<bool> {
     if declared.is_error() || inferred.is_error() || declared.is_dynamic() {
         Some(true)
+    } else if *declared == Type::Unknown {
+        Some(*inferred == Type::Never)
     } else if inferred.is_dynamic() {
         Some(false)
     } else {
@@ -40,11 +39,11 @@ pub fn types_compatible_with_cache(
     cache: &mut FxHashMap<(Type, Type, usize), bool>,
     table: &CheckerTyTable,
 ) -> bool {
-    if declared.0 == inferred.0 {
-        return true;
-    }
     if let Some(fits) = unknown_shortcut(declared, inferred) {
         return fits;
+    }
+    if declared.0 == inferred.0 {
+        return true;
     }
     if let Some(fits) = constraint_shortcut(declared, inferred, bind, table) {
         return fits;
@@ -67,11 +66,11 @@ pub(super) fn types_compatible_impl(
     in_progress: &mut FxHashSet<(Type, Type, usize)>,
     table: &CheckerTyTable,
 ) -> bool {
-    if declared.0 == inferred.0 {
-        return true;
-    }
     if let Some(fits) = unknown_shortcut(declared, inferred) {
         return fits;
+    }
+    if declared.0 == inferred.0 {
+        return true;
     }
     if let Some(fits) = constraint_shortcut(declared, inferred, bind, table) {
         return fits;
@@ -126,6 +125,8 @@ pub(super) fn types_compatible_impl(
         (_, TypeKind::Primitive(vn_core::LangPrimitive::Dynamic)) => false,
 
         (_, TypeKind::Primitive(vn_core::LangPrimitive::Never)) => true,
+
+        (TypeKind::Primitive(vn_core::LangPrimitive::Unknown), _) => false,
 
         (a, b) if a == b => true,
 

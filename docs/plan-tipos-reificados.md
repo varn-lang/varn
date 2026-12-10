@@ -56,7 +56,10 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    para los de una función. Hasta entonces un contenedor creado con un `T` nace
    marcado como no demostrable y se sella al llegar a un tipo concreto, así que
    dentro del cuerpo genérico `is` responde «no».
-3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`).
+3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y
+   `as Box<dynamic>` se rechazan y el nombre a secas entrega argumentos
+   desconocidos, que no admiten escrituras. Con la instancia llevando sus
+   argumentos, esas pruebas pasan a ser respondibles.
 4. Escalares: anchos fijos y `unique`.
 5. Closures, tareas, generadores y rangos.
 6. Borrar lo que existe solo por el borrado: `TypeDesc::Erased`, los rechazos

@@ -37,6 +37,17 @@ impl<'r> Checker<'r> {
             }
         }
 
+        if let ExprKind::As {
+            expression,
+            type_ann,
+        } = &arena.expr(expr).kind
+            && matches!(type_ann.kind, vn_core::TypeKind::Named(..))
+        {
+            let target = self.resolve_type_node_cached(type_ann, bind);
+            let held = self.infer_type(rec, *expression, bind);
+            return self.tested_type(held, target, bind);
+        }
+
         if let ExprKind::NonNull { expression } = &arena.expr(expr).kind {
             let inner = self.infer_type(rec, *expression, bind);
             return inner.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));

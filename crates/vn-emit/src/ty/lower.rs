@@ -306,6 +306,7 @@ pub fn lower_primitive(p: LangPrimitive) -> BackendTy {
         LangPrimitive::Never => BackendTy::Never,
         LangPrimitive::Null => NULL_TY,
         LangPrimitive::Dynamic => BackendTy::Dynamic(DynReason::Declared),
+        LangPrimitive::Unknown => BackendTy::Dynamic(DynReason::Opaque),
         LangPrimitive::Error => unreachable!("a module with type errors never reaches emission"),
     }
 }

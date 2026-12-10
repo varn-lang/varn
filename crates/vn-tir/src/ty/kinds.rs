@@ -90,6 +90,7 @@ impl BackendTy {
                 | DynReason::Union(_)
                 | DynReason::IndexSignature
                 | DynReason::Declared
+                | DynReason::Opaque
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Interface(_)

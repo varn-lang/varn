@@ -47,6 +47,11 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let held = self.infer_type(rec, expression, bind);
+        let held = if held == Type::Unknown {
+            Type::Dynamic
+        } else {
+            held
+        };
         let target = self.resolve_type_node_cached(type_ann, bind);
         if held.is_error() || target.is_error() {
             return;
@@ -70,7 +75,7 @@ impl<'r> Checker<'r> {
                 Diagnostic::error(
                     ErrorCode::IsNeedsRuntimeType,
                     format!(
-                        "`is` cannot test '{instance_s}': type arguments are erased at run time; test it with `dynamic` arguments"
+                        "`is` cannot test '{instance_s}': type arguments are erased at run time; test the name without arguments"
                     ),
                 )
                 .with_range(range),

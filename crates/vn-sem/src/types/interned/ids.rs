@@ -45,6 +45,7 @@ impl CheckerTyId {
     pub const DYNAMIC: CheckerTyId = CheckerTyId(10);
     pub const THIS: CheckerTyId = CheckerTyId(11);
     pub const ERROR: CheckerTyId = CheckerTyId(12);
+    pub const UNKNOWN: CheckerTyId = CheckerTyId(21);
 
     pub const fn num_kind(self) -> Option<vn_core::NumKind> {
         use vn_core::{FloatKind, IntKind, NumKind};
@@ -97,6 +98,7 @@ impl CheckerTyId {
             LangPrimitive::Null => CheckerTyId::NULL,
             LangPrimitive::Never => CheckerTyId::NEVER,
             LangPrimitive::Dynamic => CheckerTyId::DYNAMIC,
+            LangPrimitive::Unknown => CheckerTyId::UNKNOWN,
             LangPrimitive::Error => CheckerTyId::ERROR,
         }
     }

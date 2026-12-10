@@ -35,6 +35,7 @@ pub fn resolve_type_node(
         TypeKind::Primitive(vn_core::LangPrimitive::Null) => Type::Null,
         TypeKind::Primitive(vn_core::LangPrimitive::Never) => Type::Never,
         TypeKind::Primitive(vn_core::LangPrimitive::Dynamic) => Type::Dynamic,
+        TypeKind::Primitive(vn_core::LangPrimitive::Unknown) => Type::Unknown,
         TypeKind::Primitive(vn_core::LangPrimitive::Error) => Type::Error,
         TypeKind::This => Type::This,
         TypeKind::Literal(l) => scalar::resolve_literal_type(*l, ctx, interner, table),

@@ -214,7 +214,7 @@ impl<'a> FnEmitter<'a> {
                         .filter(|t| match t {
                             BackendTy::Fn(_)
                             | BackendTy::Record(_)
-                            | BackendTy::Dynamic(DynReason::Declared) => true,
+                            | BackendTy::Dynamic(DynReason::Declared | DynReason::Opaque) => true,
                             BackendTy::Dynamic(
                                 DynReason::HostBoundary
                                 | DynReason::Union(_)

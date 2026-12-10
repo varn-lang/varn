@@ -15,6 +15,7 @@ impl Type {
     pub const Never: Type = Type::resolved(CheckerTyId::NEVER);
     pub const Dynamic: Type = Type::resolved(CheckerTyId::DYNAMIC);
     pub const Error: Type = Type::resolved(CheckerTyId::ERROR);
+    pub const Unknown: Type = Type::resolved(CheckerTyId::UNKNOWN);
     pub const This: Type = Type::resolved(CheckerTyId::THIS);
 
     pub const fn num(kind: vn_core::NumKind) -> Type {
@@ -37,6 +38,7 @@ impl Type {
                 P::Str => Type::Str,
                 P::Bool => Type::Bool,
                 P::Char => Type::Char,
+                P::Unknown => Type::Unknown,
                 P::Error => Type::Error,
                 P::Null
                 | P::Num(vn_core::NumKind::Float(_))
@@ -323,6 +325,7 @@ impl Type {
                 | vn_core::LangPrimitive::Void
                 | vn_core::LangPrimitive::Never
                 | vn_core::LangPrimitive::Dynamic
+                | vn_core::LangPrimitive::Unknown
                 | vn_core::LangPrimitive::Error => None,
             },
             TypeKind::Array(_) => Some(vn_core::BuiltinType::Array.name()),

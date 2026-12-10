@@ -68,6 +68,7 @@ pub enum DynReason {
     Generic,
 
     Param(ParamId),
+    Opaque,
 
     Boxed,
 

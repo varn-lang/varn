@@ -99,6 +99,7 @@ impl TyTable {
                 DynReason::HostBoundary
                 | DynReason::IndexSignature
                 | DynReason::Declared
+                | DynReason::Opaque
                 | DynReason::CoreMember
                 | DynReason::Spread
                 | DynReason::Generic

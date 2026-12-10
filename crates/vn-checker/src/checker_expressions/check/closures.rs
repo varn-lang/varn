@@ -244,8 +244,18 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        let target = self.resolve_type_node_cached(type_ann, bind);
+        let written = self.resolve_type_node_cached(type_ann, bind);
         let source = self.infer_type(rec, expression, bind);
+        let target = if matches!(type_ann.kind, vn_core::TypeKind::Named(..)) {
+            self.tested_type(source, written, bind)
+        } else {
+            written
+        };
+        let source = if source == Type::Unknown {
+            Type::Dynamic
+        } else {
+            source
+        };
         if !self.open_parameters(target, bind).is_empty() {
             if source.0 == target.0
                 || source == Type::Never
@@ -285,7 +295,7 @@ impl<'r> Checker<'r> {
                     Diagnostic::error(
                         ErrorCode::InvalidAsCast,
                         format!(
-                            "cannot check a cast to '{instance_s}': type arguments are erased at run time; cast with `dynamic` arguments"
+                            "cannot check a cast to '{instance_s}': type arguments are erased at run time; cast to the name without arguments"
                         ),
                     )
                     .with_range(range),

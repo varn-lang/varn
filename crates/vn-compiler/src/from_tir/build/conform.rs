@@ -107,10 +107,38 @@ impl<'m> Builder<'m> {
         {
             ty = self.tir.types.get(inner);
         }
-        if !matches!(
-            ty,
-            BackendTy::Array(_) | BackendTy::Map(..) | BackendTy::Set(_)
-        ) {
+        let opaque = |id| {
+            self.tir.types.contains(id)
+                && self.tir.types.get(id) == BackendTy::Dynamic(DynReason::Opaque)
+        };
+        let claimed = match ty {
+            BackendTy::Array(el) | BackendTy::Set(el) => !opaque(el),
+            BackendTy::Map(key, val) => !opaque(key) && !opaque(val),
+            BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Class(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Record(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => false,
+        };
+        if !claimed {
             return Ok(value);
         }
         let held = self.value_ty(value);

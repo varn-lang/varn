@@ -16,17 +16,43 @@ impl<'r> Checker<'r> {
         if arity == 0 {
             return target;
         }
-        let declared: Vec<Type> = self
-            .instances_in(held)
+        let collection = [BuiltinType::Array, BuiltinType::Map, BuiltinType::Set]
             .into_iter()
-            .filter(|instance| self.instance_name(*instance) == Some((name, origin)))
-            .collect();
+            .find(|kind| kind.name() == written.as_ref());
+        let declared: Vec<Type> = match collection {
+            Some(kind) => self.collections_in(held, kind),
+            None => self
+                .instances_in(held)
+                .into_iter()
+                .filter(|instance| self.instance_name(*instance) == Some((name, origin)))
+                .collect(),
+        };
         if !declared.is_empty() {
             return Type::union(declared, std::sync::Arc::make_mut(&mut self.ty_table));
         }
         let table = std::sync::Arc::make_mut(&mut self.ty_table);
-        let args = table.intern_list(&vec![Type::Dynamic.0; arity]);
+        let args = table.intern_list(&vec![Type::Unknown.0; arity]);
         Type::resolved(table.intern(TypeKind::Generic(name, args, origin)))
+    }
+
+    fn collections_in(&self, held: Type, wanted: BuiltinType) -> Vec<Type> {
+        let members = if let TypeKind::Union(list) = self.ty_table.get(held.0) {
+            self.ty_table.get_list(list).to_vec()
+        } else {
+            vec![held.0]
+        };
+        members
+            .into_iter()
+            .map(Type::resolved)
+            .filter(|member| {
+                if matches!(self.ty_table.get(member.0), TypeKind::Array(_)) {
+                    return wanted == BuiltinType::Array;
+                }
+                member
+                    .builtin_of(&self.ty_table)
+                    .is_some_and(|b| b.mutable_counterpart().unwrap_or(b) == wanted)
+            })
+            .collect()
     }
 
     pub(crate) fn is_another_collection(
@@ -86,12 +112,25 @@ impl<'r> Checker<'r> {
         let TypeKind::Generic(name, args, origin) = self.ty_table.get(node.0) else {
             return false;
         };
-        let all_dynamic = self
+        let unclaimed = self
+            .ty_table
+            .get_list(args)
+            .iter()
+            .all(|arg| *arg == Type::Unknown.0);
+        let read_only = matches!(
+            node.builtin_of(&self.ty_table),
+            Some(
+                BuiltinType::Task
+                    | BuiltinType::Range
+                    | BuiltinType::Generator
+                    | BuiltinType::AsyncGenerator
+            )
+        ) && self
             .ty_table
             .get_list(args)
             .iter()
             .all(|arg| *arg == Type::Dynamic.0);
-        if all_dynamic || self.is_structural_generic(node) {
+        if unclaimed || read_only || self.is_structural_generic(node) {
             return false;
         }
         let name = self.resolve_bind_atom(bind, name);

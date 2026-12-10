@@ -1,0 +1,11 @@
+// expect: error[VN3001]
+
+class Box<T> {
+    constructor(public value: T) {}
+}
+
+function swap(a: dynamic, b: dynamic): void {
+    if (a is Box && b is Box) {
+        a.value = b.value
+    }
+}

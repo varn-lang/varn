@@ -226,6 +226,7 @@ impl<'a> FnEmitter<'a> {
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
+                | vn_tir::DynReason::Opaque
                 | vn_tir::DynReason::Boxed
                 | vn_tir::DynReason::Runtime
                 | vn_tir::DynReason::Generic

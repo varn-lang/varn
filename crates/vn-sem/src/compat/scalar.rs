@@ -21,8 +21,9 @@ pub(super) fn simple_types_compatible(
         | (_, TypeKind::Primitive(P::Error))
         | (TypeKind::Primitive(P::Dynamic), _) => true,
         (_, TypeKind::Primitive(P::Dynamic)) => false,
-        (a, b) if a == b => true,
         (_, TypeKind::Primitive(P::Never)) => true,
+        (TypeKind::Primitive(P::Unknown), _) => false,
+        (a, b) if a == b => true,
         _ => false,
     }
 }

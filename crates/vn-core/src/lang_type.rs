@@ -17,6 +17,7 @@ pub enum LangPrimitive {
     Void,
     Never,
     Dynamic,
+    Unknown,
     Error,
 }
 
@@ -27,9 +28,13 @@ impl LangPrimitive {
     pub const fn is_ordered(self) -> bool {
         match self {
             Self::Num(_) | Self::BigInt | Self::Decimal | Self::Char | Self::Str => true,
-            Self::Bool | Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Error => {
-                false
-            }
+            Self::Bool
+            | Self::Null
+            | Self::Void
+            | Self::Never
+            | Self::Dynamic
+            | Self::Unknown
+            | Self::Error => false,
         }
     }
 
@@ -38,7 +43,9 @@ impl LangPrimitive {
             Self::Bool | Self::Num(_) | Self::BigInt | Self::Decimal | Self::Char | Self::Str => {
                 true
             }
-            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Error => false,
+            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Unknown | Self::Error => {
+                false
+            }
         }
     }
 
@@ -81,6 +88,7 @@ impl LangPrimitive {
             Self::Void => "void",
             Self::Never => "never",
             Self::Dynamic => "dynamic",
+            Self::Unknown => "unknown",
             Self::Error => "error",
         }
     }
@@ -120,7 +128,9 @@ impl LangPrimitive {
             Self::Decimal => Some("core:types/decimal"),
             Self::Char => Some("core:types/char"),
             Self::Str => Some("core:types/str"),
-            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Error => None,
+            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Unknown | Self::Error => {
+                None
+            }
         }
     }
 

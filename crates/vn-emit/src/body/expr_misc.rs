@@ -154,6 +154,7 @@ impl<'a> FnEmitter<'a> {
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
+                | vn_tir::DynReason::Opaque
                 | vn_tir::DynReason::Interface(_)
                 | vn_tir::DynReason::CoreMember
                 | vn_tir::DynReason::Spread
@@ -216,7 +217,9 @@ impl<'a> FnEmitter<'a> {
 
 pub(super) fn untyped_reason(reason: vn_tir::DynReason) -> bool {
     match reason {
-        vn_tir::DynReason::Declared | vn_tir::DynReason::HostBoundary => true,
+        vn_tir::DynReason::Declared
+        | vn_tir::DynReason::Opaque
+        | vn_tir::DynReason::HostBoundary => true,
         vn_tir::DynReason::Union(_)
         | vn_tir::DynReason::IndexSignature
         | vn_tir::DynReason::Interface(_)

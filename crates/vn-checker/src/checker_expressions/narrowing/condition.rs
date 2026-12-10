@@ -82,6 +82,7 @@ impl<'r> Checker<'r> {
                 | LangPrimitive::Void
                 | LangPrimitive::Never
                 | LangPrimitive::Dynamic
+                | LangPrimitive::Unknown
                 | LangPrimitive::Error,
             ) => false,
             TypeKind::Literal(TypeLiteral::Bool(_)) => false,

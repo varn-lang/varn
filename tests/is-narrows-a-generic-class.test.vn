@@ -40,6 +40,35 @@ function loose(x: dynamic): str {
     return "no"
 }
 
+function readThrough(x: dynamic): str {
+    const box = x as Box
+    const held = box.value
+    if (held is str) {
+        return `str ${held.length}`
+    }
+    return `other ${held}`
+}
+
+function lengths(x: dynamic): str {
+    let out = ""
+    if (x is Array) {
+        for (const item in x) {
+            if (item is str) {
+                out = `${out}${item.length}`
+            }
+        }
+    }
+    return out
+}
+
+function keepsDeclared(x: str[] | int): int {
+    if (x is Array) {
+        x.push("more")
+        return x.length
+    }
+    return x
+}
+
 function subclass(x: Shape<int>): int {
     if (x is Circle<int>) {
         return x.tag + 1
@@ -53,9 +82,20 @@ await describe("`is` takes a generic class's arguments from the value's type", a
         expect(declared(2)).toBe(2);
     });
 
-    await it("and leaves them dynamic when nothing declares them", async () => {
+    await it("and leaves them unknown when nothing declares them", async () => {
         expect(loose(new Box<str>("s"))).toBe("box s");
         expect(loose(1)).toBe("no");
+    });
+
+    await it("what nothing declares can still be read and tested", async () => {
+        expect(readThrough(new Box<str>("abc"))).toBe("str 3");
+        expect(readThrough(new Box<int>(7))).toBe("other 7");
+        expect(lengths(["ab", "cde"])).toBe("23");
+    });
+
+    await it("a collection by name keeps the elements the type declares", async () => {
+        expect(keepsDeclared(["a"])).toBe(2);
+        expect(keepsDeclared(5)).toBe(5);
     });
 
     await it("a generic enum likewise", async () => {

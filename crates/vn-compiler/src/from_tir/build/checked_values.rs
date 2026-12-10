@@ -217,6 +217,7 @@ impl Builder<'_> {
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature
                 | vn_tir::DynReason::Declared
+                | vn_tir::DynReason::Opaque
                 | vn_tir::DynReason::CoreMember
                 | vn_tir::DynReason::Spread
                 | vn_tir::DynReason::Generic
