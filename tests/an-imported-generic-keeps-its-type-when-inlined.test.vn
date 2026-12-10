@@ -1,0 +1,32 @@
+import { describe, it, expect } from "std:test";
+import { same, empty, nested, words } from "./helpers/inlined-generics.vn";
+
+function isStr(value: dynamic): bool {
+    return value is str[]
+}
+
+function isInt(value: dynamic): bool {
+    return value is int[]
+}
+
+function summed(rounds: int): int {
+    let total = 0
+    for (const i in 0..rounds) {
+        total += same<int>(i)
+    }
+    return total
+}
+
+await describe("an imported generic function inlined at its call", async () => {
+    await it("creates containers of its type argument", async () => {
+        expect(isStr(empty<str>())).toBeTruthy();
+        expect(isInt(empty<str>())).toBeFalsy();
+        expect(isInt(nested<int>())).toBeTruthy();
+        expect(isStr(nested<int>())).toBeFalsy();
+        expect(isStr(words())).toBeTruthy();
+    });
+
+    await it("returns its argument", async () => {
+        expect(summed(100000)).toBe(4999950000);
+    });
+});

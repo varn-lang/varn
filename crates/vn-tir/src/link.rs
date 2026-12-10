@@ -54,6 +54,11 @@ impl Linker {
                 if let TirExprKind::Seq { stmts, .. } = &mut expr.kind {
                     stmt_types(stmts, &mut |ty| ok &= remap(&mut module.types, &from, ty));
                 }
+                if let TirExprKind::TypeArgs(args) = &mut expr.kind {
+                    for ty in args {
+                        ok &= remap(&mut module.types, &from, ty);
+                    }
+                }
             });
             stmts_mut(&mut body, &mut |expr| {
                 if let (TirExprKind::Call { callee, .. }, Resolution::DirectFn(target)) =

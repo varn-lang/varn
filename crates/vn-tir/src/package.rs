@@ -247,7 +247,7 @@ impl Extractor<'_> {
 
     fn identity(&self, portable: &TirFunction) -> Option<u64> {
         let mut function = portable.clone();
-        function.name = Arc::from(base_name(&portable.name));
+        function.name = Arc::from(declared_name(&portable.name));
         let mut types = TyTable::default();
         let mut callees = Vec::new();
         let mut ok = true;
@@ -264,6 +264,9 @@ impl Extractor<'_> {
             canonical(&mut expr.ty);
             if let TirExprKind::Seq { stmts, .. } = &mut expr.kind {
                 stmt_types(stmts, &mut canonical);
+            }
+            if let TirExprKind::TypeArgs(args) = &mut expr.kind {
+                args.iter_mut().for_each(&mut canonical);
             }
             if let Resolution::DirectFn(target) = expr.res {
                 callees.push(self.identities.get(target.0 as usize).copied());
@@ -289,9 +292,6 @@ impl Extractor<'_> {
     }
 
     fn portable(&mut self, function: &mut TirFunction) -> bool {
-        if function.type_args_param.is_some() {
-            return false;
-        }
         let mut ok = true;
         function.sig = crate::SigId(0);
         for ty in function.params.iter_mut().chain(function.locals.iter_mut()) {
@@ -383,6 +383,15 @@ impl Extractor<'_> {
                     return false;
                 }
             }
+            TirExprKind::TypeArgs(args) => {
+                let mut ok = true;
+                for ty in args {
+                    ok &= self.ty(ty);
+                }
+                if !ok {
+                    return false;
+                }
+            }
             TirExprKind::ObjectLit { .. }
             | TirExprKind::Await { .. }
             | TirExprKind::Yield { .. }
@@ -393,7 +402,6 @@ impl Extractor<'_> {
             | TirExprKind::ShapeTest { .. }
             | TirExprKind::Closure { .. }
             | TirExprKind::New { .. }
-            | TirExprKind::TypeArgs(_)
             | TirExprKind::MakeVariant { .. }
             | TirExprKind::ObjectKeys { .. }
             | TirExprKind::SuperCall { .. }
@@ -430,11 +438,11 @@ const INLINE_PREFIX: &str = "__inl";
 pub(crate) fn inlined_name(identity: u64, original: &str) -> Arc<str> {
     Arc::from(format!(
         "{INLINE_PREFIX}{identity:016x}::{}",
-        base_name(original)
+        declared_name(original)
     ))
 }
 
-fn base_name(name: &str) -> &str {
+pub fn declared_name(name: &str) -> &str {
     name.strip_prefix(INLINE_PREFIX)
         .and_then(|rest| rest.split_once("::"))
         .map_or(name, |(_, base)| base)

@@ -245,7 +245,7 @@ impl<'m> Builder<'m> {
         describer.function = self
             .running_function()
             .filter(|function| function.type_args_param.is_some())
-            .map(|function| function.name.clone());
+            .map(|function| Arc::from(vn_tir::package::declared_name(&function.name)));
         describer
     }
 

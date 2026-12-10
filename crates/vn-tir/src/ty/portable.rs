@@ -1,3 +1,4 @@
+use super::TypeParamInfo;
 use super::{BackendTy, DynReason, SigId, TyId, TyTable};
 use crate::tables::Signature;
 use vn_core::TypeLiteral;
@@ -8,6 +9,7 @@ pub struct PortableTable {
     entries: Vec<BackendTy>,
     lists: Vec<Vec<BackendTy>>,
     signatures: Vec<Signature>,
+    params: Vec<TypeParamInfo>,
 }
 
 impl TyTable {
@@ -17,6 +19,7 @@ impl TyTable {
             entries: self.entries.clone(),
             lists: self.lists.clone(),
             signatures: self.signatures.clone(),
+            params: self.params.clone(),
         }
     }
 
@@ -30,6 +33,7 @@ impl TyTable {
             entries: portable.entries,
             lists: portable.lists,
             signatures: portable.signatures,
+            params: portable.params,
             ..TyTable::default()
         };
         for (index, entry) in table.entries.iter().enumerate() {
