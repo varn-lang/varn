@@ -62,6 +62,7 @@ pub(super) fn emit_bin(
         FloatGt => bool_f64(b, FloatCC::GreaterThan, a, c),
         FloatGe => bool_f64(b, FloatCC::GreaterThanOrEqual, a, c),
 
+        U64(_) => return Err("from_ssa: a u64 operator is lowered by u64_ops".into()),
         Dyn(_) => return Err("from_ssa: a Dyn operator is lowered by dynop".into()),
         StrConcat | StrEq | StrNe | BitsEq | BitsNe => {
             return Err("from_ssa: concat is a heap op".into())
@@ -122,6 +123,7 @@ pub(super) fn checked_int(
         | SsaBinOp::StrNe
         | SsaBinOp::BitsEq
         | SsaBinOp::BitsNe
+        | SsaBinOp::U64(_)
         | SsaBinOp::Dyn(_) => {
             let (r, o) = b.ins().smul_overflow(a, c);
             (r, o, helpers.mul)

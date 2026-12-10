@@ -47,6 +47,8 @@ pub enum SsaBinOp {
     BitsEq,
     BitsNe,
 
+    U64(DynBinOp),
+
     Dyn(DynBinOp),
 }
 
@@ -138,7 +140,28 @@ pub fn select_bin(op: BinOp, ty: SlotKind, lhs: SlotKind, rhs: SlotKind) -> SsaB
             | BinOp::Ushr
             | BinOp::In => SsaBinOp::Dyn(op),
         },
-        SlotKind::U64 | SlotKind::Bool => match op {
+        SlotKind::U64 => match op {
+            BinOp::In => SsaBinOp::Dyn(op),
+            BinOp::Eq
+            | BinOp::Ne
+            | BinOp::Add
+            | BinOp::Sub
+            | BinOp::Mul
+            | BinOp::Div
+            | BinOp::Mod
+            | BinOp::Pow
+            | BinOp::Lt
+            | BinOp::Le
+            | BinOp::Gt
+            | BinOp::Ge
+            | BinOp::BitAnd
+            | BinOp::BitOr
+            | BinOp::BitXor
+            | BinOp::Shl
+            | BinOp::Shr
+            | BinOp::Ushr => SsaBinOp::U64(op),
+        },
+        SlotKind::Bool => match op {
             BinOp::Eq => SsaBinOp::BitsEq,
             BinOp::Ne => SsaBinOp::BitsNe,
             BinOp::Add
@@ -222,6 +245,7 @@ pub fn select_un(op: UnOp, operand: SlotKind) -> Option<SsaUnOp> {
 
 pub fn opcode_of_bin(op: SsaBinOp) -> OpCode {
     match op {
+        SsaBinOp::U64(_) => OpCode::BinU64,
         SsaBinOp::IntAdd => OpCode::AddInt,
         SsaBinOp::IntSub => OpCode::SubInt,
         SsaBinOp::IntMul => OpCode::MulInt,

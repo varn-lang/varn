@@ -238,6 +238,7 @@ pub(crate) fn exec_float_cmp(
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

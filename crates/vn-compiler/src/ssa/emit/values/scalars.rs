@@ -74,6 +74,9 @@ pub(super) fn emit_binary(
 ) {
     let opcode = vn_types::ssa::opcode_of_bin(op);
     chunk.emit_rrr(opcode, d, reg[lhs.0 as usize], reg[rhs.0 as usize], line);
+    if let SsaBinOp::U64(binary) = op {
+        chunk.write(binary.index(), line);
+    }
 }
 
 pub(super) fn emit_unary(

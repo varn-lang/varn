@@ -79,6 +79,7 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
             | SsaBinOp::FloatMod
             | SsaBinOp::FloatPow
             | SsaBinOp::StrConcat
+            | SsaBinOp::U64(_)
             | SsaBinOp::Dyn(_) => false,
         },
         SsaOp::Unary { op, .. } => match op {

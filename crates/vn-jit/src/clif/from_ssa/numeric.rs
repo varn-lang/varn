@@ -74,12 +74,23 @@ fn inline_narrow(ssa: &SsaProto, operand: ValueId, conv: ValueConv) -> Option<In
     match conv.narrowed()? {
         NumKind::Int(kind @ (IntKind::I8 | IntKind::I16 | IntKind::I32)) => Some(kind),
         NumKind::Int(kind @ (IntKind::U8 | IntKind::U16 | IntKind::U32)) => Some(kind),
-        NumKind::Int(IntKind::I64 | IntKind::U64) | NumKind::Float(_) => None,
+        NumKind::Int(IntKind::U64) => Some(IntKind::U64),
+        NumKind::Int(IntKind::I64) | NumKind::Float(_) => None,
     }
 }
 
 pub(super) fn keeps_heap_views(ssa: &SsaProto, operand: ValueId, conv: ValueConv) -> bool {
-    is_inline_convert(ssa, operand, conv) || inline_narrow(ssa, operand, conv).is_some()
+    is_inline_convert(ssa, operand, conv)
+        || reinterprets(ssa, operand, conv)
+        || inline_narrow(ssa, operand, conv).is_some()
+}
+
+fn reinterprets(ssa: &SsaProto, operand: ValueId, conv: ValueConv) -> bool {
+    matches!(
+        (conv, ssa.value_ty(operand)),
+        (ValueConv::U64ToBits | ValueConv::NarrowU64, SlotKind::U64)
+            | (ValueConv::U64FromBits, SlotKind::Int)
+    )
 }
 
 fn emit_narrow(
@@ -89,12 +100,16 @@ fn emit_narrow(
     kind: IntKind,
     conv: ValueConv,
 ) -> Result<Value, String> {
-    let lowest = kind.min() as i64;
-    let span = (kind.max() - kind.min()) as i64;
-    let offset = b.ins().iadd_imm_s(value, -lowest);
-    let fits = b
-        .ins()
-        .icmp_imm_u(IntCC::UnsignedLessThanOrEqual, offset, span);
+    let fits = if kind == IntKind::U64 {
+        b.ins()
+            .icmp_imm_s(IntCC::SignedGreaterThanOrEqual, value, 0)
+    } else {
+        let lowest = kind.min() as i64;
+        let span = (kind.max() - kind.min()) as i64;
+        let offset = b.ins().iadd_imm_s(value, -lowest);
+        b.ins()
+            .icmp_imm_u(IntCC::UnsignedLessThanOrEqual, offset, span)
+    };
     let outside = b.create_block();
     b.set_cold_block(outside);
     let merge = b.create_block();
@@ -120,6 +135,9 @@ pub(super) fn emit_convert(
     if is_inline_convert(ctx.ssa, operand, conv) {
         let a = load_value(b, ctx, values, operand)?;
         return Ok(Out::Native(b.ins().fcvt_from_sint(types::F64, a)));
+    }
+    if reinterprets(ctx.ssa, operand, conv) {
+        return Ok(Out::Native(load_value(b, ctx, values, operand)?));
     }
     if let Some(kind) = inline_narrow(ctx.ssa, operand, conv) {
         let a = load_value(b, ctx, values, operand)?;

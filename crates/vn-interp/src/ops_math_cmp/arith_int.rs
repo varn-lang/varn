@@ -334,7 +334,8 @@ pub(crate) fn exec_int_arith(
         | OpCode::MapGetIndex
         | OpCode::MapSetIndex
         | OpCode::Convert
-        | OpCode::BytesLength => {
+        | OpCode::BytesLength
+        | OpCode::BinU64 => {
             return Err(vn_vm::error::RuntimeError::new(
                 "mismatched opcode dispatcher: BytesLength",
             ));

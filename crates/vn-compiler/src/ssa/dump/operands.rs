@@ -51,6 +51,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
 pub(super) fn binop(op: vn_types::ssa::SsaBinOp) -> &'static str {
     use vn_types::ssa::SsaBinOp as B;
     match op {
+        B::U64(_) => "u64op",
         B::IntAdd => "iadd",
         B::IntSub => "isub",
         B::IntMul => "imul",

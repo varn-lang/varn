@@ -113,6 +113,7 @@ pub(super) fn version_plans(
                         | SsaBinOp::StrNe
                         | SsaBinOp::BitsEq
                         | SsaBinOp::BitsNe
+                        | SsaBinOp::U64(_)
                         | SsaBinOp::Dyn(_) => mul_range(a, c),
                     };
                     if let Some(r) = r

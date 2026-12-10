@@ -111,6 +111,15 @@ pub(super) fn emit_inst(
                 b, ctx, values, *op, *operand, dest_ty,
             )?))
         }
+        SsaOp::Binary {
+            op: SsaBinOp::U64(op),
+            lhs,
+            rhs,
+        } => {
+            return Ok(Some(super::u64_ops::emit(
+                b, ctx, values, *op, *lhs, *rhs, dest_ty,
+            )?))
+        }
         SsaOp::Binary { op, lhs, rhs } => {
             let a = load_value(b, ctx, values, *lhs)?;
             let c = load_value(b, ctx, values, *rhs)?;

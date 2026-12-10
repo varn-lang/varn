@@ -103,6 +103,7 @@ fn compare_fact(
                 | SsaBinOp::StrNe
                 | SsaBinOp::BitsEq
                 | SsaBinOp::BitsNe
+                | SsaBinOp::U64(_)
                 | SsaBinOp::Dyn(_)) => *other,
             },
         ),

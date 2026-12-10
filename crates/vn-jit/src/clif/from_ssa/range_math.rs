@@ -132,6 +132,7 @@ pub(super) fn header_check(
         | SsaBinOp::StrNe
         | SsaBinOp::BitsEq
         | SsaBinOp::BitsNe
+        | SsaBinOp::U64(_)
         | SsaBinOp::Dyn(_) => None,
     }
 }

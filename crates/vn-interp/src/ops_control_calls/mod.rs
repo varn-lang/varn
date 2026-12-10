@@ -159,6 +159,7 @@ pub(crate) fn exec_control_calls_op(
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

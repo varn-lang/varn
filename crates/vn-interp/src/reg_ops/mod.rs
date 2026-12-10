@@ -202,6 +202,7 @@ pub(crate) fn exec_variable_op(
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

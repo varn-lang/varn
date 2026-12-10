@@ -188,6 +188,7 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

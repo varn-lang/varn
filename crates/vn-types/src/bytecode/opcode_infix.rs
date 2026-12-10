@@ -29,7 +29,8 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         O::Gte | O::GteInt | O::GteFloat => ">=",
         O::In => "in",
         O::TypeTest => "is",
-        O::LoadConst
+        O::BinU64
+        | O::LoadConst
         | O::LoadNull
         | O::LoadTrue
         | O::LoadFalse

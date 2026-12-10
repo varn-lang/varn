@@ -99,6 +99,7 @@ fn simplify(
                 _ => None,
             }
         }
+        U64(_) => None,
         FloatMul => {
             let is_one = |v: Value| float_const.get(&v).copied() == Some(1.0);
             if is_one(r) {

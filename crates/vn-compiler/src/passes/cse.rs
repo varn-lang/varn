@@ -297,6 +297,7 @@ fn bin_tag(op: vn_types::ssa::SsaBinOp) -> u32 {
         BitsEq => 33,
         BitsNe => 34,
         Dyn(inner) => 100 + dyn_bin_tag(inner),
+        U64(inner) => 200 + dyn_bin_tag(inner),
     }
 }
 

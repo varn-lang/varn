@@ -136,6 +136,7 @@ pub(crate) fn exec_generic_binary(
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt
@@ -322,6 +323,7 @@ pub(crate) fn exec_unary(
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

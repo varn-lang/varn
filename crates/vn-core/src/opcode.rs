@@ -228,6 +228,7 @@ pub enum OpCode {
     GenStore,
     GenSave,
     GenRestore,
+    BinU64,
 }
 
 impl OpCode {
@@ -340,6 +341,7 @@ impl OpCode {
             | Self::LoadIntZero
             | Self::LoadIntOne
             | Self::LoadIntMinusOne
+            | Self::BinU64
             | Self::AddInt
             | Self::SubInt
             | Self::MulInt
@@ -569,6 +571,7 @@ impl OpCode {
             162 => Some(OpCode::GenStore),
             163 => Some(OpCode::GenSave),
             164 => Some(OpCode::GenRestore),
+            165 => Some(OpCode::BinU64),
             _ => None,
         }
     }

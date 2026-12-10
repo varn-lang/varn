@@ -30,6 +30,14 @@ pub enum BinOp {
 }
 
 impl BinOp {
+    pub fn index(self) -> u16 {
+        self as u16
+    }
+
+    pub fn from_index(index: u16) -> Option<Self> {
+        Self::ALL.get(usize::from(index)).copied()
+    }
+
     pub const ALL: [BinOp; 19] = [
         BinOp::Add,
         BinOp::Sub,

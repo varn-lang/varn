@@ -121,6 +121,7 @@ pub(super) fn prefix(op: OpCode) -> Option<&'static str> {
         | OpCode::LoadIntZero
         | OpCode::LoadIntOne
         | OpCode::LoadIntMinusOne
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

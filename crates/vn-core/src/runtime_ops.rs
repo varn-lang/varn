@@ -17,7 +17,6 @@ crate::named_enum! {
         Parallel => "parallel",
         ParallelEntry => "parallel-entry",
         AdoptElements => "adopt-elements",
-        U64Binary => "u64-binary",
         FitsWidth => "fits-width",
     }
 }

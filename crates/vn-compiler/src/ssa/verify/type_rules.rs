@@ -26,7 +26,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
                 }
                 B::StrConcat => Some(is_str),
                 B::StrEq | B::StrNe | B::BitsEq | B::BitsNe => Some(is_bool),
-                B::Dyn(_) => None,
+                B::U64(_) | B::Dyn(_) => None,
             };
             if let (Some(dest), Some(want)) = (inst.dest, expected)
                 && !func.value_ty(dest).is_boxed()
@@ -349,6 +349,7 @@ fn expect_label(op: vn_types::ssa::SsaBinOp) -> &'static str {
         B::FloatEq | B::FloatNe | B::FloatLt | B::FloatLe | B::FloatGt | B::FloatGe => "Bool",
         B::StrConcat => "Str",
         B::StrEq | B::StrNe | B::BitsEq | B::BitsNe => "Bool",
+        B::U64(_) => "u64 or Bool",
         B::Dyn(_) => "Dynamic",
     }
 }

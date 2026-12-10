@@ -121,6 +121,7 @@ pub(super) fn implied(op: OpCode) -> Option<&'static str> {
         | OpCode::EqImm
         | OpCode::NeqImm
         | OpCode::BuildStr
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

@@ -46,6 +46,7 @@ pub fn is_alloc_free_op(op: OpCode) -> bool {
             | OpCode::StoreGlobalIdx
             | OpCode::DefineGlobalIdx
             | OpCode::Move
+            | OpCode::BinU64
             | OpCode::Add
             | OpCode::Sub
             | OpCode::Mul

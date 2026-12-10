@@ -166,6 +166,20 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                     ip += 1;
                     tryv!(ctx.stack.mov(base, first_reg, hi(w1)));
                 }
+                OpCode::BinU64 => {
+                    let w1 = vn_vm::exec::fetch::peek_word(code, ip);
+                    let operator = vn_vm::exec::fetch::peek_word_at(code, ip, 1);
+                    ip += 2;
+                    let a = ctx.stack.box_reg(base, hi(w1));
+                    let b = ctx.stack.box_reg(base, lo(w1));
+                    let r = match vn_core::BinOp::from_index(operator) {
+                        Some(op) => vn_vm::exec::arith::u64_binary(op, a, b)
+                            .map_err(vn_vm::error::RuntimeError::from),
+                        None => Err(vn_vm::error::RuntimeError::new("u64: bad operator")),
+                    };
+                    let r = tryv!(r);
+                    tryv!(ctx.stack.unbox_into_reg(base, first_reg, r));
+                }
                 OpCode::Convert => {
                     let w1 = vn_vm::exec::fetch::peek_word(code, ip);
                     ip += 1;

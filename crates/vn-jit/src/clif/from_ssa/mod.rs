@@ -38,6 +38,7 @@ mod stack_exit;
 mod store;
 mod term;
 mod try_stacks;
+mod u64_ops;
 mod versions;
 mod view_invalidation;
 mod views;

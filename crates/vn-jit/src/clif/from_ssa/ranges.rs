@@ -288,6 +288,7 @@ pub(super) fn analyze(
                     | SsaBinOp::StrNe
                     | SsaBinOp::BitsEq
                     | SsaBinOp::BitsNe
+                    | SsaBinOp::U64(_)
                     | SsaBinOp::Dyn(_) => None,
                 };
                 if let Some(r) = r

@@ -66,10 +66,6 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         adopt_elements_native,
     ),
     (
-        vn_core::runtime_ops::RuntimeOp::U64Binary,
-        u64_binary_native,
-    ),
-    (
         vn_core::runtime_ops::RuntimeOp::FitsWidth,
         fits_width_native,
     ),
@@ -95,19 +91,6 @@ fn fits_width_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResul
         }
     });
     Ok(VmValue::from_bool(fits))
-}
-
-fn u64_binary_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [lhs, rhs, op] = args else {
-        return Err(NativeError::type_error(
-            "u64-binary: expected two operands and an operator",
-        ));
-    };
-    let op = usize::try_from(ctx.as_int(*op))
-        .ok()
-        .and_then(|at| vn_core::BinOp::ALL.get(at).copied())
-        .ok_or_else(|| NativeError::type_error("u64-binary: unknown operator"))?;
-    crate::exec::arith::u64_binary(op, *lhs, *rhs)
 }
 
 fn adopt_elements_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {

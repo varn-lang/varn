@@ -226,6 +226,7 @@ pub(crate) fn exec_literals_vars_op(
         | OpCode::EqImm
         | OpCode::NeqImm
         | OpCode::BuildStr
+        | OpCode::BinU64
         | OpCode::AddInt
         | OpCode::SubInt
         | OpCode::MulInt

@@ -173,22 +173,17 @@ impl<'m> Builder<'m> {
     }
 
     fn lower_u64_binary(&mut self, op: BinOp, l: Value, r: Value, ty: BackendTy) -> Value {
-        let at = BinOp::ALL
-            .iter()
-            .zip(0i64..)
-            .find_map(|(known, at)| (*known == op).then_some(at))
-            .unwrap_or_else(|| unreachable!("every operator is listed in BinOp::ALL"));
-        let code = self.int_const(at);
         let result = if op.is_comparison() {
             BackendTy::Bool
         } else {
             ty
         };
+        let sel = vn_types::ssa::SsaBinOp::U64(op);
         self.emit(
-            SsaOp::CallNativeOp {
-                object: l,
-                args: vec![r, code],
-                op_id: vn_core::runtime_ops::RuntimeOp::U64Binary.id(),
+            SsaOp::Binary {
+                op: sel,
+                lhs: l,
+                rhs: r,
             },
             result,
         )

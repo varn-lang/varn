@@ -38,7 +38,7 @@ pub fn int_div_fault(fault: vn_core::IntDivFault, op: &str, a: i64, b: i64) -> R
 }
 
 #[cold]
-pub(crate) fn u64_binary(
+pub fn u64_binary(
     op: vn_core::BinOp,
     a: VmValue,
     b: VmValue,
@@ -50,6 +50,18 @@ pub(crate) fn u64_binary(
             .and_then(|n| u64::try_from(n).ok())
             .ok_or_else(|| NativeError::type_error(format!("'{}' takes u64 operands", op.symbol())))
     };
+    if matches!(
+        op,
+        vn_core::BinOp::Shl | vn_core::BinOp::Shr | vn_core::BinOp::Ushr
+    ) && b.is_int()
+        && b.as_int() < 0
+    {
+        return Err(NativeError::range_error(format!(
+            "{} {}: the shift amount must be within 0..={SHIFT_MAX}",
+            op.symbol(),
+            b.as_int()
+        )));
+    }
     let (a, b) = (operand(a)?, operand(b)?);
     let written = || format!("{a} {} {b}", op.symbol());
     match vn_core::u64_binary(op, a, b) {

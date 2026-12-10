@@ -230,6 +230,7 @@ pub(crate) fn exec_math_cmp_op(
         | OpCode::MapGetIndex
         | OpCode::MapSetIndex
         | OpCode::Convert
+        | OpCode::BinU64
         | OpCode::BytesLength => return Ok(false),
     }
 

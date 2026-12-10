@@ -109,6 +109,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         | O::Spawn
         | O::ObjectKeys => (2, vec![w(hi(0)), r(hi(1))]),
         O::Convert => (2, vec![w(hi(0)), r(hi(1)), imm(lo(1), I::Conv)]),
+        O::BinU64 => (3, vec![w(hi(0)), r(hi(1)), r(lo(1)), imm_word(2, I::Count)]),
         O::AddImm
         | O::SubImm
         | O::LtImm
