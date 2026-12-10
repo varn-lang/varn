@@ -1,4 +1,4 @@
-use super::harness::{run_vm_to_completion, VmFactory};
+use super::harness::VmFactory;
 use super::report::hotspots::hotspots;
 use super::report::jit::coverage;
 use super::report::plain::Report;
@@ -14,12 +14,13 @@ pub fn instrumented_run(
 ) -> Result<(), CliError> {
     vn_native_core::reset_testing_counters();
 
-    let mut machine = factory.build_silent();
-    machine.enable_opcode_profiling();
-    machine.enable_profiling();
-    machine.enable_hotspot_profiling();
-    run_vm_to_completion(&mut machine, factory.entry_proto())
+    let mut run = factory.build_silent();
+    run.machine.enable_opcode_profiling();
+    run.machine.enable_profiling();
+    run.machine.enable_hotspot_profiling();
+    run.complete()
         .map_err(|e| CliError::fatal(format!("profile run failed: {e}")))?;
+    let mut machine = run.machine;
     machine.collect_gc();
     let opcode_counts = machine.take_opcode_counts();
     let vm_profile = machine.take_profile();
@@ -54,11 +55,10 @@ pub fn cpu_profile(
     let started = std::time::Instant::now();
     for _ in 0..PROFILE_MAX_RUNS {
         vn_native_core::reset_testing_counters();
-        let mut machine = factory.build_silent();
-        let entry = factory.entry_proto();
-        let profiler = vn_vm::CpuProfiler::start(&mut machine, &mut profile, &entry)
+        let mut run = factory.build_silent();
+        let profiler = vn_vm::CpuProfiler::start(&mut run.machine, &mut profile, &run.entry)
             .map_err(CliError::fatal)?;
-        let outcome = run_vm_to_completion(&mut machine, entry);
+        let outcome = run.complete();
         profiler.finish(&mut profile);
         outcome.map_err(|e| CliError::fatal(format!("profile run failed: {e}")))?;
         if profile.samples >= PROFILE_TARGET_SAMPLES || started.elapsed() >= PROFILE_MAX_WALL {

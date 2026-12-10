@@ -10,72 +10,114 @@ use crate::error::CliError;
 
 pub struct VmFactory<'a> {
     session: &'a vn_pipeline::Session,
-    precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
-    proto: Rc<FunctionProto>,
+    modules: Vec<(ModuleId, Vec<u8>)>,
+    entry: Vec<u8>,
     print_silent: bool,
     capabilities: vn_pipeline::CapabilitySet,
+}
+
+pub struct Image {
+    precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
+    pub entry: Rc<FunctionProto>,
+}
+
+impl Image {
+    pub fn with_entry(self, entry: FunctionProto) -> Self {
+        Self {
+            entry: Rc::new(entry),
+            ..self
+        }
+    }
+}
+
+pub struct Run {
+    pub machine: Vm,
+    pub entry: Rc<FunctionProto>,
+}
+
+impl Run {
+    pub fn complete(&mut self) -> Result<(), String> {
+        vn_runtime::drive_entry(&mut self.machine, &self.entry)
+            .map_err(|failure| failure.to_string())
+    }
+}
+
+fn freeze(proto: &FunctionProto) -> Result<Vec<u8>, CliError> {
+    postcard::to_allocvec(proto)
+        .map_err(|e| CliError::fatal(format!("could not copy a compiled function: {e}")))
+}
+
+fn thaw(bytes: &[u8]) -> Rc<FunctionProto> {
+    match postcard::from_bytes(bytes) {
+        Ok(proto) => Rc::new(proto),
+        Err(error) => unreachable!("a function serialized by this process reads back: {error}"),
+    }
 }
 
 impl<'a> VmFactory<'a> {
     pub fn new(
         session: &'a vn_pipeline::Session,
-        precompiled: Rc<FxHashMap<ModuleId, Rc<FunctionProto>>>,
-        proto: Rc<FunctionProto>,
+        precompiled: &FxHashMap<ModuleId, Rc<FunctionProto>>,
+        proto: &FunctionProto,
         print_silent: bool,
         capabilities: vn_pipeline::CapabilitySet,
     ) -> Result<Self, CliError> {
-        let factory = Self {
+        let modules = precompiled
+            .iter()
+            .map(|(id, proto)| Ok((id.clone(), freeze(proto)?)))
+            .collect::<Result<Vec<_>, CliError>>()?;
+        Ok(Self {
             session,
-            precompiled,
-            proto,
+            modules,
+            entry: freeze(proto)?,
             print_silent,
             capabilities,
-        };
-        factory.try_build()?;
-        Ok(factory)
+        })
     }
 
-    pub fn build(&self) -> Vm {
-        match self.try_build() {
-            Ok(machine) => machine,
-            Err(error) => {
-                unreachable!("initialization already succeeded in VmFactory::new: {error}")
-            }
+    pub fn load(&self) -> Image {
+        Image {
+            precompiled: Rc::new(
+                self.modules
+                    .iter()
+                    .map(|(id, bytes)| (id.clone(), thaw(bytes)))
+                    .collect(),
+            ),
+            entry: thaw(&self.entry),
         }
     }
 
-    pub fn build_silent(&self) -> Vm {
-        let mut machine = self.build();
-        machine.ctx.print_silent = true;
-        machine
-    }
-
-    fn try_build(&self) -> Result<Vm, CliError> {
+    pub fn boot(&self, image: Image) -> Run {
         let mut machine = vn_runtime::boot_machine(
             self.session,
-            Rc::clone(&self.precompiled),
+            image.precompiled,
             self.capabilities.clone(),
             false,
             vn_runtime::process_engine(),
         );
         machine.ctx.print_silent = self.print_silent;
-        vn_runtime::enter_main(&mut machine, Rc::clone(&self.proto));
-        Ok(machine)
+        vn_runtime::enter_main(&mut machine, Rc::clone(&image.entry));
+        Run {
+            machine,
+            entry: image.entry,
+        }
     }
 
-    pub fn entry_proto(&self) -> Rc<FunctionProto> {
-        self.proto.clone()
+    pub fn build(&self) -> Run {
+        self.boot(self.load())
     }
 
-    pub fn run_once_silent(&self) -> Result<Vm, String> {
-        let mut machine = self.build_silent();
-        run_vm_to_completion(&mut machine, self.entry_proto())?;
-        Ok(machine)
+    pub fn build_silent(&self) -> Run {
+        let mut run = self.build();
+        run.machine.ctx.print_silent = true;
+        run
     }
-}
 
-pub fn run_vm_to_completion(machine: &mut Vm, entry: Rc<FunctionProto>) -> Result<(), String> {
-    vn_runtime::drive_entry(machine, &entry).map_err(|failure| failure.to_string())
+    pub fn run_once_silent(&self) -> Result<Run, String> {
+        let mut run = self.build_silent();
+        run.complete()?;
+        Ok(run)
+    }
 }
 
 fn compiled_keys() -> std::collections::BTreeSet<(String, usize)> {

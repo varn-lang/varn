@@ -1,8 +1,7 @@
-use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use super::detail::{cpu_profile, instrumented_run};
-use super::harness::{run_vm_to_completion, time_n, time_n_freq_setup, VmFactory};
+use super::harness::{time_n, time_n_freq_setup, Run, VmFactory};
 use super::output::emit;
 use super::report::jit::top_blocker;
 use super::report::summary::{ExecSplit, SourceInfo, Summary};
@@ -52,8 +51,8 @@ pub fn run(
 
     let factory = VmFactory::new(
         session,
-        Rc::clone(&precompiled),
-        Rc::new(proto.clone()),
+        &precompiled,
+        &proto,
         !opts.show_output,
         opts.capabilities.clone(),
     )?;
@@ -65,7 +64,7 @@ pub fn run(
             vn_native_core::reset_testing_counters();
             factory.build()
         },
-        |machine| run_vm_to_completion(machine, factory.entry_proto()),
+        Run::complete,
     )?;
 
     let e2e_samples = e2e::measure_e2e(session, &loaded, runs, opts.warmup, &factory)?;
@@ -78,9 +77,9 @@ pub fn run(
         PhaseStats::from_samples("check", &samples.check),
         PhaseStats::from_samples("compile", &samples.lower),
         PhaseStats::from_samples("optimize", &samples.optimize),
-        PhaseStats::from_samples("execute (warm)", &exec_samples),
+        PhaseStats::from_samples("execute", &exec_samples),
     ];
-    let execute = phases.iter().find(|p| p.name == "execute (warm)");
+    let execute = phases.iter().find(|p| p.name == "execute");
 
     vn_jit_image::JIT_STATS.reset();
     vn_jit_image::stats::start_recording();

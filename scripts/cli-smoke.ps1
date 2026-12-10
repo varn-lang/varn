@@ -343,7 +343,7 @@ print(work());'
     $record = Get-Content $json -Raw | ConvertFrom-Json
     $same = Vn bench $f --runs 4 --baseline $json --max-regression 900
     foreach ($phase in $record.phases) {
-        if ($phase.name -eq "execute (warm)") { $phase.mean_ns = [long]($phase.mean_ns / 20); $phase.p50_ns = [long]($phase.p50_ns / 20); $phase.ci95_ns = 1 }
+        if ($phase.name -eq "execute") { $phase.mean_ns = [long]($phase.mean_ns / 20); $phase.p50_ns = [long]($phase.p50_ns / 20); $phase.ci95_ns = 1 }
     }
     $fast = Join-Path $work "bench\gate-fast.json"
     $record | ConvertTo-Json -Depth 8 | Set-Content $fast -Encoding utf8

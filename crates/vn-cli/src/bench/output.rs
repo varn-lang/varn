@@ -12,7 +12,7 @@ use super::{BenchOpts, Format};
 use crate::error::CliError;
 
 const RECORDED_FUNCTIONS: usize = 30;
-const GATED_PHASE: &str = "execute (warm)";
+const GATED_PHASE: &str = "execute";
 
 pub fn emit(
     opts: &BenchOpts,

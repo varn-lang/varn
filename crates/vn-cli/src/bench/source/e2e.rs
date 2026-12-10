@@ -11,6 +11,7 @@ pub(super) fn measure_e2e(
 
     let once = || -> Result<Duration, String> {
         let cold = session.isolated();
+        let image = factory.load();
         let start = Instant::now();
         let compilation = cold.compile(source.clone(), Request::executable(CachePolicy::Bypass));
         let link: Duration = compilation
@@ -23,8 +24,8 @@ pub(super) fn measure_e2e(
 
         vn_native_core::reset_testing_counters();
 
-        let mut machine = factory.build();
-        run_vm_to_completion(&mut machine, Rc::new(executable.entry_proto))?;
+        let mut run = factory.boot(image.with_entry(executable.entry_proto));
+        run.complete()?;
         Ok(start.elapsed().saturating_sub(link))
     };
 

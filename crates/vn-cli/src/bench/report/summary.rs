@@ -271,7 +271,7 @@ impl Summary<'_> {
         let noisy = self
             .phases
             .iter()
-            .find(|p| p.name == "execute (warm)")
+            .find(|p| p.name == "execute")
             .is_some_and(|p| p.cv() >= CV_UNRELIABLE);
         if noisy {
             eprintln!("warning: execute cv is above 10%, the run is not reliable");
