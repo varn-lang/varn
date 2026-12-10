@@ -235,10 +235,10 @@ pub(super) fn measure_benchmarks(
         let resolved = if let (Some(rw_name), Some(_rw)) = (&best_rival, best_rival_work) {
             match (work_stats.get("vn"), work_stats.get(rw_name)) {
                 (Some(vn_w), Some(rival_w)) => {
-                    let non_overlapping = (vn_w.max < rival_w.min) || (rival_w.max < vn_w.min);
+                    let separated = (vn_w.p75 < rival_w.p25) || (rival_w.p75 < vn_w.p25);
                     let significant_diff =
                         (vn_w.median - rival_w.median).abs() / rival_w.median.max(0.1) > 0.05;
-                    non_overlapping || significant_diff
+                    separated && significant_diff
                 }
                 _ => false,
             }

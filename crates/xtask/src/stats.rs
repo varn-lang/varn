@@ -26,6 +26,8 @@ pub(super) struct SampleStats {
     pub(super) median: f64,
     pub(super) min: f64,
     pub(super) max: f64,
+    pub(super) p25: f64,
+    pub(super) p75: f64,
     pub(super) mean: f64,
     pub(super) stddev: f64,
     pub(super) p95: f64,
@@ -39,6 +41,8 @@ impl SampleStats {
                 median: 0.0,
                 min: 0.0,
                 max: 0.0,
+                p25: 0.0,
+                p75: 0.0,
                 mean: 0.0,
                 stddev: 0.0,
                 p95: 0.0,
@@ -56,6 +60,8 @@ impl SampleStats {
 
         let min = sorted[0];
         let max = sorted[count - 1];
+        let p25 = sorted[(count - 1) / 4];
+        let p75 = sorted[(count - 1) * 3 / 4];
 
         let sum: f64 = sorted.iter().sum();
         let mean = sum / (count as f64);
@@ -77,6 +83,8 @@ impl SampleStats {
             median: round1(median),
             min: round1(min),
             max: round1(max),
+            p25: round1(p25),
+            p75: round1(p75),
             mean: round1(mean),
             stddev: round1(stddev),
             p95: round1(p95),
