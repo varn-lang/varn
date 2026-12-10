@@ -106,6 +106,13 @@ pub(super) fn emit(
             "bigint",
             |l| matches!(l, Literal::BigInt(n) if n.to_string() == digits.as_ref()),
         )?)
+    } else if let SsaOp::ConstType(desc) = op {
+        Out::Boxed(pool::literal(
+            b,
+            ctx,
+            "type",
+            |l| matches!(l, Literal::Type(t) if t.as_ref() == desc.as_ref()),
+        )?)
     } else if let SsaOp::ConstDecimal(value) = op {
         Out::Boxed(pool::literal(
             b,

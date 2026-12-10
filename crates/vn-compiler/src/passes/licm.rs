@@ -199,6 +199,7 @@ fn is_transparent(kind: &SsaOp) -> bool {
             | SsaOp::ConstStr(_)
             | SsaOp::ConstChar(_)
             | SsaOp::ConstDecimal(_)
+            | SsaOp::ConstType(_)
             | SsaOp::ConstBigInt(_)
             | SsaOp::ConstNull
             | SsaOp::Binary { .. }

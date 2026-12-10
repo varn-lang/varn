@@ -86,6 +86,7 @@ pub enum SsaOp {
     ConstBigInt(std::sync::Arc<str>),
 
     ConstDecimal(bigdecimal::BigDecimal),
+    ConstType(std::sync::Arc<str>),
 
     MakeEnumVariant {
         def: std::sync::Arc<crate::value::VariantDef>,

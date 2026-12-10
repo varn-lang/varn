@@ -19,6 +19,10 @@ pub(crate) fn emit_call_native_op(
         return heap::emit_unary_boxed(b, ctx, values, object, ctx.helpers.to_string);
     }
     let receiver = heap::boxed_value(b, ctx, values, object)?;
+    if args.len() == 1 && op_id == vn_core::runtime_ops::RuntimeOp::Stamp.id() {
+        let (_, token_payload) = heap::boxed_parts(b, ctx, values, args[0])?;
+        return Ok(emit_stamp(b, receiver, token_payload));
+    }
     if args.len() <= 1 && op_id == vn_core::op_id::KnownOp::GeneratorNext.id() {
         return emit_generator_next(b, ctx, receiver);
     }
@@ -384,4 +388,42 @@ fn emit_generator_next(
         ctx.helpers,
         exec_ctx,
     ))
+}
+
+fn emit_stamp(b: &mut FunctionBuilder, value: Value, token: Value) -> Value {
+    use cranelift_codegen::ir::condcodes::IntCC;
+    use cranelift_codegen::ir::MemFlagsData;
+    let (tag, cell) = b.ins().isplit(value);
+    let kind = b.ins().band_imm_u(tag, 0xff);
+    let is_heap = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, kind, vn_types::vm_value::KIND_HEAP as i64);
+    let held_block = b.create_block();
+    let write_block = b.create_block();
+    let done_block = b.create_block();
+    b.ins().brif(is_heap, held_block, &[], done_block, &[]);
+
+    b.switch_to_block(held_block);
+    let held = b.ins().load(
+        types::I32,
+        MemFlagsData::trusted(),
+        cell,
+        vn_types::cell::HEADER_TYPE_OFF as i32,
+    );
+    let unset = b.ins().iadd_imm_u(held, 1);
+    let unset = b.ins().icmp_imm_u(IntCC::UnsignedLessThanOrEqual, unset, 1);
+    b.ins().brif(unset, write_block, &[], done_block, &[]);
+
+    b.switch_to_block(write_block);
+    let id = b.ins().ireduce(types::I32, token);
+    b.ins().store(
+        MemFlagsData::trusted(),
+        id,
+        cell,
+        vn_types::cell::HEADER_TYPE_OFF as i32,
+    );
+    b.ins().jump(done_block, &[]);
+
+    b.switch_to_block(done_block);
+    value
 }

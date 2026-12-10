@@ -12,6 +12,7 @@ impl SsaOp {
             | SsaOp::ConstChar(_)
             | SsaOp::ConstBigInt(_)
             | SsaOp::ConstDecimal(_)
+            | SsaOp::ConstType(_)
             | SsaOp::MakeEnumVariant { .. }
             | SsaOp::LoadGlobalIdx(_)
             | SsaOp::LoadNativeGlobalIdx(_)
@@ -185,6 +186,7 @@ impl SsaOp {
             | SsaOp::ConstChar(_)
             | SsaOp::ConstBigInt(_)
             | SsaOp::ConstDecimal(_)
+            | SsaOp::ConstType(_)
             | SsaOp::MakeEnumVariant { .. }
             | SsaOp::LoadGlobalIdx(_)
             | SsaOp::LoadNativeGlobalIdx(_)

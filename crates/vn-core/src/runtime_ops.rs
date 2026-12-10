@@ -21,7 +21,7 @@ crate::named_enum! {
         Fits => "fits",
         Reify => "reify",
         ReifyIn => "reify-in",
-        Instantiate => "instantiate",
+        Stamp => "stamp",
         TypeArgs => "type-args",
     }
 }

@@ -90,6 +90,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::ConstStr(_)
                 | SsaOp::ConstChar(_)
                 | SsaOp::ConstDecimal(_)
+                | SsaOp::ConstType(_)
                 | SsaOp::ConstBigInt(_)
                 | SsaOp::Binary { .. }
                 | SsaOp::Unary { .. }
@@ -186,6 +187,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::ConstStr(_)
         | SsaOp::ConstChar(_)
         | SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::ConstBigInt(_)
         | SsaOp::ConstNull
         | SsaOp::LoadGlobal(_)

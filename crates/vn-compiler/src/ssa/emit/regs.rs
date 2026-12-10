@@ -165,6 +165,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::ConstStr(_)
         | SsaOp::ConstChar(_)
         | SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::ConstBigInt(_)
         | SsaOp::ConstNull
         | SsaOp::Binary { .. }

@@ -63,7 +63,8 @@ pub(crate) fn exec_native_op(
                     | vn_types::chunk::Literal::BigInt(_)
                     | vn_types::chunk::Literal::Decimal(_)
                     | vn_types::chunk::Literal::Char(_)
-                    | vn_types::chunk::Literal::U64(_),
+                    | vn_types::chunk::Literal::U64(_)
+                    | vn_types::chunk::Literal::Type(_),
                 ))
                 | Some(vn_types::chunk::PoolEntry::Function(_))
                 | Some(vn_types::chunk::PoolEntry::Shape(_))

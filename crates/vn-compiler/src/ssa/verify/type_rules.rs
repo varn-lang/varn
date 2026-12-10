@@ -194,6 +194,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
             }
         }
         SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::ConstBigInt(_)
         | SsaOp::ConstNull
         | SsaOp::LoadGlobal(_)

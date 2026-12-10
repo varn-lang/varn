@@ -163,6 +163,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         | SsaOp::ConstChar(..)
         | SsaOp::ConstBigInt(..)
         | SsaOp::ConstDecimal(..)
+        | SsaOp::ConstType(..)
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::LoadNativeGlobalIdx(..)

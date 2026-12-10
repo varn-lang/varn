@@ -185,6 +185,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::LoadUpvalue(i) => Key::Upvalue(*i),
 
         SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::StoreGlobal { .. }
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::StoreUpvalue { .. }

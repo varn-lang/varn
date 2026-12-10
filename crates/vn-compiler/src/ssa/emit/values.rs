@@ -39,6 +39,7 @@ pub(super) fn emit_value(
         SsaOp::ConstStr(s) => scalars::emit_const_str(chunk, d, s, line),
         SsaOp::ConstChar(c) => scalars::emit_const_char(chunk, d, *c, line),
         SsaOp::ConstDecimal(dec) => scalars::emit_const_decimal(chunk, d, dec, line),
+        SsaOp::ConstType(desc) => scalars::emit_const_type(chunk, d, desc, line),
         SsaOp::ConstBigInt(n) => scalars::emit_const_bigint(chunk, d, n, line)?,
         SsaOp::ConstNull => scalars::emit_const_null(chunk, d, line),
         SsaOp::Binary { op, lhs, rhs } => {

@@ -47,15 +47,21 @@ impl<'m> Describer<'m> {
         }
     }
 
-    pub(crate) fn witness_of_class(&mut self, class: &Arc<str>) -> u32 {
-        let binding = self
+    pub(crate) fn level_of(&self, class: &Arc<str>) -> u32 {
+        let mut parent = self
             .tir
             .classes
             .iter()
             .find(|info| info.name == *class)
-            .and_then(|info| info.import_binding.clone())
-            .unwrap_or_else(|| class.clone());
-        self.witness(&binding)
+            .and_then(|info| info.parent);
+        let mut level = 0;
+        while let Some(info) = parent.and_then(|id| self.tir.class(id))
+            && (level as usize) < self.tir.classes.len()
+        {
+            level += 1;
+            parent = info.parent;
+        }
+        level
     }
 
     fn param(&mut self, id: ParamId) -> TypeDesc {
@@ -91,7 +97,7 @@ impl<'m> Describer<'m> {
         }
         self.uses_receiver = true;
         TypeDesc::Param {
-            owner: self.witness_of_class(&owner),
+            owner: self.level_of(&owner),
             index: u32::from(index),
             name,
         }

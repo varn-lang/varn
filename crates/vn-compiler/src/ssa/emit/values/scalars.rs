@@ -35,6 +35,11 @@ pub(super) fn emit_const_str(chunk: &mut Chunk, d: u8, s: &Arc<str>, line: u32) 
     chunk.emit_rc(OpCode::LoadConst, d, idx, line);
 }
 
+pub(super) fn emit_const_type(chunk: &mut Chunk, d: u8, desc: &Arc<str>, line: u32) {
+    let idx = chunk.add_constant(PoolEntry::Literal(Literal::Type(Arc::clone(desc))));
+    chunk.emit_rc(OpCode::LoadConst, d, idx, line);
+}
+
 pub(super) fn emit_const_char(chunk: &mut Chunk, d: u8, c: char, line: u32) {
     let idx = chunk.add_constant(PoolEntry::Literal(Literal::Char(c)));
     chunk.emit_rc(OpCode::LoadConst, d, idx, line);

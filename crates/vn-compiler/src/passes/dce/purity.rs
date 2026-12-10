@@ -23,6 +23,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | ConstStr(_)
         | ConstChar(_)
         | ConstDecimal(_)
+        | ConstType(_)
         | ConstBigInt(_)
         | ConstNull
         | LoadGlobal(_)

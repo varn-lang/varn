@@ -9,13 +9,7 @@ pub trait Boundary {
         receiver: VmValue,
         witnesses: &[VmValue],
     ) -> NativeFnResult;
-    fn instantiate(
-        &mut self,
-        value: VmValue,
-        desc: VmValue,
-        receiver: VmValue,
-        witnesses: &[VmValue],
-    ) -> NativeFnResult;
+    fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult;
     fn type_args(
         &mut self,
         receiver: VmValue,

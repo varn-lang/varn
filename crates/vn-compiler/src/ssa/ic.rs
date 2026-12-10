@@ -117,6 +117,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::ConstStr(_)
         | SsaOp::ConstChar(_)
         | SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::ConstBigInt(_)
         | SsaOp::ConstNull
         | SsaOp::Binary { .. }

@@ -149,6 +149,15 @@ impl<'m> Builder<'m> {
         let held = self.value_ty(value);
         let mut describer = self.describer();
         let desc = describer.describe(ty)?;
+        let born = if let TypeDesc::Nullable(inner) = &desc {
+            inner
+        } else {
+            &desc
+        };
+        if is_constant(&describer, born) && !born.holds_collections() {
+            let token = self.constant_type(born);
+            return Ok(self.stamp(value, token));
+        }
         let (op, receiver) = match self.type_source(&describer)? {
             Some(source) => (RuntimeOp::ReifyIn, Some(source)),
             None => (RuntimeOp::Reify, None),
@@ -185,7 +194,14 @@ impl<'m> Builder<'m> {
             owner: FUNCTION_BINDING,
             args,
         }]);
-        let source = self.type_source_or_null(&describer)?;
+        self.type_token(&describer, desc)
+    }
+
+    fn type_token(&mut self, describer: &Describer<'_>, desc: TypeDesc) -> Result<Value> {
+        if is_constant(describer, &desc) {
+            return Ok(self.constant_type(&desc));
+        }
+        let source = self.type_source_or_null(describer)?;
         Ok(self.call_typed_op(
             source,
             &desc,
@@ -194,6 +210,26 @@ impl<'m> Builder<'m> {
             BackendTy::Dynamic(DynReason::Boxed),
             RuntimeOp::TypeArgs.id(),
         ))
+    }
+
+    fn constant_type(&mut self, desc: &TypeDesc) -> Value {
+        self.emit(
+            SsaOp::ConstType(Arc::from(desc.encode())),
+            BackendTy::Dynamic(DynReason::Boxed),
+        )
+    }
+
+    fn stamp(&mut self, value: Value, token: Value) -> Value {
+        let held = self.value_ty(value);
+        let stamped = self.emit(
+            SsaOp::CallNativeOp {
+                object: value,
+                args: vec![token],
+                op_id: RuntimeOp::Stamp.id(),
+            },
+            BackendTy::Dynamic(DynReason::Boxed),
+        );
+        self.emit(SsaOp::Cast { operand: stamped }, held)
     }
 
     fn running_function(&self) -> Option<&'m vn_tir::TirFunction> {
@@ -286,17 +322,16 @@ impl<'m> Builder<'m> {
     pub(super) fn instantiate(
         &mut self,
         instance: Value,
-        class_value: Value,
         class: ClassId,
         type_args: &[BackendTy],
     ) -> Result<()> {
         let mut describer = self.describer();
         let mut bindings = Vec::new();
-        let mut depth = 0;
         let mut current = Some(class);
         let mut args: Vec<BackendTy> = type_args.to_vec();
+        let mut visited = 0;
         while let Some(id) = current
-            && depth as usize <= self.tir.classes.len()
+            && visited <= self.tir.classes.len()
             && let Some(info) = self.tir.class(id)
         {
             let described: Vec<TypeDesc> = args
@@ -305,29 +340,29 @@ impl<'m> Builder<'m> {
                 .collect::<Result<_>>()?;
             if !described.is_empty() {
                 bindings.push(Binding {
-                    owner: depth,
+                    owner: describer.level_of(&info.name),
                     args: described.clone(),
                 });
                 describer.substitutions.push((info.name.clone(), described));
             }
             args = info.parent_args.clone();
             current = info.parent;
-            depth += 1;
+            visited += 1;
         }
         if bindings.is_empty() {
             return Ok(());
         }
-        let receiver = self.type_source_or_null(&describer)?;
-        self.call_typed_op(
-            instance,
-            &TypeDesc::Instance(bindings),
-            &describer.witnesses,
-            &[receiver, class_value],
-            BackendTy::Dynamic(DynReason::Boxed),
-            RuntimeOp::Instantiate.id(),
-        );
+        let token = self.type_token(&describer, TypeDesc::Instance(bindings))?;
+        self.stamp(instance, token);
         Ok(())
     }
+}
+
+fn is_constant(describer: &Describer<'_>, desc: &TypeDesc) -> bool {
+    describer.witnesses.is_empty()
+        && !describer.uses_receiver
+        && !describer.uses_type_args
+        && desc.is_closed()
 }
 
 pub(super) fn owner_of(

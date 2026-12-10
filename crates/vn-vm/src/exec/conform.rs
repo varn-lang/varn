@@ -52,7 +52,7 @@ pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
     }
 }
 
-pub(crate) const UNPROVABLE: u32 = u32::MAX;
+pub(crate) use vn_types::cell::TYPE_UNPROVABLE as UNPROVABLE;
 
 pub(crate) fn reify_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let [value, desc, receiver, witnesses @ ..] = args else {
@@ -64,15 +64,13 @@ pub(crate) fn reify_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Nati
     }
 }
 
-pub(crate) fn instantiate_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, desc, receiver, witnesses @ ..] = args else {
-        return Err(mismatch("instantiate: missing type descriptor".to_string()));
+pub(crate) fn stamp_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [value, token] = args else {
+        return Err(mismatch("stamp: expected a value and its type".to_string()));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.instantiate(*value, *desc, *receiver, witnesses),
-        None => Err(mismatch(
-            "instantiate: this context has no heap".to_string(),
-        )),
+        Some(boundary) => boundary.stamp(*value, *token),
+        None => Err(mismatch("stamp: this context has no heap".to_string())),
     }
 }
 

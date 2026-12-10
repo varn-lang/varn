@@ -10,7 +10,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         SsaOp::ConstStr(_) => Some(BackendTy::Str),
 
         SsaOp::ConstChar(_) => Some(BackendTy::Char),
-        SsaOp::ConstDecimal(_) | SsaOp::ConstBigInt(_) => {
+        SsaOp::ConstDecimal(_) | SsaOp::ConstBigInt(_) | SsaOp::ConstType(_) => {
             Some(BackendTy::Dynamic(DynReason::Boxed))
         }
         SsaOp::ConstNull => Some(BackendTy::Dynamic(DynReason::Boxed)),

@@ -1,7 +1,7 @@
-use crate::exec::conform::{mismatch, parse_descriptor, Scope, UNPROVABLE};
+use crate::exec::conform::{parse_descriptor, Scope, UNPROVABLE};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
-use vn_core::type_desc::{Binding, FieldDesc, FUNCTION_BINDING};
+use vn_core::type_desc::{Binding, FieldDesc};
 use vn_core::TypeDesc;
 use vn_types::NativeFnResult;
 
@@ -15,7 +15,6 @@ pub(crate) fn identity(
         heap,
         witnesses,
         receiver: 0,
-        class: None,
     }
     .of(desc, scope, 0);
     heap.intern_type(canonical)
@@ -40,26 +39,36 @@ pub(crate) fn reify_in(
     ) {
         return Ok(value);
     }
-    let type_id = born_in(heap, desc, receiver, None, witnesses)?;
+    let type_id = born_in(heap, desc, receiver, witnesses)?;
     heap.set_type_id(at, if type_id == 0 { UNPROVABLE } else { type_id });
     Ok(value)
 }
 
-pub(crate) fn instantiate(
-    heap: &Heap,
-    value: VmValue,
-    desc: VmValue,
-    receiver: VmValue,
-    witnesses: &[VmValue],
-) -> NativeFnResult {
-    let [class, witnesses @ ..] = witnesses else {
-        return Err(mismatch("instantiate: missing the class".to_string()));
-    };
-    if let Some(at) = heap.heap_ref(value) {
-        let type_id = born_in(heap, desc, receiver, Some(*class), witnesses)?;
-        heap.set_type_id(at, type_id);
+pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResult {
+    if let Some(at) = heap
+        .heap_ref(value)
+        .filter(|&at| matches!(heap.type_id(at), 0 | UNPROVABLE))
+    {
+        heap.set_type_id(at, token.token_type().unwrap_or(UNPROVABLE));
     }
     Ok(value)
+}
+
+pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
+    if let Some(birth) = heap.birth(text, &[], &[]) {
+        return VmValue::type_token(birth.type_id);
+    }
+    let type_id = parse_descriptor(text).map_or(0, |desc| identity(heap, &desc, None, &[]));
+    heap.remember_birth(
+        text,
+        &[],
+        &[],
+        Birth {
+            type_id,
+            nested: false,
+        },
+    );
+    VmValue::type_token(type_id)
 }
 
 pub(crate) fn type_args(
@@ -68,7 +77,7 @@ pub(crate) fn type_args(
     desc: VmValue,
     witnesses: &[VmValue],
 ) -> NativeFnResult {
-    let type_id = born_in(heap, desc, receiver, None, witnesses)?;
+    let type_id = born_in(heap, desc, receiver, witnesses)?;
     Ok(VmValue::type_token(type_id))
 }
 
@@ -76,17 +85,13 @@ fn born_in(
     heap: &Heap,
     desc: VmValue,
     receiver: VmValue,
-    class: Option<VmValue>,
     witnesses: &[VmValue],
 ) -> Result<u32, vn_types::NativeError> {
     let receiver = receiver
         .token_type()
         .or_else(|| heap.heap_ref(receiver).map(|at| heap.type_id(at)))
         .unwrap_or(0);
-    let context = [
-        VmValue::from_int(i64::from(receiver)),
-        class.unwrap_or_else(VmValue::null),
-    ];
+    let context = [VmValue::from_int(i64::from(receiver))];
     let text = heap.str_repr_borrowed(desc);
     if let Some(birth) = heap.birth(&text, witnesses, &context) {
         return Ok(birth.type_id);
@@ -101,7 +106,6 @@ fn born_in(
         heap,
         witnesses,
         receiver,
-        class,
     }
     .of(declared, None, 0);
     let type_id = if canonical.is_closed() {
@@ -121,7 +125,6 @@ struct Canon<'a> {
     heap: &'a Heap,
     witnesses: &'a [VmValue],
     receiver: u32,
-    class: Option<VmValue>,
 }
 
 impl Canon<'_> {
@@ -135,31 +138,7 @@ impl Canon<'_> {
         u32::MAX
     }
 
-    fn ancestor_identity(&self, depth: u32) -> u32 {
-        let class = self
-            .class
-            .and_then(|value| self.heap.heap_ref(value))
-            .and_then(|at| self.heap.get(at));
-        let Some(HeapObj::Class(class)) = class else {
-            return u32::MAX;
-        };
-        let mut current = class.clone();
-        for _ in 0..depth {
-            let parent = current.superclass.borrow().clone();
-            match parent {
-                Some(parent) => current = parent,
-                None => return u32::MAX,
-            }
-        }
-        current.id
-    }
-
     fn bound(&self, owner: u32, index: u32) -> TypeDesc {
-        let owner = if owner == FUNCTION_BINDING {
-            FUNCTION_BINDING
-        } else {
-            self.class_identity(owner)
-        };
         let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(self.receiver) else {
             return TypeDesc::Erased;
         };
@@ -233,11 +212,7 @@ impl Canon<'_> {
                 bindings
                     .iter()
                     .map(|binding| Binding {
-                        owner: if binding.owner == FUNCTION_BINDING {
-                            FUNCTION_BINDING
-                        } else {
-                            self.ancestor_identity(binding.owner)
-                        },
+                        owner: binding.owner,
                         args: self.all(&binding.args, scope, depth),
                     })
                     .collect(),

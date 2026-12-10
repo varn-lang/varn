@@ -82,8 +82,8 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         crate::exec::conform::reify_in_native,
     ),
     (
-        vn_core::runtime_ops::RuntimeOp::Instantiate,
-        crate::exec::conform::instantiate_native,
+        vn_core::runtime_ops::RuntimeOp::Stamp,
+        crate::exec::conform::stamp_native,
     ),
     (
         vn_core::runtime_ops::RuntimeOp::TypeArgs,
@@ -438,14 +438,8 @@ impl Boundary for ExecCtx {
         crate::exec::reified::reify_in(&self.heap, value, desc, receiver, witnesses)
     }
 
-    fn instantiate(
-        &mut self,
-        value: VmValue,
-        desc: VmValue,
-        receiver: VmValue,
-        witnesses: &[VmValue],
-    ) -> NativeFnResult {
-        crate::exec::reified::instantiate(&self.heap, value, desc, receiver, witnesses)
+    fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult {
+        crate::exec::reified::stamp(&self.heap, value, token)
     }
 
     fn type_args(

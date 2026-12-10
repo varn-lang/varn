@@ -74,6 +74,7 @@ fn const_hint(entry: &PoolEntry) -> String {
             Literal::Decimal(d) => format!("{GREEN}{d}d{R}"),
             Literal::Char(c) => format!("{GREEN}'{c}'{R}"),
             Literal::U64(n) => format!("{GREEN}{n}u64{R}"),
+            Literal::Type(desc) => format!("{GREEN}type {desc}{R}"),
         },
         PoolEntry::Function(f) => {
             let fname = f.name.as_deref().unwrap_or("<anon>");

@@ -15,7 +15,7 @@ use std::alloc::{alloc_zeroed, dealloc};
 use std::ptr::NonNull;
 use vn_types::cell::{
     cells_per_block, class_for, CELL_CLASSES, CELL_CLASS_LARGE, HEADER_BYTES, HEADER_CLASS_OFF,
-    HEADER_KIND_OFF, HEADER_STATE_OFF,
+    HEADER_KIND_OFF, HEADER_STATE_OFF, HEADER_TYPE_OFF,
 };
 use vn_types::HeapRef;
 
@@ -31,6 +31,7 @@ const _: () = assert!(HEADER_BYTES == std::mem::size_of::<ObjHeader>());
 const _: () = assert!(HEADER_STATE_OFF == std::mem::offset_of!(ObjHeader, state));
 const _: () = assert!(HEADER_KIND_OFF == std::mem::offset_of!(ObjHeader, kind));
 const _: () = assert!(HEADER_CLASS_OFF == std::mem::offset_of!(ObjHeader, class));
+const _: () = assert!(HEADER_TYPE_OFF == std::mem::offset_of!(ObjHeader, type_id));
 
 #[repr(C)]
 pub(in crate::heap) struct ObjHeader {

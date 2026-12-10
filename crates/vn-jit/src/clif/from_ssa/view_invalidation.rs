@@ -9,6 +9,7 @@ pub(super) fn may_collect(ssa: &SsaProto, op: &SsaOp) -> bool {
             | SsaOp::ConstChar(_)
             | SsaOp::ConstBigInt(_)
             | SsaOp::ConstDecimal(_)
+            | SsaOp::ConstType(_)
             | SsaOp::This
     );
     !allocation_free && !keeps_views(ssa, op)
@@ -96,6 +97,7 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::ConstChar(_)
         | SsaOp::ConstBigInt(_)
         | SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::LoadNativeGlobalIdx(_)
         | SsaOp::Try { .. }

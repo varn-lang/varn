@@ -73,13 +73,10 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 
 ## Pendiente de la fase 1
 
-- El sellado es una llamada nativa por nacimiento: `http_routing` pasa de unos
-  160 a unos 205 ms (+30 %); el resto de la batería queda dentro del ruido. Se
-  quita con una instrucción propia que el JIT resuelva en línea.
-- Sellar una instancia genérica cuesta otra llamada nativa y le quita al
-  optimizador la posibilidad de no reservarla: un millón de `new Box<int>` en un
-  bucle pasa de unos 25-35 a 60-65 ms. La misma instrucción lo resuelve.
-- Llamar a una función genérica construye la ficha con otra llamada nativa,
-  use o no `T`: un millón de llamadas pasa de unos 17 a 46 ms. La misma
-  instrucción lo resuelve.
+- Un tipo que se conoce entero al compilar es una constante del bytecode, que
+  la VM resuelve al cargar la función; sellar es escribirlo en la cabecera, en
+  línea en el JIT. Siguen pagando una llamada nativa los tipos que nombran una
+  clase o un enum, los que dependen de un `T` y los contenedores anidados.
+- Sellar una instancia genérica le quita al optimizador la posibilidad de no
+  reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.

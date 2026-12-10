@@ -22,6 +22,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::ConstStr(_)
         | other @ SsaOp::ConstChar(_)
         | other @ SsaOp::ConstDecimal(_)
+        | other @ SsaOp::ConstType(_)
         | other @ SsaOp::ConstBigInt(_)
         | other @ SsaOp::ConstNull
         | other @ SsaOp::LoadGlobal(_)

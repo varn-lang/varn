@@ -265,6 +265,7 @@ pub(super) fn emit_inst(
         | SsaOp::ConstChar(_)
         | SsaOp::ConstBigInt(_)
         | SsaOp::ConstDecimal(_)
+        | SsaOp::ConstType(_)
         | SsaOp::MakeEnumVariant { .. }
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)

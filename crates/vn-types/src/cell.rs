@@ -21,6 +21,8 @@ pub const HEADER_BYTES: usize = 8;
 pub const HEADER_STATE_OFF: usize = 0;
 pub const HEADER_KIND_OFF: usize = 1;
 pub const HEADER_CLASS_OFF: usize = 2;
+pub const HEADER_TYPE_OFF: usize = 4;
+pub const TYPE_UNPROVABLE: u32 = u32::MAX;
 
 pub const CELL_CLASS_LARGE: u8 = u8::MAX;
 

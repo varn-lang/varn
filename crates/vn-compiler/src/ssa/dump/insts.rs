@@ -10,6 +10,7 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::ConstStr(s) => format!("str {s:?}"),
         SsaOp::ConstChar(c) => format!("char {c:?}"),
         SsaOp::ConstDecimal(d) => format!("decimal {d}"),
+        SsaOp::ConstType(desc) => format!("type {desc}"),
         SsaOp::ConstBigInt(n) => format!("bigint {n}"),
         SsaOp::ConstNull => "null".to_owned(),
         SsaOp::Binary { op, lhs, rhs } => {

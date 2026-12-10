@@ -44,7 +44,7 @@ impl<'m> Builder<'m> {
                         },
                         ty,
                     );
-                    self.instantiate(inst, cv, class, type_args)?;
+                    self.instantiate(inst, class, type_args)?;
                     let bound = self.emit(
                         SsaOp::GetSlotMethod { object: inst, slot },
                         BackendTy::Dynamic(DynReason::Runtime),
@@ -53,7 +53,7 @@ impl<'m> Builder<'m> {
                     return Ok(inst);
                 }
                 let inst = self.lower_call(cv, args, ty)?;
-                self.instantiate(inst, cv, class, type_args)?;
+                self.instantiate(inst, class, type_args)?;
                 return Ok(inst);
             }
             let argv = self.lower_args(args)?;
@@ -64,7 +64,7 @@ impl<'m> Builder<'m> {
                 },
                 ty,
             );
-            self.instantiate(inst, cv, class, type_args)?;
+            self.instantiate(inst, class, type_args)?;
             if let Some(slot) = self
                 .tir
                 .class(class)
@@ -99,7 +99,7 @@ impl<'m> Builder<'m> {
             .filter(|def| def.decorators.is_empty() && self.ancestry_is_local(def));
         let Some(def) = static_def else {
             let inst = self.lower_call(cv, args, ty)?;
-            self.instantiate(inst, cv, class, type_args)?;
+            self.instantiate(inst, class, type_args)?;
             return Ok(inst);
         };
         if !spreads && let Some(func) = self.inlinable_constructor(def, args) {
@@ -111,7 +111,7 @@ impl<'m> Builder<'m> {
                 },
                 ty,
             );
-            self.instantiate(inst, cv, class, type_args)?;
+            self.instantiate(inst, class, type_args)?;
             self.inline_constructor(func, args, argv, inst)?;
             return Ok(inst);
         }
@@ -123,7 +123,7 @@ impl<'m> Builder<'m> {
                 },
                 ty,
             );
-            self.instantiate(inst, cv, class, type_args)?;
+            self.instantiate(inst, class, type_args)?;
             if let Some(slot) = self
                 .tir
                 .class(class)
@@ -147,7 +147,7 @@ impl<'m> Builder<'m> {
             },
             ty,
         );
-        self.instantiate(inst, cv, class, type_args)?;
+        self.instantiate(inst, class, type_args)?;
         if let Some(slot) = self
             .tir
             .class(class)
