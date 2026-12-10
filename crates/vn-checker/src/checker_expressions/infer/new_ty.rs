@@ -204,9 +204,7 @@ impl<'r> Checker<'r> {
         let vn_core::ast::ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind else {
             return Vec::new();
         };
-        bind.scopes
-            .get(bind.global_scope)
-            .resolve(*name, &bind.scopes)
+        bind.type_symbol(bind.interner.resolve(*name))
             .map(|sid| bind.arena.get(sid).type_param_defaults.clone())
             .unwrap_or_default()
     }

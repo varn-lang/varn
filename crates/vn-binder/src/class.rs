@@ -38,6 +38,7 @@ impl<'r> super::Binder<'r> {
             .collect();
         sym.decorated = !c.decorators.is_empty();
         let sym_id = self.define(name_atom, sym);
+        self.type_symbols.insert(name.clone(), sym_id);
         crate::decorator_attrs::record_decorators(self, sym_id, &c.decorators);
         if c.id.is_some() {
             self.note_type_decl(&name, self.current, c.range);
@@ -191,14 +192,15 @@ impl<'r> super::Binder<'r> {
         if parent_args.is_empty() {
             return FxHashMap::default();
         }
-        let Some(atom) = self.interner.get(parent_name) else {
-            return FxHashMap::default();
-        };
-        let mut scope = self.current;
-        while let Some(parent) = self.scopes.get(scope).parent {
-            scope = parent;
-        }
-        let Some(sid) = self.scopes.get(scope).resolve(atom, &self.scopes) else {
+        let declared = self.type_symbols.get(parent_name).copied().or_else(|| {
+            let atom = self.interner.get(parent_name)?;
+            let mut scope = self.current;
+            while let Some(parent) = self.scopes.get(scope).parent {
+                scope = parent;
+            }
+            self.scopes.get(scope).resolve(atom, &self.scopes)
+        });
+        let Some(sid) = declared else {
             return FxHashMap::default();
         };
         self.arena

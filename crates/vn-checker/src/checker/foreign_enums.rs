@@ -88,14 +88,7 @@ impl Checker<'_> {
 
     fn declared_type_params(owner: &BindResult, name: &str) -> Vec<Arc<str>> {
         owner
-            .interner
-            .get(name)
-            .and_then(|atom| {
-                owner
-                    .scopes
-                    .get(owner.global_scope)
-                    .resolve(atom, &owner.scopes)
-            })
+            .type_symbol(name)
             .map(|id| {
                 owner
                     .arena

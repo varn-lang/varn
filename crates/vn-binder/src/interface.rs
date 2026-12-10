@@ -37,7 +37,8 @@ impl<'r> super::Binder<'r> {
             .iter()
             .map(|t| t.default.as_ref().map(|given| self.resolve_type(given)))
             .collect();
-        self.define(i.id, sym);
+        let sym_id = self.define(i.id, sym);
+        self.type_symbols.insert(id_rc.clone(), sym_id);
 
         let child = self
             .scopes

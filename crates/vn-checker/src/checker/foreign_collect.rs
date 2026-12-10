@@ -276,14 +276,7 @@ impl Checker<'_> {
         let constructor =
             Some(self.effective_ctor_ty(name.as_ref(), OwnerRef::Foreign(owner.clone())));
         let decorated = owner
-            .interner
-            .get(name.as_ref())
-            .and_then(|atom| {
-                owner
-                    .scopes
-                    .get(owner.global_scope)
-                    .resolve(atom, &owner.scopes)
-            })
+            .type_symbol(name.as_ref())
             .is_none_or(|sid| owner.arena.get(sid).decorated);
         let import_binding = bind
             .global_symbols()

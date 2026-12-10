@@ -70,9 +70,7 @@ impl<'r> Checker<'r> {
                 && let Some(db) = &def_bind
             {
                 params = db
-                    .interner
-                    .get(p.as_ref())
-                    .and_then(|atom| db.scopes.get(db.global_scope).resolve(atom, &db.scopes))
+                    .type_symbol(p.as_ref())
                     .map(|sid| {
                         db.arena
                             .get(sid)

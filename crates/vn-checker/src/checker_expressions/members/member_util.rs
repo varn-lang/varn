@@ -33,13 +33,7 @@ pub(crate) fn class_type_params(
 }
 
 fn params_in(name: &str, bind: &BindResult) -> Vec<Arc<str>> {
-    bind.interner
-        .get(name)
-        .and_then(|atom| {
-            bind.scopes
-                .get(bind.global_scope)
-                .resolve(atom, &bind.scopes)
-        })
+    bind.type_symbol(name)
         .map(|sid| {
             bind.arena
                 .get(sid)

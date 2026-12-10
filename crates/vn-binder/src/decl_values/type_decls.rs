@@ -83,7 +83,8 @@ impl<'r> super::super::Binder<'r> {
             .iter()
             .map(|t| t.default.as_ref().map(|given| self.resolve_type(given)))
             .collect();
-        self.define(e.id, sym);
+        let sym_id = self.define(e.id, sym);
+        self.type_symbols.insert(id_rc.clone(), sym_id);
 
         self.declare_kind(id_rc.clone(), DeclKind::Enum);
         let child = self

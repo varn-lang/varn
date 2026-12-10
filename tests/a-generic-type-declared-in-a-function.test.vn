@@ -1,0 +1,47 @@
+import { describe, it, expect } from "std:test";
+
+function ask(value: dynamic): str {
+    return `${value is str[]} ${value is int[]}`
+}
+
+function counted(): str {
+    class Inner<T> {
+        static made: int = 7
+        constructor(public value: T) {}
+        get held(): T {
+            return this.value
+        }
+        make(): dynamic {
+            const out: T[] = []
+            return out
+        }
+    }
+    class Words extends Inner<str> {}
+    const one = new Inner(1);
+    const two: Inner<int> = new Inner<int>(2);
+    return `${one.held + two.value} ${Inner.made} ${ask(one.make())} ${ask(new Words("w").make())}`
+}
+
+function described(): str {
+    enum Maybe<T> {
+        Some(value: T),
+        None
+    }
+    interface Named<T> {
+        name: T
+    }
+    const present: Maybe<int> = Maybe.Some(4);
+    const named: Named<str> = { name: "ab" };
+    const next = match (present) {
+        Maybe.Some(value) => value + 1,
+        Maybe.None => 0
+    };
+    return `${next} ${named.name.length}`
+}
+
+await describe("a generic type declared in a function", async () => {
+    await it("has its type parameters like any other", async () => {
+        expect(counted()).toBe("3 7 false true true false");
+        expect(described()).toBe("5 2");
+    });
+});

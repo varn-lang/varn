@@ -303,11 +303,7 @@ impl<'r> Checker<'r> {
             return cached.clone();
         }
 
-        let resolved = if let Some(sid) = bind.interner.get(name).and_then(|atom| {
-            bind.scopes
-                .get(bind.global_scope)
-                .resolve(atom, &bind.scopes)
-        }) {
+        let resolved = if let Some(sid) = bind.type_symbol(name) {
             let sym = bind.arena.get(sid);
             if sym.kind == kind {
                 sym.type_params
@@ -337,11 +333,7 @@ impl<'r> Checker<'r> {
             return cached.clone();
         }
 
-        let resolved = if let Some(sid) = bind.interner.get(name).and_then(|atom| {
-            bind.scopes
-                .get(bind.global_scope)
-                .resolve(atom, &bind.scopes)
-        }) {
+        let resolved = if let Some(sid) = bind.type_symbol(name) {
             bind.arena
                 .get(sid)
                 .type_params

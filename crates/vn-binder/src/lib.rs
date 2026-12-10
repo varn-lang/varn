@@ -47,6 +47,7 @@ pub struct Binder<'r> {
     pub(crate) type_members: TypeMembers,
     pub(crate) class_parents: FxHashMap<Arc<str>, ClassParent>,
     pub(crate) class_interfaces: FxHashMap<Arc<str>, Vec<ClassParent>>,
+    pub(crate) type_symbols: FxHashMap<Arc<str>, usize>,
     pub(crate) diagnostics: vn_core::DiagnosticBag,
     pub(crate) interner: vn_core::AtomInterner,
     pub(crate) deps: Vec<Arc<str>>,

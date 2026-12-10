@@ -73,11 +73,7 @@ impl<'r> BindView<'r> {
     pub fn type_param_names(&self, name: &str, origin: Option<&str>) -> Option<Vec<Arc<str>>> {
         let owner = self.foreign(origin);
         let bind = owner.as_deref().unwrap_or(self.bind);
-        let atom = bind.interner.get(name)?;
-        let id = bind
-            .scopes
-            .get(bind.global_scope)
-            .resolve(atom, &bind.scopes)?;
+        let id = bind.type_symbol(name)?;
         Some(
             bind.arena
                 .get(id)

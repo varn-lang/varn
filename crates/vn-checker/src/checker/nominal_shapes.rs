@@ -204,11 +204,7 @@ impl Checker<'_> {
             ));
             return None;
         }
-        let atom = owner.interner.get(&name)?;
-        let sid = owner
-            .scopes
-            .get(owner.global_scope)
-            .resolve(atom, &owner.scopes);
+        let sid = owner.type_symbol(&name);
         let params = sid
             .map(|sid| owner.arena.get(sid).type_params.clone())
             .unwrap_or_default();

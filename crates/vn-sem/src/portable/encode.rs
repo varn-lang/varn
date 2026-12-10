@@ -152,11 +152,18 @@ fn project_for_importers(bind: &BindResult) -> BindResult {
     for (atom, &id) in bindings {
         scope.bindings.insert(*atom, keep(id, &mut arena));
     }
+    let mut declared: Vec<_> = bind.type_symbols.iter().collect();
+    declared.sort_by(|a, b| a.0.cmp(b.0));
+    let type_symbols = declared
+        .into_iter()
+        .map(|(name, &id)| (name.clone(), keep(id, &mut arena)))
+        .collect();
     let mut scopes = ScopeArena::default();
     let global_scope = scopes.push(scope);
 
     let mut projected = bind.clone();
     projected.arena = arena;
+    projected.type_symbols = type_symbols;
     projected.scopes = scopes;
     projected.global_scope = global_scope;
     freeze_member_effects(bind, &mut projected.type_members);

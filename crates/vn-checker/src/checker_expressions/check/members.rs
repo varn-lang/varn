@@ -189,9 +189,7 @@ impl<'r> Checker<'r> {
                 .unwrap_or_else(|| self.infer_type(rec, expr, bind));
 
             let is_static = if let ExprKind::Identifier { name } = &arena.expr(object).kind {
-                bind.scopes
-                    .get(bind.global_scope)
-                    .resolve(*name, &bind.scopes)
+                bind.type_symbol(bind.interner.resolve(*name))
                     .map(|sid| {
                         matches!(
                             bind.arena.get(sid).kind,

@@ -42,6 +42,8 @@ pub struct BindResult {
     #[serde(serialize_with = "crate::portable::canonical::sorted")]
     pub class_interfaces: FxHashMap<Arc<str>, Vec<ClassParent>>,
     #[serde(serialize_with = "crate::portable::canonical::sorted")]
+    pub type_symbols: FxHashMap<Arc<str>, usize>,
+    #[serde(serialize_with = "crate::portable::canonical::sorted")]
     pub type_param_variance: FxHashMap<Arc<str>, Vec<crate::compat::variance::Variance>>,
     pub source_file: Arc<str>,
     #[serde(serialize_with = "crate::portable::canonical::sorted")]
@@ -213,6 +215,15 @@ impl BindResult {
         self.class_parents.get(name).or_else(|| {
             self.core_unshadowed(name)
                 .and_then(|core| core.class_parents.get(name))
+        })
+    }
+
+    pub fn type_symbol(&self, name: &str) -> Option<usize> {
+        self.type_symbols.get(name).copied().or_else(|| {
+            let atom = self.interner.get(name)?;
+            self.scopes
+                .get(self.global_scope)
+                .resolve(atom, &self.scopes)
         })
     }
 
