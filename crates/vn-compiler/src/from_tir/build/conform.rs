@@ -110,8 +110,7 @@ impl<'m> Builder<'m> {
         if !matches!(
             ty,
             BackendTy::Array(_) | BackendTy::Map(..) | BackendTy::Set(_)
-        ) || !Describer::new(self.tir).describe(ty)?.is_closed()
-        {
+        ) {
             return Ok(value);
         }
         let held = self.value_ty(value);

@@ -51,10 +51,9 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 
 1. **Contenedores con tipo exacto. Hecha**, salvo lo que depende de la fase 2.
 2. Argumentos de tipo en código genérico. Hoy un contenedor creado con un `T`
-   nace sin tipo hasta que cruza a un tipo concreto. Siguen sin sellar el que se
-   mira como `dynamic` dentro del propio cuerpo genérico y el que se guarda en un
-   campo `T[]` de una clase genérica: ambos admiten todavía el primer tipo con el
-   que se miran.
+   nace marcado como no demostrable: desde `dynamic` no puede reclamarse como
+   ningún tipo hasta que cruza a uno concreto. No corrompe, pero responde «no»
+   dentro del cuerpo genérico y en un campo `T[]` leído desde fuera.
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`).
 4. Escalares: anchos fijos y `unique`.
 5. Closures, tareas, generadores y rangos.

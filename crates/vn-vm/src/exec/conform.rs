@@ -52,6 +52,8 @@ pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
     }
 }
 
+const UNPROVABLE: u32 = u32::MAX;
+
 pub(crate) fn reify(
     heap: &Heap,
     stack_floor: u64,
@@ -59,7 +61,10 @@ pub(crate) fn reify(
     desc: VmValue,
     witnesses: &[VmValue],
 ) -> NativeFnResult {
-    let Some(at) = heap.heap_ref(value).filter(|&at| heap.type_id(at) == 0) else {
+    let Some(at) = heap
+        .heap_ref(value)
+        .filter(|&at| matches!(heap.type_id(at), 0 | UNPROVABLE))
+    else {
         return Ok(value);
     };
     if !matches!(
@@ -91,11 +96,12 @@ pub(crate) fn reify(
         }
     };
     if birth.type_id == 0 {
+        heap.set_type_id(at, UNPROVABLE);
         return Ok(value);
     }
     if birth.nested {
         let parsed = parse_descriptor(&text)?;
-        if fit(heap, stack_floor, value, &parsed, witnesses).is_some() {
+        if fit_as(heap, stack_floor, value, &parsed, witnesses, Trust::Static).is_some() {
             return Ok(value);
         }
     }
@@ -173,6 +179,7 @@ pub(crate) fn conform(
         value,
         &*parse_descriptor(text)?,
         witnesses,
+        Trust::Runtime,
     )
 }
 
@@ -196,7 +203,14 @@ pub(crate) fn decode(
 ) -> NativeFnResult {
     let desc = parse_descriptor(text)?;
     let projected = crate::exec::decode::project(heap, stack_floor, value, &desc);
-    conform_to(heap, stack_floor, projected, &desc, witnesses)
+    conform_to(
+        heap,
+        stack_floor,
+        projected,
+        &desc,
+        witnesses,
+        Trust::Static,
+    )
 }
 
 fn conform_to(
@@ -205,8 +219,9 @@ fn conform_to(
     value: VmValue,
     desc: &TypeDesc,
     witnesses: &[VmValue],
+    trust: Trust,
 ) -> NativeFnResult {
-    match fit(heap, stack_floor, value, desc, witnesses) {
+    match fit_as(heap, stack_floor, value, desc, witnesses, trust) {
         Some(()) => Ok(value),
         None => Err(mismatch(format!(
             "type mismatch: expected '{desc}', got '{}'",
@@ -243,7 +258,25 @@ pub(crate) fn fit(
     desc: &TypeDesc,
     witnesses: &[VmValue],
 ) -> Option<()> {
+    fit_as(heap, stack_floor, v, desc, witnesses, Trust::Runtime)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Trust {
+    Static,
+    Runtime,
+}
+
+fn fit_as(
+    heap: &Heap,
+    stack_floor: u64,
+    v: VmValue,
+    desc: &TypeDesc,
+    witnesses: &[VmValue],
+    trust: Trust,
+) -> Option<()> {
     let cx = Cx {
+        trust,
         stack_floor,
         heap,
         witnesses,
@@ -258,6 +291,7 @@ pub(crate) fn fit(
 }
 
 struct Cx<'a> {
+    trust: Trust,
     stack_floor: u64,
     heap: &'a Heap,
     witnesses: &'a [VmValue],
@@ -282,7 +316,11 @@ impl Cx<'_> {
             return exact(holds_its_contents());
         }
         let wanted = crate::exec::reified::identity(self.heap, desc, scope, self.witnesses);
-        let known = match self.heap.type_id(at) {
+        let stamped = match self.heap.type_id(at) {
+            UNPROVABLE if self.trust == Trust::Static => 0,
+            type_id => type_id,
+        };
+        let known = match stamped {
             0 => self
                 .views
                 .borrow()

@@ -21,6 +21,20 @@ function make<T>(): T[] {
     return out
 }
 
+function claims(value: dynamic): str {
+    return `${isInts(value)} ${isWords(value)}`
+}
+
+class Bag<T> {
+    items: T[] = []
+    peek(): str { return claims(this.items) }
+}
+
+function spy<T>(): str {
+    const out: T[] = []
+    return claims(out)
+}
+
 function onlyWords(value: dynamic): str {
     return `${isInts(value)} ${isWords(value)}`
 }
@@ -47,6 +61,11 @@ await describe("a container answers for the type it was born with", async () => 
         expect(onlyWords(new Shelf().items)).toBe("false true");
         expect(onlyWords(parsed[0])).toBe("false true");
         expect(onlyWords(keyed.get("k"))).toBe("false true");
+    });
+
+    await it("one born where its type is not known cannot be claimed", async () => {
+        expect(spy<str>()).toBe("false false");
+        expect(new Bag<str>().peek()).toBe("false false");
     });
 
     await it("data that nobody typed takes the first type it is seen as", async () => {
