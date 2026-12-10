@@ -14,6 +14,7 @@ pub enum TypeDesc {
     Decimal,
     BigInt,
     Callable,
+    Kind(crate::RuntimeKind),
     Array(Box<TypeDesc>),
     Map(Box<TypeDesc>, Box<TypeDesc>),
     Set(Box<TypeDesc>),
@@ -75,6 +76,11 @@ impl TypeDesc {
             TypeDesc::Decimal => out.push('d'),
             TypeDesc::BigInt => out.push('g'),
             TypeDesc::Callable => out.push('F'),
+            TypeDesc::Kind(kind) => {
+                out.push('K');
+                out.push_str(kind.name());
+                out.push(';');
+            }
             TypeDesc::Array(el) => {
                 out.push('[');
                 el.encode_into(out);
@@ -193,6 +199,14 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
         'd' => TypeDesc::Decimal,
         'g' => TypeDesc::BigInt,
         'F' => TypeDesc::Callable,
+        'K' => {
+            let name = take_until(rest, ';')?;
+            TypeDesc::Kind(
+                (0..=u8::MAX)
+                    .map_while(crate::RuntimeKind::from_u8)
+                    .find(|kind| kind.name() == name)?,
+            )
+        }
         '[' => TypeDesc::Array(Box::new(decode_one(rest)?)),
         'M' => {
             let k = decode_one(rest)?;
@@ -288,6 +302,7 @@ impl fmt::Display for TypeDesc {
             TypeDesc::Decimal => f.write_str("decimal"),
             TypeDesc::BigInt => f.write_str("bigint"),
             TypeDesc::Callable => f.write_str("function"),
+            TypeDesc::Kind(kind) => f.write_str(kind.name()),
             TypeDesc::Array(el) => write!(f, "{el}[]"),
             TypeDesc::Map(k, v) => write!(f, "Map<{k}, {v}>"),
             TypeDesc::Set(el) => write!(f, "Set<{el}>"),

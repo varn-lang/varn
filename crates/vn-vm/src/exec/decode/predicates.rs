@@ -32,6 +32,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Str
         | TypeDesc::Bytes
         | TypeDesc::Callable
+        | TypeDesc::Kind(_)
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
@@ -89,6 +90,7 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Decimal
         | TypeDesc::BigInt
         | TypeDesc::Callable
+        | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
         | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }

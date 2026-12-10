@@ -20,6 +20,12 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::TaskHandle(_)
             | BackendTy::Record(_)
             | BackendTy::Dynamic(vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Union(_))
     )

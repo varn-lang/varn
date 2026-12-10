@@ -2,7 +2,7 @@ use crate::OptError;
 type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
 use vn_core::type_desc::FieldDesc;
-use vn_core::TypeDesc;
+use vn_core::{RuntimeKind, TypeDesc};
 use vn_tir::{BackendTy, DynReason, ShapeId, TirFunction, TirModule, TyId, UnionId};
 use vn_types::chunk::{ContractWitness, ParamContract};
 
@@ -122,12 +122,12 @@ impl<'m> Describer<'m> {
                 TypeDesc::Map(Box::new(key), Box::new(val))
             }
             BackendTy::Set(el) => TypeDesc::Set(Box::new(self.of(el)?)),
-            BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_) => TypeDesc::Any,
+            BackendTy::Range(_) => TypeDesc::Kind(RuntimeKind::Range),
+            BackendTy::Task(_) => TypeDesc::Kind(RuntimeKind::Task),
+            BackendTy::Generator(_) => TypeDesc::Kind(RuntimeKind::Generator),
+            BackendTy::AsyncGenerator(_) => TypeDesc::Kind(RuntimeKind::AsyncGenerator),
+            BackendTy::ClassObject(_) => TypeDesc::Kind(RuntimeKind::Class),
+            BackendTy::TaskHandle(_) => TypeDesc::Kind(RuntimeKind::TaskHandle),
             BackendTy::Tuple(list) => {
                 if !self.tir.types.contains_list(list) {
                     return Ok(TypeDesc::Any);
@@ -246,6 +246,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Decimal
                 | required @ TypeDesc::BigInt
                 | required @ TypeDesc::Callable
+                | required @ TypeDesc::Kind(_)
                 | required @ TypeDesc::Array(_)
                 | required @ TypeDesc::Map(_, _)
                 | required @ TypeDesc::Set(_)
@@ -269,6 +270,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Decimal
                 | required @ TypeDesc::BigInt
                 | required @ TypeDesc::Callable
+                | required @ TypeDesc::Kind(_)
                 | required @ TypeDesc::Array(_)
                 | required @ TypeDesc::Map(_, _)
                 | required @ TypeDesc::Set(_)

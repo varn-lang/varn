@@ -65,6 +65,7 @@ impl FastJsonParser<'_, '_> {
             | TypeDesc::Char
             | TypeDesc::Bytes
             | TypeDesc::Callable
+            | TypeDesc::Kind(_)
             | TypeDesc::Tuple(_)
             | TypeDesc::Map(..)
             | TypeDesc::Set(_)

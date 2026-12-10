@@ -1,0 +1,25 @@
+import { describe, it, expect } from "std:test";
+
+async function work(): Task<int> {
+    return 1
+}
+
+function* count(): Generator<int> {
+    yield 1
+}
+
+await describe("`as` checks a task, a generator and a range by what they are", async () => {
+    await it("accepts the real thing", async () => {
+        const task: dynamic = work();
+        const generator: dynamic = count();
+        const range: dynamic = 0..3;
+        expect(await (task as Task<dynamic>)).toBe(1);
+        expect(`${generator as Generator<dynamic> is Generator<dynamic>} ${range as Range<int>}`).toBe("true 0..3");
+    });
+
+    await it("and rejects anything else", async () => {
+        const five: dynamic = 5;
+        expect(() => five as Range<int>).toThrow("expected 'Range', got 'int'");
+        expect(() => five as Task<dynamic>).toThrow("expected 'Task', got 'int'");
+    });
+});

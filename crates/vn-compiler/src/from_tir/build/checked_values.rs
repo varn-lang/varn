@@ -196,6 +196,12 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Decimal
             | vn_tir::BackendTy::BigInt
             | vn_tir::BackendTy::Record(_)
+            | vn_tir::BackendTy::Range(_)
+            | vn_tir::BackendTy::Task(_)
+            | vn_tir::BackendTy::Generator(_)
+            | vn_tir::BackendTy::AsyncGenerator(_)
+            | vn_tir::BackendTy::ClassObject(_)
+            | vn_tir::BackendTy::TaskHandle(_)
             | vn_tir::BackendTy::Dynamic(
                 vn_tir::DynReason::Interface(_) | vn_tir::DynReason::Union(_),
             ) => {
@@ -207,12 +213,6 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Nullable(_)
             | vn_tir::BackendTy::Void
             | vn_tir::BackendTy::Never
-            | vn_tir::BackendTy::Range(_)
-            | vn_tir::BackendTy::Task(_)
-            | vn_tir::BackendTy::Generator(_)
-            | vn_tir::BackendTy::AsyncGenerator(_)
-            | vn_tir::BackendTy::ClassObject(_)
-            | vn_tir::BackendTy::TaskHandle(_)
             | vn_tir::BackendTy::Dynamic(
                 vn_tir::DynReason::HostBoundary
                 | vn_tir::DynReason::IndexSignature

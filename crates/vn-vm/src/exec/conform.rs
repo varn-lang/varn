@@ -225,6 +225,7 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
         TypeDesc::Bytes => exact(kind_is(heap, v, RuntimeKind::Bytes)),
         TypeDesc::Decimal => exact(kind_is(heap, v, RuntimeKind::Decimal)),
         TypeDesc::BigInt => exact(kind_is(heap, v, RuntimeKind::BigInt)),
+        TypeDesc::Kind(kind) => exact(kind_is(heap, v, *kind)),
         TypeDesc::Callable => {
             exact(kind_is(heap, v, RuntimeKind::Function) || kind_is(heap, v, RuntimeKind::Class))
         }
