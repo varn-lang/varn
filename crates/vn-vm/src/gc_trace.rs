@@ -38,6 +38,7 @@ pub fn note_end(
     before: Before,
     collection_no: u64,
     promoted_after: u64,
+    survived: usize,
     cells_bytes: u64,
     external_bytes: u64,
     phases: MinorPhases,
@@ -47,9 +48,11 @@ pub fn note_end(
     }
     let elapsed = before.t0.elapsed();
     let promoted_this = promoted_after - before.promoted_before;
-    let reclaimed = before.objects_before.saturating_sub(promoted_this as usize);
+    let reclaimed = before
+        .objects_before
+        .saturating_sub(survived + promoted_this as usize);
     eprintln!(
-        "[gc] minor #{collection_no}: in={} cells={cells_bytes}B external={external_bytes}B promoted={promoted_this} reclaimed={reclaimed} mark={:.3}ms young_sweep={:.3}ms old_sweep={:.3}ms took={:.3}ms",
+        "[gc] minor #{collection_no}: in={} cells={cells_bytes}B external={external_bytes}B survived={survived} promoted={promoted_this} reclaimed={reclaimed} mark={:.3}ms young_sweep={:.3}ms old_sweep={:.3}ms took={:.3}ms",
         before.objects_before,
         phases.mark.as_secs_f64() * 1000.0,
         phases.young_sweep.as_secs_f64() * 1000.0,

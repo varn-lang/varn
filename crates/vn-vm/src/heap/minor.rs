@@ -7,7 +7,10 @@ use vn_types::HeapRef;
 
 impl HeapInner {
     pub(crate) fn minor_gc(&mut self, roots: &[HeapRef]) {
-        let trace = crate::gc_trace::note_start(self.young.len(), self.young.minor_gc_promoted);
+        let trace = crate::gc_trace::note_start(
+            self.young.len() + self.young.survivors.len(),
+            self.young.minor_gc_promoted,
+        );
         let mark_started = std::time::Instant::now();
         self.young.minor_gc_count += 1;
         let mut work = std::mem::take(&mut self.young.worklist);
@@ -120,6 +123,7 @@ impl HeapInner {
             trace,
             self.young.minor_gc_count,
             self.young.minor_gc_promoted,
+            survived,
             self.young.bytes,
             grown,
             crate::gc_trace::MinorPhases {
