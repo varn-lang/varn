@@ -216,33 +216,31 @@ impl CpuProfiler {
             let (Some(mut leaf), false) = (leaf, stack.is_empty()) else {
                 continue;
             };
-            let pseudo = if collecting {
-                Some("<gc>".to_owned())
+            let activity = if collecting {
+                Some("<gc>")
             } else if compiling {
-                Some("<jit compile>".to_owned())
+                Some("<jit compile>")
             } else if idle {
-                Some("<waiting>".to_owned())
-            } else if compiled.is_none() {
-                into.symbols
-                    .name(slot.pc)
-                    .map(|symbol| format!("[rust] {symbol}"))
+                Some("<waiting>")
             } else {
                 None
             };
-            if let Some(name) = pseudo {
-                if name.starts_with("[rust] <")
+            let mut tail: Vec<String> = activity.map(str::to_owned).into_iter().collect();
+            if !idle
+                && compiled.is_none()
+                && let Some(symbol) = into.symbols.name(slot.pc).map(str::to_owned)
+            {
+                if symbol.starts_with('<')
                     && slot.caller != 0
                     && let Some(caller) = into.symbols.name(slot.caller)
                 {
-                    let caller = format!("[rust] {caller}");
-                    let caller_id = into.intern(ProfileFrame {
-                        function: caller,
-                        file: String::new(),
-                    });
-                    stack.push(caller_id);
+                    tail.push(format!("[rust] {caller}"));
                 }
+                tail.push(format!("[rust] {symbol}"));
+            }
+            for function in tail {
                 let id = into.intern(ProfileFrame {
-                    function: name,
+                    function,
                     file: String::new(),
                 });
                 stack.push(id);

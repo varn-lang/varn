@@ -23,7 +23,24 @@ fn shorten(raw: &str) -> String {
         }
         Some(_) | None => raw,
     };
-    without_hash.to_owned()
+    if without_hash.starts_with('<') {
+        return without_hash.to_owned();
+    }
+    without_generics(without_hash)
+}
+
+fn without_generics(name: &str) -> String {
+    let mut depth = 0usize;
+    let mut plain = String::with_capacity(name.len());
+    for c in name.chars() {
+        match c {
+            '<' => depth += 1,
+            '>' if depth > 0 => depth -= 1,
+            kept if depth == 0 => plain.push(kept),
+            _ => {}
+        }
+    }
+    plain
 }
 
 #[cfg(windows)]

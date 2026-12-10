@@ -64,11 +64,13 @@ pub fn print(report: &mut Report, profile: &CpuProfile, timed_run: Option<Durati
     }
 
     functions(report, profile);
-    if profile
-        .frames
-        .iter()
-        .any(|frame| frame.function.starts_with("[rust] <"))
-    {
+    let rust = || {
+        profile
+            .frames
+            .iter()
+            .filter_map(|frame| frame.function.strip_prefix("[rust] "))
+    };
+    if rust().next().is_some() && rust().all(|symbol| symbol.starts_with('<')) {
         report.line(
             "note: rust functions are unnamed in this build, use cargo build --profile profiling",
         );
