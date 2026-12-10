@@ -35,6 +35,15 @@ function spy<T>(): str {
     return claims(out)
 }
 
+class Shelves<T> {
+    private held: T[] = []
+    all(): T[] { return this.held }
+}
+
+class Index<V> {
+    by: Map<str, V> = new Map<str, V>()
+}
+
 function onlyWords(value: dynamic): str {
     return `${isInts(value)} ${isWords(value)}`
 }
@@ -66,6 +75,13 @@ await describe("a container answers for the type it was born with", async () => 
     await it("one born where its type is not known cannot be claimed", async () => {
         expect(spy<str>()).toBe("false false");
         expect(new Bag<str>().peek()).toBe("false false");
+    });
+
+    await it("read out of a generic class it is what the instance says", async () => {
+        expect(onlyWords(new Bag<str>().items)).toBe("false true");
+        expect(onlyWords(new Shelves<str>().all())).toBe("false true");
+        const by: dynamic = new Index<int>().by;
+        expect(`${by is Map<str, int>} ${by is Map<str, str>}`).toBe("true false");
     });
 
     await it("data that nobody typed takes the first type it is seen as", async () => {

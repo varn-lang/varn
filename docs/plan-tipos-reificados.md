@@ -50,10 +50,12 @@ optimización. La monomorfización obligaría a quitar métodos genéricos virtu
 Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 
 1. **Contenedores con tipo exacto. Hecha**, salvo lo que depende de la fase 2.
-2. Argumentos de tipo en código genérico. Hoy un contenedor creado con un `T`
-   nace marcado como no demostrable: desde `dynamic` no puede reclamarse como
-   ningún tipo hasta que cruza a uno concreto. No corrompe, pero responde «no»
-   dentro del cuerpo genérico y en un campo `T[]` leído desde fuera.
+2. Argumentos de tipo en código genérico. El TIR ya identifica cada parámetro
+   (`DynReason::Param`: declarante, posición y nombre). Falta darle valor en
+   ejecución: desde `this` para los de un tipo y como argumento de la llamada
+   para los de una función. Hasta entonces un contenedor creado con un `T` nace
+   marcado como no demostrable y se sella al llegar a un tipo concreto, así que
+   dentro del cuerpo genérico `is` responde «no».
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`).
 4. Escalares: anchos fijos y `unique`.
 5. Closures, tareas, generadores y rangos.

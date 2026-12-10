@@ -209,12 +209,17 @@ impl<'a> FnEmitter<'a> {
         }
         if let Some(ci) = self.class_of(obj.ty) {
             if let Some(field) = ci.field(&name).cloned() {
+                let instantiates = read
+                    && ty != field.ty
+                    && self.tt.mentions_param(field.ty)
+                    && !self.tt.mentions_param(ty);
+                let checked = ty;
                 let keeps_checked = ty == field.ty
                     || ty == field.ty.non_nullable(self.tt)
                     || (matches!(field.ty, BackendTy::Dynamic(_))
                         && !matches!(ty, BackendTy::Dynamic(_)));
                 let ty = if keeps_checked { ty } else { field.ty };
-                return TirExpr {
+                let held = TirExpr {
                     kind: TirExprKind::Field {
                         object: Box::new(obj),
                         name,
@@ -222,6 +227,11 @@ impl<'a> FnEmitter<'a> {
                     ty,
                     res: Resolution::FieldSlot(field.slot),
                     span,
+                };
+                return if instantiates {
+                    self.cast_to(held, checked)
+                } else {
+                    held
                 };
             }
             let getter = vn_core::AccessorKind::Get.key(&name);

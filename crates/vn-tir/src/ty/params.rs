@@ -57,6 +57,53 @@ impl TyTable {
         ParamId(self.params.len() as u32 - 1)
     }
 
+    pub fn mentions_param(&self, ty: BackendTy) -> bool {
+        let at = |id| self.contains(id) && self.mentions_param(self.get(id));
+        match ty {
+            BackendTy::Dynamic(DynReason::Param(_)) => true,
+            BackendTy::Array(inner) | BackendTy::Set(inner) | BackendTy::Nullable(inner) => {
+                at(inner)
+            }
+            BackendTy::Map(key, value) => at(key) || at(value),
+            BackendTy::Tuple(list) => {
+                self.contains_list(list)
+                    && self.get_list(list).iter().any(|t| self.mentions_param(*t))
+            }
+            BackendTy::Dynamic(
+                DynReason::HostBoundary
+                | DynReason::Union(_)
+                | DynReason::IndexSignature
+                | DynReason::Declared
+                | DynReason::CoreMember
+                | DynReason::Spread
+                | DynReason::Interface(_)
+                | DynReason::Generic
+                | DynReason::Boxed
+                | DynReason::Runtime,
+            )
+            | BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Class(_)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Void
+            | BackendTy::Never => false,
+        }
+    }
+
     pub fn param(&self, id: ParamId) -> Option<&TypeParamInfo> {
         self.params.get(id.0 as usize)
     }
