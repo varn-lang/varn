@@ -333,7 +333,7 @@ print(work());'
     $fast = Join-Path $work "bench\gate-fast.json"
     $record | ConvertTo-Json -Depth 8 | Set-Content $fast -Encoding utf8
     $gated = Vn bench $f --runs 4 --baseline $fast --max-regression 10
-    $record.schema -eq 1 -and $record.phases.Count -ge 2 -and $same.Code -eq 0 -and $gated.Code -ne 0 -and $gated.Out -match "slower than the baseline"
+    $record.schema -eq 2 -and $record.build.jit_cache -eq $false -and $record.phases.Count -ge 2 -and $same.Code -eq 0 -and $gated.Code -ne 0 -and $gated.Out -match "slower than the baseline"
 }
 
 Check "bench-profile-tells-waiting-from-running" {
