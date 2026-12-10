@@ -26,6 +26,7 @@ impl<'r> Checker<'r> {
             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
         );
         let held = self.infer_type(rec, expression, bind);
+        let target = self.tested_type(held, target, bind);
         if is_true_branch {
             let proven = self.keeping_unique(held, target);
             out.push((place, proven));

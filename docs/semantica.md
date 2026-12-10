@@ -92,6 +92,11 @@ manda el código (Ley 12).
   probar; un destino genérico solo se admite si el tipo de partida ya lo declara
   (`is-cannot-test-a-type-parameter.vn`,
   `is-cannot-test-elements-of-a-type-parameter.vn`).
+- Los argumentos de una clase, un enum o una tarea se borran: `is` y `as` solo
+  admiten `Box<int>` si el tipo de partida ya fija ese argumento; `Box<dynamic>`
+  vale siempre, y `is Box` toma los que declare el tipo o los deja `dynamic`
+  (`is-narrows-a-generic-class.test.vn`, `is-cannot-test-erased-type-arguments.vn`,
+  `as-cannot-check-erased-type-arguments.vn`).
 
 ## 3. Números
 

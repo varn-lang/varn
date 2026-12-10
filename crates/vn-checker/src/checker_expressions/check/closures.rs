@@ -260,6 +260,21 @@ impl<'r> Checker<'r> {
             return;
         }
         if self.cast_related(rec, &source, &target, Some(expression), bind) {
+            if !rec.decoder_returns.contains(&at.index())
+                && !self.value_fits(rec, &target, &source, Some(expression), Some(bind))
+                && let Some(instance) = self.unproven_instance(source, target, bind)
+            {
+                let instance_s = instance.display(&self.ty_table, &bind.interner);
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::InvalidAsCast,
+                        format!(
+                            "cannot check a cast to '{instance_s}': type arguments are erased at run time; cast with `dynamic` arguments"
+                        ),
+                    )
+                    .with_range(range),
+                );
+            }
             return;
         }
         let source_s = source.display(&self.ty_table, &bind.interner);

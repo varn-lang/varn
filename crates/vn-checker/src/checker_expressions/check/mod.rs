@@ -8,6 +8,7 @@ mod control;
 mod data_fields;
 mod destructure_assign;
 mod dynamic_use;
+mod erased_args;
 mod exhaustiveness;
 mod is_target;
 mod match_arm;

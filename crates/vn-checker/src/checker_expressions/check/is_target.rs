@@ -51,11 +51,27 @@ impl<'r> Checker<'r> {
         if held.is_error() || target.is_error() {
             return;
         }
+        let target = self.tested_type(held, target, bind);
         if let Some(name) = self.erased_type_param(held, target, bind) {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::IsNeedsRuntimeType,
                     format!("`is` cannot test '{name}': a type parameter is erased at run time"),
+                )
+                .with_range(range),
+            );
+            return;
+        }
+        if !self.types_compatible_cached(&target, &held, Some(bind))
+            && let Some(instance) = self.unproven_instance(held, target, bind)
+        {
+            let instance_s = instance.display(&self.ty_table, &bind.interner);
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::IsNeedsRuntimeType,
+                    format!(
+                        "`is` cannot test '{instance_s}': type arguments are erased at run time; test it with `dynamic` arguments"
+                    ),
                 )
                 .with_range(range),
             );

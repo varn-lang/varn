@@ -1,0 +1,6 @@
+// expect: error[VN3036]
+class Box<T> {
+    constructor(public value: T) {}
+}
+const held: dynamic = new Box<str>("s")
+print(held is Box<int>)

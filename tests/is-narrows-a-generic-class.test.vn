@@ -1,0 +1,50 @@
+import { describe, it, expect } from "std:test";
+
+class Box<T> {
+    constructor(public value: T) {}
+}
+
+class Shape<T> {
+    constructor(public tag: T) {}
+}
+
+class Circle<T> extends Shape<T> {}
+
+function declared(x: int | Box<int>): int {
+    if (x is Box) {
+        return x.value + 1
+    }
+    return x
+}
+
+function loose(x: dynamic): str {
+    if (x is Box) {
+        const held: dynamic = x.value
+        return `box ${held}`
+    }
+    return "no"
+}
+
+function subclass(x: Shape<int>): int {
+    if (x is Circle<int>) {
+        return x.tag + 1
+    }
+    return x.tag
+}
+
+await describe("`is` takes a generic class's arguments from the value's type", async () => {
+    await it("a bare class name keeps what the type declares", async () => {
+        expect(declared(new Box<int>(4))).toBe(5);
+        expect(declared(2)).toBe(2);
+    });
+
+    await it("and leaves them dynamic when nothing declares them", async () => {
+        expect(loose(new Box<str>("s"))).toBe("box s");
+        expect(loose(1)).toBe("no");
+    });
+
+    await it("a subclass inherits them from the base", async () => {
+        expect(subclass(new Circle<int>(1))).toBe(2);
+        expect(subclass(new Shape<int>(1))).toBe(1);
+    });
+});
