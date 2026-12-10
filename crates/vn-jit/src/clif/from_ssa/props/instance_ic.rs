@@ -99,6 +99,7 @@ fn emit_scalar_read(
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
     let reprs = [
         ScalarRepr::I64,
+        ScalarRepr::U64,
         ScalarRepr::F64,
         ScalarRepr::Bool,
         ScalarRepr::NullableBool,
@@ -122,6 +123,10 @@ fn emit_scalar_read(
             ScalarRepr::I64 => {
                 let v = b.ins().load(types::I64, m, addr, 0);
                 box_int(b, v)
+            }
+            ScalarRepr::U64 => {
+                let v = b.ins().load(types::I64, m, addr, 0);
+                crate::clif::emit::box_u64(b, v)
             }
             ScalarRepr::F64 => {
                 let f = b.ins().load(types::F64, m, addr, 0);
@@ -281,10 +286,11 @@ fn emit_scalar_write(
     cont: Block,
     slow: Block,
 ) {
-    use vn_types::vm_value::{KIND_BOOL, KIND_CHAR, KIND_FLOAT, KIND_INT};
+    use vn_types::vm_value::{KIND_BOOL, KIND_CHAR, KIND_FLOAT, KIND_INT, KIND_U64};
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
     let reprs = [
         ScalarRepr::I64,
+        ScalarRepr::U64,
         ScalarRepr::F64,
         ScalarRepr::Bool,
         ScalarRepr::NullableBool,
@@ -305,9 +311,14 @@ fn emit_scalar_write(
         b.ins().brif(is_repr, write, &[], next, &[]);
         b.switch_to_block(write);
         match repr {
-            ScalarRepr::I64 | ScalarRepr::F64 | ScalarRepr::Bool | ScalarRepr::Char => {
+            ScalarRepr::I64
+            | ScalarRepr::U64
+            | ScalarRepr::F64
+            | ScalarRepr::Bool
+            | ScalarRepr::Char => {
                 let want = match repr {
                     ScalarRepr::I64 => KIND_INT,
+                    ScalarRepr::U64 => KIND_U64,
                     ScalarRepr::F64 => KIND_FLOAT,
                     ScalarRepr::Bool => KIND_BOOL,
                     ScalarRepr::Char => KIND_CHAR,

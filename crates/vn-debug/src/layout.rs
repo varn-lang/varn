@@ -13,6 +13,7 @@ fn repr_name(repr: ScalarRepr) -> &'static str {
         ScalarRepr::Char => "char",
         ScalarRepr::NullableChar => "char?",
         ScalarRepr::I64 => "i64",
+        ScalarRepr::U64 => "u64",
         ScalarRepr::F64 => "f64",
         ScalarRepr::Ref => "ref",
         ScalarRepr::Boxed => "boxed",

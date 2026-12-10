@@ -130,6 +130,10 @@ pub(crate) fn load_compact(
             let v = b.ins().load(types::I64, m, data_base, off);
             emit::box_int(b, v)
         }
+        ScalarRepr::U64 => {
+            let v = b.ins().load(types::I64, m, data_base, off);
+            emit::box_u64(b, v)
+        }
         ScalarRepr::F64 => {
             let f = b.ins().load(types::F64, m, data_base, off);
             emit::box_f64(b, f)
@@ -192,7 +196,7 @@ pub(crate) fn store_compact_native(
             b.ins().istore32(m, native, data_base, off);
             b.ins().jump(cont, &[]);
         }
-        ScalarRepr::I64 => {
+        ScalarRepr::I64 | ScalarRepr::U64 => {
             b.ins().store(m, native, data_base, off);
             b.ins().jump(cont, &[]);
         }
@@ -276,7 +280,7 @@ pub(crate) fn store_compact(
             let raw = emit::unbox_niche(b, value_tag, payload, i64::from(COMPACT_CHAR_NULL));
             b.ins().istore32(m, raw, data_base, off);
         }
-        ScalarRepr::I64 => {
+        ScalarRepr::I64 | ScalarRepr::U64 => {
             b.ins().store(m, payload, data_base, off);
         }
         ScalarRepr::F64 => {

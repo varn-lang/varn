@@ -15,6 +15,8 @@ pub enum ScalarRepr {
 
     I64,
 
+    U64,
+
     F64,
 
     Ref,
@@ -33,6 +35,7 @@ impl ScalarRepr {
             Self::Char => 6,
             Self::NullableBool => 7,
             Self::NullableChar => 8,
+            Self::U64 => 9,
         }
     }
 }
@@ -52,6 +55,7 @@ impl ScalarRepr {
             | ScalarRepr::Char
             | ScalarRepr::NullableChar
             | ScalarRepr::I64
+            | ScalarRepr::U64
             | ScalarRepr::F64 => false,
         }
     }
@@ -118,6 +122,7 @@ impl TypeLayout {
             RuntimeKind::Char => Self::new(4, 4, ScalarRepr::Char),
             RuntimeKind::Int => Self::new(8, 8, ScalarRepr::I64),
             RuntimeKind::Float => Self::new(8, 8, ScalarRepr::F64),
+            RuntimeKind::U64 => Self::new(8, 8, ScalarRepr::U64),
             RuntimeKind::Array
             | RuntimeKind::Map
             | RuntimeKind::Set
@@ -134,9 +139,7 @@ impl TypeLayout {
             | RuntimeKind::Range
             | RuntimeKind::Enum
             | RuntimeKind::TaskHandle => Self::new(8, 8, ScalarRepr::Ref),
-            RuntimeKind::Null | RuntimeKind::Str | RuntimeKind::Opaque | RuntimeKind::U64 => {
-                Self::BOXED
-            }
+            RuntimeKind::Null | RuntimeKind::Str | RuntimeKind::Opaque => Self::BOXED,
         }
     }
 }

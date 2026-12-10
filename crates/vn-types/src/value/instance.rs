@@ -193,6 +193,7 @@ impl InstanceData {
                     code => VmValue::from_char(char::from_u32(code)?),
                 },
                 ScalarRepr::I64 => VmValue::from_int(self.read_i64(offset)),
+                ScalarRepr::U64 => VmValue::from_u64(self.read_u64(offset)),
                 ScalarRepr::F64 => VmValue::from_f64(self.read_f64(offset)),
                 ScalarRepr::Ref => {
                     let raw = self.read_u64(offset);
@@ -259,6 +260,12 @@ impl InstanceData {
                     }
                     self.write_i64(offset, val.as_int());
                 }
+                ScalarRepr::U64 => {
+                    if !val.is_u64() {
+                        return Err("cannot store non-u64 in a u64 field");
+                    }
+                    self.write_u64(offset, val.as_u64());
+                }
                 ScalarRepr::F64 => {
                     if val.is_f64() {
                         self.write_f64(offset, val.as_f64());
@@ -314,6 +321,7 @@ impl InstanceData {
                 | ScalarRepr::Char
                 | ScalarRepr::NullableChar
                 | ScalarRepr::I64
+                | ScalarRepr::U64
                 | ScalarRepr::F64 => {
                     unreachable!("GcLayout lists only Ref and Boxed slots")
                 }

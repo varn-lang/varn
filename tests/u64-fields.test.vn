@@ -1,0 +1,66 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+const TOP: u64 = 18446744073709551615
+
+interface Counted {
+    n: u64
+}
+
+class Counter implements Counted {
+    n: u64 = 0
+    limit: u64 = 18446744073709551615
+    spare: u64? = null
+
+    add(value: u64): void {
+        this.n += value
+    }
+}
+
+class Wide extends Counter {
+    extra: u64 = 9223372036854775808
+}
+
+type Pair = { a: u64, b: str }
+
+function read(value: Counted): u64 {
+    return value.n
+}
+
+await describe("a u64 field keeps its word unboxed", async () => {
+    await it("through methods, subclasses and interfaces", async () => {
+        const counter = new Wide();
+        for (let i = 0; i < 20000; i += 1) {
+            counter.add(1);
+        }
+        expect(read(counter).toString()).toBe("20000");
+        expect(counter.limit == TOP).toBe(true);
+        expect(counter.extra.toString()).toBe("9223372036854775808");
+        counter.n = TOP;
+        counter.spare = TOP;
+        expect(`${counter.n} ${counter.spare}`).toBe("18446744073709551615 18446744073709551615");
+    });
+
+    await it("in records, copies and decoded JSON", async () => {
+        const pair: Pair = { a: TOP, b: "x" };
+        const other = pair with { a: 5 };
+        const parsed = Json.parse<Pair>(`{"a": 18446744073709551615, "b": "y"}`);
+        expect(`${pair.a} ${other.a}`).toBe("18446744073709551615 5");
+        expect(parsed.a == TOP).toBe(true);
+        expect(Json.stringify(pair)).toBe(`{"a":18446744073709551615,"b":"x"}`);
+    });
+
+    await it("across many live instances", async () => {
+        const counters: Counter[] = [];
+        for (let i = 0; i < 20000; i += 1) {
+            const counter = new Counter();
+            counter.n = TOP - (i as u64);
+            counters.push(counter);
+        }
+        let total: u64 = 0;
+        for (const counter in counters) {
+            total = total.wrappingAdd(counter.limit - counter.n);
+        }
+        expect(total.toString()).toBe("199990000");
+    });
+});

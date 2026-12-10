@@ -34,6 +34,7 @@ fn holds_scalar(
     matches!(
         (dest, TypeLayout::of_field(field).repr),
         (SlotKind::Int, ScalarRepr::I64)
+            | (SlotKind::U64, ScalarRepr::U64)
             | (SlotKind::Float, ScalarRepr::F64)
             | (SlotKind::Bool, ScalarRepr::Bool)
             | (SlotKind::Char, ScalarRepr::Char)
@@ -240,7 +241,7 @@ fn emit_get_fixed_field_native(
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
     let v = match TypeLayout::of_field(tag).repr {
-        ScalarRepr::I64 => b.ins().load(types::I64, m, data_base, off),
+        ScalarRepr::I64 | ScalarRepr::U64 => b.ins().load(types::I64, m, data_base, off),
         ScalarRepr::F64 => b.ins().load(types::F64, m, data_base, off),
         ScalarRepr::Bool => {
             let b8 = b.ins().load(types::I8, m, data_base, off);
@@ -296,6 +297,7 @@ pub(crate) fn emit_set_fixed_field(
     let native = matches!(
         (vk, repr),
         (SlotKind::Int, ScalarRepr::I64)
+            | (SlotKind::U64, ScalarRepr::U64)
             | (SlotKind::Bool, ScalarRepr::Bool)
             | (SlotKind::Char, ScalarRepr::Char)
             | (SlotKind::Bool, ScalarRepr::NullableBool)

@@ -1,6 +1,6 @@
 use vn_core::ast::TypeNode;
 use vn_core::kinds::TypeKind;
-use vn_core::{AtomInterner, BuiltinType, FieldKind, IntKind, LangPrimitive, NumKind, RuntimeKind};
+use vn_core::{AtomInterner, BuiltinType, FieldKind, LangPrimitive, NumKind, RuntimeKind};
 
 use crate::ModuleContract;
 
@@ -107,7 +107,6 @@ impl ContractTy {
 
     fn exact_field_kind(&self, contract: &ModuleContract) -> Option<RuntimeKind> {
         match self {
-            Self::Num(NumKind::Int(IntKind::U64)) => None,
             Self::Num(kind) => Some(RuntimeKind::of_num(*kind)),
             Self::Bool => Some(RuntimeKind::Bool),
             Self::Char => Some(RuntimeKind::Char),
