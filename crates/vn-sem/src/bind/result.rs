@@ -170,31 +170,50 @@ impl BindResult {
         scope.ordered.iter().map(|&id| self.arena.get(id))
     }
 
+    fn shadows_core(&self, name: &str) -> bool {
+        let scope = self.scopes.get(self.global_scope);
+        self.declares_type(name)
+            || self
+                .interner
+                .get(name)
+                .and_then(|atom| scope.resolve(atom, &self.scopes))
+                .is_some_and(|id| {
+                    let symbol = self.arena.get(id);
+                    symbol.kind == crate::symbol::SymbolKind::TypeAlias
+                        && symbol.origin_module.is_none()
+                })
+    }
+
+    fn core_unshadowed(&self, name: &str) -> Option<&CoreMembers> {
+        self.core.as_deref().filter(|_| !self.shadows_core(name))
+    }
+
     pub fn members_local(&self, kind: DeclKind, name: &str) -> Option<&Vec<ClassMemberInfo>> {
         self.type_members.members(kind, name).or_else(|| {
-            self.core
-                .as_ref()
+            self.core_unshadowed(name)
                 .and_then(|core| core.types.members(kind, name))
         })
     }
 
     pub fn get_class_entry(&self, name: &str) -> Option<&ClassMemberInfo> {
-        self.type_members
-            .classes
-            .get(name)
-            .or_else(|| self.core.as_ref().and_then(|b| b.types.classes.get(name)))
+        self.type_members.classes.get(name).or_else(|| {
+            self.core_unshadowed(name)
+                .and_then(|core| core.types.classes.get(name))
+        })
     }
 
     pub fn get_class_methods_for(&self, name: &str) -> Option<&FxHashMap<Arc<str>, Type>> {
-        self.class_methods
-            .get(name)
-            .or_else(|| self.core.as_ref().and_then(|b| b.class_methods.get(name)))
+        self.class_methods.get(name).or_else(|| {
+            self.core_unshadowed(name)
+                .and_then(|core| core.class_methods.get(name))
+        })
     }
 
     pub fn get_class_parent(&self, name: &str) -> Option<&ClassParent> {
-        self.class_parents
-            .get(name)
-            .or_else(|| self.core.as_ref().and_then(|b| b.class_parents.get(name)))
+        self.class_parents.get(name).or_else(|| {
+            self.core_unshadowed(name)
+                .and_then(|core| core.class_parents.get(name))
+        })
     }
 
     pub fn get_class_interfaces(&self, name: &str) -> &[ClassParent] {

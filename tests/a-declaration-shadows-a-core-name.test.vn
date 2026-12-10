@@ -1,0 +1,29 @@
+import { describe, it, expect } from "std:test";
+
+interface Counted {
+    n: int
+}
+
+class Sub implements Counted {
+    n: int = 1
+}
+
+class Add extends Sub {}
+
+type Mul = { m: int }
+
+function read(value: Counted): int {
+    return value.n
+}
+
+await describe("a declaration hides the core name it repeats", async () => {
+    await it("a class called like a capability is still a class", async () => {
+        expect(read(new Sub())).toBe(1);
+        expect(read(new Add())).toBe(1);
+    });
+
+    await it("and so is a type alias", async () => {
+        const value: Mul = { m: 2 };
+        expect(value.m).toBe(2);
+    });
+});
