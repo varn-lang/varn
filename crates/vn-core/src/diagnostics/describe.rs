@@ -176,7 +176,7 @@ impl ErrorCode {
             ErrorCode::DynamicNeedsCast => "A value of type `dynamic` is used without first casting it with `as T`.",
             ErrorCode::AwaitHasNoEffect => "`await` is applied to a value that is not a Task, so it does nothing.",
             ErrorCode::DuplicateRecordField => "A record literal gives the same field more than once, by repeating it or by spreading a record that already has it.",
-            ErrorCode::IsNeedsRuntimeType => "The `is` operator was given an interface or a record, which have no identity at run time to test.",
+            ErrorCode::IsNeedsRuntimeType => "The `is` operator was given a type with nothing to test at run time: an interface, a record, a `unique` type or an erased type parameter.",
             ErrorCode::NotHashable => "A type that cannot be compared by value or by identity is used as the key of a Map or the element of a Set.",
             ErrorCode::InvalidWithReceiver => "A `with` expression copies a value whose fields are not a record: collections, primitives, tuples and functions have no fields to replace.",
             ErrorCode::ImportCycle => "Two or more modules import each other, directly or through others, so none of them can be initialised first.",

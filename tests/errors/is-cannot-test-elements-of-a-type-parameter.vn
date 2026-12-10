@@ -1,0 +1,5 @@
+// expect: error[VN3036]
+function holds<T>(value: dynamic): bool {
+    return value is T[]
+}
+print(holds<int>(["a"]))

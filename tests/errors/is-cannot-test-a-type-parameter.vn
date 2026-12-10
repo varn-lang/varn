@@ -1,0 +1,7 @@
+// expect: error[VN3036]
+class Box<T> {
+    holds(value: dynamic): bool {
+        return value is T
+    }
+}
+print(new Box<int>().holds("a"))
