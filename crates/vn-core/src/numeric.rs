@@ -301,7 +301,61 @@ pub fn binary_operand_kind(
     }
 }
 
+const SHORT_DECIMAL_CAP: usize = 24;
+
+pub struct ShortDecimal {
+    bytes: [u8; SHORT_DECIMAL_CAP],
+    len: usize,
+}
+
+impl ShortDecimal {
+    pub fn of(f: f64) -> Option<Self> {
+        const POWERS: [f64; 5] = [1.0, 10.0, 100.0, 1000.0, 10000.0];
+        let magnitude = f.abs();
+        if !(1e-4..1e9).contains(&magnitude) {
+            return None;
+        }
+        let (decimals, scaled) = POWERS.iter().enumerate().find_map(|(decimals, &power)| {
+            let scaled = (magnitude * power).round();
+            (scaled / power == magnitude).then_some((decimals, scaled as i64))
+        })?;
+        let divisor = POWERS[decimals] as i64;
+        let mut text = Self {
+            bytes: [b'0'; SHORT_DECIMAL_CAP],
+            len: 0,
+        };
+        if f < 0.0 {
+            text.push(b"-");
+        }
+        text.push(itoa::Buffer::new().format(scaled / divisor).as_bytes());
+        text.push(b".");
+        if decimals == 0 {
+            text.push(b"0");
+        } else {
+            let mut fraction = scaled % divisor;
+            for place in (0..decimals).rev() {
+                text.bytes[text.len + place] = b'0' + (fraction % 10) as u8;
+                fraction /= 10;
+            }
+            text.len += decimals;
+        }
+        Some(text)
+    }
+
+    fn push(&mut self, part: &[u8]) {
+        self.bytes[self.len..self.len + part.len()].copy_from_slice(part);
+        self.len += part.len();
+    }
+
+    pub fn as_str(&self) -> &str {
+        std::str::from_utf8(&self.bytes[..self.len]).expect("a short decimal is ASCII")
+    }
+}
+
 pub fn write_float<W: std::fmt::Write + ?Sized>(out: &mut W, f: f64) -> std::fmt::Result {
+    if let Some(short) = ShortDecimal::of(f) {
+        return out.write_str(short.as_str());
+    }
     if f.is_nan() {
         return out.write_str("NaN");
     }

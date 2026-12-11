@@ -13,6 +13,7 @@ rustc-hash = { workspace = true }
 xxhash-rust = { workspace = true }
 regex      = { workspace = true }
 ryu        = { workspace = true }
+itoa       = { workspace = true }
 
 [features]
 default = []

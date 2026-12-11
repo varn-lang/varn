@@ -3895,6 +3895,7 @@ version = "0.2.0"
 dependencies = [
  "bigdecimal",
  "console",
+ "itoa",
  "num-bigint",
  "num-traits",
  "regex",
