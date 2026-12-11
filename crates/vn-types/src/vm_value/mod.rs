@@ -28,6 +28,29 @@ pub const SSO_MAX_LEN: usize = 8 + (u64::BITS - SSO_TEXT_SHIFT) as usize / 8;
 
 pub const SSO_HIGH_BITS: u64 = 0x8080_8080_8080_8080;
 
+#[inline(always)]
+fn pack_word(chunk: &[u8]) -> u64 {
+    let n = chunk.len();
+    debug_assert!(n <= 8);
+    let at = |i: usize| u64::from(chunk[i]);
+    let read4 = |i: usize| {
+        u64::from(u32::from_le_bytes([
+            chunk[i],
+            chunk[i + 1],
+            chunk[i + 2],
+            chunk[i + 3],
+        ]))
+    };
+    match n {
+        0 => 0,
+        1..=3 => at(0) | (at(n / 2) << (8 * (n / 2))) | (at(n - 1) << (8 * (n - 1))),
+        4..=7 => read4(0) | (read4(n - 4) << (8 * (n - 4))),
+        _ => u64::from_le_bytes([
+            chunk[0], chunk[1], chunk[2], chunk[3], chunk[4], chunk[5], chunk[6], chunk[7],
+        ]),
+    }
+}
+
 impl VmValue {
     #[inline(always)]
     pub const fn from_raw_parts(tag: u64, payload: u64) -> Self {
@@ -222,16 +245,12 @@ impl VmValue {
         if b.len() > SSO_MAX_LEN {
             return None;
         }
-        let word = |chunk: &[u8]| {
-            chunk
-                .iter()
-                .rev()
-                .fold(0u64, |word, &byte| (word << 8) | u64::from(byte))
-        };
         let (low, high) = b.split_at(b.len().min(8));
         Some(Self {
-            tag: KIND_SSO | ((b.len() as u64) << SSO_LEN_SHIFT) | (word(high) << SSO_TEXT_SHIFT),
-            payload: word(low),
+            tag: KIND_SSO
+                | ((b.len() as u64) << SSO_LEN_SHIFT)
+                | (pack_word(high) << SSO_TEXT_SHIFT),
+            payload: pack_word(low),
         })
     }
 
