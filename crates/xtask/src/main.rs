@@ -57,6 +57,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let temp_root = std::env::temp_dir().join(format!("vn-bench-{}", std::process::id()));
     let cache_root = temp_root.join("caches");
+    let _ = std::fs::remove_dir_all(&temp_root);
     std::fs::create_dir_all(&cache_root)?;
 
     let mut cache_dirs: HashMap<String, PathBuf> = HashMap::new();
