@@ -1,4 +1,4 @@
-use super::purity::{dest_droppable, is_pure};
+use super::purity::{dest_droppable, faults_out_of_range, is_pure};
 use super::trivial_phi::{eliminate_trivial_phis, remove_param};
 use crate::ssa::ir::{BlockId, SsaFunc, Terminator, Value};
 use rustc_hash::FxHashSet;
@@ -27,7 +27,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
             if let Some(dest) = inst.dest
                 && !used.contains(&dest)
             {
-                if is_pure(&inst.kind) {
+                if is_pure(&inst.kind) && !faults_out_of_range(&inst.kind) {
                     changed = true;
                     continue;
                 }

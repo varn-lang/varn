@@ -22,6 +22,20 @@ function neverRuns(a: int, b: int, times: int): int {
     return total;
 }
 
+function discarded(xs: int[], at: int): str {
+    const _unused = xs[at];
+    return "no fault";
+}
+
+function faults(run: () => void): bool {
+    try {
+        run();
+        return false;
+    } catch {
+        return true;
+    }
+}
+
 await describe("a fault happens where it is written", async () => {
     await it("is caught by the try that surrounds it inside a loop", async () => {
         expect(invariantInTry(MAX, 2)).toBe("caught");
@@ -30,5 +44,11 @@ await describe("a fault happens where it is written", async () => {
 
     await it("does not happen in a loop that never runs", async () => {
         expect(neverRuns(MAX, 2, 0)).toBe(0);
+    });
+
+    await it("happens even when the value read is discarded", async () => {
+        const xs: int[] = [1];
+        expect(faults(() => { discarded(xs, 5); })).toBe(true);
+        expect(discarded(xs, 0)).toBe("no fault");
     });
 });
