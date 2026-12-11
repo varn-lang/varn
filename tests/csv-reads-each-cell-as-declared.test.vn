@@ -1,0 +1,66 @@
+import { Csv, CsvOptions, Json } from "std:encoding";
+import { describe, it, expect } from "std:test";
+
+type Row = { zip: str, name: str, qty: int, price: float, ok: bool, note: str? };
+type Money = { total: decimal, huge: u64, wide: bigint, count: int? };
+
+function load<T>(text: str): T[] {
+    return Csv.parse<T>(text);
+}
+
+function refuses(run: () => void): bool {
+    try {
+        run();
+        return false;
+    } catch {
+        return true;
+    }
+}
+
+const text = "zip,name,qty,price,ok,note\n28001,true,3,2,true,\n007,null,4,1.5,false,null";
+
+await describe("Csv.parse reads each cell as the declared type", async () => {
+    await it("keeps the text of a str column", async () => {
+        const rows = Csv.parse<Row>(text);
+        expect(rows[0].zip).toBe("28001");
+        expect(rows[0].name).toBe("true");
+        expect(rows[1].name).toBe("null");
+        expect(rows[0].price + rows[1].price).toBe(3.5);
+        expect(rows[0].note).toBe(null);
+        expect(rows[1].note).toBe("null");
+        expect(Json.stringify(rows[1])).toBe(
+            "{\"zip\":\"007\",\"name\":\"null\",\"qty\":4,\"price\":1.5,\"ok\":false,\"note\":\"null\"}",
+        );
+    });
+
+    await it("reads the same through a generic caller", async () => {
+        expect(load<Row>(text)[0].zip).toBe("28001");
+    });
+
+    await it("reads numbers that a plain cell cannot hold", async () => {
+        const rows = Csv.parse<Money>(
+            "total,huge,wide,count\n0.10,18446744073709551615,123456789012345678901234567890,",
+        );
+        expect(`${rows[0].total}`).toBe("0.10");
+        expect(`${rows[0].huge}`).toBe("18446744073709551615");
+        expect(`${rows[0].wide}`).toBe("123456789012345678901234567890");
+        expect(rows[0].count).toBe(null);
+    });
+
+    await it("rejects a cell that is not of the type", async () => {
+        expect(refuses(() => { Csv.parse<Row>("zip,name,qty,price,ok\n1,a,x,1,true"); })).toBe(true);
+        expect(refuses(() => { Csv.parse<Row>("zip,name,qty,price,ok\n1,a,,1,true"); })).toBe(true);
+        expect(refuses(() => { Csv.parse<Row>("zip,name\n1,a"); })).toBe(true);
+    });
+
+    await it("keeps its element type when it has no rows", async () => {
+        const rows = Csv.parse<Row>("zip,name,qty,price,ok,note");
+        expect(refuses(() => { (rows as dynamic) as str[]; })).toBe(true);
+    });
+
+    await it("reads map rows and bare rows by their value type", async () => {
+        expect(Csv.parse<Map<str, str>>("a\n12")[0].get("a")).toBe("12");
+        expect(Csv.parse<str[]>("1,2", { hasHeader: false })[0][1]).toBe("2");
+        expect(Csv.parse("a\n12")[0].get("a")).toBe(12);
+    });
+});

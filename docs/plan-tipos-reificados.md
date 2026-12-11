@@ -94,11 +94,3 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - Sellar una instancia genérica le quita al optimizador la posibilidad de no
   reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.
-
-## Pendiente: `Csv.parse<T>` no lee las celdas según el tipo declarado
-
-El lector deduce el tipo de cada celda por su texto, así que una columna `str` con
-contenido numérico (`zip: str` con `28001`) llega como `int` y `parse` la rechaza.
-Lo correcto es que la celda de un campo `str` se lea como texto: el lector necesita
-recibir el descriptor de `T`, como ya hace `ParseTyped` con JSON.
-

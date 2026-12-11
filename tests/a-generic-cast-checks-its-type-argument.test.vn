@@ -2,7 +2,7 @@ import { Csv, Json } from "std:encoding";
 import { describe, it, expect } from "std:test";
 
 type Row = { a: str, b: int };
-type Wrong = { a: str, b: str };
+type Wrong = { a: str, b: bool };
 
 class Point {
     x: int;

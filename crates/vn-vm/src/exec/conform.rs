@@ -160,10 +160,50 @@ pub(crate) fn decode_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Nat
     }
 }
 
-pub(crate) fn parse_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let (value, text) = descriptor_args(ctx, args)?;
+fn settled_type(
+    ctx: &mut dyn NativeCtx,
+    desc: VmValue,
+    sources: [VmValue; 2],
+    witnesses: &[VmValue],
+) -> Result<(String, Vec<VmValue>), NativeError> {
+    let text = ctx
+        .str_owned(desc)
+        .ok_or_else(|| mismatch("parse: type descriptor is not a string".to_string()))?;
+    if parse_descriptor(&text)?.is_closed() {
+        return Ok((text, witnesses.to_vec()));
+    }
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.parse_typed(value, &text, &args[2..]),
+        Some(boundary) => boundary.close_type(desc, sources, witnesses),
+        None => Err(mismatch("parse: this context has no heap".to_string())),
+    }
+}
+
+pub(crate) fn parse_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [source, desc, receiver, token, witnesses @ ..] = args else {
+        return Err(mismatch("parse: missing type descriptor".to_string()));
+    };
+    let (text, witnesses) = settled_type(ctx, *desc, [*receiver, *token], witnesses)?;
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.parse_typed(*source, &text, &witnesses),
+        None => Err(mismatch("parse: this context has no heap".to_string())),
+    }
+}
+
+pub(crate) fn parse_csv_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [source, delimiter, has_header, trim, desc, receiver, token, witnesses @ ..] = args else {
+        return Err(mismatch("parse: missing type descriptor".to_string()));
+    };
+    let delimiter = ctx
+        .str_owned(*delimiter)
+        .ok_or_else(|| mismatch("parse: the delimiter is not a string".to_string()))?;
+    let syntax = vn_types::str_util::CsvSyntax {
+        delimiter: vn_types::str_util::csv_delimiter(&delimiter)?,
+        has_header: has_header.as_bool(),
+        trim: trim.as_bool(),
+    };
+    let (text, witnesses) = settled_type(ctx, *desc, [*receiver, *token], witnesses)?;
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.parse_csv_typed(*source, syntax, &text, &witnesses),
         None => Err(mismatch("parse: this context has no heap".to_string())),
     }
 }

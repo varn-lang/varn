@@ -24,6 +24,7 @@ crate::named_enum! {
         ReifyIn => "reify-in",
         Stamp => "stamp",
         TypeArgs => "type-args",
+        ParseCsvTyped => "parse-csv-typed",
     }
 }
 

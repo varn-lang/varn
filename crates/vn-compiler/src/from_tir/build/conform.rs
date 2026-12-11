@@ -162,13 +162,15 @@ impl<'m> Builder<'m> {
             Some(sources) => (RuntimeOp::ReifyIn, sources.to_vec()),
             None => (RuntimeOp::Reify, Vec::new()),
         };
-        Ok(self.call_typed_op(value, &desc, &describer.witnesses, &sources, held, op.id()))
-    }
-
-    pub(super) fn names_a_type_parameter(&self, ty: BackendTy) -> Result<bool> {
-        let mut describer = self.describer();
-        describer.describe(ty)?;
-        Ok(describer.uses_receiver || describer.uses_type_args)
+        Ok(self.call_typed_op(
+            value,
+            &[],
+            &desc,
+            &describer.witnesses,
+            &sources,
+            held,
+            op.id(),
+        ))
     }
 
     pub(super) fn lower_conform_op(
@@ -181,7 +183,7 @@ impl<'m> Builder<'m> {
         let mut describer = self.describer();
         let desc = describer.describe(node_ty)?;
         let Some(sources) = self.type_sources(&describer)? else {
-            return Ok(self.call_typed_op(v, &desc, &describer.witnesses, &[], ty, op_id));
+            return Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &[], ty, op_id));
         };
         if op_id != RuntimeOp::Conform.id() && op_id != RuntimeOp::Decode.id() {
             return Err(crate::OptError::Unsupported(
@@ -189,7 +191,34 @@ impl<'m> Builder<'m> {
             ));
         }
         let closing = RuntimeOp::DecodeIn.id();
-        Ok(self.call_typed_op(v, &desc, &describer.witnesses, &sources, ty, closing))
+        Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &sources, ty, closing))
+    }
+
+    pub(super) fn lower_native_decode(
+        &mut self,
+        args: &[Value],
+        node_ty: BackendTy,
+        ty: BackendTy,
+        op_id: u64,
+    ) -> Result<Value> {
+        let mut describer = self.describer();
+        let desc = describer.describe(node_ty)?;
+        let sources = match self.type_sources(&describer)? {
+            Some(sources) => sources,
+            None => [self.null_value(), self.null_value()],
+        };
+        let (first, rest) = args.split_first().ok_or(crate::OptError::Unsupported(
+            "a typed decoder reads at least one argument",
+        ))?;
+        Ok(self.call_typed_op(
+            *first,
+            rest,
+            &desc,
+            &describer.witnesses,
+            &sources,
+            ty,
+            op_id,
+        ))
     }
 
     pub(super) fn lower_type_args(&mut self, type_args: &[BackendTy]) -> Result<Value> {
@@ -218,6 +247,7 @@ impl<'m> Builder<'m> {
         };
         Ok(self.call_typed_op(
             receiver,
+            &[],
             &desc,
             &describer.witnesses,
             &[token],
@@ -295,6 +325,7 @@ impl<'m> Builder<'m> {
     fn call_typed_op(
         &mut self,
         v: Value,
+        ahead: &[Value],
         desc: &TypeDesc,
         witnesses: &[Arc<str>],
         leading: &[Value],
@@ -302,7 +333,8 @@ impl<'m> Builder<'m> {
         op_id: u64,
     ) -> Value {
         let text = self.emit(SsaOp::ConstStr(Arc::from(desc.encode())), BackendTy::Str);
-        let mut args = vec![text];
+        let mut args = ahead.to_vec();
+        args.push(text);
         args.extend_from_slice(leading);
         for name in witnesses {
             args.push(self.emit(

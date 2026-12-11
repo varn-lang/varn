@@ -64,5 +64,5 @@ pub(super) fn key_token(key: &str) -> Option<Box<[u8]>> {
 
 pub(crate) struct DeclaredObject {
     pub(super) tokens: Box<[Option<Box<[u8]>>]>,
-    pub(super) shape: std::rc::Rc<vn_types::Shape>,
+    pub(crate) shape: std::rc::Rc<vn_types::Shape>,
 }

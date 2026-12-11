@@ -135,17 +135,21 @@ impl Builder<'_> {
         Ok(())
     }
 
-    fn native_decode_text<'t>(&self, operand: &'t TirExpr) -> Option<(&'t TirExpr, u64)> {
+    fn native_decode_call<'t>(&self, operand: &'t TirExpr) -> Option<(Vec<&'t TirExpr>, u64)> {
         let vn_tir::Resolution::NativeDecode { typed, .. } = operand.res else {
             return None;
         };
         let vn_tir::TirExprKind::Call { args, .. } = &operand.kind else {
             return None;
         };
-        let [vn_tir::TirArg::Expr(text)] = args.as_slice() else {
-            return None;
-        };
-        (text.ty == BackendTy::Str).then_some((text, typed))
+        let args = args
+            .iter()
+            .map(|arg| match arg {
+                vn_tir::TirArg::Expr(value) => Some(value),
+                vn_tir::TirArg::Spread(_) | vn_tir::TirArg::Named { .. } => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        (args.first()?.ty == BackendTy::Str).then_some((args, typed))
     }
 
     pub(super) fn lower_checked(
@@ -155,13 +159,15 @@ impl Builder<'_> {
         ty: BackendTy,
         kind: vn_tir::CheckKind,
     ) -> Result<Value> {
-        if kind == vn_tir::CheckKind::Decode
+        if matches!(kind, vn_tir::CheckKind::Decode | vn_tir::CheckKind::Conform)
             && super::conform::is_structural(node_ty)
-            && !self.names_a_type_parameter(node_ty)?
-            && let Some((text, typed)) = self.native_decode_text(operand)
+            && let Some((args, typed)) = self.native_decode_call(operand)
         {
-            let text = self.lower_expr(text)?;
-            return self.lower_conform_op(text, node_ty, ty, typed);
+            let args = args
+                .into_iter()
+                .map(|arg| self.lower_expr(arg))
+                .collect::<Result<Vec<_>>>()?;
+            return self.lower_native_decode(&args, node_ty, ty, typed);
         }
         let v = self.lower_expr(operand)?;
         if kind == vn_tir::CheckKind::Decode

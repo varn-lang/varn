@@ -171,6 +171,10 @@ pub(super) fn math_intrinsic_imports(
     out
 }
 
+fn decoder_id(name: &str) -> Option<u64> {
+    vn_core::runtime_ops::RuntimeOp::of(name).map(|op| op.id())
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NativeTarget {
     pub(crate) op: u64,
@@ -203,12 +207,18 @@ pub(super) fn native_targets(
                 continue;
             };
             if let Some(op) = library.native_op_id(source, "", interner.resolve(*imported)) {
+                let typed = bind
+                    .scopes
+                    .get(bind.global_scope)
+                    .lookup(*local)
+                    .and_then(|symbol| bind.arena.get(symbol).decode_op.as_deref())
+                    .and_then(decoder_id);
                 out.insert(
                     Arc::from(interner.resolve(*local)),
                     NativeTarget {
                         op,
                         max_args: None,
-                        typed: None,
+                        typed,
                     },
                 );
             }
@@ -221,9 +231,7 @@ pub(super) fn native_targets(
                 NativeTarget {
                     op,
                     max_args: Some(forward.args),
-                    typed: forward.typed.as_deref().and_then(|name| {
-                        vn_core::runtime_ops::RuntimeOp::of(name).map(|op| op.id())
-                    }),
+                    typed: forward.typed.as_deref().and_then(decoder_id),
                 },
             );
         }

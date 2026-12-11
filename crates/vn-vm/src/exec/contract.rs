@@ -93,6 +93,10 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         vn_core::runtime_ops::RuntimeOp::TypeArgs,
         crate::exec::conform::type_args_native,
     ),
+    (
+        vn_core::runtime_ops::RuntimeOp::ParseCsvTyped,
+        crate::exec::conform::parse_csv_typed_native,
+    ),
 ];
 
 fn fits_width_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
@@ -483,6 +487,16 @@ impl Boundary for ExecCtx {
 
     fn parse_typed(&mut self, text: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {
         crate::exec::conform::parse_typed(self, text, desc, witnesses)
+    }
+
+    fn parse_csv_typed(
+        &mut self,
+        text: VmValue,
+        syntax: vn_types::str_util::CsvSyntax,
+        desc: &str,
+        witnesses: &[VmValue],
+    ) -> NativeFnResult {
+        crate::exec::ctx_csv::parse_into(self, text, syntax, desc, witnesses)
     }
 
     fn verify_call(&mut self, callee: VmValue, args: &[VmValue]) -> Result<(), NativeError> {

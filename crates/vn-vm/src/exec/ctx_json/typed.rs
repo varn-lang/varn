@@ -124,7 +124,7 @@ impl FastJsonParser<'_, '_> {
         }
         self.advance(1);
         let mut slots = [VmValue::null(); INLINE_FIELDS];
-        let declared = self.declared_object(desc, fields)?;
+        let declared = self.ctx.declared_object(desc, fields)?;
         let run = self.read_expected(
             &mut slots[..fields.len()],
             |_, at, rest| leading(rest, declared.tokens[at].as_deref()),
@@ -198,22 +198,24 @@ impl FastJsonParser<'_, '_> {
                 .alloc_object_with_shape_slice(&declared.shape, &slots[..fields.len()]),
         )
     }
+}
 
-    fn declared_object(
+impl ExecCtx {
+    pub(crate) fn declared_object(
         &mut self,
         desc: &TypeDesc,
         fields: &[FieldDesc],
     ) -> Option<std::rc::Rc<DeclaredObject>> {
         let key = desc as *const TypeDesc as usize;
-        if let Some(declared) = self.ctx.declared_objects.get(&key) {
+        if let Some(declared) = self.declared_objects.get(&key) {
             return Some(std::rc::Rc::clone(declared));
         }
         let pairs: Vec<(std::sync::Arc<str>, VmValue)> = fields
             .iter()
             .map(|field| (std::sync::Arc::from(field.name.as_str()), VmValue::null()))
             .collect();
-        let probe = self.ctx.heap.alloc_object_pairs(pairs);
-        let shape = self.ctx.get_object_shape(probe)?;
+        let probe = self.heap.alloc_object_pairs(pairs);
+        let shape = self.get_object_shape(probe)?;
         if shape.class.is_some() || shape.ordered_names().len() != fields.len() {
             return None;
         }
@@ -221,8 +223,7 @@ impl FastJsonParser<'_, '_> {
             tokens: fields.iter().map(|field| key_token(&field.name)).collect(),
             shape,
         });
-        self.ctx
-            .declared_objects
+        self.declared_objects
             .insert(key, std::rc::Rc::clone(&declared));
         Some(declared)
     }

@@ -26,6 +26,22 @@ pub fn char_range_to_bytes(s: &str, ascii: bool, si: usize, ei: usize) -> (usize
     (bs, be)
 }
 
+#[derive(Clone, Copy)]
+pub struct CsvSyntax {
+    pub delimiter: u8,
+    pub has_header: bool,
+    pub trim: bool,
+}
+
+pub fn csv_delimiter(delimiter: &str) -> Result<u8, crate::NativeError> {
+    match delimiter.as_bytes() {
+        [byte] if byte.is_ascii() && !matches!(byte, b'"' | b'\r' | b'\n') => Ok(*byte),
+        _ => Err(crate::NativeError::range_error(format!(
+            "CSV delimiter must be one ASCII character other than a quote or a line break, not {delimiter:?}"
+        ))),
+    }
+}
+
 #[inline]
 pub fn find_bytes(haystack: &str, needle: &str) -> Option<usize> {
     memchr::memmem::find(haystack.as_bytes(), needle.as_bytes())
