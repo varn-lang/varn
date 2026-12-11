@@ -192,7 +192,7 @@ pub(super) fn lower_versioned(
             },
         )
         .map_err(|e| format!("{e} [clon fast {ssa_b} del plan {}]", sel.pi))?;
-        emitted[ssa_b] = true;
+        emitted[ssa_b] |= !sel.plans[sel.pi].entered_midway;
     }
     let mut slow_order: Vec<(usize, Block)> = sel.vmaps[sel.pi]
         .slow
@@ -223,7 +223,7 @@ pub(super) fn lower_versioned(
             },
         )
         .map_err(|e| format!("{e} [clon slow {ssa_b} del plan {}]", sel.pi))?;
-        emitted[ssa_b] = true;
+        emitted[ssa_b] |= !sel.plans[sel.pi].entered_midway;
     }
     Ok(())
 }

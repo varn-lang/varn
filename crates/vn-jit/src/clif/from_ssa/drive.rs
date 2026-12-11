@@ -2,8 +2,8 @@ use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
 use super::{
-    block, call, context, exceptions, hoist, induction, osr, pinned, ranges, self_entry, setup,
-    stack_exit, versions, Ctx, Lowered,
+    block, call, cfg, context, exceptions, hoist, induction, osr, pinned, ranges, self_entry,
+    setup, stack_exit, versions, Ctx, Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -121,8 +121,15 @@ pub(in crate::clif) fn try_lower(
     let scratch = call::ScratchWin::create(&mut b, call::scratch_max(ssa));
     let (no_overflow, version_plans) = if osr.is_some() {
         let whole = setup::reachability(ssa, entry, false, &Default::default())?;
-        let (no_overflow, _) = ranges::analyze(ssa, &whole.preds, &whole.rpo_pos, &whole.reached);
-        (no_overflow, Vec::new())
+        let (no_overflow, mut plans) =
+            ranges::analyze(ssa, &whole.preds, &whole.rpo_pos, &whole.reached);
+        plans.retain(|plan| reach.reached[plan.header] && reach.reached[plan.preheader]);
+        for plan in &mut plans {
+            plan.entered_midway =
+                cfg::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, plan.header)
+                    .contains(&start);
+        }
+        (no_overflow, plans)
     } else {
         ranges::analyze(ssa, &reach.preds, &reach.rpo_pos, &reach.reached)
     };

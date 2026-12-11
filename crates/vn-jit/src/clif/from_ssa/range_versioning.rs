@@ -9,6 +9,7 @@ pub(super) struct VersionPlan {
     pub preheader: usize,
     pub guards: Vec<(ValueId, i128)>,
     pub elide: FxHashSet<ValueId>,
+    pub entered_midway: bool,
 }
 
 pub(super) fn version_op_ok(ssa: &SsaProto, op: &SsaOp) -> bool {
@@ -239,6 +240,7 @@ pub(super) fn version_plans(
             preheader: pre,
             guards: arrays.into_iter().collect(),
             elide,
+            entered_midway: false,
         });
     }
     plans

@@ -1,0 +1,74 @@
+import { describe, it, expect } from "std:test";
+
+function product(a: int[], b: int[], n: int): int {
+    let total = 0;
+    for (let row = 0; row < n; row = row + 1) {
+        for (let col = 0; col < n; col = col + 1) {
+            let sum = 0;
+            for (let k = 0; k < 150; k = k + 1) {
+                sum = sum + a[row * 150 + k] * b[k * 150 + col];
+            }
+            total = total + sum;
+        }
+    }
+    return total;
+}
+
+function filled(size: int, step: int): int[] {
+    const out: int[] = [];
+    for (let i = 0; i < size; i = i + 1) {
+        out.push((i * step) % 7 + 1);
+    }
+    return out;
+}
+
+function slowProduct(a: int[], b: int[], n: int): int {
+    let total = 0;
+    let row = 0;
+    while (row < n) {
+        let col = 0;
+        while (col < n) {
+            let k = 0;
+            while (k < 150) {
+                const i = row * 150 + k;
+                const j = k * 150 + col;
+                total = total + a[i] * b[j];
+                k = k + 1;
+            }
+            col = col + 1;
+        }
+        row = row + 1;
+    }
+    return total;
+}
+
+function lengthFault(run: () => void): str {
+    try {
+        run();
+        return "no fault";
+    } catch (e) {
+        return e.message;
+    }
+}
+
+await describe("a hot loop entered midway keeps its bounds", async () => {
+    await it("sums the same with and without the fast copy", async () => {
+        const a = filled(22500, 1);
+        const b = filled(22500, 3);
+        expect(product(a, b, 40)).toBe(slowProduct(a, b, 40));
+    });
+
+    await it("falls back when an array is too short for the fast copy", async () => {
+        const a = filled(22500, 1);
+        const b = filled(22400, 3);
+        expect(product(a, b, 10)).toBe(slowProduct(a, b, 10));
+    });
+
+    await it("still faults on the index that leaves the array", async () => {
+        const a = filled(3000, 1);
+        const b = filled(22500, 3);
+        expect(lengthFault(() => { product(a, b, 40); })).toBe(
+            "index 3000 is out of range for length 3000",
+        );
+    });
+});
