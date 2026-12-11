@@ -94,3 +94,24 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - Sellar una instancia genérica le quita al optimizador la posibilidad de no
   reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.
+
+## Agujero abierto: `as T[]` en código genérico no comprueba los elementos
+
+Dentro de una función genérica, `valor as T[]` descodifica contra el elemento
+borrado (`[%`) y después sella la colección con `T` (`RuntimeOp::Reify`) sin
+revisarla. Una colección nacida en una función nativa llega sin sello y queda
+sellada tal cual. `Json.parse<T>` no lo sufre; `Csv.parse<T>` sí:
+
+```ts
+import { Csv } from "std:encoding";
+type C = { a: str, b: str };
+const rows = Csv.parse<C>("a,b
+x,2");
+print(rows[0].b);
+const text: str = rows[0].b;
+```
+
+Hoy imprime `2` y falla en la última línea con `expected str, got i64(2)`. Lo
+correcto es que `parse` lo resuelva según el tipo declarado: la celda de un campo
+`str` es texto, y un campo `int` con texto no numérico se rechaza al leer.
+
