@@ -105,6 +105,12 @@ impl Drop for HeapInner {
 }
 
 impl HeapInner {
+    pub(crate) fn class_value(&self, class_id: u32) -> Option<crate::value::VmValue> {
+        let class = vn_types::ClassObj::find_by_id(class_id)?;
+        let at = self.identity_index.get(&(Rc::as_ptr(&class) as usize))?;
+        Some(crate::value::VmValue::from_heap(*at))
+    }
+
     pub(crate) fn type_desc(&self, type_id: u32) -> Option<vn_core::TypeDesc> {
         let at = (type_id as usize).checked_sub(1)?;
         self.types.borrow().distinct.get(at).cloned()

@@ -125,6 +125,81 @@ fn born_in(
     Ok(type_id)
 }
 
+pub(crate) fn close(
+    heap: &Heap,
+    desc: VmValue,
+    sources: [VmValue; 2],
+    witnesses: &[VmValue],
+) -> Result<(String, Vec<VmValue>), vn_types::NativeError> {
+    let [receiver, token] = sources;
+    let parsed = parse_descriptor(&heap.str_repr_borrowed(desc))?;
+    let mut closing = Closing {
+        heap,
+        receiver: heap.heap_ref(receiver).map_or(0, |at| heap.type_id(at)),
+        token: token.token_type().unwrap_or(0),
+        witnesses: witnesses.to_vec(),
+    };
+    let closed = closing.declared(&parsed);
+    Ok((closed.encode(), closing.witnesses))
+}
+
+struct Closing<'a> {
+    heap: &'a Heap,
+    receiver: u32,
+    token: u32,
+    witnesses: Vec<VmValue>,
+}
+
+impl Closing<'_> {
+    fn declared(&mut self, desc: &TypeDesc) -> TypeDesc {
+        desc.rewrite(&mut |node| {
+            let TypeDesc::Param { owner, index, .. } = node else {
+                return None;
+            };
+            let source = if *owner == FUNCTION_BINDING {
+                self.token
+            } else {
+                self.receiver
+            };
+            let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(source) else {
+                return Some(TypeDesc::Erased);
+            };
+            let bound = bindings
+                .into_iter()
+                .find(|binding| binding.owner == *owner)
+                .and_then(|binding| binding.args.into_iter().nth(*index as usize));
+            Some(bound.map_or(TypeDesc::Erased, |bound| self.bound(&bound)))
+        })
+    }
+
+    fn bound(&mut self, desc: &TypeDesc) -> TypeDesc {
+        desc.rewrite(&mut |node| {
+            if let TypeDesc::Class { witness, name } = node {
+                return Some(TypeDesc::Class {
+                    witness: self.witness_for(*witness),
+                    name: name.clone(),
+                });
+            }
+            if let TypeDesc::Enum { witness, name } = node {
+                return Some(TypeDesc::Enum {
+                    witness: self.witness_for(*witness),
+                    name: name.clone(),
+                });
+            }
+            None
+        })
+    }
+
+    fn witness_for(&mut self, class_id: u32) -> u32 {
+        let class = self
+            .heap
+            .class_value(class_id)
+            .unwrap_or_else(VmValue::null);
+        self.witnesses.push(class);
+        (self.witnesses.len() - 1) as u32
+    }
+}
+
 struct Canon<'a> {
     heap: &'a Heap,
     witnesses: &'a [VmValue],

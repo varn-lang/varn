@@ -25,6 +25,10 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         crate::exec::conform::decode_native,
     ),
     (
+        vn_core::runtime_ops::RuntimeOp::DecodeIn,
+        crate::exec::conform::decode_in_native,
+    ),
+    (
         vn_core::runtime_ops::RuntimeOp::VerifyCall,
         verify_call_native,
     ),
@@ -436,6 +440,15 @@ impl Boundary for ExecCtx {
         witnesses: &[VmValue],
     ) -> NativeFnResult {
         crate::exec::reified::reify_in(&self.heap, value, desc, sources, witnesses)
+    }
+
+    fn close_type(
+        &mut self,
+        desc: VmValue,
+        sources: [VmValue; 2],
+        witnesses: &[VmValue],
+    ) -> Result<(String, Vec<VmValue>), NativeError> {
+        crate::exec::reified::close(&self.heap, desc, sources, witnesses)
     }
 
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult {

@@ -70,6 +70,68 @@ impl TypeDesc {
         matches!(self, TypeDesc::Any | TypeDesc::Erased)
     }
 
+    pub fn rewrite(&self, replace: &mut dyn FnMut(&TypeDesc) -> Option<TypeDesc>) -> TypeDesc {
+        if let Some(replaced) = replace(self) {
+            return replaced;
+        }
+        match self {
+            TypeDesc::Array(inner) => TypeDesc::Array(Box::new(inner.rewrite(replace))),
+            TypeDesc::Set(inner) => TypeDesc::Set(Box::new(inner.rewrite(replace))),
+            TypeDesc::Nullable(inner) => TypeDesc::Nullable(Box::new(inner.rewrite(replace))),
+            TypeDesc::Map(key, value) => TypeDesc::Map(
+                Box::new(key.rewrite(replace)),
+                Box::new(value.rewrite(replace)),
+            ),
+            TypeDesc::Tuple(els) => {
+                TypeDesc::Tuple(els.iter().map(|el| el.rewrite(replace)).collect())
+            }
+            TypeDesc::Union(els) => {
+                TypeDesc::Union(els.iter().map(|el| el.rewrite(replace)).collect())
+            }
+            TypeDesc::Object(fields) => TypeDesc::Object(
+                fields
+                    .iter()
+                    .map(|field| FieldDesc {
+                        name: field.name.clone(),
+                        ty: field.ty.rewrite(replace),
+                        optional: field.optional,
+                        readonly: field.readonly,
+                    })
+                    .collect(),
+            ),
+            TypeDesc::Args { fixed, rest } => TypeDesc::Args {
+                fixed: fixed.iter().map(|el| el.rewrite(replace)).collect(),
+                rest: rest.as_ref().map(|r| Box::new(r.rewrite(replace))),
+            },
+            TypeDesc::Instance(bindings) => TypeDesc::Instance(
+                bindings
+                    .iter()
+                    .map(|binding| Binding {
+                        owner: binding.owner,
+                        args: binding.args.iter().map(|a| a.rewrite(replace)).collect(),
+                    })
+                    .collect(),
+            ),
+            TypeDesc::Any
+            | TypeDesc::Erased
+            | TypeDesc::Param { .. }
+            | TypeDesc::Literal(_)
+            | TypeDesc::Num(_)
+            | TypeDesc::Bool
+            | TypeDesc::Char
+            | TypeDesc::Str
+            | TypeDesc::Bytes
+            | TypeDesc::Decimal
+            | TypeDesc::BigInt
+            | TypeDesc::Callable
+            | TypeDesc::Kind(_)
+            | TypeDesc::Class { .. }
+            | TypeDesc::Enum { .. }
+            | TypeDesc::Null
+            | TypeDesc::Enclosing { .. } => self.clone(),
+        }
+    }
+
     pub fn holds_collections(&self) -> bool {
         let is_one =
             |d: &TypeDesc| matches!(d, TypeDesc::Array(_) | TypeDesc::Map(..) | TypeDesc::Set(_));

@@ -165,6 +165,12 @@ impl<'m> Builder<'m> {
         Ok(self.call_typed_op(value, &desc, &describer.witnesses, &sources, held, op.id()))
     }
 
+    pub(super) fn names_a_type_parameter(&self, ty: BackendTy) -> Result<bool> {
+        let mut describer = self.describer();
+        describer.describe(ty)?;
+        Ok(describer.uses_receiver || describer.uses_type_args)
+    }
+
     pub(super) fn lower_conform_op(
         &mut self,
         v: Value,
@@ -172,9 +178,18 @@ impl<'m> Builder<'m> {
         ty: BackendTy,
         op_id: u64,
     ) -> Result<Value> {
-        let mut describer = Describer::new(self.tir);
+        let mut describer = self.describer();
         let desc = describer.describe(node_ty)?;
-        Ok(self.call_typed_op(v, &desc, &describer.witnesses, &[], ty, op_id))
+        let Some(sources) = self.type_sources(&describer)? else {
+            return Ok(self.call_typed_op(v, &desc, &describer.witnesses, &[], ty, op_id));
+        };
+        if op_id != RuntimeOp::Conform.id() && op_id != RuntimeOp::Decode.id() {
+            return Err(crate::OptError::Unsupported(
+                "only casts can check against a type parameter",
+            ));
+        }
+        let closing = RuntimeOp::DecodeIn.id();
+        Ok(self.call_typed_op(v, &desc, &describer.witnesses, &sources, ty, closing))
     }
 
     pub(super) fn lower_type_args(&mut self, type_args: &[BackendTy]) -> Result<Value> {

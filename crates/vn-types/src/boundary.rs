@@ -9,6 +9,12 @@ pub trait Boundary {
         sources: [VmValue; 2],
         witnesses: &[VmValue],
     ) -> NativeFnResult;
+    fn close_type(
+        &mut self,
+        desc: VmValue,
+        sources: [VmValue; 2],
+        witnesses: &[VmValue],
+    ) -> Result<(String, Vec<VmValue>), NativeError>;
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult;
     fn type_args(
         &mut self,

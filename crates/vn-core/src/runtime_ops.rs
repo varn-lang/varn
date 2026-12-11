@@ -3,6 +3,7 @@ crate::named_enum! {
     pub enum RuntimeOp {
         Conform => "conform",
         Decode => "decode",
+        DecodeIn => "decode-in",
         VerifyCall => "verify-call",
         VerifySpread => "verify-spread",
         VerifyMethod => "verify-method",

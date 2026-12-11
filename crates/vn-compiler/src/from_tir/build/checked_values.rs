@@ -157,6 +157,7 @@ impl Builder<'_> {
     ) -> Result<Value> {
         if kind == vn_tir::CheckKind::Decode
             && super::conform::is_structural(node_ty)
+            && !self.names_a_type_parameter(node_ty)?
             && let Some((text, typed)) = self.native_decode_text(operand)
         {
             let text = self.lower_expr(text)?;

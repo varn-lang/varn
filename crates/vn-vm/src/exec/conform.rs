@@ -147,6 +147,19 @@ pub(crate) fn decode_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Native
     }
 }
 
+pub(crate) fn decode_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [value, desc, receiver, token, witnesses @ ..] = args else {
+        return Err(mismatch("decode-in: missing type descriptor".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => {
+            let (text, witnesses) = boundary.close_type(*desc, [*receiver, *token], witnesses)?;
+            boundary.decode(*value, &text, &witnesses)
+        }
+        None => Err(mismatch("decode-in: this context has no heap".to_string())),
+    }
+}
+
 pub(crate) fn parse_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let (value, text) = descriptor_args(ctx, args)?;
     match ctx.boundary_mut() {
