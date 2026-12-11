@@ -80,31 +80,21 @@ impl Heap {
             "Arc data tripwire"
         );
 
-        let twins: Vec<(Vec<u8>, Vec<u8>)> = (0..8u8)
-            .map(|k| {
-                let yes = format!("probe-ascii-{k:02}-01234567");
-                let no = "é".repeat(11 + usize::from(k));
-                (
-                    bytes_of(&HeapStr::shared(Arc::from(yes.as_str()))),
-                    bytes_of(&HeapStr::shared(Arc::from(no.as_str()))),
-                )
-            })
-            .collect();
-        let flags_at = |off: usize| {
-            yes_bytes[off] == ascii_flag::YES
-                && no_bytes[off] == ascii_flag::NO
-                && twins
-                    .iter()
-                    .all(|(y, n)| y[off] == ascii_flag::YES && n[off] == ascii_flag::NO)
+        let HeapStr::Shared(_, flag) = &shared_yes else {
+            unreachable!("HeapStr::shared builds the Shared variant")
         };
-        let mut candidates = (0..yes_bytes.len())
-            .filter(|&off| !(arc_off..arc_off + 16).contains(&off) && flags_at(off));
-        let ascii_off = candidates.next().expect("Shared ascii flag probe failed");
+        let before = bytes_of(&shared_yes);
+        flag.set(ascii_flag::NO);
+        let after = bytes_of(&shared_yes);
+        flag.set(ascii_flag::YES);
+        let mut changed = (0..before.len()).filter(|&off| before[off] != after[off]);
+        let ascii_off = changed.next().expect("Shared ascii flag probe failed");
         assert!(
-            candidates.next().is_none(),
+            changed.next().is_none(),
             "Shared ascii flag probe is ambiguous"
         );
-        assert_eq!(yes_bytes[ascii_off], ascii_flag::YES);
+        assert_eq!(before[ascii_off], ascii_flag::YES);
+        assert_eq!(after[ascii_off], ascii_flag::NO);
         assert_eq!(no_bytes[ascii_off], ascii_flag::NO);
 
         vn_jit_image::JitStrLayout {
