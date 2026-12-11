@@ -1,22 +1,24 @@
 use super::args::Opts;
-use super::report::{JsonBenchRow, JsonReport};
+use super::report::{JsonBenchRow, JsonReport, Meta};
 use super::stats::{RowResult, RuntimeInfo};
 use super::term::Term;
-use super::verdict::{get_verdict_badge, get_verdict_badge_len, get_verdict_text};
+use super::verdict::{
+    get_base_text, get_cached_text, get_verdict_badge, get_verdict_badge_len, get_verdict_text,
+};
 
 pub(super) fn print_results(
     term: &Term,
     opts: &Opts,
     runtimes: &[RuntimeInfo],
     results: &[RowResult],
-    cpu: &str,
-    rt_names: &[String],
+    meta: &Meta,
     startup_stats: &std::collections::HashMap<String, super::stats::SampleStats>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     if opts.json {
         let json_report = JsonReport {
-            cpu: cpu.to_string(),
-            runtimes: rt_names.to_vec(),
+            cpu: meta.cpu.clone(),
+            runtimes: meta.rt_names.clone(),
+            provenance: meta.provenance.clone(),
             runs: opts.runs,
             warmup: opts.warmup,
             startup: startup_stats.clone(),
@@ -26,8 +28,9 @@ pub(super) fn print_results(
                     name: r.bench_name.clone(),
                     output_ok: r.output_ok,
                     verdict: get_verdict_text(r),
-                    work_ratio: r.work_ratio,
-                    resolved: r.resolved,
+                    uncached: r.uncached,
+                    cached: r.cached,
+                    versus_base: r.versus_base,
                     rival: r.best_rival.clone(),
                     rival_work: r.rival_work,
                     stats: r.total_stats.clone(),
@@ -51,14 +54,14 @@ fn print_markdown(runtimes: &[RuntimeInfo], results: &[RowResult]) {
     for rt in runtimes {
         hdr.push_str(&format!(" | {} work", rt.name));
     }
-    hdr.push_str(" | verdict (work) |");
+    hdr.push_str(" | verdict (work) | verdict with JIT cache |");
     println!("{hdr}");
 
     let mut sep = String::from("|---");
     for _ in runtimes {
         sep.push_str("|---");
     }
-    sep.push_str("|---|");
+    sep.push_str("|---|---|");
     println!("{sep}");
 
     for r in results {
@@ -70,7 +73,11 @@ fn print_markdown(runtimes: &[RuntimeInfo], results: &[RowResult]) {
                 line.push_str(" | --");
             }
         }
-        line.push_str(&format!(" | {} |", get_verdict_text(r)));
+        line.push_str(&format!(
+            " | {} | {} |",
+            get_verdict_text(r),
+            get_cached_text(r)
+        ));
         println!("{line}");
     }
 }
@@ -126,8 +133,16 @@ fn print_compact(term: &Term, results: &[RowResult]) {
 
         let badge = get_verdict_badge(r, term);
         println!(
-            "  {:<20} {} {} {} {}   {}   {}",
-            r.bench_name, v_str, c_str, b_str, n_str, rel_bar, badge
+            "  {:<20} {} {} {} {}   {}   {}   cached: {}{}",
+            r.bench_name,
+            v_str,
+            c_str,
+            b_str,
+            n_str,
+            rel_bar,
+            badge,
+            get_cached_text(r),
+            get_base_text(r)
         );
     }
 }

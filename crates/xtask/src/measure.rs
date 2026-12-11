@@ -1,11 +1,12 @@
 use super::args::Opts;
 use super::benches::BenchDef;
 use super::run::invoke_once;
-use super::stats::round2;
-use super::stats::{Engine, RowResult, RuntimeInfo, SampleStats};
+use super::stats::{paired_comparison, seed_of, Engine, RowResult, RuntimeInfo, SampleStats};
 use super::term::Term;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+const UNSTABLE_STARTUP: f64 = 0.10;
 
 pub(super) struct Startup {
     pub(super) probes: HashMap<String, PathBuf>,
@@ -35,7 +36,8 @@ pub(super) fn calibrate_runtimes(
     }
 
     for i in 0..opts.runs {
-        for rt in runtimes {
+        for k in 0..runtimes.len() {
+            let rt = &runtimes[(i + k) % runtimes.len()];
             let file = &startup_files[&rt.name];
             let cdir = &cache_dirs[&rt.name];
             let res = invoke_once(rt, file, cdir)?;
@@ -52,6 +54,25 @@ pub(super) fn calibrate_runtimes(
     }
 
     if !opts.json {
+        let unstable: Vec<String> = runtimes
+            .iter()
+            .filter(|rt| {
+                let st = &startup_stats[&rt.name];
+                st.median > 0.0 && (st.p75 - st.p25) / st.median > UNSTABLE_STARTUP
+            })
+            .map(|rt| rt.name.clone())
+            .collect();
+        if !unstable.is_empty() {
+            println!(
+                "  {}",
+                term.yellow(&format!(
+                    "⚠ unstable machine: startup spread (interquartile) exceeds {:.0}% of the median for {}; \
+                     verdicts stay valid (paired intervals) but widen",
+                    UNSTABLE_STARTUP * 100.0,
+                    unstable.join(", ")
+                ))
+            );
+        }
         println!(
             "  {}",
             term.bold_cyan("🚀 Startup Latency (empty program):")
@@ -155,8 +176,9 @@ pub(super) fn measure_benchmarks(
                 work_stats: HashMap::new(),
                 best_rival: None,
                 rival_work: None,
-                work_ratio: None,
-                resolved: false,
+                uncached: None,
+                cached: None,
+                versus_base: None,
             });
             continue;
         }
@@ -172,7 +194,8 @@ pub(super) fn measure_benchmarks(
         }
 
         for i in 0..opts.runs {
-            for rt in &present_rts {
+            for k in 0..present_rts.len() {
+                let rt = &present_rts[(i + k) % present_rts.len()];
                 let file = &bench_files[&rt.name];
                 let cdir = &cache_dirs[&rt.name];
                 let probe = invoke_once(rt, &startup.probes[&rt.name], cdir)?;
@@ -201,13 +224,22 @@ pub(super) fn measure_benchmarks(
 
         let mut total_stats = HashMap::new();
         let mut work_stats = HashMap::new();
+        let offsets: HashMap<String, f64> = present_rts
+            .iter()
+            .map(|rt| {
+                (
+                    rt.name.clone(),
+                    SampleStats::compute(&idle[&rt.name]).median,
+                )
+            })
+            .collect();
 
         for rt in &present_rts {
             let s = &samples[&rt.name];
             let tot = SampleStats::compute(s);
             total_stats.insert(rt.name.clone(), tot);
 
-            let su = SampleStats::compute(&idle[&rt.name]).median;
+            let su = offsets[&rt.name];
             let work_samples: Vec<f64> = s.iter().map(|&t| (t - su).max(0.0)).collect();
             let wrk = SampleStats::compute(&work_samples);
             work_stats.insert(rt.name.clone(), wrk);
@@ -226,25 +258,27 @@ pub(super) fn measure_benchmarks(
             }
         }
 
-        let vn_work = work_stats.get("vn").map(|w| w.median);
-        let work_ratio = match (vn_work, best_rival_work) {
-            (Some(vw), Some(rw)) if vw >= 0.05 && rw >= 0.05 => Some(round2(rw / vw)),
-            _ => None,
+        let against = |varn_name: &str| {
+            let rival = best_rival.as_ref()?;
+            paired_comparison(
+                samples.get(rival)?,
+                offsets[rival],
+                samples.get(varn_name)?,
+                *offsets.get(varn_name)?,
+                seed_of(&format!("{}:{varn_name}", bench.name)),
+            )
         };
-
-        let resolved = if let (Some(rw_name), Some(_rw)) = (&best_rival, best_rival_work) {
-            match (work_stats.get("vn"), work_stats.get(rw_name)) {
-                (Some(vn_w), Some(rival_w)) => {
-                    let separated = (vn_w.p75 < rival_w.p25) || (rival_w.p75 < vn_w.p25);
-                    let significant_diff =
-                        (vn_w.median - rival_w.median).abs() / rival_w.median.max(0.1) > 0.05;
-                    separated && significant_diff
-                }
-                _ => false,
-            }
-        } else {
-            false
-        };
+        let uncached = against("vn");
+        let cached = against("vn-cached");
+        let versus_base = samples.get("vn-base").and_then(|base| {
+            paired_comparison(
+                base,
+                offsets["vn-base"],
+                samples.get("vn")?,
+                offsets["vn"],
+                seed_of(&format!("{}:base", bench.name)),
+            )
+        });
 
         results.push(RowResult {
             bench_name: bench.name.to_string(),
@@ -254,8 +288,9 @@ pub(super) fn measure_benchmarks(
             work_stats,
             best_rival,
             rival_work: best_rival_work,
-            work_ratio,
-            resolved,
+            uncached,
+            cached,
+            versus_base,
         });
     }
 

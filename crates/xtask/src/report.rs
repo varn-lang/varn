@@ -1,5 +1,5 @@
 use super::args::Opts;
-use super::stats::{RowResult, SampleStats};
+use super::stats::{Comparison, Outcome, RowResult, SampleStats};
 use super::term::Term;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -8,6 +8,7 @@ use std::collections::HashMap;
 pub(super) struct JsonReport {
     pub(super) cpu: String,
     pub(super) runtimes: Vec<String>,
+    pub(super) provenance: Vec<String>,
     pub(super) runs: usize,
     pub(super) warmup: usize,
     pub(super) startup: HashMap<String, SampleStats>,
@@ -19,15 +20,27 @@ pub(super) struct JsonBenchRow {
     pub(super) name: String,
     pub(super) output_ok: bool,
     pub(super) verdict: String,
-    pub(super) work_ratio: Option<f64>,
-    pub(super) resolved: bool,
+    pub(super) uncached: Option<Comparison>,
+    pub(super) cached: Option<Comparison>,
+    pub(super) versus_base: Option<Comparison>,
     pub(super) rival: Option<String>,
     pub(super) rival_work: Option<f64>,
     pub(super) stats: HashMap<String, SampleStats>,
     pub(super) work_stats: HashMap<String, SampleStats>,
 }
 
-pub(super) fn print_header(term: &Term, opts: &Opts, cpu: &str, rt_names: &[String]) {
+pub(super) struct Meta {
+    pub(super) cpu: String,
+    pub(super) rt_names: Vec<String>,
+    pub(super) provenance: Vec<String>,
+}
+
+pub(super) fn print_header(term: &Term, opts: &Opts, meta: &Meta) {
+    let Meta {
+        cpu,
+        rt_names,
+        provenance,
+    } = meta;
     if opts.json {
         return;
     }
@@ -66,8 +79,29 @@ pub(super) fn print_header(term: &Term, opts: &Opts, cpu: &str, rt_names: &[Stri
         term.gray("│")
     );
 
+    for line in provenance {
+        let line = &fit(line, box_width - 4);
+        let pad = (box_width - 4).saturating_sub(line.chars().count());
+        println!(
+            "  {}  {}{}{}",
+            term.gray("│"),
+            term.gray(line),
+            " ".repeat(pad),
+            term.gray("│")
+        );
+    }
+
     println!("  {}", term.gray(&format!("└{}┘", "─".repeat(box_width))));
     println!();
+}
+
+fn fit(text: &str, width: usize) -> String {
+    let count = text.chars().count();
+    if count <= width {
+        return text.to_string();
+    }
+    let tail: String = text.chars().skip(count - (width - 1)).collect();
+    format!("…{tail}")
 }
 
 pub(super) fn print_scoreboard(
@@ -79,28 +113,20 @@ pub(super) fn print_scoreboard(
     if opts.json {
         return;
     }
-    let mut vn_wins = 0;
-    let mut rival_wins = 0;
-    let mut tied = 0;
-    let mut mismatches = 0;
-
-    for r in results {
-        if !r.output_ok {
-            mismatches += 1;
-        } else if !r.resolved {
-            tied += 1;
-        } else if let Some(ratio) = r.work_ratio {
-            if ratio >= 1.05 {
-                vn_wins += 1;
-            } else if ratio <= 0.95 {
-                rival_wins += 1;
-            } else {
-                tied += 1;
+    let tally = |pick: fn(&RowResult) -> Option<&Comparison>| {
+        let mut counts = (0, 0, 0);
+        for r in results.iter().filter(|r| r.output_ok) {
+            match pick(r).map(|c| c.outcome) {
+                Some(Outcome::Faster) => counts.0 += 1,
+                Some(Outcome::Slower) => counts.2 += 1,
+                Some(Outcome::Tied) | None => counts.1 += 1,
             }
-        } else {
-            tied += 1;
         }
-    }
+        counts
+    };
+    let (vn_wins, tied, rival_wins) = tally(|r| r.uncached.as_ref());
+    let (cached_wins, cached_tied, cached_losses) = tally(|r| r.cached.as_ref());
+    let mismatches = results.iter().filter(|r| !r.output_ok).count();
 
     let su_speedup = if let (Some(v), Some(b)) = (startup_stats.get("vn"), startup_stats.get("bun"))
     {
@@ -131,6 +157,18 @@ pub(super) fn print_scoreboard(
         term.gray("│"),
         title_colored,
         " ".repeat(pad_title),
+        term.gray("│")
+    );
+
+    let cached_plain = format!(
+        "   with JIT cache:   🏆 {cached_wins} Wins   •   🤝 {cached_tied} Tied   •   🔻 {cached_losses} Rivals"
+    );
+    let pad_cached = (box_width - 4).saturating_sub(cached_plain.chars().count());
+    println!(
+        "  {}  {}{}  {}",
+        term.gray("│"),
+        term.gray(&cached_plain),
+        " ".repeat(pad_cached),
         term.gray("│")
     );
 

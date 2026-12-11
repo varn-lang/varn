@@ -181,3 +181,67 @@ pub(super) fn get_cpu_info() -> String {
     }
     UNKNOWN_CPU.to_string()
 }
+
+fn first_line_of(bin: &Path, arg: &str) -> String {
+    Command::new(bin)
+        .arg(arg)
+        .output()
+        .ok()
+        .and_then(|out| {
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .next()
+                .map(|l| l.trim().to_string())
+        })
+        .filter(|l| !l.is_empty())
+        .unwrap_or_else(|| "unknown".to_string())
+}
+
+fn git_state(root: &Path) -> String {
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .args(args)
+            .current_dir(root)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
+    let Some(head) = git(&["rev-parse", "--short", "HEAD"]) else {
+        return "no git".to_string();
+    };
+    let dirty = git(&["status", "--porcelain", "--untracked-files=no"])
+        .is_some_and(|status| !status.is_empty());
+    if dirty {
+        format!("{head}+dirty")
+    } else {
+        head
+    }
+}
+
+pub(super) fn provenance(vn: &Path, runtimes: &[RuntimeInfo], root: &Path) -> Vec<String> {
+    let mut lines = Vec::new();
+    let bytes = std::fs::read(vn).unwrap_or_default();
+    lines.push(format!(
+        "vn: {} ({} bytes, {:016x})",
+        vn.display(),
+        bytes.len(),
+        vn_core::fingerprint::fingerprint(&bytes)
+    ));
+    lines.push(format!(
+        "source: {}   {}",
+        git_state(root),
+        first_line_of(vn, "--version")
+    ));
+    for rt in runtimes {
+        if matches!(rt.engine, Engine::Varn { .. }) {
+            continue;
+        }
+        lines.push(format!(
+            "{}: {}",
+            rt.name,
+            first_line_of(&rt.bin, "--version")
+        ));
+    }
+    lines
+}

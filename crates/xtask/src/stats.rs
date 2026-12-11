@@ -106,6 +106,22 @@ pub(super) struct RunResult {
     pub(super) output: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub(super) enum Outcome {
+    Faster,
+    Slower,
+    Tied,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub(super) struct Comparison {
+    pub(super) ratio: f64,
+    pub(super) low: f64,
+    pub(super) high: f64,
+    pub(super) pairs: usize,
+    pub(super) outcome: Outcome,
+}
+
 pub(super) struct RowResult {
     pub(super) bench_name: String,
     pub(super) output_ok: bool,
@@ -114,8 +130,91 @@ pub(super) struct RowResult {
     pub(super) work_stats: HashMap<String, SampleStats>,
     pub(super) best_rival: Option<String>,
     pub(super) rival_work: Option<f64>,
-    pub(super) work_ratio: Option<f64>,
-    pub(super) resolved: bool,
+    pub(super) uncached: Option<Comparison>,
+    pub(super) cached: Option<Comparison>,
+    pub(super) versus_base: Option<Comparison>,
+}
+
+const RESAMPLES: usize = 4000;
+const MIN_WORK_MS: f64 = 0.05;
+const PRACTICAL_BAND: f64 = 0.05;
+const MIN_PAIRS: usize = 5;
+const TAIL: f64 = 0.005;
+
+struct Xorshift(u64);
+
+impl Xorshift {
+    fn next(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.0 = x;
+        x
+    }
+}
+
+fn median_of(values: &mut [f64]) -> f64 {
+    values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let n = values.len();
+    if n % 2 == 1 {
+        values[n / 2]
+    } else {
+        (values[n / 2 - 1] + values[n / 2]) / 2.0
+    }
+}
+
+pub(super) fn seed_of(name: &str) -> u64 {
+    vn_core::fingerprint::fingerprint(name.as_bytes()) | 1
+}
+
+pub(super) fn paired_comparison(
+    rival: &[f64],
+    rival_offset: f64,
+    varn: &[f64],
+    varn_offset: f64,
+    seed: u64,
+) -> Option<Comparison> {
+    let ratios: Vec<f64> = rival
+        .iter()
+        .zip(varn)
+        .filter_map(|(&r, &v)| {
+            let rival_work = r - rival_offset;
+            let varn_work = v - varn_offset;
+            (rival_work >= MIN_WORK_MS && varn_work >= MIN_WORK_MS).then(|| rival_work / varn_work)
+        })
+        .collect();
+    if ratios.len() < MIN_PAIRS {
+        return None;
+    }
+    let n = ratios.len();
+    let ratio = median_of(&mut ratios.clone());
+    let mut rng = Xorshift(seed);
+    let mut medians = Vec::with_capacity(RESAMPLES);
+    let mut draw = vec![0.0; n];
+    for _ in 0..RESAMPLES {
+        for slot in draw.iter_mut() {
+            *slot = ratios[(rng.next() % n as u64) as usize];
+        }
+        medians.push(median_of(&mut draw));
+    }
+    medians.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let low = medians[(RESAMPLES as f64 * TAIL) as usize];
+    let high = medians[(RESAMPLES as f64 * (1.0 - TAIL)) as usize - 1];
+    let outcome = if low > 1.0 && ratio >= 1.0 + PRACTICAL_BAND {
+        Outcome::Faster
+    } else if high < 1.0 && ratio <= 1.0 - PRACTICAL_BAND {
+        Outcome::Slower
+    } else {
+        Outcome::Tied
+    };
+    Some(Comparison {
+        ratio: round2(ratio),
+        low: round2(low),
+        high: round2(high),
+        pairs: n,
+        outcome,
+    })
 }
 
 pub(super) fn get_result_signature(raw: &str) -> String {

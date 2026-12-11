@@ -6,6 +6,7 @@ pub(super) struct Opts {
     pub(super) warmup: usize,
     pub(super) only: Option<Vec<String>>,
     pub(super) baseline: Option<PathBuf>,
+    pub(super) bin: Option<PathBuf>,
     pub(super) skip_python: bool,
     pub(super) compact: bool,
     pub(super) markdown: bool,
@@ -17,10 +18,11 @@ pub(super) struct Opts {
 impl Default for Opts {
     fn default() -> Self {
         Self {
-            runs: 7,
-            warmup: 2,
+            runs: 21,
+            warmup: 3,
             only: None,
             baseline: None,
+            bin: None,
             skip_python: false,
             compact: false,
             markdown: false,
@@ -117,6 +119,16 @@ fn parse_option(
             }
             opts.baseline = Some(path);
         }
+        "--bin" => {
+            let val = args
+                .next()
+                .ok_or_else(|| "--bin requires a path to the vn binary to measure".to_string())?;
+            let path = PathBuf::from(&val);
+            if !path.exists() {
+                return Err(format!("Binary not found at: {}", path.display()));
+            }
+            opts.bin = Some(path);
+        }
         "--skip-python" | "-sp" => {
             opts.skip_python = true;
         }
@@ -154,13 +166,18 @@ USAGE:
     cargo run -p xtask -- bench [OPTIONS]
 
 `vn` compiles on every run, as bun and node do; `vn-cached` reuses the machine
-code persisted by an earlier run. Verdicts are judged on `vn`.
+code persisted by an earlier run. The order of the runtimes rotates every iteration, each iteration
+is a paired sample, and a verdict needs the 99% bootstrap interval of the
+paired median ratio to exclude 1 and the ratio to pass 5%. `vn` and `vn-cached`
+are judged separately.
 
 OPTIONS:
-    -r, --runs <N>         Total runs per benchmark per runtime (default: 7, min: 3)
-    -w, --warmup <N>       Warmup runs discarded before sampling (default: 2)
+    -r, --runs <N>         Total runs per benchmark per runtime (default: 21, min: 3)
+    -w, --warmup <N>       Warmup runs discarded before sampling (default: 3)
     -o, --only <NAMES>     Comma-separated list of benchmarks to run (e.g. fib,matrix,str_ops)
     -b, --baseline <PATH>  Path to baseline vn executable to compare against as 'vn-base'
+        --bin <PATH>       vn executable to measure instead of target/release/vn (use the
+                           sealed dist binary to measure what is shipped)
     -sp, --skip-python     Skip Python execution even if installed
     -c, --compact          Compact visual table with relative progress bars
     -m, --markdown         Print results as a Markdown table

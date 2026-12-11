@@ -41,14 +41,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .to_path_buf();
 
     let bench_dir = workspace_root.join("tests").join("benchmarks");
-    let target_vn = workspace_root
-        .join("target")
-        .join("release")
-        .join(if cfg!(windows) { "vn.exe" } else { "vn" });
+    let target_vn = opts.bin.clone().unwrap_or_else(|| {
+        workspace_root
+            .join("target")
+            .join("release")
+            .join(if cfg!(windows) { "vn.exe" } else { "vn" })
+    });
 
     if !target_vn.exists() {
         eprintln!("error: vn executable not found at {}", target_vn.display());
-        eprintln!("Please build release binary first: cargo build --release --bin vn");
+        eprintln!(
+            "Build the release binary first (cargo build --release --bin vn) or pass --bin <path>"
+        );
         std::process::exit(1);
     }
 
@@ -70,7 +74,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cpu = run::get_cpu_info();
     let rt_names: Vec<String> = runtimes.iter().map(|r| r.name.clone()).collect();
 
-    report::print_header(&term, &opts, &cpu, &rt_names);
+    let provenance = run::provenance(&target_vn, &runtimes, &workspace_root);
+    let meta = report::Meta {
+        cpu,
+        rt_names,
+        provenance,
+    };
+    report::print_header(&term, &opts, &meta);
 
     let startup = measure::calibrate_runtimes(&term, &opts, &runtimes, &temp_root, &cache_dirs)?;
 
@@ -83,15 +93,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &startup,
     )?;
 
-    matrix::print_results(
-        &term,
-        &opts,
-        &runtimes,
-        &results,
-        &cpu,
-        &rt_names,
-        &startup.stats,
-    )?;
+    matrix::print_results(&term, &opts, &runtimes, &results, &meta, &startup.stats)?;
 
     report::print_scoreboard(&term, &opts, &results, &startup.stats);
 
