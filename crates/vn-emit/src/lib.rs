@@ -256,6 +256,7 @@ pub fn emit_module(
         class_defs,
         top_level,
     };
+    struct_links::export_declared(&mut module);
     struct_links::link_constructed(&mut module, constructed.into_inner(), &declared);
     module_locals::promote(&mut module, program, ast_arena, interner);
     module

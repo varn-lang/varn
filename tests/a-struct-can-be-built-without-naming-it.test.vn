@@ -1,4 +1,4 @@
-import { make, read } from "./helpers/unnamed-structs-lib.vn";
+import { make, read, reveal, secret, Vault } from "./helpers/unnamed-structs-lib.vn";
 import { Csv } from "std:encoding";
 import { describe, it, expect } from "std:test";
 
@@ -19,6 +19,14 @@ await describe("a struct from another module is built without importing its name
         const changed = make() with { tag: "y" };
         expect(changed.tag).toBe("y");
         expect(read(changed)).toBe(1);
+    });
+
+    await it("builds a struct that its module does not export", async () => {
+        let value = secret();
+        value.n = 3;
+        expect(reveal(value)).toBe(3);
+        expect(reveal({ n: 4 })).toBe(4);
+        expect(Vault.open({ v: 5 })).toBe(5);
     });
 
     await it("passes options to the standard library", async () => {

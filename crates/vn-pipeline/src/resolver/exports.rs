@@ -102,6 +102,43 @@ fn origin_text(bind: &BindResult, out: &ExportMap, atom: Option<Atom>, fallback:
     .unwrap_or_else(|| fallback.to_owned())
 }
 
+fn export_struct_link(
+    bind: &BindResult,
+    decl: &Decl,
+    namespace: Option<&str>,
+    abs_path: &str,
+    out: &mut ExportMap,
+) {
+    let declared = if let Decl::Export(ExportDecl::Decl { declaration, .. }) = decl {
+        declaration.as_ref()
+    } else {
+        decl
+    };
+    let scoped = |name: Atom| {
+        let name = bind.interner.resolve(name);
+        namespace.map_or_else(|| name.to_owned(), |outer| format!("{outer}::{name}"))
+    };
+    if let Decl::Namespace(ns) = declared {
+        let path = scoped(ns.id);
+        for member in &ns.body {
+            export_struct_link(bind, member, Some(&path), abs_path, out);
+        }
+        return;
+    }
+    let Decl::Class(class) = declared else {
+        return;
+    };
+    let Some(id) = class.id.filter(|_| class.is_struct) else {
+        return;
+    };
+    let origin = intern_origin(out, abs_path);
+    let mut linked = lookup_global(bind, &scoped(id))
+        .cloned()
+        .unwrap_or_else(|| Symbol::new(SymbolKind::Class, id, 0));
+    linked.origin_module = Some(origin);
+    out.insert(vn_core::linked_names::struct_export(&scoped(id)), linked);
+}
+
 pub(super) fn collect_exports(
     resolver: &dyn vn_sem::resolver::ImportResolver,
     stmts: &[StmtId],
@@ -116,6 +153,9 @@ pub(super) fn collect_exports(
         let StmtKind::Decl(decl) = &ast_arena.stmt(stmt_id).kind else {
             continue;
         };
+        if !vn_core::ModuleKind::Runtime.owns(abs_path) {
+            export_struct_link(bind, decl, None, abs_path, out);
+        }
         let Decl::Export(e) = decl.as_ref() else {
             continue;
         };
@@ -235,6 +275,7 @@ pub(super) fn collect_exports(
                 adopt_exports(out, &src_exports);
                 let mut sorted_names: Vec<String> = src_exports.keys().cloned().collect();
                 sorted_names.sort();
+                sorted_names.retain(|name| !vn_core::linked_names::is_struct_link(name));
                 for name in sorted_names {
                     if let Some(kept) = out.get(&name) {
                         let kept_from = origin_text(bind, out, kept.origin_module, abs_path);

@@ -1,7 +1,27 @@
 use rustc_hash::FxHashSet;
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use vn_tir::{BackendTy, ClassId, TirImportKind, TirImportSpec, TirModule};
+use vn_tir::{BackendTy, ClassId, TirExport, TirImportKind, TirImportSpec, TirModule};
+
+pub(super) fn export_declared(module: &mut TirModule) {
+    let declared: Vec<Arc<str>> = module
+        .classes
+        .iter()
+        .zip(&module.class_origins)
+        .filter(|(class, origin)| {
+            origin.is_none() && class.layout.is_value && module.global_names.contains(&class.name)
+        })
+        .map(|(class, _)| class.name.clone())
+        .collect();
+    module
+        .exports
+        .extend(declared.into_iter().map(|name| TirExport {
+            exported: Arc::from(vn_core::linked_names::struct_export(&name)),
+            local: name,
+            reexport_from: None,
+            namespace: false,
+        }));
+}
 
 pub(super) fn link_constructed(
     module: &mut TirModule,
@@ -21,7 +41,7 @@ pub(super) fn link_constructed(
         }
         let local: Arc<str> = Arc::from(vn_core::linked_names::struct_link(&source, &class.name));
         class.import_binding = Some(local.clone());
-        let imported = class.name.clone();
+        let imported = Arc::from(vn_core::linked_names::struct_export(&class.name));
         let held = BackendTy::ClassObject(module.types.intern(BackendTy::Class(id)));
         module.globals.push(held);
         module.global_names.push(local.clone());

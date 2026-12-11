@@ -18,7 +18,10 @@ pub fn build_document_symbols(state: &DocumentState) -> DocumentSymbolResponse {
 }
 
 fn is_outlinable(name: &str, kind: SymbolKind, synthetic: bool) -> bool {
-    if vn_core::extension_names::is_extension_name(name) || synthetic {
+    if vn_core::extension_names::is_extension_name(name)
+        || vn_core::linked_names::is_struct_link(name)
+        || synthetic
+    {
         return false;
     }
     !matches!(
