@@ -65,7 +65,8 @@ fn numeric_of(v: VmValue, heap: &Heap) -> VmResult<Numeric> {
             | HeapObj::Range(_)
             | HeapObj::EnumVariant(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => Err(RuntimeError::type_error(format!(
             "type mismatch: expected a numeric value, got '{}'",

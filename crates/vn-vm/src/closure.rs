@@ -1,46 +1,41 @@
 use crate::frame_store::{FrameStore, SlotAddr};
-use crate::heap::Heap;
+use crate::heap::{upvalue_cell, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
 use std::rc::Rc;
 use vn_types::chunk::{DirectCallSlot, PolyICSlot};
 use vn_types::FunctionProto;
+use vn_types::HeapRef;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub struct VmUpvalue {
-    pub inner: Rc<RefCell<VmUpvalueInner>>,
+    cell: HeapRef,
 }
 
-#[derive(Debug, Clone)]
-pub struct VmUpvalueInner {
+#[derive(Debug, Clone, Copy)]
+pub struct UpvalueCell {
     pub value: VmValue,
-    pub stack_slot: Option<SlotAddr>,
-    pub(crate) remembered: std::cell::Cell<bool>,
+    pub slot: Option<SlotAddr>,
 }
 
 impl VmUpvalue {
-    pub(crate) fn open(stack_slot: SlotAddr) -> Self {
-        Self {
-            inner: Rc::new(RefCell::new(VmUpvalueInner {
-                value: VmValue::null(),
-                stack_slot: Some(stack_slot),
-                remembered: std::cell::Cell::new(false),
-            })),
-        }
+    pub(crate) fn open(slot: SlotAddr, heap: &mut Heap) -> Self {
+        let cell = heap.alloc(HeapObj::Upvalue(UpvalueCell {
+            value: VmValue::null(),
+            slot: Some(slot),
+        }));
+        Self { cell }
     }
 
-    pub(crate) fn traced_value(&self) -> VmValue {
-        self.inner
-            .try_borrow()
-            .expect("an upvalue is never borrowed across a collection safepoint")
-            .value
+    pub(crate) fn as_value(&self) -> VmValue {
+        VmValue::from_heap(self.cell)
     }
 
     pub fn read(&self, store: &FrameStore) -> VmValue {
-        let g = self.inner.borrow_mut();
-        match g.stack_slot {
+        let cell = upvalue_cell(self.cell);
+        match cell.slot {
             Some(slot) => store.get_addr(slot),
-            None => g.value,
+            None => cell.value,
         }
     }
 
@@ -50,32 +45,30 @@ impl VmUpvalue {
         store: &mut FrameStore,
         heap: &mut Heap,
     ) -> crate::error::VmResult<()> {
-        let open = self.inner.borrow().stack_slot;
-        match open {
+        let cell = upvalue_cell(self.cell);
+        match cell.slot {
             Some(slot) => store.set_addr(slot, val),
             None => {
-                self.inner.borrow_mut().value = val;
-                heap.remember_upvalue(self);
+                cell.value = val;
+                heap.write_barrier(self.cell, val);
                 Ok(())
             }
         }
     }
 
     pub(crate) fn close(&self, store: &FrameStore, heap: &mut Heap) {
-        {
-            let mut g = self.inner.borrow_mut();
-            if let Some(slot) = g.stack_slot.take() {
-                g.value = store.get_addr(slot);
-            }
+        let cell = upvalue_cell(self.cell);
+        if let Some(slot) = cell.slot.take() {
+            cell.value = store.get_addr(slot);
         }
-        heap.remember_upvalue(self);
+        heap.write_barrier(self.cell, cell.value);
     }
 
     pub(crate) fn reopen(&self, slot: SlotAddr, store: &mut FrameStore) {
-        let mut g = self.inner.borrow_mut();
-        let _ = store.set_addr(slot, g.value);
-        g.value = VmValue::null();
-        g.stack_slot = Some(slot);
+        let cell = upvalue_cell(self.cell);
+        let _ = store.set_addr(slot, cell.value);
+        cell.value = VmValue::null();
+        cell.slot = Some(slot);
     }
 }
 

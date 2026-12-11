@@ -32,6 +32,7 @@ fn external_bytes_body(cells: &CellSpace, r: HeapRef) -> u64 {
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)
-        | HeapObj::Spread(_) => 0,
+        | HeapObj::Spread(_)
+        | HeapObj::Upvalue(_) => 0,
     }
 }

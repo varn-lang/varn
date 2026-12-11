@@ -200,7 +200,8 @@ impl HeapInner {
             | super::obj::HeapObj::BigInt(_)
             | super::obj::HeapObj::Decimal(_)
             | super::obj::HeapObj::Generator(_)
-            | super::obj::HeapObj::Spread(_) => String::new(),
+            | super::obj::HeapObj::Spread(_)
+            | super::obj::HeapObj::Upvalue(_) => String::new(),
         }
     }
 

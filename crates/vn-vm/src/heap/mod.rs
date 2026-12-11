@@ -21,6 +21,7 @@ pub(crate) mod values;
 pub(crate) mod verify;
 pub(crate) mod young;
 
+pub(crate) use access::upvalue_cell;
 pub use obj::*;
 pub use str::*;
 pub use structs::*;

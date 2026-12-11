@@ -36,7 +36,8 @@ pub fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => get_class(obj, heap)?.find_accessor(vn_core::AccessorKind::Get, key),
     }
@@ -71,7 +72,8 @@ pub fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => get_class(obj, heap)?.find_accessor(vn_core::AccessorKind::Set, key),
     }
@@ -195,7 +197,8 @@ pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> V
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => Err(RuntimeError::new(format!(
             "cannot set property '{}': not an object",
@@ -253,7 +256,8 @@ pub(super) fn resolve_own_data_property(obj: VmValue, key: &str, heap: &Heap) ->
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => None,
     }

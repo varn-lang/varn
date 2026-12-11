@@ -63,7 +63,8 @@ pub(super) fn resolve_specialized_property(
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => None,
     }

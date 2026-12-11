@@ -124,7 +124,8 @@ pub fn map_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) 
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => None,
         };
@@ -248,7 +249,8 @@ pub fn get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValu
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => Err(RuntimeError::new("OpGetIndex: not indexable")),
     }
@@ -281,7 +283,8 @@ fn index_instance_fallback(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmRes
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => heap.str_repr(key),
         }
@@ -368,7 +371,8 @@ pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> V
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => Err(RuntimeError::new("OpSetIndex: not indexable")),
     }

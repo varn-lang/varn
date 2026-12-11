@@ -176,7 +176,8 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 | HeapObj::Range(_)
                 | HeapObj::EnumVariant(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => {}
         }

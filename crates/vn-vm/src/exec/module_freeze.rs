@@ -33,7 +33,8 @@ pub(crate) fn freeze_module(
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => return None,
     };
@@ -91,7 +92,8 @@ fn freeze_value(val: VmValue, heap: &crate::heap::HeapInner) -> Option<FrozenExp
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => None,
     }

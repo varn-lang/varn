@@ -169,7 +169,8 @@ pub(super) fn to_sendable(
                 | HeapObj::Task(_)
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => Err("Value cannot be sent to an isolate".to_string()),
         }

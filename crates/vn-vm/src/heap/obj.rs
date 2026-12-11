@@ -36,6 +36,7 @@ pub enum HeapObj {
     Decimal(Box<bigdecimal::BigDecimal>),
     Generator(Rc<crate::generator::GenState>),
     Spread(VmValue),
+    Upvalue(crate::closure::UpvalueCell),
 }
 
 impl HeapObj {
@@ -60,7 +61,7 @@ impl HeapObj {
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
             | HeapObj::EnumVariant(_) => STATE_NEEDS_DROP,
-            HeapObj::NativeFn(..) | HeapObj::Spread(_) => 0,
+            HeapObj::NativeFn(..) | HeapObj::Spread(_) | HeapObj::Upvalue(_) => 0,
         }
     }
 
@@ -88,6 +89,7 @@ impl HeapObj {
             HeapObj::Generator(g) if g.is_async => RuntimeKind::AsyncGenerator,
             HeapObj::Generator(_) => RuntimeKind::Generator,
             HeapObj::Spread(_) => RuntimeKind::Array,
+            HeapObj::Upvalue(_) => RuntimeKind::Opaque,
             HeapObj::Buffer(_) => RuntimeKind::Bytes,
         }
     }

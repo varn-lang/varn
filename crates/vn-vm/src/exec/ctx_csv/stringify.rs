@@ -140,7 +140,8 @@ pub(crate) fn stringify_csv(
                     | HeapObj::BigInt(_)
                     | HeapObj::Decimal(_)
                     | HeapObj::Generator(_)
-                    | HeapObj::Spread(_),
+                    | HeapObj::Spread(_)
+                    | HeapObj::Upvalue(_),
                 )
                 | None => return Err("Unsupported row type for CSV stringify".to_string()),
             }
@@ -167,7 +168,8 @@ pub(crate) fn stringify_csv(
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => Err("CSV stringify expects an array".to_string()),
     }

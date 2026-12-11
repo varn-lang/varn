@@ -51,7 +51,8 @@ impl ExecCtx {
                     | HeapObj::BigInt(_)
                     | HeapObj::Decimal(_)
                     | HeapObj::Generator(_)
-                    | HeapObj::Spread(_),
+                    | HeapObj::Spread(_)
+                    | HeapObj::Upvalue(_),
                 )
                 | None => None,
             }
@@ -120,7 +121,8 @@ impl ExecCtx {
                     | HeapObj::BigInt(_)
                     | HeapObj::Decimal(_)
                     | HeapObj::Generator(_)
-                    | HeapObj::Spread(_) => format!("heap:{:x}", v.as_heap().addr()),
+                    | HeapObj::Spread(_)
+                    | HeapObj::Upvalue(_) => format!("heap:{:x}", v.as_heap().addr()),
                 }
             } else {
                 format!("heap:{:x}", v.as_heap().addr())

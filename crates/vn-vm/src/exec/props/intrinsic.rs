@@ -34,7 +34,8 @@ pub(super) fn class_for_property(val: VmValue, heap: &Heap) -> Option<Rc<ClassOb
         | HeapObj::Range(_)
         | HeapObj::EnumVariant(_)
         | HeapObj::Generator(_)
-        | HeapObj::Spread(_) => return None,
+        | HeapObj::Spread(_)
+        | HeapObj::Upvalue(_) => return None,
     };
     heap.kind_class(kind)
 }
@@ -68,7 +69,8 @@ pub(super) fn resolve_intrinsic_method_property(
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => {}
         }
@@ -113,7 +115,8 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
                 | HeapObj::TaskHandle(_)
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => None,
         };
@@ -172,7 +175,8 @@ pub fn bind_method_to_receiver(
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => method,
     }

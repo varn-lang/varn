@@ -272,7 +272,8 @@ pub(crate) fn gather_one(
                         | HeapObj::BigInt(_)
                         | HeapObj::Decimal(_)
                         | HeapObj::Generator(_)
-                        | HeapObj::Spread(_),
+                        | HeapObj::Spread(_)
+                        | HeapObj::Upvalue(_),
                     )
                     | None => None,
                 };

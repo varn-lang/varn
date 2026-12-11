@@ -53,7 +53,7 @@ impl ExecCtx {
                 UpvalueSource::Local(reg) => {
                     self.capture_upvalue(self.stack.addr_of(base, reg as usize))
                 }
-                UpvalueSource::Inherited(idx) => parent.upvalues[idx as usize].clone(),
+                UpvalueSource::Inherited(idx) => parent.upvalues[idx as usize],
             })
             .collect();
         let constants = self.shared_constants(&proto);

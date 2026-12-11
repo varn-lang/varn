@@ -34,7 +34,8 @@ pub(crate) fn fast_length(val: VmValue, heap: &Heap) -> Option<VmValue> {
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => {}
         }

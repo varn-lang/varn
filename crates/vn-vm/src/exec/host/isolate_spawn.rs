@@ -111,7 +111,8 @@ pub(super) fn spawn_isolate(
                                 | HeapObj::BigInt(_)
                                 | HeapObj::Decimal(_)
                                 | HeapObj::Generator(_)
-                                | HeapObj::Spread(_),
+                                | HeapObj::Spread(_)
+                                | HeapObj::Upvalue(_),
                             )
                             | None => None,
                         }

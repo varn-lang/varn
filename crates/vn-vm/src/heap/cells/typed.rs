@@ -181,7 +181,8 @@ impl CellSpace {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => {}
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => {}
         }
         unsafe { std::ptr::drop_in_place(obj) };
     }

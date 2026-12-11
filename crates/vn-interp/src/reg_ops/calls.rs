@@ -235,7 +235,8 @@ pub(crate) fn exec_call_reg(
                     | vn_vm::heap::HeapObj::BigInt(_)
                     | vn_vm::heap::HeapObj::Decimal(_)
                     | vn_vm::heap::HeapObj::Generator(_)
-                    | vn_vm::heap::HeapObj::Spread(_),
+                    | vn_vm::heap::HeapObj::Spread(_)
+                    | vn_vm::heap::HeapObj::Upvalue(_),
                 )
                 | None => {}
             }

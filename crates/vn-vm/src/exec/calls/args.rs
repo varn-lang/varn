@@ -63,6 +63,7 @@ pub fn expand_spread_args(
                 | HeapObj::EnumVariant(_)
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
+                | HeapObj::Upvalue(_)
                 | HeapObj::Generator(_),
             )
             | None => nv,
@@ -117,7 +118,8 @@ pub fn expand_spread_args(
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => out.push(inner),
         }

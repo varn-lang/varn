@@ -117,7 +117,8 @@ fn decimal_of(v: VmValue, heap: &Heap) -> Option<Decimal> {
             | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => None,
     }

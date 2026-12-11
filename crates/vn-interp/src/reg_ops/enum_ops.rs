@@ -30,7 +30,8 @@ pub(crate) fn exec_get_enum_tag(cx: &mut ExecCtx, v: VmValue) -> VmResult<VmValu
             | vn_vm::heap::HeapObj::BigInt(_)
             | vn_vm::heap::HeapObj::Decimal(_)
             | vn_vm::heap::HeapObj::Generator(_)
-            | vn_vm::heap::HeapObj::Spread(_),
+            | vn_vm::heap::HeapObj::Spread(_)
+            | vn_vm::heap::HeapObj::Upvalue(_),
         )
         | None => Ok(VmValue::from_i32(0)),
     }

@@ -136,11 +136,11 @@ impl ExecCtx {
     pub(crate) fn capture_upvalue(&mut self, slot: SlotAddr) -> VmUpvalue {
         for (s, uv) in &self.open_upvalues {
             if *s == slot {
-                return uv.clone();
+                return *uv;
             }
         }
-        let up = VmUpvalue::open(slot);
-        self.open_upvalues.push((slot, up.clone()));
+        let up = VmUpvalue::open(slot, &mut self.heap);
+        self.open_upvalues.push((slot, up));
         self.open_upvalues.sort_by_key(|(s, _)| *s);
         up
     }

@@ -56,7 +56,8 @@ impl HeapInner {
                 | HeapObj::Range(_)
                 | HeapObj::EnumVariant(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => Some(MapKey(v)),
         }
@@ -106,7 +107,8 @@ impl HeapInner {
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => None,
         };
@@ -149,7 +151,8 @@ impl HeapInner {
                 | HeapObj::Range(_)
                 | HeapObj::EnumVariant(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => MapKey(v),
         }

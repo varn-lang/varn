@@ -133,7 +133,8 @@ fn expand(
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)
-        | HeapObj::Spread(_) => None,
+        | HeapObj::Spread(_)
+        | HeapObj::Upvalue(_) => None,
     }
 }
 

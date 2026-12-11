@@ -50,7 +50,8 @@ fn class_of(obj: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)
-        | HeapObj::Spread(_) => None,
+        | HeapObj::Spread(_)
+        | HeapObj::Upvalue(_) => None,
     }
 }
 
@@ -160,7 +161,8 @@ pub(crate) fn resolve_meta(obj: VmValue, key: MetaKey, heap: &mut Heap) -> VmRes
                         | HeapObj::BigInt(_)
                         | HeapObj::Decimal(_)
                         | HeapObj::Generator(_)
-                        | HeapObj::Spread(_),
+                        | HeapObj::Spread(_)
+                        | HeapObj::Upvalue(_),
                     )
                     | None => None,
                 };

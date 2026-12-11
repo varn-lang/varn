@@ -63,7 +63,8 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => return false,
     };
@@ -127,7 +128,8 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => return false,
         },
@@ -176,7 +178,8 @@ pub fn op_in(key: VmValue, obj: VmValue, heap: &Heap) -> bool {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => false,
     }

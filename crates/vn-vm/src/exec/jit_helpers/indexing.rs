@@ -91,7 +91,8 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                             | crate::heap::HeapObj::BigInt(_)
                             | crate::heap::HeapObj::Decimal(_)
                             | crate::heap::HeapObj::Generator(_)
-                            | crate::heap::HeapObj::Spread(_),
+                            | crate::heap::HeapObj::Spread(_)
+                            | crate::heap::HeapObj::Upvalue(_),
                         )
                         | None => None,
                     }
@@ -131,7 +132,8 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                 | crate::heap::HeapObj::BigInt(_)
                 | crate::heap::HeapObj::Decimal(_)
                 | crate::heap::HeapObj::Generator(_)
-                | crate::heap::HeapObj::Spread(_),
+                | crate::heap::HeapObj::Spread(_)
+                | crate::heap::HeapObj::Upvalue(_),
             )
             | None => {}
         }
@@ -209,7 +211,8 @@ pub(crate) unsafe extern "C" fn jit_array_set_fast(
                         | crate::heap::HeapObj::BigInt(_)
                         | crate::heap::HeapObj::Decimal(_)
                         | crate::heap::HeapObj::Generator(_)
-                        | crate::heap::HeapObj::Spread(_),
+                        | crate::heap::HeapObj::Spread(_)
+                        | crate::heap::HeapObj::Upvalue(_),
                     )
                     | None => None,
                 }

@@ -97,18 +97,6 @@ impl HeapInner {
         }
     }
 
-    pub(crate) fn remember_upvalue(&mut self, upvalue: &crate::closure::VmUpvalue) {
-        if std::rc::Rc::strong_count(&upvalue.inner) == 1 {
-            return;
-        }
-        if !self.is_young(upvalue.traced_value()) {
-            return;
-        }
-        if !upvalue.inner.borrow().remembered.replace(true) {
-            self.young_upvalues.push(upvalue.clone());
-        }
-    }
-
     #[inline(always)]
     pub(crate) fn needs_gc(&self) -> bool {
         self.cells.old_bytes >= self.gc_threshold
@@ -174,9 +162,6 @@ impl HeapInner {
         self.young.edges.clear();
         self.young_cells.clear();
         self.young_lazies.clear();
-        for upvalue in self.young_upvalues.drain(..) {
-            upvalue.inner.borrow().remembered.set(false);
-        }
         self.young.bytes = 0;
         self.gc_collections += 1;
         self.gc_total_freed += freed as u64;

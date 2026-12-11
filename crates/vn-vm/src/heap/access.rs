@@ -48,7 +48,8 @@ impl HeapInner {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -94,7 +95,8 @@ impl HeapInner {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -123,7 +125,8 @@ impl HeapInner {
             | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -149,7 +152,8 @@ impl HeapInner {
             | HeapObj::EnumVariant(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -175,7 +179,8 @@ impl HeapInner {
             | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -201,7 +206,8 @@ impl HeapInner {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -227,7 +233,8 @@ impl HeapInner {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -253,7 +260,8 @@ impl HeapInner {
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => None,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => None,
         }
     }
 
@@ -272,4 +280,11 @@ impl HeapInner {
             None
         }
     }
+}
+
+pub(crate) fn upvalue_cell<'a>(r: HeapRef) -> &'a mut crate::closure::UpvalueCell {
+    let HeapObj::Upvalue(cell) = (unsafe { &mut *super::cells::body::<HeapObj>(r) }) else {
+        unreachable!("an upvalue handle always names an upvalue cell")
+    };
+    cell
 }

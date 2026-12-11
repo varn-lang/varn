@@ -73,7 +73,8 @@ pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<V
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => None,
         };
@@ -137,7 +138,8 @@ pub fn set_fixed_field(obj: VmValue, slot: usize, val: VmValue, heap: &mut Heap)
                     | HeapObj::BigInt(_)
                     | HeapObj::Decimal(_)
                     | HeapObj::Generator(_)
-                    | HeapObj::Spread(_),
+                    | HeapObj::Spread(_)
+                    | HeapObj::Upvalue(_),
                 )
                 | None => None,
             },

@@ -50,7 +50,8 @@ pub fn try_prepare_call_fast(
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)
-        | HeapObj::Spread(_) => None,
+        | HeapObj::Spread(_)
+        | HeapObj::Upvalue(_) => None,
     }
 }
 
@@ -262,7 +263,8 @@ pub fn prepare_call(
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => {}
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => {}
         }
     }
 

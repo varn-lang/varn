@@ -108,12 +108,12 @@ impl GenState {
         };
         body.args.iter().for_each(|&v| value(v));
         for upvalue in &body.closure.upvalues {
-            value(upvalue.traced_value());
+            value(upvalue.as_value());
         }
         self.slots.iter().for_each(|slot| value(slot.get()));
         self.homes.borrow().iter().for_each(|&v| value(v));
         for (_, _, upvalue) in self.open.borrow().iter() {
-            value(upvalue.traced_value());
+            value(upvalue.as_value());
         }
     }
 
@@ -322,11 +322,7 @@ impl ExecCtx {
         for (slot, upvalue) in &self.open_upvalues {
             if owns(slot) {
                 upvalue.close(&self.stack, &mut self.heap);
-                open.push((
-                    slot.class,
-                    slot.idx - bases[slot.class.index()],
-                    upvalue.clone(),
-                ));
+                open.push((slot.class, slot.idx - bases[slot.class.index()], *upvalue));
             }
         }
         if !open.is_empty() {

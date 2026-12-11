@@ -124,7 +124,8 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_),
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
         )
         | None => {
             13u8.hash(h);

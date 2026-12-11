@@ -36,7 +36,7 @@ impl Frozen {
         value(self.jit_native_result);
         crate::exec::ctx_gc::trace_stack(&self.stack, &self.frames, value);
         for (_, uv) in &self.open_upvalues {
-            value(uv.traced_value());
+            value(uv.as_value());
         }
     }
 

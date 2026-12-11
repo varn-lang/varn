@@ -85,7 +85,7 @@ fn for_each_heap_child(
         }
         HeapObj::VmClosure(clos) => {
             for upval in &clos.upvalues {
-                value(upval.traced_value());
+                value(upval.as_value());
             }
             clos.constants.iter().for_each(|&v| value(v));
         }
@@ -111,6 +111,7 @@ fn for_each_heap_child(
             }
         }
         HeapObj::Spread(v) => value(*v),
+        HeapObj::Upvalue(cell) => value(cell.value),
         HeapObj::EnumVariant(ev) => {
             for slot in &ev.slots {
                 value(*slot);

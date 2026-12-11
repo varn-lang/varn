@@ -30,7 +30,8 @@ impl HeapInner {
                     | HeapObj::BigInt(_)
                     | HeapObj::Decimal(_)
                     | HeapObj::Generator(_)
-                    | HeapObj::Spread(_),
+                    | HeapObj::Spread(_)
+                    | HeapObj::Upvalue(_),
                 )
                 | None => return None,
             }
@@ -72,7 +73,8 @@ impl HeapInner {
                     | HeapObj::BigInt(_)
                     | HeapObj::Decimal(_)
                     | HeapObj::Generator(_)
-                    | HeapObj::Spread(_),
+                    | HeapObj::Spread(_)
+                    | HeapObj::Upvalue(_),
                 )
                 | None => return None,
             }

@@ -203,6 +203,7 @@ impl HeapInner {
             HeapObj::TaskHandle(_) => out.push_str("[TaskHandle]"),
             HeapObj::Generator(_) => out.push_str("[Generator]"),
             HeapObj::Spread(_) => out.push_str("[Spread]"),
+            HeapObj::Upvalue(_) => out.push_str("[Upvalue]"),
         }
     }
 }

@@ -64,6 +64,7 @@ impl ExecCtx {
                 | HeapObj::Range(_)
                 | HeapObj::Generator(_)
                 | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_)
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_),
             )

@@ -97,7 +97,8 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
             | HeapObj::Generator(_)
-            | HeapObj::Spread(_) => false,
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_) => false,
         };
     }
 
@@ -130,7 +131,8 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Range(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => return false,
         }
@@ -164,7 +166,8 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Range(_)
                 | HeapObj::Generator(_)
-                | HeapObj::Spread(_),
+                | HeapObj::Spread(_)
+                | HeapObj::Upvalue(_),
             )
             | None => return false,
         }

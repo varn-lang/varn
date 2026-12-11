@@ -351,7 +351,8 @@ impl ExecCtx {
                     | crate::heap::HeapObj::BigInt(_)
                     | crate::heap::HeapObj::Decimal(_)
                     | crate::heap::HeapObj::Generator(_)
-                    | crate::heap::HeapObj::Spread(_) => {}
+                    | crate::heap::HeapObj::Spread(_)
+                    | crate::heap::HeapObj::Upvalue(_) => {}
                 }
             }
         }
