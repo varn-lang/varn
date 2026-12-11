@@ -25,13 +25,8 @@ pub(crate) extern "C" fn jit_str_starts_with(
             if r_len < s_len {
                 return 0;
             }
-            let shift = (s_len * 8) as u32;
-            let mask = if shift >= 64 {
-                u64::MAX
-            } else {
-                (1u64 << shift) - 1
-            };
-            return if (receiver.raw_payload() & mask) == (search.raw_payload() & mask) {
+            let mask = (1u128 << (s_len * 8)) - 1;
+            return if receiver.sso_bits() & mask == search.sso_bits() {
                 1
             } else {
                 0
@@ -107,14 +102,7 @@ pub(crate) extern "C" fn jit_str_ends_with(
                 return 0;
             }
             let r_offset = (r_len - s_len) * 8;
-            let r_shifted = receiver.raw_payload() >> r_offset;
-            let shift = (s_len * 8) as u32;
-            let mask = if shift >= 64 {
-                u64::MAX
-            } else {
-                (1u64 << shift) - 1
-            };
-            return if (r_shifted & mask) == (search.raw_payload() & mask) {
+            return if receiver.sso_bits() >> r_offset == search.sso_bits() {
                 1
             } else {
                 0

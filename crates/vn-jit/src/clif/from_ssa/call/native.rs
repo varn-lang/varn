@@ -264,9 +264,13 @@ fn emit_char_code_at(
         .brif(past_end, merge, &[minus_one.into()], sso_in_range, &[]);
 
     b.switch_to_block(sso_in_range);
+    let upper_text = b
+        .ins()
+        .ushr_imm_u(recv_tag, i64::from(vn_types::vm_value::SSO_TEXT_SHIFT));
+    let any_text = b.ins().bor(recv_payload, upper_text);
     let high = b
         .ins()
-        .band_imm_u(recv_payload, vn_types::vm_value::SSO_HIGH_BITS as i64);
+        .band_imm_u(any_text, vn_types::vm_value::SSO_HIGH_BITS as i64);
     let non_ascii = b.ins().icmp_imm_u(IntCC::NotEqual, high, 0);
     let sso_ascii = b.create_block();
     b.ins().brif(non_ascii, slow, &[], sso_ascii, &[]);
@@ -274,7 +278,9 @@ fn emit_char_code_at(
     b.switch_to_block(sso_ascii);
     let three = b.ins().iconst(types::I64, 3);
     let bit = b.ins().ishl(pos_payload, three);
-    let moved = b.ins().ushr(recv_payload, bit);
+    let in_payload = b.ins().icmp_imm_u(IntCC::UnsignedLessThan, pos_payload, 8);
+    let word = b.ins().select(in_payload, recv_payload, upper_text);
+    let moved = b.ins().ushr(word, bit);
     let byte = b.ins().band_imm_u(moved, 0xFF);
     answer(b, byte);
 

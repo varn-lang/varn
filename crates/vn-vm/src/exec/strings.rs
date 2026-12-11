@@ -83,8 +83,8 @@ fn str_concat_unchecked(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
         let lb = b.sso_len();
         let total = la + lb;
         if total <= vn_types::vm_value::SSO_MAX_LEN {
-            let packed = a.raw_payload() | (b.raw_payload() << (la * 8));
-            return VmValue::from_sso_raw(total, packed);
+            let text = a.sso_bits() | (b.sso_bits() << (la * 8));
+            return VmValue::from_sso_bits(total, text);
         }
     }
 
@@ -179,13 +179,13 @@ fn sso_pack(parts: &[VmValue]) -> Option<VmValue> {
     if total > vn_types::vm_value::SSO_MAX_LEN {
         return None;
     }
-    let mut payload = 0u64;
+    let mut text = 0u128;
     let mut shift = 0u32;
-    for v in parts {
-        payload |= v.raw_payload() << shift;
+    for v in parts.iter().filter(|v| v.sso_len() > 0) {
+        text |= v.sso_bits() << shift;
         shift += (v.sso_len() * 8) as u32;
     }
-    Some(VmValue::from_sso_raw(total, payload))
+    Some(VmValue::from_sso_bits(total, text))
 }
 
 fn try_append_tip(heap: &mut Heap, first: VmValue, rest: &[VmValue]) -> Option<VmValue> {

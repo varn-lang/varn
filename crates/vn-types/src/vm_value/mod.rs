@@ -22,7 +22,9 @@ pub const KIND_U64: u64 = 7;
 
 const SSO_LEN_SHIFT: u32 = 8;
 
-pub const SSO_MAX_LEN: usize = 8;
+pub const SSO_TEXT_SHIFT: u32 = 16;
+
+pub const SSO_MAX_LEN: usize = 8 + (u64::BITS - SSO_TEXT_SHIFT) as usize / 8;
 
 pub const SSO_HIGH_BITS: u64 = 0x8080_8080_8080_8080;
 
@@ -220,22 +222,32 @@ impl VmValue {
         if b.len() > SSO_MAX_LEN {
             return None;
         }
-        let mut packed: u64 = 0;
-        for (i, &byte) in b.iter().enumerate() {
-            packed |= (byte as u64) << (i as u32 * 8);
-        }
+        let word = |chunk: &[u8]| {
+            chunk
+                .iter()
+                .rev()
+                .fold(0u64, |word, &byte| (word << 8) | u64::from(byte))
+        };
+        let (low, high) = b.split_at(b.len().min(8));
         Some(Self {
-            tag: KIND_SSO | ((b.len() as u64) << SSO_LEN_SHIFT),
-            payload: packed,
+            tag: KIND_SSO | ((b.len() as u64) << SSO_LEN_SHIFT) | (word(high) << SSO_TEXT_SHIFT),
+            payload: word(low),
         })
     }
 
     #[inline(always)]
-    pub fn from_sso_raw(len: usize, packed: u64) -> Self {
+    pub fn from_sso_bits(len: usize, text: u128) -> Self {
         Self {
-            tag: KIND_SSO | ((len as u64) << SSO_LEN_SHIFT),
-            payload: packed,
+            tag: KIND_SSO
+                | ((len as u64) << SSO_LEN_SHIFT)
+                | (((text >> 64) as u64) << SSO_TEXT_SHIFT),
+            payload: text as u64,
         }
+    }
+
+    #[inline(always)]
+    pub fn sso_bits(self) -> u128 {
+        u128::from(self.payload) | (u128::from(self.tag >> SSO_TEXT_SHIFT) << 64)
     }
 
     #[inline(always)]
@@ -245,16 +257,14 @@ impl VmValue {
 
     #[inline(always)]
     pub fn sso_char_len(self) -> usize {
-        self.sso_len() - (self.payload & (!self.payload << 1) & SSO_HIGH_BITS).count_ones() as usize
+        let continuations = |word: u64| (word & (!word << 1) & SSO_HIGH_BITS).count_ones() as usize;
+        self.sso_len() - continuations(self.payload) - continuations(self.tag >> SSO_TEXT_SHIFT)
     }
 
     #[inline(always)]
     pub fn sso_copy_bytes(self, buf: &mut [u8; SSO_MAX_LEN]) -> usize {
-        let len = self.sso_len();
-        for (i, slot) in buf.iter_mut().enumerate().take(len) {
-            *slot = ((self.payload >> (i as u32 * 8)) & 0xFF) as u8;
-        }
-        len
+        buf.copy_from_slice(&self.sso_bits().to_le_bytes()[..SSO_MAX_LEN]);
+        self.sso_len()
     }
 
     #[inline(always)]
