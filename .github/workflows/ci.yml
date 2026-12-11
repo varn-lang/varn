@@ -211,7 +211,9 @@ jobs:
 
       - name: Ensure target is installed
         if: steps.ver.outputs.exists == 'false'
-        run: rustup target add ${{ matrix.target }}
+        run: |
+          rustup target add ${{ matrix.target }}
+          rustup component add llvm-tools
 
       - name: Rust Cache
         if: steps.ver.outputs.exists == 'false'
@@ -222,12 +224,13 @@ jobs:
 
       - name: Build dist binary and the vn build runtimes
         if: steps.ver.outputs.exists == 'false'
-        shell: bash
+        shell: pwsh
         run: |
-          cargo build --profile dist --bin vn --target ${{ matrix.target }}
-          for runtime in vn-aot-min vn-aot-net vn-aot-full; do
-            cargo build --profile dist -p "$runtime" --target ${{ matrix.target }}
-          done
+          foreach ($runtime in 'vn-aot-min', 'vn-aot-net', 'vn-aot-full') {
+            cargo build --profile dist -p $runtime --target ${{ matrix.target }}
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          ./scripts/dist-build.ps1 -Target ${{ matrix.target }}
 
       - name: Seal the standard library into the binary
         if: steps.ver.outputs.exists == 'false'
