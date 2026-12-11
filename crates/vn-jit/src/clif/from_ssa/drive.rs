@@ -120,7 +120,9 @@ pub(in crate::clif) fn try_lower(
     )?;
     let scratch = call::ScratchWin::create(&mut b, call::scratch_max(ssa));
     let (no_overflow, version_plans) = if osr.is_some() {
-        (rustc_hash::FxHashSet::default(), Vec::new())
+        let whole = setup::reachability(ssa, entry, false, &Default::default())?;
+        let (no_overflow, _) = ranges::analyze(ssa, &whole.preds, &whole.rpo_pos, &whole.reached);
+        (no_overflow, Vec::new())
     } else {
         ranges::analyze(ssa, &reach.preds, &reach.rpo_pos, &reach.reached)
     };
