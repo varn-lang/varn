@@ -4,6 +4,10 @@ use vn_types::cell::BLOCK_BYTES;
 pub(super) const MAPPING_BYTES: usize = BLOCK_BYTES * 2;
 
 pub(super) fn map_block() -> (NonNull<u8>, NonNull<u8>) {
+    supply::take().unwrap_or_else(map_block_now)
+}
+
+fn map_block_now() -> (NonNull<u8>, NonNull<u8>) {
     let base = unsafe { reserve(MAPPING_BYTES) };
     let base = NonNull::new(base).unwrap_or_else(|| std::alloc::handle_alloc_error(block_layout()));
     let aligned = (base.as_ptr() as usize + (BLOCK_BYTES - 1)) & !(BLOCK_BYTES - 1);
@@ -13,6 +17,76 @@ pub(super) fn map_block() -> (NonNull<u8>, NonNull<u8>) {
         std::alloc::handle_alloc_error(block_layout());
     }
     (aligned, base)
+}
+
+mod supply {
+    use super::{map_block_now, BLOCK_BYTES};
+    use std::ptr::NonNull;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Condvar, Mutex, OnceLock};
+
+    const PAGE_BYTES: usize = 4096;
+    const SYNCHRONOUS_BLOCKS: usize = 2;
+    const BLOCKS_AHEAD: usize = 32;
+
+    struct Ready(NonNull<u8>, NonNull<u8>);
+
+    unsafe impl Send for Ready {}
+
+    struct Supply {
+        ready: Mutex<Vec<Ready>>,
+        wanted: Condvar,
+    }
+
+    static TAKEN: AtomicUsize = AtomicUsize::new(0);
+    static SUPPLY: OnceLock<Option<&'static Supply>> = OnceLock::new();
+
+    fn started() -> Option<&'static Supply> {
+        *SUPPLY.get_or_init(|| {
+            let supply: &'static Supply = Box::leak(Box::new(Supply {
+                ready: Mutex::new(Vec::with_capacity(BLOCKS_AHEAD)),
+                wanted: Condvar::new(),
+            }));
+            std::thread::Builder::new()
+                .name("vn-heap-supply".into())
+                .spawn(move || fill(supply))
+                .ok()
+                .map(|_| supply)
+        })
+    }
+
+    fn fill(supply: &'static Supply) {
+        loop {
+            {
+                let mut ready = supply.ready.lock().unwrap_or_else(|e| e.into_inner());
+                while ready.len() >= BLOCKS_AHEAD {
+                    ready = supply.wanted.wait(ready).unwrap_or_else(|e| e.into_inner());
+                }
+            }
+            let (aligned, base) = map_block_now();
+            for page in 0..BLOCK_BYTES / PAGE_BYTES {
+                unsafe { aligned.as_ptr().add(page * PAGE_BYTES).write_volatile(0) };
+            }
+            supply
+                .ready
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(Ready(aligned, base));
+        }
+    }
+
+    pub(super) fn take() -> Option<(NonNull<u8>, NonNull<u8>)> {
+        if TAKEN.fetch_add(1, Ordering::Relaxed) < SYNCHRONOUS_BLOCKS {
+            return None;
+        }
+        let supply = started()?;
+        let mut ready = supply.ready.lock().unwrap_or_else(|e| e.into_inner());
+        let block = ready.pop();
+        if ready.len() < BLOCKS_AHEAD / 2 {
+            supply.wanted.notify_one();
+        }
+        block.map(|Ready(aligned, base)| (aligned, base))
+    }
 }
 
 pub(super) fn unmap_block(base: NonNull<u8>) {
