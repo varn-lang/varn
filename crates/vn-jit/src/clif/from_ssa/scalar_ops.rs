@@ -184,7 +184,7 @@ pub(super) fn emit_un(
     op: SsaUnOp,
     a: Value,
 ) -> Result<Value, String> {
-    use super::super::emit::{box_int, call_helper_void};
+    use super::super::emit::{box_int, raise_and_leave};
     Ok(match op {
         SsaUnOp::NegInt => {
             let cc = ctx.cc;
@@ -195,53 +195,24 @@ pub(super) fn emit_un(
             let neg = b.ins().ineg(a);
             let fits = b.ins().icmp_imm_u(IntCC::NotEqual, a, i64::MIN);
             let raise = b.create_block();
+            b.set_cold_block(raise);
             let cont = b.create_block();
             b.ins().brif(fits, cont, &[], raise, &[]);
             b.switch_to_block(raise);
             super::exceptions::note_site(b, ctx);
             let boxed = box_int(b, a);
             let (tag, payload) = b.ins().isplit(boxed);
-            let zero = b.ins().iconst(types::I64, 0);
-            b.ins().store(
-                cranelift_codegen::ir::MemFlagsData::trusted(),
-                zero,
+            raise_and_leave(
+                b,
+                cc,
                 ctx.exec_ctx,
+                helpers.negate,
+                &[ctx.exec_ctx, tag, payload],
                 err_off,
+                res_off,
+                landing,
+                err_ret,
             );
-            call_helper_void(b, cc, helpers.negate, &[ctx.exec_ctx, tag, payload]);
-            let flag = b.ins().load(
-                types::I64,
-                cranelift_codegen::ir::MemFlagsData::trusted(),
-                ctx.exec_ctx,
-                err_off,
-            );
-            match (landing, err_ret) {
-                (Some(t), _) => {
-                    let err_blk = b.create_block();
-                    b.ins().brif(flag, err_blk, &[], cont, &[]);
-                    b.switch_to_block(err_blk);
-                    let eboxed = b.ins().load(
-                        types::I128,
-                        cranelift_codegen::ir::MemFlagsData::trusted(),
-                        ctx.exec_ctx,
-                        res_off,
-                    );
-                    b.declare_value_needs_stack_map(eboxed);
-                    b.ins().store(
-                        cranelift_codegen::ir::MemFlagsData::trusted(),
-                        zero,
-                        ctx.exec_ctx,
-                        err_off,
-                    );
-                    b.ins().jump(t, &[eboxed.into()]);
-                }
-                (None, Some(e)) => {
-                    b.ins().brif(flag, e, &[], cont, &[]);
-                }
-                (None, None) => {
-                    b.ins().jump(cont, &[]);
-                }
-            }
             b.switch_to_block(cont);
             neg
         }
