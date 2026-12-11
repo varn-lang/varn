@@ -169,7 +169,10 @@ fn settled_type(
     let text = ctx
         .str_owned(desc)
         .ok_or_else(|| mismatch("parse: type descriptor is not a string".to_string()))?;
-    if parse_descriptor(&text)?.is_closed() {
+    if sources
+        .iter()
+        .all(|source| source.is_null() && source.token_type().is_none())
+    {
         return Ok((text, witnesses.to_vec()));
     }
     match ctx.boundary_mut() {

@@ -89,7 +89,7 @@ impl FastJsonParser<'_, '_> {
 
     fn born_array(&mut self, desc: &TypeDesc, items: Vec<VmValue>) -> VmValue {
         let array = self.ctx.alloc_array_inferred(items);
-        crate::exec::reified::born(&self.ctx.heap, array, desc);
+        self.ctx.born(array, desc);
         array
     }
 

@@ -28,7 +28,7 @@ pub(crate) fn parse_into(
     let rows = read_rows(ctx, &source, syntax, row)
         .map_err(|e| NativeError::std(StdErrorClass::Parse, e))?;
     if rows.proven {
-        crate::exec::reified::born(&ctx.heap, rows.value, &descriptor);
+        ctx.born(rows.value, &descriptor);
         return Ok(rows.value);
     }
     decode(

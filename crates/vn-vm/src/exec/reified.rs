@@ -55,11 +55,23 @@ pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResu
     Ok(value)
 }
 
-pub(crate) fn born(heap: &Heap, value: VmValue, desc: &TypeDesc) {
-    if let Some(at) = heap.heap_ref(value)
-        && desc.is_closed()
-    {
-        heap.set_type_id(at, identity(heap, desc, None, &[]));
+impl crate::exec::ctx::ExecCtx {
+    pub(crate) fn born(&mut self, value: VmValue, desc: &TypeDesc) {
+        let Some(at) = self.heap.heap_ref(value) else {
+            return;
+        };
+        let heap = &self.heap;
+        let type_id = *self
+            .born_types
+            .entry(std::ptr::from_ref(desc) as usize)
+            .or_insert_with(|| {
+                if desc.is_closed() {
+                    identity(heap, desc, None, &[])
+                } else {
+                    0
+                }
+            });
+        heap.set_type_id(at, type_id);
     }
 }
 
