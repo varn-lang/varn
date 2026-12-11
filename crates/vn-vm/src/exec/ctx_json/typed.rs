@@ -59,7 +59,7 @@ impl FastJsonParser<'_, '_> {
                 b'n' => self.parse_null(),
                 _ => self.parse_typed(inner),
             },
-            TypeDesc::Array(inner) => self.parse_typed_array(inner),
+            TypeDesc::Array(inner) => self.parse_typed_array(desc, inner),
             TypeDesc::Object(fields) => self.parse_typed_object(desc, fields),
             TypeDesc::Literal(_)
             | TypeDesc::Char
@@ -87,7 +87,13 @@ impl FastJsonParser<'_, '_> {
         }
     }
 
-    fn parse_typed_array(&mut self, inner: &TypeDesc) -> Option<VmValue> {
+    fn born_array(&mut self, desc: &TypeDesc, items: Vec<VmValue>) -> VmValue {
+        let array = self.ctx.alloc_array_inferred(items);
+        crate::exec::reified::born(&self.ctx.heap, array, desc);
+        array
+    }
+
+    fn parse_typed_array(&mut self, desc: &TypeDesc, inner: &TypeDesc) -> Option<VmValue> {
         if self.peek()? != b'[' {
             return None;
         }
@@ -97,7 +103,7 @@ impl FastJsonParser<'_, '_> {
             self.skip_whitespace();
             if self.peek_raw()? == b']' {
                 self.advance(1);
-                return Some(self.ctx.alloc_array_inferred(items));
+                return Some(self.born_array(desc, items));
             }
             items.push(self.parse_typed(inner)?);
             self.skip_whitespace();
@@ -105,7 +111,7 @@ impl FastJsonParser<'_, '_> {
                 b',' => self.advance(1),
                 b']' => {
                     self.advance(1);
-                    return Some(self.ctx.alloc_array_inferred(items));
+                    return Some(self.born_array(desc, items));
                 }
                 _ => return None,
             }

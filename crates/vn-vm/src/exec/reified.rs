@@ -55,6 +55,14 @@ pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResu
     Ok(value)
 }
 
+pub(crate) fn born(heap: &Heap, value: VmValue, desc: &TypeDesc) {
+    if let Some(at) = heap.heap_ref(value)
+        && desc.is_closed()
+    {
+        heap.set_type_id(at, identity(heap, desc, None, &[]));
+    }
+}
+
 pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
     if let Some(birth) = heap.birth(text, &[], &[]) {
         return VmValue::type_token(birth.type_id);

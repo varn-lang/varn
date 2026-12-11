@@ -1,0 +1,28 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+type Box = { xs: int[] };
+
+function refusesToBeStrings(value: dynamic): bool {
+    try {
+        const other = value as str[];
+        other.push("x");
+        return false;
+    } catch (e: Error) {
+        return true;
+    }
+}
+
+await describe("an array born from parsed text keeps its element type", async () => {
+    await it("holds inside a record", async () => {
+        const parsed = Json.parse<Box>("{\"xs\":[]}");
+        expect(refusesToBeStrings(parsed.xs as dynamic)).toBe(true);
+        expect(parsed.xs.length).toBe(0);
+    });
+
+    await it("holds inside another array", async () => {
+        const parsed = Json.parse<int[][]>("[[]]");
+        expect(refusesToBeStrings(parsed[0] as dynamic)).toBe(true);
+        expect(parsed[0].length).toBe(0);
+    });
+});
