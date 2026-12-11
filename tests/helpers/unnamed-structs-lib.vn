@@ -1,0 +1,4 @@
+export struct Inner { n: int = 0; }
+export struct Outer { inner: Inner; tag: str? = null; }
+export function make(): Outer { return { inner: { n: 1 } }; }
+export function read(o: Outer): int { return o.inner.n; }

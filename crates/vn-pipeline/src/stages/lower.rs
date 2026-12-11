@@ -62,10 +62,10 @@ pub(crate) fn written_import_sources(tir: &vn_tir::TirModule) -> Vec<std::sync::
         .filter(|i| {
             !i.is_type_only
                 && !i.specs.is_empty()
-                && !i
-                    .specs
-                    .iter()
-                    .all(|spec| vn_core::extension_names::is_extension_name(&spec.local))
+                && !i.specs.iter().all(|spec| {
+                    vn_core::extension_names::is_extension_name(&spec.local)
+                        || vn_core::linked_names::is_struct_link(&spec.local)
+                })
         })
         .map(|i| std::sync::Arc::from(i.source.as_ref()))
         .collect()

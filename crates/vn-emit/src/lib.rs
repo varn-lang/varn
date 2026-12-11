@@ -16,6 +16,7 @@ mod namespace_scope;
 mod namespaces;
 mod nested_types;
 mod prelude;
+mod struct_links;
 mod tables;
 mod ty;
 
@@ -114,7 +115,9 @@ pub fn emit_module(
     namespace_scope::add_imported_paths(&bind.namespace_imports, &mut namespace_scope);
 
     let source_dir = module_dir(program.filename.as_ref());
+    let constructed = std::cell::RefCell::new(std::collections::BTreeSet::new());
     let ctx = ModuleCtx {
+        constructed: &constructed,
         names: &names,
         classes: &classes,
         enums: &enums,
@@ -253,6 +256,7 @@ pub fn emit_module(
         class_defs,
         top_level,
     };
+    struct_links::link_constructed(&mut module, constructed.into_inner(), &declared);
     module_locals::promote(&mut module, program, ast_arena, interner);
     module
 }

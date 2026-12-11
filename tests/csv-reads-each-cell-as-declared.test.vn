@@ -1,4 +1,4 @@
-import { Csv, CsvOptions, Json } from "std:encoding";
+import { Csv, Json } from "std:encoding";
 import { describe, it, expect } from "std:test";
 
 type Row = { zip: str, name: str, qty: int, price: float, ok: bool, note: str? };

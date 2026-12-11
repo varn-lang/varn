@@ -24,3 +24,19 @@ try {
 
 La traza tiene que ser la misma en los dos casos: el código compilado necesita
 llevar, por cada punto que puede lanzar, las funciones que se integraron ahí.
+
+## Construir un `struct` no exportado desde otro módulo falla en ejecución
+
+```varn
+// lib.vn
+struct Hidden { n: int = 0; }
+export function read(h: Hidden): int { return h.n; }
+// main.vn
+import { read } from "./lib.vn";
+print(read({ n: 4 }));   // error: new: expected a class, got null
+```
+
+El checker acepta el literal (y también asignar un campo a un `Hidden` recibido),
+pero el módulo no puede alcanzar la clase. Hay que elegir: prohibir un tipo no
+exportado en una firma exportada, como Rust (E0446), o exportar internamente la
+clase para quien la construye.

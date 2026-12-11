@@ -263,6 +263,7 @@ impl<'a> FnEmitter<'a> {
                 vn_tir::TirArg::Expr(value)
             })
             .collect();
+        self.m.constructed.borrow_mut().insert(class.0);
         Some(TirExpr {
             kind: TirExprKind::New {
                 class,
@@ -319,6 +320,7 @@ impl<'a> FnEmitter<'a> {
                 TirArg::Expr(value)
             })
             .collect();
+        self.m.constructed.borrow_mut().insert(class.0);
         TirExpr {
             kind: TirExprKind::New {
                 class,

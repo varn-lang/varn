@@ -1,0 +1,28 @@
+import { make, read } from "./helpers/unnamed-structs-lib.vn";
+import { Csv } from "std:encoding";
+import { describe, it, expect } from "std:test";
+
+await describe("a struct from another module is built without importing its name", async () => {
+    await it("accepts a literal argument", async () => {
+        expect(read({ inner: { n: 9 } })).toBe(9);
+    });
+
+    await it("assigns a field of a received value", async () => {
+        let value = make();
+        value.tag = "x";
+        value.inner.n = 5;
+        expect(read(value)).toBe(5);
+        expect(value.tag).toBe("x");
+    });
+
+    await it("copies a received value with a change", async () => {
+        const changed = make() with { tag: "y" };
+        expect(changed.tag).toBe("y");
+        expect(read(changed)).toBe(1);
+    });
+
+    await it("passes options to the standard library", async () => {
+        const rows = Csv.parse<str[]>("a;b", { delimiter: ";", hasHeader: false });
+        expect(rows[0][1]).toBe("b");
+    });
+});
