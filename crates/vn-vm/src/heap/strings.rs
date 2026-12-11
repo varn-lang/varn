@@ -12,10 +12,14 @@ enum StrPart {
     Owned(HeapStr),
 }
 
-fn part_of(whole: &str, byte_start: usize, byte_len: usize) -> StrPart {
+fn clamped(whole: &str, byte_start: usize, byte_len: usize) -> &str {
     let start = byte_start.min(whole.len());
     let len = byte_len.min(whole.len() - start);
-    let part = &whole[start..start + len];
+    &whole[start..start + len]
+}
+
+fn part_of(whole: &str, byte_start: usize, byte_len: usize) -> StrPart {
+    let part = clamped(whole, byte_start, byte_len);
     if let Some(sso) = VmValue::try_from_sso(part) {
         return StrPart::Value(sso);
     }
@@ -139,6 +143,16 @@ impl HeapInner {
                 sink(self.alloc_str_dynamic(&whole[start..start + len]));
             }
             return;
+        }
+        if let Some(HeapObj::Str(hs)) = v.is_heap().then(|| self.get(v.as_heap())).flatten() {
+            let whole = hs.as_str();
+            let parts = ranges
+                .iter()
+                .map(|&(start, len)| VmValue::try_from_sso(clamped(whole, start, len)));
+            if parts.clone().all(|part| part.is_some()) {
+                parts.flatten().for_each(&mut sink);
+                return;
+            }
         }
         let source = match v.is_heap().then(|| self.get(v.as_heap())).flatten() {
             Some(HeapObj::Str(HeapStr::Shared(base, ascii))) => StrSource::Base(
