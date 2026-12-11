@@ -42,13 +42,16 @@ function Invoke-Build([string[]]$Flags, [string]$TargetDir) {
 $instrumentedDir = Join-Path $work 'instrumented'
 Invoke-Build @("-Cprofile-generate=$raw") $instrumentedDir
 
-$previousCache = $env:VN_JIT_CACHE
+$previousJitCache = $env:VN_JIT_CACHE
+$previousCacheDir = $env:VN_CACHE_DIR
 $env:VN_JIT_CACHE = 'off'
+$env:VN_CACHE_DIR = Join-Path $work 'cache'
 try {
     & (Join-Path $instrumentedDir $Target 'dist' "vn$suffix") test 'tests/*.test.vn'
     if ($LASTEXITCODE -ne 0) { throw 'La suite de entrenamiento falló' }
 } finally {
-    $env:VN_JIT_CACHE = $previousCache
+    $env:VN_JIT_CACHE = $previousJitCache
+    $env:VN_CACHE_DIR = $previousCacheDir
 }
 
 & $profdata merge -o $merged $raw
