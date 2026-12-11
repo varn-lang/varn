@@ -1,0 +1,34 @@
+import { describe, it, expect } from "std:test";
+
+const MAX = 9223372036854775807;
+
+function invariantInTry(a: int, b: int): str {
+    let last = 0;
+    for (let i = 0; i < 3; i = i + 1) {
+        try {
+            last = a * b;
+        } catch {
+            return "caught";
+        }
+    }
+    return `no fault ${last}`;
+}
+
+function neverRuns(a: int, b: int, times: int): int {
+    let total = 0;
+    for (let i = 0; i < times; i = i + 1) {
+        total = total + a * b + (a + b) - (-a);
+    }
+    return total;
+}
+
+await describe("a fault happens where it is written", async () => {
+    await it("is caught by the try that surrounds it inside a loop", async () => {
+        expect(invariantInTry(MAX, 2)).toBe("caught");
+        expect(invariantInTry(3, 4)).toBe("no fault 12");
+    });
+
+    await it("does not happen in a loop that never runs", async () => {
+        expect(neverRuns(MAX, 2, 0)).toBe(0);
+    });
+});

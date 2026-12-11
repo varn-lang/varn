@@ -131,20 +131,13 @@ struct LoopFacts {
 }
 
 fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
-    if let SsaOp::GetFixedField { .. }
-    | SsaOp::ArrayGetIndex { .. }
-    | SsaOp::BytesGetIndex { .. }
-    | SsaOp::MapGetIndex { .. } = kind
-    {
+    if let SsaOp::GetFixedField { .. } | SsaOp::MapGetIndex { .. } = kind {
         return facts.memory_stable;
     }
     if let SsaOp::Binary { op, .. } = kind {
         return matches!(
             op,
-            vn_types::ssa::SsaBinOp::IntAdd
-                | vn_types::ssa::SsaBinOp::IntSub
-                | vn_types::ssa::SsaBinOp::IntMul
-                | vn_types::ssa::SsaBinOp::IntEq
+            vn_types::ssa::SsaBinOp::IntEq
                 | vn_types::ssa::SsaBinOp::IntNe
                 | vn_types::ssa::SsaBinOp::IntLt
                 | vn_types::ssa::SsaBinOp::IntLe
@@ -164,9 +157,7 @@ fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
     if let SsaOp::Unary { op, .. } = kind {
         return matches!(
             op,
-            vn_types::ssa::SsaUnOp::NegInt
-                | vn_types::ssa::SsaUnOp::NegFloat
-                | vn_types::ssa::SsaUnOp::Not
+            vn_types::ssa::SsaUnOp::NegFloat | vn_types::ssa::SsaUnOp::Not
         );
     }
     if let SsaOp::KindOf { .. } = kind {
