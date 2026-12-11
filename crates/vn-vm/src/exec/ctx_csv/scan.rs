@@ -86,7 +86,9 @@ impl<'a> FastCsvParser<'a> {
                 }
                 field_start = self.pos;
             } else {
-                self.pos += 1;
+                let rest = &bytes[self.pos + 1..];
+                self.pos +=
+                    1 + memchr::memchr3(self.delimiter, b'\r', b'\n', rest).unwrap_or(rest.len());
             }
         }
 
