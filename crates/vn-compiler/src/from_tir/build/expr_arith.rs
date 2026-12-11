@@ -1,7 +1,7 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
 use vn_core::BinOp;
-use vn_tir::{BackendTy, DynReason};
+use vn_tir::{BackendTy, DynReason, TirUnOp};
 use vn_tir::{TirExpr, TirExprKind};
 use vn_types::ssa::SsaOp;
 
@@ -116,9 +116,15 @@ impl<'m> Builder<'m> {
 
     fn lower_str_chain(&mut self, lhs: &TirExpr, rhs: &TirExpr) -> Result<Value> {
         let mut parts = Vec::new();
+        let mut unwritten = false;
         for operand in str_chain_operands(lhs, rhs) {
-            let v = self.lower_expr(operand)?;
-            parts.push(self.coerce(v, BackendTy::Str));
+            if let Some(primitive) = written_primitive(operand) {
+                parts.push(self.lower_expr(primitive)?);
+                unwritten = true;
+            } else {
+                let v = self.lower_expr(operand)?;
+                parts.push(self.coerce(v, BackendTy::Str));
+            }
         }
         while parts.len() > MAX_BUILD_STR_PARTS {
             let rest = parts.split_off(MAX_BUILD_STR_PARTS);
@@ -127,8 +133,9 @@ impl<'m> Builder<'m> {
         }
         Ok(match parts[..] {
             [] => self.emit(SsaOp::ConstStr("".into()), BackendTy::Str),
+            [only] if unwritten => self.emit(SsaOp::ToString { operand: only }, BackendTy::Str),
             [only] => only,
-            [l, r] => self.emit(
+            [l, r] if !unwritten => self.emit(
                 SsaOp::Binary {
                     op: vn_types::ssa::SsaBinOp::StrConcat,
                     lhs: l,
@@ -202,6 +209,21 @@ impl<'m> Builder<'m> {
 }
 
 const MAX_BUILD_STR_PARTS: usize = u8::MAX as usize;
+
+fn written_primitive(operand: &TirExpr) -> Option<&TirExpr> {
+    let TirExprKind::Unary {
+        op: TirUnOp::ToStr,
+        operand: inner,
+    } = &operand.kind
+    else {
+        return None;
+    };
+    matches!(
+        inner.ty.representation(),
+        BackendTy::Num(_) | BackendTy::Bool | BackendTy::Char
+    )
+    .then_some(inner)
+}
 
 fn str_chain_operands<'e>(lhs: &'e TirExpr, rhs: &'e TirExpr) -> Vec<&'e TirExpr> {
     let mut pending = vec![rhs, lhs];

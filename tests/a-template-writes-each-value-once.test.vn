@@ -1,0 +1,27 @@
+import { describe, it, expect } from "std:test";
+
+function pair(i: int, f: float, t: bool, c: char): str {
+    return `${i}|${f}|${t}|${c}`;
+}
+
+function prefixed(i: int, u: u64, narrow: i8, f: float): str {
+    return `<${i}` + `${u}>` + `n=${narrow}` + `f=${f}`;
+}
+
+await describe("a template writes each primitive once", async () => {
+    await it("formats them as their own conversion does", async () => {
+        const big: int = 9223372036854775807;
+        const unsigned: u64 = 18446744073709551615;
+        const narrow: i8 = -128;
+        const sum: float = 0.1 + 0.2;
+        for (let turn = 0; turn < 2000; turn = turn + 1) {
+            expect(pair(-42, 1.0, true, 'ñ')).toBe("-42|1.0|true|ñ");
+            expect(pair(big, sum, false, 'a')).toBe(
+                "9223372036854775807|0.30000000000000004|false|a",
+            );
+            expect(prefixed(7, unsigned, narrow, 2.5)).toBe(
+                "<718446744073709551615>n=-128f=2.5",
+            );
+        }
+    });
+});
