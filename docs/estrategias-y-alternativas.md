@@ -101,3 +101,14 @@ Veredicto de cada alternativa: **Adoptar** (ganancia clara y barata), **Medir pr
 4. Immix (bits de marca por línea) si el barrido sigue pesando.
 5. Nursery de copia con hash de identidad, solo si lo anterior no basta.
 6. Nivel base del JIT, solo si la compilación en frío sigue dominando.
+
+## Medido y decidido después de escribir este documento
+
+- **Hilo que prepara bloques** (`f4d2ef67e`): adoptado. `http_routing` -9,1 %, `json_api_payloads` -7,0 %, `csv_pipeline` -5,6 %.
+- **Nivel base de JIT**: descartado. El nivel más barato de Cranelift compila 14,5 ms menos en `http_routing` pero ejecuta 23 ms más lento; las 16 funciones son calientes y se recompilarían.
+- **`opt_level=none` solo para funciones sin bucles**: descartado. Mediana -2 % en 15 benchmarks, dentro del ruido (±3 %).
+- **Nursery distinto**: descartado. Uno menor empeora `http_routing` y `gc_alloc`; uno mayor mejora `http_routing` -6,5 % pero empeora `json_pure` +17 %.
+- **Barrido joven en otro hilo**: inviable. Suelta `Rc` (no `Send`, contadores compartidos con objetos vivos) y muta las listas libres del asignador.
+- **Escape / sustitución escalar para `http_routing`**: sin objeto. El 41 % de las asignaciones son `Map`, se guardan en objetos retenidos, y crear mapas ya está a la par de Bun.
+- **Marcado por tarjetas**: pospuesto. Exige pasar el índice por unos 35 puntos de barrera (intérprete y JIT); un sitio olvidado corrompe el heap. Solo gana ~10 % en reescrituras de arrays viejos de millones de elementos.
+- **Tareas dentro del ciclo de vida del heap**: pospuesto. Coste medido ~6 % solo en bucles que crean cientos de miles de tareas.
