@@ -105,6 +105,101 @@ pub(crate) fn resolve_import_slots(
     }
 }
 
+struct Definition {
+    module: String,
+    name: std::sync::Arc<str>,
+    slot: u16,
+}
+
+fn definition_of(
+    resolver: &dyn vn_sem::resolver::ImportResolver,
+    module: &str,
+    name: &str,
+) -> Option<Definition> {
+    use vn_core::ImportSpecifier as IS;
+    let mut module = module.to_owned();
+    let mut name = name.to_owned();
+    loop {
+        if !matches!(IS::parse(&module), IS::Stdlib(_)) {
+            return None;
+        }
+        let exports = resolver.stdlib_exports(&module);
+        let symbol = exports.get(name.as_str())?;
+        let origin = symbol
+            .origin_module
+            .and_then(|a| exports.table.name(a))
+            .filter(|origin| *origin != module);
+        let Some(origin) = origin else {
+            let slot = u16::try_from(symbol.slot_idx?).ok()?;
+            return Some(Definition {
+                module,
+                name: std::sync::Arc::from(name.as_str()),
+                slot,
+            });
+        };
+        let declared = symbol
+            .original_name
+            .and_then(|a| exports.table.name(a))
+            .unwrap_or(name.as_str())
+            .to_owned();
+        module = origin.to_owned();
+        name = declared;
+    }
+}
+
+pub(crate) fn link_imports_to_definitions(
+    tir: &mut vn_tir::TirModule,
+    resolver: &dyn vn_sem::resolver::ImportResolver,
+) {
+    use vn_core::ImportSpecifier as IS;
+    let mut linked: Vec<vn_tir::TirImport> = Vec::with_capacity(tir.imports.len());
+    for imp in std::mem::take(&mut tir.imports) {
+        let from_std = !imp.is_type_only
+            && !imp.specs.is_empty()
+            && matches!(IS::parse(imp.source.as_ref()), IS::Stdlib(_));
+        if !from_std {
+            linked.push(imp);
+            continue;
+        }
+        let mut kept = Vec::new();
+        let mut redirected: Vec<vn_tir::TirImport> = Vec::new();
+        for mut spec in imp.specs {
+            let vn_tir::TirImportKind::Named(name) = &spec.kind else {
+                kept.push(spec);
+                continue;
+            };
+            let Some(def) = definition_of(resolver, imp.source.as_ref(), name.as_ref())
+                .filter(|def| def.module != imp.source.as_ref())
+            else {
+                kept.push(spec);
+                continue;
+            };
+            spec.kind = vn_tir::TirImportKind::Named(def.name);
+            spec.slot = Some(def.slot);
+            match redirected
+                .iter_mut()
+                .find(|r| r.source.as_ref() == def.module)
+            {
+                Some(existing) => existing.specs.push(spec),
+                None => redirected.push(vn_tir::TirImport {
+                    source: std::sync::Arc::from(def.module.as_str()),
+                    is_type_only: false,
+                    specs: vec![spec],
+                }),
+            }
+        }
+        if !kept.is_empty() {
+            linked.push(vn_tir::TirImport {
+                source: imp.source,
+                is_type_only: false,
+                specs: kept,
+            });
+        }
+        linked.extend(redirected);
+    }
+    tir.imports = linked;
+}
+
 pub(crate) fn inject_star_reexports(
     tir: &mut vn_tir::TirModule,
     exports: &vn_sem::exports::ExportMap,
@@ -290,6 +385,7 @@ pub(crate) fn lower_module(input: LowerInput<'_>) -> Result<Lowered, PipelineErr
         vn_compiler::CompileMode::Debuggable => {}
     }
     let templates = vn_tir::package::extract(&tir);
+    link_imports_to_definitions(&mut tir, resolver);
     let (proto, optimize) = compile_tir(&tir, export_names, source, mode, measure);
     let proto = proto.map_err(|e| {
         PipelineError::internal(format!(
