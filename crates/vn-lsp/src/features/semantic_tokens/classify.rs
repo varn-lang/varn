@@ -17,6 +17,7 @@ pub fn resolve_token(state: &DocumentState, tok: &TokenRecord, ctx: &TokenContex
     match tok.kind {
         True | False | Null => return Some(TT_NUMBER),
         This => return Some(TT_VARIABLE),
+        Constructor if !ctx.prev_is_dot => return Some(TT_KEYWORD),
         Void => return Some(TT_TYPE),
         RegularExpression => return Some(TT_REGEXP),
         Arrow | FatArrow | PipeGt => return Some(TT_KEYWORD),
