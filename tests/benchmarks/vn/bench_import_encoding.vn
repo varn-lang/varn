@@ -1,0 +1,3 @@
+import { Json } from "std:encoding";
+
+print("import_encoding ok", Json.stringify(1))
