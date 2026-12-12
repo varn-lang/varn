@@ -23,7 +23,7 @@ impl<'m> Builder<'m> {
         if self.inlining.iter().any(|frame| frame.func == func) {
             return Ok(None);
         }
-        self.try_inline_body_call(func, args, call_ty, false, Some(receiver))
+        self.try_inline_body_call(func, args, call_ty, false, Some(receiver), None)
     }
 
     fn devirtualized_method(&self, class: ClassId, name: &str) -> Option<FnId> {

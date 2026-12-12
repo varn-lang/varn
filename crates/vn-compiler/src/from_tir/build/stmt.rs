@@ -34,11 +34,12 @@ fn first_real_span(e: &vn_tir::TirExpr) -> Option<u32> {
 
 impl<'m> Builder<'m> {
     pub(super) fn lower_block(&mut self, stmts: &[TirStmt]) -> Result<()> {
-        for s in stmts {
+        for (i, s) in stmts.iter().enumerate() {
             if !self.is_open() {
                 break;
             }
             self.lower_stmt(s)?;
+            self.note_closure_binding(&stmts[i + 1..], s);
         }
         Ok(())
     }

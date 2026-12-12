@@ -75,6 +75,11 @@ impl<'m> Builder<'m> {
                 ));
             }
         }
+        if let Resolution::Local(id) = &callee.res
+            && let Some(v) = self.try_inline_closure_call(id.0, args, ty)?
+        {
+            return Ok(v);
+        }
         let cv = match res {
             Resolution::DirectFn(f) => {
                 let name = self

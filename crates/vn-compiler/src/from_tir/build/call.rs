@@ -246,10 +246,10 @@ impl<'m> Builder<'m> {
             return Ok(None);
         }
         if !tf.locals.is_empty() || tf.body.len() != 1 {
-            return self.try_inline_body_call(f, args, call_ty, force, None);
+            return self.try_inline_body_call(f, args, call_ty, force, None, None);
         }
         let TirStmt::Return(Some(ref ret_expr)) = tf.body[0] else {
-            return self.try_inline_body_call(f, args, call_ty, force, None);
+            return self.try_inline_body_call(f, args, call_ty, force, None, None);
         };
         if args.len() != tf.params.len()
             || args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_)))
@@ -285,6 +285,7 @@ impl<'m> Builder<'m> {
             params: argv,
             this: None,
             body: None,
+            upvalues: None,
         });
         if let Some(offset) = super::stmt::stmt_offset(&tf.body[0]) {
             self.set_line_at(offset);

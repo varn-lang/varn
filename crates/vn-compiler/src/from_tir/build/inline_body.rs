@@ -7,9 +7,13 @@ use vn_types::ssa::SsaOp;
 const LOCAL_SPAN: u32 = 1024;
 const RESULT_SLOT: u32 = LOCAL_SPAN - 1;
 
-fn body_inlinable(tf: &TirFunction, force: bool) -> bool {
+fn body_inlinable(tf: &TirFunction, force: bool, closure: bool) -> bool {
     tf.locals.len() + tf.params.len() < RESULT_SLOT as usize
-        && vn_tir::inlinable::body_inlinable(tf, force)
+        && if closure {
+            vn_tir::inlinable::closure_body_inlinable(tf)
+        } else {
+            vn_tir::inlinable::body_inlinable(tf, force)
+        }
 }
 
 impl<'m> Builder<'m> {
@@ -34,6 +38,7 @@ impl<'m> Builder<'m> {
         call_ty: BackendTy,
         force: bool,
         this: Option<Value>,
+        upvalues: Option<Vec<vn_tir::TirUpvalue>>,
     ) -> Result<Option<Value>> {
         if self.mode == crate::from_tir::CompileMode::Debuggable {
             return Ok(None);
@@ -45,7 +50,7 @@ impl<'m> Builder<'m> {
         let plain_args = args.len() == tf.params.len()
             && tf.has_this == this.is_some()
             && !args.iter().any(|a| matches!(a, TirArg::Spread(_)));
-        if !plain_args || !body_inlinable(tf, force) {
+        if !plain_args || !body_inlinable(tf, force, upvalues.is_some()) {
             if force {
                 return Err(OptError::Unsupported(
                     "`@inline` needs a body without closures, try, await, yield or default parameters",
@@ -81,6 +86,7 @@ impl<'m> Builder<'m> {
                 result: SsaVar::Local(base + RESULT_SLOT),
                 ret_ty: tf.return_ty,
             }),
+            upvalues,
         });
         let lowered = self.lower_block(&tf.body);
         if lowered.is_ok() && self.is_open() {

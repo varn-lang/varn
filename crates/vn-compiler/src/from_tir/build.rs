@@ -24,6 +24,7 @@ mod functions;
 mod globals;
 mod infra;
 mod inline_body;
+mod inline_closure;
 mod inline_method;
 mod ops;
 mod stmt;

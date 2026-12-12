@@ -34,6 +34,7 @@ pub use verify::{verify_module, VerifyError};
 mod coverage;
 pub use coverage::{Coverage, Loss};
 
+pub mod binding;
 pub mod children;
 pub mod inlinable;
 pub mod link;

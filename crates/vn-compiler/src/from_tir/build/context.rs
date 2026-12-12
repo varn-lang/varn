@@ -35,6 +35,7 @@ pub(crate) struct Builder<'m> {
     pub(super) current: BlockId,
     pub(super) inlining: Vec<InlineFrame>,
     pub(super) inline_serial: u32,
+    pub(super) known_closures: FxHashMap<SsaVar, KnownClosure>,
     pub(super) inline_scopes: Vec<vn_types::chunk::InlineScope>,
     pub(super) inline_scope_stack: Vec<u32>,
     pub(super) call_shapes: Vec<vn_types::ssa::CallShape>,
@@ -45,6 +46,13 @@ pub(super) struct InlineFrame {
     pub(super) params: Vec<Value>,
     pub(super) this: Option<Value>,
     pub(super) body: Option<InlineBody>,
+    pub(super) upvalues: Option<Vec<vn_tir::TirUpvalue>>,
+}
+
+#[derive(Clone)]
+pub(super) struct KnownClosure {
+    pub(super) func: vn_tir::FnId,
+    pub(super) upvalues: Vec<vn_tir::TirUpvalue>,
 }
 
 pub(super) struct InlineBody {
@@ -83,6 +91,7 @@ impl<'m> Builder<'m> {
             current: BlockId(0),
             inlining: Vec::new(),
             inline_serial: 0,
+            known_closures: FxHashMap::default(),
             inline_scopes: Vec::new(),
             inline_scope_stack: Vec::new(),
             call_shapes: Vec::new(),

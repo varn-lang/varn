@@ -56,7 +56,7 @@ impl<'m> Builder<'m> {
                     self.store_var(var, value);
                 }
                 Resolution::Upvalue(uv) => {
-                    self.emit_effect(SsaOp::StoreUpvalue { index: *uv, value });
+                    self.store_upvalue(*uv, value);
                 }
                 Resolution::ByName { name, .. } => {
                     self.emit_effect(SsaOp::StoreGlobal {
@@ -283,7 +283,7 @@ impl<'m> Builder<'m> {
                 }
                 self.load_var(SsaVar::Param(*i), ty)
             }
-            Resolution::Upvalue(uv) => Ok(self.emit(SsaOp::LoadUpvalue(*uv), ty)),
+            Resolution::Upvalue(uv) => self.load_upvalue(*uv, ty),
             Resolution::GlobalSlot(n) => Ok(self.emit(SsaOp::LoadGlobalIdx(*n), ty)),
             Resolution::NativeGlobal(n) => {
                 Ok(self.emit(SsaOp::LoadNativeGlobalIdx(*n), native_global_ty(*n)))

@@ -27,6 +27,7 @@ pub fn absent_param(cond: &TirExpr) -> Option<u32> {
 struct Census {
     nodes: usize,
     inlinable: bool,
+    upvalues_allowed: bool,
 }
 
 impl Census {
@@ -71,7 +72,7 @@ impl Census {
             | TirExprKind::SuperMethodCall { .. }
             | TirExprKind::SuperField { .. } => self.inlinable = false,
             TirExprKind::Var => {
-                self.inlinable &= !matches!(e.res, Resolution::Upvalue(_));
+                self.inlinable &= self.upvalues_allowed || !matches!(e.res, Resolution::Upvalue(_));
             }
             TirExprKind::Seq { stmts, .. } => self.stmts(stmts),
             TirExprKind::IntLit(_)
@@ -120,18 +121,28 @@ pub fn node_count(tf: &TirFunction) -> usize {
     let mut census = Census {
         nodes: 0,
         inlinable: true,
+        upvalues_allowed: false,
     };
     census.stmts(&tf.body);
     census.nodes
 }
 
 pub fn body_inlinable(tf: &TirFunction, force: bool) -> bool {
+    inlinable_with(tf, force, false)
+}
+
+pub fn closure_body_inlinable(tf: &TirFunction) -> bool {
+    inlinable_with(tf, false, true)
+}
+
+fn inlinable_with(tf: &TirFunction, force: bool, upvalues_allowed: bool) -> bool {
     if tf.is_async || tf.is_generator || tf.has_rest {
         return false;
     }
     let mut census = Census {
         nodes: 0,
         inlinable: true,
+        upvalues_allowed,
     };
     census.stmts(&tf.body);
     census.inlinable && (force || census.nodes <= NODE_BUDGET)

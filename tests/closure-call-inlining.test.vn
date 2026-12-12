@@ -1,0 +1,184 @@
+import { describe, it, expect } from "std:test";
+
+function readsCapture(n: int): int {
+    const k = 7;
+    const f = (x: int): int => x * k + 1;
+    let s = 0;
+    for(let i = 0; i < n; i = i + 1) {
+        s = s + f(i);
+    }
+    return s;
+}
+
+function mutatesCapture(n: int): int {
+    let count = 0;
+    const bump = (by: int): int => {
+        count = count + by;
+        return count;
+    };
+    let last = 0;
+    for(let i = 0; i < n; i = i + 1) {
+        last = bump(i);
+    }
+    return last + count;
+}
+
+function seesLaterWrites(): int {
+    let k = 1;
+    const f = (x: int): int => x + k;
+    const a = f(10);
+    k = 100;
+    const b = f(10);
+    return a * 1000 + b;
+}
+
+function reassignedBinding(): int {
+    let f = (x: int): int => x + 1;
+    const a = f(1);
+    f = (x: int): int => x * 10;
+    const b = f(1);
+    return a * 100 + b;
+}
+
+function reassignedInsideLoop(n: int): int {
+    let f = (x: int): int => x + 1;
+    let s = 0;
+    for(let i = 0; i < n; i = i + 1) {
+        s = s + f(i);
+        f = (x: int): int => x * 2;
+    }
+    return s;
+}
+
+function recursive(n: int): int {
+    const fact = (x: int): int => x <= 1 ? 1 : x * fact(x - 1);
+    return fact(n);
+}
+
+function capturesParameter(base: int, n: int): int {
+    const add = (x: int): int => x + base;
+    let s = 0;
+    for(let i = 0; i < n; i = i + 1) {
+        s = s + add(i);
+    }
+    return s;
+}
+
+function escapes(): int {
+    const k = 5;
+    const f = (x: int): int => x + k;
+    const g = f;
+    return f(1) + g(2);
+}
+
+function nested(n: int): int {
+    const outer = 3;
+    const f = (x: int): int => {
+        const inner = (y: int): int => y + outer;
+        return inner(x) * 2;
+    };
+    let s = 0;
+    for(let i = 0; i < n; i = i + 1) {
+        s = s + f(i);
+    }
+    return s;
+}
+
+function earlyReturn(x: int): int {
+    const limit = 10;
+    const clamp = (v: int): int => {
+        if (v > limit) {
+            return limit;
+        }
+        return v;
+    };
+    return clamp(x) + clamp(x * 2);
+}
+
+function shadowing(): int {
+    const k = 1;
+    const f = (k2: int): int => k2 + k;
+    {
+        const k = 50;
+        return f(1) + k;
+    }
+}
+
+function perIteration(n: int): int {
+    let s = 0;
+    for(let i = 0; i < n; i = i + 1) {
+        const captured = i * 3;
+        const f = (x: int): int => x + captured;
+        s = s + f(1);
+    }
+    return s;
+}
+
+function throwsInside(x: int): int {
+    const limit = 5;
+    const check = (v: int): int => {
+        if (v > limit) {
+            throw new Error("too big");
+        }
+        return v;
+    };
+    try {
+        return check(x);
+    } catch (e) {
+        return -1;
+    }
+}
+
+await describe("local closures called in the function that creates them", async () => {
+    await it("reads captured constants", async () => {
+        expect(readsCapture(10)).toBe(325);
+        expect(readsCapture(3000000)).toBe(readsCapture(3000000));
+    });
+
+    await it("mutates captured variables through the call", async () => {
+        expect(mutatesCapture(5)).toBe(20);
+    });
+
+    await it("sees writes made to the captured variable after creation", async () => {
+        expect(seesLaterWrites()).toBe(11110);
+    });
+
+    await it("keeps the call dynamic when the binding is reassigned", async () => {
+        expect(reassignedBinding()).toBe(210);
+        expect(reassignedInsideLoop(4)).toBe(1 + 2 + 4 + 6);
+    });
+
+    await it("keeps recursion working", async () => {
+        expect(recursive(5)).toBe(120);
+    });
+
+    await it("captures parameters", async () => {
+        expect(capturesParameter(100, 4)).toBe(406);
+    });
+
+    await it("still works when the closure escapes", async () => {
+        expect(escapes()).toBe(13);
+    });
+
+    await it("handles nested closures", async () => {
+        expect(nested(4)).toBe(2 * (3 + 4 + 5 + 6));
+    });
+
+    await it("handles early returns", async () => {
+        expect(earlyReturn(4)).toBe(12);
+        expect(earlyReturn(20)).toBe(20);
+    });
+
+    await it("respects shadowing", async () => {
+        expect(shadowing()).toBe(52);
+    });
+
+    await it("binds a fresh capture each iteration", async () => {
+        expect(perIteration(4)).toBe(0 + 3 + 6 + 9 + 4);
+    });
+
+    await it("propagates errors thrown inside", async () => {
+        expect(throwsInside(3)).toBe(3);
+        expect(throwsInside(9)).toBe(-1);
+    });
+});
