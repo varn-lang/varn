@@ -201,6 +201,10 @@ impl Library {
         self.ids_of(ModuleKind::Core).collect()
     }
 
+    pub fn runtime_module_ids(&self) -> Vec<&'static str> {
+        self.ids_of(ModuleKind::Runtime).collect()
+    }
+
     pub fn std_module_ids(&self) -> Vec<&'static str> {
         self.ids_of(ModuleKind::Stdlib).collect()
     }

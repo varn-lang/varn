@@ -165,7 +165,13 @@ pub(crate) fn adopt_interface(
     if !has_portable_interface(virtual_id) {
         return None;
     }
+    let t = std::time::Instant::now();
     let (mut exports, mut bind) = deserialize_module_interface(interface).ok()?;
+    eprintln!(
+        "T adopt {virtual_id} {} bytes {:?}",
+        interface.len(),
+        t.elapsed()
+    );
     let got = bind.source_file.as_ref();
     if got != virtual_id
         && got != vn_modules::canonical_or_original(std::path::Path::new(virtual_id))

@@ -122,18 +122,16 @@ struct ImageUnit {
     imports: Vec<String>,
 }
 
-fn core_units(library: &Library) -> Result<Vec<ImageUnit>, String> {
-    library
-        .core_module_ids()
-        .into_iter()
+fn declared_units(library: &Library, ids: Vec<&'static str>) -> Result<Vec<ImageUnit>, String> {
+    ids.into_iter()
         .map(|id| {
             let spec = library
                 .spec_for(id)
-                .ok_or_else(|| format!("core module without spec: {id}"))?;
+                .ok_or_else(|| format!("module without spec: {id}"))?;
             let source = library
                 .module(id)
                 .map(|m| m.source)
-                .ok_or_else(|| format!("core module without source: {id}"))?;
+                .ok_or_else(|| format!("module without source: {id}"))?;
             Ok(ImageUnit {
                 id: id.to_owned(),
                 path: spec.vn_source.to_owned(),
@@ -258,6 +256,13 @@ fn analyze_unit<'u>(
 fn lower_unit(analyzed: &Analyzed, session: &crate::ModuleResolver) -> Result<Compiled, String> {
     let unit = analyzed.unit;
     let id = unit.id.as_str();
+    if vn_core::ModuleKind::Runtime.owns(id) {
+        return Ok(Compiled {
+            interface: analyzed.interface.clone(),
+            bytecode: Vec::new(),
+            templates: Vec::new(),
+        });
+    }
     let (proto, templates) = match &analyzed.analysis {
         Some(analysis) => lower_checked(
             &unit.source,
@@ -324,7 +329,11 @@ fn compile_stdlib_image(
     session: &crate::ModuleResolver,
     previous: Option<&StdImage>,
 ) -> Result<Vec<u8>, String> {
-    let mut units = core_units(session.library())?;
+    let mut units = declared_units(session.library(), session.library().core_module_ids())?;
+    units.extend(declared_units(
+        session.library(),
+        session.library().runtime_module_ids(),
+    )?);
     units.extend(std_units(sources, previous)?);
     let by_id: BTreeMap<&str, &ImageUnit> =
         units.iter().map(|unit| (unit.id.as_str(), unit)).collect();
