@@ -334,6 +334,9 @@ natives! {
             Ok(acc)
         },
         sort(ctx, this, compareFn) => {
+            if compareFn.is_none_or(|v| v.is_null()) && ctx.array_sort_natural(this.raw()) {
+                return Ok(this.raw());
+            }
             let mut items = this.to_vec(ctx);
             match compareFn.filter(|v| !v.is_null()) {
                 Some(cb) => {

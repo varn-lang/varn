@@ -162,6 +162,9 @@ pub trait NativeCtx: crate::Buffers {
         false
     }
     fn array_reserve(&mut self, _arr: VmValue, _additional: usize) {}
+    fn array_sort_natural(&mut self, _arr: VmValue) -> bool {
+        false
+    }
     fn array_reverse(&mut self, _arr: VmValue) -> bool {
         false
     }

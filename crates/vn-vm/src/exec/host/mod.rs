@@ -158,6 +158,10 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_reserve(&self.heap, arr, additional)
     }
 
+    fn array_sort_natural(&mut self, arr: VmValue) -> bool {
+        crate::heap_array::array_sort_natural(&self.heap, arr)
+    }
+
     fn array_reverse(&mut self, arr: VmValue) -> bool {
         crate::heap_array::array_reverse(&self.heap, arr)
     }

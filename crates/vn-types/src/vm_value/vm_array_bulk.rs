@@ -102,6 +102,24 @@ impl VmArray {
         }
     }
 
+    pub fn sort_natural(&self) -> bool {
+        match self.repr_mut() {
+            ArrayRepr::I64(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U64(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::I8(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U8(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::I16(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U16(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::I32(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U32(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::Char(items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::F64(items) => items.as_mut_slice().sort_unstable_by(f64::total_cmp),
+            ArrayRepr::F32(items) => items.as_mut_slice().sort_unstable_by(f32::total_cmp),
+            ArrayRepr::Boxed(_) | ArrayRepr::Bool(_) | ArrayRepr::Ref(_) => return false,
+        }
+        true
+    }
+
     pub fn reserve(&self, additional: usize) {
         fn grow<T: Copy>(items: &mut CellVec<T>, additional: usize) {
             let before = items.heap_capacity();

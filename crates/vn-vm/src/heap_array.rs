@@ -124,3 +124,12 @@ pub(crate) fn array_reserve(heap: &Heap, arr: VmValue, additional: usize) {
         a.reserve(additional);
     }
 }
+
+pub(crate) fn array_sort_natural(heap: &Heap, arr: VmValue) -> bool {
+    if arr.is_heap()
+        && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())
+    {
+        return a.sort_natural();
+    }
+    false
+}
