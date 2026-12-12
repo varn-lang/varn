@@ -396,11 +396,27 @@ pub struct BuildArgs {
     #[arg(long, value_name = "TRIPLE")]
     pub platform: Option<String>,
 
+    #[arg(long, value_name = "LEVEL", value_parser = parse_cpu_level, default_value = vn_core::cpu_level::CpuLevel::DEFAULT.name())]
+    pub cpu: vn_core::cpu_level::CpuLevel,
+
     #[arg(short, long)]
     pub verbose: bool,
 
     #[command(flatten)]
     pub permissions: PermissionArgs,
+}
+
+fn parse_cpu_level(text: &str) -> Result<vn_core::cpu_level::CpuLevel, String> {
+    vn_core::cpu_level::CpuLevel::of(text).ok_or_else(|| {
+        let names: Vec<&str> = vn_core::cpu_level::CpuLevel::ALL
+            .iter()
+            .map(|level| level.name())
+            .collect();
+        format!(
+            "unknown cpu level `{text}`; expected one of {}",
+            names.join(", ")
+        )
+    })
 }
 
 #[derive(Args)]

@@ -52,7 +52,10 @@ pub fn isa_identity() -> u64 {
     })
 }
 
-pub fn baseline_isa(triple: Option<&str>) -> Result<OwnedTargetIsa, String> {
+pub fn aot_isa(
+    triple: Option<&str>,
+    level: vn_core::cpu_level::CpuLevel,
+) -> Result<OwnedTargetIsa, String> {
     let mut flags = settings::builder();
     flags.set("opt_level", "speed").map_err(|e| e.to_string())?;
     flags
@@ -61,12 +64,25 @@ pub fn baseline_isa(triple: Option<&str>) -> Result<OwnedTargetIsa, String> {
     flags
         .set("preserve_frame_pointers", "true")
         .map_err(|e| e.to_string())?;
-    let isa_builder = match triple {
+    let mut isa_builder = match triple {
         Some(triple) => {
             cranelift_codegen::isa::lookup_by_name(triple).map_err(|e| format!("{triple}: {e}"))?
         }
         None => cranelift_native::builder_with_options(false).map_err(|e| e.to_string())?,
     };
+    let is_x86_64 = isa_builder.triple().architecture == target_lexicon::Architecture::X86_64;
+    if !is_x86_64 && level != vn_core::cpu_level::CpuLevel::Baseline {
+        return Err(format!(
+            "cpu level {} applies to x86-64 only, not to {}",
+            level.name(),
+            isa_builder.triple()
+        ));
+    }
+    if is_x86_64 {
+        for flag in level.x86_flags() {
+            isa_builder.enable(flag).map_err(|e| e.to_string())?;
+        }
+    }
     isa_builder
         .finish(settings::Flags::new(flags))
         .map_err(|e| e.to_string())

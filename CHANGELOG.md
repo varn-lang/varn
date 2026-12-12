@@ -7,6 +7,8 @@ Versionado: ver [estabilidad y versionado](https://varn.twwk.cc/guias/estabilida
 
 ### Changed (incompatible)
 
+- `vn build` compiles for `x86-64-v2` by default (SSE4.2 and POPCNT, present in every x86-64 processor since 2009) and takes `--cpu baseline|x86-64-v2|x86-64-v3`. The level travels in the program, which refuses to start on a processor that lacks it. `--cpu` other than `baseline` is an error for AArch64 targets.
+- `Math.round`, `min`, `max`, `pow`, `sin`, `cos`, `tan`, `log` and `exp` on floats run in compiled code without going through the generic intrinsic path.
 - A standard library module only declares: loading it runs no code. Sealing the std image rejects a `std`, `core` or `runtime` module with a top-level statement, a destructuring declaration, a user decorator, a non-trivial class heritage, or an initializer that is not a literal, a function, a literal aggregate, `new Map`/`new Set` of those, or a struct without constructor built from literals. Values that were computed at load time are now computed where they are used: `logger` is `logger()` in `std:log`, `SEP` and `DELIMITER` are `sep()` and `delimiter()` in `std:path` (and `Path`), and `Theme` is `theme()` in `std:ui`.
 - `import { X } from "std:barrel"` links to the module that declares `X`: sibling modules the program never uses are not loaded.
 - `std:error` no longer registers its classes on load; the typed errors that natives throw are resolved from the loaded `std:error` module.

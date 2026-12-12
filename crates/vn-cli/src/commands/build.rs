@@ -27,6 +27,7 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         &compiled,
         &args.permissions,
         args.platform.as_deref(),
+        args.cpu,
         &out_path,
         args.verbose,
     )?;
@@ -51,6 +52,7 @@ fn build_program(
     compiled: &vn_pipeline::Executable,
     permissions: &crate::cli::PermissionArgs,
     triple: Option<&str>,
+    cpu: vn_core::cpu_level::CpuLevel,
     out_path: &str,
     verbose: bool,
 ) -> Result<(), CliError> {
@@ -67,6 +69,7 @@ fn build_program(
         &loader,
         crate::policy::embedded_capabilities(permissions),
         triple,
+        cpu,
     )
     .map_err(CliError::fatal)?;
     let stub = vn_aot::choose_stub(&bundle.required_native_modules).map_err(CliError::fatal)?;

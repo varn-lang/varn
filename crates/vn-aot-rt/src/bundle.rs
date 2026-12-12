@@ -14,6 +14,7 @@ pub struct AotBundle {
     pub modules: BTreeMap<String, FunctionProto>,
     pub required_native_modules: Vec<String>,
     pub target: String,
+    pub cpu: vn_core::cpu_level::CpuLevel,
     pub layout_hash: u64,
     pub capabilities: CapabilitySet,
     pub images: Vec<(u64, CodeImage)>,

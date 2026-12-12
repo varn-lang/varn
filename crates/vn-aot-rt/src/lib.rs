@@ -87,6 +87,12 @@ fn check(bundle: &AotBundle, registry: &Registry) -> Result<(), String> {
             Platform::host().label()
         ));
     }
+    if !bundle.cpu.host_supports() {
+        return Err(format!(
+            "the program needs a {} processor, which this machine is not",
+            bundle.cpu.name()
+        ));
+    }
     if bundle.layout_hash != vn_vm::helper_layout_hash() {
         return Err("the program was built against another runtime layout".to_owned());
     }

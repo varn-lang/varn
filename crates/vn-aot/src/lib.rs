@@ -25,6 +25,7 @@ pub fn build_bundle(
     loader: &dyn ModuleLoader,
     capabilities: CapabilitySet,
     triple: Option<&str>,
+    cpu: vn_core::cpu_level::CpuLevel,
 ) -> Result<(AotBundle, Vec<ImageStat>), String> {
     let mut modules: BTreeMap<String, FunctionProto> = graph.modules.clone();
     collect_library_modules(&mut modules, loader)?;
@@ -32,7 +33,7 @@ pub fn build_bundle(
     let required_native_modules =
         vn_pipeline::native_requirements::required_native_modules(&modules, library);
 
-    let isa = vn_jit::clif::baseline_isa(triple)?;
+    let isa = vn_jit::clif::aot_isa(triple, cpu)?;
     let mut env = LoweringEnv::new();
     let helpers = env.helpers();
     let mut images: BTreeMap<u64, vn_jit_image::CodeImage> = BTreeMap::new();
@@ -55,6 +56,7 @@ pub fn build_bundle(
         modules,
         required_native_modules,
         target: vn_jit::clif::target_identity(&isa),
+        cpu,
         layout_hash: helpers.layout_hash(),
         capabilities,
         images: images.into_iter().collect(),
