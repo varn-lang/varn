@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -99,8 +100,7 @@ fn emit_build_object_inline(
         vn_types::cell::VEC_CAP_OFF as i32,
     );
 
-    let slow_blk = b.create_block();
-    b.set_cold_block(slow_blk);
+    let slow_blk = cold_block(b);
     let free_hit_blk = b.create_block();
     let free_pop_blk = b.create_block();
     let bump_blk = b.create_block();

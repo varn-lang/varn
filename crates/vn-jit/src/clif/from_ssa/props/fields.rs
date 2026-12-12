@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -189,8 +190,7 @@ fn emit_get_record_slot(
         .ins()
         .icmp_imm_u(IntCC::UnsignedGreaterThan, inline_len, i64::from(slot));
     let direct = b.create_block();
-    let spilled = b.create_block();
-    b.set_cold_block(spilled);
+    let spilled = cold_block(b);
     let merge = b.create_block();
     b.append_block_param(merge, types::I128);
     b.ins().brif(inline, direct, &[], spilled, &[]);
@@ -233,7 +233,7 @@ fn emit_get_fixed_field_native(
         | vn_types::register_meta::SlotKind::Ref
         | vn_types::register_meta::SlotKind::Dynamic => types::I64,
     };
-    let slow = b.create_block();
+    let slow = cold_block(b);
     let cont = b.create_block();
     b.append_block_param(cont, merge_ty);
     let io = field_io(b, ctx, object)?;

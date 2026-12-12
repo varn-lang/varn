@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -219,8 +220,7 @@ fn emit_char_code_at(
 
     let merge = b.create_block();
     b.append_block_param(merge, types::I64);
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
 
     let answer = |b: &mut FunctionBuilder, v: Value| {
         b.ins().jump(merge, &[v.into()]);

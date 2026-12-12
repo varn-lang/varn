@@ -32,6 +32,16 @@ pub(in crate::clif) fn call_helper(
     b.inst_results(call)[0]
 }
 
+pub(in crate::clif) fn mark_cold(b: &mut FunctionBuilder, block: cranelift_codegen::ir::Block) {
+    b.set_cold_block(block);
+}
+
+pub(in crate::clif) fn cold_block(b: &mut FunctionBuilder) -> cranelift_codegen::ir::Block {
+    let block = b.create_block();
+    mark_cold(b, block);
+    block
+}
+
 pub(in crate::clif) fn call_helper_f64(
     b: &mut FunctionBuilder,
     cc: cranelift_codegen::isa::CallConv,
@@ -152,8 +162,7 @@ pub(in crate::clif) fn guard_overflow(
     err_ret: Option<cranelift_codegen::ir::Block>,
     site: Option<&SiteStore>,
 ) -> cranelift_codegen::ir::Value {
-    let raise = b.create_block();
-    b.set_cold_block(raise);
+    let raise = cold_block(b);
     let cont = b.create_block();
     b.ins().brif(overflow, raise, &[], cont, &[]);
 
@@ -198,10 +207,8 @@ pub(in crate::clif) fn raise_and_leave(
     b.ins().store(m, zero, exec_ctx, error_flag_offset);
     call_helper_void(b, cc, helper, args);
     let flag = b.ins().load(types::I64, m, exec_ctx, error_flag_offset);
-    let silent = b.create_block();
-    b.set_cold_block(silent);
-    let raised = b.create_block();
-    b.set_cold_block(raised);
+    let silent = cold_block(b);
+    let raised = cold_block(b);
     b.ins().brif(flag, raised, &[], silent, &[]);
 
     b.switch_to_block(silent);

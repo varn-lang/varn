@@ -1,4 +1,5 @@
 use super::{boxed, Ctx};
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{
     condcodes::{FloatCC, IntCC},
     types, InstBuilder, Value,
@@ -194,8 +195,7 @@ pub(super) fn emit_un(
             let (landing, err_ret) = ctx.exits(b);
             let neg = b.ins().ineg(a);
             let fits = b.ins().icmp_imm_u(IntCC::NotEqual, a, i64::MIN);
-            let raise = b.create_block();
-            b.set_cold_block(raise);
+            let raise = cold_block(b);
             let cont = b.create_block();
             b.ins().brif(fits, cont, &[], raise, &[]);
             b.switch_to_block(raise);

@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_jit_image::SlowCall;
@@ -6,8 +7,7 @@ use super::super::super::emit::call_helper;
 use super::super::Ctx;
 
 pub(crate) fn noted_block(b: &mut FunctionBuilder) -> Block {
-    let block = b.create_block();
-    b.set_cold_block(block);
+    let block = cold_block(b);
     b.append_block_param(block, types::I64);
     block
 }

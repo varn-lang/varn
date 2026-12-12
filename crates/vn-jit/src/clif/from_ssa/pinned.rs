@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use std::collections::{BTreeMap, BTreeSet};
 
 use cranelift_codegen::ir::{Block, InstBuilder, Value};
@@ -164,8 +165,7 @@ pub(super) fn prefill(
     let done = b.create_block();
     let mut slows = Vec::with_capacity(objects.len());
     for object in objects {
-        let slow = b.create_block();
-        b.set_cold_block(slow);
+        let slow = cold_block(b);
         slows.push(slow);
         let _ = arrays::view(b, ctx, values, *object, slow)?;
     }

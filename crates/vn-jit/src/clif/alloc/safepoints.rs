@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::OpCode;
@@ -135,8 +136,7 @@ pub(crate) fn emit_gc_poll(
         h.young_limit_offset as i32,
     );
     let over = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, len, limit);
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let cont = b.create_block();
     b.ins().brif(over, slow, &[], cont, &[]);
 

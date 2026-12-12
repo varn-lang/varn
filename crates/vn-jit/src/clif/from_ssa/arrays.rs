@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
@@ -254,8 +255,7 @@ pub(super) fn emit_get(
     let want = dest.map_or(ArrayStorage::Boxed, |d| ctx.ssa.elem_storage(d));
     let key = load_value(b, ctx, values, index)?;
 
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let merge = b.create_block();
     b.append_block_param(merge, want.clif_ty());
 
@@ -359,8 +359,7 @@ pub(super) fn emit_set(
     let src = ctx.ssa.elem_storage(value);
     let key = load_value(b, ctx, values, index)?;
 
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let merge = b.create_block();
 
     if src.stores_without_barrier() {

@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::BinOp;
@@ -70,8 +71,7 @@ pub(super) fn emit(
     let Some(fault) = fault else {
         return Ok(Out::Native(result));
     };
-    let raise = b.create_block();
-    b.set_cold_block(raise);
+    let raise = cold_block(b);
     let merge = b.create_block();
     b.append_block_param(merge, types::I64);
     b.ins().brif(fault, raise, &[], merge, &[result.into()]);

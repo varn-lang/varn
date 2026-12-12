@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::condcodes::FloatCC;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
@@ -155,8 +156,7 @@ fn emit_narrow(
         b.ins()
             .icmp_imm_u(IntCC::UnsignedLessThanOrEqual, offset, span)
     };
-    let outside = b.create_block();
-    b.set_cold_block(outside);
+    let outside = cold_block(b);
     let merge = b.create_block();
     b.ins().brif(fits, merge, &[], outside, &[]);
 
@@ -212,9 +212,8 @@ pub(super) fn convert_boxed(
     };
 
     let pass = b.create_block();
-    let slow = b.create_block();
+    let slow = cold_block(b);
     let merge = b.create_block();
-    b.set_cold_block(slow);
     b.append_block_param(merge, types::I128);
     let kind = b
         .ins()

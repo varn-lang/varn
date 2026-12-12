@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_codegen::isa::CallConv;
 use cranelift_frontend::{FunctionBuilder, Variable};
@@ -43,7 +44,7 @@ fn call_checked_void(b: &mut FunctionBuilder, io: &FieldIo, helper: usize, args:
     let cont = b.create_block();
     match (io.landing, io.err_ret) {
         (Some(t), _) => {
-            let err_blk = b.create_block();
+            let err_blk = cold_block(b);
             b.ins().brif(flag, err_blk, &[], cont, &[]);
             b.switch_to_block(err_blk);
             let boxed = crate::clif::emit::load_native_result(b, io.helpers, io.exec_ctx);
@@ -101,7 +102,7 @@ pub(crate) fn load_compact(
     tag: Option<vn_core::FieldKind>,
     slot: usize,
 ) -> Value {
-    let slow = b.create_block();
+    let slow = cold_block(b);
     let cont = b.create_block();
     b.append_block_param(cont, types::I128);
 
@@ -180,7 +181,7 @@ pub(crate) fn store_compact_native(
     tag: Option<vn_core::FieldKind>,
     slot: usize,
 ) {
-    let slow = b.create_block();
+    let slow = cold_block(b);
     let cont = b.create_block();
 
     let (obj_tag, obj_payload) = b.ins().isplit(obj);
@@ -247,7 +248,7 @@ pub(crate) fn store_compact(
     tag: Option<vn_core::FieldKind>,
     slot: usize,
 ) {
-    let slow = b.create_block();
+    let slow = cold_block(b);
     let cont = b.create_block();
     let inline = b.create_block();
 

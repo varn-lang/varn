@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
@@ -23,8 +24,7 @@ pub(super) fn emit_get(
     let key = load_value(b, ctx, values, index)?;
     let obj = heap::boxed_value(b, ctx, values, object)?;
 
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let merge = b.create_block();
     b.append_block_param(merge, types::I64);
 
@@ -114,8 +114,7 @@ pub(super) fn emit_set(
     let exec_ctx = heap::exec_ctx(ctx);
     let key = load_value(b, ctx, values, index)?;
 
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let merge = b.create_block();
 
     let m = cranelift_codegen::ir::MemFlagsData::trusted();

@@ -1,5 +1,6 @@
 use super::heap::boxed_parts;
 use super::Ctx;
+use crate::clif::emit::mark_cold;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::cell::{
@@ -111,7 +112,7 @@ pub(super) fn emit_alloc_instance(
         zdone_blk,
         born_ok_blk,
     ] {
-        b.set_cold_block(cold);
+        mark_cold(b, cold);
     }
 
     let guard = b.ins().bor(c_hot, c_nat);

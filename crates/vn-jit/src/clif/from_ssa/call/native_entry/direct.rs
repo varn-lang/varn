@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
@@ -60,8 +61,7 @@ pub(crate) fn emit_direct(
         merge,
         clif_ty(dest_kind).ok_or("from_ssa: unsupported call destination")?,
     );
-    let miss_blk = b.create_block();
-    b.set_cold_block(miss_blk);
+    let miss_blk = cold_block(b);
 
     let callee_v = load_value(b, ctx, values, call.callee)?;
     let (ctag, cpayload) = b.ins().isplit(callee_v);

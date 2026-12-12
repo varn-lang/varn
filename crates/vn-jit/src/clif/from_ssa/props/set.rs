@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -23,8 +24,7 @@ pub(crate) fn emit_set_property(
     let name_idx = str_idx(ctx, name)?;
     let ectx = frame.exec_ctx;
 
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let cont = b.create_block();
 
     let m = cranelift_codegen::ir::MemFlagsData::trusted();

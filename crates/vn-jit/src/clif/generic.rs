@@ -1,4 +1,5 @@
 use super::emit::{call_helper, call_helper_void};
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_codegen::isa::CallConv;
 use cranelift_frontend::FunctionBuilder;
@@ -28,7 +29,7 @@ pub(crate) fn boxed_binop(
     let cont = b.create_block();
     match (landing, err_ret) {
         (Some(t), _) => {
-            let err_blk = b.create_block();
+            let err_blk = cold_block(b);
             b.ins().brif(flag, err_blk, &[], cont, &[]);
             b.switch_to_block(err_blk);
             let boxed = b.ins().load(
@@ -234,8 +235,7 @@ pub(crate) fn str_compare_branch(
         }
     };
     let fast_blk = b.create_block();
-    let slow_blk = b.create_block();
-    b.set_cold_block(slow_blk);
+    let slow_blk = cold_block(b);
     b.ins().brif(can_inline, fast_blk, &[], slow_blk, &[]);
 
     b.switch_to_block(fast_blk);

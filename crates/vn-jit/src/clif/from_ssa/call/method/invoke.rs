@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -136,7 +137,7 @@ pub(crate) fn emit_invoke_slot(
         .load(types::I64, m, class, lay.class_vtable_len_off as i32);
     let in_range = b.ins().icmp(IntCC::UnsignedLessThan, slot_v, vt_len);
     let direct_blk = b.create_block();
-    let slow_blk = b.create_block();
+    let slow_blk = cold_block(b);
     b.ins().brif(in_range, direct_blk, &[], slow_blk, &[]);
 
     b.switch_to_block(direct_blk);

@@ -1,5 +1,6 @@
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::{heap, home_store, Ctx};
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_jit_image::Activation;
@@ -155,7 +156,7 @@ pub(super) fn check_error_branch(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Resu
     let cont = b.create_block();
     match (landing, err) {
         (Some(t), _) => {
-            let err_blk = b.create_block();
+            let err_blk = cold_block(b);
             b.ins().brif(flag, err_blk, &[], cont, &[]);
             b.switch_to_block(err_blk);
             let boxed = crate::clif::emit::load_native_result(b, ctx.helpers, ectx);

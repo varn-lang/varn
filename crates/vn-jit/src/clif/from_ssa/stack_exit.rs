@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -49,9 +50,8 @@ pub(super) fn leave_frameless(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
 }
 
 fn guard_limit(b: &mut FunctionBuilder, ctx: &Ctx<'_>, exhausted: Value, helper: usize) {
-    let raise = b.create_block();
+    let raise = cold_block(b);
     let cont = b.create_block();
-    b.set_cold_block(raise);
     b.ins().brif(exhausted, raise, &[], cont, &[]);
 
     b.switch_to_block(raise);
@@ -103,12 +103,10 @@ pub(super) fn guard_self_call(b: &mut FunctionBuilder, ctx: &Ctx<'_>, abi: &Self
         abi.depth,
         helpers.call_layout.max_call_depth as i64,
     );
-    let raise_stack = b.create_block();
-    let raise_depth = b.create_block();
+    let raise_stack = cold_block(b);
+    let raise_depth = cold_block(b);
     let check_depth = b.create_block();
     let cont = b.create_block();
-    b.set_cold_block(raise_stack);
-    b.set_cold_block(raise_depth);
     b.ins().brif(stack_low, raise_stack, &[], check_depth, &[]);
 
     b.switch_to_block(check_depth);

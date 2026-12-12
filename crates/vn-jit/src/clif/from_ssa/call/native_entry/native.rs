@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
@@ -100,8 +101,7 @@ pub(crate) fn emit(
     let matched = b.ins().band(same_sig, same_epoch);
     let enter = b.ins().band(has_entry, matched);
     let entered = b.create_block();
-    let rejected = b.create_block();
-    b.set_cold_block(rejected);
+    let rejected = cold_block(b);
     b.ins().brif(enter, entered, &[], rejected, &[]);
 
     b.switch_to_block(rejected);
@@ -112,8 +112,7 @@ pub(crate) fn emit(
     let reason = b.ins().select(has_entry, compiled_reason, missing);
     let expected = b.ins().iconst(types::I64, id as i64);
     note_callee(b, ctx, reason, proto, expected)?;
-    let fallback_blk = b.create_block();
-    b.set_cold_block(fallback_blk);
+    let fallback_blk = cold_block(b);
     b.ins().jump(fallback_blk, &[]);
 
     b.switch_to_block(entered);

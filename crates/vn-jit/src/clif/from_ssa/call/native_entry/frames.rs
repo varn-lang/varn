@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -43,9 +44,8 @@ pub(super) fn push_frame(
     );
     let out_of_line = b.ins().bor(full, deep);
     let inline = b.create_block();
-    let grow = b.create_block();
+    let grow = cold_block(b);
     let done = b.create_block();
-    b.set_cold_block(grow);
     b.ins().brif(out_of_line, grow, &[], inline, &[]);
 
     b.switch_to_block(grow);
@@ -118,10 +118,9 @@ pub(super) fn pop_frame(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value) {
         .ins()
         .load(types::I64, m, control, lay.rc_strong_off as i32);
     let last = b.ins().icmp_imm_u(IntCC::Equal, strong, 1);
-    let release = b.create_block();
+    let release = cold_block(b);
     let keep = b.create_block();
     let done = b.create_block();
-    b.set_cold_block(release);
     b.ins().brif(last, release, &[], keep, &[]);
 
     b.switch_to_block(release);

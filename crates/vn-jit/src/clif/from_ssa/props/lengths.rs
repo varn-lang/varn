@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
@@ -13,8 +14,7 @@ pub(crate) fn emit_array_length(
     values: &[Option<Value>],
     operand: ValueId,
 ) -> Result<Out, String> {
-    let slow = b.create_block();
-    b.set_cold_block(slow);
+    let slow = cold_block(b);
     let merge = b.create_block();
     b.append_block_param(merge, types::I64);
 

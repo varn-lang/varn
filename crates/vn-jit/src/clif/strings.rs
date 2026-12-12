@@ -1,3 +1,4 @@
+use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder};
 use cranelift_frontend::FunctionBuilder;
 
@@ -66,7 +67,7 @@ pub(super) fn str_length_boxed(
     let cont = b.create_block();
     match (landing, err_ret) {
         (Some(t), _) => {
-            let err_blk = b.create_block();
+            let err_blk = cold_block(b);
             b.ins().brif(flag, err_blk, &[], cont, &[]);
             b.switch_to_block(err_blk);
             let eboxed = b.ins().load(
