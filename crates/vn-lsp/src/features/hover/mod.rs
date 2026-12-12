@@ -115,6 +115,15 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
         return Some(make_member_hover(sig, member.doc.as_deref(), token_range));
     }
 
+    if let Some((idx, _)) = tok_any
+        && let Some(sig) = crate::features::semantic_tokens::context::parameter_signature(state, idx)
+    {
+        return Some(with_range(
+            make_lang_hover(format!("(param) {sig}"), None),
+            token_range,
+        ));
+    }
+
     if let Some(param) = query::param_at(state, line, col) {
         let sig = if param.is_type_param {
             format!("type {}", param.name)

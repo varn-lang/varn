@@ -183,6 +183,34 @@ fn signature_parameter(state: &DocumentState, index: usize) -> Option<SignatureP
     })
 }
 
+pub(crate) fn parameter_signature(state: &DocumentState, index: usize) -> Option<String> {
+    if signature_parameter(state, index).is_none() && !function_type_parameter(state, index) {
+        return None;
+    }
+    let tokens = &state.tokens;
+    let annotation = index + 2 + usize::from(tokens.get(index + 1)?.kind == TokenKind::Question);
+    let mut depth = 0usize;
+    let mut last = annotation.checked_sub(1)?;
+    for (offset, tok) in tokens[annotation..].iter().enumerate() {
+        match tok.kind {
+            TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::LAngle => {
+                depth += 1;
+            }
+            TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace | TokenKind::RAngle => {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            }
+            TokenKind::Comma | TokenKind::Eq if depth == 0 => break,
+            _ => {}
+        }
+        last = annotation + offset;
+    }
+    let text = &state.source[tokens[index].offset as usize..tokens[last].end as usize];
+    Some(text.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
 fn in_specifier_list(state: &DocumentState, index: usize) -> bool {
     let tokens = &state.tokens;
     for j in (0..index).rev() {
