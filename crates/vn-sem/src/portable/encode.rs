@@ -1,4 +1,4 @@
-use super::model::PortableModule;
+use super::model::{PortableCore, PortableModule};
 use crate::bind::{BindResult, TypeMembers};
 use crate::scope::{CheckerScope, ScopeArena};
 use crate::symbol::{Symbol, SymbolArena};
@@ -186,5 +186,27 @@ fn freeze_member_effects(bind: &BindResult, tm: &mut TypeMembers) {
         .chain(tm.flattened.values_mut())
     {
         list.iter_mut().for_each(|m| freeze(&bind.arena, m));
+    }
+}
+
+impl PortableCore {
+    pub(crate) fn from_live(
+        exports: &crate::cores::CoreExports,
+        members: &crate::cores::CoreMembers,
+    ) -> Self {
+        let mut table = (*exports.table).clone();
+        table.absorb(&members.table);
+        let slice = table.slice_all();
+        let names = table.names().texts().into_iter().map(Box::from).collect();
+        Self {
+            symbols: exports.symbols.clone(),
+            extensions: exports.extensions.clone(),
+            class_methods: members.class_methods.clone(),
+            types: members.types.clone(),
+            class_parents: members.class_parents.clone(),
+            class_type_params: members.class_type_params.clone(),
+            names,
+            table: slice,
+        }
     }
 }

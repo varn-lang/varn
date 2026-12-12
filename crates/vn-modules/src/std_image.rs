@@ -73,18 +73,26 @@ struct Entry {
     sections: OnceLock<Option<Sections>>,
 }
 
+struct CoreBlock {
+    at: u64,
+    len: u32,
+    sum: u64,
+    bytes: OnceLock<Option<&'static [u8]>>,
+}
+
 pub struct StdImage {
     pub identity: u64,
     pub std_version: &'static str,
     pub host_api_version: u32,
     entries: Vec<Entry>,
+    core: CoreBlock,
     backing: Backing,
     total_len: u64,
 }
 
 const ENTRY_WORDS: usize = 17;
 const FLAG_PURE: u32 = 1;
-const LEAD_WORDS: usize = 4;
+const LEAD_WORDS: usize = 9;
 
 impl StdImage {
     pub fn parse(toolchain: Identity, bytes: &'static [u8]) -> Result<Self, String> {
@@ -137,6 +145,12 @@ impl StdImage {
         let (version_off, version_len) = (cursor.word()?, cursor.word()?);
         let std_version = cursor.str_at(version_off, version_len)?;
         let payload_start = payload_at;
+        let core = CoreBlock {
+            at: payload_start + pair(cursor.word()?, cursor.word()?),
+            len: cursor.word()?,
+            sum: pair(cursor.word()?, cursor.word()?),
+            bytes: OnceLock::new(),
+        };
         let mut entries = Vec::with_capacity(count);
         for _ in 0..count {
             let mut w = [0u32; ENTRY_WORDS];
@@ -165,8 +179,35 @@ impl StdImage {
             std_version,
             host_api_version,
             entries,
+            core,
             backing,
             total_len,
+        })
+    }
+
+    pub fn core_snapshot(&self) -> Option<&'static [u8]> {
+        *self.core.bytes.get_or_init(|| {
+            let read = self
+                .backing
+                .read(self.core.at, self.core.len as usize)
+                .and_then(|bytes| {
+                    let bytes: &'static [u8] = match bytes {
+                        Cow::Borrowed(bytes) => bytes,
+                        Cow::Owned(bytes) => Box::leak(bytes.into_boxed_slice()),
+                    };
+                    if fingerprint(bytes) == self.core.sum {
+                        Ok(bytes)
+                    } else {
+                        Err("the checksum does not match".to_owned())
+                    }
+                });
+            match read {
+                Ok(bytes) => Some(bytes),
+                Err(reason) => {
+                    eprintln!("[Varn] the sealed standard library is damaged at the core snapshot: {reason}");
+                    None
+                }
+            }
         })
     }
 
@@ -264,6 +305,7 @@ pub fn write_image(
     toolchain: Identity,
     std_version: &str,
     host_api_version: u32,
+    core_snapshot: &[u8],
     mut modules: Vec<ImageModule<'_>>,
 ) -> Vec<u8> {
     modules.sort_by(|a, b| a.id.cmp(b.id));
@@ -280,8 +322,14 @@ pub fn write_image(
         modules.len() as u32,
         version[0],
         version[1],
+        0,
+        0,
+        core_snapshot.len() as u32,
+        fingerprint(core_snapshot) as u32,
+        (fingerprint(core_snapshot) >> 32) as u32,
     ];
     let mut blocks: Vec<u8> = Vec::new();
+    blocks.extend_from_slice(core_snapshot);
     let mut rows: Vec<[u32; ENTRY_WORDS]> = Vec::with_capacity(modules.len());
     let mut block_offsets = Vec::with_capacity(modules.len());
     for m in &modules {
@@ -323,6 +371,8 @@ pub fn write_image(
     }
     let directory_len = words_len + strings.len();
     let blocks_at = (4 + directory_len + 8) as u64;
+    words[4] = blocks_at as u32;
+    words[5] = (blocks_at >> 32) as u32;
     for (row, offset) in rows.iter_mut().zip(&block_offsets) {
         let absolute = blocks_at + offset;
         row[9] = absolute as u32;

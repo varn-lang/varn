@@ -347,8 +347,10 @@ fn compile_stdlib_image(
         }
     }
 
-    session.core_exports();
-    session.core_members();
+    let core_snapshot = vn_sem::cores::encode_core_snapshot(
+        &vn_sem::resolver::ImportResolver::core_exports(session),
+        &vn_sem::resolver::ImportResolver::core_members(session),
+    )?;
 
     let mut pending = Vec::with_capacity(changed.len());
     let mut failures = String::new();
@@ -392,6 +394,7 @@ fn compile_stdlib_image(
         session.identity(),
         env!("CARGO_PKG_VERSION"),
         vn_core::HOST_API_VERSION,
+        &core_snapshot,
         modules,
     ))
 }

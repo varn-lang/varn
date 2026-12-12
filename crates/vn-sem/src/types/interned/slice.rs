@@ -151,6 +151,17 @@ impl CheckerTyTable {
         }
     }
 
+    pub fn slice_all(&self) -> TySlice {
+        let roots: Vec<CheckerTyId> = self
+            .base
+            .entries
+            .keys()
+            .chain(self.delta_entries.keys())
+            .copied()
+            .collect();
+        self.slice(roots)
+    }
+
     pub fn absorb_slice(&mut self, slice: &TySlice) {
         for (id, kind) in &slice.entries {
             if !self.contains(*id) {

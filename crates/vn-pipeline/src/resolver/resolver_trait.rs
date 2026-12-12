@@ -169,6 +169,9 @@ impl ImportResolver for ModuleResolver {
             return Arc::clone(hit);
         }
 
+        if let Some((exports, _)) = self.core_from_snapshot() {
+            return exports;
+        }
         let built = Arc::new(vn_binder::core::loader::build_core_exports(self));
         *self.core_exports.lock() = Some(Arc::clone(&built));
         built
@@ -177,6 +180,9 @@ impl ImportResolver for ModuleResolver {
     fn core_members(&self) -> Arc<vn_sem::cores::CoreMembers> {
         if let Some(hit) = self.core_members.lock().as_ref() {
             return Arc::clone(hit);
+        }
+        if let Some((_, members)) = self.core_from_snapshot() {
+            return members;
         }
         let built = Arc::new(vn_binder::core::loader::build_core_members(self));
         *self.core_members.lock() = Some(Arc::clone(&built));

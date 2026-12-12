@@ -161,6 +161,13 @@ impl Library {
         }
     }
 
+    pub fn core_snapshot(&self) -> Option<&'static [u8]> {
+        match &self.content {
+            StdContent::Image(image) => image.core_snapshot(),
+            StdContent::Absent | StdContent::Broken(_) | StdContent::Sources => None,
+        }
+    }
+
     pub fn image_identity(&self) -> u64 {
         match &self.content {
             StdContent::Image(image) => image.identity,

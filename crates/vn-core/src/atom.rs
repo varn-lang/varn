@@ -124,6 +124,17 @@ impl AtomInterner {
         self.collisions.extend(other.collisions.iter().cloned());
     }
 
+    pub fn texts(&self) -> Vec<&str> {
+        let mut all: Vec<&str> = self
+            .base
+            .values()
+            .chain(self.delta.values())
+            .map(|text| text.as_ref())
+            .collect();
+        all.sort_unstable();
+        all
+    }
+
     pub fn collisions(&self) -> &[(Box<str>, Box<str>)] {
         &self.collisions
     }

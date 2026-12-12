@@ -19,3 +19,17 @@ pub struct CoreExports {
     pub extensions: crate::bind::Extensions,
     pub table: Arc<CheckerTyTable>,
 }
+
+pub fn encode_core_snapshot(
+    exports: &CoreExports,
+    members: &CoreMembers,
+) -> Result<Vec<u8>, String> {
+    postcard::to_allocvec(&crate::portable::PortableCore::from_live(exports, members))
+        .map_err(|e| format!("cannot serialize the core snapshot: {e}"))
+}
+
+pub fn decode_core_snapshot(bytes: &[u8]) -> Result<(CoreExports, CoreMembers), String> {
+    postcard::from_bytes::<crate::portable::PortableCore>(bytes)
+        .map(crate::portable::PortableCore::into_live)
+        .map_err(|e| format!("cannot read the core snapshot: {e}"))
+}

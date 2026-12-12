@@ -117,6 +117,27 @@ impl ModuleResolver {
         self.loader.source(id).ok()
     }
 
+    pub(super) fn core_from_snapshot(
+        &self,
+    ) -> Option<(
+        Arc<vn_sem::cores::CoreExports>,
+        Arc<vn_sem::cores::CoreMembers>,
+    )> {
+        let bytes = vn_sem::resolver::ImportResolver::library(self).core_snapshot()?;
+        match vn_sem::cores::decode_core_snapshot(bytes) {
+            Ok((exports, members)) => {
+                let (exports, members) = (Arc::new(exports), Arc::new(members));
+                *self.core_exports.lock() = Some(Arc::clone(&exports));
+                *self.core_members.lock() = Some(Arc::clone(&members));
+                Some((exports, members))
+            }
+            Err(reason) => {
+                eprintln!("[Varn] {reason}");
+                None
+            }
+        }
+    }
+
     pub fn invalidate(&self, id: &ModuleId) {
         let cleared = self.graph.lock().invalidate(id);
         let mut failures = self.syntax_failures.lock();

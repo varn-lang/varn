@@ -1,4 +1,4 @@
-use super::model::PortableModule;
+use super::model::{PortableCore, PortableModule};
 use crate::bind::BindResult;
 use crate::types::CheckerTyTable;
 use std::sync::Arc;
@@ -22,5 +22,29 @@ impl PortableModule {
         let mut exports = self.exports;
         exports.table = table;
         (exports, bind)
+    }
+}
+
+impl PortableCore {
+    pub(crate) fn into_live(self) -> (crate::cores::CoreExports, crate::cores::CoreMembers) {
+        let mut table = CheckerTyTable::default();
+        for name in &self.names {
+            table.intern_name(name);
+        }
+        table.absorb_slice(&self.table);
+        let table = Arc::new(table);
+        let exports = crate::cores::CoreExports {
+            symbols: self.symbols,
+            extensions: self.extensions,
+            table: Arc::clone(&table),
+        };
+        let members = crate::cores::CoreMembers {
+            class_methods: self.class_methods,
+            types: self.types,
+            class_parents: self.class_parents,
+            class_type_params: self.class_type_params,
+            table,
+        };
+        (exports, members)
     }
 }
