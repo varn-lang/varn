@@ -5,11 +5,13 @@ use crate::register_meta::{SlotClass, SlotKind};
 mod op;
 mod operands;
 mod operators;
+mod portable;
 mod uses;
 
 pub use op::SsaOp;
 pub use operands::{SsaObjectSpreadPart, SsaSpread, SsaUpvalue, SsaVar};
 pub use operators::{opcode_of_bin, select_bin, select_un, DynBinOp, DynUnOp, SsaBinOp, SsaUnOp};
+pub use portable::PortableSsa;
 
 pub type SsaTy = SlotKind;
 
@@ -264,41 +266,6 @@ impl SsaProto {
             .chain(self.captured.iter_mut().map(|(_, reg)| reg))
         {
             *r = f(*r);
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub enum PortableSsa {
-    Available(std::sync::Arc<SsaProto>),
-    Unavailable(std::sync::Arc<str>),
-}
-
-impl Default for PortableSsa {
-    fn default() -> Self {
-        Self::Unavailable(std::sync::Arc::from("not built from typed SSA"))
-    }
-}
-
-impl PortableSsa {
-    pub fn get(&self) -> Option<&SsaProto> {
-        match self {
-            Self::Available(ssa) => Some(ssa),
-            Self::Unavailable(_) => None,
-        }
-    }
-
-    pub fn get_mut(&mut self) -> Option<&mut SsaProto> {
-        match self {
-            Self::Available(ssa) => Some(std::sync::Arc::make_mut(ssa)),
-            Self::Unavailable(_) => None,
-        }
-    }
-
-    pub fn unavailable(&self) -> Option<&str> {
-        match self {
-            Self::Available(_) => None,
-            Self::Unavailable(why) => Some(why),
         }
     }
 }
