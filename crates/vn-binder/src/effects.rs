@@ -1,3 +1,5 @@
+use vn_core::ast::decorators::is_builtin;
+use vn_core::ast::types::Decorator;
 use vn_core::ast::{
     Arg, ArrayEl, AstArena, ClassDecl, ClassMember, Decl, ExportDecl, ExprId, ExprKind,
     ExtensionMember, ObjectProp, Pattern, Program, StmtKind, TemplatePart, UnaryOp,
@@ -114,9 +116,9 @@ impl Scan<'_> {
                     .filter(|&init| !self.pure(init))
                     .map(|_| TopLevelEffect::Initializer)
             }),
-            Decl::Function(function) => {
-                (!function.decorators.is_empty()).then_some(TopLevelEffect::Decorator)
-            }
+            Decl::Function(function) => self
+                .runs_decorator(&function.decorators)
+                .then_some(TopLevelEffect::Decorator),
             Decl::Class(class) => self.class(class),
             Decl::Interface(_) | Decl::TypeAlias(_) | Decl::Import(_) => None,
             Decl::Enum(en) => en
@@ -136,16 +138,22 @@ impl Scan<'_> {
                 ExportDecl::Decl { declaration, .. } => self.decl(declaration),
             },
             Decl::Extension(extension) => extension.members.iter().find_map(|m| match m {
-                ExtensionMember::Method(function) => {
-                    (!function.decorators.is_empty()).then_some(TopLevelEffect::Decorator)
-                }
+                ExtensionMember::Method(function) => self
+                    .runs_decorator(&function.decorators)
+                    .then_some(TopLevelEffect::Decorator),
                 ExtensionMember::Getter { .. } | ExtensionMember::Setter { .. } => None,
             }),
         }
     }
 
+    fn runs_decorator(&self, decorators: &[Decorator]) -> bool {
+        decorators
+            .iter()
+            .any(|d| !is_builtin(self.arena, self.interner, d))
+    }
+
     fn class(&self, class: &ClassDecl) -> Option<TopLevelEffect> {
-        if !class.decorators.is_empty() {
+        if self.runs_decorator(&class.decorators) {
             return Some(TopLevelEffect::Decorator);
         }
         if let Some(parent) = class.super_class
@@ -162,7 +170,7 @@ impl Scan<'_> {
             | ClassMember::Method { decorators, .. }
             | ClassMember::Getter { decorators, .. }
             | ClassMember::Setter { decorators, .. }
-                if !decorators.is_empty() =>
+                if self.runs_decorator(decorators) =>
             {
                 Some(TopLevelEffect::Decorator)
             }
@@ -172,7 +180,7 @@ impl Scan<'_> {
                 decorators,
                 ..
             } => {
-                if !decorators.is_empty() {
+                if self.runs_decorator(decorators) {
                     Some(TopLevelEffect::Decorator)
                 } else if modifiers.is_static && init.is_some_and(|e| !self.pure(e)) {
                     Some(TopLevelEffect::StaticInitializer)

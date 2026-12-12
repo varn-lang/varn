@@ -122,6 +122,17 @@ struct ImageUnit {
     imports: Vec<String>,
 }
 
+fn only_declares(id: &str, source: &str) -> Result<(), String> {
+    let (program, arena, interner) =
+        crate::stages::quiet_parse::parse_module(source, id).map_err(|f| f.to_string())?;
+    match vn_binder::effects::first_top_level_effect(&program, &arena, &interner) {
+        Some(effect) => Err(format!(
+            "{id}: a core or runtime module must only declare, but it has {effect} at its top level"
+        )),
+        None => Ok(()),
+    }
+}
+
 fn declared_units(library: &Library, ids: Vec<&'static str>) -> Result<Vec<ImageUnit>, String> {
     ids.into_iter()
         .map(|id| {
@@ -132,6 +143,7 @@ fn declared_units(library: &Library, ids: Vec<&'static str>) -> Result<Vec<Image
                 .module(id)
                 .map(|m| m.source)
                 .ok_or_else(|| format!("module without source: {id}"))?;
+            only_declares(id, source)?;
             Ok(ImageUnit {
                 id: id.to_owned(),
                 path: spec.vn_source.to_owned(),
