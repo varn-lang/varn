@@ -10,6 +10,31 @@ pub(super) struct CompiledPiece {
     pub abs_relocs: Vec<(u32, vn_jit_image::AbsSym)>,
 
     pub locations: Vec<(u32, u32)>,
+
+    pub unwind: Option<Box<[u8]>>,
+}
+
+fn windows_unwind_bytes(
+    compiled: &cranelift_codegen::CompiledCode,
+    isa: &OwnedTargetIsa,
+) -> Result<Option<Box<[u8]>>, String> {
+    use cranelift_codegen::isa::unwind::{UnwindInfo, UnwindInfoKind};
+    use target_lexicon::{Architecture, OperatingSystem};
+    let triple = isa.triple();
+    if triple.operating_system != OperatingSystem::Windows
+        || triple.architecture != Architecture::X86_64
+    {
+        return Ok(None);
+    }
+    let info = compiled
+        .create_unwind_info_of_kind(isa.as_ref(), UnwindInfoKind::Windows)
+        .map_err(|e| format!("clif: unwind info: {e}"))?;
+    let Some(UnwindInfo::WindowsX64(info)) = info else {
+        return Ok(None);
+    };
+    let mut bytes = vec![0u8; info.emit_size()];
+    info.emit(&mut bytes);
+    Ok(Some(bytes.into_boxed_slice()))
 }
 
 pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<CompiledPiece, String> {
@@ -64,7 +89,9 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
             .filter(|site| !site.loc.is_default())
             .map(|site| (site.start, site.loc.bits()))
             .collect();
+        let unwind = windows_unwind_bytes(compiled, isa)?;
         Ok(CompiledPiece {
+            unwind,
             code: compiled.code_buffer().to_vec(),
             safepoints,
             call_reloc_offsets,

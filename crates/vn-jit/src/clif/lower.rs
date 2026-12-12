@@ -4,7 +4,7 @@ use vn_types::{FunctionProto, VmValue};
 use super::abi::{build_host_thunk, build_wrapper};
 use super::alloc;
 use super::debug::ClifDebugSink;
-use vn_jit_image::{native_callable, Activation, CodeImage, JitHelpers};
+use vn_jit_image::{native_callable, Activation, CodeImage, JitHelpers, UnwindRecord};
 
 fn boxed_slots(proto: &FunctionProto) -> bool {
     use vn_types::register_meta::SlotKind;
@@ -191,6 +191,14 @@ fn assemble_image(
     activation: Activation,
 ) -> CodeImage {
     let entry = lowered.piece;
+    let entry_unwind = entry.unwind.clone();
+    let entry_len = entry.code.len();
+    let body_unwind = lowered.self_body.as_ref().and_then(|b| b.unwind.clone());
+    let body_len = lowered.self_body.as_ref().map_or(0, |b| b.code.len());
+    let wrapper_unwind = wrapper.unwind.clone();
+    let wrapper_len = wrapper.code.len();
+    let host_unwind = host.as_ref().and_then(|h| h.unwind.clone());
+    let host_len = host.as_ref().map_or(0, |h| h.code.len());
     let body_off = (entry.code.len() + 15) & !15;
     let raw_end = lowered
         .self_body
@@ -287,7 +295,22 @@ fn assemble_image(
             )
         }));
     }
+    let mut unwind = Vec::new();
+    let mut record = |at: usize, piece_unwind: Option<&Box<[u8]>>, len: usize| {
+        if let Some(info) = piece_unwind {
+            unwind.push(UnwindRecord {
+                begin: at as u32,
+                end: (at + len) as u32,
+                info: info.clone(),
+            });
+        }
+    };
+    record(0, entry_unwind.as_ref(), entry_len);
+    record(body_off, body_unwind.as_ref(), body_len);
+    record(wrapper_off, wrapper_unwind.as_ref(), wrapper_len);
+    record(host_off, host_unwind.as_ref(), host_len);
     CodeImage {
+        unwind,
         code,
         wrapper_off: wrapper_off as u32,
         host_off: host.as_ref().map(|_| host_off as u32),

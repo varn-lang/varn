@@ -154,6 +154,7 @@ pub fn patch_rel32(buf: &mut [u8], site: usize, target: usize) -> Result<(), Str
 
 pub struct InstalledCode {
     pub buffer: JitBuffer,
+    unwind_table: Option<*mut std::ffi::c_void>,
     pub entry: *const u8,
     pub raw: *const u8,
     pub host: *const u8,
@@ -193,6 +194,9 @@ impl InstalledCode {
 impl Drop for InstalledCode {
     fn drop(&mut self) {
         crate::stack_roots::unregister(self.raw as usize);
+        if let Some(table) = self.unwind_table {
+            crate::mem::unwind::delete_function_table(table);
+        }
     }
 }
 
@@ -206,10 +210,46 @@ pub struct CodeImage {
     pub natives: Vec<u64>,
     pub safepoints: Vec<(u32, Box<[u32]>)>,
     pub locations: Vec<(u32, u32)>,
+    pub unwind: Vec<UnwindRecord>,
     pub activation: Activation,
     pub frameless: bool,
     #[serde(skip)]
     pub pinned: bool,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct UnwindRecord {
+    pub begin: u32,
+    pub end: u32,
+    pub info: Box<[u8]>,
+}
+
+fn align_up(value: usize, align: usize) -> usize {
+    (value + align - 1) & !(align - 1)
+}
+
+struct UnwindLayout {
+    infos: Vec<usize>,
+    table: usize,
+    total: usize,
+}
+
+impl UnwindLayout {
+    fn of(code_len: usize, records: &[UnwindRecord]) -> Self {
+        let mut at = align_up(code_len, crate::mem::unwind::UNWIND_ALIGN);
+        let mut infos = Vec::with_capacity(records.len());
+        for record in records {
+            infos.push(at);
+            at = align_up(at + record.info.len(), crate::mem::unwind::UNWIND_ALIGN);
+        }
+        let table = at;
+        let total = table + records.len() * crate::mem::unwind::RUNTIME_FUNCTION_SIZE;
+        Self {
+            infos,
+            table,
+            total,
+        }
+    }
 }
 
 impl CodeImage {
@@ -238,10 +278,19 @@ impl CodeImage {
             natives: &self.natives,
             ..*resolver
         };
-        let mut buf = JitBuffer::new(self.code.len().max(16))?;
+        let layout = UnwindLayout::of(self.code.len(), &self.unwind);
+        let mut buf = JitBuffer::new(layout.total.max(16))?;
         {
             let slice = buf.as_mut_slice();
             slice[..self.code.len()].copy_from_slice(&self.code);
+            for (i, record) in self.unwind.iter().enumerate() {
+                let info_at = layout.infos[i];
+                slice[info_at..info_at + record.info.len()].copy_from_slice(&record.info);
+                let entry = layout.table + i * crate::mem::unwind::RUNTIME_FUNCTION_SIZE;
+                slice[entry..entry + 4].copy_from_slice(&record.begin.to_le_bytes());
+                slice[entry + 4..entry + 8].copy_from_slice(&record.end.to_le_bytes());
+                slice[entry + 8..entry + 12].copy_from_slice(&(info_at as u32).to_le_bytes());
+            }
             for &(site, target) in &self.call_relocs {
                 patch_rel32(slice, site as usize, target as usize)?;
             }
@@ -271,6 +320,13 @@ impl CodeImage {
             self.locations.clone(),
             owner,
         );
+        let unwind_table = if self.unwind.is_empty() {
+            None
+        } else {
+            let table = unsafe { buf.as_ptr().add(layout.table) } as *mut std::ffi::c_void;
+            crate::mem::unwind::add_function_table(table, self.unwind.len() as u32, buf.as_ptr())
+                .then_some(table)
+        };
         let entry = unsafe { buf.as_ptr().add(self.wrapper_off as usize) };
         let host = match self.host_off {
             Some(off) => unsafe { buf.as_ptr().add(off as usize) },
@@ -278,6 +334,7 @@ impl CodeImage {
         };
         Ok(InstalledCode {
             buffer: buf,
+            unwind_table,
             entry,
             raw: raw_ptr,
             host,

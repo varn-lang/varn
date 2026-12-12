@@ -9,16 +9,17 @@ vn-types = { path = "../vn-types" }
 vn-jit-image = { path = "../vn-jit-image" }
 cranelift-frontend = { version = "0.136.2" }
 cranelift-native = { version = "0.136.2" }
+target-lexicon = "0.13.5"
 rustc-hash = { workspace = true }
 
 [target.'cfg(target_arch = "x86_64")'.dependencies]
-cranelift-codegen = { version = "0.136.2", default-features = false, features = ["x86", "std"] }
+cranelift-codegen = { version = "0.136.2", default-features = false, features = ["x86", "std", "unwind"] }
 
 [target.'cfg(target_arch = "aarch64")'.dependencies]
-cranelift-codegen = { version = "0.136.2", default-features = false, features = ["arm64", "std"] }
+cranelift-codegen = { version = "0.136.2", default-features = false, features = ["arm64", "std", "unwind"] }
 
 [target.'cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
-cranelift-codegen = { version = "0.136.2", default-features = false, features = ["x86", "arm64", "std"] }
+cranelift-codegen = { version = "0.136.2", default-features = false, features = ["x86", "arm64", "std", "unwind"] }
 
 [lints]
 workspace = true

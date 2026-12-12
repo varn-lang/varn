@@ -3984,6 +3984,7 @@ dependencies = [
  "cranelift-frontend",
  "cranelift-native",
  "rustc-hash 1.1.0",
+ "target-lexicon",
  "vn-core",
  "vn-jit-image",
  "vn-types",

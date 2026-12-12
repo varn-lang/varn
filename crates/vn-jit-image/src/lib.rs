@@ -21,7 +21,7 @@ pub use host_abi::{
 };
 pub use image::{
     native_callable, patch_rel32, AbsSym, Activation, CodeImage, EpochSource, InstalledCode,
-    NativeShape, Resolver,
+    NativeShape, Resolver, UnwindRecord,
 };
 pub use key::image_key;
 pub use loop_hoist::{
