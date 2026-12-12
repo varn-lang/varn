@@ -2,7 +2,7 @@ use tower_lsp_f::lsp_types::Hover;
 
 use crate::document::{DocumentState, SymbolView};
 
-use super::card::{HoverCard, symbol_kind_label};
+use super::card::{symbol_kind_label, HoverCard};
 use super::format::format_signature;
 
 const STANDARD_LIBRARY: &str = "biblioteca estándar";

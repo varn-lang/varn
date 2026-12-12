@@ -111,7 +111,8 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
     }
 
     if let Some((idx, _)) = tok_any
-        && let Some(sig) = crate::features::semantic_tokens::context::parameter_signature(state, idx)
+        && let Some(sig) =
+            crate::features::semantic_tokens::context::parameter_signature(state, idx)
     {
         return Some(with_range(
             HoverCard::new(format!("let {sig}"))
@@ -197,7 +198,10 @@ fn member_resolution_sig(
         R::StaticProperty | R::ExtensionProperty | R::Getter | R::Property => {
             format!("{name}: {ty}")
         }
-        R::Setter => format!("set {name}({})", format_member_params(state, &res.member_ty)),
+        R::Setter => format!(
+            "set {name}({})",
+            format_member_params(state, &res.member_ty)
+        ),
         R::Constructor => format!(
             "constructor {owner}({})",
             format_member_params(state, &res.member_ty)
