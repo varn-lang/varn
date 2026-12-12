@@ -8,10 +8,6 @@ impl Heap {
         fn first_byte(v: &HeapStr) -> u8 {
             unsafe { *(v as *const HeapStr as *const u8) }
         }
-        fn bytes_of(v: &HeapStr) -> Vec<u8> {
-            let size = std::mem::size_of::<HeapStr>();
-            unsafe { std::slice::from_raw_parts(v as *const _ as *const u8, size).to_vec() }
-        }
 
         let yes_text = "probe-ascii-01234567ab";
         assert_eq!(yes_text.len(), 22);
@@ -42,26 +38,42 @@ impl Heap {
             );
         }
 
-        let yes_bytes = bytes_of(&shared_yes);
-        let no_bytes = bytes_of(&shared_no);
-        assert_eq!(yes_bytes.len(), no_bytes.len());
-        let data_ptr = yes_inner;
-        let base_ptr = data_ptr - 2 * std::mem::size_of::<usize>();
-        let arc_off = (0..=yes_bytes.len() - 8)
-            .find(|&off| {
-                usize::from_ne_bytes(yes_bytes[off..off + 8].try_into().unwrap()) == base_ptr
-            })
-            .expect("Shared Arc base pointer probe failed");
+        let HeapStr::Shared(yes_field, yes_flag) = &shared_yes else {
+            unreachable!("HeapStr::shared builds the Shared variant")
+        };
+        let HeapStr::Shared(no_field, no_flag) = &shared_no else {
+            unreachable!("HeapStr::shared builds the Shared variant")
+        };
+        let yes_origin = &shared_yes as *const HeapStr as usize;
+        let no_origin = &shared_no as *const HeapStr as usize;
+        let arc_off = yes_field as *const Arc<str> as usize - yes_origin;
         assert_eq!(
-            usize::from_ne_bytes(yes_bytes[arc_off + 8..arc_off + 16].try_into().unwrap()),
-            22,
-            "Shared Arc length probe failed (fat pointer order)"
+            no_field as *const Arc<str> as usize - no_origin,
+            arc_off,
+            "Shared Arc field moves between values"
         );
+        let ascii_off = yes_flag as *const std::cell::Cell<u8> as usize - yes_origin;
         assert_eq!(
-            usize::from_ne_bytes(no_bytes[arc_off..arc_off + 8].try_into().unwrap()),
+            no_flag as *const std::cell::Cell<u8> as usize - no_origin,
+            ascii_off,
+            "Shared ascii flag moves between values"
+        );
+
+        let words_at = |origin: usize| unsafe { *((origin + arc_off) as *const [usize; 2]) };
+        let base_ptr = yes_inner - 2 * std::mem::size_of::<usize>();
+        let yes_words = words_at(yes_origin);
+        assert_eq!(
+            yes_words.iter().position(|&word| word == base_ptr),
+            Some(0),
+            "Shared Arc base pointer probe failed (fat pointer order)"
+        );
+        assert_eq!(yes_words[1], 22, "Shared Arc length probe failed");
+        assert_eq!(
+            words_at(no_origin)[0],
             no_inner - 2 * std::mem::size_of::<usize>(),
             "Shared Arc pointer probe failed on the non-ascii twin"
         );
+
         let base = base_ptr;
         assert_eq!(
             unsafe { *(base as *const usize) },
@@ -80,22 +92,9 @@ impl Heap {
             "Arc data tripwire"
         );
 
-        let HeapStr::Shared(_, flag) = &shared_yes else {
-            unreachable!("HeapStr::shared builds the Shared variant")
-        };
-        let before = bytes_of(&shared_yes);
-        flag.set(ascii_flag::NO);
-        let after = bytes_of(&shared_yes);
-        flag.set(ascii_flag::YES);
-        let mut changed = (0..before.len()).filter(|&off| before[off] != after[off]);
-        let ascii_off = changed.next().expect("Shared ascii flag probe failed");
-        assert!(
-            changed.next().is_none(),
-            "Shared ascii flag probe is ambiguous"
-        );
-        assert_eq!(before[ascii_off], ascii_flag::YES);
-        assert_eq!(after[ascii_off], ascii_flag::NO);
-        assert_eq!(no_bytes[ascii_off], ascii_flag::NO);
+        let flag_byte = |origin: usize| unsafe { *((origin + ascii_off) as *const u8) };
+        assert_eq!(flag_byte(yes_origin), ascii_flag::YES);
+        assert_eq!(flag_byte(no_origin), ascii_flag::NO);
 
         vn_jit_image::JitStrLayout {
             shared_disc,
