@@ -28,7 +28,7 @@ import {
     Stack,
     Expanded,
     MainAxis,
-    Theme,
+    theme,
     Space,
     Radius,
     Controls,
@@ -91,7 +91,7 @@ function bumpTheme(): void {
 effect(() => {
     const blur = blurPick.value;
     const dy = dyPick.value;
-    Theme.configure(controls: new Controls(cardShadowBlur: blur, cardShadowDy: dy));
+    theme().configure(controls: new Controls(cardShadowBlur: blur, cardShadowDy: dy));
     bumpTheme();
 });
 
@@ -101,7 +101,7 @@ effect(() => {
         pick == 0
             ? new Radius(sm: 2.0, md: 4.0, lg: 6.0)
             : (pick == 2 ? new Radius(sm: 10.0, md: 14.0, lg: 20.0) : new Radius());
-    Theme.configure(radius: r);
+    theme().configure(radius: r);
     bumpTheme();
 });
 
@@ -113,7 +113,7 @@ effect(() => {
             : (
                 pick == 2 ? new Space(xs: 8.0, sm: 12.0, md: 20.0, lg: 28.0, xl: 40.0) : new Space()
             );
-    Theme.configure(space: s);
+    theme().configure(space: s);
     bumpTheme();
 });
 
@@ -199,8 +199,8 @@ function header(): Widget {
                 [
                     Headline("Varn Studio"),
                     Spacer(),
-                    Text(`⏱ ${secs.value}s`, color: Theme.colors.primary),
-                    Text(`${remaining.value} pendientes`, color: Theme.colors.muted),
+                    Text(`⏱ ${secs.value}s`, color: theme().colors.primary),
+                    Text(`${remaining.value} pendientes`, color: theme().colors.muted),
                 ],
                 mainAxis: MainAxis.spaceBetween,
             ),
@@ -248,7 +248,7 @@ function tasksView(): Widget {
                         Expanded(
                             Text(
                                 `#${t.id} ${t.title}`,
-                                color: t.done ? Theme.colors.muted : Theme.colors.onSurface,
+                                color: t.done ? theme().colors.muted : theme().colors.onSurface,
                             ),
                         ),
                         Button(
@@ -277,8 +277,8 @@ function bars(): Widget {
                 Column([
                     Spacer(),
                     Box(
-                        color: Theme.colors.primary,
-                        radius: Theme.radius.sm,
+                        color: theme().colors.primary,
+                        radius: theme().radius.sm,
                         h: 12.0 + frac * 120.0,
                     ),
                 ]),
@@ -298,7 +298,7 @@ function monitorView(): Widget {
                 Button("Reiniciar", () => secs.set(0), kind: ButtonKind.subtle),
             ]),
             bars(),
-            Text("carga simulada", color: Theme.colors.muted),
+            Text("carga simulada", color: theme().colors.muted),
             Progress(load),
             Table(
                 ["Métrica", "Valor"],
@@ -318,9 +318,9 @@ function swatch(color: int, name: str): Widget {
     return Column([
         Box(
             color: color,
-            radius: Theme.radius.md,
+            radius: theme().radius.md,
             h: 40.0,
-            border: Theme.colors.outline,
+            border: theme().colors.outline,
             borderW: 1.0,
         ),
         Caption(name),
@@ -331,26 +331,26 @@ function themeView(): Widget {
     return Card(
         [
             Title("Laboratorio de tema"),
-            Row([Switch(Theme.dark, label: Theme.dark.value ? "Oscuro" : "Claro")], gap: 10.0),
-            Text("Radio de bordes", color: Theme.colors.muted),
+            Row([Switch(theme().dark, label: theme().dark.value ? "Oscuro" : "Claro")], gap: 10.0),
+            Text("Radio de bordes", color: theme().colors.muted),
             Segmented(["Compacto", "Base", "Amplio"], radiusPick),
-            Text("Densidad", color: Theme.colors.muted),
+            Text("Densidad", color: theme().colors.muted),
             Segmented(["Compacta", "Base", "Amplia"], spacePick),
-            Text(`Sombra: blur ${blurPick.value}`, color: Theme.colors.muted),
+            Text(`Sombra: blur ${blurPick.value}`, color: theme().colors.muted),
             Slider(blurPick, low: 0.0, high: 32.0),
-            Text(`Sombra: desplazamiento ${dyPick.value}`, color: Theme.colors.muted),
+            Text(`Sombra: desplazamiento ${dyPick.value}`, color: theme().colors.muted),
             Slider(dyPick, low: 0.0, high: 16.0),
             Grid(
                 [
-                    swatch(Theme.colors.background, "bg"),
-                    swatch(Theme.colors.surface, "surface"),
-                    swatch(Theme.colors.outline, "outline"),
-                    swatch(Theme.colors.primary, "primary"),
-                    swatch(Theme.colors.onPrimary, "on-pri"),
-                    swatch(Theme.colors.onSurface, "on-sur"),
-                    swatch(Theme.colors.muted, "muted"),
-                    swatch(Theme.colors.danger, "danger"),
-                    swatch(Theme.colors.success, "ok"),
+                    swatch(theme().colors.background, "bg"),
+                    swatch(theme().colors.surface, "surface"),
+                    swatch(theme().colors.outline, "outline"),
+                    swatch(theme().colors.primary, "primary"),
+                    swatch(theme().colors.onPrimary, "on-pri"),
+                    swatch(theme().colors.onSurface, "on-sur"),
+                    swatch(theme().colors.muted, "muted"),
+                    swatch(theme().colors.danger, "danger"),
+                    swatch(theme().colors.success, "ok"),
                 ],
                 3,
             ),
@@ -358,13 +358,13 @@ function themeView(): Widget {
                 Button(
                     "Restablecer",
                     () => {
-                        Theme.configure(
+                        theme().configure(
                             space: new Space(),
                             radius: new Radius(),
                             controls: new Controls(),
                             text: new TextSizes(),
                         );
-                        Theme.dark.set(true);
+                        theme().dark.set(true);
                         radiusPick.set(1);
                         spacePick.set(1);
                         blurPick.set(16.0);
@@ -395,7 +395,7 @@ function aboutView(): Widget {
                     [["Esc", "cerrar"], ["Enter", "añadir tarea"], ["--window", "ver ventana"]],
                 ),
                 Caption(
-                    `ventana ${name} · ${SECTIONS.length} secciones · radio base ${Theme.radius.md}`,
+                    `ventana ${name} · ${SECTIONS.length} secciones · radio base ${theme().radius.md}`,
                 ),
             ],
             title: "Info",

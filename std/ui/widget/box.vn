@@ -12,7 +12,7 @@ import {
 } from "std:ui/widget/base";
 import { Column } from "std:ui/widget/flex";
 import { Title } from "std:ui/widget/text";
-import { Alignment, Colors, Theme } from "std:ui/style";
+import { Alignment, Colors, theme } from "std:ui/style";
 import { UiControlKind } from "std:ui/window";
 
 export class BoxNode extends Widget {
@@ -389,16 +389,16 @@ export function Box(
 export function Card(
     children: Widget[],
     title: str = "",
-    gap: float = Theme.space.md,
-    pad: float = Theme.space.lg,
-    radius: float = Theme.radius.lg,
+    gap: float = theme().space.md,
+    pad: float = theme().space.lg,
+    radius: float = theme().radius.lg,
     w: float = -1.0,
     h: float = -1.0,
-    border: int = Theme.colors.outline,
+    border: int = theme().colors.outline,
     borderW: float = 1.0,
-    shadow: int = Theme.colors.shadow,
-    shadowBlur: float = Theme.controls.cardShadowBlur,
-    shadowDy: float = Theme.controls.cardShadowDy,
+    shadow: int = theme().colors.shadow,
+    shadowBlur: float = theme().controls.cardShadowBlur,
+    shadowDy: float = theme().controls.cardShadowDy,
 ): Widget {
     const body: Widget[] = [];
     if(title != "") {
@@ -410,7 +410,7 @@ export function Card(
     const card = new BoxNode(
         w,
         h,
-        Theme.colors.surface,
+        theme().colors.surface,
         radius,
         pad,
         null,
@@ -458,6 +458,6 @@ export function Expanded(child: Widget, flex: float = 1.0): Widget {
     return new ExpandedNode(child, flex);
 }
 
-export function Divider(color: int = Theme.colors.outline): Widget {
+export function Divider(color: int = theme().colors.outline): Widget {
     return new DividerNode(color);
 }

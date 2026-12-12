@@ -9,7 +9,7 @@ import {
     paintPlaced,
 } from "std:ui/widget/base";
 import { current, writer } from "std:ui/widget/bound";
-import { Theme } from "std:ui/style";
+import { theme } from "std:ui/style";
 import { Text } from "std:ui/widget/text";
 import { Signal } from "std:signals";
 import { UiControlKind } from "std:ui/window";
@@ -38,29 +38,29 @@ export class CheckboxNode extends Widget {
         const placed = layoutAt(
             text,
             "label",
-            c.looseChild(c.maxW - this.size - Theme.space.sm, c.maxH),
+            c.looseChild(c.maxW - this.size - theme().space.sm, c.maxH),
         );
         const h = placed.size.h > this.size ? placed.size.h : this.size;
-        placed.x = this.size + Theme.space.sm;
+        placed.x = this.size + theme().space.sm;
         placed.y = (h - placed.size.h) / 2.0;
         return new Placement(
             this,
-            fixedSize(this, c, new Size(this.size + Theme.space.sm + placed.size.w, h)),
+            fixedSize(this, c, new Size(this.size + theme().space.sm + placed.size.w, h)),
             [placed],
         );
     }
 
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {
         const top = y + (p.size.h - this.size) / 2.0;
-        const edge = this.checked ? Theme.colors.primary : Theme.colors.muted;
-        cx.win.rect(x, top, this.size, this.size, edge, Theme.radius.sm);
+        const edge = this.checked ? theme().colors.primary : theme().colors.muted;
+        cx.win.rect(x, top, this.size, this.size, edge, theme().radius.sm);
         cx.win.rect(
             x + BOX_INSET,
             top + BOX_INSET,
             this.size - 2.0 * BOX_INSET,
             this.size - 2.0 * BOX_INSET,
-            this.checked ? Theme.colors.primary : Theme.colors.surface,
-            Theme.radius.sm - 1.0,
+            this.checked ? theme().colors.primary : theme().colors.surface,
+            theme().radius.sm - 1.0,
         );
         cx.click(UiControlKind.Surface, x, top, this.size, this.size, 0, false, this.onToggle);
         for(const placed in p.children) {
@@ -103,14 +103,14 @@ export class SwitchNode extends Widget {
         const placed = layoutAt(
             text,
             "label",
-            c.looseChild(c.maxW - this.trackW - Theme.space.sm, c.maxH),
+            c.looseChild(c.maxW - this.trackW - theme().space.sm, c.maxH),
         );
         const h = placed.size.h > this.trackH ? placed.size.h : this.trackH;
-        placed.x = this.trackW + Theme.space.sm;
+        placed.x = this.trackW + theme().space.sm;
         placed.y = (h - placed.size.h) / 2.0;
         return new Placement(
             this,
-            fixedSize(this, c, new Size(this.trackW + Theme.space.sm + placed.size.w, h)),
+            fixedSize(this, c, new Size(this.trackW + theme().space.sm + placed.size.w, h)),
             [placed],
         );
     }
@@ -123,7 +123,7 @@ export class SwitchNode extends Widget {
             top,
             this.trackW,
             this.trackH,
-            Theme.colors.primary,
+            theme().colors.primary,
             this.on,
             this.onToggle,
         );
@@ -151,7 +151,7 @@ export function Checkbox(
     value: bool | Signal<bool>,
     onChange: ((next: bool) => void)? = null,
     label: str = "",
-    size: float = Theme.controls.checkSize,
+    size: float = theme().controls.checkSize,
 ): Widget {
     const write = writer<bool>(value, onChange);
     const checked = current<bool>(value);
@@ -162,8 +162,8 @@ export function Switch(
     value: bool | Signal<bool>,
     onChange: ((next: bool) => void)? = null,
     label: str = "",
-    w: float = Theme.controls.switchW,
-    h: float = Theme.controls.switchH,
+    w: float = theme().controls.switchW,
+    h: float = theme().controls.switchH,
 ): Widget {
     const write = writer<bool>(value, onChange);
     const on = current<bool>(value);

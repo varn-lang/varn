@@ -3,7 +3,7 @@ import { Column, Row } from "std:ui/widget/flex";
 import { Box, Expanded, Divider } from "std:ui/widget/box";
 import { Text } from "std:ui/widget/text";
 import { TextAlign } from "std:ui/widget/text";
-import { Theme } from "std:ui/style";
+import { theme } from "std:ui/style";
 import { current, writer } from "std:ui/widget/bound";
 import { Signal } from "std:signals";
 
@@ -11,7 +11,7 @@ export function Segmented(
     options: str[],
     selected: int | Signal<int>,
     onSelect: ((next: int) => void)? = null,
-    h: float = Theme.controls.selectH,
+    h: float = theme().controls.selectH,
 ): Widget {
     const write = writer<int>(selected, onSelect);
     const at = current<int>(selected);
@@ -24,19 +24,19 @@ export function Segmented(
                 Box(
                     Text(
                         options[index],
-                        color: chosen ? Theme.colors.onPrimary : Theme.colors.onSurface,
+                        color: chosen ? theme().colors.onPrimary : theme().colors.onSurface,
                         align: TextAlign.center,
                     ),
-                    color: chosen ? Theme.colors.primary : Theme.colors.outline,
-                    radius: Theme.radius.md,
-                    pad: Theme.space.sm,
+                    color: chosen ? theme().colors.primary : theme().colors.outline,
+                    radius: theme().radius.md,
+                    pad: theme().space.sm,
                     h: h,
                     onClick: () => write(pick),
                 ),
             ),
         );
     }
-    return Row(cells, gap: Theme.space.xs);
+    return Row(cells, gap: theme().space.xs);
 }
 
 export function Tabs(
@@ -47,5 +47,5 @@ export function Tabs(
 ): Widget {
     const at = current<int>(selected);
     const page = at >= 0 && at < pages.length ? pages[at] : Box();
-    return Column([Segmented(labels, selected, onSelect), Divider(), page], gap: Theme.space.md);
+    return Column([Segmented(labels, selected, onSelect), Divider(), page], gap: theme().space.md);
 }

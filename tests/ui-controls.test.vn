@@ -28,7 +28,7 @@ import {
     signal,
     ButtonKind,
     TextStyle,
-    Theme,
+    theme,
     MOUSE_LEFT,
     UiInjectKind,
 } from "std:ui";
@@ -77,7 +77,7 @@ await describe("241 ui controls", async () => {
         expect(text(Title("t")).style).toBe(TextStyle.title);
         expect(text(Headline("h")).style).toBe(TextStyle.headline);
         expect(text(Caption("c")).style).toBe(TextStyle.caption);
-        expect(text(Text("x")).size).toBe(Theme.text.bodySize);
+        expect(text(Text("x")).size).toBe(theme().text.bodySize);
         expect(text(Text("x", size: 40.0)).size).toBe(40.0);
     });
 

@@ -6,11 +6,11 @@ import { Widget, PaintContext, paintAt, nextLayoutEpoch } from "std:ui/widget/ba
 import { KEY_ESCAPE } from "std:ui/keys";
 import { beginFrame, endFrame } from "std:ui/state";
 import { args } from "std:sys/args";
-import { Theme } from "std:ui/style";
+import { theme } from "std:ui/style";
 import { computed } from "std:signals";
 
 export function present(win: UiWindow, fr: UiFrame): void {
-    win.setDark(Theme.dark.peek());
+    win.setDark(theme().dark.peek());
     present$(win.id);
     fr.fireTyped(win.typed());
     fr.fire(win.activated());
@@ -59,7 +59,7 @@ export function run(
         if(fr.held(KEY_ESCAPE)) {
             break;
         }
-        win.clear(bg >= 0 ? bg : Theme.colors.background);
+        win.clear(bg >= 0 ? bg : theme().colors.background);
         beginFrame();
         render(win, fr, focus, root.value, 0.0, 0.0, fr.w as float, fr.h as float);
         endFrame();

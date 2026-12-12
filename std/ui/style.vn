@@ -117,33 +117,6 @@ export class Palette {
     }
 }
 
-const DARK = new Palette(
-    0xFF14161A,
-    0xFF1E2128,
-    0xFF343A46,
-    0xFF4C8DFF,
-    0xFFFFFFFF,
-    0xFFE8EAED,
-    0xFF9AA0AA,
-    0xFFFF5C5C,
-    0xFF3DDC84,
-    0xFF3A3F4A,
-    0x66000000,
-);
-const LIGHT = new Palette(
-    0xFFF4F5F7,
-    0xFFFFFFFF,
-    0xFFD0D5DD,
-    0xFF2F6FE4,
-    0xFFFFFFFF,
-    0xFF1B1E24,
-    0xFF5D6470,
-    0xFFD93A3A,
-    0xFF1E9E5A,
-    0xFFD9DDE3,
-    0x26000000,
-);
-
 export class TextSizes {
     titleSize: float;
     bodySize: float;
@@ -270,8 +243,32 @@ export class ThemeState {
     radius: Radius = new Radius();
     controls: Controls = new Controls();
     private _dark: Signal<bool> = new Signal<bool>(true, null);
-    private _light: Palette = LIGHT;
-    private _darkColors: Palette = DARK;
+    private _light: Palette = new Palette(
+        0xFFF4F5F7,
+        0xFFFFFFFF,
+        0xFFD0D5DD,
+        0xFF2F6FE4,
+        0xFFFFFFFF,
+        0xFF1B1E24,
+        0xFF5D6470,
+        0xFFD93A3A,
+        0xFF1E9E5A,
+        0xFFD9DDE3,
+        0x26000000,
+    );
+    private _darkColors: Palette = new Palette(
+        0xFF14161A,
+        0xFF1E2128,
+        0xFF343A46,
+        0xFF4C8DFF,
+        0xFFFFFFFF,
+        0xFFE8EAED,
+        0xFF9AA0AA,
+        0xFFFF5C5C,
+        0xFF3DDC84,
+        0xFF3A3F4A,
+        0x66000000,
+    );
 
     get colors(): Palette {
         return this._dark.value ? this._darkColors : this._light;
@@ -314,43 +311,53 @@ export class ThemeState {
     }
 }
 
-export const Theme = new ThemeState();
+let currentTheme: ThemeState? = null;
+
+export function theme(): ThemeState {
+    const existing = currentTheme;
+    if(existing != null) {
+        return existing;
+    }
+    const created = new ThemeState();
+    currentTheme = created;
+    return created;
+}
 
 export function textSizeFor(style: TextStyle): float {
     if(style == TextStyle.title) {
-        return Theme.text.titleSize;
+        return theme().text.titleSize;
     }
     if(style == TextStyle.headline) {
-        return Theme.text.headlineSize;
+        return theme().text.headlineSize;
     }
     if(style == TextStyle.caption) {
-        return Theme.text.captionSize;
+        return theme().text.captionSize;
     }
-    return Theme.text.bodySize;
+    return theme().text.bodySize;
 }
 
 export function textColorFor(style: TextStyle): int {
     if(style == TextStyle.caption) {
-        return Theme.colors.muted;
+        return theme().colors.muted;
     }
-    return Theme.colors.onSurface;
+    return theme().colors.onSurface;
 }
 
 export function buttonColorFor(kind: ButtonKind): int {
     if(kind == ButtonKind.subtle) {
-        return Theme.colors.outline;
+        return theme().colors.outline;
     }
     if(kind == ButtonKind.danger) {
-        return Theme.colors.danger;
+        return theme().colors.danger;
     }
-    return Theme.colors.primary;
+    return theme().colors.primary;
 }
 
 export function buttonTextColorFor(kind: ButtonKind): int {
     if(kind == ButtonKind.subtle) {
-        return Theme.colors.onSurface;
+        return theme().colors.onSurface;
     }
-    return Theme.colors.onPrimary;
+    return theme().colors.onPrimary;
 }
 
 export enum WindowClass {
@@ -360,7 +367,7 @@ export enum WindowClass {
 }
 
 export function windowClassOf(width: float): WindowClass {
-    const breakpoints = Theme.breakpoints;
+    const breakpoints = theme().breakpoints;
     if(width < breakpoints[0]) {
         return WindowClass.compact;
     }

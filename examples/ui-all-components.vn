@@ -30,7 +30,7 @@ import {
     Stack,
     Expanded,
     MainAxis,
-    Theme,
+    theme,
     Colors,
     Widget,
     signal,
@@ -71,7 +71,7 @@ function rows(n: int): Widget[] {
     for(let i = 0; i < n; i = i + 1) {
         out.push(
             Box(
-                color: i % 2 == 0 ? Colors.transparent : Theme.colors.outline,
+                color: i % 2 == 0 ? Colors.transparent : theme().colors.outline,
                 pad: 8.0,
                 child: Text(`row ${i + 1}`),
             ),
@@ -89,7 +89,7 @@ function basics(): Widget {
                 [
                     Headline("Headline"),
                     Spacer(),
-                    Text(`count ${count.value}`, color: Theme.colors.primary),
+                    Text(`count ${count.value}`, color: theme().colors.primary),
                 ],
                 mainAxis: MainAxis.spaceBetween,
             ),
@@ -119,7 +119,7 @@ function controls(): Widget {
             Title("Form controls"),
             Field(name, hint: "Your name"),
             Checkbox(notify, label: "Notify me"),
-            Row([Switch(Theme.dark, label: Theme.dark.value ? "Dark" : "Light")], gap: 10.0),
+            Row([Switch(theme().dark, label: theme().dark.value ? "Dark" : "Light")], gap: 10.0),
             Row(
                 [Expanded(Slider(volume, low: 0.0, high: 1.0, h: 28.0)), Text(`${volume.value}`)],
                 gap: 12.0,
@@ -145,7 +145,7 @@ function tasksView(): Widget {
                 (t: Task, _at: int): Widget =>
                     Row([
                         Checkbox(t.done, onChange: (_next: bool) => toggleTask(t.id)),
-                        Text(t.title, color: t.done ? Theme.colors.muted : Theme.colors.onSurface),
+                        Text(t.title, color: t.done ? theme().colors.muted : theme().colors.onSurface),
                     ]),
                 gap: 8.0,
             ),

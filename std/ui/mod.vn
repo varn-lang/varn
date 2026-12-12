@@ -54,7 +54,7 @@ export {
     Alignment,
     BoxFit,
     Colors,
-    Theme,
+    theme,
     Space,
     Radius,
     Controls,

@@ -11,7 +11,14 @@ import { Signal } from "std:signals";
 import { newComponentDefinition, scopeAtMount } from "std:ui/state";
 import { viewAt } from "std:ui/mount";
 
-const RESPONSIVE = newComponentDefinition();
+let responsiveDefinition = 0;
+
+function responsive(): int {
+    if(responsiveDefinition == 0) {
+        responsiveDefinition = newComponentDefinition();
+    }
+    return responsiveDefinition;
+}
 
 function classKey(cls: WindowClass): str {
     if(cls == WindowClass.compact) {
@@ -67,7 +74,7 @@ export class ResponsiveNode extends Widget {
         const cls = c.windowClass;
         this.cls.set(cls);
         const placed = layoutAt(
-            viewAt(scopeAtMount(RESPONSIVE)).describe(this.body),
+            viewAt(scopeAtMount(responsive())).describe(this.body),
             classKey(cls),
             c,
         );

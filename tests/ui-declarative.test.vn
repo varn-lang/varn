@@ -35,7 +35,7 @@ import {
     CrossAxis,
     Alignment,
     BoxFit,
-    Theme,
+    theme,
     textSizeFor,
     textColorFor,
     run,
@@ -285,13 +285,13 @@ await describe("220 ui declarative", async () => {
     });
 
     await it("theme and style resolve", async () => {
-        expect(textSizeFor(TextStyle.title)).toBe(Theme.text.titleSize);
-        expect(textSizeFor(TextStyle.body)).toBe(Theme.text.bodySize);
-        expect(textColorFor(TextStyle.caption)).toBe(Theme.colors.muted);
-        expect(textColorFor(TextStyle.body)).toBe(Theme.colors.onSurface);
-        expect(Theme.colors.surface).toBe(0xFF1E2128);
-        expect(label(Text("x")).size).toBe(Theme.text.bodySize);
-        expect(label(Text("x", style: TextStyle.title)).size).toBe(Theme.text.titleSize);
+        expect(textSizeFor(TextStyle.title)).toBe(theme().text.titleSize);
+        expect(textSizeFor(TextStyle.body)).toBe(theme().text.bodySize);
+        expect(textColorFor(TextStyle.caption)).toBe(theme().colors.muted);
+        expect(textColorFor(TextStyle.body)).toBe(theme().colors.onSurface);
+        expect(theme().colors.surface).toBe(0xFF1E2128);
+        expect(label(Text("x")).size).toBe(theme().text.bodySize);
+        expect(label(Text("x", style: TextStyle.title)).size).toBe(theme().text.titleSize);
         expect(CrossAxis.stretch == CrossAxis.stretch).toBe(true);
         expect(Alignment.center == Alignment.center).toBe(true);
         expect(BoxFit.cover == BoxFit.cover).toBe(true);
@@ -300,7 +300,7 @@ await describe("220 ui declarative", async () => {
     await it("layout primitives nest", async () => {
         const tree = Box(
             pad: 16.0,
-            color: Theme.colors.surface,
+            color: theme().colors.surface,
             radius: 12.0,
             child: Padding(
                 all: 8.0,
@@ -315,7 +315,7 @@ await describe("220 ui declarative", async () => {
         using win = UiWindow.open("t", 800, 600);
         const fr = new UiFrame(800, 600);
         const focus = new Focus();
-        win.clear(Theme.colors.surface);
+        win.clear(theme().colors.surface);
         renderTree(win, fr, focus, tree);
         expect(win.drawn().length > 0).toBe(true);
     });

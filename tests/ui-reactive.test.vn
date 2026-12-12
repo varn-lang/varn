@@ -10,7 +10,7 @@ import {
     Column,
     Box,
     BoxNode,
-    Theme,
+    theme,
     render,
     component,
     expanded,
@@ -75,13 +75,13 @@ await describe("254 reactive layout", async () => {
         const builds: int[] = [];
         const root = computed((): Widget => {
             builds.push(1);
-            return Box(color: Theme.colors.surface, w: 10.0, h: 10.0);
+            return Box(color: theme().colors.surface, w: 10.0, h: 10.0);
         });
         expect((root.value as BoxNode).color).toBe(0xFF1E2128);
         expect(builds.length).toBe(1);
-        Theme.dark.set(false);
+        theme().dark.set(false);
         expect((root.value as BoxNode).color).toBe(0xFFFFFFFF);
         expect(builds.length).toBe(2);
-        Theme.dark.set(true);
+        theme().dark.set(true);
     });
 });

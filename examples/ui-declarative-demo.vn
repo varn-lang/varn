@@ -19,7 +19,7 @@ import {
     effect,
     Widget,
     MainAxis,
-    Theme,
+    theme,
 } from "std:ui";
 
 type Todo = { id: int, title: str, done: bool };
@@ -72,7 +72,7 @@ function TodoList(): Widget {
             (t: Todo, _at: int) =>
                 Row([
                     Checkbox(t.done, onChange: (_next: bool) => toggle(t.id)),
-                    Text(t.title, color: t.done ? Theme.colors.muted : Theme.colors.onSurface),
+                    Text(t.title, color: t.done ? theme().colors.muted : theme().colors.onSurface),
                 ]),
             gap: 10.0,
         ),
