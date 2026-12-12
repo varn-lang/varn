@@ -1,0 +1,129 @@
+import { describe, it, expect } from "std:test";
+
+class Item {
+    constructor(public key: int, public tag: int) {}
+}
+
+function scrambled(n: int): int[] {
+    const out: int[] = [];
+    for(let i = 0; i < n; i = i + 1) {
+        out.push((i * 7919 + 13) % 101);
+    }
+    return out;
+}
+
+function sortedEverySize(): bool {
+    let ok = true;
+    for(let n = 0; n < 70; n = n + 1) {
+        const a = scrambled(n);
+        a.sort((x: int, y: int): int => x - y);
+        for(let i = 1; i < n; i = i + 1) {
+            ok = ok && a[i - 1] <= a[i];
+        }
+        ok = ok && a.length == n;
+    }
+    return ok;
+}
+
+function descendingAndReturnsSelf(): bool {
+    const a: int[] = [3, 9, 1, 7, 5];
+    const same = a.sort((x: int, y: int): int => y - x);
+    return sameValue(same, a) && a[0] == 9 && a[1] == 7 && a[4] == 1;
+}
+
+function stable(): bool {
+    const items: Item[] = [];
+    for(let i = 0; i < 200; i = i + 1) {
+        items.push(new Item(i % 5, i));
+    }
+    items.sort((a: Item, b: Item): int => a.key - b.key);
+    let ok = true;
+    for(let i = 1; i < items.length; i = i + 1) {
+        const prev = items[i - 1];
+        const cur = items[i];
+        ok = ok && prev.key <= cur.key;
+        if(prev.key == cur.key) {
+            ok = ok && prev.tag < cur.tag;
+        }
+    }
+    return ok;
+}
+
+function floatsAndStrings(): bool {
+    const f: float[] = [2.5, -1.0, 9.75, 0.0, 3.5];
+    f.sort((a: float, b: float): int => a < b ? -1 : a > b ? 1 : 0);
+    const words: str[] = ["pear", "fig", "apple", "kiwi"];
+    words.sort((a: str, b: str): int => a.length - b.length);
+    return f[0] == -1.0 && f[4] == 9.75 && words[0] == "fig" && words[3] == "apple";
+}
+
+function capturesState(): bool {
+    const a: int[] = [5, 3, 8, 1];
+    let calls = 0;
+    const sign = -1;
+    a.sort((x: int, y: int): int => {
+        calls = calls + 1;
+        return sign * (x - y);
+    });
+    return a[0] == 8 && a[3] == 1 && calls > 0;
+}
+
+function emptyAndSingle(): bool {
+    const none: int[] = [];
+    const one: int[] = [4];
+    none.sort((x: int, y: int): int => x - y);
+    one.sort((x: int, y: int): int => x - y);
+    return none.length == 0 && one.length == 1 && one[0] == 4;
+}
+
+function naturalOrder(): bool {
+    const a: int[] = [5, -2, 9, 0, 3];
+    a.sort();
+    const f: float[] = [2.5, -1.5, 0.0];
+    f.sort();
+    const c: char[] = ['d', 'a', 'c'];
+    c.sort();
+    const s: str[] = ["b", "c", "a"];
+    s.sort();
+    return a[0] == -2 && a[4] == 9 && f[0] == -1.5 && f[2] == 2.5 && c[0] == 'a' && s[2] == "c";
+}
+
+function exceptionPropagates(): bool {
+    const a: int[] = [3, 1, 2];
+    let caught = false;
+    try {
+        a.sort((x: int, y: int): int => {
+            throw new Error("no order");
+        });
+    } catch(e) {
+        caught = true;
+    }
+    return caught;
+}
+
+await describe("array sort with a literal comparator", async () => {
+    await it("sorts every length around the merge widths", async () => {
+        expect(sortedEverySize()).toBeTruthy();
+    });
+    await it("descending order returns the same array", async () => {
+        expect(descendingAndReturnsSelf()).toBeTruthy();
+    });
+    await it("is stable", async () => {
+        expect(stable()).toBeTruthy();
+    });
+    await it("sorts floats and strings", async () => {
+        expect(floatsAndStrings()).toBeTruthy();
+    });
+    await it("comparators that capture and mutate state", async () => {
+        expect(capturesState()).toBeTruthy();
+    });
+    await it("empty and single element arrays", async () => {
+        expect(emptyAndSingle()).toBeTruthy();
+    });
+    await it("natural order on typed arrays", async () => {
+        expect(naturalOrder()).toBeTruthy();
+    });
+    await it("an exception in the comparator propagates", async () => {
+        expect(exceptionPropagates()).toBeTruthy();
+    });
+});

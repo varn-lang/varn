@@ -50,7 +50,9 @@ impl Shape {
             | KnownOp::ArrayNew
             | KnownOp::MapNew
             | KnownOp::SetNew
-            | KnownOp::ArrayReserve => None,
+            | KnownOp::ArrayReserve
+            | KnownOp::ArraySort
+            | KnownOp::ArraySlice => None,
         }
     }
 
@@ -275,7 +277,7 @@ impl<'m> Builder<'m> {
         Ok(Some(value))
     }
 
-    fn callback_closure(&self, callee: &TirExpr) -> Option<KnownClosure> {
+    pub(super) fn callback_closure(&self, callee: &TirExpr) -> Option<KnownClosure> {
         match (&callee.kind, &callee.res) {
             (TirExprKind::Closure { func, upvalues }, _) => Some(KnownClosure {
                 func: *func,
@@ -347,7 +349,7 @@ impl<'m> Builder<'m> {
         Ok(())
     }
 
-    fn jump(&mut self, target: BlockId, from: BlockId) {
+    pub(super) fn jump(&mut self, target: BlockId, from: BlockId) {
         self.set_term(Terminator::Jump {
             target,
             args: Vec::new(),
@@ -355,7 +357,7 @@ impl<'m> Builder<'m> {
         self.add_pred(target, from);
     }
 
-    fn branch(&mut self, cond: Value, then_blk: BlockId, else_blk: BlockId) {
+    pub(super) fn branch(&mut self, cond: Value, then_blk: BlockId, else_blk: BlockId) {
         let from = self.current;
         self.set_term(Terminator::Branch {
             cond,

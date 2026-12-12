@@ -27,6 +27,7 @@ mod inline_body;
 mod inline_closure;
 mod inline_hof;
 mod inline_method;
+mod inline_sort;
 mod ops;
 mod stmt;
 
