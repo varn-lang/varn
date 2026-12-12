@@ -246,6 +246,11 @@ impl<'m> Builder<'m> {
                 ty,
             ));
         }
+        if let Resolution::NativeOp(op_id) = res
+            && let Some(v) = self.try_inline_array_hof(recv, r, *op_id, args, ty)?
+        {
+            return Ok(v);
+        }
         let argv = self.lower_args(args)?;
         if let Resolution::NativeOp(op_id) = res {
             if *op_id == vn_core::op_id::KnownOp::ArrayPush.id() && argv.len() == 1 {

@@ -140,7 +140,7 @@ impl<'m> Builder<'m> {
         storage.is_narrow().then_some(storage)
     }
 
-    fn array_storage(&self, ty: BackendTy, elements: &[Value]) -> vn_core::ArrayStorage {
+    pub(super) fn array_storage(&self, ty: BackendTy, elements: &[Value]) -> vn_core::ArrayStorage {
         use vn_core::ArrayStorage;
         let BackendTy::Array(element_id) = ty else {
             return ArrayStorage::Boxed;

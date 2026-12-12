@@ -19,10 +19,18 @@ pub enum KnownOp {
     ArrayNew,
     MapNew,
     SetNew,
+    ArrayMap,
+    ArrayFilter,
+    ArrayReduce,
+    ArrayForEach,
+    ArrayEvery,
+    ArraySome,
+    ArrayFind,
+    ArrayFindIndex,
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 15] = [
+    pub const ALL: [KnownOp; 23] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -38,6 +46,14 @@ impl KnownOp {
         KnownOp::ArrayNew,
         KnownOp::MapNew,
         KnownOp::SetNew,
+        KnownOp::ArrayMap,
+        KnownOp::ArrayFilter,
+        KnownOp::ArrayReduce,
+        KnownOp::ArrayForEach,
+        KnownOp::ArrayEvery,
+        KnownOp::ArraySome,
+        KnownOp::ArrayFind,
+        KnownOp::ArrayFindIndex,
     ];
 
     pub const fn id(self) -> u64 {
@@ -61,7 +77,19 @@ impl KnownOp {
             KnownOp::ArrayNew => (RuntimeKind::Array, crate::TokenKind::Constructor.as_str()),
             KnownOp::MapNew => (RuntimeKind::Map, crate::TokenKind::Constructor.as_str()),
             KnownOp::SetNew => (RuntimeKind::Set, crate::TokenKind::Constructor.as_str()),
+            KnownOp::ArrayMap => (RuntimeKind::Array, crate::MemberKey::Map.name()),
+            KnownOp::ArrayFilter => (RuntimeKind::Array, crate::MemberKey::Filter.name()),
+            KnownOp::ArrayReduce => (RuntimeKind::Array, crate::MemberKey::Reduce.name()),
+            KnownOp::ArrayForEach => (RuntimeKind::Array, crate::MemberKey::ForEach.name()),
+            KnownOp::ArrayEvery => (RuntimeKind::Array, crate::MemberKey::Every.name()),
+            KnownOp::ArraySome => (RuntimeKind::Array, crate::MemberKey::Some.name()),
+            KnownOp::ArrayFind => (RuntimeKind::Array, crate::MemberKey::Find.name()),
+            KnownOp::ArrayFindIndex => (RuntimeKind::Array, crate::MemberKey::FindIndex.name()),
         }
+    }
+
+    pub fn of_id(id: u64) -> Option<KnownOp> {
+        KnownOp::ALL.into_iter().find(|op| op.id() == id)
     }
 
     pub fn from_names(class: &str, method: &str) -> Option<KnownOp> {

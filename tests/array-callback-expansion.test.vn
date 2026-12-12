@@ -1,0 +1,193 @@
+import { describe, it, expect } from "std:test";
+
+function mapsAll(): bool {
+    const a: int[] = [1, 2, 3, 4];
+    const doubled = a.map((x: int): int => x * 2);
+    const indexed = a.map((x: int, i: int): int => x * 10 + i);
+    const viaArray = a.map((x: int, i: int, arr: int[]): int => arr.length + x + i);
+    const words = a.map((x: int): str => `n${x}`);
+    const none: int[] = [];
+    return doubled[3] == 8 && indexed[2] == 32 && viaArray[1] == 7 && words[0] == "n1"
+        && none.map((x: int): int => x).length == 0 && doubled.length == 4;
+}
+
+function filtersAndFinds(): bool {
+    const a: int[] = [5, 8, 12, 3, 20];
+    const big = a.filter((x: int): bool => x > 6);
+    const evenIdx = a.filter((x: int, i: int): bool => i % 2 == 0);
+    const hit = a.find((x: int): bool => x > 10);
+    const miss = a.find((x: int): bool => x > 100);
+    const at = a.findIndex((x: int): bool => x == 3);
+    const none = a.findIndex((x: int): bool => x == 99);
+    return big.length == 3 && big[2] == 20 && evenIdx.length == 3 && evenIdx[2] == 20
+        && hit == 12 && miss == null && at == 3 && none == null;
+}
+
+function quantifiers(): bool {
+    const a: int[] = [2, 4, 6];
+    const empty: int[] = [];
+    return a.every((x: int): bool => x % 2 == 0)
+        && !a.every((x: int): bool => x > 2)
+        && a.some((x: int): bool => x == 4)
+        && !a.some((x: int): bool => x > 6)
+        && empty.every((x: int): bool => false)
+        && !empty.some((x: int): bool => true);
+}
+
+function folds(): bool {
+    const a: int[] = [1, 2, 3, 4, 5];
+    const sum = a.reduce((acc: int, x: int): int => acc + x, 0);
+    const weighted = a.reduce((acc: int, x: int, i: int): int => acc + x * i, 100);
+    const text = a.reduce((acc: str, x: int): str => `${acc}${x}`, "");
+    const none: int[] = [];
+    const emptySum = none.reduce((acc: int, x: int): int => acc + x, 7);
+    const noInitial = a.reduce((acc: int, x: int): int => acc + x);
+    return sum == 15 && weighted == 140 && text == "12345" && emptySum == 7 && noInitial == 15;
+}
+
+function visitsAndCaptures(): bool {
+    const a: int[] = [1, 2, 3];
+    let total = 0;
+    let calls = 0;
+    a.forEach((x: int): void => {
+        total = total + x;
+        calls = calls + 1;
+    });
+    const scale = 10;
+    const scaled = a.map((x: int): int => x * scale);
+    let seen = 0;
+    const counted = a.filter((x: int): bool => {
+        seen = seen + 1;
+        return x > 1;
+    });
+    return total == 6 && calls == 3 && scaled[2] == 30 && seen == 3 && counted.length == 2;
+}
+
+function earlyExitStopsCalls(): bool {
+    const a: int[] = [1, 2, 3, 4, 5, 6];
+    let visited = 0;
+    const found = a.find((x: int): bool => {
+        visited = visited + 1;
+        return x == 3;
+    });
+    let checked = 0;
+    const all = a.every((x: int): bool => {
+        checked = checked + 1;
+        return x < 3;
+    });
+    let probed = 0;
+    const any = a.some((x: int): bool => {
+        probed = probed + 1;
+        return x == 2;
+    });
+    return found == 3 && visited == 3 && !all && checked == 3 && any && probed == 2;
+}
+
+function boundClosure(): bool {
+    const a: int[] = [1, 2, 3];
+    const plusOne = (x: int): int => x + 1;
+    const isOdd = (x: int): bool => x % 2 == 1;
+    const mapped = a.map(plusOne);
+    const odds = a.filter(isOdd);
+    return mapped[2] == 4 && odds.length == 2;
+}
+
+function floatsAndObjects(): bool {
+    const f: float[] = [0.5, 1.5, 2.5];
+    const total = f.reduce((acc: float, x: float): float => acc + x, 0.0);
+    const halves = f.map((x: float): float => x / 2.0);
+    const words: str[] = ["a", "bb", "ccc"];
+    const lengths = words.map((w: str): int => w.length);
+    const long = words.filter((w: str): bool => w.length > 1);
+    return total == 4.5 && halves[2] == 1.25 && lengths[2] == 3 && long.length == 2 && long[0] == "bb";
+}
+
+function nestedCalls(): bool {
+    const grid: int[][] = [[1, 2], [3, 4], [5, 6]];
+    const sums = grid.map((row: int[]): int => row.reduce((acc: int, x: int): int => acc + x, 0));
+    const doubled = grid.map((row: int[]): int[] => row.map((x: int): int => x * 2));
+    return sums[1] == 7 && sums[2] == 11 && doubled[2][1] == 12;
+}
+
+function throwsFromCallback(): bool {
+    const a: int[] = [1, 2, 3];
+    let caught = false;
+    try {
+        a.map((x: int): int => {
+            if(x == 2) {
+                throw new Error("stop");
+            }
+            return x;
+        });
+    } catch(e) {
+        caught = true;
+    }
+    return caught;
+}
+
+function shrinkingInline(): bool {
+    const a: int[] = [1, 2, 3, 4];
+    let caught = false;
+    try {
+        a.forEach((x: int): void => {
+            a.pop();
+        });
+    } catch(e) {
+        caught = e is RangeError;
+    }
+    return caught;
+}
+
+function runEach(a: int[], cb: (x: int) => void): void {
+    a.forEach(cb);
+}
+
+function shrinkingNative(): bool {
+    const a: int[] = [1, 2, 3, 4];
+    let caught = false;
+    try {
+        runEach(a, (x: int): void => {
+            a.pop();
+        });
+    } catch(e) {
+        caught = e is RangeError;
+    }
+    return caught;
+}
+
+await describe("array callbacks expand into loops over the array", async () => {
+    await it("map", async () => {
+        expect(mapsAll()).toBeTruthy();
+    });
+    await it("filter, find and findIndex", async () => {
+        expect(filtersAndFinds()).toBeTruthy();
+    });
+    await it("every and some", async () => {
+        expect(quantifiers()).toBeTruthy();
+    });
+    await it("reduce with and without an initial value", async () => {
+        expect(folds()).toBeTruthy();
+    });
+    await it("forEach and captured variables", async () => {
+        expect(visitsAndCaptures()).toBeTruthy();
+    });
+    await it("stops calling the callback once the answer is known", async () => {
+        expect(earlyExitStopsCalls()).toBeTruthy();
+    });
+    await it("closures bound to a local", async () => {
+        expect(boundClosure()).toBeTruthy();
+    });
+    await it("float and string elements", async () => {
+        expect(floatsAndObjects()).toBeTruthy();
+    });
+    await it("callbacks that call callbacks", async () => {
+        expect(nestedCalls()).toBeTruthy();
+    });
+    await it("a callback that shrinks the array is a RangeError, inlined or not", async () => {
+        expect(shrinkingInline()).toBeTruthy();
+        expect(shrinkingNative()).toBeTruthy();
+    });
+    await it("an exception in the callback propagates", async () => {
+        expect(throwsFromCallback()).toBeTruthy();
+    });
+});

@@ -62,6 +62,14 @@ crate::named_enum! {
         IsPrivate => "isPrivate",
         Inclusive => "inclusive",
         Stride => "stride",
+        Map => "map",
+        Filter => "filter",
+        Reduce => "reduce",
+        ForEach => "forEach",
+        Every => "every",
+        Some => "some",
+        Find => "find",
+        FindIndex => "findIndex",
     }
 }
 

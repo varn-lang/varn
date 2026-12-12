@@ -98,6 +98,14 @@ fn enum_variant_property(
             | MemberKey::Shift
             | MemberKey::Unshift
             | MemberKey::Slice
+            | MemberKey::Map
+            | MemberKey::Filter
+            | MemberKey::Reduce
+            | MemberKey::ForEach
+            | MemberKey::Every
+            | MemberKey::Some
+            | MemberKey::Find
+            | MemberKey::FindIndex
             | MemberKey::Join
             | MemberKey::IndexOf
             | MemberKey::Includes

@@ -25,6 +25,15 @@ fn room_for(ctx: &mut dyn NativeCtx, array: &VnArray, extra: usize) -> Result<()
     Ok(())
 }
 
+fn element(ctx: &dyn NativeCtx, array: VnArray, index: usize) -> Result<VmValue, NativeError> {
+    array.get(ctx, index).ok_or_else(|| {
+        NativeError::range_error(format!(
+            "index {index} is out of range: the callback shrank the array to {} elements",
+            array.len(ctx)
+        ))
+    })
+}
+
 natives! {
     class Array {
         constructor(ctx, _this) => ctx.alloc_array(vn_core::ArrayStorage::Boxed, Vec::new()),
@@ -236,7 +245,7 @@ natives! {
             let len = this.len(ctx);
             let mut out = Vec::with_capacity(len);
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 out.push(ctx.call_vm(callback, &[v, VmValue::from_int(i as i64), arr])?);
             }
             Ok(out)
@@ -246,7 +255,7 @@ natives! {
             let len = this.len(ctx);
             let mut out = Vec::new();
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 if ctx.call_vm(predicate, &[v, VmValue::from_int(i as i64), arr])?.as_bool() {
                     out.push(v);
                 }
@@ -257,7 +266,7 @@ natives! {
             let arr = this.raw();
             let len = this.len(ctx);
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 if ctx.call_vm(predicate, &[v, VmValue::from_int(i as i64), arr])?.as_bool() {
                     return Ok(Some(v));
                 }
@@ -268,7 +277,7 @@ natives! {
             let arr = this.raw();
             let len = this.len(ctx);
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 if ctx.call_vm(predicate, &[v, VmValue::from_int(i as i64), arr])?.as_bool() {
                     return Ok(Some(i as i64));
                 }
@@ -279,7 +288,7 @@ natives! {
             let arr = this.raw();
             let len = this.len(ctx);
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 ctx.call_vm(callback, &[v, VmValue::from_int(i as i64), arr])?;
             }
             Ok(())
@@ -289,7 +298,7 @@ natives! {
             let len = this.len(ctx);
             let mut out = Vec::new();
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 let r = ctx.call_vm(callback, &[v, VmValue::from_int(i as i64), arr])?;
                 if ctx.is_array(r) {
                     let rlen = ctx.array_len(r);
@@ -311,7 +320,7 @@ natives! {
                 None => return Err(NativeError::type_error("reduce of an empty array with no initial value")),
             };
             for i in start..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 acc = ctx.call_vm(callback, &[acc, v, VmValue::from_int(i as i64), arr])?;
             }
             Ok(acc)
@@ -366,7 +375,7 @@ natives! {
             let arr = this.raw();
             let len = this.len(ctx);
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 if !ctx.call_vm(predicate, &[v, VmValue::from_int(i as i64), arr])?.as_bool() {
                     return Ok(false);
                 }
@@ -377,7 +386,7 @@ natives! {
             let arr = this.raw();
             let len = this.len(ctx);
             for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
+                let v = element(ctx, this, i)?;
                 if ctx.call_vm(predicate, &[v, VmValue::from_int(i as i64), arr])?.as_bool() {
                     return Ok(true);
                 }

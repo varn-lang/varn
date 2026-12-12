@@ -67,7 +67,28 @@ impl<'m> Builder<'m> {
             };
             argv.push(self.lower_inlined_arg(e)?);
         }
+        self.inline_lowered_body(f, argv, call_ty, this, upvalues)
+            .map(Some)
+    }
 
+    pub(super) fn closure_inlinable(&self, f: FnId, arity: usize) -> bool {
+        self.mode != crate::from_tir::CompileMode::Debuggable
+            && self.tir.function(f).is_some_and(|tf| {
+                !tf.has_this && tf.params.len() == arity && body_inlinable(tf, false, true)
+            })
+    }
+
+    pub(super) fn inline_lowered_body(
+        &mut self,
+        f: FnId,
+        argv: Vec<Value>,
+        call_ty: BackendTy,
+        this: Option<Value>,
+        upvalues: Option<Vec<vn_tir::TirUpvalue>>,
+    ) -> Result<Value> {
+        let tf = self.tir.function(f).ok_or(OptError::Unsupported(
+            "from_tir: inlined function is missing",
+        ))?;
         self.inline_serial += 1;
         let base = self.inline_serial * LOCAL_SPAN;
         let param_base = base + tf.locals.len() as u32;
@@ -95,18 +116,18 @@ impl<'m> Builder<'m> {
         let frame = self.pop_inline();
         lowered?;
 
-        let Some(body) = frame.and_then(|f| f.body) else {
-            return Ok(None);
-        };
+        let body = frame
+            .and_then(|f| f.body)
+            .ok_or(OptError::Unsupported("from_tir: inlined body has no frame"))?;
         self.seal_block(body.exit);
         self.current = body.exit;
         if self.blocks[body.exit.0 as usize].preds.is_empty() {
             let dead = self.emit(SsaOp::ConstNull, call_ty);
             self.set_term(Terminator::Unreachable);
-            return Ok(Some(dead));
+            return Ok(dead);
         }
         let result = self.read_var(body.result, body.exit)?;
-        Ok(Some(self.coerce(result, call_ty)))
+        Ok(self.coerce(result, call_ty))
     }
 
     pub(super) fn leave_inlined(&mut self, value: Option<Value>) {
