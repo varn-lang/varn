@@ -341,7 +341,7 @@ fn compile_stdlib_image(
                 if !module.interface.is_empty() {
                     session.reuse_interface(&unit.id, module.interface);
                 }
-                compiled.push((unit, inputs, Compiled::carried_from(module)));
+                compiled.push((unit, inputs, Compiled::carried_from(&module)));
             }
             None => changed.push((unit, inputs)),
         }

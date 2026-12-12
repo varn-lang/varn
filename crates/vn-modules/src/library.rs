@@ -95,8 +95,7 @@ impl Library {
             );
         }
         let std_specs = image
-            .modules()
-            .iter()
+            .headers()
             .filter(|m| ModuleKind::Stdlib.owns(m.id))
             .map(|m| ModuleSpec::stdlib(m.id, m.path, m.pure))
             .collect();
@@ -155,7 +154,7 @@ impl Library {
         self.tree.as_ref().map(|tree| tree.root.as_path())
     }
 
-    pub fn image_envelope(&self) -> Option<&'static [u8]> {
+    pub fn image_envelope(&self) -> Option<Result<std::borrow::Cow<'static, [u8]>, String>> {
         match &self.content {
             StdContent::Image(image) => Some(image.envelope()),
             StdContent::Absent | StdContent::Broken(_) | StdContent::Sources => None,

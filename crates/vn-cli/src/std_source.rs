@@ -57,8 +57,15 @@ fn from_tree(natives: NativeCatalog, root: PathBuf, provenance: StdProvenance) -
 fn sealed_image() -> Result<Option<StdImage>, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     Attachment::StdImage
-        .read(&exe)?
-        .map(parse_image)
+        .region(&exe)?
+        .map(|region| {
+            StdImage::open_file(
+                vn_toolchain::TOOLCHAIN.frontend,
+                region.file,
+                region.start,
+                region.len,
+            )
+        })
         .transpose()
 }
 
@@ -99,9 +106,11 @@ fn image_for_tree(root: &Path) -> Result<StdImage, String> {
 }
 
 fn read_image(path: &Path) -> Result<StdImage, String> {
-    let bytes = std::fs::read(path)
-        .map_err(|e| format!("cannot read the std image {}: {e}", path.display()))?;
-    parse_image(bytes)
+    let unreadable =
+        |e: std::io::Error| format!("cannot read the std image {}: {e}", path.display());
+    let file = std::fs::File::open(path).map_err(unreadable)?;
+    let len = file.metadata().map_err(unreadable)?.len();
+    StdImage::open_file(vn_toolchain::TOOLCHAIN.frontend, file, 0, len)
 }
 
 fn parse_image(bytes: Vec<u8>) -> Result<StdImage, String> {

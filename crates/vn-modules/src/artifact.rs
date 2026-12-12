@@ -183,11 +183,13 @@ pub fn write_artifact(
     out
 }
 
-pub fn read_artifact(
+pub const ARTIFACT_HEADER_LEN: usize = HEADER_LEN;
+
+pub fn read_header(
     identity: Identity,
     expected: ArtifactKind,
     bytes: &[u8],
-) -> Result<&[u8], ArtifactError> {
+) -> Result<u64, ArtifactError> {
     if bytes.len() < HEADER_LEN {
         return Err(ArtifactError::TooShort);
     }
@@ -227,14 +229,19 @@ pub fn read_artifact(
     if producer != class.producer_stamp() {
         return Err(ArtifactError::Superseded);
     }
-    let Ok(expected_sum) = bytes[CHECKSUM_AT..HEADER_LEN]
+    bytes[CHECKSUM_AT..HEADER_LEN]
         .try_into()
         .map(u64::from_le_bytes)
-    else {
-        return Err(ArtifactError::Corrupt);
-    };
-    let payload = &bytes[HEADER_LEN..];
+        .map_err(|_| ArtifactError::Corrupt)
+}
 
+pub fn read_artifact(
+    identity: Identity,
+    expected: ArtifactKind,
+    bytes: &[u8],
+) -> Result<&[u8], ArtifactError> {
+    let expected_sum = read_header(identity, expected, bytes)?;
+    let payload = &bytes[HEADER_LEN..];
     if fingerprint(payload) != expected_sum {
         return Err(ArtifactError::Corrupt);
     }

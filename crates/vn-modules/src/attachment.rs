@@ -4,6 +4,12 @@ use std::path::Path;
 const MAGIC_LEN: usize = 4;
 const TRAILER_LEN: u64 = 12;
 
+pub struct Region {
+    pub file: std::fs::File,
+    pub start: u64,
+    pub len: u64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Attachment {
     AotProgram,
@@ -30,6 +36,17 @@ impl Attachment {
             .and_then(|_| file.read_exact(&mut bytes))
             .map_err(fail)?;
         Ok(Some(bytes))
+    }
+
+    pub fn region(self, executable: &Path) -> Result<Option<Region>, String> {
+        let fail = |e: std::io::Error| format!("cannot read '{}': {e}", executable.display());
+        let mut file = std::fs::File::open(executable).map_err(fail)?;
+        let length = file.metadata().map_err(fail)?.len();
+        Ok(self.locate(&mut file, length)?.map(|(start, len)| Region {
+            file,
+            start,
+            len: len as u64,
+        }))
     }
 
     pub fn write(self, host: &Path, out: &Path, payload: &[u8]) -> Result<(), String> {
