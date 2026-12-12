@@ -4,16 +4,11 @@ use std::sync::OnceLock;
 use vn_builtins::native_ids::native_op_table_end;
 use vn_types::{NativeCtx, NativeGroup, NativeOpEntry};
 
-fn op_key(module: &str, namespace: &str, symbol: &str) -> String {
-    format!("{module}\u{1}{namespace}\u{1}{symbol}")
-}
-
 pub struct Registry {
     groups: Vec<&'static NativeGroup>,
     ops: Vec<&'static NativeOpEntry>,
     by_id: Vec<Option<&'static NativeOpEntry>>,
-    by_name: FxHashMap<String, u64>,
-    by_fn: FxHashMap<usize, &'static NativeOpEntry>,
+    by_fn: OnceLock<FxHashMap<usize, &'static NativeOpEntry>>,
     by_module: BTreeMap<&'static str, Vec<&'static NativeOpEntry>>,
 }
 
@@ -23,8 +18,7 @@ impl Registry {
             groups: Vec::new(),
             ops: Vec::new(),
             by_id: vec![None; native_op_table_end() as usize],
-            by_name: FxHashMap::default(),
-            by_fn: FxHashMap::default(),
+            by_fn: OnceLock::new(),
             by_module: BTreeMap::new(),
         }
     }
@@ -47,14 +41,6 @@ impl Registry {
     }
 
     fn register(&mut self, entry: &'static NativeOpEntry) {
-        let key = op_key(
-            entry.module_id(),
-            entry.namespace_path(),
-            entry.symbol_name(),
-        );
-        if self.by_name.contains_key(&key) {
-            return;
-        }
         let id = vn_builtins::native_ids::native_op_id(
             entry.module_id(),
             entry.namespace_path(),
@@ -68,10 +54,11 @@ impl Registry {
                 entry.symbol_name()
             )
         });
+        if self.by_id[id as usize].is_some() {
+            return;
+        }
         self.ops.push(entry);
         self.by_id[id as usize] = Some(entry);
-        self.by_name.insert(key, id);
-        self.by_fn.entry(entry.func as usize).or_insert(entry);
         self.by_module
             .entry(entry.module_id())
             .or_default()
@@ -99,9 +86,18 @@ impl Registry {
     }
 
     pub fn op_id(&self, module: &str, namespace: &str, symbol: &str) -> Option<u64> {
-        self.by_name
-            .get(&op_key(module, namespace, symbol))
-            .copied()
+        let id = vn_builtins::native_ids::native_op_id(module, namespace, symbol)?;
+        self.find_entry(id).map(|_| id)
+    }
+
+    fn by_fn(&self) -> &FxHashMap<usize, &'static NativeOpEntry> {
+        self.by_fn.get_or_init(|| {
+            let mut index = FxHashMap::default();
+            for &entry in &self.ops {
+                index.entry(entry.func as usize).or_insert(entry);
+            }
+            index
+        })
     }
 
     pub fn find_entry(&self, op_id: u64) -> Option<&'static NativeOpEntry> {
@@ -112,7 +108,7 @@ impl Registry {
     }
 
     pub fn name_by_fn(&self, f: vn_types::NativeFn) -> Option<&'static str> {
-        self.by_fn.get(&(f as usize)).map(|e| e.symbol_name())
+        self.by_fn().get(&(f as usize)).map(|e| e.symbol_name())
     }
 
     pub fn check_mask(
@@ -128,7 +124,7 @@ impl Registry {
             return Ok(());
         }
         let (module, symbol) = self
-            .by_fn
+            .by_fn()
             .get(&(f as usize))
             .map(|e| (e.module_id(), e.symbol_name()))
             .unwrap_or(("unknown", "unknown"));
