@@ -27,10 +27,11 @@ pub enum KnownOp {
     ArraySome,
     ArrayFind,
     ArrayFindIndex,
+    ArrayReserve,
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 23] = [
+    pub const ALL: [KnownOp; 24] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -54,6 +55,7 @@ impl KnownOp {
         KnownOp::ArraySome,
         KnownOp::ArrayFind,
         KnownOp::ArrayFindIndex,
+        KnownOp::ArrayReserve,
     ];
 
     pub const fn id(self) -> u64 {
@@ -85,6 +87,7 @@ impl KnownOp {
             KnownOp::ArraySome => (RuntimeKind::Array, crate::MemberKey::Some.name()),
             KnownOp::ArrayFind => (RuntimeKind::Array, crate::MemberKey::Find.name()),
             KnownOp::ArrayFindIndex => (RuntimeKind::Array, crate::MemberKey::FindIndex.name()),
+            KnownOp::ArrayReserve => (RuntimeKind::Array, crate::MemberKey::Reserve.name()),
         }
     }
 

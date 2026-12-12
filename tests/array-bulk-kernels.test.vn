@@ -167,6 +167,23 @@ function pushIntoPreFilled(): bool {
     return a.length == 5 && a[3] == 8 && a[4] == 9 && narrow.length == 3 && narrow[2] == 3 && words[1] == "y";
 }
 
+function reservesCapacity(): bool {
+    const a: int[] = [];
+    a.reserve(1000);
+    for(let i = 0; i < 1000; i = i + 1) {
+        a.push(i);
+    }
+    const b: int[] = [1, 2, 3];
+    b.reserve(0);
+    let rejected = false;
+    try {
+        b.reserve(-1);
+    } catch(e) {
+        rejected = e is RangeError;
+    }
+    return a.length == 1000 && a[999] == 999 && b.length == 3 && rejected;
+}
+
 function filledIsTyped(): bool {
     const ints = Array.filled(100000, 4);
     const floats = Array.filled(70000, 1.5);
@@ -185,6 +202,9 @@ await describe("bulk array operations over packed storage", async () => {
     });
     await it("pushes into filled, narrow and boxed arrays", async () => {
         expect(pushIntoPreFilled()).toBeTruthy();
+    });
+    await it("reserves capacity and rejects a negative count", async () => {
+        expect(reservesCapacity()).toBeTruthy();
     });
     await it("fills large arrays with their packed storage", async () => {
         expect(filledIsTyped()).toBeTruthy();

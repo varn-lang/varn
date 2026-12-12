@@ -6,6 +6,7 @@ export declare class Array<T> {
     @throws(RangeError) static filled<U>(length: int, value: U): U[];
     readonly length: int;
     @throws(RangeError) push(...items: T[]): void;
+    @throws(RangeError) reserve(additional: int): void;
     pop(): T?;
     shift(): T?;
     @throws(RangeError) unshift(...items: T[]): void;

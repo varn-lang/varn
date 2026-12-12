@@ -102,6 +102,33 @@ impl VmArray {
         }
     }
 
+    pub fn reserve(&self, additional: usize) {
+        fn grow<T: Copy>(items: &mut CellVec<T>, additional: usize) {
+            let before = items.heap_capacity();
+            items.reserve(additional);
+            let after = items.heap_capacity();
+            if after > before {
+                crate::memory::ExternalLedger::grow((after - before) * std::mem::size_of::<T>());
+            }
+        }
+        match self.repr_mut() {
+            ArrayRepr::Boxed(items) => grow(&mut items.items, additional),
+            ArrayRepr::I64(items) => grow(items, additional),
+            ArrayRepr::F64(items) => grow(items, additional),
+            ArrayRepr::Char(items) => grow(items, additional),
+            ArrayRepr::Bool(items) => grow(items, additional),
+            ArrayRepr::Ref(items) => grow(items, additional),
+            ArrayRepr::I8(items) => grow(items, additional),
+            ArrayRepr::U8(items) => grow(items, additional),
+            ArrayRepr::I16(items) => grow(items, additional),
+            ArrayRepr::U16(items) => grow(items, additional),
+            ArrayRepr::I32(items) => grow(items, additional),
+            ArrayRepr::U32(items) => grow(items, additional),
+            ArrayRepr::F32(items) => grow(items, additional),
+            ArrayRepr::U64(items) => grow(items, additional),
+        }
+    }
+
     pub fn fill_range(&self, value: VmValue, start: usize, end: usize) -> bool {
         fn fill<T: Packed>(
             items: &mut CellVec<T>,

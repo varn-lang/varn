@@ -55,6 +55,14 @@ natives! {
             }
             Ok(())
         },
+        reserve(ctx, this, additional) => {
+            let extra = usize::try_from(additional).map_err(|_| {
+                NativeError::range_error(format!("cannot reserve {additional} elements"))
+            })?;
+            room_for(ctx, &this, extra)?;
+            ctx.array_reserve(this.raw(), extra);
+            Ok(())
+        },
         pop(ctx, this) => this.pop(ctx),
         shift(ctx, this) => {
             let len = this.len(ctx);

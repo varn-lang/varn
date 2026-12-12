@@ -49,7 +49,8 @@ impl Shape {
             | KnownOp::GeneratorNext
             | KnownOp::ArrayNew
             | KnownOp::MapNew
-            | KnownOp::SetNew => None,
+            | KnownOp::SetNew
+            | KnownOp::ArrayReserve => None,
         }
     }
 
@@ -136,13 +137,25 @@ impl<'m> Builder<'m> {
         let collected = match shape {
             Shape::Collect | Shape::Select => {
                 let storage = self.array_storage(ty, &[]);
-                Some(self.emit(
+                let out = self.emit(
                     SsaOp::BuildArray {
                         elements: Vec::new(),
                         storage,
                     },
                     ty,
-                ))
+                );
+                if matches!(shape, Shape::Collect) {
+                    let count = self.emit(SsaOp::ArrayLength { operand: array }, BackendTy::INT);
+                    self.emit(
+                        SsaOp::CallNativeOp {
+                            object: out,
+                            args: vec![count],
+                            op_id: KnownOp::ArrayReserve.id(),
+                        },
+                        BackendTy::Void,
+                    );
+                }
+                Some(out)
             }
             Shape::Visit
             | Shape::Fold

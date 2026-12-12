@@ -106,6 +106,7 @@ fn enum_variant_property(
             | MemberKey::Some
             | MemberKey::Find
             | MemberKey::FindIndex
+            | MemberKey::Reserve
             | MemberKey::Join
             | MemberKey::IndexOf
             | MemberKey::Includes

@@ -116,3 +116,11 @@ pub(crate) fn array_slice_repr(
     }
     None
 }
+
+pub(crate) fn array_reserve(heap: &Heap, arr: VmValue, additional: usize) {
+    if arr.is_heap()
+        && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())
+    {
+        a.reserve(additional);
+    }
+}

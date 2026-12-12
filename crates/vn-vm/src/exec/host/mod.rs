@@ -154,6 +154,10 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_fill_range(&self.heap, arr, value, start, end)
     }
 
+    fn array_reserve(&mut self, arr: VmValue, additional: usize) {
+        crate::heap_array::array_reserve(&self.heap, arr, additional)
+    }
+
     fn array_reverse(&mut self, arr: VmValue) -> bool {
         crate::heap_array::array_reverse(&self.heap, arr)
     }
