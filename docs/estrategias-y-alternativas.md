@@ -47,7 +47,7 @@ Veredicto de cada alternativa: **Adoptar** (ganancia clara y barata), **Medir pr
 |---|---|---|
 | Cranelift, un solo nivel de optimización, compilación síncrona **[código]** `vn-jit` | Compilador de línea base rápido + nivel optimizado | **Costoso**. El 90 % del coste de compilar está en el backend de Cranelift **[medido]**; un nivel base barato atacaría exactamente eso. Es la palanca real contra la compilación cara. |
 | Tiering: 1–2 llamadas con bucle, 128 sin bucle, OSR a las 1000 vueltas **[código]** `settings.rs` | Umbrales por función con estimador de beneficio | **Descartado** por ahora: el estimador probado no movió nada y los umbrales globales intercambian benchmarks **[medido]**. |
-| Compilación en segundo plano | Hilo de compilación | **Descartado** **[medido]**: ningún veredicto cambió contra Bun y empeoró `class_fields`. |
+| Compilación en segundo plano | Hilo de compilación | **Descartado** **[medido dos veces]**: se compila en un hilo a partir de los mismos bytes que identifican la entrada de la caché (sin tipos nuevos). Suite completa correcta, pero el techo es −9 % en `http_routing` y −4 % en `json_api_payloads`, ±0 en el resto, con 1, 2 o 4 hilos: el límite no es el paralelismo sino ejecutar en el intérprete mientras se compila. Ningún veredicto contra Bun cambia. |
 | Caché de código nativo en disco, sellada por ejecutable **[código]** | Igual | Ya cierra la mayor parte de la brecha en frío (columna "cached" cerca de Bun). |
 | Binario de distribución con LTO fat y PGO entrenado con la suite **[código]** `scripts/dist-build.ps1` | Igual | Hecho. La columna de `compare` mide `release`, no el binario real: conviene medir `dist`. |
 
