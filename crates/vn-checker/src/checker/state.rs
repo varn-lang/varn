@@ -79,7 +79,7 @@ impl MemberState {
 
 pub(crate) struct GenericState {
     pub(crate) symbol_type_params_cache: FxHashMap<(Arc<str>, u8), Vec<Arc<str>>>,
-    pub(crate) map_generics_cache: FxHashMap<(Type, Vec<Type>), Type>,
+    pub(crate) map_generics_cache: FxHashMap<(Type, Vec<(Arc<str>, Type)>), Type>,
     pub(crate) active_type_params: FxHashSet<Arc<str>>,
     pub(crate) static_hidden_type_params: FxHashSet<Arc<str>>,
     pub(crate) abstract_classes: FxHashSet<Arc<str>>,

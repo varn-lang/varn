@@ -33,10 +33,11 @@ pub(crate) fn map_generics_cached(
         }
     }
 
-    let sorted_args: Vec<Type> = {
-        let mut pairs: Vec<(&Arc<str>, &Type)> = mapping.iter().collect();
-        pairs.sort_by(|a, b| a.0.cmp(b.0));
-        pairs.into_iter().map(|(_, v)| *v).collect()
+    let sorted_args: Vec<(Arc<str>, Type)> = {
+        let mut pairs: Vec<(Arc<str>, Type)> =
+            mapping.iter().map(|(k, v)| (k.clone(), *v)).collect();
+        pairs.sort_by(|a, b| a.0.cmp(&b.0));
+        pairs
     };
     let key = (*base, sorted_args);
     if let Some(cached) = checker.generics.map_generics_cache.get(&key) {
