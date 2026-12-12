@@ -1,6 +1,47 @@
 # Plan: aprovechar Cranelift a fondo
 
-Estado: propuesto, sin implementar. Inventario hecho sobre el código (Cranelift 0.136.2) el 2026-12-12.
+Estado: ejecutado el 2026-12-12 hasta donde las mediciones lo justifican; el resultado de cada punto está en la sección "Resultado". Inventario hecho sobre el código (Cranelift 0.136.2).
+
+## Resultado
+
+| Punto | Estado | Evidencia |
+| --- | --- | --- |
+| 0.1 `MathOp` tipado y exhaustivo | hecho | `MathOp::arity`, `apply`, `runs_direct_in_bytecode` en `vn-core`; el intérprete, los helpers y el JIT usan `apply` |
+| 1.1 `Math` en línea | hecho | micro-benchmark con `round`, `min`, `max` y `sin` sobre float: 131 ms a 35 ms (3.7x); pruebas `math-jit-lowering` |
+| 1.2 bloques fríos | hecho | un solo constructor `cold_block`; sin regresión en 9 benchmarks (`compare`, 31 rondas) |
+| 0.2 desenrollado | hecho solo en Windows x86-64 | `RtlLookupFunctionEntry` encuentra cada función instalada; SystemV y Windows ARM64 sin probar, no implementados |
+| 1.3 `readonly` y regiones de alias | medido y descartado | ver abajo |
+| 2.1a estado de error en registro | medido y descartado | ver abajo |
+| 2.1b `try_call` | descartado por su propio criterio | depende de 2.1a |
+| 2.2 inliner de CLIF | no hecho | ver abajo |
+| 2.3 tablas de salto | no hecho | ver abajo |
+| 2.4 SIMD | no hecho | ver abajo |
+| 2.5 registro fijo | no hecho | ver abajo |
+| 2.6 llamadas relativas | no hecho | ver abajo |
+| 3.1 nivel de CPU AOT | hecho | `vn build --cpu`, `CpuLevel` en `vn-core`, x86-64-v2 por defecto |
+| 3.2 llamadas de cola | pendiente de decisión del dueño | cambia la semántica observable |
+| 3.3 etiquetas de valores | bloqueado | requiere nombres de locales en el compilador (el depurador tampoco los tiene) |
+
+### Correcciones a la propuesta original
+
+- **0.2:** la justificación "un pánico atraviesa los marcos JIT" no vale para `release` ni `dist`, que usan `panic = "abort"`. El beneficio real es el recorrido de pila del sistema (volcados de fallo, depuradores, muestreo) y la base de 2.1b.
+- **1.1:** el checker no admite `int` donde se pide `float`, así que las filas "int" de la tabla no existen. Tampoco se sustituye `pow` con exponente constante por multiplicaciones: la CRT puede redondear `pow(x, 2.0)` distinto de `x * x`, y el JIT debe dar el resultado del intérprete (Ley 23).
+- **1.3:** `readonly` significa "nadie muta esa memoria durante toda la activación de la función, ni siquiera un helper", y no vale para objetos que la misma función construye (la carga podría subir por encima del almacenamiento inicial). Solo servirían las regiones de alias.
+- **1.2:** la prueba de gobernanza propuesta no se hizo: añadir un paso a `verify.ps1` es una decisión de infraestructura aparte. `set_cold_block` solo existe ya dentro de `mark_cold`.
+
+### Medido y descartado
+
+- **1.3.** Se etiquetaron con regiones `Vm` y `Heap` las cargas y los almacenes de la caché en línea de campos (`props/instance_ic.rs`). Con 60 millones de iteraciones de `bench_class_fields` el resultado fue 74.4/79.7/76.7 ms antes y 77.0/75.7/75.0 ms después; con un bucle sobre un array de objetos, 71.5/69.3/69.8 ms contra 68.6/68.9/69.3 ms. Sin ganancia medible: los pases propios (`hoist.rs`, `pinned.rs`, `range_versioning.rs`) ya sacan esas cargas de los bucles antes de llegar a Cranelift. Clasificar las 257 instrucciones de memoria restantes sin ganancia demostrada solo añade riesgo de código incorrecto.
+- **2.1a.** Se quitó el almacenamiento de limpieza de la bandera de error (cota superior de lo que ahorra el diseño, pues la carga y la rama no se pueden quitar): 445.6/432.6/436.7 ms con él contra 436.2/435.2/432.0 ms sin él en un bucle dominado por llamadas a helpers de cadenas. Sin diferencia medible.
+
+### No hecho, con motivo
+
+- **2.2** (inliner de CLIF) exige conservar el CLIF de cada destino, resolver mapas de pila del GC dentro del cuerpo insertado, OSR, la clave de la caché `.vnj` y la invalidación al recompilar el destino, y mantener exacta la traza de errores. Ya existe inlining en el TIR (`vn-tir/src/inlinable.rs`) para funciones pequeñas. Se necesita una medición que muestre cuánto cuesta hoy la llamada JIT a JIT antes de asumir ese riesgo.
+- **2.3** (tablas de salto) necesita un terminador nuevo en el TIR, el SSA y el bytecode, más el intérprete. `match` aparece 3 veces en `std` y casi nunca en los benchmarks: no hay demanda que lo justifique.
+- **2.4** (SIMD) necesita reconocer patrones de bucle en el SSA y una bajada vectorial con epílogo; solo se justifica con un benchmark de arrays empaquetados que hoy no existe.
+- **2.5** (registro fijo) y **2.6** (llamadas relativas): ambos quitan como mucho una instrucción por llamada a helper, y la medición de 2.1a (quitar un almacenamiento y una carga por llamada no cambia nada) acota su ganancia. Cambian las firmas internas (2.5) o exigen reservar la memoria de código junto a la imagen (2.6).
+- **3.2** (llamadas de cola) cambia lo que ve el usuario: la traza de un error pierde marcos y una recursión mutua sin fin deja de desbordar la pila. Es una decisión de lenguaje.
+- **3.3** (etiquetas de valores) necesita primero que el compilador emita los nombres de las variables locales.
 
 Cada punto dice qué hace hoy el JIT (con la evidencia en el código), qué capacidad de Cranelift no se usa, qué se gana, cómo se mide, qué código se borra y qué riesgo tiene (Ley 10). Ninguna ganancia está medida todavía: las cifras esperadas son hipótesis que la medición confirma o descarta antes de conservar el cambio (Ley 22).
 
