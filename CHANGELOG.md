@@ -5,6 +5,13 @@ Versionado: ver [estabilidad y versionado](https://varn.twwk.cc/guias/estabilida
 
 ## [Unreleased]
 
+### Changed (incompatible)
+
+- A standard library module only declares: loading it runs no code. Sealing the std image rejects a `std`, `core` or `runtime` module with a top-level statement, a destructuring declaration, a user decorator, a non-trivial class heritage, or an initializer that is not a literal, a function, a literal aggregate, `new Map`/`new Set` of those, or a struct without constructor built from literals. Values that were computed at load time are now computed where they are used: `logger` is `logger()` in `std:log`, `SEP` and `DELIMITER` are `sep()` and `delimiter()` in `std:path` (and `Path`), and `Theme` is `theme()` in `std:ui`.
+- `import { X } from "std:barrel"` links to the module that declares `X`: sibling modules the program never uses are not loaded.
+- `std:error` no longer registers its classes on load; the typed errors that natives throw are resolved from the loaded `std:error` module.
+- The sealed std image is read lazily: the executable carries a directory with its own checksum and one checksummed block per module, plus a precomputed snapshot of the `core` interfaces; a module is read from the executable the first time it is used. The `runtime:*` declarations are part of the image with their interface already analyzed.
+
 ## [0.2.0] - 2026-12-09
 
 ### Changed (incompatible)
