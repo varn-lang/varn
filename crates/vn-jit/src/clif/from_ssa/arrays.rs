@@ -427,3 +427,76 @@ pub(super) fn emit_set(
     b.switch_to_block(merge);
     Ok(())
 }
+
+pub(super) fn emit_push(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    array: ValueId,
+    value: ValueId,
+) -> Result<bool, String> {
+    let src = ctx.ssa.elem_storage(value);
+    if !src.stores_without_barrier() {
+        return Ok(false);
+    }
+    let exec_ctx = heap::exec_ctx(ctx);
+    let raw = load_value(b, ctx, values, value)?;
+    let slow = cold_block(b);
+    let merge = b.create_block();
+    let lay = &ctx.helpers.array_layout;
+    let m = cranelift_codegen::ir::MemFlagsData::trusted();
+
+    let obj = heap::boxed_value(b, ctx, values, array)?;
+    let payload = emit_array_payload(b, obj, lay, slow);
+    let disc = array_disc(b, payload, lay);
+    let typed = b.create_block();
+    let is_match = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, disc, i64::from(src.bits()));
+    b.ins().brif(is_match, typed, &[], slow, &[]);
+
+    b.switch_to_block(typed);
+    let len = b
+        .ins()
+        .load(types::I64, m, payload, lay.elems_len_off as i32);
+    let owned_and_cap = b
+        .ins()
+        .load(types::I64, m, payload, lay.elems_cap_off as i32);
+    let cap = b
+        .ins()
+        .band_imm_u(owned_and_cap, !(lay.elems_owned_bit as i64));
+    let has_room = b.ins().icmp(IntCC::UnsignedLessThan, len, cap);
+    let store = b.create_block();
+    b.ins().brif(has_room, store, &[], slow, &[]);
+
+    b.switch_to_block(store);
+    let data = b
+        .ins()
+        .load(types::I64, m, payload, lay.elems_ptr_off as i32);
+    let off = b.ins().ishl_imm_u(len, src.scale());
+    let addr = b.ins().iadd(data, off);
+    src.store(b, raw, addr);
+    let grown = b.ins().iadd_imm_s(len, 1);
+    b.ins().store(m, grown, payload, lay.elems_len_off as i32);
+    if let Some(view) = ctx.views.of(array) {
+        b.def_var(view.len, grown);
+    }
+    b.ins().jump(merge, &[]);
+
+    b.switch_to_block(slow);
+    let (at, ap) = heap::boxed_parts(b, ctx, values, array)?;
+    let (vt, vp) = heap::boxed_parts(b, ctx, values, value)?;
+    crate::clif::from_ssa::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.array_push,
+        &[exec_ctx, at, ap, vt, vp],
+    )?;
+    ctx.views.clear(b);
+    super::pinned::refill(b, ctx, values)?;
+    super::store::drop_home_addrs(ctx);
+    b.ins().jump(merge, &[]);
+
+    b.switch_to_block(merge);
+    Ok(true)
+}

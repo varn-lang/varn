@@ -17,6 +17,8 @@ unsafe impl<T: Copy + Sync> Sync for CellVec<T> {}
 impl<T: Copy> CellVec<T> {
     pub const PTR_OFF: usize = std::mem::offset_of!(CellVec<T>, ptr);
     pub const LEN_OFF: usize = std::mem::offset_of!(CellVec<T>, len);
+    pub const CAP_OFF: usize = std::mem::offset_of!(CellVec<T>, cap_and_owner);
+    pub const OWNED_BIT: usize = OWNED;
 
     #[inline(always)]
     pub const fn new() -> Self {

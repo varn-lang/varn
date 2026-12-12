@@ -26,6 +26,8 @@ pub struct JitArrayLayout {
 
     pub elems_ptr_off: usize,
     pub elems_len_off: usize,
+    pub elems_cap_off: usize,
+    pub elems_owned_bit: usize,
 }
 
 #[derive(Debug, Clone, Copy)]

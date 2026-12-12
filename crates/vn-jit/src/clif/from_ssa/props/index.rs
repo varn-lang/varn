@@ -12,6 +12,9 @@ pub(crate) fn emit_array_push(
     array: ValueId,
     value: ValueId,
 ) -> Result<(), String> {
+    if super::super::arrays::emit_push(b, ctx, values, array, value)? {
+        return Ok(());
+    }
     let (at, ap) = boxed_parts(b, ctx, values, array)?;
     let (vt, vp) = boxed_parts(b, ctx, values, value)?;
     let ectx = exec_ctx(ctx);

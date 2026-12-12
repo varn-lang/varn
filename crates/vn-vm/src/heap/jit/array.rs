@@ -11,7 +11,7 @@ impl Heap {
 
         let slots_ptr_off = crate::vec_words::probe(&slots_probe).ptr_off;
 
-        let (disc_off, elems_ptr_off, elems_len_off) = {
+        let (disc_off, elems_ptr_off, elems_len_off, elems_cap_off, elems_owned_bit) = {
             use vn_types::vm_value::{ArrayRepr, CellVec};
             let mut boxed_vec: Vec<VmValue> = Vec::with_capacity(7);
             for _ in 0..3 {
@@ -27,6 +27,7 @@ impl Heap {
             );
             let ptr_off = ArrayRepr::ELEMS_UNION_OFF + CellVec::<VmValue>::PTR_OFF;
             let len_off = ArrayRepr::ELEMS_UNION_OFF + CellVec::<VmValue>::LEN_OFF;
+            let cap_off = ArrayRepr::ELEMS_UNION_OFF + CellVec::<VmValue>::CAP_OFF;
             let probed_ptr = unsafe { *(base.add(ptr_off) as *const usize) };
             let probed_len = unsafe { *(base.add(len_off) as *const usize) };
             assert_eq!(
@@ -56,7 +57,13 @@ impl Heap {
                 unsafe { *(&ref_repr as *const _ as *const u8).add(ArrayRepr::DISC_OFF) };
             assert_eq!(ref_disc, 5, "ArrayRepr::Ref discriminant must read 5");
 
-            (ArrayRepr::DISC_OFF, ptr_off, len_off)
+            (
+                ArrayRepr::DISC_OFF,
+                ptr_off,
+                len_off,
+                cap_off,
+                CellVec::<VmValue>::OWNED_BIT,
+            )
         };
 
         let mut repr_cell = std::mem::MaybeUninit::<vn_types::vm_value::ArrayRepr>::uninit();
@@ -107,6 +114,8 @@ impl Heap {
             disc_off,
             elems_ptr_off,
             elems_len_off,
+            elems_cap_off,
+            elems_owned_bit,
         }
     }
 }
