@@ -166,9 +166,10 @@ pub(crate) fn adopt_interface(
         return None;
     }
     let (mut exports, mut bind) = deserialize_module_interface(interface).ok()?;
-    let expected = vn_modules::canonical_or_original(std::path::Path::new(virtual_id));
-    let got = bind.source_file.to_string();
-    if got != virtual_id && got != expected {
+    let got = bind.source_file.as_ref();
+    if got != virtual_id
+        && got != vn_modules::canonical_or_original(std::path::Path::new(virtual_id))
+    {
         return None;
     }
     adopt_dependencies(resolver, virtual_id, &mut bind);
