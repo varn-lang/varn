@@ -126,7 +126,10 @@ pub(super) fn invoke_once(
             let mode = if jit_cache { "on" } else { "off" };
             cmd.env(vn_core::env::EnvVar::JitCache.name(), mode);
         }
-        Engine::Script | Engine::Python => {}
+        Engine::Script => {
+            cmd.env("BUN_RUNTIME_TRANSPILER_CACHE_PATH", cache_dir);
+        }
+        Engine::Python => {}
     }
 
     let start = Instant::now();
