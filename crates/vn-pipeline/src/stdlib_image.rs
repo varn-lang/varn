@@ -99,6 +99,11 @@ pub fn seal(
 fn imports_of(id: &str, source: &str) -> Result<Vec<String>, String> {
     let (program, arena, interner) =
         crate::stages::quiet_parse::parse_module(source, id).map_err(|f| f.to_string())?;
+    if let Some(effect) = vn_binder::effects::first_top_level_effect(&program, &arena, &interner) {
+        return Err(format!(
+            "{id}: a std module must only declare, but it has {effect} at its top level"
+        ));
+    }
     crate::stages::imports::collect_imports(&program, &arena, &interner)
         .into_iter()
         .map(|site| {

@@ -22,6 +22,7 @@ mod decls_fn;
 pub(crate) mod decorator_attrs;
 mod definite_field_assignment;
 mod diagnostics;
+pub mod effects;
 mod forwarder;
 mod heritage;
 mod hoisting;
