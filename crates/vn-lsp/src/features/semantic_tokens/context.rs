@@ -14,6 +14,7 @@ pub struct TokenContext {
     pub getset_as_ident: bool,
     pub in_specifier_list: bool,
     pub function_type_parameter: bool,
+    pub signature_parameter: Option<SignatureParameter>,
     pub enum_member_declaration: bool,
     pub declared: Option<SymbolId>,
     pub soft_as_identifier: bool,
@@ -58,6 +59,7 @@ impl TokenContext {
                 && next != Some(TokenKind::Identifier),
             in_specifier_list,
             function_type_parameter: function_type_parameter(state, index),
+            signature_parameter: signature_parameter(state, index),
             enum_member_declaration: declarations.is_enum_member(tok.offset),
             declared: declarations.symbol_at(tok.offset),
             soft_as_identifier: soft_as_identifier(tok.kind, next, kind_at(Some(index + 2))),
@@ -69,24 +71,14 @@ impl TokenContext {
     }
 }
 
-fn function_type_parameter(state: &DocumentState, index: usize) -> bool {
-    let tokens = &state.tokens;
-    let labelled = |i: usize| {
-        let kind_at = |j: usize| tokens.get(j).map(|t| t.kind);
-        kind_at(i + 1) == Some(TokenKind::Colon)
-            || (kind_at(i + 1) == Some(TokenKind::Question)
-                && kind_at(i + 2) == Some(TokenKind::Colon))
-    };
-    let after_open_or_comma = index
-        .checked_sub(1)
-        .and_then(|j| tokens.get(j))
-        .is_some_and(|t| matches!(t.kind, TokenKind::LParen | TokenKind::Comma));
-    if tokens[index].kind != TokenKind::Identifier || !labelled(index) || !after_open_or_comma {
-        return false;
-    }
+fn labelled(tokens: &[crate::document::TokenRecord], i: usize) -> bool {
+    let kind_at = |j: usize| tokens.get(j).map(|t| t.kind);
+    kind_at(i + 1) == Some(TokenKind::Colon)
+        || (kind_at(i + 1) == Some(TokenKind::Question) && kind_at(i + 2) == Some(TokenKind::Colon))
+}
 
+fn enclosing_paren(tokens: &[crate::document::TokenRecord], index: usize) -> Option<usize> {
     let mut depth = 0usize;
-    let mut open = None;
     for j in (0..index).rev() {
         let kind = tokens[j].kind;
         if matches!(
@@ -101,17 +93,16 @@ fn function_type_parameter(state: &DocumentState, index: usize) -> bool {
             if depth > 0 {
                 depth -= 1;
             } else if kind == TokenKind::LParen {
-                open = Some(j);
-                break;
+                return Some(j);
             } else {
-                return false;
+                return None;
             }
         }
     }
-    let Some(open) = open else {
-        return false;
-    };
+    None
+}
 
+fn matching_close(tokens: &[crate::document::TokenRecord], open: usize) -> Option<usize> {
     let mut depth = 0usize;
     for (offset, tok) in tokens[open..].iter().enumerate() {
         if tok.kind == TokenKind::LParen {
@@ -120,14 +111,76 @@ fn function_type_parameter(state: &DocumentState, index: usize) -> bool {
         if tok.kind == TokenKind::RParen {
             depth -= 1;
             if depth == 0 {
-                return matches!(
-                    tokens.get(open + offset + 1).map(|t| t.kind),
-                    Some(TokenKind::FatArrow | TokenKind::Arrow)
-                );
+                return Some(open + offset);
             }
         }
     }
-    false
+    None
+}
+
+fn is_function_type_group(tokens: &[crate::document::TokenRecord], open: usize) -> bool {
+    matching_close(tokens, open).is_some_and(|close| {
+        matches!(
+            tokens.get(close + 1).map(|t| t.kind),
+            Some(TokenKind::FatArrow | TokenKind::Arrow)
+        )
+    })
+}
+
+fn function_type_parameter(state: &DocumentState, index: usize) -> bool {
+    let tokens = &state.tokens;
+    let after_open_or_comma = index
+        .checked_sub(1)
+        .and_then(|j| tokens.get(j))
+        .is_some_and(|t| matches!(t.kind, TokenKind::LParen | TokenKind::Comma));
+    if tokens[index].kind != TokenKind::Identifier
+        || !labelled(tokens, index)
+        || !after_open_or_comma
+    {
+        return false;
+    }
+    enclosing_paren(tokens, index).is_some_and(|open| is_function_type_group(tokens, open))
+}
+
+pub enum SignatureParameter {
+    Plain,
+    Callable,
+}
+
+fn signature_parameter(state: &DocumentState, index: usize) -> Option<SignatureParameter> {
+    let tokens = &state.tokens;
+    if tokens[index].kind != TokenKind::Identifier || !labelled(tokens, index) {
+        return None;
+    }
+    let before = tokens.get(index.checked_sub(1)?)?.kind;
+    if !matches!(
+        before,
+        TokenKind::LParen | TokenKind::Comma | TokenKind::DotDotDot
+    ) {
+        return None;
+    }
+    let open = enclosing_paren(tokens, index)?;
+    let close = matching_close(tokens, open)?;
+    if tokens.get(close + 1)?.kind != TokenKind::Colon {
+        return None;
+    }
+    let owner = tokens.get(open.checked_sub(1)?)?.kind;
+    if !matches!(owner, TokenKind::Identifier | TokenKind::RAngle) {
+        return None;
+    }
+    let mut annotation = index + 2;
+    if tokens.get(index + 1)?.kind == TokenKind::Question {
+        annotation += 1;
+    }
+    let callable = tokens
+        .get(annotation)
+        .is_some_and(|t| t.kind == TokenKind::LParen)
+        && is_function_type_group(tokens, annotation);
+    Some(if callable {
+        SignatureParameter::Callable
+    } else {
+        SignatureParameter::Plain
+    })
 }
 
 fn in_specifier_list(state: &DocumentState, index: usize) -> bool {
