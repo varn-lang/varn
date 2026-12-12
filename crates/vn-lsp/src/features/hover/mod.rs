@@ -1,3 +1,4 @@
+mod card;
 mod format;
 mod imports;
 mod intrinsics;
@@ -5,7 +6,7 @@ mod members;
 mod symbols;
 
 pub use intrinsics::{decorator_hover, keyword_hover};
-pub use members::{format_enum_member, format_member_sig};
+pub use members::format_member_sig;
 pub use symbols::symbol_hover;
 
 use tower_lsp_f::lsp_types::{Contents, Hover, MarkupContent, MarkupKind};
@@ -13,6 +14,8 @@ use vn_core::TokenKind;
 
 use crate::document::{ChainResult, DocumentState};
 use crate::query;
+use card::HoverCard;
+use vn_sem::symbol::SymbolKind;
 
 pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> {
     if let Some(ctx) = query::import_path_at(&state.source, &state.tokens, line, col) {
@@ -92,11 +95,7 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
                 member,
                 parent_name,
             } => {
-                let sig = if member.kind == vn_sem::semantic_info::ResolvedMemberKind::EnumMember {
-                    format_enum_member(&parent_name, &member.name, "")
-                } else {
-                    format_member_sig(state, &parent_name, &member)
-                };
+                let sig = format_member_sig(state, &parent_name, &member);
                 return Some(make_member_hover(sig, member.doc.as_deref(), token_range));
             }
         }
@@ -107,11 +106,7 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
     }
 
     if let Some((parent_name, member)) = query::member_at(state, line, col) {
-        let sig = if member.kind == vn_sem::semantic_info::ResolvedMemberKind::EnumMember {
-            format_enum_member(&parent_name, &member.name, "")
-        } else {
-            format_member_sig(state, &parent_name, &member)
-        };
+        let sig = format_member_sig(state, &parent_name, &member);
         return Some(make_member_hover(sig, member.doc.as_deref(), token_range));
     }
 
@@ -119,7 +114,9 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
         && let Some(sig) = crate::features::semantic_tokens::context::parameter_signature(state, idx)
     {
         return Some(with_range(
-            make_lang_hover(format!("(param) {sig}"), None),
+            HoverCard::new(format!("let {sig}"))
+                .kind(card::symbol_kind_label(SymbolKind::Parameter))
+                .into_hover(),
             token_range,
         ));
     }
@@ -158,19 +155,17 @@ pub(crate) fn make_lang_hover(
 }
 
 fn make_member_hover(
-    sig: String,
+    sig: members::MemberSig,
     doc: Option<&str>,
     range: Option<tower_lsp_f::lsp_types::Range>,
 ) -> Hover {
-    let mut value = format!("```vn\n{sig}\n```");
-    symbols::push_doc(&mut value, doc);
-    Hover {
-        contents: Contents::MarkupContent(MarkupContent {
-            kind: MarkupKind::Markdown,
-            value,
-        }),
-        range,
-    }
+    let mut hover = HoverCard::new(sig.signature)
+        .kind(sig.kind)
+        .code_row("De", &sig.owner)
+        .doc(doc)
+        .into_hover();
+    hover.range = range;
+    hover
 }
 
 fn with_range(mut hover: Hover, range: Option<tower_lsp_f::lsp_types::Range>) -> Hover {
@@ -183,36 +178,36 @@ fn with_range(mut hover: Hover, range: Option<tower_lsp_f::lsp_types::Range>) ->
 fn member_resolution_sig(
     state: &DocumentState,
     res: &vn_sem::semantic_info::MemberResolution,
-) -> String {
+) -> members::MemberSig {
     use vn_sem::semantic_info::ResolvedMemberKind as R;
-    let parent = state.ty_text(&res.receiver_ty);
+    let owner = state.ty_text(&res.receiver_ty);
     let name = &res.member_name;
     let ty = state.ty_text(&res.member_ty);
-    let callable = |label: &str| match state.db.fn_shape(&res.member_ty) {
+    let callable = || match state.db.fn_shape(&res.member_ty) {
         Some(ft) => format!(
-            "({label}) {parent}.{name}({}): {}",
+            "function {name}({}): {}",
             format_fn_params(state, &ft.params),
             state.db.id_text(ft.return_type)
         ),
-        None => format!("({label}) {parent}.{name}: {ty}"),
+        None => format!("{name}: {ty}"),
     };
-    let typed = |label: &str| format!("({label}) {parent}.{name}: {ty}");
-    match res.member_kind {
-        R::EnumMember => format!("(enum member) {parent}.{name}"),
-        R::Method => callable("method"),
-        R::StaticMethod => callable("static method"),
-        R::ExtensionMethod => callable("extension method"),
-        R::StaticProperty => typed("static property"),
-        R::ExtensionProperty => typed("extension property"),
-        R::Getter => typed("getter"),
-        R::Setter => typed("setter"),
-        R::Property => typed("property"),
+    let signature = match res.member_kind {
+        R::EnumMember => name.to_string(),
+        R::Method | R::StaticMethod | R::ExtensionMethod => callable(),
+        R::StaticProperty | R::ExtensionProperty | R::Getter | R::Property => {
+            format!("{name}: {ty}")
+        }
+        R::Setter => format!("set {name}({})", format_member_params(state, &res.member_ty)),
         R::Constructor => format!(
-            "(constructor) {parent}({})",
+            "constructor {owner}({})",
             format_member_params(state, &res.member_ty)
         ),
-
-        R::NestedType(k) => format!("{} {parent}.{name}", k.label()),
+        R::NestedType(k) => format!("{} {name}", k.label()),
+    };
+    members::MemberSig {
+        kind: card::member_kind_label(res.member_kind, false),
+        owner,
+        signature,
     }
 }
 

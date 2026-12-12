@@ -119,9 +119,9 @@ fn format_fn(sym: SymbolView<'_>) -> String {
 
 fn format_param(sym: SymbolView<'_>) -> String {
     if sym.type_str().is_empty() {
-        format!("(param) {}", sym.name())
+        format!("let {}", sym.name())
     } else {
-        format!("(param) {}: {}", sym.name(), sym.type_str())
+        format!("let {}: {}", sym.name(), sym.type_str())
     }
 }
 

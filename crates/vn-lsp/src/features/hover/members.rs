@@ -2,41 +2,41 @@ use crate::document::DocumentState;
 use vn_sem::semantic_info::{ResolvedMemberKind, ResolvedMemberSummary};
 use vn_sem::types::DeclKind;
 
+use super::card::member_kind_label;
 use super::format::{format_summary_member, format_type_params_str};
 
 const DYNAMIC: &str = vn_core::LangPrimitive::Dynamic.name();
+
+pub struct MemberSig {
+    pub kind: &'static str,
+    pub owner: String,
+    pub signature: String,
+}
 
 pub fn format_member_sig(
     state: &DocumentState,
     parent_name: &str,
     member: &ResolvedMemberSummary,
-) -> String {
+) -> MemberSig {
     let clean_parent = parent_name.trim().trim_end_matches(['.', ')', '(']);
     let has_parent =
         !clean_parent.is_empty() && clean_parent != DYNAMIC && clean_parent != member.name.as_ref();
     let name = &member.name;
     let owner = if has_parent {
-        format!("{clean_parent}.")
+        clean_parent.to_owned()
     } else {
         String::new()
     };
     let is_static = member.is_static && has_parent;
+    let kind = member_kind_label(member.kind, is_static);
 
-    match member.kind {
+    let signature = match member.kind {
         ResolvedMemberKind::Property
         | ResolvedMemberKind::StaticProperty
         | ResolvedMemberKind::ExtensionProperty
-        | ResolvedMemberKind::Getter => {
-            let label = if is_static {
-                "static property"
-            } else {
-                "property"
-            };
-            format!("({label}) {owner}{name}: {}", state.ty_text(&member.ty))
-        }
+        | ResolvedMemberKind::Getter => format!("{name}: {}", state.ty_text(&member.ty)),
         ResolvedMemberKind::Setter => {
-            let label = if is_static { "static setter" } else { "setter" };
-            format!("({label}) {owner}{name}({})", member_params(state, member))
+            format!("set {name}({})", member_params(state, member))
         }
         ResolvedMemberKind::Constructor => {
             let class = if has_parent {
@@ -51,40 +51,32 @@ pub fn format_member_sig(
         | ResolvedMemberKind::ExtensionMethod => {
             let params = member_params(state, member);
             let ret = member_return(state, member);
-            if is_static {
-                format!("(static method) {owner}{name}({params}): {ret}")
-            } else if has_parent {
-                format!("(method) {owner}{name}({params}): {ret}")
-            } else {
-                format!("function {name}({params}): {ret}")
-            }
+            format!("function {name}({params}): {ret}")
         }
         ResolvedMemberKind::NestedType(k @ (DeclKind::Class | DeclKind::Interface)) => {
             let tp = format_type_params_str(state, &member.ty);
-            format_nested(state, k.label(), &owner, member, &tp)
+            format_nested(state, k.label(), "", member, &tp)
         }
         ResolvedMemberKind::NestedType(k @ DeclKind::Namespace) => {
-            format_nested(state, k.label(), &owner, member, "")
+            format_nested(state, k.label(), "", member, "")
         }
         ResolvedMemberKind::NestedType(k @ DeclKind::Enum) => {
-            format!("{} {owner}{name}", k.label())
+            format!("{} {name}", k.label())
         }
-        ResolvedMemberKind::EnumMember => format_enum_member(clean_parent, name, ""),
+        ResolvedMemberKind::EnumMember => format_enum_member(name, ""),
+    };
+    MemberSig {
+        kind,
+        owner,
+        signature,
     }
 }
 
-pub fn format_enum_member(enum_name: &str, member_name: &str, init_value: &str) -> String {
-    let clean_enum = enum_name.trim().trim_end_matches(['.', ')', '(']);
-    let prefix = if !clean_enum.is_empty() && clean_enum != DYNAMIC {
-        format!("{}.", clean_enum)
-    } else {
-        String::new()
-    };
-
+pub fn format_enum_member(member_name: &str, init_value: &str) -> String {
     if init_value.is_empty() {
-        format!("(enum member) {prefix}{member_name}")
+        member_name.to_owned()
     } else {
-        format!("(enum member) {prefix}{member_name} = {init_value}")
+        format!("{member_name} = {init_value}")
     }
 }
 

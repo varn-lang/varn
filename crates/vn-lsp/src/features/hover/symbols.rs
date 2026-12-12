@@ -1,44 +1,24 @@
-use tower_lsp_f::lsp_types::{Contents, Hover, MarkupContent, MarkupKind};
+use tower_lsp_f::lsp_types::Hover;
 
 use crate::document::{DocumentState, SymbolView};
 
+use super::card::{HoverCard, symbol_kind_label};
 use super::format::format_signature;
 
+const STANDARD_LIBRARY: &str = "biblioteca estándar";
+
 pub fn symbol_hover(state: &DocumentState, sym: SymbolView<'_>) -> Hover {
-    let mut value = format!("```vn\n{}\n```", format_signature(state, sym));
-
-    if let Some(origin) = &sym.origin() {
-        value.push_str(&format!("\n*(from {})*", origin));
-    } else if sym.is_from_stdlib() {
-        value.push_str("\n*(from standard library)*");
-    }
-
-    if !sym.throws().is_empty() {
-        value.push_str(&format!(
-            "
-*throws {}*",
-            sym.throws().join(", ")
-        ));
-    }
-
-    push_doc(&mut value, sym.doc());
-
-    Hover {
-        contents: Contents::MarkupContent(MarkupContent {
-            kind: MarkupKind::Markdown,
-            value,
-        }),
-        range: None,
-    }
-}
-
-pub(super) fn push_doc(value: &mut String, raw: Option<&str>) {
-    let Some(raw) = raw else {
-        return;
+    let card = HoverCard::new(format_signature(state, sym)).kind(symbol_kind_label(sym.kind()));
+    let card = match sym.origin() {
+        Some(origin) => card.code_row("Origen", origin),
+        None if sym.is_from_stdlib() => card.row("Origen", STANDARD_LIBRARY.to_owned()),
+        None => card,
     };
-    let md = vn_core::DocComment::parse(raw).to_markdown();
-    if !md.is_empty() {
-        value.push_str("\n***\n");
-        value.push_str(&md);
-    }
+    let throws = sym
+        .throws()
+        .iter()
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    card.row("Lanza", throws).doc(sym.doc()).into_hover()
 }
