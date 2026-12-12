@@ -158,21 +158,57 @@ impl ExecCtx {
         self.load_resolved(resolved, specifier)
     }
 
-    fn load_resolved(&mut self, resolved: ModuleId, specifier: &str) -> VmResult<VmValue> {
-        if let Some(cached) = self.modules.linker.cached(&resolved) {
-            return Ok(cached);
+    pub(crate) fn std_error_class(
+        &mut self,
+        class: vn_core::StdErrorClass,
+    ) -> Option<std::rc::Rc<vn_types::ClassObj>> {
+        if let Some(cls) = self.heap.get_intrinsic_class(class.name()) {
+            return Some(cls);
         }
+        let module = self.loaded_module(&ModuleId::stdlib(vn_core::StdErrorClass::MODULE))?;
+        let HeapObj::Module(loaded) = self.heap.get(module.as_heap())? else {
+            return None;
+        };
+        let exported: Vec<_> = vn_core::StdErrorClass::ALL
+            .iter()
+            .map(|&c| {
+                let value = loaded
+                    .export_map
+                    .get(c.name())
+                    .and_then(|&slot| loaded.exports.get(slot))
+                    .copied();
+                (c, value)
+            })
+            .collect();
+        for (c, value) in exported {
+            let HeapObj::Class(cls) = self.heap.get(value?.as_heap())? else {
+                return None;
+            };
+            let cls = cls.clone();
+            self.heap.set_intrinsic_class(c.name(), cls);
+        }
+        self.heap.get_intrinsic_class(class.name())
+    }
 
-        if let Some(&cached) = unsafe { &*self.modules.table.get() }.get(&resolved) {
-            if cached.is_heap()
-                && let Some(HeapObj::FrozenModule(frozen)) = self.heap.get(cached.as_heap())
-            {
-                let frozen = frozen.clone();
-                let thawed = super::module_freeze::thaw_module(&frozen, &mut self.heap);
-                self.modules.linker.set_done(resolved, thawed);
-                return Ok(thawed);
-            }
-            return Ok(cached);
+    fn loaded_module(&mut self, id: &ModuleId) -> Option<VmValue> {
+        if let Some(cached) = self.modules.linker.cached(id) {
+            return Some(cached);
+        }
+        let cached = unsafe { &*self.modules.table.get() }.get(id).copied()?;
+        if cached.is_heap()
+            && let Some(HeapObj::FrozenModule(frozen)) = self.heap.get(cached.as_heap())
+        {
+            let frozen = frozen.clone();
+            let thawed = super::module_freeze::thaw_module(&frozen, &mut self.heap);
+            self.modules.linker.set_done(id.clone(), thawed);
+            return Some(thawed);
+        }
+        Some(cached)
+    }
+
+    fn load_resolved(&mut self, resolved: ModuleId, specifier: &str) -> VmResult<VmValue> {
+        if let Some(loaded) = self.loaded_module(&resolved) {
+            return Ok(loaded);
         }
 
         let spec_str = canonical_id_str(&resolved);

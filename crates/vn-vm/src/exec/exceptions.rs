@@ -250,15 +250,16 @@ fn build_thrown_chain(
     }
 }
 
-pub(crate) fn thrown_value_for(err: &RuntimeError, heap: &mut Heap) -> VmValue {
+pub(crate) fn thrown_value_for(err: &RuntimeError, ctx: &mut crate::exec::ExecCtx) -> VmValue {
     if let Some(v) = err.thrown {
         return v;
     }
-    let msg = heap.alloc_str_dynamic(&err.message);
     let std_class = err
         .std
         .as_ref()
-        .filter(|info| heap.get_intrinsic_class(info.class.name()).is_some());
+        .filter(|info| ctx.std_error_class(info.class).is_some());
+    let heap = &mut ctx.heap;
+    let msg = heap.alloc_str_dynamic(&err.message);
     let class_name = std_class
         .map(|info| info.class.name())
         .unwrap_or_else(|| err.kind.name());
@@ -376,7 +377,7 @@ pub fn handle_runtime_error(
     if first_sight {
         err.trace = collect_frames(&ctx.frames);
     }
-    let thrown = thrown_value_for(&err, &mut ctx.heap);
+    let thrown = thrown_value_for(&err, ctx);
     if first_sight {
         announce_throw(ctx, &err);
     }

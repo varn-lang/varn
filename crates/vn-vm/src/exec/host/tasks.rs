@@ -68,7 +68,7 @@ impl ExecCtx {
         }
         let reason = crate::exec::exceptions::thrown_value_for(
             &crate::error::RuntimeError::new("Task cancelled"),
-            &mut self.heap,
+            self,
         );
         crate::task::settle(&mut self.heap, &cell, Err(reason));
         cell.acknowledge();

@@ -1,5 +1,3 @@
-// runtime:error — canonical codes and class registration for the std error taxonomy.
+// runtime:error — canonical codes for the std error taxonomy.
 @capability()
 export declare function errorCode$(className: str): str;
-@capability()
-export declare function registerErrorClasses$(classes: dynamic[]): void;

@@ -114,7 +114,10 @@ impl ExecCtx {
         self.heap.alloc_set_vm(set)
     }
     pub(super) fn host_alloc_instance(&mut self, class_name: &str) -> Option<VmValue> {
-        let class_obj = self.get_class(class_name)?;
+        let class_obj = match vn_core::StdErrorClass::of(class_name) {
+            Some(std_class) => self.std_error_class(std_class)?,
+            None => self.get_class(class_name)?,
+        };
         let instance = std::ops::DerefMut::deref_mut(&mut self.heap)
             .alloc_instance(&class_obj)
             .0;

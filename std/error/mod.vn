@@ -1,4 +1,4 @@
-import { errorCode$, registerErrorClasses$ } from "runtime:error";
+import { errorCode$ } from "runtime:error";
 
 export class StdError extends Error {
     code: str = "";
@@ -196,27 +196,3 @@ export class SqlConstraintError extends SqlError {
         this.code = errorCode$("SqlConstraintError");
     }
 }
-
-registerErrorClasses$([
-    StdError,
-    IoError,
-    FsError,
-    FsNotFoundError,
-    FsPermissionError,
-    FsExistsError,
-    FsEncodingError,
-    BadDescriptorError,
-    ClosedError,
-    NetError,
-    ResolveError,
-    ConnectError,
-    TlsError,
-    ProtocolError,
-    CapabilityError,
-    TimeoutError,
-    CancelledError,
-    ParseError,
-    DecodeError,
-    SqlError,
-    SqlConstraintError,
-]);

@@ -47,7 +47,7 @@ fn finish(queue: &TaskQueue, mut ctx: Box<ExecCtx>, output: &Rc<TaskCell>, res: 
 }
 
 fn failure_value(ctx: &mut ExecCtx, err: crate::error::RuntimeError) -> VmValue {
-    crate::exec::exceptions::thrown_value_for(&err, &mut ctx.heap)
+    crate::exec::exceptions::thrown_value_for(&err, ctx)
 }
 
 pub(crate) fn request_osr(ctx: &mut ExecCtx, mode: vn_types::ssa::OsrMode) {
