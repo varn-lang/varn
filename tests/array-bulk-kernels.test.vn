@@ -139,7 +139,56 @@ function slicesAreIndependent(): bool {
     return ok;
 }
 
+function pushesAcrossGrowth(): bool {
+    const ints: int[] = [];
+    const floats: float[] = [];
+    const flags: bool[] = [];
+    const chars: char[] = [];
+    for(let i = 0; i < 5000; i = i + 1) {
+        ints.push(i * 3);
+        floats.push(i as float * 0.5);
+        flags.push(i % 3 == 0);
+        chars.push('a');
+    }
+    let ok = ints.length == 5000 && floats.length == 5000 && flags.length == 5000 && chars.length == 5000;
+    ok = ok && ints[0] == 0 && ints[4999] == 14997 && floats[4999] == 2499.5;
+    ok = ok && flags[3] && !flags[4] && chars[4999] == 'a';
+    return ok;
+}
+
+function pushIntoPreFilled(): bool {
+    const a = Array.filled(3, 7);
+    a.push(8);
+    a.push(9);
+    const narrow: u8[] = [1, 2];
+    narrow.push(3 as u8);
+    const words: str[] = ["x"];
+    words.push("y");
+    return a.length == 5 && a[3] == 8 && a[4] == 9 && narrow.length == 3 && narrow[2] == 3 && words[1] == "y";
+}
+
+function filledIsTyped(): bool {
+    const ints = Array.filled(100000, 4);
+    const floats = Array.filled(70000, 1.5);
+    const flags = Array.filled(70000, true);
+    const words = Array.filled(70000, "ab");
+    let sum = 0;
+    for(let i = 0; i < ints.length; i = i + 1) {
+        sum = sum + ints[i];
+    }
+    return sum == 400000 && floats[69999] == 1.5 && flags[0] && words[69999] == "ab" && words.length == 70000;
+}
+
 await describe("bulk array operations over packed storage", async () => {
+    await it("pushes across growth in every packed storage", async () => {
+        expect(pushesAcrossGrowth()).toBeTruthy();
+    });
+    await it("pushes into filled, narrow and boxed arrays", async () => {
+        expect(pushIntoPreFilled()).toBeTruthy();
+    });
+    await it("fills large arrays with their packed storage", async () => {
+        expect(filledIsTyped()).toBeTruthy();
+    });
     await it("finds every element at every length around the block size", async () => {
         expect(searchesEveryLength()).toBeTruthy();
     });

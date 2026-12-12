@@ -1,4 +1,4 @@
-use super::{ArrayRepr, CellVec, Packed, VmArray, VmValue};
+use super::{ArrayRepr, BoxedElems, CellVec, Packed, VmArray, VmValue};
 
 pub enum Found {
     At(usize),
@@ -28,6 +28,34 @@ where
     match T::try_from(needle.as_int()) {
         Ok(value) => found(find_in(items, value, from_end)),
         Err(_) => Found::Absent,
+    }
+}
+
+impl ArrayRepr {
+    pub fn filled(value: VmValue, len: usize) -> ArrayRepr {
+        fn repeat<T: Packed>(value: VmValue, len: usize) -> Option<ArrayRepr> {
+            let packed = T::pack(value)?;
+            Some(T::wrap(CellVec::from_vec(vec![packed; len])))
+        }
+        let packed = match ArrayRepr::infer_storage(&[value]) {
+            vn_core::ArrayStorage::Int => repeat::<i64>(value, len),
+            vn_core::ArrayStorage::Float => repeat::<f64>(value, len),
+            vn_core::ArrayStorage::Char => repeat::<char>(value, len),
+            vn_core::ArrayStorage::Bool => repeat::<bool>(value, len),
+            vn_core::ArrayStorage::U64 => repeat::<u64>(value, len),
+            vn_core::ArrayStorage::Ref => repeat::<super::HeapRef>(value, len),
+            vn_core::ArrayStorage::Boxed
+            | vn_core::ArrayStorage::I8
+            | vn_core::ArrayStorage::U8
+            | vn_core::ArrayStorage::I16
+            | vn_core::ArrayStorage::U16
+            | vn_core::ArrayStorage::I32
+            | vn_core::ArrayStorage::U32
+            | vn_core::ArrayStorage::F32 => None,
+        };
+        packed.unwrap_or_else(|| {
+            ArrayRepr::Boxed(BoxedElems::new(CellVec::from_vec(vec![value; len])))
+        })
     }
 }
 

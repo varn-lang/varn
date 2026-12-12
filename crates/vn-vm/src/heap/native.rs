@@ -55,6 +55,10 @@ impl NativeCtx for Heap {
         self.alloc_array_vm(storage, items)
     }
 
+    fn alloc_array_filled(&mut self, len: usize, value: VmValue) -> VmValue {
+        self.alloc_array_filled_vm(len, value)
+    }
+
     fn alloc_array_inferred(&mut self, items: Vec<VmValue>) -> VmValue {
         self.alloc_array_inferred_vm(items)
     }

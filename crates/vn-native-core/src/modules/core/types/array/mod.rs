@@ -37,7 +37,7 @@ fn element(ctx: &dyn NativeCtx, array: VnArray, index: usize) -> Result<VmValue,
 natives! {
     class Array {
         constructor(ctx, _this) => ctx.alloc_array(vn_core::ArrayStorage::Boxed, Vec::new()),
-        filled(length, value) => {
+        filled(ctx, length, value) => {
             let len = usize::try_from(length)
                 .ok()
                 .filter(|&n| n <= vn_core::MAX_ARRAY_LEN)
@@ -45,7 +45,7 @@ natives! {
                     "an array length must be between 0 and {}, got {length}",
                     vn_core::MAX_ARRAY_LEN
                 )))?;
-            Ok(vec![value; len])
+            Ok(ctx.alloc_array_filled(len, value))
         },
         length(ctx, this) => this.len(ctx) as i64,
         push(ctx, this, items) => {

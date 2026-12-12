@@ -14,6 +14,13 @@ impl HeapInner {
         self.alloc_items(false, storage, items)
     }
 
+    pub(crate) fn alloc_array_filled_vm(&mut self, len: usize, value: VmValue) -> VmValue {
+        if len <= INLINE_ARRAY_MAX {
+            return self.alloc_array_inferred_vm(vec![value; len]);
+        }
+        self.alloc_array_repr(false, ArrayRepr::filled(value, len))
+    }
+
     pub(crate) fn alloc_array_inferred_vm(&mut self, items: Vec<VmValue>) -> VmValue {
         let storage = ArrayRepr::infer_storage(&items);
         self.alloc_items(false, storage, items)
