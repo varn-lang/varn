@@ -34,15 +34,17 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn core_class_ref(&self, obj: &vn_tir::TirExpr) -> Option<&'static str> {
-        if !matches!(obj.kind, vn_tir::TirExprKind::Var)
-            || !matches!(obj.res, vn_tir::Resolution::NativeGlobal(_))
-        {
+        if !matches!(obj.kind, vn_tir::TirExprKind::Var) {
             return None;
         }
-        let BackendTy::ClassObject(instance) = obj.ty.non_nullable(self.tt) else {
+        let vn_tir::Resolution::NativeGlobal(index) = obj.res else {
             return None;
         };
-        self.core_class_name(self.tt.get(instance))
+        let global = vn_core::abi::NATIVE_GLOBALS.get(index as usize)?;
+        match global.value {
+            vn_core::abi::NativeValue::Class => Some(global.name),
+            vn_core::abi::NativeValue::Function | vn_core::abi::NativeValue::Float => None,
+        }
     }
 
     pub(super) fn core_static_op(
