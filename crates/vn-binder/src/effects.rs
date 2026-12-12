@@ -68,6 +68,22 @@ struct Scan<'a> {
     plain_structs: Vec<Atom>,
 }
 
+fn declared_class(decl: &Decl) -> Option<&ClassDecl> {
+    match decl {
+        Decl::Class(class) => Some(class),
+        Decl::Export(ExportDecl::Decl { declaration, .. }) => declared_class(declaration),
+        Decl::Export(ExportDecl::Named { .. } | ExportDecl::All { .. })
+        | Decl::Variable(_)
+        | Decl::Function(_)
+        | Decl::Interface(_)
+        | Decl::TypeAlias(_)
+        | Decl::Enum(_)
+        | Decl::Namespace(_)
+        | Decl::Import(_)
+        | Decl::Extension(_) => None,
+    }
+}
+
 fn plain_structs(program: &Program, arena: &AstArena) -> Vec<Atom> {
     program
         .body
@@ -76,14 +92,7 @@ fn plain_structs(program: &Program, arena: &AstArena) -> Vec<Atom> {
             let StmtKind::Decl(decl) = &arena.stmt(stmt).kind else {
                 return None;
             };
-            let class = match &**decl {
-                Decl::Class(class) => class,
-                Decl::Export(ExportDecl::Decl { declaration, .. }) => match &**declaration {
-                    Decl::Class(class) => class,
-                    _ => return None,
-                },
-                _ => return None,
-            };
+            let class = declared_class(decl)?;
             let runs_no_code = class.is_struct
                 && !class
                     .body
