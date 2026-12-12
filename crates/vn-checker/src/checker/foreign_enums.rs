@@ -70,7 +70,13 @@ impl Checker<'_> {
                         && s.original_name
                             .is_some_and(|n| self.resolve_bind_atom(bind, n) == name)
                 })
-                .map(|s| self.resolve_bind_atom(bind, s.name));
+                .map(|s| self.resolve_bind_atom(bind, s.name))
+                .or_else(|| {
+                    self.resolver
+                        .library()
+                        .is_prelude_module(&origin)
+                        .then(|| name.clone())
+                });
             found.insert(
                 key,
                 ForeignEnum {
