@@ -1,6 +1,6 @@
 export {
-    SEP,
-    DELIMITER,
+    sep,
+    delimiter,
     normalize,
     dirname,
     basename,
@@ -11,8 +11,8 @@ export {
 } from "std:path/utils";
 
 import {
-    SEP as SEPFn,
-    DELIMITER as DELIMITERFn,
+    sep as sepFn,
+    delimiter as delimiterFn,
     normalize as normalizeFn,
     dirname as dirnameFn,
     basename as basenameFn,
@@ -23,8 +23,8 @@ import {
 } from "std:path/utils";
 
 export namespace Path {
-    export const SEP = SEPFn;
-    export const DELIMITER = DELIMITERFn;
+    export const sep = sepFn;
+    export const delimiter = delimiterFn;
     export const normalize = normalizeFn;
     export const dirname = dirnameFn;
     export const basename = basenameFn;

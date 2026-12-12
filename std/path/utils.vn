@@ -10,8 +10,13 @@ import {
     resolve$,
 } from "runtime:path";
 
-export const SEP: str = sep$();
-export const DELIMITER: str = delimiter$();
+export function sep(): str {
+    return sep$();
+}
+
+export function delimiter(): str {
+    return delimiter$();
+}
 
 export function normalize(p: str): str {
     return normalize$(p);

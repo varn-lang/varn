@@ -9,9 +9,6 @@ export struct FormPart {
     data: Bytes;
 }
 
-const CRLF = Bytes.fromString("\r\n");
-const HEAD_END = Bytes.fromString("\r\n\r\n");
-
 function matchesAt(hay: Bytes, needle: Bytes, at: int): bool {
     if(at < 0 || at + needle.length > hay.length) {
         return false;
@@ -106,6 +103,9 @@ export namespace Multipart {
         const data: Bytes = input is str ? Bytes.fromString(input) : input as Bytes;
         const delimiter = Bytes.fromString("--" + boundary);
         const lineDelimiter = Bytes.fromString("\r\n--" + boundary);
+        const crlf = Bytes.fromString("\r\n");
+        const headEnd = Bytes.fromString("\r\n\r\n");
+        const closing = Bytes.fromString("--");
         const parts: FormPart[] = [];
         let pos = find(data, delimiter, 0);
         if(pos < 0) {
@@ -113,27 +113,27 @@ export namespace Multipart {
         }
         while(true) {
             pos = pos + delimiter.length;
-            if(matchesAt(data, Bytes.fromString("--"), pos)) {
+            if(matchesAt(data, closing, pos)) {
                 break;
             }
             while(pos < data.length && (data.getByte(pos) == 32 || data.getByte(pos) == 9)) {
                 pos = pos + 1;
             }
-            if(!matchesAt(data, CRLF, pos)) {
+            if(!matchesAt(data, crlf, pos)) {
                 throw new ParseError("a multipart delimiter is not followed by a line break");
             }
             pos = pos + 2;
             let headerText = "";
             let bodyStart = pos;
-            if(matchesAt(data, CRLF, pos)) {
+            if(matchesAt(data, crlf, pos)) {
                 bodyStart = pos + 2;
             } else {
-                const headEnd = find(data, HEAD_END, pos);
-                if(headEnd < 0) {
+                const headEndAt = find(data, headEnd, pos);
+                if(headEndAt < 0) {
                     throw new ParseError("a multipart part has no end of headers");
                 }
-                headerText = data.slice(pos, headEnd).toStringLossy();
-                bodyStart = headEnd + 4;
+                headerText = data.slice(pos, headEndAt).toStringLossy();
+                bodyStart = headEndAt + 4;
             }
             const next = find(data, lineDelimiter, bodyStart);
             if(next < 0) {

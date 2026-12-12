@@ -28,17 +28,19 @@ import {
 import { AsyncReader } from "std:io";
 import { WireReader } from "std:http/wire";
 
-const ALL_METHODS: HttpMethod[] = [
-    HttpMethod.GET,
-    HttpMethod.HEAD,
-    HttpMethod.POST,
-    HttpMethod.PUT,
-    HttpMethod.DELETE,
-    HttpMethod.PATCH,
-    HttpMethod.OPTIONS,
-    HttpMethod.CONNECT,
-    HttpMethod.TRACE,
-];
+function allMethods(): HttpMethod[] {
+    return [
+        HttpMethod.GET,
+        HttpMethod.HEAD,
+        HttpMethod.POST,
+        HttpMethod.PUT,
+        HttpMethod.DELETE,
+        HttpMethod.PATCH,
+        HttpMethod.OPTIONS,
+        HttpMethod.CONNECT,
+        HttpMethod.TRACE,
+    ];
+}
 
 struct Matched {
     handler: Handler;
@@ -122,7 +124,7 @@ export class HttpServer {
         return this.route(null, pattern, handler);
     }
 
-    cors(origin: str = "*", methods: HttpMethod[] = ALL_METHODS, headers: str = "*"): HttpServer {
+    cors(origin: str = "*", methods: HttpMethod[] = allMethods(), headers: str = "*"): HttpServer {
         const allowed = methods.map((m: HttpMethod): str => httpMethodName$(m)).join(",");
         this.use(async (req: Request, next: () => Task<Response?>): Task<Response?> => {
             if(req.method == HttpMethod.OPTIONS) {
