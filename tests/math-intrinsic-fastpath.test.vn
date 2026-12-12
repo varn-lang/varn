@@ -1,23 +1,8 @@
 import { describe, it, expect } from "std:test";
 import { abs, sqrt, floor, ceil } from "std:math";
-
-// Math intrinsics that the JIT lowers to a single ISA instruction
-// (`abs`/`sqrt`/`floor`/`ceil` on float arguments — see
-// `clif::floats::emit_math_intrinsic_native`). The fast path is only taken
-// for statically-float arguments, because the interpreter re-boxes an
-// INT-argument result back to `int` whenever it is integral
-// (`vm::exec::intrinsics::math::dispatch`) — a coercion the inline
-// instruction does not reproduce. Both argument kinds are pinned here so
-// that distinction cannot regress silently.
-//
-// Every case runs inside a hot loop: the fast path only exists in compiled
-// code, so a test that never tiers up would pass while measuring nothing.
-// Run under both tiers (`VN_NO_JIT=1`) to compare interpreter and JIT.
 function near(a: float, b: float): bool {
     return a - b < 0.0000001 && b - a < 0.0000001;
 }
-
-// --- float arguments: the inlined path ---
 function floatOps(n: int): bool {
     let ok = true;
     for(let i = 0; i < n; i = i + 1) {
@@ -29,19 +14,11 @@ function floatOps(n: int): bool {
         ok = ok && near(floor(3.5), 3.0);
         ok = ok && near(ceil(-3.5), -3.0);
         ok = ok && near(ceil(3.5), 4.0);
-        // Already-integral floats must round-trip unchanged.
         ok = ok && near(floor(7.0), 7.0);
         ok = ok && near(ceil(7.0), 7.0);
     }
     return ok;
 }
-
-// --- int arguments: stay on the helper path ---
-// The checker types every one of these as returning `float`, so the result
-// register is an F64 either way; what differs is that the interpreter boxes
-// an integral int-argument result back as `int`, which the helper path then
-// coerces straight back to f64. The fast path declines int arguments rather
-// than reproduce that round trip, so pin the values it must still produce.
 function intOps(n: int): float {
     let acc = 0.0;
     for(let i = 0; i < n; i = i + 1) {
@@ -49,8 +26,6 @@ function intOps(n: int): float {
     }
     return acc;
 }
-
-// --- a float accumulator threaded through every op, as in bench_math ---
 function chained(iterations: int): float {
     let r: float = 1.0;
     let i = 0;
@@ -66,8 +41,6 @@ await describe("67 math intrinsic fastpath", async () => {
     await it("tests", async () => {
         expect(floatOps(2000)).toBeTruthy();
         expect(near(intOps(2000), 19.0)).toBeTruthy();
-        // Same recurrence and iteration count as `tests/benchmarks/bench_math.vn`, whose
-        // result is verified equal to the Bun twin's.
         expect(near(chained(500000), 706.6)).toBeTruthy();
     });
 });

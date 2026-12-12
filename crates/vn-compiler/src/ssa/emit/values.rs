@@ -155,7 +155,8 @@ pub(super) fn emit_value(
 
         SsaOp::IntrinsicCall { object, args, wire }
             if args.len() == 1
-                && vn_core::intrinsic_ops::math::is_unary_math(*wire)
+                && vn_core::intrinsic_ops::math::MathOp::of_wire(*wire)
+                    .is_some_and(vn_core::intrinsic_ops::math::MathOp::runs_direct_in_bytecode)
                 && matches!(
                     value_tys.get(args[0].0 as usize),
                     Some(BackendTy::Num(vn_core::NumKind::Float(_)))

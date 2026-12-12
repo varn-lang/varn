@@ -30,10 +30,61 @@ impl MathOp {
     }
 }
 
-pub fn is_unary_math(wire_byte: u8) -> bool {
-    let op = wire_byte;
-    op == MathOp::Abs as u8
-        || op == MathOp::Sqrt as u8
-        || op == MathOp::Floor as u8
-        || op == MathOp::Ceil as u8
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MathArity {
+    One,
+    Two,
+    AtLeastOne,
+}
+
+impl MathOp {
+    pub const fn arity(self) -> MathArity {
+        match self {
+            Self::Abs
+            | Self::Sqrt
+            | Self::Floor
+            | Self::Ceil
+            | Self::Round
+            | Self::Sin
+            | Self::Cos
+            | Self::Tan
+            | Self::Log
+            | Self::Exp => MathArity::One,
+            Self::Pow => MathArity::Two,
+            Self::Min | Self::Max => MathArity::AtLeastOne,
+        }
+    }
+
+    pub const fn runs_direct_in_bytecode(self) -> bool {
+        match self {
+            Self::Abs | Self::Sqrt | Self::Floor | Self::Ceil => true,
+            Self::Round
+            | Self::Sin
+            | Self::Cos
+            | Self::Tan
+            | Self::Log
+            | Self::Exp
+            | Self::Pow
+            | Self::Min
+            | Self::Max => false,
+        }
+    }
+
+    pub fn apply(self, x: f64, rest: &[f64]) -> f64 {
+        match self {
+            Self::Abs => x.abs(),
+            Self::Sqrt => x.sqrt(),
+            Self::Floor => x.floor(),
+            Self::Ceil => x.ceil(),
+            Self::Round => x.round(),
+            Self::Sin => x.sin(),
+            Self::Cos => x.cos(),
+            Self::Tan => x.tan(),
+            Self::Log => x.ln(),
+            Self::Exp => x.exp(),
+            Self::Pow => x.powf(rest.first().copied().unwrap_or(1.0)),
+            Self::Min => rest.iter().fold(x, |acc, v| crate::fmin(acc, *v)),
+            Self::Max => rest.iter().fold(x, |acc, v| crate::fmax(acc, *v)),
+        }
+    }
 }

@@ -1,5 +1,3 @@
-use vn_core::intrinsic_ops::math::MathOp;
-use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaProto, SsaUnOp};
 
 pub(super) fn may_collect(ssa: &SsaProto, op: &SsaOp) -> bool {
@@ -41,10 +39,7 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::ModuleSlot { .. } => true,
 
         SsaOp::IntrinsicCall { args, wire, .. } => {
-            matches!(args.as_slice(), [arg] if ssa.value_ty(*arg) == SlotKind::Float)
-                && [MathOp::Abs, MathOp::Sqrt, MathOp::Floor, MathOp::Ceil]
-                    .iter()
-                    .any(|op| op.wire() == *wire)
+            super::numeric::numeric_math(ssa, args, *wire).is_some()
         }
 
         SsaOp::Binary { op, .. } => match op {

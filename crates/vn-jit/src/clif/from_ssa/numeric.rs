@@ -1,11 +1,12 @@
+use cranelift_codegen::ir::condcodes::FloatCC;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
-use vn_core::intrinsic_ops::math::MathOp;
+use vn_core::intrinsic_ops::math::{MathArity, MathOp};
 use vn_core::{IntKind, NumKind, ValueConv};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaProto;
 
-use super::super::emit::{box_f64, box_int};
+use super::super::emit::{box_f64, box_int, call_helper_f64};
 use super::{call, heap, load_value, Ctx, Out};
 use vn_types::ssa::ValueId;
 
@@ -13,14 +14,58 @@ fn exec_ctx(ctx: &Ctx<'_>) -> Value {
     heap::exec_ctx(ctx)
 }
 
-fn float_instruction(b: &mut FunctionBuilder, ctx: &Ctx<'_>, wire: u8, x: Value) -> Option<Value> {
-    Some(match wire {
-        w if w == MathOp::Abs as u8 => b.ins().fabs(x),
-        w if w == MathOp::Sqrt as u8 => b.ins().sqrt(x),
-        w if w == MathOp::Floor as u8 && ctx.has_round => b.ins().floor(x),
-        w if w == MathOp::Ceil as u8 && ctx.has_round => b.ins().ceil(x),
-        _ => return None,
-    })
+pub(super) fn numeric_math(ssa: &SsaProto, args: &[ValueId], wire: u8) -> Option<MathOp> {
+    let op = MathOp::of_wire(wire)?;
+    let arity_fits = match op.arity() {
+        MathArity::One => args.len() == 1,
+        MathArity::Two => args.len() == 2,
+        MathArity::AtLeastOne => !args.is_empty(),
+    };
+    let all_float = args.iter().all(|arg| ssa.value_ty(*arg) == SlotKind::Float);
+    (arity_fits && all_float).then_some(op)
+}
+
+fn round_half_away(b: &mut FunctionBuilder, x: Value) -> Value {
+    let whole = b.ins().trunc(x);
+    let diff = b.ins().fsub(x, whole);
+    let gap = b.ins().fabs(diff);
+    let half = b.ins().f64const(0.5);
+    let reaches_half = b.ins().fcmp(FloatCC::GreaterThanOrEqual, gap, half);
+    let one = b.ins().f64const(1.0);
+    let step = b.ins().fcopysign(one, x);
+    let away = b.ins().fadd(whole, step);
+    b.ins().select(reaches_half, away, whole)
+}
+
+fn math_instruction(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    op: MathOp,
+    operands: &[Value],
+) -> Value {
+    let x = operands[0];
+    match op {
+        MathOp::Abs => b.ins().fabs(x),
+        MathOp::Sqrt => b.ins().sqrt(x),
+        MathOp::Floor if ctx.has_round => b.ins().floor(x),
+        MathOp::Floor => call_helper_f64(b, ctx.cc, ctx.helpers.math_floor, &[x]),
+        MathOp::Ceil if ctx.has_round => b.ins().ceil(x),
+        MathOp::Ceil => call_helper_f64(b, ctx.cc, ctx.helpers.math_ceil, &[x]),
+        MathOp::Round if ctx.has_round => round_half_away(b, x),
+        MathOp::Round => call_helper_f64(b, ctx.cc, ctx.helpers.math_round, &[x]),
+        MathOp::Sin => call_helper_f64(b, ctx.cc, ctx.helpers.math_sin, &[x]),
+        MathOp::Cos => call_helper_f64(b, ctx.cc, ctx.helpers.math_cos, &[x]),
+        MathOp::Tan => call_helper_f64(b, ctx.cc, ctx.helpers.math_tan, &[x]),
+        MathOp::Log => call_helper_f64(b, ctx.cc, ctx.helpers.math_log, &[x]),
+        MathOp::Exp => call_helper_f64(b, ctx.cc, ctx.helpers.math_exp, &[x]),
+        MathOp::Pow => call_helper_f64(b, ctx.cc, ctx.helpers.math_pow, &[x, operands[1]]),
+        MathOp::Min => operands[1..]
+            .iter()
+            .fold(x, |acc, next| b.ins().fmin(acc, *next)),
+        MathOp::Max => operands[1..]
+            .iter()
+            .fold(x, |acc, next| b.ins().fmax(acc, *next)),
+    }
 }
 
 pub(super) fn emit_intrinsic(
@@ -32,18 +77,18 @@ pub(super) fn emit_intrinsic(
     wire: u8,
     dest: Option<ValueId>,
 ) -> Result<Out, String> {
-    if let [arg] = args
-        && ctx.ssa.value_ty(*arg) == SlotKind::Float
-    {
-        let x = load_value(b, ctx, values, *arg)?;
-        if let Some(r) = float_instruction(b, ctx, wire, x) {
-            let float_dest = dest.is_some_and(|d| ctx.ssa.value_ty(d) == SlotKind::Float);
-            return Ok(if float_dest {
-                Out::Native(r)
-            } else {
-                Out::Boxed(box_f64(b, r))
-            });
+    if let Some(op) = numeric_math(ctx.ssa, args, wire) {
+        let mut operands = Vec::with_capacity(args.len());
+        for arg in args {
+            operands.push(load_value(b, ctx, values, *arg)?);
         }
+        let result = math_instruction(b, ctx, op, &operands);
+        let float_dest = dest.is_some_and(|d| ctx.ssa.value_ty(d) == SlotKind::Float);
+        return Ok(if float_dest {
+            Out::Native(result)
+        } else {
+            Out::Boxed(box_f64(b, result))
+        });
     }
     let ectx = exec_ctx(ctx);
     let receiver = heap::boxed_value(b, ctx, values, object)?;

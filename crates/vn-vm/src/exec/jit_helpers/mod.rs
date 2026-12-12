@@ -8,6 +8,7 @@ pub(crate) mod construct;
 pub(crate) mod generators;
 pub(crate) mod indexing;
 pub(crate) mod intrinsics;
+pub(crate) mod math;
 pub(crate) mod modules;
 pub(crate) mod natives;
 pub(crate) mod objects;

@@ -32,6 +32,23 @@ pub(in crate::clif) fn call_helper(
     b.inst_results(call)[0]
 }
 
+pub(in crate::clif) fn call_helper_f64(
+    b: &mut FunctionBuilder,
+    cc: cranelift_codegen::isa::CallConv,
+    helper: usize,
+    args: &[cranelift_codegen::ir::Value],
+) -> cranelift_codegen::ir::Value {
+    let mut sig = Signature::new(cc);
+    for _ in 0..args.len() {
+        sig.params.push(AbiParam::new(types::F64));
+    }
+    sig.returns.push(AbiParam::new(types::F64));
+    let sig_ref = b.import_signature(sig);
+    let ptr = crate::clif::reloc::helper_value(b, helper);
+    let call = b.ins().call_indirect(sig_ref, ptr, args);
+    b.inst_results(call)[0]
+}
+
 pub(in crate::clif) fn call_helper_void(
     b: &mut FunctionBuilder,
     cc: cranelift_codegen::isa::CallConv,
