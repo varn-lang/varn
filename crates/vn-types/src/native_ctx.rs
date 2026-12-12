@@ -141,6 +141,29 @@ pub trait NativeCtx: crate::Buffers {
     }
     fn array_for_each(&self, arr: VmValue, f: &mut dyn FnMut(VmValue, usize));
     fn array_repack(&mut self, _arr: VmValue, _storage: vn_core::ArrayStorage) {}
+    fn array_find(
+        &self,
+        _arr: VmValue,
+        _needle: VmValue,
+        _from_end: bool,
+    ) -> crate::vm_value::Found {
+        crate::vm_value::Found::Unsupported
+    }
+    fn array_fill_range(
+        &mut self,
+        _arr: VmValue,
+        _value: VmValue,
+        _start: usize,
+        _end: usize,
+    ) -> bool {
+        false
+    }
+    fn array_reverse(&mut self, _arr: VmValue) -> bool {
+        false
+    }
+    fn array_slice(&mut self, _arr: VmValue, _start: usize, _end: usize) -> Option<VmValue> {
+        None
+    }
 
     fn get_field(&self, obj: VmValue, key: &str) -> Option<VmValue>;
     fn set_field(&mut self, obj: VmValue, key: &str, val: VmValue);

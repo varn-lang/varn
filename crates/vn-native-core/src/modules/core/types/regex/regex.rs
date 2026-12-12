@@ -228,7 +228,7 @@ natives! {
             let mut index = CharIndex::new(text);
             re.captures_iter(text)
                 .map(|caps| match_record(ctx, &caps, &mut index))
-                .collect()
+                .collect::<Vec<_>>()
         },
         replace(ctx, this, text, replacement) => of_instance(ctx, this).replacen(text, 1, replacement).into_owned(),
         replaceAll(ctx, this, text, replacement) => of_instance(ctx, this).replace_all(text, replacement).into_owned(),

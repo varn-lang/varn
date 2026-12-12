@@ -64,3 +64,55 @@ pub(crate) fn array_for_each(heap: &Heap, arr: VmValue, f: &mut dyn FnMut(VmValu
         }
     }
 }
+
+pub(crate) fn array_find(
+    heap: &Heap,
+    arr: VmValue,
+    needle: VmValue,
+    from_end: bool,
+) -> vn_types::vm_value::Found {
+    if arr.is_heap()
+        && let Some(HeapObj::Array(a) | HeapObj::Tuple(a)) = heap.get(arr.as_heap())
+    {
+        return a.find(needle, from_end);
+    }
+    vn_types::vm_value::Found::Unsupported
+}
+
+pub(crate) fn array_fill_range(
+    heap: &Heap,
+    arr: VmValue,
+    value: VmValue,
+    start: usize,
+    end: usize,
+) -> bool {
+    if arr.is_heap()
+        && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())
+    {
+        return a.fill_range(value, start, end);
+    }
+    false
+}
+
+pub(crate) fn array_reverse(heap: &Heap, arr: VmValue) -> bool {
+    if arr.is_heap()
+        && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())
+    {
+        return a.reverse_in_place();
+    }
+    false
+}
+
+pub(crate) fn array_slice_repr(
+    heap: &Heap,
+    arr: VmValue,
+    start: usize,
+    end: usize,
+) -> Option<vn_types::vm_value::ArrayRepr> {
+    if arr.is_heap()
+        && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())
+    {
+        return a.slice_repr(start, end);
+    }
+    None
+}

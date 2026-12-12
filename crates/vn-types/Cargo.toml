@@ -14,6 +14,7 @@ required-features = ["dev-tools"]
 dev-tools = []
 
 [dependencies]
+vn-simd = { path = "../vn-simd" }
 vn-core    = { path = "../vn-core" }
 
 memchr       = { workspace = true }

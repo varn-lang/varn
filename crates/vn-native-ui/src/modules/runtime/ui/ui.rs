@@ -400,6 +400,6 @@ natives! {
                 }
                 .alloc(ctx)
             })
-            .collect())
+            .collect::<Vec<_>>())
     },
 }

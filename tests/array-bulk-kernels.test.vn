@@ -1,0 +1,173 @@
+import { describe, it, expect } from "std:test";
+
+function ramp(n: int): int[] {
+    const out: int[] = [];
+    for(let i = 0; i < n; i = i + 1) {
+        out.push(i * 3 + 1);
+    }
+    return out;
+}
+
+function searchesEveryLength(): bool {
+    let ok = true;
+    for(let n = 0; n < 200; n = n + 1) {
+        const a = ramp(n);
+        for(let at = 0; at < n; at = at + 1) {
+            const needle = at * 3 + 1;
+            const found = a.indexOf(needle);
+            ok = ok && found == at;
+            ok = ok && a.lastIndexOf(needle) == at;
+            ok = ok && a.includes(needle);
+        }
+        ok = ok && !a.includes(-5);
+        ok = ok && a.indexOf(-5) == null;
+        ok = ok && a.lastIndexOf(-5) == null;
+    }
+    return ok;
+}
+
+function firstAndLastOfDuplicates(): bool {
+    const a: int[] = [];
+    for(let i = 0; i < 300; i = i + 1) {
+        a.push(i % 7);
+    }
+    return a.indexOf(3) == 3 && a.lastIndexOf(3) == 297 && a.indexOf(6) == 6 && a.lastIndexOf(6) == 293;
+}
+
+function floatSemantics(): bool {
+    const a: float[] = [1.5, 0.0, -0.0, 0.0 / 0.0, 2.5];
+    let ok = true;
+    ok = ok && a.indexOf(2.5) == 4;
+    ok = ok && a.indexOf(0.0) == 1;
+    ok = ok && a.indexOf(-0.0) == 1;
+    ok = ok && a.lastIndexOf(0.0) == 2;
+    ok = ok && !a.includes(0.0 / 0.0);
+    ok = ok && a.indexOf(0.0 / 0.0) == null;
+    return ok;
+}
+
+function charAndBool(): bool {
+    const c: char[] = ['a', 'b', 'c', 'b'];
+    const b: bool[] = [false, false, true, false];
+    return c.indexOf('b') == 1 && c.lastIndexOf('b') == 3 && !c.includes('z')
+        && b.indexOf(true) == 2 && b.lastIndexOf(false) == 3;
+}
+
+function narrowStorages(): bool {
+    const small: u8[] = [1, 2, 3, 250];
+    const signed: i32[] = [-5, 7, -2147483648, 2147483647];
+    const half: f32[] = [0.5, -1.5, 3.25];
+    let ok = true;
+    ok = ok && small.indexOf(250 as u8) == 3;
+    ok = ok && !small.includes(4 as u8);
+    ok = ok && signed.indexOf(-2147483648 as i32) == 2;
+    ok = ok && signed.lastIndexOf(2147483647 as i32) == 3;
+    ok = ok && half.indexOf(-1.5 as f32) == 1;
+    ok = ok && !half.includes(0.1 as f32);
+    return ok;
+}
+
+function stringsStillCompareByValue(): bool {
+    const words: str[] = ["alpha", "beta", "gamma"];
+    const key = "ga" + "mma";
+    return words.indexOf(key) == 2 && words.includes("beta") && !words.includes("delta");
+}
+
+function nullableArrays(): bool {
+    const a: (int | null)[] = [1, null, 3, null];
+    return a.indexOf(null) == 1 && a.lastIndexOf(null) == 3 && a.indexOf(3) == 2 && !a.includes(9);
+}
+
+function fillRanges(): bool {
+    let ok = true;
+    const a = ramp(10);
+    a.fill(0, 2, 5);
+    ok = ok && a[1] == 4 && a[2] == 0 && a[4] == 0 && a[5] == 16;
+    const b = ramp(10);
+    b.fill(9, -3);
+    ok = ok && b[6] == 19 && b[7] == 9 && b[9] == 9;
+    const c = ramp(10);
+    c.fill(5, 4, 4);
+    ok = ok && c[4] == 13;
+    const d = ramp(10);
+    d.fill(8, 20, 30);
+    ok = ok && d[9] == 28;
+    const e = ramp(10);
+    const same = e.fill(1);
+    ok = ok && sameValue(same, e) && e[0] == 1 && e[9] == 1;
+    const f: float[] = [1.0, 2.0, 3.0];
+    f.fill(0.5, 1);
+    ok = ok && f[0] == 1.0 && f[1] == 0.5 && f[2] == 0.5;
+    return ok;
+}
+
+function reverses(): bool {
+    let ok = true;
+    for(let n = 0; n < 40; n = n + 1) {
+        const a = ramp(n);
+        a.reverse();
+        for(let i = 0; i < n; i = i + 1) {
+            ok = ok && a[i] == (n - 1 - i) * 3 + 1;
+        }
+    }
+    const words: str[] = ["a", "b", "c"];
+    words.reverse();
+    ok = ok && words[0] == "c" && words[2] == "a";
+    const maybe: (int | null)[] = [1, null, 3];
+    maybe.reverse();
+    ok = ok && maybe[0] == 3 && maybe[1] == null && maybe[2] == 1;
+    return ok;
+}
+
+function slicesAreIndependent(): bool {
+    const a = ramp(10);
+    const b = a.slice(2, 6);
+    let ok = b.length == 4 && b[0] == 7 && b[3] == 16;
+    b[0] = -1;
+    ok = ok && a[2] == 7;
+    a[3] = -2;
+    ok = ok && b[1] == 10;
+    const tail = a.slice(-3);
+    ok = ok && tail.length == 3 && tail[0] == 22 && tail[2] == 28;
+    ok = ok && a.slice(5, 2).length == 0;
+    ok = ok && a.slice().length == 10;
+    const words: str[] = ["x", "y", "z"];
+    const copy = words.slice(1);
+    ok = ok && copy.length == 2 && copy[0] == "y";
+    const f: float[] = [0.5, 1.5, 2.5];
+    ok = ok && f.slice(1)[0] == 1.5;
+    return ok;
+}
+
+await describe("bulk array operations over packed storage", async () => {
+    await it("finds every element at every length around the block size", async () => {
+        expect(searchesEveryLength()).toBeTruthy();
+    });
+    await it("returns the first and the last of repeated values", async () => {
+        expect(firstAndLastOfDuplicates()).toBeTruthy();
+    });
+    await it("keeps float equality: NaN is never found, -0 equals 0", async () => {
+        expect(floatSemantics()).toBeTruthy();
+    });
+    await it("searches char and bool arrays", async () => {
+        expect(charAndBool()).toBeTruthy();
+    });
+    await it("searches narrow integer and f32 storages", async () => {
+        expect(narrowStorages()).toBeTruthy();
+    });
+    await it("still compares strings by value", async () => {
+        expect(stringsStillCompareByValue()).toBeTruthy();
+    });
+    await it("searches arrays of nullable values", async () => {
+        expect(nullableArrays()).toBeTruthy();
+    });
+    await it("fills ranges with negative and out-of-range bounds", async () => {
+        expect(fillRanges()).toBeTruthy();
+    });
+    await it("reverses in place at every length", async () => {
+        expect(reverses()).toBeTruthy();
+    });
+    await it("slices into independent arrays", async () => {
+        expect(slicesAreIndependent()).toBeTruthy();
+    });
+});

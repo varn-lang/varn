@@ -137,6 +137,28 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_set(&mut self.heap, arr, idx, val)
     }
 
+    fn array_find(
+        &self,
+        arr: VmValue,
+        needle: VmValue,
+        from_end: bool,
+    ) -> vn_types::vm_value::Found {
+        crate::heap_array::array_find(&self.heap, arr, needle, from_end)
+    }
+
+    fn array_fill_range(&mut self, arr: VmValue, value: VmValue, start: usize, end: usize) -> bool {
+        crate::heap_array::array_fill_range(&self.heap, arr, value, start, end)
+    }
+
+    fn array_reverse(&mut self, arr: VmValue) -> bool {
+        crate::heap_array::array_reverse(&self.heap, arr)
+    }
+
+    fn array_slice(&mut self, arr: VmValue, start: usize, end: usize) -> Option<VmValue> {
+        let repr = crate::heap_array::array_slice_repr(&self.heap, arr, start, end)?;
+        Some(self.heap.alloc_array_repr(false, repr))
+    }
+
     fn array_push(&mut self, arr: VmValue, val: VmValue) {
         crate::heap_array::array_push(&mut self.heap, arr, val)
     }

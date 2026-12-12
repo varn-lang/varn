@@ -1,0 +1,10 @@
+[package]
+name = "vn-simd"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+pulp = { workspace = true }
+
+[lints]
+workspace = true

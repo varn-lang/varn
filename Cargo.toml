@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/vn-core",
+    "crates/vn-simd",
     "crates/vn-toolchain",
     "crates/vn-lexer",
     "crates/vn-parser",
@@ -51,6 +52,7 @@ members = [
 resolver = "2"
 default-members = [
     "crates/vn-core",
+    "crates/vn-simd",
     "crates/vn-toolchain",
     "crates/vn-lexer",
     "crates/vn-parser",
@@ -102,6 +104,7 @@ edition = "2024"
 
 [workspace.dependencies]
 rustc-hash   = "1.1.0"
+pulp         = "0.22"
 libc         = "0.2"
 xxhash-rust  = { version = "0.8.19", features = ["xxh3", "const_xxh3"] }
 console      = "0.16"

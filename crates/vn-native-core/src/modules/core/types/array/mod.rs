@@ -3,6 +3,7 @@
 mod ordering;
 
 use vn_macros::natives;
+use vn_types::vm_value::Found;
 use vn_types::{NativeCtx, NativeError, VmValue, VnArray};
 
 
@@ -113,13 +114,16 @@ natives! {
             let len = this.len(ctx) as i64;
             let si = norm_idx(start.unwrap_or(0), len);
             let ei = norm_idx(end.unwrap_or(len), len).max(si);
+            if let Some(copied) = ctx.array_slice(this.raw(), si, ei) {
+                return copied;
+            }
             let mut items = Vec::with_capacity(ei.saturating_sub(si));
             for i in si..ei {
                 if let Some(v) = this.get(ctx, i) {
                     items.push(v);
                 }
             }
-            items
+            ctx.alloc_array_inferred(items)
         },
         at(ctx, this, index) => {
             let len = this.len(ctx) as i64;
@@ -138,9 +142,14 @@ natives! {
                     let index = ctx.int_val(index as i64);
                     ctx.alloc_tuple(vec![index, item])
                 })
-                .collect()
+                .collect::<Vec<_>>()
         },
         includes(ctx, this, search) => {
+            match ctx.array_find(this.raw(), search, false) {
+                Found::At(_) => return true,
+                Found::Absent => return false,
+                Found::Unsupported => {}
+            }
             let len = this.len(ctx);
             for i in 0..len {
                 if let Some(v) = this.get(ctx, i)
@@ -151,6 +160,11 @@ natives! {
             false
         },
         indexOf(ctx, this, search) => {
+            match ctx.array_find(this.raw(), search, false) {
+                Found::At(at) => return Some(at as i64),
+                Found::Absent => return None,
+                Found::Unsupported => {}
+            }
             let len = this.len(ctx);
             for i in 0..len {
                 if let Some(v) = this.get(ctx, i)
@@ -161,6 +175,11 @@ natives! {
             None
         },
         lastIndexOf(ctx, this, search) => {
+            match ctx.array_find(this.raw(), search, true) {
+                Found::At(at) => return Some(at as i64),
+                Found::Absent => return None,
+                Found::Unsupported => {}
+            }
             let len = this.len(ctx);
             for i in (0..len).rev() {
                 if let Some(v) = this.get(ctx, i)
@@ -193,12 +212,18 @@ natives! {
             let len = this.len(ctx) as i64;
             let si = norm_idx(start.unwrap_or(0), len);
             let ei = norm_idx(end.unwrap_or(len), len);
+            if si >= ei || ctx.array_fill_range(this.raw(), value, si, ei) {
+                return this.raw();
+            }
             for i in si..ei {
                 this.set(ctx, i, value);
             }
             this.raw()
         },
         reverse(ctx, this) => {
+            if ctx.array_reverse(this.raw()) {
+                return this.raw();
+            }
             let mut items = this.to_vec(ctx);
             items.reverse();
             for (i, v) in items.iter().enumerate() {
