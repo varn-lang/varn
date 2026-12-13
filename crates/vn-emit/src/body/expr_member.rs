@@ -200,9 +200,13 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Dynamic(_) => ty,
             };
             let node_ty = self.keyed_read_ty(obj.ty, node_ty);
+            let present = TirExpr {
+                ty: obj.ty.non_nullable(self.tt),
+                ..obj.clone()
+            };
             let read = TirExpr {
                 kind: TirExprKind::Index {
-                    object: Box::new(obj.clone()),
+                    object: Box::new(present),
                     index: Box::new(index),
                 },
                 ty: node_ty,

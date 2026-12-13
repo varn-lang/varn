@@ -158,7 +158,8 @@ impl<'m> Builder<'m> {
         } else if matches!(
             self.value_ty(obj),
             BackendTy::Array(_) | BackendTy::Tuple(_)
-        ) {
+        ) || matches!(object.ty, BackendTy::Array(_) | BackendTy::Tuple(_))
+        {
             SsaOp::ArrayGetIndex {
                 object: obj,
                 index: idx,
