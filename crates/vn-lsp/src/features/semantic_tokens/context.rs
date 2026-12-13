@@ -192,18 +192,22 @@ pub(crate) fn parameter_signature(state: &DocumentState, index: usize) -> Option
     let mut depth = 0usize;
     let mut last = annotation.checked_sub(1)?;
     for (offset, tok) in tokens[annotation..].iter().enumerate() {
-        match tok.kind {
-            TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::LAngle => {
-                depth += 1;
+        let kind = tok.kind;
+        if matches!(
+            kind,
+            TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::LAngle
+        ) {
+            depth += 1;
+        } else if matches!(
+            kind,
+            TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace | TokenKind::RAngle
+        ) {
+            if depth == 0 {
+                break;
             }
-            TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace | TokenKind::RAngle => {
-                if depth == 0 {
-                    break;
-                }
-                depth -= 1;
-            }
-            TokenKind::Comma | TokenKind::Eq if depth == 0 => break,
-            _ => {}
+            depth -= 1;
+        } else if depth == 0 && matches!(kind, TokenKind::Comma | TokenKind::Eq) {
+            break;
         }
         last = annotation + offset;
     }
