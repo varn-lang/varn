@@ -130,7 +130,12 @@ impl Coverage {
 
     fn walk_function(&mut self, f: &TirFunction) {
         self.function = f.name.clone();
-        for ty in f.params.iter().chain(&f.locals) {
+        for (index, ty) in f.params.iter().enumerate() {
+            if f.type_args_param != Some(index as u32) {
+                self.slot(*ty);
+            }
+        }
+        for ty in &f.locals {
             self.slot(*ty);
         }
         self.slot(f.return_ty);
