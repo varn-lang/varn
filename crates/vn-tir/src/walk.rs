@@ -25,6 +25,9 @@ pub fn class_def_exprs_mut(def: &mut TirClassDef, f: &mut impl FnMut(&mut TirExp
     for p in &mut def.property_decorators {
         p.decorators.iter_mut().for_each(|e| expr_mut(e, f));
     }
+    for (_, init) in &mut def.field_defaults {
+        expr_mut(init, f);
+    }
     for v in &mut def.variants {
         v.const_args
             .iter_mut()

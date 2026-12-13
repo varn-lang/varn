@@ -151,10 +151,46 @@ pub(super) fn check_res(
                             ));
                         }
                     }
-                    None => errors.push(VerifyError::new(
-                        format!("field slot {slot} on a receiver that is not a class"),
-                        e.span,
-                    )),
+                    None => {
+                        let ok = match object.ty.non_nullable(&m.types) {
+                            BackendTy::Enum(en) => m
+                                .enum_info(en)
+                                .is_some_and(|info| (*slot as usize) < info.fields.len()),
+                            BackendTy::Literal(_)
+                            | BackendTy::Num(_)
+                            | BackendTy::Bool
+                            | BackendTy::Char
+                            | BackendTy::Str
+                            | BackendTy::Bytes
+                            | BackendTy::Decimal
+                            | BackendTy::BigInt
+                            | BackendTy::Array(_)
+                            | BackendTy::Map(..)
+                            | BackendTy::Set(_)
+                            | BackendTy::Range(_)
+                            | BackendTy::Task(_)
+                            | BackendTy::Generator(_)
+                            | BackendTy::AsyncGenerator(_)
+                            | BackendTy::ClassObject(_)
+                            | BackendTy::TaskHandle(_)
+                            | BackendTy::Tuple(_)
+                            | BackendTy::Class(_)
+                            | BackendTy::Fn(_)
+                            | BackendTy::Nullable(_)
+                            | BackendTy::Void
+                            | BackendTy::Never
+                            | BackendTy::Record(_)
+                            | BackendTy::Dynamic(_) => false,
+                        };
+                        if !ok {
+                            errors.push(VerifyError::new(
+                                format!(
+                                    "field slot {slot} on a receiver that is neither a class nor an enum with that field"
+                                ),
+                                e.span,
+                            ));
+                        }
+                    }
                 }
             }
         }

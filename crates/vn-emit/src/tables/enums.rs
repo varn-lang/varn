@@ -26,6 +26,18 @@ pub(super) fn build_enums(
             let info = EnumInfo {
                 name: name.clone(),
                 binding: Some(name.clone()),
+                fields: enum_fields(
+                    bind.type_members
+                        .enums
+                        .get(name)
+                        .into_iter()
+                        .flatten()
+                        .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
+                    table,
+                    interner,
+                    tt,
+                    names,
+                ),
                 members: enum_members(
                     bind.type_members
                         .enums
@@ -60,6 +72,49 @@ pub(super) fn build_enums(
             };
             tt.close_params();
             info
+        })
+        .collect()
+}
+
+pub(super) fn enum_fields<'a>(
+    members: impl Iterator<
+        Item = (
+            ClassMemberKind,
+            &'a Arc<str>,
+            &'a vn_sem::types::Type,
+            u32,
+            bool,
+            bool,
+        ),
+    >,
+    table: &CheckerTyTable,
+    interner: &AtomInterner,
+    tt: &mut TyTable,
+    names: &dyn NameResolver,
+) -> Vec<vn_tir::FieldInfo> {
+    let mut ordered: Vec<_> = members
+        .filter(|(kind, _, _, _, is_static, is_abstract)| {
+            !is_static
+                && !is_abstract
+                && match kind {
+                    ClassMemberKind::Property | ClassMemberKind::Variable => true,
+                    ClassMemberKind::Method
+                    | ClassMemberKind::Function
+                    | ClassMemberKind::Constructor
+                    | ClassMemberKind::Getter
+                    | ClassMemberKind::Setter
+                    | ClassMemberKind::Type(_) => false,
+                }
+        })
+        .collect();
+    ordered.sort_by_key(|m| m.3);
+    ordered
+        .into_iter()
+        .enumerate()
+        .map(|(slot, (_, name, ty, _, _, _))| vn_tir::FieldInfo {
+            name: name.clone(),
+            ty: lower_type(ty, table, interner, tt, names),
+            slot: slot as u16,
         })
         .collect()
 }

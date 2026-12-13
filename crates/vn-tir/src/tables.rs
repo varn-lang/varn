@@ -167,10 +167,19 @@ pub struct EnumInfo {
     pub name: Arc<str>,
     pub binding: Option<Arc<str>>,
     pub variants: Vec<VariantInfo>,
+    pub fields: Vec<FieldInfo>,
     pub members: Vec<VtableEntry>,
 }
 
 impl EnumInfo {
+    pub fn field(&self, name: &str) -> Option<&FieldInfo> {
+        self.fields.iter().find(|f| f.name.as_ref() == name)
+    }
+
+    pub fn payload_slot(&self, index: usize) -> u16 {
+        (self.fields.len() + index) as u16
+    }
+
     pub fn member_slot(&self, name: &str) -> Option<u16> {
         self.members
             .iter()

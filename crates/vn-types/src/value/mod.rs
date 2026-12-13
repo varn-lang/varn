@@ -122,6 +122,7 @@ pub struct VariantDef {
     pub enum_name: Arc<str>,
     pub variant_name: Arc<str>,
     pub tag: i64,
+    pub shared: usize,
     pub fields: Vec<Arc<str>>,
 }
 
@@ -149,12 +150,14 @@ impl EnumVariantData {
     }
 
     pub fn instantiate(&self, args: &[crate::vm_value::VmValue]) -> Self {
-        let arity = self.def.fields.len();
-        let slots = (0..arity)
+        let shared = self.def.shared;
+        let slots = (0..self.def.fields.len())
             .map(|i| {
-                args.get(i)
-                    .copied()
-                    .unwrap_or(crate::vm_value::VmValue::null())
+                match i.checked_sub(shared) {
+                    None => self.slots.get(i).copied(),
+                    Some(payload) => args.get(payload).copied(),
+                }
+                .unwrap_or(crate::vm_value::VmValue::null())
             })
             .collect();
         Self {

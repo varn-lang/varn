@@ -31,20 +31,49 @@ impl<'m> Builder<'m> {
         self.values[v.0 as usize].ty
     }
 
-    pub(super) fn compact_field(
+    pub(super) fn field_access(
         &self,
         obj_ty: BackendTy,
         slot: u16,
-    ) -> Option<(u32, Option<vn_core::FieldKind>)> {
-        let BackendTy::Class(c) = obj_ty.non_nullable(&self.tir.types) else {
-            return None;
-        };
-        let f = self
-            .tir
-            .class(c)?
-            .layout
-            .get_field_by_index(slot as usize)?;
-        Some((f.offset, f.kind))
+    ) -> Option<(u32, vn_core::FieldAccess)> {
+        match obj_ty.non_nullable(&self.tir.types) {
+            BackendTy::Class(c) => {
+                let f = self
+                    .tir
+                    .class(c)?
+                    .layout
+                    .get_field_by_index(slot as usize)?;
+                Some((f.offset, vn_core::FieldAccess::Compact(f.kind)))
+            }
+            BackendTy::Enum(id) => {
+                let declared = (slot as usize) < self.tir.enum_info(id)?.fields.len();
+                declared.then_some((0, vn_core::FieldAccess::Slot))
+            }
+            BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Record(_)
+            | BackendTy::Dynamic(_) => None,
+        }
     }
 
     pub(super) fn block_mut(&mut self, id: BlockId) -> &mut Block {

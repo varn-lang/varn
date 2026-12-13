@@ -1,0 +1,47 @@
+import { describe, it, expect } from "std:test";
+
+enum Status {
+    Ok(200, "OK"),
+    Gone(410, "Gone");
+
+    code: int
+    message: str
+
+    constructor(code: int, message: str) {
+        this.code = code
+        this.message = message
+    }
+
+    describe(): str {
+        return `${this.message}:${this.code}`
+    }
+}
+
+enum Shape {
+    Circle(radius: int),
+    Square(side: int);
+
+    sides: int = 0
+
+    area(): int {
+        return match (this) {
+            Circle(r) => r * r * 3,
+            Square(s) => s * s
+        };
+    }
+}
+
+await describe("enum declared fields", async () => {
+    await it("are read and written through fixed slots", async () => {
+        const status = Status.Gone;
+        expect(status.code).toBe(410);
+        expect(status.message).toBe("Gone");
+        expect(status.describe()).toBe("Gone:410");
+    });
+    await it("stay with a variant that also carries a payload", async () => {
+        const circle = Shape.Circle(2);
+        expect(circle.sides).toBe(0);
+        expect(circle.area()).toBe(12);
+        expect(Shape.Square(3).area()).toBe(9);
+    });
+});

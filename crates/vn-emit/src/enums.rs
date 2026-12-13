@@ -76,11 +76,14 @@ fn emit_enum_in_scope(
                     .find(|v| v.name.as_ref() == member_name)
             })
             .map_or(position as i64, |variant| variant.tag);
-        let fields: Vec<Arc<str>> = m
-            .payload_fields
+        let fields: Vec<Arc<str>> = shared_fields
             .iter()
-            .map(|f| ctx.interner.resolve(f.name))
-            .chain(shared_fields.iter().copied())
+            .copied()
+            .chain(
+                m.payload_fields
+                    .iter()
+                    .map(|f| ctx.interner.resolve(f.name)),
+            )
             .map(Arc::from)
             .collect();
         let arity = en.body.iter().find_map(|member| match member {
@@ -372,6 +375,26 @@ fn emit_enum_in_scope(
                             decorators: decos,
                         });
                     }
+                }
+                if !modifiers.is_static
+                    && let Some(e) = init
+                    && let Some(slot) = shared_fields
+                        .iter()
+                        .position(|field| *field == ctx.interner.resolve(*key))
+                {
+                    let (pre, x) = lower_outer(
+                        *e,
+                        ast_arena,
+                        ctx,
+                        expr_table,
+                        types,
+                        out,
+                        out.len() as u32,
+                        None,
+                        name.rsplit_once("::").map(|(outer, _)| outer),
+                    );
+                    def.prelude.extend(pre);
+                    def.field_defaults.push((slot as u16, x));
                 }
                 if modifiers.is_static {
                     let init_x = init.map(|e| {

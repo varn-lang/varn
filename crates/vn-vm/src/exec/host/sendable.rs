@@ -134,6 +134,7 @@ pub(super) fn to_sendable(
                         enum_name: d.def.enum_name.to_string(),
                         variant_name: d.def.variant_name.to_string(),
                         variant_tag: d.tag(),
+                        shared: d.def.shared,
                         fields: d.def.fields.iter().map(|f| f.to_string()).collect(),
                         slots,
                     },

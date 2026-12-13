@@ -277,6 +277,11 @@ impl<'a> FnEmitter<'a> {
 
         let mut cond = self.and_cond(guard, cond);
         let mut binds = Vec::new();
+        let shared = self
+            .m
+            .enums
+            .get(eid.0 as usize)
+            .map_or(0, |info| info.fields.len() as u16);
         let read = |at: usize| {
             let fty = payload.get(at).copied().unwrap_or_else(|| {
                 unreachable!("a variant pattern binds no more than its payload")
@@ -285,7 +290,7 @@ impl<'a> FnEmitter<'a> {
                 kind: TirExprKind::VariantPayload {
                     value: Box::new(s.clone()),
                     tag,
-                    field: at as u16,
+                    field: shared + at as u16,
                 },
                 ty: fty,
                 res: Resolution::EnumVariant { enum_id: eid, tag },

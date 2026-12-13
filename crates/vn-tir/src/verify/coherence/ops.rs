@@ -188,7 +188,10 @@ pub(super) fn check_variant_payload(
     let BackendTy::Enum(id) = value.ty.non_nullable(&m.types) else {
         return;
     };
-    let Some(variant) = m.enum_info(id).and_then(|ei| ei.variant_at(tag)) else {
+    let Some(info) = m.enum_info(id) else {
+        return;
+    };
+    let Some(variant) = info.variant_at(tag) else {
         errors.push(VerifyError::new(
             format!(
                 "VariantPayload names tag {tag}, which EnumId({}) has no variant for",
@@ -198,7 +201,10 @@ pub(super) fn check_variant_payload(
         ));
         return;
     };
-    let Some(&field_ty) = variant.payload.get(field as usize) else {
+    let Some(&field_ty) = (field as usize)
+        .checked_sub(info.fields.len())
+        .and_then(|payload| variant.payload.get(payload))
+    else {
         errors.push(VerifyError::new(
             format!(
                 "VariantPayload field {field} is out of range for variant `{}`",

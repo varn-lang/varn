@@ -31,11 +31,22 @@ impl<'m> Builder<'m> {
                         enum_name: def.name.clone(),
                         variant_name: v.name.clone(),
                         tag: v.tag,
+                        shared: enum_info.map_or(0, |info| info.fields.len()),
                         fields: v.fields.clone(),
                     }),
                 },
                 BackendTy::Dynamic(DynReason::Runtime),
             );
+            for (slot, init) in &def.field_defaults {
+                let value = self.lower_expr(init)?;
+                self.emit_effect(SsaOp::SetFixedField {
+                    object: variant_v,
+                    value,
+                    slot: *slot,
+                    offset: 0,
+                    access: vn_core::FieldAccess::Slot,
+                });
+            }
             self.emit_effect(SsaOp::DefineMember {
                 class: class_v,
                 name: v.name.clone(),

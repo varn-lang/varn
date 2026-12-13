@@ -138,6 +138,7 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
                     enum_name: ::std::sync::Arc::from(#name::NAME),
                     variant_name: ::std::sync::Arc::from(variant.name()),
                     tag: variant.tag(),
+                    shared: 0,
                     fields: ::std::vec::Vec::new(),
                 });
                 let mut data = ::vn_types::value::EnumVariantData::unit(def);

@@ -248,6 +248,27 @@ impl<'a> FnEmitter<'a> {
                 };
             }
         }
+        if let BackendTy::Enum(id) = obj.ty.non_nullable(self.tt)
+            && let Some(field) = self
+                .m
+                .enums
+                .get(id.0 as usize)
+                .and_then(|info| info.field(&name))
+        {
+            let keeps_checked = ty == field.ty
+                || ty == field.ty.non_nullable(self.tt)
+                || (matches!(field.ty, BackendTy::Dynamic(_))
+                    && !matches!(ty, BackendTy::Dynamic(_)));
+            return TirExpr {
+                kind: TirExprKind::Field {
+                    object: Box::new(obj),
+                    name,
+                },
+                ty: if keeps_checked { ty } else { field.ty },
+                res: Resolution::FieldSlot(field.slot),
+                span,
+            };
+        }
         let method = if read && let BackendTy::Class(class) = recv_ty.non_nullable(self.tt) {
             self.m
                 .classes

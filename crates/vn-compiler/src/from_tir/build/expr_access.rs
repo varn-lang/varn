@@ -18,12 +18,12 @@ impl<'m> Builder<'m> {
         }
         let obj = self.lower_expr(object)?;
         let kind = match res {
-            Resolution::FieldSlot(slot) => match self.compact_field(object.ty, *slot) {
-                Some((offset, kind)) => SsaOp::GetFixedField {
+            Resolution::FieldSlot(slot) => match self.field_access(object.ty, *slot) {
+                Some((offset, access)) => SsaOp::GetFixedField {
                     object: obj,
                     slot: *slot,
                     offset,
-                    access: vn_core::FieldAccess::Compact(kind),
+                    access,
                 },
                 None => SsaOp::GetProperty {
                     object: obj,

@@ -85,13 +85,13 @@ impl<'m> Builder<'m> {
             TirExprKind::Field { object, name } => {
                 let obj = self.lower_expr(object)?;
                 let kind = match &target.res {
-                    Resolution::FieldSlot(slot) => match self.compact_field(object.ty, *slot) {
-                        Some((offset, tag)) => SsaOp::SetFixedField {
+                    Resolution::FieldSlot(slot) => match self.field_access(object.ty, *slot) {
+                        Some((offset, access)) => SsaOp::SetFixedField {
                             object: obj,
                             value,
                             slot: *slot,
                             offset,
-                            access: vn_core::FieldAccess::Compact(tag),
+                            access,
                         },
                         None => SsaOp::SetProperty {
                             object: obj,

@@ -78,6 +78,8 @@ pub struct TirClassDef {
     pub static_blocks: Vec<FnId>,
 
     pub variants: Vec<TirVariantDef>,
+
+    pub field_defaults: Vec<(u16, TirExpr)>,
 }
 
 #[derive(Debug, Clone)]

@@ -38,6 +38,7 @@ pub struct SendEnumVariant {
     pub enum_name: String,
     pub variant_name: String,
     pub variant_tag: i64,
+    pub shared: usize,
     pub fields: Vec<String>,
     pub slots: Vec<SendValue>,
 }
@@ -193,6 +194,7 @@ impl SendValue {
                     enum_name: Arc::from(ev.enum_name.as_str()),
                     variant_name: Arc::from(ev.variant_name.as_str()),
                     tag: ev.variant_tag,
+                    shared: ev.shared,
                     fields: ev.fields.iter().map(|f| Arc::from(f.as_str())).collect(),
                 });
                 ctx.alloc_enum_variant(crate::value::EnumVariantData {
