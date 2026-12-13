@@ -20,7 +20,7 @@ pub use host_abi::{
     JitStrLayout, JIT_HELPERS_VERSION, NATIVE_FRAMELESS,
 };
 pub use image::{
-    native_callable, patch_rel32, AbsSym, Activation, CodeImage, EpochSource, InstalledCode,
+    native_callable, patch_call, AbsSym, Activation, CodeImage, EpochSource, InstalledCode,
     NativeShape, Resolver, UnwindRecord,
 };
 pub use key::image_key;

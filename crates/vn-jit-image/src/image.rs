@@ -145,10 +145,27 @@ impl NativeShape {
     }
 }
 
-pub fn patch_rel32(buf: &mut [u8], site: usize, target: usize) -> Result<(), String> {
+#[cfg(target_arch = "x86_64")]
+pub fn patch_call(buf: &mut [u8], site: usize, target: usize) -> Result<(), String> {
     let disp = target as i64 - (site as i64 + 4);
     let disp = i32::try_from(disp).map_err(|_| "clif: rel32 out of range".to_string())?;
     buf[site..site + 4].copy_from_slice(&disp.to_le_bytes());
+    Ok(())
+}
+
+#[cfg(target_arch = "aarch64")]
+pub fn patch_call(buf: &mut [u8], site: usize, target: usize) -> Result<(), String> {
+    const IMM26_MASK: u32 = 0x03ff_ffff;
+    let words = (target as i64 - site as i64) >> 2;
+    if !(-(1 << 25)..(1 << 25)).contains(&words) {
+        return Err("clif: bl out of range".to_string());
+    }
+    let word = buf
+        .get_mut(site..site + 4)
+        .ok_or("clif: call reloc out of bounds")?;
+    let instruction = u32::from_le_bytes([word[0], word[1], word[2], word[3]]);
+    let patched = (instruction & !IMM26_MASK) | (words as u32 & IMM26_MASK);
+    word.copy_from_slice(&patched.to_le_bytes());
     Ok(())
 }
 
@@ -292,7 +309,7 @@ impl CodeImage {
                 slice[entry + 8..entry + 12].copy_from_slice(&(info_at as u32).to_le_bytes());
             }
             for &(site, target) in &self.call_relocs {
-                patch_rel32(slice, site as usize, target as usize)?;
+                patch_call(slice, site as usize, target as usize)?;
             }
             for &(off, sym) in &self.abs_relocs {
                 let value = natives.resolve(sym)?;

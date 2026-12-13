@@ -37,8 +37,20 @@ fn windows_unwind_bytes(
     Ok(Some(bytes.into_boxed_slice()))
 }
 
+fn call_reloc_shape(
+    isa: &OwnedTargetIsa,
+) -> Result<(cranelift_codegen::binemit::Reloc, i64), String> {
+    use cranelift_codegen::binemit::Reloc;
+    match isa.triple().architecture {
+        target_lexicon::Architecture::X86_64 => Ok((Reloc::X86CallPCRel4, -4)),
+        target_lexicon::Architecture::Aarch64(_) => Ok((Reloc::Arm64Call, 0)),
+        other => Err(format!("clif: no call relocation for {other}")),
+    }
+}
+
 pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<CompiledPiece, String> {
     let names = func.params.user_named_funcs().clone();
+    let (call_kind, call_addend) = call_reloc_shape(isa)?;
     super::with_ctx(func, isa.as_ref(), |compiled| {
         let mut call_reloc_offsets = Vec::new();
         let mut abs_relocs = Vec::new();
@@ -57,8 +69,11 @@ pub(super) fn compile_piece(func: Function, isa: &OwnedTargetIsa) -> Result<Comp
                         abs_relocs.push((reloc.offset, sym));
                         continue;
                     }
-                    if reloc.addend != -4 {
-                        return Err(format!("clif: unexpected reloc addend {}", reloc.addend));
+                    if reloc.kind != call_kind || reloc.addend != call_addend {
+                        return Err(format!(
+                            "clif: unexpected call reloc {:?}+{}",
+                            reloc.kind, reloc.addend
+                        ));
                     }
                     call_reloc_offsets.push(reloc.offset as usize);
                 }
