@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [ "main", "master", "develop" ]
+    paths-ignore:
+      - ".github/workflows/arm-diag.yml"
   pull_request:
     branches: [ "main", "master", "develop" ]
 
