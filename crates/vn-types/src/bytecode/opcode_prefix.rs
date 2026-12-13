@@ -96,6 +96,7 @@ pub(super) fn prefix(op: OpCode) -> Option<&'static str> {
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
+        | OpCode::CallNativeOpSpread
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

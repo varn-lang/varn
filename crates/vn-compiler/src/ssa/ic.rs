@@ -202,6 +202,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::SuperInvokeSlot { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
+        | SsaOp::CallNativeSpread { .. }
         | SsaOp::BuildArraySpread { .. }
         | SsaOp::BuildObjectSpread { .. } => 0,
     }

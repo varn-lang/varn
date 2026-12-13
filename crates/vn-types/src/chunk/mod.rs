@@ -218,6 +218,7 @@ impl Chunk {
             | OpCode::MakeEnumVariant
             | OpCode::GetEnumTag
             | OpCode::GetEnumName
+            | OpCode::CallNativeOpSpread
             | OpCode::Await
             | OpCode::Spawn
             | OpCode::GenFrame

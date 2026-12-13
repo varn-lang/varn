@@ -173,6 +173,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::SuperInvokeSlot { .. }
                 | SsaOp::ExtensionCall { .. }
                 | SsaOp::CallSpread { .. }
+                | SsaOp::CallNativeSpread { .. }
                 | SsaOp::BuildArraySpread { .. }
                 | SsaOp::BuildObjectSpread { .. } => {}
             }

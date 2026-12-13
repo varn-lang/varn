@@ -32,7 +32,7 @@ fn collect(proto: &FunctionProto, library: &Library, required: &mut BTreeSet<Str
                     }
                 }
             }
-        } else if op == OpCode::CallNativeOp {
+        } else if matches!(op, OpCode::CallNativeOp | OpCode::CallNativeOpSpread) {
             let module = instr.constants.iter().find_map(|&index| {
                 let PoolEntry::Literal(Literal::Int(id)) = constants.get(index)? else {
                     return None;

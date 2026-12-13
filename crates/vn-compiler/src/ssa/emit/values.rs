@@ -252,6 +252,14 @@ pub(super) fn emit_value(
             calls::emit_extension_call(chunk, d, func, *slot, *recv, args, reg, call_base, line)?;
         }
 
+        SsaOp::CallNativeSpread {
+            object,
+            args,
+            op_id,
+        } => {
+            calls::emit_call_native_spread(chunk, d, *object, args, *op_id, reg, call_base, line);
+        }
+
         SsaOp::CallSpread {
             callee,
             receiver,

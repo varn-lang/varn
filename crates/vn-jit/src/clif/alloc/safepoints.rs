@@ -43,6 +43,7 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::StrConcat
                     | OpCode::BuildStr
                     | OpCode::CallNativeOp
+                    | OpCode::CallNativeOpSpread
                     | OpCode::Add
                     | OpCode::Sub
                     | OpCode::Mul

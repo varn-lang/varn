@@ -117,6 +117,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         BuildArraySpread { .. }
         | BuildObjectSpread { .. }
         | CallSpread { .. }
+        | CallNativeSpread { .. }
         | ObjectRest { .. } => false,
 
         Call { .. }

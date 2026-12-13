@@ -111,6 +111,7 @@ pub(crate) fn exec_generic_binary(
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
+        | OpCode::CallNativeOpSpread
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame
@@ -299,6 +300,7 @@ pub(crate) fn exec_unary(
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
+        | OpCode::CallNativeOpSpread
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

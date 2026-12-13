@@ -213,6 +213,33 @@ pub(super) fn emit_extension_call(
     Ok(())
 }
 
+pub(super) fn emit_call_native_spread(
+    chunk: &mut Chunk,
+    d: u8,
+    object: Value,
+    args: &[vn_types::ssa::SsaSpread<Value>],
+    op_id: u64,
+    reg: &[u8],
+    call_base: u8,
+    line: u32,
+) {
+    chunk.emit_rr(OpCode::Move, call_base, reg[object.0 as usize], line);
+    for (i, arg) in args.iter().enumerate() {
+        let op = if arg.spread {
+            OpCode::WrapSpread
+        } else {
+            OpCode::Move
+        };
+        chunk.emit_rr(op, call_base + 1 + i as u8, reg[arg.value.0 as usize], line);
+    }
+    let arg_count = (args.len() + 1) as u16;
+    let cidx = chunk.add_int(op_id as i64);
+    chunk.write(Chunk::pack_op(OpCode::CallNativeOpSpread, call_base), line);
+    chunk.write(cidx, line);
+    chunk.write(arg_count, line);
+    chunk.emit_rr(OpCode::Move, d, call_base, line);
+}
+
 pub(super) fn emit_call_spread(
     chunk: &mut Chunk,
     d: u8,

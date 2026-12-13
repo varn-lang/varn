@@ -176,6 +176,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::SuperInvokeSlot { .. }
                 | SsaOp::ExtensionCall { .. }
                 | SsaOp::CallSpread { .. }
+                | SsaOp::CallNativeSpread { .. }
                 | SsaOp::BuildArraySpread { .. }
                 | SsaOp::BuildObjectSpread { .. } => Some(SsaOp::ConstBool(false)),
                 SsaOp::MapGetIndex { .. } | SsaOp::MapSetIndex { .. } => None,
@@ -271,6 +272,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::SuperInvokeSlot { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
+        | SsaOp::CallNativeSpread { .. }
         | SsaOp::BuildArraySpread { .. }
         | SsaOp::BuildObjectSpread { .. } => None,
     }

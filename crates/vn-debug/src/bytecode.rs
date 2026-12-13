@@ -39,8 +39,8 @@ fn op_color(op: OpCode) -> &'static str {
         | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag
         | GetEnumName | Await | GenFrame | GenLoad | GenStore | GenSave | GenRestore
         | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex | ArraySetIndex | BytesGetIndex
-        | BytesSetIndex | CallNativeOp | IntrinsicDirect | BuildMap | MapGetIndex | MapSetIndex
-        | Convert | BytesLength => "",
+        | BytesSetIndex | CallNativeOp | CallNativeOpSpread | IntrinsicDirect | BuildMap
+        | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
     }
 }
 

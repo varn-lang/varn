@@ -33,6 +33,19 @@ await describe("Array push and unshift are variadic", async () => {
         expect(pairs.length).toBe(4);
     });
 
+    await it("a spread into a native rest parameter keeps the call static, also in a hot loop", async () => {
+        const hot: int[] = [];
+        const pair = [7, 8];
+        for (let i = 0; i < 20000; i++) {
+            hot.push(...pair);
+        }
+        expect(hot.length).toBe(40000);
+        expect(hot[39999]).toBe(8);
+        const spliced = [1, 2, 3];
+        spliced.splice(1, 1, ...pair);
+        expect(spliced.join(",")).toBe("1,7,8,3");
+    });
+
     await it("a plain array argument next to a spread is one item, not more spread", async () => {
         const countOf = (...xs: int[][]): int => xs.length;
         const base = [[1], [2]];

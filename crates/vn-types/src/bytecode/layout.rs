@@ -256,7 +256,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
                 run(hi(0), byte(lo(1)), RunKind::CallArgs),
             ],
         ),
-        O::CallNativeOp => (
+        O::CallNativeOp | O::CallNativeOpSpread => (
             3,
             vec![
                 w(hi(0)),

@@ -217,6 +217,7 @@ pub(crate) fn exec_misc_op(
         | OpCode::ArraySetIndex
         | OpCode::BytesSetIndex
         | OpCode::CallNativeOp
+        | OpCode::CallNativeOpSpread
         | OpCode::IntrinsicDirect
         | OpCode::LoadNativeGlobalIdx
         | OpCode::BuildMap

@@ -272,6 +272,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::SuperInvokeSlot { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
+        | SsaOp::CallNativeSpread { .. }
         | SsaOp::BuildArraySpread { .. }
         | SsaOp::BuildObjectSpread { .. } => {}
     }

@@ -16,9 +16,11 @@ impl<'a> FnEmitter<'a> {
         call: Option<AstId>,
         span: Span,
     ) -> TirExpr {
-        let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
+        let spreadable = targs
+            .iter()
+            .all(|a| matches!(a, TirArg::Expr(_) | TirArg::Spread(_)));
 
-        if all_positional
+        if spreadable
             && let Some(cls) = self.core_class_name(recv.ty)
             && let Some(&op_id) = self.m.core_ops.get(&(Arc::from(cls), Arc::clone(&name)))
         {
@@ -34,7 +36,8 @@ impl<'a> FnEmitter<'a> {
             };
         }
 
-        if all_positional
+        if matches!(targs.first(), Some(TirArg::Expr(_)))
+            && spreadable
             && let Some(op_id) =
                 self.core_static_op(&recv, &name, crate::module_globals::CoreStaticKind::Method)
         {

@@ -46,7 +46,7 @@ pub(crate) fn exec_native_op(
             (cx.store_call_result(frame_idx, first_reg, result))?;
         }
 
-        OpCode::CallNativeOp => {
+        OpCode::CallNativeOp | OpCode::CallNativeOpSpread => {
             let cidx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
             let total = vn_vm::exec::fetch::peek_word_at(code, *ip, 1) as usize;
             *ip += 2;
@@ -85,16 +85,30 @@ pub(crate) fn exec_native_op(
                 .unwrap_or(0);
             let receiver = cx.stack.box_reg(base, first_reg);
 
-            let result = (cx.call_native_with_receiver(
-                f,
-                mask,
-                receiver,
-                vn_vm::exec::method_args::MethodArgs::Regs {
-                    base,
-                    start: first_reg + 1,
-                    count: total - 1,
-                },
-            ))?;
+            let result = if op == OpCode::CallNativeOpSpread {
+                let staged: Vec<_> = (0..total - 1)
+                    .map(|i| cx.stack.box_reg(base, first_reg + 1 + i))
+                    .collect();
+                let mut expanded = Vec::with_capacity(staged.len());
+                vn_vm::exec::calls::expand_spread_args(&mut cx.heap, staged, &mut expanded);
+                (cx.call_native_with_receiver(
+                    f,
+                    mask,
+                    receiver,
+                    vn_vm::exec::method_args::MethodArgs::Boxed(&expanded),
+                ))?
+            } else {
+                (cx.call_native_with_receiver(
+                    f,
+                    mask,
+                    receiver,
+                    vn_vm::exec::method_args::MethodArgs::Regs {
+                        base,
+                        start: first_reg + 1,
+                        count: total - 1,
+                    },
+                ))?
+            };
             (cx.store_call_result(frame_idx, first_reg, result))?;
         }
 

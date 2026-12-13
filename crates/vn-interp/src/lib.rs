@@ -330,7 +330,10 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                     let frame_idx2 = ctx.frames.len() - 1;
                     ip = ctx.frames[frame_idx2].ip;
                 }
-                OpCode::Intrinsic | OpCode::IntrinsicDirect | OpCode::CallNativeOp => {
+                OpCode::Intrinsic
+                | OpCode::IntrinsicDirect
+                | OpCode::CallNativeOp
+                | OpCode::CallNativeOpSpread => {
                     tryv!(exec_native_op(
                         ctx, op, code, &mut ip, frame_idx, first_reg, closure
                     ));

@@ -156,6 +156,7 @@ fn window_size(kind: &SsaOp) -> u32 {
 
         SsaOp::ExtensionCall { args, .. } => args.len() as u32 + 2,
         SsaOp::CallSpread { args, .. } => args.len() as u32 + 1,
+        SsaOp::CallNativeSpread { args, .. } => args.len() as u32 + 1,
 
         SsaOp::BuildArraySpread { .. }
         | SsaOp::ConstInt(_)

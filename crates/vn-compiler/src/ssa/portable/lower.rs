@@ -224,6 +224,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         | SsaOp::SuperInvokeSlot { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
+        | SsaOp::CallNativeSpread { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::StoreModuleSlot { .. }
         | SsaOp::Spawn { .. } => (None, None),

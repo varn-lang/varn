@@ -100,6 +100,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::SuperInvokeSlot { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
+        | SsaOp::CallNativeSpread { .. }
         | SsaOp::BuildArraySpread { .. }
         | SsaOp::BuildObjectSpread { .. } => None,
     }

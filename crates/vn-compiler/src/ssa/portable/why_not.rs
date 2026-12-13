@@ -108,6 +108,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::SuperInvokeSlot { .. }
         | other @ SsaOp::ExtensionCall { .. }
         | other @ SsaOp::CallSpread { .. }
+        | other @ SsaOp::CallNativeSpread { .. }
         | other @ SsaOp::BuildArraySpread { .. }
         | other @ SsaOp::BuildObjectSpread { .. } => {
             let full = format!("{other:?}");

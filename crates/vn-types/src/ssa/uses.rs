@@ -157,6 +157,10 @@ impl SsaOp {
                 f(*start);
                 f(*end);
             }
+            SsaOp::CallNativeSpread { object, args, .. } => {
+                f(*object);
+                args.iter().for_each(|e| f(e.value));
+            }
             SsaOp::CallSpread {
                 callee,
                 receiver,
@@ -337,6 +341,10 @@ impl SsaOp {
             SsaOp::Range { start, end, .. } => {
                 f(start);
                 f(end);
+            }
+            SsaOp::CallNativeSpread { object, args, .. } => {
+                f(object);
+                args.iter_mut().for_each(|e| f(&mut e.value));
             }
             SsaOp::CallSpread {
                 callee,

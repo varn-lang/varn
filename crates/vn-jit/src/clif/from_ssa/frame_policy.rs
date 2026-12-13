@@ -18,6 +18,7 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &SsaOp) -> bool {
             | SsaOp::SuperInvokeSlot { .. }
             | SsaOp::ExtensionCall { .. }
             | SsaOp::CallSpread { .. }
+            | SsaOp::CallNativeSpread { .. }
             | SsaOp::GetProperty { .. }
             | SsaOp::SetProperty { .. }
             | SsaOp::GetIndex { .. }
@@ -74,6 +75,7 @@ pub(super) fn needs_frame(ssa: &SsaProto, op: &SsaOp) -> bool {
             | SsaOp::SuperInvokeSlot { .. }
             | SsaOp::ExtensionCall { .. }
             | SsaOp::CallSpread { .. }
+            | SsaOp::CallNativeSpread { .. }
             | SsaOp::LoadModule { .. }
             | SsaOp::ModuleSlot { .. }
             | SsaOp::StoreModuleSlot { .. }

@@ -219,6 +219,7 @@ pub struct JitHelpers {
     pub jit_call_method_window: usize,
     pub jit_invoke_slot_window: usize,
     pub jit_super_invoke_slot_window: usize,
+    pub jit_call_native_spread_window: usize,
     pub jit_call_native_window: usize,
     pub jit_call_self_window: usize,
     pub jit_call_spread_window: usize,

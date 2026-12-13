@@ -201,6 +201,7 @@ pub(crate) fn exec_imm(
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
+        | OpCode::CallNativeOpSpread
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

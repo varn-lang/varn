@@ -375,6 +375,12 @@ pub enum SsaOp {
         args: Vec<ValueId>,
     },
 
+    CallNativeSpread {
+        object: ValueId,
+        args: Vec<SsaSpread>,
+        op_id: u64,
+    },
+
     CallSpread {
         callee: ValueId,
         receiver: Option<ValueId>,

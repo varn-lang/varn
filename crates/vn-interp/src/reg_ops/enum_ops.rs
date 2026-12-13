@@ -150,6 +150,7 @@ pub(crate) fn exec_module_op_reg(
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
+        | OpCode::CallNativeOpSpread
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

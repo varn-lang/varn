@@ -116,6 +116,46 @@ pub(super) fn extension_call(
     Ok(Some(Some(Out::Boxed(r))))
 }
 
+pub(super) fn call_native_spread(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &mut [Option<Value>],
+    object: ValueId,
+    args: &[vn_types::ssa::SsaSpread],
+    op_id: u64,
+) -> Result<Option<Option<Out>>, String> {
+    let ectx = exec_ctx(ctx);
+    let h = ctx.helpers;
+    let mut vals = Vec::with_capacity(args.len() + 1);
+    vals.push(boxed_value(b, ctx, values, object)?);
+    for s in args {
+        let v = boxed_value(b, ctx, values, s.value)?;
+        if s.spread {
+            let (t, p) = b.ins().isplit(v);
+            crate::clif::from_ssa::exceptions::call_checked(b, ctx, h.wrap_spread, &[ectx, t, p])?;
+            vals.push(native(b, ectx, h));
+        } else {
+            vals.push(v);
+        }
+    }
+    let (addr, _) = stage(b, ctx, &vals);
+    let slot = {
+        let mut natives = ctx.natives.borrow_mut();
+        natives.push(op_id);
+        natives.len() - 1
+    };
+    let fn_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Native(slot as u32));
+    let op_v = b.ins().iconst(types::I64, op_id as i64);
+    let total = b.ins().iconst(types::I64, vals.len() as i64);
+    crate::clif::from_ssa::exceptions::call_checked(
+        b,
+        ctx,
+        h.jit_call_native_spread_window,
+        &[ectx, fn_v, op_v, addr, total],
+    )?;
+    Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
+}
+
 pub(super) fn call_spread(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

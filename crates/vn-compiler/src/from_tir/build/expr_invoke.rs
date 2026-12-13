@@ -194,6 +194,19 @@ impl<'m> Builder<'m> {
         ty: BackendTy,
     ) -> Result<Value> {
         let r = self.lower_expr(recv)?;
+        if let Resolution::NativeOp(op_id) = res
+            && args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_)))
+        {
+            let (spread_args, _) = self.lower_spreadable(args)?;
+            return Ok(self.emit(
+                SsaOp::CallNativeSpread {
+                    object: r,
+                    args: spread_args,
+                    op_id: *op_id,
+                },
+                ty,
+            ));
+        }
         if args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_))) {
             let bound = match res {
                 Resolution::VtableSlot(slot) => self.emit(
