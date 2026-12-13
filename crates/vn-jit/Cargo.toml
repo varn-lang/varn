@@ -7,7 +7,7 @@ edition.workspace = true
 vn-core = { path = "../vn-core" }
 vn-types = { path = "../vn-types" }
 vn-jit-image = { path = "../vn-jit-image" }
-cranelift-frontend = { version = "0.136.2" }
+cranelift-frontend = { version = "0.138.1" }
 cranelift-native = { version = "0.136.2" }
 target-lexicon = "0.13.5"
 rustc-hash = { workspace = true }
