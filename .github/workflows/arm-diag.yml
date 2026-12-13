@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  arm:
+  quick-parallel:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -15,15 +15,38 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: "."
-      - name: Build
-        run: cargo build --profile quick --bin vn
-      - name: Suite with JIT, one worker
-        continue-on-error: true
+      - run: cargo build --profile quick --bin vn
+      - name: Suite, all workers, cache off
         env:
+          VN_JIT_CACHE: "off"
           RUST_BACKTRACE: "1"
-        run: target/quick/vn test "tests/*.test.vn" --jobs 1
-      - name: Suite without JIT, one worker
-        continue-on-error: true
+        run: target/quick/vn test "tests/*.test.vn"
+
+  dist-plain:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+      - run: cargo build --profile dist --bin vn
+      - name: Suite, all workers, cache off
         env:
-          VN_NO_JIT: "1"
-        run: target/quick/vn test "tests/*.test.vn" --jobs 1
+          VN_JIT_CACHE: "off"
+          RUST_BACKTRACE: "1"
+        run: target/dist/vn test "tests/*.test.vn"
+
+  dist-instrumented:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+      - name: Instrumented training run
+        shell: pwsh
+        run: ./scripts/dist-build.ps1 -Target aarch64-unknown-linux-gnu
