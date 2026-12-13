@@ -1,0 +1,29 @@
+name: ARM diagnostic
+
+on:
+  push:
+    paths:
+      - .github/workflows/arm-diag.yml
+  workflow_dispatch:
+
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+      - name: Build
+        run: cargo build --profile quick --bin vn
+      - name: Suite with JIT, one worker
+        continue-on-error: true
+        env:
+          RUST_BACKTRACE: "1"
+        run: target/quick/vn test "tests/*.test.vn" --jobs 1
+      - name: Suite without JIT, one worker
+        continue-on-error: true
+        env:
+          VN_NO_JIT: "1"
+        run: target/quick/vn test "tests/*.test.vn" --jobs 1
