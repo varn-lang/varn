@@ -85,7 +85,7 @@ pub enum SsaOp {
 
     ConstBigInt(std::sync::Arc<str>),
 
-    ConstDecimal(bigdecimal::BigDecimal),
+    ConstDecimal(#[serde(with = "decimal_text")] bigdecimal::BigDecimal),
     ConstType(std::sync::Arc<str>),
 
     MakeEnumVariant {
@@ -429,4 +429,19 @@ pub enum SsaOp {
     GenSave,
 
     GenRestore,
+}
+
+mod decimal_text {
+    use bigdecimal::BigDecimal;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &BigDecimal, ser: S) -> Result<S::Ok, S::Error> {
+        ser.serialize_str(&value.to_plain_string())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<BigDecimal, D::Error> {
+        String::deserialize(de)?
+            .parse()
+            .map_err(|_| serde::de::Error::custom("malformed decimal constant"))
+    }
 }
