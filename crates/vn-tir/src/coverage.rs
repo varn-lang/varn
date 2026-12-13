@@ -186,7 +186,9 @@ impl Coverage {
     fn walk_expr(&mut self, e: &TirExpr) {
         self.nodes += 1;
 
-        if let BackendTy::Dynamic(r) = e.ty {
+        if let BackendTy::Dynamic(r) = e.ty
+            && !matches!(e.kind, TirExprKind::TypeArgs(_))
+        {
             self.dynamics[reason_index(r)] += 1;
             self.lose(Some(e.span.start), r, false);
         }
