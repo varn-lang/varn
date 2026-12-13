@@ -68,6 +68,25 @@ pub struct JitExit {
     pub fp: usize,
 }
 
+#[cfg(target_arch = "x86_64")]
+unsafe fn return_address_of(exit: JitExit) -> usize {
+    unsafe { *((exit.sp - 8) as *const usize) }
+}
+
+#[cfg(target_arch = "aarch64")]
+unsafe fn return_address_of(exit: JitExit) -> usize {
+    let mut record: usize;
+    unsafe { std::arch::asm!("mov {}, x29", out(reg) record, options(nomem, nostack)) };
+    while record != 0 {
+        let caller = unsafe { *(record as *const usize) };
+        if caller == exit.fp {
+            return unsafe { *((record + 8) as *const usize) };
+        }
+        record = caller;
+    }
+    0
+}
+
 pub unsafe fn for_each_slot(exit: JitExit, mut visit: impl FnMut(*mut VmValue)) {
     if exit.sp == 0 {
         return;
@@ -75,7 +94,7 @@ pub unsafe fn for_each_slot(exit: JitExit, mut visit: impl FnMut(*mut VmValue)) 
     let code = CODE.read().expect("stack roots registry");
     let mut sp = exit.sp;
     let mut fp = exit.fp;
-    let mut ra = unsafe { *((sp - 8) as *const usize) };
+    let mut ra = unsafe { return_address_of(exit) };
     loop {
         let Some((start, range)) = code.range(..=ra).next_back() else {
             return;

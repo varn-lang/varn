@@ -165,6 +165,8 @@ jobs:
   release:
     name: Release (${{ matrix.target }})
     timeout-minutes: 60
+    env:
+      RUSTFLAGS: ${{ contains(matrix.target, 'aarch64') && '-Cforce-frame-pointers=yes' || '' }}
     runs-on: ${{ matrix.os }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:

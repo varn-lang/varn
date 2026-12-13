@@ -28,6 +28,7 @@ New-Item -ItemType Directory -Force -Path $raw | Out-Null
 
 $baseFlags = @()
 if ($env:RUSTFLAGS) { $baseFlags = @($env:RUSTFLAGS -split ' ' | Where-Object { $_ }) }
+if ($Target -like 'aarch64*') { $baseFlags += '-Cforce-frame-pointers=yes' }
 
 function Invoke-Build([string[]]$Flags, [string]$TargetDir) {
     $env:CARGO_ENCODED_RUSTFLAGS = ($baseFlags + $Flags) -join [char]0x1f
