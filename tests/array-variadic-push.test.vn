@@ -32,4 +32,10 @@ await describe("Array push and unshift are variadic", async () => {
         pairs.splice(0, 0, ["z", 0]);
         expect(pairs.length).toBe(4);
     });
+
+    await it("a plain array argument next to a spread is one item, not more spread", async () => {
+        const countOf = (...xs: int[][]): int => xs.length;
+        const base = [[1], [2]];
+        expect(countOf(...base, [3, 4, 5])).toBe(3);
+    });
 });

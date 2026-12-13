@@ -66,7 +66,10 @@ pub fn expand_spread_args(
                 | HeapObj::Upvalue(_)
                 | HeapObj::Generator(_),
             )
-            | None => nv,
+            | None => {
+                out.push(nv);
+                continue;
+            }
         };
         match heap.heap_ref(inner).and_then(|i| heap.get(i)) {
             Some(HeapObj::Array(arr) | HeapObj::Tuple(arr)) => {
