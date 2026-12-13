@@ -1,0 +1,31 @@
+import { describe, it, expect } from "std:test";
+
+class Shape {
+    sides(): int { return 0 }
+    scaled(k: int): int { return k * 2 }
+}
+
+class Triangle extends Shape {
+    override sides(): int { return 3 }
+}
+
+class Square extends Shape {
+    override sides(): int { return 4 }
+    override scaled(k: int): int { return k * 3 }
+}
+
+function total(shape: Shape, rounds: int): int {
+    let sum = 0;
+    for (let i = 0; i < rounds; i++) {
+        sum += shape.sides() + shape.scaled(i);
+    }
+    return sum;
+}
+
+await describe("a method that never reads this", async () => {
+    await it("dispatches to the override in a hot loop", async () => {
+        expect(total(new Shape(), 1000)).toBe(999000);
+        expect(total(new Triangle(), 1000)).toBe(3000 + 999000);
+        expect(total(new Square(), 1000)).toBe(4000 + 1498500);
+    });
+});

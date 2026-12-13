@@ -55,8 +55,6 @@ pub(super) fn prepare<'s>(
     let frameless = !(ssa.values.iter().any(|v| is_heap(v.ty))
         || !proto.param_kinds.iter().all(|k| scalar(*k))
         || !scalar(proto.return_kind)
-        || proto.has_this
-        || ssa.has_this
         || proto.upvalue_count > 0
         || ssa.blocks.iter().any(|blk| {
             blk.insts.iter().any(|i| needs_frame(ssa, &i.op))
