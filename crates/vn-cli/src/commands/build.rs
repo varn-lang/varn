@@ -27,7 +27,9 @@ pub fn execute(session: &vn_pipeline::Session, args: BuildArgs) -> Result<(), Cl
         &compiled,
         &args.permissions,
         args.platform.as_deref(),
-        args.cpu,
+        args.cpu.unwrap_or_else(|| {
+            vn_core::cpu_level::CpuLevel::default_for_triple(args.platform.as_deref())
+        }),
         &out_path,
         args.verbose,
     )?;

@@ -396,8 +396,8 @@ pub struct BuildArgs {
     #[arg(long, value_name = "TRIPLE")]
     pub platform: Option<String>,
 
-    #[arg(long, value_name = "LEVEL", value_parser = parse_cpu_level, default_value = vn_core::cpu_level::CpuLevel::DEFAULT.name())]
-    pub cpu: vn_core::cpu_level::CpuLevel,
+    #[arg(long, value_name = "LEVEL", value_parser = parse_cpu_level)]
+    pub cpu: Option<vn_core::cpu_level::CpuLevel>,
 
     #[arg(short, long)]
     pub verbose: bool,

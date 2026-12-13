@@ -8,7 +8,19 @@ crate::named_enum! {
 }
 
 impl CpuLevel {
-    pub const DEFAULT: Self = Self::V2;
+    pub const X86_64_DEFAULT: Self = Self::V2;
+
+    pub fn default_for_triple(triple: Option<&str>) -> Self {
+        let x86_64 = match triple {
+            Some(triple) => triple.starts_with("x86_64"),
+            None => cfg!(target_arch = "x86_64"),
+        };
+        if x86_64 {
+            Self::X86_64_DEFAULT
+        } else {
+            Self::Baseline
+        }
+    }
 
     pub const fn x86_flags(self) -> &'static [&'static str] {
         match self {
