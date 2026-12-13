@@ -302,7 +302,32 @@ impl<'m> Builder<'m> {
     fn array_slot_ty(&self, array_ty: BackendTy) -> BackendTy {
         match array_ty {
             BackendTy::Array(id) if self.tir.types.contains(id) => self.tir.types.get(id),
-            _ => BackendTy::Dynamic(vn_tir::DynReason::Boxed),
+            BackendTy::Array(_)
+            | BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(_)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => BackendTy::Dynamic(vn_tir::DynReason::Boxed),
         }
     }
 
