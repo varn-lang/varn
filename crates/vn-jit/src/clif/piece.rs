@@ -41,10 +41,13 @@ fn call_reloc_shape(
     isa: &OwnedTargetIsa,
 ) -> Result<(cranelift_codegen::binemit::Reloc, i64), String> {
     use cranelift_codegen::binemit::Reloc;
-    match isa.triple().architecture {
-        target_lexicon::Architecture::X86_64 => Ok((Reloc::X86CallPCRel4, -4)),
-        target_lexicon::Architecture::Aarch64(_) => Ok((Reloc::Arm64Call, 0)),
-        other => Err(format!("clif: no call relocation for {other}")),
+    let architecture = isa.triple().architecture;
+    if architecture == target_lexicon::Architecture::X86_64 {
+        Ok((Reloc::X86CallPCRel4, -4))
+    } else if matches!(architecture, target_lexicon::Architecture::Aarch64(_)) {
+        Ok((Reloc::Arm64Call, 0))
+    } else {
+        Err(format!("clif: no call relocation for {architecture}"))
     }
 }
 
