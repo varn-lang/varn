@@ -1,0 +1,7 @@
+// expect: error[VN4110]
+enum Level {
+    Low,
+    High;
+
+    rawValue: int = 1
+}

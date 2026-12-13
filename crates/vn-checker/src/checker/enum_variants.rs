@@ -21,6 +21,18 @@ impl Checker<'_> {
         });
         let mut declared: Vec<vn_core::Atom> = Vec::new();
         self.check_enum_values(e);
+        for member in &e.body {
+            if let ClassMember::Property {
+                key,
+                key_range,
+                modifiers,
+                ..
+            } = member
+                && !modifiers.is_static
+            {
+                self.check_enum_intrinsic_clash(bind.interner.resolve(*key), *key_range);
+            }
+        }
         for variant in &e.members {
             if declared.contains(&variant.id) {
                 self.emit(
@@ -37,6 +49,10 @@ impl Checker<'_> {
             declared.push(variant.id);
             for field in &variant.payload_fields {
                 self.check_type_names(&field.ty, bind);
+                self.check_enum_intrinsic_clash(
+                    bind.interner.resolve(field.name),
+                    field.name_range,
+                );
             }
             let values = variant
                 .init
@@ -48,6 +64,24 @@ impl Checker<'_> {
             if let Some(params) = constructor {
                 self.check_variant_arguments(rec, variant, params, bind);
             }
+        }
+    }
+
+    fn check_enum_intrinsic_clash(&mut self, field: &str, range: vn_core::SourceRange) {
+        use vn_core::MemberKey;
+        let intrinsic = [MemberKey::Name, MemberKey::VariantName, MemberKey::RawValue]
+            .into_iter()
+            .any(|key| key.name() == field);
+        if intrinsic {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::DuplicateMemberName,
+                    format!(
+                        "a field named '{field}' would hide the enum member of the same name: every enum value has `name`, `variantName` and `rawValue`, so the field needs another name"
+                    ),
+                )
+                .with_range(range),
+            );
         }
     }
 

@@ -18,7 +18,7 @@ enum Status {
 
 // 3. Payload Variants & Construction (Positional & Named)
 enum Token {
-    Identifier(name: str),
+    Identifier(text: str),
     Number(value: float),
     String(value: str),
     Plus,
@@ -109,7 +109,7 @@ await describe("41 advanced enums", async () => {
         expect(Status.Error.rawValue).toBe(11)
 
         const t1 = Token.Number(123)
-        const t2 = Token.Identifier(name: "hello")
+        const t2 = Token.Identifier(text: "hello")
 
         Token.Number(
             456,
@@ -117,7 +117,7 @@ await describe("41 advanced enums", async () => {
 
         expect(t1.name).toBe("Number")
         expect(t1.value).toBe(123)
-        expect(t2.name).toBe("hello")
+        expect(t2.text).toBe("hello")
 
         // Pattern matching on payload variants
         const v1 = match (t1) {

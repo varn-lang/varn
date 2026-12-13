@@ -75,9 +75,6 @@ fn enum_variant_property(
     key: &str,
     heap: &mut Heap,
 ) -> Option<Result<VmValue, String>> {
-    if let Some(f) = ev.field(key) {
-        return Some(Ok(f));
-    }
     match MemberKey::of(key) {
         Some(MemberKey::Tag) | Some(MemberKey::RawValue) => Some(Ok(VmValue::from_int(ev.tag()))),
         Some(MemberKey::VariantName) | Some(MemberKey::Name) => {
@@ -145,6 +142,6 @@ fn enum_variant_property(
             | MemberKey::Stride
             | MemberKey::CharCode,
         )
-        | None => None,
+        | None => ev.field(key).map(Ok),
     }
 }

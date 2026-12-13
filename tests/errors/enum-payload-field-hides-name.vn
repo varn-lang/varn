@@ -1,0 +1,5 @@
+// expect: error[VN4110]
+enum Token {
+    Identifier(name: str),
+    Plus
+}
