@@ -180,6 +180,24 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
                 ));
             }
         }
+        TirExprKind::VariantName { value } => {
+            walk_expr(m, f, value, errors);
+            if e.ty != BackendTy::Str {
+                errors.push(VerifyError::new(
+                    format!("VariantName must produce Str, node says {:?}", e.ty),
+                    e.span,
+                ));
+            }
+            if !matches!(
+                value.ty.non_nullable(&m.types),
+                BackendTy::Enum(_) | BackendTy::Dynamic(_)
+            ) {
+                errors.push(VerifyError::new(
+                    format!("VariantName of {:?}, which is not an enum", value.ty),
+                    e.span,
+                ));
+            }
+        }
         TirExprKind::VariantPayload { value, tag, field } => {
             walk_expr(m, f, value, errors);
             check_variant_payload(m, e, value, *tag, *field, errors);

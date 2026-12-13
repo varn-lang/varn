@@ -193,6 +193,7 @@ pub fn inst_kind(kind: &SsaOp) -> String {
             format!("getpropmaybe {}.{name}", val(*object))
         }
         SsaOp::ModuleSlot { object, slot } => format!("moduleslot {}[{slot}]", val(*object)),
+        SsaOp::GetEnumName { operand } => format!("enumname {}", val(*operand)),
         SsaOp::GetEnumTag { operand } => format!("enumtag {}", val(*operand)),
         SsaOp::IsArray { operand } => format!("isarray {}", val(*operand)),
         SsaOp::StrLength { operand } => format!("strlen {}", val(*operand)),

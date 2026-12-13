@@ -24,6 +24,7 @@ impl<'a> FnEmitter<'a> {
             | TirExprKind::Await { .. }
             | TirExprKind::Yield { .. }
             | TirExprKind::Discriminant { .. }
+            | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
             | TirExprKind::DynamicTypeTest { .. }
@@ -84,6 +85,7 @@ impl<'a> FnEmitter<'a> {
             | other @ TirExprKind::Await { .. }
             | other @ TirExprKind::Yield { .. }
             | other @ TirExprKind::Discriminant { .. }
+            | other @ TirExprKind::VariantName { .. }
             | other @ TirExprKind::VariantPayload { .. }
             | other @ TirExprKind::TypeTest { .. }
             | other @ TirExprKind::DynamicTypeTest { .. }

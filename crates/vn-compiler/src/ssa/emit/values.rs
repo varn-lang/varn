@@ -186,6 +186,9 @@ pub(super) fn emit_value(
         SsaOp::ModuleSlot { object, slot } => {
             access::emit_module_slot(chunk, d, *object, reg, *slot, line);
         }
+        SsaOp::GetEnumName { operand } => {
+            scalars::emit_get_enum_name(chunk, d, *operand, reg, line);
+        }
         SsaOp::GetEnumTag { operand } => {
             scalars::emit_get_enum_tag(chunk, d, *operand, reg, line);
         }

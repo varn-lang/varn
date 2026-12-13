@@ -31,6 +31,10 @@ enum Shape {
     }
 }
 
+function nameOf(shape: Shape): str {
+    return shape.name;
+}
+
 await describe("enum declared fields", async () => {
     await it("are read and written through fixed slots", async () => {
         const status = Status.Gone;
@@ -43,5 +47,14 @@ await describe("enum declared fields", async () => {
         expect(circle.sides).toBe(0);
         expect(circle.area()).toBe(12);
         expect(Shape.Square(3).area()).toBe(9);
+    });
+    await it("give the variant name and tag without a lookup by name", async () => {
+        expect(Status.Gone.name).toBe("Gone");
+        expect(nameOf(Shape.Circle(1))).toBe("Circle");
+        let names = "";
+        for (let i = 0; i < 20000; i++) {
+            names = nameOf(i % 2 == 0 ? Shape.Circle(i) : Shape.Square(i));
+        }
+        expect(names).toBe("Square");
     });
 });

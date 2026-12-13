@@ -24,6 +24,7 @@ enum Key {
     TypeTest(u32, u32),
     StrLength(u32),
     EnumTag(u32),
+    EnumName(u32),
 
     FixedField(u32, u16),
     ArrayElem(u32, u32),
@@ -173,6 +174,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::IsArray { operand } => Key::IsArray(id(*operand)),
         SsaOp::StrLength { operand } => Key::StrLength(id(*operand)),
         SsaOp::GetEnumTag { operand } => Key::EnumTag(id(*operand)),
+        SsaOp::GetEnumName { operand } => Key::EnumName(id(*operand)),
 
         SsaOp::GetFixedField { object, slot, .. } => Key::FixedField(id(*object), *slot),
         SsaOp::ArrayGetIndex { object, index } => Key::ArrayElem(id(*object), id(*index)),

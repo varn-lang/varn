@@ -183,6 +183,7 @@ impl<'m> Builder<'m> {
             | TirExprKind::Await { .. }
             | TirExprKind::Yield { .. }
             | TirExprKind::Discriminant { .. }
+            | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
             | TirExprKind::DynamicTypeTest { .. }

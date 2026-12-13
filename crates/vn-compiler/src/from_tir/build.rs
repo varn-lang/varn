@@ -136,6 +136,10 @@ impl<'m> Builder<'m> {
                 let v = self.lower_expr(value)?;
                 Ok(self.emit(SsaOp::GetEnumTag { operand: v }, BackendTy::INT))
             }
+            TirExprKind::VariantName { value } => {
+                let v = self.lower_expr(value)?;
+                Ok(self.emit(SsaOp::GetEnumName { operand: v }, ty))
+            }
             TirExprKind::VariantPayload { value, field, .. } => {
                 let v = self.lower_expr(value)?;
                 Ok(self.emit(

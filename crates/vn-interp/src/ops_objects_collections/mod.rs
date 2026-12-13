@@ -162,6 +162,7 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
+        | OpCode::GetEnumName
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

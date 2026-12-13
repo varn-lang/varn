@@ -156,6 +156,7 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
             }
         }
         TirExprKind::Discriminant { value }
+        | TirExprKind::VariantName { value }
         | TirExprKind::VariantPayload { value, .. }
         | TirExprKind::TypeTest { value, .. }
         | TirExprKind::ShapeTest { value, .. } => expr_mut(value, f),

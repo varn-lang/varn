@@ -115,6 +115,7 @@ pub(crate) fn exec_generic_cmp(
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
+        | OpCode::GetEnumName
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame
@@ -331,6 +332,7 @@ pub(crate) fn exec_str_op(
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
+        | OpCode::GetEnumName
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

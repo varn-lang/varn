@@ -170,6 +170,7 @@ fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
     | SsaOp::TypeTest { .. }
     | SsaOp::IsArray { .. }
     | SsaOp::GetEnumTag { .. }
+    | SsaOp::GetEnumName { .. }
     | SsaOp::StrLength { .. } = kind
     {
         return true;
@@ -215,6 +216,7 @@ fn is_transparent(kind: &SsaOp) -> bool {
             | SsaOp::ArrayLength { .. }
             | SsaOp::BytesLength { .. }
             | SsaOp::GetEnumTag { .. }
+            | SsaOp::GetEnumName { .. }
             | SsaOp::MakeClosure { .. }
     )
 }

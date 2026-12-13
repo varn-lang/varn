@@ -325,6 +325,7 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::Await { .. }
             | vn_tir::TirExprKind::Yield { .. }
             | vn_tir::TirExprKind::Discriminant { .. }
+            | vn_tir::TirExprKind::VariantName { .. }
             | vn_tir::TirExprKind::VariantPayload { .. }
             | vn_tir::TirExprKind::TypeTest { .. }
             | vn_tir::TirExprKind::DynamicTypeTest { .. }

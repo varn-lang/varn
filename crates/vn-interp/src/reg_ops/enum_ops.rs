@@ -149,6 +149,7 @@ pub(crate) fn exec_module_op_reg(
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
+        | OpCode::GetEnumName
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

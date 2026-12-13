@@ -172,6 +172,10 @@ pub enum SsaOp {
         operand: ValueId,
     },
 
+    GetEnumName {
+        operand: ValueId,
+    },
+
     ObjectKeys {
         operand: ValueId,
     },

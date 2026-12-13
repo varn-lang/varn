@@ -203,6 +203,7 @@ pub(crate) fn exec_literals_vars_op(
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
         | OpCode::GetEnumTag
+        | OpCode::GetEnumName
         | OpCode::Await
         | OpCode::Spawn
         | OpCode::GenFrame

@@ -199,6 +199,37 @@ pub fn assert_not_null(val: VmValue) -> VmResult<()> {
     }
 }
 
+pub fn get_enum_name(val: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
+    let name = match val.is_heap().then(|| heap.get(val.as_heap())).flatten() {
+        Some(HeapObj::EnumVariant(e)) => e.def.variant_name.clone(),
+        Some(
+            HeapObj::Str(_)
+            | HeapObj::Array(_)
+            | HeapObj::Tuple(_)
+            | HeapObj::Object(_)
+            | HeapObj::Buffer(_)
+            | HeapObj::Module(_)
+            | HeapObj::FrozenModule(_)
+            | HeapObj::VmClosure(_)
+            | HeapObj::Class(_)
+            | HeapObj::NativeFn(..)
+            | HeapObj::BoundMethod(_)
+            | HeapObj::Map(_)
+            | HeapObj::Set(_)
+            | HeapObj::Task(_)
+            | HeapObj::TaskHandle(_)
+            | HeapObj::Range(_)
+            | HeapObj::BigInt(_)
+            | HeapObj::Decimal(_)
+            | HeapObj::Generator(_)
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
+        )
+        | None => return Err(RuntimeError::new("OpGetEnumName: not an enum variant")),
+    };
+    Ok(crate::heap::HeapInner::alloc_str(heap, &name))
+}
+
 pub(crate) fn get_enum_tag(val: VmValue, heap: &Heap) -> VmResult<VmValue> {
     if val.is_heap()
         && let Some(HeapObj::EnumVariant(e)) = heap.get(val.as_heap())

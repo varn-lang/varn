@@ -93,6 +93,7 @@ impl Census {
             | TirExprKind::TupleLit(_)
             | TirExprKind::ObjectLit { .. }
             | TirExprKind::Discriminant { .. }
+            | TirExprKind::VariantName { .. }
             | TirExprKind::VariantPayload { .. }
             | TirExprKind::TypeTest { .. }
             | TirExprKind::DynamicTypeTest { .. }

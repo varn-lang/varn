@@ -228,6 +228,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }
         | SsaOp::ArrayLength { .. }

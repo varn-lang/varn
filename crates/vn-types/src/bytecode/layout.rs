@@ -105,6 +105,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         | O::StrLength
         | O::BytesLength
         | O::GetEnumTag
+        | O::GetEnumName
         | O::Await
         | O::Spawn
         | O::ObjectKeys => (2, vec![w(hi(0)), r(hi(1))]),

@@ -291,6 +291,9 @@ pub(super) fn emit(
         Out::Boxed(boxed)
     } else if let SsaOp::IsArray { operand } = op {
         Out::Native(heap::emit_is_array(b, ctx, values, *operand)?)
+    } else if let SsaOp::GetEnumName { operand } = op {
+        let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.get_enum_name)?;
+        Out::Boxed(boxed)
     } else if let SsaOp::GetEnumTag { operand } = op {
         let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.get_enum_tag)?;
         Out::Native(unbox_int(b, boxed))

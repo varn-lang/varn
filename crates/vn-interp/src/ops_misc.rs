@@ -33,6 +33,13 @@ pub(crate) fn exec_misc_op(
         OpCode::PopTry => {
             vn_vm::exec::exceptions::pop_try(&mut cx.try_handlers);
         }
+        OpCode::GetEnumName => {
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
+            *ip += 1;
+            let v = cx.stack.box_reg(base, src);
+            let name = (vn_vm::exec::advanced::get_enum_name(v, &mut cx.heap))?;
+            (cx.stack.unbox_into_reg(base, first_reg, name))?;
+        }
         OpCode::GetEnumTag => {
             let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;

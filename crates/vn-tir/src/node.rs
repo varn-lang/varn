@@ -133,6 +133,10 @@ pub enum TirExprKind {
         value: Box<TirExpr>,
     },
 
+    VariantName {
+        value: Box<TirExpr>,
+    },
+
     VariantPayload {
         value: Box<TirExpr>,
         tag: i64,

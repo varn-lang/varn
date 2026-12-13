@@ -33,6 +33,18 @@ pub(crate) extern "C" fn jit_type_test(
     }
 }
 
+#[vn_macros::jit_slow(field = "get_enum_name")]
+pub(crate) extern "C" fn jit_get_enum_name(ctx: *mut ExecCtx, val_tag: u64, val_payload: u64) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let val = VmValue::from_raw_parts(val_tag, val_payload);
+        match crate::exec::advanced::get_enum_name(val, &mut ctx_ref.heap) {
+            Ok(name) => ctx_ref.jit.native_result = name,
+            Err(e) => jit_propagate_error(ctx_ref, e),
+        }
+    }
+}
+
 #[vn_macros::jit_slow(field = "get_enum_tag")]
 pub(crate) extern "C" fn jit_get_enum_tag(ctx: *mut ExecCtx, val_tag: u64, val_payload: u64) {
     unsafe {

@@ -51,6 +51,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | Cast { .. }
         | IsArray { .. }
         | GetEnumTag { .. }
+        | GetEnumName { .. }
         | ObjectKeys { .. } => true,
 
         StrLength { .. } | ArrayLength { .. } | BytesLength { .. } => true,

@@ -242,7 +242,9 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
                 check_expr(m, f, v, errors);
             }
         }
-        TirExprKind::Discriminant { value } => check_expr(m, f, value, errors),
+        TirExprKind::Discriminant { value } | TirExprKind::VariantName { value } => {
+            check_expr(m, f, value, errors)
+        }
         TirExprKind::VariantPayload { value, .. } => check_expr(m, f, value, errors),
         TirExprKind::TypeTest { value, class } => {
             if m.class(*class).is_none() {

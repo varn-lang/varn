@@ -93,6 +93,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::GetPropertyMaybe { .. }
         | other @ SsaOp::ModuleSlot { .. }
         | other @ SsaOp::GetEnumTag { .. }
+        | other @ SsaOp::GetEnumName { .. }
         | other @ SsaOp::IsArray { .. }
         | other @ SsaOp::StrLength { .. }
         | other @ SsaOp::ArrayLength { .. }

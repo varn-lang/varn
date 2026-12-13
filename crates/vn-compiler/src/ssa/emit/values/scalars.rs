@@ -151,6 +151,10 @@ pub(super) fn emit_to_string(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8
     chunk.emit_rr(OpCode::ToString, d, reg[operand.0 as usize], line);
 }
 
+pub(super) fn emit_get_enum_name(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], line: u32) {
+    chunk.emit_rr(OpCode::GetEnumName, d, reg[operand.0 as usize], line);
+}
+
 pub(super) fn emit_get_enum_tag(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], line: u32) {
     chunk.emit_rr(OpCode::GetEnumTag, d, reg[operand.0 as usize], line);
 }

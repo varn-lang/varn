@@ -103,18 +103,29 @@ impl<'a> FnEmitter<'a> {
                 };
             }
         }
-        if read
-            && name.as_ref() == vn_core::MemberKey::RawValue.name()
-            && matches!(obj.ty.non_nullable(self.tt), BackendTy::Enum(_))
-        {
-            return TirExpr {
-                kind: TirExprKind::Discriminant {
-                    value: Box::new(obj),
-                },
-                ty: BackendTy::INT,
-                res: Resolution::None,
-                span,
-            };
+        if read && matches!(obj.ty.non_nullable(self.tt), BackendTy::Enum(_)) {
+            if name.as_ref() == vn_core::MemberKey::RawValue.name() {
+                return TirExpr {
+                    kind: TirExprKind::Discriminant {
+                        value: Box::new(obj),
+                    },
+                    ty: BackendTy::INT,
+                    res: Resolution::None,
+                    span,
+                };
+            }
+            if name.as_ref() == vn_core::MemberKey::Name.name()
+                || name.as_ref() == vn_core::MemberKey::VariantName.name()
+            {
+                return TirExpr {
+                    kind: TirExprKind::VariantName {
+                        value: Box::new(obj),
+                    },
+                    ty: BackendTy::Str,
+                    res: Resolution::None,
+                    span,
+                };
+            }
         }
         if read
             && name.as_ref() == vn_core::MemberKey::Length.name()

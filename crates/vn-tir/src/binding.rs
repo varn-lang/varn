@@ -54,6 +54,7 @@ fn expr_keeps(e: &TirExpr, local: u32) -> bool {
         | TirExprKind::Await { .. }
         | TirExprKind::Yield { .. }
         | TirExprKind::Discriminant { .. }
+        | TirExprKind::VariantName { .. }
         | TirExprKind::VariantPayload { .. }
         | TirExprKind::TypeTest { .. }
         | TirExprKind::DynamicTypeTest { .. }

@@ -158,6 +158,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 | SsaOp::GetPropertyMaybe { .. }
                 | SsaOp::ModuleSlot { .. }
                 | SsaOp::GetEnumTag { .. }
+                | SsaOp::GetEnumName { .. }
                 | SsaOp::IsArray { .. }
                 | SsaOp::StrLength { .. }
                 | SsaOp::ArrayLength { .. }

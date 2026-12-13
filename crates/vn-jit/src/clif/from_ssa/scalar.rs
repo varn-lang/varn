@@ -273,6 +273,7 @@ pub(super) fn emit_inst(
         | SsaOp::IsNull { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::GetEnumName { .. }
         | SsaOp::KindOf { .. }
         | SsaOp::TypeTest { .. }
         | SsaOp::ToString { .. }

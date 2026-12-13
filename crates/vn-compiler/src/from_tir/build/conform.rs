@@ -65,6 +65,7 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::TupleLit(_)
         | TirExprKind::Yield { .. }
         | TirExprKind::Discriminant { .. }
+        | TirExprKind::VariantName { .. }
         | TirExprKind::VariantPayload { .. }
         | TirExprKind::TypeTest { .. }
         | TirExprKind::ShapeTest { .. }

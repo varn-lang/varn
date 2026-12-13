@@ -339,6 +339,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                 OpCode::Try
                 | OpCode::PopTry
                 | OpCode::GetEnumTag
+                | OpCode::GetEnumName
                 | OpCode::Spawn
                 | OpCode::LoadStaticFn => {
                     tryv!(exec_misc_op(

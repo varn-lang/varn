@@ -161,6 +161,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::GetPropertyMaybe { .. }
                 | SsaOp::ModuleSlot { .. }
                 | SsaOp::GetEnumTag { .. }
+                | SsaOp::GetEnumName { .. }
                 | SsaOp::IsArray { .. }
                 | SsaOp::StrLength { .. }
                 | SsaOp::ArrayLength { .. }
@@ -255,6 +256,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }
         | SsaOp::ArrayLength { .. }

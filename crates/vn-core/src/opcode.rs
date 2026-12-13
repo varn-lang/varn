@@ -229,6 +229,7 @@ pub enum OpCode {
     GenSave,
     GenRestore,
     BinU64,
+    GetEnumName,
 }
 
 impl OpCode {
@@ -325,6 +326,7 @@ impl OpCode {
             | Self::WrapSpread
             | Self::MakeEnumVariant
             | Self::GetEnumTag
+            | Self::GetEnumName
             | Self::Await
             | Self::Spawn
             | Self::GenFrame
@@ -572,6 +574,7 @@ impl OpCode {
             163 => Some(OpCode::GenSave),
             164 => Some(OpCode::GenRestore),
             165 => Some(OpCode::BinU64),
+            166 => Some(OpCode::GetEnumName),
             _ => None,
         }
     }

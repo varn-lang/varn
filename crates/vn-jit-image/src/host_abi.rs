@@ -189,6 +189,7 @@ pub struct JitHelpers {
     pub eq: usize,
     pub freeze_class: usize,
     pub gc_safepoint: usize,
+    pub get_enum_name: usize,
     pub get_enum_tag: usize,
     pub get_fixed_field: usize,
     pub get_index: usize,
