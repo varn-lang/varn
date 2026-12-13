@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use cranelift_codegen::ir::{types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
-use vn_types::ssa::{OsrRequest, SsaEntryKind, SsaProto, SsaSecondaryEntry};
+use vn_types::ssa::{OsrRequest, SsaEntryKind, SsaOp, SsaProto, SsaSecondaryEntry};
 use vn_types::FunctionProto;
 
 use super::super::homes::Homes;
@@ -57,7 +57,9 @@ pub(super) fn prepare<'s>(
         || !scalar(proto.return_kind)
         || proto.upvalue_count > 0
         || ssa.blocks.iter().any(|blk| {
-            blk.insts.iter().any(|i| needs_frame(ssa, &i.op))
+            blk.insts
+                .iter()
+                .any(|i| matches!(i.op, SsaOp::This) || needs_frame(ssa, &i.op))
                 || matches!(blk.term, vn_types::ssa::SsaTerm::Throw(_))
         }));
     let frame_aware = activation == Activation::Framed || !frameless;
