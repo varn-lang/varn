@@ -1,9 +1,13 @@
-export function same<T>(value: T): T { return value }
+export function same<T>(value: T): T {
+    return value
+}
 export function empty<T>(): T[] {
     const out: T[] = []
     return out
 }
-export function nested<T>(): T[] { return empty<T>() }
+export function nested<T>(): T[] {
+    return empty<T>()
+}
 export function words(): str[] {
     const out: str[] = []
     return out

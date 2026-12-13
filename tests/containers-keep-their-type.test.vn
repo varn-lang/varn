@@ -2,7 +2,9 @@ import { describe, it, expect } from "std:test";
 import { Json } from "std:encoding";
 
 type Row = { items: str[] }
-class Shelf { items: str[] = [] }
+class Shelf {
+    items: str[] = []
+}
 
 function isInts(value: dynamic): bool {
     return value is int[]
@@ -27,7 +29,9 @@ function claims(value: dynamic): str {
 
 class Bag<T> {
     items: T[] = []
-    peek(): str { return claims(this.items) }
+    peek(): str {
+        return claims(this.items)
+    }
 }
 
 function spy<T>(): str {
@@ -37,7 +41,9 @@ function spy<T>(): str {
 
 class Shelves<T> {
     private held: T[] = []
-    all(): T[] { return this.held }
+    all(): T[] {
+        return this.held
+    }
 }
 
 class Index<V> {

@@ -26,12 +26,12 @@ function ints(value: dynamic): bool {
 
 function counted(rounds: int): int {
     let right = 0
-    for (const i in 0..rounds) {
+    for(const i in 0..rounds) {
         const flat: str[] = []
         const made = make<int>()
         const boxed = new Box<int>(i).make()
         const worded = new Words("w").make()
-        if (words(flat) && ints(made) && ints(boxed) && words(worded) && !words(made)) {
+        if(words(flat) && ints(made) && ints(boxed) && words(worded) && !words(made)) {
             right += 1
         }
     }

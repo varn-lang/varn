@@ -145,7 +145,10 @@ function tasksView(): Widget {
                 (t: Task, _at: int): Widget =>
                     Row([
                         Checkbox(t.done, onChange: (_next: bool) => toggleTask(t.id)),
-                        Text(t.title, color: t.done ? theme().colors.muted : theme().colors.onSurface),
+                        Text(
+                            t.title,
+                            color: t.done ? theme().colors.muted : theme().colors.onSurface,
+                        ),
                     ]),
                 gap: 8.0,
             ),

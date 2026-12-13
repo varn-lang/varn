@@ -19,7 +19,7 @@ function makeBox(): [() => str[], (next: str[]) => void] {
 }
 
 function selfReferring(n: int): int {
-    let again: (k: int) => int = (k: int) => 0;
+    let again: (k: int) => int = (_k: int) => 0;
     again = (k: int) => k <= 0 ? n : again(k - 1);
     return again(2);
 }

@@ -1,6 +1,9 @@
 import { describe, it, expect } from "std:test";
 
-enum Color { Red, Green }
+enum Color {
+    Red,
+    Green
+}
 
 function name(color: Color): str {
     return match (color) {

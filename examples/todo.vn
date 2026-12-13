@@ -69,7 +69,10 @@ function App(): Widget {
                 Row([
                     Checkbox(t.done, onChange: (_next: bool) => toggle(at)),
                     Expanded(
-                        Text(t.text, color: t.done ? theme().colors.muted : theme().colors.onSurface),
+                        Text(
+                            t.text,
+                            color: t.done ? theme().colors.muted : theme().colors.onSurface,
+                        ),
                     ),
                     Button("-", () => remove(at), kind: ButtonKind.danger, w: 36.0, h: 30.0),
                 ])),

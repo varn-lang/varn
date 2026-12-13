@@ -1,7 +1,6 @@
 import { describe, it, expect } from "std:test";
 import { ParseError } from "std:error";
 
-
 const MAX: int = 9223372036854775807;
 const MIN: int = -9223372036854775807 - 1;
 
@@ -9,7 +8,8 @@ function outcome(f: () => str): str {
     try {
         return f();
     } catch(e) {
-        return e is RangeError ? "range" : e is TypeError ? "type" : e is ParseError ? "parse" : "other:" + e.name;
+        return e is RangeError ? "range" :
+            e is TypeError ? "type" : e is ParseError ? "parse" : "other:" + e.name;
     }
 }
 

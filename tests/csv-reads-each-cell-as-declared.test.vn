@@ -48,14 +48,22 @@ await describe("Csv.parse reads each cell as the declared type", async () => {
     });
 
     await it("rejects a cell that is not of the type", async () => {
-        expect(refuses(() => { Csv.parse<Row>("zip,name,qty,price,ok\n1,a,x,1,true"); })).toBe(true);
-        expect(refuses(() => { Csv.parse<Row>("zip,name,qty,price,ok\n1,a,,1,true"); })).toBe(true);
-        expect(refuses(() => { Csv.parse<Row>("zip,name\n1,a"); })).toBe(true);
+        expect(refuses(() => {
+            Csv.parse<Row>("zip,name,qty,price,ok\n1,a,x,1,true");
+        })).toBe(true);
+        expect(refuses(() => {
+            Csv.parse<Row>("zip,name,qty,price,ok\n1,a,,1,true");
+        })).toBe(true);
+        expect(refuses(() => {
+            Csv.parse<Row>("zip,name\n1,a");
+        })).toBe(true);
     });
 
     await it("keeps its element type when it has no rows", async () => {
         const rows = Csv.parse<Row>("zip,name,qty,price,ok,note");
-        expect(refuses(() => { (rows as dynamic) as str[]; })).toBe(true);
+        expect(refuses(() => {
+            (rows as dynamic) as str[];
+        })).toBe(true);
     });
 
     await it("reads map rows and bare rows by their value type", async () => {

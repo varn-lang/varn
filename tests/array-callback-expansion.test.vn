@@ -7,8 +7,12 @@ function mapsAll(): bool {
     const viaArray = a.map((x: int, i: int, arr: int[]): int => arr.length + x + i);
     const words = a.map((x: int): str => `n${x}`);
     const none: int[] = [];
-    return doubled[3] == 8 && indexed[2] == 32 && viaArray[1] == 7 && words[0] == "n1"
-        && none.map((x: int): int => x).length == 0 && doubled.length == 4;
+    return doubled[3] == 8 &&
+        indexed[2] == 32 &&
+        viaArray[1] == 7 &&
+        words[0] == "n1" &&
+        none.map((x: int): int => x).length == 0 &&
+        doubled.length == 4;
 }
 
 function filtersAndFinds(): bool {
@@ -19,19 +23,25 @@ function filtersAndFinds(): bool {
     const miss = a.find((x: int): bool => x > 100);
     const at = a.findIndex((x: int): bool => x == 3);
     const none = a.findIndex((x: int): bool => x == 99);
-    return big.length == 3 && big[2] == 20 && evenIdx.length == 3 && evenIdx[2] == 20
-        && hit == 12 && miss == null && at == 3 && none == null;
+    return big.length == 3 &&
+        big[2] == 20 &&
+        evenIdx.length == 3 &&
+        evenIdx[2] == 20 &&
+        hit == 12 &&
+        miss == null &&
+        at == 3 &&
+        none == null;
 }
 
 function quantifiers(): bool {
     const a: int[] = [2, 4, 6];
     const empty: int[] = [];
-    return a.every((x: int): bool => x % 2 == 0)
-        && !a.every((x: int): bool => x > 2)
-        && a.some((x: int): bool => x == 4)
-        && !a.some((x: int): bool => x > 6)
-        && empty.every((x: int): bool => false)
-        && !empty.some((x: int): bool => true);
+    return a.every((x: int): bool => x % 2 == 0) &&
+        !a.every((x: int): bool => x > 2) &&
+        a.some((x: int): bool => x == 4) &&
+        !a.some((x: int): bool => x > 6) &&
+        empty.every((_x: int): bool => false) &&
+        !empty.some((_x: int): bool => true);
 }
 
 function folds(): bool {
@@ -99,7 +109,11 @@ function floatsAndObjects(): bool {
     const words: str[] = ["a", "bb", "ccc"];
     const lengths = words.map((w: str): int => w.length);
     const long = words.filter((w: str): bool => w.length > 1);
-    return total == 4.5 && halves[2] == 1.25 && lengths[2] == 3 && long.length == 2 && long[0] == "bb";
+    return total == 4.5 &&
+        halves[2] == 1.25 &&
+        lengths[2] == 3 &&
+        long.length == 2 &&
+        long[0] == "bb";
 }
 
 function nestedCalls(): bool {
@@ -119,7 +133,7 @@ function throwsFromCallback(): bool {
             }
             return x;
         });
-    } catch(e) {
+    } catch {
         caught = true;
     }
     return caught;
@@ -129,7 +143,7 @@ function shrinkingInline(): bool {
     const a: int[] = [1, 2, 3, 4];
     let caught = false;
     try {
-        a.forEach((x: int): void => {
+        a.forEach((_x: int): void => {
             a.pop();
         });
     } catch(e) {
@@ -146,7 +160,7 @@ function shrinkingNative(): bool {
     const a: int[] = [1, 2, 3, 4];
     let caught = false;
     try {
-        runEach(a, (x: int): void => {
+        runEach(a, (_x: int): void => {
             a.pop();
         });
     } catch(e) {

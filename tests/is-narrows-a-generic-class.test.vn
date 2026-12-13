@@ -10,10 +10,13 @@ class Shape<T> {
 
 class Circle<T> extends Shape<T> {}
 
-enum Maybe<T> { Some(value: T), Nothing }
+enum Maybe<T> {
+    Some(value: T),
+    Nothing
+}
 
 function unwrap(x: dynamic): str {
-    if (x is Maybe) {
+    if(x is Maybe) {
         return match (x) {
             Maybe.Some(value) => {
                 const held: dynamic = value
@@ -26,14 +29,14 @@ function unwrap(x: dynamic): str {
 }
 
 function declared(x: int | Box<int>): int {
-    if (x is Box) {
+    if(x is Box) {
         return x.value + 1
     }
     return x
 }
 
 function loose(x: dynamic): str {
-    if (x is Box) {
+    if(x is Box) {
         const held: dynamic = x.value
         return `box ${held}`
     }
@@ -43,7 +46,7 @@ function loose(x: dynamic): str {
 function readThrough(x: dynamic): str {
     const box = x as Box
     const held = box.value
-    if (held is str) {
+    if(held is str) {
         return `str ${held.length}`
     }
     return `other ${held}`
@@ -51,9 +54,9 @@ function readThrough(x: dynamic): str {
 
 function lengths(x: dynamic): str {
     let out = ""
-    if (x is Array) {
-        for (const item in x) {
-            if (item is str) {
+    if(x is Array) {
+        for(const item in x) {
+            if(item is str) {
                 out = `${out}${item.length}`
             }
         }
@@ -62,7 +65,7 @@ function lengths(x: dynamic): str {
 }
 
 function keepsDeclared(x: str[] | int): int {
-    if (x is Array) {
+    if(x is Array) {
         x.push("more")
         return x.length
     }
@@ -70,7 +73,7 @@ function keepsDeclared(x: str[] | int): int {
 }
 
 function subclass(x: Shape<int>): int {
-    if (x is Circle<int>) {
+    if(x is Circle<int>) {
         return x.tag + 1
     }
     return x.tag

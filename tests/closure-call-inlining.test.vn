@@ -87,7 +87,7 @@ function nested(n: int): int {
 function earlyReturn(x: int): int {
     const limit = 10;
     const clamp = (v: int): int => {
-        if (v > limit) {
+        if(v > limit) {
             return limit;
         }
         return v;
@@ -117,14 +117,14 @@ function perIteration(n: int): int {
 function throwsInside(x: int): int {
     const limit = 5;
     const check = (v: int): int => {
-        if (v > limit) {
+        if(v > limit) {
             throw new Error("too big");
         }
         return v;
     };
     try {
         return check(x);
-    } catch (e) {
+    } catch {
         return -1;
     }
 }

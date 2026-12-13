@@ -8,7 +8,7 @@ function words(value: Value): str {
     try {
         const held = value as str[];
         return `${held.length}`
-    } catch (error) {
+    } catch(error) {
         return error is TypeError ? "rejected" : "other"
     }
 }

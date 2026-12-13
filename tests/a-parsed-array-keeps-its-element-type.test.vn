@@ -8,7 +8,7 @@ function refusesToBeStrings(value: dynamic): bool {
         const other = value as str[];
         other.push("x");
         return false;
-    } catch (e: Error) {
+    } catch(_e: Error) {
         return true;
     }
 }

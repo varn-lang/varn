@@ -11,7 +11,7 @@ function isInt(value: dynamic): bool {
 
 function summed(rounds: int): int {
     let total = 0
-    for (const i in 0..rounds) {
+    for(const i in 0..rounds) {
         total += same<int>(i)
     }
     return total

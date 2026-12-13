@@ -7,7 +7,7 @@ export function make<T>(): dynamic {
     return out
 }
 
-export function around<T>(value: T, extra?: int): dynamic {
+export function around<T>(_value: T, _extra?: int): dynamic {
     return make<T>()
 }
 
@@ -16,7 +16,7 @@ export namespace crate {
         return make<T>()
     }
 
-    export function around<T>(value: T, extra?: int): dynamic {
+    export function around<T>(_value: T, _extra?: int): dynamic {
         return make<T>()
     }
 }

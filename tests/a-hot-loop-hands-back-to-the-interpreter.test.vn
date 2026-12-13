@@ -56,7 +56,9 @@ const looping: ((int) => str)[] = [twoLoopsAndCalls];
 
 await describe("a hot loop of a function that runs once", async () => {
     await it("leaves through a break with every live value in place", async () => {
-        expect(breaking[0]("a".repeat(4000) + "Z" + "b".repeat(100), "Z")).toBe("000aaa 004000 004000")
+        expect(breaking[0]("a".repeat(4000) + "Z" + "b".repeat(100), "Z")).toBe(
+            "000aaa 004000 004000",
+        )
     });
     await it("leaves through a return inside the loop", async () => {
         expect(returning[0](5000, 3000)).toBe(6000)

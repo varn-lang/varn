@@ -1,13 +1,32 @@
-export struct Inner { n: int = 0; }
-export struct Outer { inner: Inner; tag: str? = null; }
-export function make(): Outer { return { inner: { n: 1 } }; }
-export function read(o: Outer): int { return o.inner.n; }
+export struct Inner {
+    n: int = 0;
+}
+export struct Outer {
+    inner: Inner;
+    tag: str? = null;
+}
+export function make(): Outer {
+    return { inner: { n: 1 } };
+}
+export function read(o: Outer): int {
+    return o.inner.n;
+}
 
-struct Secret { n: int = 0; }
-export function reveal(s: Secret): int { return s.n; }
-export function secret(): Secret { return { n: 7 }; }
+struct Secret {
+    n: int = 0;
+}
+export function reveal(s: Secret): int {
+    return s.n;
+}
+export function secret(): Secret {
+    return { n: 7 };
+}
 
 export namespace Vault {
-    struct Key { v: int = 0; }
-    export function open(key: Key): int { return key.v; }
+    struct Key {
+        v: int = 0;
+    }
+    export function open(key: Key): int {
+        return key.v;
+    }
 }

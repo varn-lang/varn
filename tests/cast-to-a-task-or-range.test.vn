@@ -14,7 +14,9 @@ await describe("`as` checks a task, a generator and a range by what they are", a
         const generator: dynamic = count();
         const range: dynamic = 0..3;
         expect(await (task as Task<dynamic>)).toBe(1);
-        expect(`${generator as Generator<dynamic> is Generator<dynamic>} ${range as Range<dynamic>}`).toBe("true 0..3");
+        expect(
+            `${generator as Generator<dynamic> is Generator<dynamic>} ${range as Range<dynamic>}`,
+        ).toBe("true 0..3");
     });
 
     await it("and rejects anything else", async () => {

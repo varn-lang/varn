@@ -68,14 +68,26 @@ await describe("a string is the same value at every length", async () => {
     });
 
     await it("characters of several bytes count once on both sides of the eighth byte", async () => {
-        const samples: str[] = ["ñandú", "abcdefgñ", "abcdefghñ", "añoañoaño", "日本語テ", "aaaaaaaaaa日", "é".repeat(7)];
+        const samples: str[] = [
+            "ñandú",
+            "abcdefgñ",
+            "abcdefghñ",
+            "añoañoaño",
+            "日本語テ",
+            "aaaaaaaaaa日",
+            "é".repeat(7),
+        ];
         const lengths: int[] = [5, 8, 9, 9, 4, 11, 7];
         let failures = 0;
         for(let round = 0; round < 1000; round = round + 1) {
             for(let i = 0; i < samples.length; i = i + 1) {
                 const text = samples[i];
                 const copy = text.substring(0, text.length);
-                if(text.length != lengths[i] || copy != text || copy.charCodeAt(0) != text.charCodeAt(0)) {
+                if(
+                    text.length != lengths[i] ||
+                        copy != text ||
+                        copy.charCodeAt(0) != text.charCodeAt(0)
+                ) {
                     failures = failures + 1;
                 }
             }

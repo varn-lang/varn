@@ -3,7 +3,7 @@ import { Shelf, Holder, isStr, isInt } from "./helpers/generic-methods.vn";
 
 let received = 0
 
-function counted(target: dynamic, context: dynamic): dynamic {
+function counted(_target: dynamic, _context: dynamic): dynamic {
     return function (...args: dynamic[]): dynamic {
         received = args.length
         return ""
@@ -114,8 +114,8 @@ await describe("a generic method knows its type arguments", async () => {
 
     await it("in a hot loop", async () => {
         let right = 0
-        for (const i in 0..20000) {
-            if (new Local().outer<int>() == "false true") {
+        for(const _i in 0..20000) {
+            if(new Local().outer<int>() == "false true") {
                 right += 1
             }
         }

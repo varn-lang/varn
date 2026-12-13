@@ -31,7 +31,10 @@ function firstAndLastOfDuplicates(): bool {
     for(let i = 0; i < 300; i = i + 1) {
         a.push(i % 7);
     }
-    return a.indexOf(3) == 3 && a.lastIndexOf(3) == 297 && a.indexOf(6) == 6 && a.lastIndexOf(6) == 293;
+    return a.indexOf(3) == 3 &&
+        a.lastIndexOf(3) == 297 &&
+        a.indexOf(6) == 6 &&
+        a.lastIndexOf(6) == 293;
 }
 
 function floatSemantics(): bool {
@@ -49,8 +52,11 @@ function floatSemantics(): bool {
 function charAndBool(): bool {
     const c: char[] = ['a', 'b', 'c', 'b'];
     const b: bool[] = [false, false, true, false];
-    return c.indexOf('b') == 1 && c.lastIndexOf('b') == 3 && !c.includes('z')
-        && b.indexOf(true) == 2 && b.lastIndexOf(false) == 3;
+    return c.indexOf('b') == 1 &&
+        c.lastIndexOf('b') == 3 &&
+        !c.includes('z') &&
+        b.indexOf(true) == 2 &&
+        b.lastIndexOf(false) == 3;
 }
 
 function narrowStorages(): bool {
@@ -150,7 +156,11 @@ function pushesAcrossGrowth(): bool {
         flags.push(i % 3 == 0);
         chars.push('a');
     }
-    let ok = ints.length == 5000 && floats.length == 5000 && flags.length == 5000 && chars.length == 5000;
+    let ok =
+        ints.length == 5000 &&
+            floats.length == 5000 &&
+            flags.length == 5000 &&
+            chars.length == 5000;
     ok = ok && ints[0] == 0 && ints[4999] == 14997 && floats[4999] == 2499.5;
     ok = ok && flags[3] && !flags[4] && chars[4999] == 'a';
     return ok;
@@ -164,7 +174,12 @@ function pushIntoPreFilled(): bool {
     narrow.push(3 as u8);
     const words: str[] = ["x"];
     words.push("y");
-    return a.length == 5 && a[3] == 8 && a[4] == 9 && narrow.length == 3 && narrow[2] == 3 && words[1] == "y";
+    return a.length == 5 &&
+        a[3] == 8 &&
+        a[4] == 9 &&
+        narrow.length == 3 &&
+        narrow[2] == 3 &&
+        words[1] == "y";
 }
 
 function reservesCapacity(): bool {
@@ -193,7 +208,11 @@ function filledIsTyped(): bool {
     for(let i = 0; i < ints.length; i = i + 1) {
         sum = sum + ints[i];
     }
-    return sum == 400000 && floats[69999] == 1.5 && flags[0] && words[69999] == "ab" && words.length == 70000;
+    return sum == 400000 &&
+        floats[69999] == 1.5 &&
+        flags[0] &&
+        words[69999] == "ab" &&
+        words.length == 70000;
 }
 
 await describe("bulk array operations over packed storage", async () => {

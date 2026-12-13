@@ -251,7 +251,8 @@ export function Field(
     border: int = -1,
     radius: float = theme().radius.md,
 ): Widget {
-    const height = h >= 0.0 ? h : (multiline ? theme().controls.fieldAreaH : theme().controls.fieldH);
+    const height =
+        h >= 0.0 ? h : (multiline ? theme().controls.fieldAreaH : theme().controls.fieldH);
     if(binding is Signal<str>) {
         return new FieldNode(
             null,

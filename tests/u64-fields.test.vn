@@ -30,7 +30,7 @@ function read(value: Counted): u64 {
 await describe("a u64 field keeps its word unboxed", async () => {
     await it("through methods, subclasses and interfaces", async () => {
         const counter = new Wide();
-        for (let i = 0; i < 20000; i += 1) {
+        for(let i = 0; i < 20000; i += 1) {
             counter.add(1);
         }
         expect(read(counter).toString()).toBe("20000");
@@ -52,13 +52,13 @@ await describe("a u64 field keeps its word unboxed", async () => {
 
     await it("across many live instances", async () => {
         const counters: Counter[] = [];
-        for (let i = 0; i < 20000; i += 1) {
+        for(let i = 0; i < 20000; i += 1) {
             const counter = new Counter();
             counter.n = TOP - (i as u64);
             counters.push(counter);
         }
         let total: u64 = 0;
-        for (const counter in counters) {
+        for(const counter in counters) {
             total = total.wrappingAdd(counter.limit - counter.n);
         }
         expect(total.toString()).toBe("199990000");

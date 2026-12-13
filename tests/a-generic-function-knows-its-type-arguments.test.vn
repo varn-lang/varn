@@ -37,11 +37,11 @@ function boxed<T>(): dynamic {
     return new Box<T>().make()
 }
 
-function keyed<V>(value: V): dynamic {
+function keyed<V>(_value: V): dynamic {
     return new Map<str, V>()
 }
 
-function optional<T>(extra?: int): dynamic {
+function optional<T>(_extra?: int): dynamic {
     return make<T>()
 }
 
@@ -58,13 +58,13 @@ function* produced<T>() {
 }
 
 function deep<T>(left: int): dynamic {
-    if (left > 0) {
+    if(left > 0) {
         return deep<T>(left - 1)
     }
     return make<T>()
 }
 
-function filled<T>(value: T): dynamic {
+function filled<T>(_value: T): dynamic {
     const out: T[] = []
     return out
 }
@@ -114,7 +114,7 @@ await describe("a generic function knows its type arguments", async () => {
 
     await it("after suspending", async () => {
         expect(ask(await later<str>())).toBe("true false");
-        for (const value in produced<int>()) {
+        for(const value in produced<int>()) {
             expect(ask(value)).toBe("false true");
         }
     });

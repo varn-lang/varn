@@ -35,7 +35,7 @@ function fillThenFail(target: Bytes): int {
             target[written] = i as u8
             written += 1
         }
-    } catch(e) {
+    } catch {
         return written
     }
     return -1

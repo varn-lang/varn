@@ -24,7 +24,11 @@ export class ImageNode extends Widget {
     }
 
     override computeLayout(c: Constraints): Placement {
-        return new Placement(this, fixedSize(this, c, new Size(c.maxW, theme().controls.imageH)), []);
+        return new Placement(
+            this,
+            fixedSize(this, c, new Size(c.maxW, theme().controls.imageH)),
+            [],
+        );
     }
 
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {

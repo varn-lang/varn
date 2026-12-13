@@ -53,10 +53,16 @@ await describe("`is` asks whether the value is of the whole type", async () => {
         const nothing: dynamic = null;
         const map: dynamic = new Map<str, int>([["a", 1]]);
         const set: dynamic = new Set<str>(["a"]);
-        expect(`${mixed is str[] | int[]} ${mixed is (str | int)[]} ${nothing is int[] | null}`).toBe("false true true");
+        expect(
+            `${mixed is str[] | int[]} ${mixed is (str | int)[]} ${nothing is int[] | null}`,
+        ).toBe("false true true");
         const empty: dynamic = new Map<str, int>();
         expect(`${empty is Map<str, int>} ${empty is Map<int, str>}`).toBe("true false");
-        expect(`${map is Map<str, int>} ${map is Map<str, str>} ${set is Set<str>} ${set is Set<int>}`).toBe("true false true false");
+        expect(
+            `${map is Map<str,
+            int>} ${map is Map<str,
+            str>} ${set is Set<str>} ${set is Set<int>}`,
+        ).toBe("true false true false");
     });
 
     await it("through an alias", async () => {

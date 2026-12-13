@@ -6,7 +6,9 @@ type Wrong = { a: str, b: bool };
 
 class Point {
     x: int;
-    constructor(x: int) { this.x = x; }
+    constructor(x: int) {
+        this.x = x;
+    }
 }
 
 function many<T>(value: dynamic): T[] {
@@ -28,16 +30,28 @@ function accepts(run: () => void): bool {
 
 await describe("a cast to a type parameter checks the elements", async () => {
     await it("rejects rows whose field has another type", async () => {
-        expect(accepts(() => { Csv.parse<Wrong>("a,b\nx,2"); })).toBe(false);
+        expect(accepts(() => {
+            Csv.parse<Wrong>("a,b\nx,2");
+        })).toBe(false);
         expect(Csv.parse<Row>("a,b\nx,2")[0].b).toBe(2);
     });
 
     await it("rejects a wrong element at one or two generic levels", async () => {
-        expect(accepts(() => { many<int>(["a"]); })).toBe(false);
-        expect(accepts(() => { outer<int>(["a"]); })).toBe(false);
-        expect(accepts(() => { many<Point>([1]); })).toBe(false);
-        expect(accepts(() => { many<int[]>([["a"]]); })).toBe(false);
-        expect(accepts(() => { many<int | str>([true]); })).toBe(false);
+        expect(accepts(() => {
+            many<int>(["a"]);
+        })).toBe(false);
+        expect(accepts(() => {
+            outer<int>(["a"]);
+        })).toBe(false);
+        expect(accepts(() => {
+            many<Point>([1]);
+        })).toBe(false);
+        expect(accepts(() => {
+            many<int[]>([["a"]]);
+        })).toBe(false);
+        expect(accepts(() => {
+            many<int | str>([true]);
+        })).toBe(false);
     });
 
     await it("keeps valid elements", async () => {

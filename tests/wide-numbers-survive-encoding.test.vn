@@ -8,7 +8,8 @@ interface Wide {
     f: f32
 }
 
-const TEXT = "{\"u\":18446744073709551615,\"n\":123456789012345678901234567890,\"d\":0.1000000000000000000001,\"f\":0.5}";
+const TEXT =
+    "{\"u\":18446744073709551615,\"n\":123456789012345678901234567890,\"d\":0.1000000000000000000001,\"f\":0.5}";
 
 await describe("numbers wider than int are not lost", async () => {
     await it("JSON reads and writes them exactly", async () => {

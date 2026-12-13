@@ -52,7 +52,7 @@ await describe("enum declared fields", async () => {
         expect(Status.Gone.name).toBe("Gone");
         expect(nameOf(Shape.Circle(1))).toBe("Circle");
         let names = "";
-        for (let i = 0; i < 20000; i++) {
+        for(let i = 0; i < 20000; i++) {
             names = nameOf(i % 2 == 0 ? Shape.Circle(i) : Shape.Square(i));
         }
         expect(names).toBe("Square");

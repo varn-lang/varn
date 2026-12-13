@@ -92,10 +92,10 @@ function exceptionPropagates(): bool {
     const a: int[] = [3, 1, 2];
     let caught = false;
     try {
-        a.sort((x: int, y: int): int => {
+        a.sort((_x: int, _y: int): int => {
             throw new Error("no order");
         });
-    } catch(e) {
+    } catch {
         caught = true;
     }
     return caught;
