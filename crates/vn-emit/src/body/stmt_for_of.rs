@@ -64,14 +64,7 @@ impl<'a> FnEmitter<'a> {
             let (start, end, inclusive) = (*start, *end, *inclusive);
             let lo = self.lower_expr(start);
             let hi = self.lower_expr(end);
-            let hi = if inclusive {
-                binary(BinOp::Add, hi, int_lit(1), BackendTy::INT)
-            } else {
-                hi
-            };
-            let mut out = std::mem::take(&mut self.pending);
-            out.extend(self.int_loop(left, lo, hi, body, |i| i));
-            return out;
+            return self.range_loop(left, lo, hi, inclusive, body);
         }
 
         let plan = self.m.desugar.for_of_plans.get(&right.index()).copied();
@@ -147,6 +140,78 @@ impl<'a> FnEmitter<'a> {
             self.tt,
             self.m.names,
         )
+    }
+
+    /// `for (x in lo..hi)` / `for (x in lo..=hi)` as a counted loop that never
+    /// computes a value outside `int`: no `lo - 1` before the first step and no
+    /// `hi + 1` for an inclusive end, so `int.MIN_VALUE..` and `..=int.MAX_VALUE`
+    /// iterate like any other range.
+    fn range_loop(
+        &mut self,
+        left: &Pattern,
+        lo: TirExpr,
+        hi: TirExpr,
+        inclusive: bool,
+        body: StmtId,
+    ) -> Vec<TirStmt> {
+        let mut out = std::mem::take(&mut self.pending);
+        let lo = self.hoist(lo);
+        let hi = self.hoist(hi);
+        out.extend(std::mem::take(&mut self.pending));
+        let next = self.fresh_local(BackendTy::INT);
+        out.push(TirStmt::Let {
+            local: next,
+            ty: BackendTy::INT,
+            init: Some(lo),
+        });
+        let i = self.fresh_local(BackendTy::INT);
+        out.push(TirStmt::Let {
+            local: i,
+            ty: BackendTy::INT,
+            init: Some(int_lit(0)),
+        });
+        let var = |local| local_var(local, BackendTy::INT);
+        let successor = binary(BinOp::Add, var(i), int_lit(1), BackendTy::INT);
+        let mut loop_body = Vec::new();
+        if inclusive {
+            let done = self.fresh_local(BackendTy::Bool);
+            out.push(TirStmt::Let {
+                local: done,
+                ty: BackendTy::Bool,
+                init: Some(bool_lit(false)),
+            });
+            loop_body.push(TirStmt::If {
+                cond: local_var(done, BackendTy::Bool),
+                then_body: vec![TirStmt::Break],
+                else_body: vec![],
+            });
+            loop_body.push(TirStmt::If {
+                cond: binary(BinOp::Le, var(next), hi.clone(), BackendTy::Bool),
+                then_body: vec![],
+                else_body: vec![TirStmt::Break],
+            });
+            loop_body.push(assign(var(i), var(next)));
+            loop_body.push(TirStmt::If {
+                cond: binary(BinOp::Lt, var(i), hi, BackendTy::Bool),
+                then_body: vec![assign(var(next), successor)],
+                else_body: vec![assign(local_var(done, BackendTy::Bool), bool_lit(true))],
+            });
+        } else {
+            loop_body.push(TirStmt::If {
+                cond: binary(BinOp::Lt, var(next), hi, BackendTy::Bool),
+                then_body: vec![],
+                else_body: vec![TirStmt::Break],
+            });
+            loop_body.push(assign(var(i), var(next)));
+            loop_body.push(assign(var(next), successor));
+        }
+        self.bind_pattern(left, var(i), &mut loop_body);
+        loop_body.extend(self.lower_stmt_as_block(body));
+        out.push(TirStmt::Loop {
+            cond: bool_lit(true),
+            body: loop_body,
+        });
+        out
     }
 
     fn int_loop(
