@@ -1,0 +1,2 @@
+// expect: error[VN1002]
+print(1__0)

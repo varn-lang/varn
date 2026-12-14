@@ -595,6 +595,45 @@ tests/installer-refuses-smuggling.test.vn|type parameter|0|0|1
 tests/int-api.test.vn|declared|2|0|1
 tests/int-api.test.vn|runtime|3|0|1
 tests/int-api.test.vn|type parameter|0|0|1
+tests/int-audit-bigint.test.vn|runtime|1|0|1
+tests/int-audit-bigint.test.vn|type parameter|0|0|1
+tests/int-audit-casts.test.vn|boxed|6|0|0
+tests/int-audit-casts.test.vn|runtime|1|0|1
+tests/int-audit-casts.test.vn|type parameter|0|0|1
+tests/int-audit-compound.test.vn|boxed|6|0|0
+tests/int-audit-compound.test.vn|runtime|1|0|1
+tests/int-audit-compound.test.vn|type parameter|0|0|1
+tests/int-audit-containers.test.vn|boxed|8|0|0
+tests/int-audit-containers.test.vn|runtime|1|0|1
+tests/int-audit-containers.test.vn|type parameter|0|0|1
+tests/int-audit-i16.test.vn|boxed|1|0|0
+tests/int-audit-i16.test.vn|runtime|1|0|1
+tests/int-audit-i16.test.vn|type parameter|0|0|1
+tests/int-audit-i32.test.vn|boxed|1|0|0
+tests/int-audit-i32.test.vn|runtime|1|0|1
+tests/int-audit-i32.test.vn|type parameter|0|0|1
+tests/int-audit-i8.test.vn|boxed|1|0|0
+tests/int-audit-i8.test.vn|runtime|1|0|1
+tests/int-audit-i8.test.vn|type parameter|0|0|1
+tests/int-audit-int.test.vn|boxed|2|0|0
+tests/int-audit-int.test.vn|runtime|1|0|1
+tests/int-audit-int.test.vn|type parameter|0|0|1
+tests/int-audit-literals.test.vn|boxed|3|0|0
+tests/int-audit-literals.test.vn|runtime|1|0|1
+tests/int-audit-literals.test.vn|type parameter|0|0|1
+tests/int-audit-loops.test.vn|runtime|91|0|91
+tests/int-audit-loops.test.vn|type parameter|0|0|1
+tests/int-audit-parse.test.vn|runtime|1|0|1
+tests/int-audit-parse.test.vn|type parameter|0|0|1
+tests/int-audit-u16.test.vn|runtime|1|0|1
+tests/int-audit-u16.test.vn|type parameter|0|0|1
+tests/int-audit-u32.test.vn|runtime|1|0|1
+tests/int-audit-u32.test.vn|type parameter|0|0|1
+tests/int-audit-u64.test.vn|boxed|1|0|0
+tests/int-audit-u64.test.vn|runtime|1|0|1
+tests/int-audit-u64.test.vn|type parameter|0|0|1
+tests/int-audit-u8.test.vn|runtime|1|0|1
+tests/int-audit-u8.test.vn|type parameter|0|0|1
 tests/int-division.test.vn|declared|2|0|1
 tests/int-division.test.vn|runtime|4|0|2
 tests/int-division.test.vn|type parameter|0|0|1

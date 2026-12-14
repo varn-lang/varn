@@ -1,0 +1,4 @@
+// expect: error[VN3010]
+const a: bigint = 1n
+const b: int = 1
+print(a + b)

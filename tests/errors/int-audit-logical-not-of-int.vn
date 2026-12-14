@@ -1,0 +1,2 @@
+// expect: error[VN3027]
+print(!0)

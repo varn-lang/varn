@@ -1,0 +1,2 @@
+// expect: error[VN3021]
+const x: int = -9223372036854775809

@@ -1,0 +1,4 @@
+// expect: error[VN3010]
+const a: u64 = 1
+const b: u32 = 1
+print(a + b)

@@ -1,0 +1,4 @@
+// expect: error[VN3010]
+const a: i8 = 1
+const b: int = 1
+print(a + b)
