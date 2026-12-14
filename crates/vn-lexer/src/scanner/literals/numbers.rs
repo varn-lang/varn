@@ -27,6 +27,11 @@ impl super::super::Scanner<'_> {
                 start,
                 end,
             );
+            // The stray letters and digits belong to the malformed literal that was
+            // just reported: leaving them behind would lex as a second token and
+            // add a spurious parse error after the real one.
+            self.cur_col += (end - self.pos) as u32;
+            self.pos = end;
         }
     }
 
