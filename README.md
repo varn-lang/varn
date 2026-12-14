@@ -45,7 +45,19 @@ print(pair[0] + point.x + point.y)  // 31
 
 ## Getting started
 
-Varn is built from source for now. You need [Rust](https://rustup.rs); the exact toolchain is pinned in `rust-toolchain.toml` and rustup installs it automatically.
+Install a prebuilt release (checksum-verified):
+
+```powershell
+# Windows
+irm https://raw.githubusercontent.com/varn-lang/varn/main/scripts/install-release.ps1 | iex
+```
+
+```bash
+# Linux
+curl -fsSL https://raw.githubusercontent.com/varn-lang/varn/main/scripts/install.sh | sh
+```
+
+Or build from source. You need [Rust](https://rustup.rs); the exact toolchain is pinned in `rust-toolchain.toml` and rustup installs it automatically.
 
 ```bash
 git clone https://github.com/varn-lang/varn
