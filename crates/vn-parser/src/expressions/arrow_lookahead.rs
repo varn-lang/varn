@@ -186,8 +186,6 @@ fn paren_leads_to_arrow(s: &TokenStream) -> bool {
                                 | TokenKind::At
                                 | TokenKind::Hash
                                 | TokenKind::Backslash
-                                | TokenKind::Dollar
-                                | TokenKind::Backtick
                                 | TokenKind::Newline
                                 | TokenKind::Whitespace
                                 | TokenKind::Placeholder
@@ -342,8 +340,6 @@ fn paren_leads_to_arrow(s: &TokenStream) -> bool {
             | TokenKind::At
             | TokenKind::Hash
             | TokenKind::Backslash
-            | TokenKind::Dollar
-            | TokenKind::Backtick
             | TokenKind::Newline
             | TokenKind::Whitespace
             | TokenKind::Placeholder

@@ -314,8 +314,6 @@ pub(crate) fn parse_primary_type(
         | TokenKind::Match
         | TokenKind::At
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

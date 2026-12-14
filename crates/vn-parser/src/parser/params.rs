@@ -195,8 +195,6 @@ fn parse_param(s: &mut TokenStream) -> PResult<Param> {
             | TokenKind::At
             | TokenKind::Hash
             | TokenKind::Backslash
-            | TokenKind::Dollar
-            | TokenKind::Backtick
             | TokenKind::Newline
             | TokenKind::Whitespace
             | TokenKind::Placeholder

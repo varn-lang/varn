@@ -234,8 +234,6 @@ pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
             | TokenKind::At
             | TokenKind::Hash
             | TokenKind::Backslash
-            | TokenKind::Dollar
-            | TokenKind::Backtick
             | TokenKind::Newline
             | TokenKind::Whitespace
             | TokenKind::Placeholder

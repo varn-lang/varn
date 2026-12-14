@@ -252,8 +252,6 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
                     | TokenKind::At
                     | TokenKind::Hash
                     | TokenKind::Backslash
-                    | TokenKind::Dollar
-                    | TokenKind::Backtick
                     | TokenKind::Newline
                     | TokenKind::Whitespace
                     | TokenKind::Placeholder

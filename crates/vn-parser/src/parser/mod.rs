@@ -324,8 +324,6 @@ impl Parser {
                 | TokenKind::At
                 | TokenKind::Hash
                 | TokenKind::Backslash
-                | TokenKind::Dollar
-                | TokenKind::Backtick
                 | TokenKind::Newline
                 | TokenKind::Whitespace
                 | TokenKind::Placeholder

@@ -250,8 +250,6 @@ fn find_rparen_col_on_line(state: &DocumentState, line: u32, after_col: u32) -> 
             | vn_core::TokenKind::At
             | vn_core::TokenKind::Hash
             | vn_core::TokenKind::Backslash
-            | vn_core::TokenKind::Dollar
-            | vn_core::TokenKind::Backtick
             | vn_core::TokenKind::Newline
             | vn_core::TokenKind::Whitespace
             | vn_core::TokenKind::Placeholder

@@ -179,8 +179,6 @@ pub fn keyword_hover(kind: TokenKind) -> Option<Hover> {
         | TokenKind::Constructor
         | TokenKind::Hash
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

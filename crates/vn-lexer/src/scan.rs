@@ -165,8 +165,6 @@ fn parse_num_lexeme(kind: vn_core::TokenKind, lexeme: &str) -> Option<vn_core::P
         | TokenKind::At
         | TokenKind::Hash
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

@@ -147,8 +147,6 @@ pub(crate) fn token_to_binary_op(kind: TokenKind) -> Option<BinOp> {
         | TokenKind::At
         | TokenKind::Hash
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

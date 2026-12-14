@@ -185,8 +185,6 @@ pub(super) fn parse_var_decl_with_declare(
         | TokenKind::At
         | TokenKind::Hash
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

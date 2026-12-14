@@ -181,8 +181,6 @@ pub fn parse_block(s: &mut TokenStream) -> PResult<StmtId> {
                         | TokenKind::At
                         | TokenKind::Hash
                         | TokenKind::Backslash
-                        | TokenKind::Dollar
-                        | TokenKind::Backtick
                         | TokenKind::Newline
                         | TokenKind::Whitespace
                         | TokenKind::Placeholder

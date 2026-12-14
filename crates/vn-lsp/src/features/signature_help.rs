@@ -181,8 +181,6 @@ pub fn build_signature_help(state: &DocumentState, line: u32, col: u32) -> Optio
             | TokenKind::At
             | TokenKind::Hash
             | TokenKind::Backslash
-            | TokenKind::Dollar
-            | TokenKind::Backtick
             | TokenKind::Newline
             | TokenKind::Whitespace
             | TokenKind::Placeholder

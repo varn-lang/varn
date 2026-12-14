@@ -145,8 +145,6 @@ pub enum TokenKind {
     At = 143,
     Hash = 144,
     Backslash = 145,
-    Dollar = 146,
-    Backtick = 147,
     Newline = 148,
     Whitespace = 149,
 
@@ -308,8 +306,6 @@ impl TokenKind {
             143 => TokenKind::At,
             144 => TokenKind::Hash,
             145 => TokenKind::Backslash,
-            146 => TokenKind::Dollar,
-            147 => TokenKind::Backtick,
             148 => TokenKind::Newline,
             149 => TokenKind::Whitespace,
             150 => TokenKind::Placeholder,

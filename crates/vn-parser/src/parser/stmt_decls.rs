@@ -306,8 +306,6 @@ pub(super) fn try_parse_decl_stmt_mode(
         | TokenKind::At
         | TokenKind::Hash
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

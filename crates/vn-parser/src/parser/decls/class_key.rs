@@ -173,8 +173,6 @@ fn member_key_text(s: &mut TokenStream) -> PResult<String> {
         | TokenKind::FatArrow
         | TokenKind::At
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::DecimalLiteral

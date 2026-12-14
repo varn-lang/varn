@@ -229,8 +229,6 @@ pub(super) fn parse_for_stmt(s: &mut TokenStream) -> PResult<StmtId> {
             | TokenKind::At
             | TokenKind::Hash
             | TokenKind::Backslash
-            | TokenKind::Dollar
-            | TokenKind::Backtick
             | TokenKind::Newline
             | TokenKind::Whitespace
             | TokenKind::Placeholder

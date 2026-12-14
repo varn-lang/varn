@@ -277,7 +277,6 @@ impl Context<'_> {
                 | K::Tilde
                 | K::DotDotDot
                 | K::Backslash
-                | K::Dollar
                 | K::LAngle
                 | K::DotDot
                 | K::DotDotEq

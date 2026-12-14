@@ -156,8 +156,6 @@ impl TokenKind {
             | TokenKind::GtGtGtEq
             | TokenKind::Hash
             | TokenKind::Backslash
-            | TokenKind::Dollar
-            | TokenKind::Backtick
             | TokenKind::Newline
             | TokenKind::Whitespace => crate::UNKNOWN,
         }

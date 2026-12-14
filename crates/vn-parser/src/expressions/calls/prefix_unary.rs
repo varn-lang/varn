@@ -261,8 +261,6 @@ pub fn parse_unary_expr(s: &mut TokenStream) -> PResult<ExprId> {
         | TokenKind::At
         | TokenKind::Hash
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::Placeholder

@@ -164,8 +164,6 @@ pub(super) fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
         | TokenKind::Match
         | TokenKind::At
         | TokenKind::Backslash
-        | TokenKind::Dollar
-        | TokenKind::Backtick
         | TokenKind::Newline
         | TokenKind::Whitespace
         | TokenKind::DecimalLiteral
