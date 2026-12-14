@@ -37,9 +37,11 @@ pub fn execute(args: InitArgs) -> Result<(), CliError> {
     std::fs::write(&main_path, main_content)
         .map_err(|e| CliError::fatal(format!("no se puede escribir '{main_path}': {e}")))?;
 
+    let edition = vn_core::Edition::CURRENT;
     let manifest_content = format!(
         r#"name = "{name}"
 version = "0.1.0"
+edition = {edition}
 main = "main.vn"
 
 [dependencies]

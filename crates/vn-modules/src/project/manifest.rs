@@ -3,6 +3,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use vn_core::Edition;
+
 use crate::project::filter::FileFilter;
 use crate::project::names::MANIFEST_FILE;
 
@@ -15,6 +17,8 @@ pub struct Manifest {
     pub version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub main: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edition: Option<Edition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub std: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -119,6 +123,10 @@ impl fmt::Display for ManifestError {
 impl std::error::Error for ManifestError {}
 
 impl Manifest {
+    pub fn edition(&self) -> Edition {
+        self.edition.unwrap_or(Edition::DEFAULT)
+    }
+
     pub fn load(path: &Path) -> Result<Manifest, ManifestError> {
         let raw = std::fs::read_to_string(path).map_err(|e| ManifestError::Read {
             path: path.to_path_buf(),

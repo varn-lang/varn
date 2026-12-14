@@ -382,6 +382,30 @@ Check "test-fails-when-a-suite-fails" {
     $r.Code -ne 0
 }
 
+Check "init-writes-the-current-edition" {
+    $dir = Join-Path $work "edition-init"
+    $r = Vn init $dir
+    $r.Code -eq 0 -and (Select-String -Path (Join-Path $dir "vn.toml") -Pattern '^edition = \d{4}$' -Quiet)
+}
+
+Check "a-newer-edition-is-rejected" {
+    $dir = Join-Path $work "edition-newer"
+    Vn init $dir | Out-Null
+    $manifest = Join-Path $dir "vn.toml"
+    (Get-Content $manifest) -replace '^edition = \d{4}$', 'edition = 9999' | Set-Content $manifest
+    $r = Vn run (Join-Path $dir "main.vn")
+    $r.Code -ne 0 -and $r.Out -match "newer than this vn understands"
+}
+
+Check "a-manifest-without-edition-still-runs" {
+    $dir = Join-Path $work "edition-missing"
+    Vn init $dir | Out-Null
+    $manifest = Join-Path $dir "vn.toml"
+    (Get-Content $manifest) | Where-Object { $_ -notmatch '^edition = ' } | Set-Content $manifest
+    $r = Vn run (Join-Path $dir "main.vn")
+    $r.Code -eq 0
+}
+
 if ($failed.Count -gt 0) {
     Write-Host "FAILED: $($failed -join ', ')"
     exit 1

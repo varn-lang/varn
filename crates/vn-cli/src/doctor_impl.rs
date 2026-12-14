@@ -21,6 +21,17 @@ pub fn run_doctor(library: &vn_modules::library::Library) -> CliResult<()> {
         None => println!("  VN_STD: <not set>"),
     }
 
+    println!(
+        "  edition: newest {}, oldest supported {}",
+        vn_core::Edition::CURRENT,
+        vn_core::Edition::OLDEST
+    );
+    if let Ok(project) = vn_modules::project::Project::discover(vn_modules::project::Anchor::Cwd)
+        && project.manifest_path.is_some()
+    {
+        println!("  project edition: {}", project.manifest.edition());
+    }
+
     match library.description() {
         Some((desc, prov)) => {
             let origin = match prov {
