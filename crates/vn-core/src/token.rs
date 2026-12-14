@@ -1,8 +1,8 @@
 mod classes;
 mod contextual;
-mod keywords;
 mod kind;
 mod lexeme;
+mod table;
 
 pub use contextual::ContextualKeyword;
 pub use kind::TokenKind;
