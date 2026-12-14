@@ -177,27 +177,39 @@ impl<'r> Checker<'r> {
         range: vn_core::SourceRange,
         bind: &BindResult,
     ) {
-        let Some(msg) = bind.arena.get(sid).deprecated.clone() else {
-            return;
-        };
-        if !self
-            .members
-            .warned_deprecated
-            .insert((sid, range.start.offset))
-        {
-            return;
-        }
-        let text = if msg.is_empty() {
-            format!("'{name}' is deprecated")
-        } else {
-            format!("'{name}' is deprecated: {msg}")
-        };
-        let mut diagnostic = Diagnostic::warning(ErrorCode::DeprecatedUse, text).with_range(range);
         let symbol = bind.arena.get(sid);
+        let Some(message) = symbol.deprecated.clone() else {
+            return;
+        };
         let aliased = symbol
             .original_name
             .is_some_and(|original| bind.interner.resolve(original) != name);
-        if let Some(replacement) = symbol.replaced_by.as_deref().filter(|_| !aliased) {
+        let replacement = symbol.replaced_by.clone().filter(|_| !aliased);
+        self.warn_deprecated_use(sid, name, range, &message, replacement.as_deref());
+    }
+
+    pub(crate) fn warn_deprecated_use(
+        &mut self,
+        key: usize,
+        name: &str,
+        range: vn_core::SourceRange,
+        message: &str,
+        replacement: Option<&str>,
+    ) {
+        if !self
+            .members
+            .warned_deprecated
+            .insert((key, range.start.offset))
+        {
+            return;
+        }
+        let text = if message.is_empty() {
+            format!("'{name}' is deprecated")
+        } else {
+            format!("'{name}' is deprecated: {message}")
+        };
+        let mut diagnostic = Diagnostic::warning(ErrorCode::DeprecatedUse, text).with_range(range);
+        if let Some(replacement) = replacement {
             diagnostic = diagnostic.with_suggestion(
                 Suggestion::new(format!("Use `{replacement}`"))
                     .with_range(range)

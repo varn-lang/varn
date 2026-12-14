@@ -417,6 +417,14 @@ Check "fix-migrates-deprecated-imports-and-uses" {
         (Get-Content $app -Raw) -match 'add2' -and $run.Code -eq 0 -and $run.Out -match "3"
 }
 
+Check "fix-migrates-namespace-member-uses" {
+    $lib = Write-Vn "migrate-ns/lib.vn" "@deprecated(replacedBy: `"add2`")`nexport function add(a: int, b: int): int { return a + b }`nexport function add2(a: int, b: int): int { return a + b }`n"
+    $app = Write-Vn "migrate-ns/app.vn" "import * as m from `"./lib.vn`"`nprint(m.add(1, 2))`n"
+    $applied = Vn fix $app
+    $run = Vn run $app
+    $applied.Code -eq 0 -and (Get-Content $app -Raw) -match 'm\.add2' -and $run.Out -match "3"
+}
+
 if ($failed.Count -gt 0) {
     Write-Host "FAILED: $($failed -join ', ')"
     exit 1

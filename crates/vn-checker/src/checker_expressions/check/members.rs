@@ -108,6 +108,15 @@ impl<'r> Checker<'r> {
                 }
                 self.record_member_type(rec, property_range.start.offset, ty, sid);
             } else {
+                if let Some(message) = auth.deprecated.as_deref() {
+                    self.warn_deprecated_use(
+                        usize::MAX,
+                        prop_name,
+                        property_range,
+                        message,
+                        auth.replaced_by.as_deref(),
+                    );
+                }
                 self.record_type(rec, property_range.start.offset, ty);
             }
         } else {

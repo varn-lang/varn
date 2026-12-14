@@ -6,6 +6,7 @@ pub(crate) struct MemberAuth {
     pub pure: bool,
     pub kind: Option<SymbolKind>,
     pub deprecated: Option<String>,
+    pub replaced_by: Option<String>,
     pub sid: Option<usize>,
 }
 
@@ -25,6 +26,7 @@ impl MemberAuth {
             pure: sym.is_pure,
             kind: Some(sym.kind),
             deprecated: sym.deprecated.clone(),
+            replaced_by: sym.replaced_by.clone(),
             sid: Some(sid),
         }
     }
@@ -34,6 +36,7 @@ impl MemberAuth {
             pure: sym.is_pure,
             kind: Some(sym.kind),
             deprecated: sym.deprecated.clone(),
+            replaced_by: sym.replaced_by.clone(),
             sid,
         }
     }
@@ -53,6 +56,7 @@ impl MemberAuth {
             pure: info.is_pure,
             kind: info.symbol_kind,
             deprecated: None,
+            replaced_by: None,
             sid: None,
         }
     }
