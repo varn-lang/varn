@@ -193,7 +193,11 @@ impl<'r> Checker<'r> {
             format!("'{name}' is deprecated: {msg}")
         };
         let mut diagnostic = Diagnostic::warning(ErrorCode::DeprecatedUse, text).with_range(range);
-        if let Some(replacement) = bind.arena.get(sid).replaced_by.as_deref() {
+        let symbol = bind.arena.get(sid);
+        let aliased = symbol
+            .original_name
+            .is_some_and(|original| bind.interner.resolve(original) != name);
+        if let Some(replacement) = symbol.replaced_by.as_deref().filter(|_| !aliased) {
             diagnostic = diagnostic.with_suggestion(
                 Suggestion::new(format!("Use `{replacement}`"))
                     .with_range(range)

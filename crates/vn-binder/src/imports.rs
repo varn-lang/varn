@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use vn_core::ast::{ExportDecl, ImportDecl, ImportSpecifier};
-use vn_core::{Diagnostic, ErrorCode};
+use vn_core::{Diagnostic, ErrorCode, SourceLocation, SourceRange, Suggestion};
 use vn_sem::symbol::{Symbol, SymbolKind};
 
 impl<'r> super::Binder<'r> {
@@ -236,6 +236,7 @@ impl<'r> super::Binder<'r> {
                                 s.intrinsic_wire =
                                     vn_core::intrinsic_ops::intrinsic_lookup(mp, &imported);
                             }
+                            self.warn_deprecated_import(i, spec, &s, &imported);
                             if let Some(forward) = &s.forward {
                                 self.imported_forwards.insert(
                                     Arc::from(self.interner.resolve(local)),
@@ -271,6 +272,49 @@ impl<'r> super::Binder<'r> {
             let id = self.define(local, sym);
             self.explicit_imports.insert(id);
         }
+    }
+
+    fn warn_deprecated_import(
+        &mut self,
+        decl: &ImportDecl,
+        spec: &ImportSpecifier,
+        resolved: &Symbol,
+        imported: &str,
+    ) {
+        let Some(message) = resolved.deprecated.as_deref() else {
+            return;
+        };
+        let ImportSpecifier::Named { range, .. } = spec else {
+            return;
+        };
+        let text = if message.is_empty() {
+            format!("'{imported}' is deprecated")
+        } else {
+            format!("'{imported}' is deprecated: {message}")
+        };
+        let mut diagnostic = Diagnostic::warning(ErrorCode::DeprecatedUse, text).with_range(*range);
+        if let Some(replacement) = resolved.replaced_by.as_deref() {
+            let already_imported = decl.specifiers.iter().any(|other| {
+                matches!(other, ImportSpecifier::Named { local, .. }
+                    if self.interner.resolve(*local) == replacement)
+            });
+            let name = SourceRange {
+                start: range.start,
+                end: SourceLocation::new(
+                    range.start.line,
+                    range.start.column + imported.chars().count() as u32,
+                    range.start.offset + imported.len() as u32,
+                ),
+            };
+            let suggestion =
+                Suggestion::new(format!("Import `{replacement}` instead")).with_range(name);
+            diagnostic = diagnostic.with_suggestion(if already_imported {
+                suggestion
+            } else {
+                suggestion.replace(replacement)
+            });
+        }
+        self.emit(diagnostic);
     }
 
     pub(super) fn adopt_extensions(
