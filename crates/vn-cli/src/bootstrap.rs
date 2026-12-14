@@ -22,6 +22,7 @@ pub fn session(command: &Commands, std: Option<&str>, project: Project) -> Arc<S
         | Commands::Task(_)
         | Commands::Fmt(_)
         | Commands::Lint(_)
+        | Commands::Fix(_)
         | Commands::Pkg(_)
         | Commands::Init(_)
         | Commands::Doctor
@@ -52,6 +53,7 @@ pub fn require_std(command: &Commands, session: &Session) -> Result<(), CliError
         | Commands::Test(_)
         | Commands::Task(_)
         | Commands::Lint(_)
+        | Commands::Fix(_)
         | Commands::Dap(_)
         | Commands::Seal(_)
         | Commands::CompareTiers(_) => match session.distribution().library.load_error() {

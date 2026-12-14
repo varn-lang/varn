@@ -8,6 +8,7 @@ pub mod completions;
 pub mod dap;
 pub mod doctor;
 pub mod explain;
+pub mod fix;
 pub mod fmt;
 pub mod init;
 pub mod inspect;

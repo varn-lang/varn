@@ -41,6 +41,7 @@ fn anchor_of(cmd: &Commands) -> Option<Anchor<'_>> {
                 .or_else(|| args.paths.first().map(String::as_str)),
         )),
         Commands::Lint(args) => Some(path_anchor(args.paths.first().map(String::as_str))),
+        Commands::Fix(args) => Some(path_anchor(args.paths.first().map(String::as_str))),
         Commands::Repl(_)
         | Commands::Task(_)
         | Commands::Pkg(_)
@@ -78,6 +79,7 @@ pub fn run(cmd: Commands, session: &Arc<Session>) -> Result<(), CliError> {
         Commands::Task(args) => commands::task::execute(session, args),
         Commands::Fmt(args) => commands::fmt::execute(session, args),
         Commands::Lint(args) => commands::lint::execute(session, args),
+        Commands::Fix(args) => commands::fix::execute(session, args),
         Commands::Doctor => commands::doctor::execute(session),
         Commands::Cache(sub) => commands::cache::execute(sub),
         Commands::Lsp(args) => commands::lsp::execute(session.distribution().clone(), args),

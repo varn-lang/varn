@@ -8,6 +8,7 @@ mod executable;
 mod import_graph;
 mod link;
 mod lint;
+mod migrate;
 mod module_precompile;
 pub mod native_requirements;
 mod request;

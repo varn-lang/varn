@@ -77,6 +77,9 @@ pub enum Commands {
     /// Analiza el codigo en busca de problemas
     Lint(LintArgs),
 
+    /// Migra el codigo a la std actual aplicando los reemplazos de @deprecated
+    Fix(FixArgs),
+
     /// Gestiona las dependencias
     #[command(subcommand)]
     Pkg(PkgCommands),
@@ -525,6 +528,15 @@ pub struct LintArgs {
 
     #[arg(long)]
     pub deny_warnings: bool,
+}
+
+#[derive(Args)]
+pub struct FixArgs {
+    pub paths: Vec<String>,
+
+    /// No escribe nada; sale con error si algun archivo cambiaria
+    #[arg(long)]
+    pub check: bool,
 }
 
 #[derive(Args)]

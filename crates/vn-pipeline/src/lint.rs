@@ -182,7 +182,7 @@ fn type_facts(
     facts
 }
 
-fn first_syntax_error(analysis: &Analysis) -> Option<String> {
+pub(crate) fn first_syntax_error(analysis: &Analysis) -> Option<String> {
     analysis
         .syntax
         .iter()

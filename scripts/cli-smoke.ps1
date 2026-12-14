@@ -406,6 +406,17 @@ Check "a-manifest-without-edition-still-runs" {
     $r.Code -eq 0
 }
 
+Check "fix-migrates-deprecated-imports-and-uses" {
+    Write-Vn "migrate/lib.vn" "@deprecated(replacedBy: `"add2`")`nexport function add(a: int, b: int): int { return a + b }`nexport function add2(a: int, b: int): int { return a + b }`n" | Out-Null
+    $app = Write-Vn "migrate/app.vn" "import { add } from `"./lib.vn`"`nprint(add(1, 2))`n"
+    $pending = Vn fix --check $app
+    $applied = Vn fix $app
+    $after = Vn fix --check $app
+    $run = Vn run $app
+    $pending.Code -ne 0 -and $applied.Code -eq 0 -and $after.Code -eq 0 -and
+        (Get-Content $app -Raw) -match 'add2' -and $run.Code -eq 0 -and $run.Out -match "3"
+}
+
 if ($failed.Count -gt 0) {
     Write-Host "FAILED: $($failed -join ', ')"
     exit 1
