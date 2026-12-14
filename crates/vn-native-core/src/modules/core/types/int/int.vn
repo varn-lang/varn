@@ -8,6 +8,7 @@ export declare class int {
     static BITS: int;
     @throws(ParseError) static parse(s: str): int;
     static tryParse(s: str): int?;
+    /** `true` when `val` converts to `float` without rounding: |val| <= 2^53 - 1. */
     static isSafeInteger(val: int): bool;
 
     toString(): str;

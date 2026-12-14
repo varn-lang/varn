@@ -4,6 +4,8 @@ use vn_types::{NativeError};
 
 const INT_MAX: i64 = vn_core::INT_MAX;
 const INT_MIN: i64 = vn_core::INT_MIN;
+/// Largest magnitude a `float` holds exactly: 2^53 - 1.
+const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 
 natives! {
     class int {
@@ -16,7 +18,7 @@ natives! {
                 .map_err(|e| NativeError::std(vn_core::StdErrorClass::Parse, format!("int.parse({s:?}): {e}")))
         },
         tryParse(s) => s.trim().parse::<i64>().ok(),
-        isSafeInteger(val) => (INT_MIN..=INT_MAX).contains(&val),
+        isSafeInteger(val) => val.unsigned_abs() <= MAX_SAFE_INTEGER,
         toString(this) => this.to_string(),
         valueOf(this) => this,
         toLocaleString(this) => this.to_string(),
