@@ -41,6 +41,9 @@ jobs:
       - name: Lint Workspace (cargo clippy)
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: Syntax table is current (cargo xtask syntax --check)
+        run: cargo run -q -p xtask -- syntax --check
+
       - name: Anti-God File Governance Check
         run: |
           echo "Scanning Rust source files for line count limits..."
