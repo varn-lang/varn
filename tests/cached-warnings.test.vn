@@ -29,7 +29,8 @@ print(oldAdd(viaDependency(), 1))
 `);
         const compiled = diagnosticsOf(entry);
         const cached = diagnosticsOf(entry);
-        expect(compiled.split(DEPRECATION).length).toBe(3);
+        // one warning at the import and one at the use, in the entry and in mid.vn
+        expect(compiled.split(DEPRECATION).length).toBe(5);
         expect(cached).toBe(compiled);
         removeAll(dir);
     });
