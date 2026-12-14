@@ -1,0 +1,31 @@
+name: Ecosystem crater
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/crater.sh"
+      - ".github/workflows/crater.yml"
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  crater:
+    name: Every listed package against this compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "."
+      - name: Build the compiler
+        run: cargo build --profile quick --bin vn
+      - name: Check and test each package
+        run: bash scripts/crater.sh target/quick/vn
