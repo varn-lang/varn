@@ -7,18 +7,38 @@ impl PartialEq for VmValue {
         if self.bits_eq(*other) {
             return true;
         }
-        if (self.is_int() || self.is_f64()) && (other.is_int() || other.is_f64()) {
-            return self.to_f64() == other.to_f64();
+        match (self.integral(), other.integral()) {
+            (Some(left), Some(right)) => left == right,
+            (Some(whole), None) if other.is_f64() => whole_equals_float(whole, other.as_f64()),
+            (None, Some(whole)) if self.is_f64() => whole_equals_float(whole, self.as_f64()),
+            _ => self.is_f64() && other.is_f64() && self.as_f64() == other.as_f64(),
         }
-        false
     }
 }
 
 impl Eq for VmValue {}
 
+/// An integer equals a float only when the float is that exact whole number:
+/// comparing both as `f64` would make every pair of integers above 2^53 that
+/// round to the same double look equal.
+fn whole_equals_float(whole: i128, float: f64) -> bool {
+    float.fract() == 0.0 && float.abs() < 2f64.powi(100) && float as i128 == whole
+}
+
 impl std::hash::Hash for VmValue {
+    /// Values that compare equal hash equal: a whole-number float hashes as the
+    /// integer it equals, and `-0.0` as `0`.
     #[inline(always)]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        if let Some(whole) = self.integral() {
+            return whole.hash(state);
+        }
+        if self.is_f64() {
+            let float = self.as_f64();
+            if float.fract() == 0.0 && float.abs() < 2f64.powi(100) {
+                return (float as i128).hash(state);
+            }
+        }
         self.tag.hash(state);
         self.payload.hash(state);
     }
