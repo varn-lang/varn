@@ -10,4 +10,4 @@ pub use bag::DiagnosticBag;
 pub use catalog::ErrorCode;
 pub use diagnostic::{Diagnostic, DiagnosticKind, RelatedInformation};
 pub use report::{format_diagnostic, render_diagnostics, render_summary};
-pub use suggestion::Suggestion;
+pub use suggestion::{Applicability, Suggestion};

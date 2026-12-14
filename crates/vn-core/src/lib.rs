@@ -61,7 +61,8 @@ pub use foreign_forms::ForeignForm;
 pub use std_errors::{ErrorField, StdErrorClass};
 
 pub use diagnostics::{
-    Diagnostic, DiagnosticBag, DiagnosticKind, ErrorCode, RelatedInformation, Suggestion,
+    Applicability, Diagnostic, DiagnosticBag, DiagnosticKind, ErrorCode, RelatedInformation,
+    Suggestion,
 };
 pub use identity_type::IdentityType;
 pub use kinds::TypeKind;

@@ -1,5 +1,12 @@
 use crate::source::SourceRange;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Applicability {
+    Automatic,
+    #[default]
+    Manual,
+}
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Suggestion {
     pub message: String,
@@ -7,6 +14,9 @@ pub struct Suggestion {
     pub range: Option<SourceRange>,
 
     pub replacement: Option<String>,
+
+    #[serde(default)]
+    pub applicability: Applicability,
 }
 
 impl Suggestion {
@@ -15,6 +25,7 @@ impl Suggestion {
             message: message.into(),
             range: None,
             replacement: None,
+            applicability: Applicability::Manual,
         }
     }
 
@@ -25,6 +36,7 @@ impl Suggestion {
 
     pub fn replace(mut self, text: impl Into<String>) -> Self {
         self.replacement = Some(text.into());
+        self.applicability = Applicability::Automatic;
         self
     }
 
@@ -33,6 +45,7 @@ impl Suggestion {
             message: format!("Did you mean `{name}`?"),
             range: Some(range),
             replacement: Some(name.to_owned()),
+            applicability: Applicability::Manual,
         }
     }
 }

@@ -8,7 +8,8 @@ pub use facts::TypeFacts;
 use std::collections::HashSet;
 use vn_core::ast::{AstArena, Program};
 use vn_core::{
-    AtomInterner, Diagnostic, ErrorCode, SourceLocation, SourceRange, Suggestion, Trivia,
+    Applicability, AtomInterner, Diagnostic, ErrorCode, SourceLocation, SourceRange, Suggestion,
+    Trivia,
 };
 
 pub struct Source<'a> {
@@ -126,6 +127,7 @@ pub fn apply_fixes(text: &str, diagnostics: &[Diagnostic]) -> (String, usize) {
     let mut edits: Vec<(usize, usize, &str)> = diagnostics
         .iter()
         .flat_map(|d| d.suggestions.iter())
+        .filter(|s: &&Suggestion| s.applicability == Applicability::Automatic)
         .filter_map(|s: &Suggestion| match (&s.range, &s.replacement) {
             (Some(range), Some(text)) => Some((
                 range.start.offset as usize,
