@@ -110,6 +110,9 @@ pub struct Symbol {
     pub deprecated: Option<String>,
 
     #[serde(default)]
+    pub replaced_by: Option<String>,
+
+    #[serde(default)]
     pub is_pure: bool,
 
     #[serde(default)]
@@ -171,6 +174,7 @@ impl Symbol {
             slot_idx: None,
             intrinsic_wire: None,
             deprecated: None,
+            replaced_by: None,
             is_pure: false,
             force_inline: false,
             throws: Vec::new(),

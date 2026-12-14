@@ -32,8 +32,12 @@ impl Binder<'_> {
                 };
                 let sym = self.arena.get_mut(symid);
                 match kind {
-                    BuiltinDecorator::Deprecated { message } => {
+                    BuiltinDecorator::Deprecated {
+                        message,
+                        replaced_by,
+                    } => {
                         sym.deprecated = Some(message.unwrap_or_default());
+                        sym.replaced_by = replaced_by;
                     }
                     BuiltinDecorator::Pure => sym.is_pure = true,
                     BuiltinDecorator::Parallel => {}

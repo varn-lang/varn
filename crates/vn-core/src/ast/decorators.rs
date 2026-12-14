@@ -5,11 +5,16 @@ use crate::atom::{Atom, AtomInterner};
 use crate::source::SourceRange;
 
 pub enum BuiltinDecorator {
-    Deprecated { message: Option<String> },
+    Deprecated {
+        message: Option<String>,
+        replaced_by: Option<String>,
+    },
     Pure,
     Inline,
     Test,
-    Decodes { op: String },
+    Decodes {
+        op: String,
+    },
     Parallel,
 }
 
@@ -195,6 +200,35 @@ fn positional_strs(arena: &AstArena, args: &[Arg]) -> Option<Vec<String>> {
     Some(out)
 }
 
+const DEPRECATED_USAGE: &str =
+    "`@deprecated` takes an optional string message and an optional `replacedBy: \"name\"`";
+
+fn deprecated_args(arena: &AstArena, args: Option<&[Arg]>) -> Result<BuiltinDecorator, String> {
+    let mut message = None;
+    let mut replaced_by = None;
+    for (position, arg) in args.unwrap_or_default().iter().enumerate() {
+        match arg {
+            Arg::Positional(e) if position == 0 && message.is_none() => {
+                message = Some(str_arg(arena, *e).ok_or_else(|| DEPRECATED_USAGE.to_string())?);
+            }
+            Arg::Named { label, value } if label == "replacedBy" && replaced_by.is_none() => {
+                let name = str_arg(arena, *value).ok_or_else(|| DEPRECATED_USAGE.to_string())?;
+                if name.is_empty() {
+                    return Err("`replacedBy` must name the replacement".to_string());
+                }
+                replaced_by = Some(name);
+            }
+            Arg::Positional(_) | Arg::Spread(_) | Arg::Named { .. } => {
+                return Err(DEPRECATED_USAGE.to_string());
+            }
+        }
+    }
+    Ok(BuiltinDecorator::Deprecated {
+        message,
+        replaced_by,
+    })
+}
+
 pub fn match_builtin(
     arena: &AstArena,
     interner: &AtomInterner,
@@ -219,19 +253,7 @@ pub fn match_builtin(
         };
         use super::decorator_kind::BuiltinDecoratorKind as K;
         let result = match kind {
-            K::Deprecated => match args {
-                None | Some([]) => Ok(BuiltinDecorator::Deprecated { message: None }),
-                Some([single]) => match single {
-                    Arg::Positional(e) => match str_arg(arena, *e) {
-                        Some(msg) => Ok(BuiltinDecorator::Deprecated { message: Some(msg) }),
-                        None => Err("`@deprecated` takes an optional string message".to_string()),
-                    },
-                    Arg::Spread(_) | Arg::Named { .. } => {
-                        Err("`@deprecated` takes an optional string message".to_string())
-                    }
-                },
-                Some(_) => Err("`@deprecated` takes an optional string message".to_string()),
-            },
+            K::Deprecated => deprecated_args(arena, args),
             K::Pure => match args {
                 None | Some([]) => Ok(BuiltinDecorator::Pure),
                 Some(_) => Err("`@pure` takes no arguments".to_string()),

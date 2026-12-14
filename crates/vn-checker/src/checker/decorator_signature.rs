@@ -3,7 +3,7 @@ use super::Checker;
 use vn_core::ast::decorator_kind::BuiltinDecoratorKind;
 use vn_core::ast::decorators::match_builtin;
 use vn_core::ast::Decorator;
-use vn_core::diagnostics::{Diagnostic, ErrorCode};
+use vn_core::diagnostics::{Diagnostic, ErrorCode, Suggestion};
 use vn_sem::bind::BindResult;
 
 pub(super) use vn_core::ast::decorator_kind::DecoratorTarget;
@@ -192,7 +192,15 @@ impl<'r> Checker<'r> {
         } else {
             format!("'{name}' is deprecated: {msg}")
         };
-        self.emit(Diagnostic::warning(ErrorCode::DeprecatedUse, text).with_range(range));
+        let mut diagnostic = Diagnostic::warning(ErrorCode::DeprecatedUse, text).with_range(range);
+        if let Some(replacement) = bind.arena.get(sid).replaced_by.as_deref() {
+            diagnostic = diagnostic.with_suggestion(
+                Suggestion::new(format!("Use `{replacement}`"))
+                    .with_range(range)
+                    .replace(replacement),
+            );
+        }
+        self.emit(diagnostic);
     }
 
     fn check_no_shadowed_builtin(

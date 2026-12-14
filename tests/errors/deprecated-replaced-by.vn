@@ -1,0 +1,5 @@
+// expect: warning[VN3025]
+@deprecated(replacedBy: "current")
+function legacy(): int { return 1 }
+function current(): int { return 1 }
+print(legacy())
