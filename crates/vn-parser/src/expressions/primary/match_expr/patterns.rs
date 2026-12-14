@@ -14,6 +14,21 @@ pub(super) fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
             Ok(MatchPattern::Wildcard)
         }
         TokenKind::Identifier => parse_identifier_match_pattern(s),
+        TokenKind::Minus
+            if matches!(
+                s.peek_kind(1),
+                TokenKind::IntegerLiteral
+                    | TokenKind::FloatLiteral
+                    | TokenKind::BinaryLiteral
+                    | TokenKind::OctalLiteral
+                    | TokenKind::HexLiteral
+                    | TokenKind::BigIntLiteral
+                    | TokenKind::DecimalLiteral
+            ) =>
+        {
+            let expr = super::super::super::parse_unary_expr(s)?;
+            Ok(MatchPattern::Literal(expr))
+        }
         TokenKind::LParen => Err(ParseError::invalid(
             "a tuple pattern is written `[...]`: `(...)` in pattern position groups".to_owned(),
         )),
