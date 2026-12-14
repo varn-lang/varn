@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 vn-core = { path = "../vn-core" }
+vn-lexer = { path = "../vn-lexer" }
 regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true

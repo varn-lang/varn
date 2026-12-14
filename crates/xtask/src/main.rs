@@ -10,6 +10,7 @@ mod report;
 mod run;
 mod scaffold;
 mod stats;
+mod syntax;
 mod term;
 mod verdict;
 
@@ -20,6 +21,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
     if raw.first().is_some_and(|c| c == "std-scaffold") {
         if let Err(e) = scaffold::run(&raw[1..]) {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
+    if raw.first().is_some_and(|c| c == "syntax") {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(|p| p.parent())
+            .ok_or("Cannot determine workspace root")?
+            .to_path_buf();
+        if let Err(e) = syntax::run(&root, &raw[1..]) {
             eprintln!("error: {e}");
             std::process::exit(1);
         }

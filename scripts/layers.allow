@@ -47,4 +47,4 @@ vn-toolchain: vn-core vn-modules
 vn-types: vn-core vn-simd
 vn-ui:
 vn-vm: vn-contract vn-core vn-jit-image vn-lexer vn-macros vn-modules vn-parser vn-simd vn-types
-xtask: vn-core
+xtask: vn-core vn-lexer

@@ -5359,6 +5359,7 @@ dependencies = [
  "serde",
  "serde_json",
  "vn-core",
+ "vn-lexer",
 ]
 
 [[package]]
