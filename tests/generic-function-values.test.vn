@@ -25,7 +25,7 @@ class Holder {
     }
 }
 
-interface Runner {
+type Runner = {
     run: (a: bool) => bool;
 }
 

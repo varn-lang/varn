@@ -335,7 +335,7 @@ tests/container-cast-validates.test.vn|declared|7|0|6
 tests/container-cast-validates.test.vn|runtime|0|0|1
 tests/container-cast-validates.test.vn|type parameter|0|0|1
 tests/containers-are-invariant.test.vn|declared|2|0|0
-tests/containers-are-invariant.test.vn|interface|2|2|0
+tests/containers-are-invariant.test.vn|interface|1|1|0
 tests/containers-are-invariant.test.vn|runtime|1|0|1
 tests/containers-are-invariant.test.vn|type parameter|0|0|1
 tests/containers-are-invariant.test.vn|union|8|0|1
@@ -454,9 +454,7 @@ tests/extensions-across-modules.test.vn|type parameter|0|0|1
 tests/extensions-comprehensive.test.vn|type parameter|0|0|1
 tests/extensions.test.vn|type parameter|0|0|1
 tests/extreme-nullable-edgecases.test.vn|declared|1|0|1
-tests/extreme-nullable-edgecases.test.vn|interface|3|3|0
 tests/extreme-nullable-edgecases.test.vn|type parameter|0|0|1
-tests/f32-prints-its-own-digits.test.vn|interface|4|2|1
 tests/f32-prints-its-own-digits.test.vn|type parameter|1|0|1
 tests/fetch-follows-redirects.test.vn|declared|1|0|0
 tests/fetch-follows-redirects.test.vn|runtime|1|0|1
@@ -469,7 +467,6 @@ tests/ffi-typed-calls.test.vn|runtime|1|0|1
 tests/ffi-typed-calls.test.vn|type parameter|0|0|1
 tests/ffi-typed-calls.test.vn|union|28|0|4
 tests/field-initializers-run-after-super.test.vn|type parameter|0|0|1
-tests/fields-of-a-value-are-updated-in-place.test.vn|core member|0|1|0
 tests/fields-of-a-value-are-updated-in-place.test.vn|type parameter|0|0|1
 tests/filestream-is-asynchronous.test.vn|declared|0|0|1
 tests/filestream-is-asynchronous.test.vn|runtime|4|0|1
@@ -534,7 +531,6 @@ tests/generic-decoder-in-namespace.test.vn|runtime|0|0|1
 tests/generic-decoder-in-namespace.test.vn|type parameter|5|0|2
 tests/generic-extensions.test.vn|type parameter|9|0|7
 tests/generic-function-values.test.vn|declared|3|2|1
-tests/generic-function-values.test.vn|interface|1|1|0
 tests/generic-function-values.test.vn|runtime|1|0|1
 tests/generic-function-values.test.vn|type parameter|7|0|11
 tests/generic-function-values.test.vn|union|1|0|0
@@ -639,7 +635,7 @@ tests/int-overflow-53.test.vn|boxed|2|0|0
 tests/int-overflow-53.test.vn|type parameter|0|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|runtime|1|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|type parameter|0|0|1
-tests/interfaces.test.vn|interface|8|4|2
+tests/interfaces.test.vn|interface|2|1|1
 tests/interfaces.test.vn|type parameter|0|0|1
 tests/is-narrows-a-generic-class.test.vn|declared|20|0|8
 tests/is-narrows-a-generic-class.test.vn|runtime|1|0|0
@@ -769,7 +765,6 @@ tests/namespace-members.test.vn|declared|10|0|0
 tests/namespace-members.test.vn|type parameter|0|0|1
 tests/namespace-types.test.vn|core member|0|2|0
 tests/namespace-types.test.vn|declared|4|0|1
-tests/namespace-types.test.vn|interface|2|2|2
 tests/namespace-types.test.vn|runtime|1|0|0
 tests/namespace-types.test.vn|type parameter|0|0|1
 tests/namespaces-across-modules.test.vn|core member|0|6|0
@@ -809,7 +804,6 @@ tests/new-without-written-constructor.test.vn|type parameter|0|0|1
 tests/null-is-the-only-absence.test.vn|declared|5|0|1
 tests/null-is-the-only-absence.test.vn|runtime|1|0|1
 tests/null-is-the-only-absence.test.vn|type parameter|0|0|1
-tests/null-safety.test.vn|interface|0|8|0
 tests/null-safety.test.vn|type parameter|0|0|1
 tests/nullable-equality.test.vn|type parameter|0|0|1
 tests/nullable-ref-fields.test.vn|type parameter|0|0|1
@@ -866,7 +860,6 @@ tests/qualified-variants-on-open-subjects.test.vn|declared|11|0|2
 tests/qualified-variants-on-open-subjects.test.vn|runtime|4|0|0
 tests/qualified-variants-on-open-subjects.test.vn|type parameter|0|0|1
 tests/qualified-variants-on-open-subjects.test.vn|union|9|0|2
-tests/quoted-field-names.test.vn|core member|0|1|0
 tests/quoted-field-names.test.vn|type parameter|0|0|1
 tests/range-generic.test.vn|runtime|0|0|1
 tests/range-generic.test.vn|type parameter|0|0|1
@@ -878,7 +871,7 @@ tests/raw-strings-and-with-expressions.test.vn|interface|7|3|2
 tests/raw-strings-and-with-expressions.test.vn|type parameter|0|0|1
 tests/readonly-field-is-set-by-its-constructor.test.vn|type parameter|0|0|1
 tests/readonly-views.test.vn|type parameter|0|0|1
-tests/record-and-interface-types.test.vn|interface|16|6|6
+tests/record-and-interface-types.test.vn|interface|11|5|5
 tests/record-and-interface-types.test.vn|type parameter|0|0|1
 tests/record-fields-are-complete.test.vn|declared|3|0|2
 tests/record-fields-are-complete.test.vn|runtime|0|0|1
@@ -892,7 +885,6 @@ tests/recursion-through-callbacks.test.vn|runtime|0|0|1
 tests/recursion-through-callbacks.test.vn|type parameter|0|0|1
 tests/recursion.test.vn|type parameter|0|0|1
 tests/recursive-type-alias.test.vn|type parameter|0|0|1
-tests/regalloc-interference.test.vn|interface|12|3|3
 tests/regalloc-interference.test.vn|type parameter|0|0|1
 tests/regex-cache-is-bounded.test.vn|type parameter|0|0|1
 tests/regex-index-in-code-points.test.vn|type parameter|0|0|1

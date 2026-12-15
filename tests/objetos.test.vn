@@ -40,8 +40,8 @@ await describe("objetos: semantica unificada", async () => {
         expect(r is Punto).toBe(false);
     });
 
-    await it("interface acepta literales objeto y nominales que la implementan", async () => {
-        expect(suma({ x: 1, y: 2 })).toBe(3);
+    await it("interface acepta solo tipos nominales que la implementan", async () => {
+        expect(suma(new Punto(1, 2))).toBe(3);
         expect(suma(new Punto(10, 20))).toBe(30);
     });
 

@@ -1,9 +1,8 @@
 import { describe, it, expect } from "std:test";
 
 // 3. Optional fields of nullable types in Interfaces
-interface ExtremeProfile {
-    nickname?: str?
-    score: int?
+type ExtremeProfile = {
+    nickname?: str? score: int?,
 }
 
 // 4. Function signatures with optional parameters & nullable types

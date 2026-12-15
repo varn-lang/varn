@@ -1,0 +1,10 @@
+// expect: error[VN3001]
+interface Named {
+    name: str
+}
+
+function nameOf(n: Named): str {
+    return n.name
+}
+
+nameOf({ name: "ana" })

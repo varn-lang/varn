@@ -60,7 +60,7 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn record_slot(&self, receiver: BackendTy, name: &str) -> Option<u16> {
-        let BackendTy::Record(shape) = receiver else {
+        let BackendTy::Record(shape) = receiver.non_nullable(self.tt) else {
             return None;
         };
         let fields = self.tt.get_shape(shape);

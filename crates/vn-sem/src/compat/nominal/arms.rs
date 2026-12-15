@@ -181,7 +181,14 @@ pub fn nominal_arms(
                 let declared_class =
                     crate::types::TypeContext::class_entry(bind, &dn_s, origin_d_s.as_deref())
                         .is_some();
-                if declared_class {
+                let declared_interface = crate::types::TypeContext::type_members(
+                    bind,
+                    crate::types::DeclKind::Interface,
+                    &dn_s,
+                    origin_d_s.as_deref(),
+                )
+                .is_some();
+                if declared_class || declared_interface {
                     false
                 } else if let Some(decl_members) = named_members(bind, &dn_s, origin_d_s.as_deref())
                 {

@@ -23,10 +23,8 @@ class Config implements Printable, Serializable {
 function printThing(p: Printable): str {
     return p.toString();
 }
-interface Options {
-    verbose?: bool
-    maxRetries?: int
-    tag: str
+type Options = {
+    verbose?: bool maxRetries?: int tag: str,
 }
 function runWith(opts: Options): str {
     const v = opts.verbose ?? false;

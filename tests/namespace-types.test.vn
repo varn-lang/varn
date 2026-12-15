@@ -20,8 +20,8 @@ namespace Metric {
         Meter,
         Mile
     }
-    export interface Shape {
-        w: int
+    export type Shape = {
+        w: int,
     }
     export type Id = int
     export function make(): Item {
@@ -47,8 +47,8 @@ namespace Imperial {
         Foot,
         Yard
     }
-    export interface Shape {
-        h: str
+    export type Shape = {
+        h: str,
     }
     export type Id = str
     export function make(): Item {

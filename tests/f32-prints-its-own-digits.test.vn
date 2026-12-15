@@ -57,7 +57,7 @@ class Probe {
     y: f32 = 0.2;
 }
 
-interface Reading {
+type Reading = {
     value: f32;
     history: f32[];
 }

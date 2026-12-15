@@ -3,13 +3,14 @@ import { describe, it, expect } from "std:test";
 interface Named {
     name: str
 }
-interface Located {
+type Located = {
     name: str;
-    address?: Place
+    address?: Place;
 }
-interface Place {
-    city: str
+type Place = {
+    city: str,
 }
+type Tag = { name: str }
 
 type Options = { retries: int; verbose?: bool }
 type Pair = { left: int; right: int }
@@ -20,6 +21,9 @@ class Person implements Named {
 
 function nameOf(n: Named): str {
     return n.name
+}
+function tagOf(t: Tag): str {
+    return t.name
 }
 function describe2(l: Located): str {
     return l.name
@@ -32,17 +36,17 @@ function sum(p: Pair): int {
 }
 
 await describe("339 record and interface types", async () => {
-    await it("a record satisfies an interface structurally", async () => {
-        const r = { name: "bo", extra: 1 }
-        expect(nameOf(r)).toBe("bo")
-        expect(nameOf({ name: "cy" })).toBe("cy")
+    await it("a record of exactly the declared fields is the record type", async () => {
+        expect(tagOf({ name: "cy" })).toBe("cy")
+        const r = { name: "bo" }
+        expect(tagOf(r)).toBe("bo")
     })
 
     await it("a class satisfies an interface", async () => {
         expect(nameOf(new Person())).toBe("ana")
     })
 
-    await it("nested literals fit optional interface members", async () => {
+    await it("nested literals fit optional record members", async () => {
         const located: Located = { name: "di", address: { city: "NY" } }
         expect(describe2(located)).toBe("di")
         expect(describe2({ name: "ed" })).toBe("ed")
@@ -82,6 +86,9 @@ interface Holder {
 interface Slot {
     mut pet: Animal
 }
+class Pound implements Holder {
+    pet: Dog = new Dog()
+}
 class Kennel implements Holder, Slot {
     pet: Animal = new Animal()
 }
@@ -94,8 +101,7 @@ function replace(s: Slot, a: Animal): void {
 
 await describe("339 read-only and mut interface members", async () => {
     await it("a read-only member is covariant", async () => {
-        const holder = { pet: new Dog() }
-        expect(petOf(holder)).toBe("dog")
+        expect(petOf(new Pound())).toBe("dog")
         expect(petOf(new Kennel())).toBe("animal")
     })
 
