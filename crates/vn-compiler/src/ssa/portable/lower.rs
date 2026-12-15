@@ -74,9 +74,9 @@ fn remap_captured(op: &mut SsaOp, captured: &mut Captured) {
 
 fn specialize_index(op: &mut SsaOp, value_tys: &[BackendTy]) {
     let is_int = |v: ValueId| {
-        value_tys.get(v.0 as usize).is_some_and(|t| {
-            crate::ssa::emit::slot_kind_of(*t) == vn_types::register_meta::SlotKind::Int
-        })
+        value_tys
+            .get(v.0 as usize)
+            .is_some_and(|t| matches!(t.representation(), BackendTy::Num(vn_core::NumKind::Int(kind)) if kind != vn_core::IntKind::U64))
     };
     if let SsaOp::ArrayGetIndex { object, index } = &*op
         && !is_int(*index)

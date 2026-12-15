@@ -246,6 +246,13 @@ pub fn convert(conv: ValueConv, v: VmValue, heap: &mut Heap) -> VmResult<VmValue
                 Err(not_a(LangPrimitive::Char, false, v, heap))
             };
         }
+        ValueConv::ExpectVariant => {
+            return if v.is_variant() {
+                Ok(v)
+            } else {
+                Err(RuntimeError::new("expected an enum value"))
+            };
+        }
         ValueConv::ExpectInt | ValueConv::ExpectIntOrNull => {
             let nullable = conv == ValueConv::ExpectIntOrNull;
             return if heap.is_int(v) || (nullable && v.is_null()) {
@@ -290,7 +297,8 @@ pub fn convert(conv: ValueConv, v: VmValue, heap: &mut Heap) -> VmResult<VmValue
         | ValueConv::ExpectIntOrNull
         | ValueConv::ExpectFloatOrNull
         | ValueConv::ExpectRef
-        | ValueConv::ExpectChar => Ok(v),
+        | ValueConv::ExpectChar
+        | ValueConv::ExpectVariant => Ok(v),
         ValueConv::NarrowI8
         | ValueConv::NarrowI16
         | ValueConv::NarrowI32

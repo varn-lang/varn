@@ -57,6 +57,23 @@ pub(super) fn unbox_bool(
     }
 }
 
+pub(super) fn box_variant(
+    b: &mut FunctionBuilder,
+    v: cranelift_codegen::ir::Value,
+) -> cranelift_codegen::ir::Value {
+    let tag = b
+        .ins()
+        .iconst(types::I64, vn_types::vm_value::KIND_ENUM as i64);
+    b.ins().iconcat(tag, v)
+}
+
+pub(super) fn unbox_variant(
+    b: &mut FunctionBuilder,
+    v: cranelift_codegen::ir::Value,
+) -> cranelift_codegen::ir::Value {
+    unbox_bool(b, v)
+}
+
 pub(super) fn box_char(
     b: &mut FunctionBuilder,
     v: cranelift_codegen::ir::Value,

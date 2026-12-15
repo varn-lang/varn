@@ -63,14 +63,14 @@ fn fn_meta(f: &TirFunction, types: &vn_tir::TyTable) -> FnMeta {
                 if defaulted[i] {
                     vn_types::register_meta::SlotKind::Dynamic
                 } else {
-                    slot_kind_of(*p)
+                    slot_kind_of(*p, |id| types.is_plain_enum(id))
                 }
             })
             .collect(),
         return_kind: if f.is_generator {
             vn_types::register_meta::SlotKind::Dynamic
         } else {
-            slot_kind_of(f.body_return_ty(types))
+            slot_kind_of(f.body_return_ty(types), |id| types.is_plain_enum(id))
         },
         has_rest: f.has_rest,
         is_async: f.is_async,

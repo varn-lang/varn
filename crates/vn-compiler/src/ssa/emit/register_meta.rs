@@ -26,7 +26,7 @@ pub(super) fn derive_register_meta(
         if r >= n || r >= window_start as usize {
             continue;
         }
-        let k = slot_kind_of(def.ty);
+        let k = ssa.slot_of_ty(def.ty);
         kinds[r] = Some(match kinds[r] {
             None => k,
             Some(cur) if cur == k => cur,
@@ -41,10 +41,14 @@ pub(super) fn derive_register_meta(
         .collect()
 }
 
-pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
+pub(crate) fn slot_kind_of(
+    ty: BackendTy,
+    is_plain_enum: impl Fn(vn_tir::EnumId) -> bool + Copy,
+) -> vn_types::register_meta::SlotKind {
     use vn_types::register_meta::SlotKind;
     match ty {
-        BackendTy::Literal(_) => slot_kind_of(ty.representation()),
+        BackendTy::Literal(_) => slot_kind_of(ty.representation(), is_plain_enum),
+        BackendTy::Enum(id) if is_plain_enum(id) => SlotKind::Variant,
         BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => SlotKind::U64,
         BackendTy::Num(vn_core::NumKind::Int(_)) => SlotKind::Int,
         BackendTy::Num(vn_core::NumKind::Float(vn_core::FloatKind::F32)) => SlotKind::F32,

@@ -97,6 +97,7 @@ pub(super) fn emit_get(
             | SlotKind::Char
             | SlotKind::Str
             | SlotKind::Ref
+            | SlotKind::Variant
             | SlotKind::Dynamic => Out::Boxed(box_int(b, res)),
         },
     )

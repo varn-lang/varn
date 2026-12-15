@@ -182,7 +182,7 @@ pub(crate) fn project(
         .values
         .iter()
         .map(|v| {
-            let ty = super::emit::slot_kind_of(v.ty);
+            let ty = ssa.slot_of_ty(v.ty);
             SsaValue {
                 ty,
                 elem: element_storage(v.ty, ty),

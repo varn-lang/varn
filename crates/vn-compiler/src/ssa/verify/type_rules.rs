@@ -300,9 +300,8 @@ pub(crate) fn convert_result_ty(conv: vn_core::ValueConv) -> BackendTy {
         ExpectStr => BackendTy::Str,
         ExpectBool => BackendTy::Bool,
         ExpectChar => BackendTy::Char,
-        ExpectStrOrNull | ExpectBoolOrNull | ExpectIntOrNull | ExpectFloatOrNull | ExpectRef => {
-            BackendTy::Dynamic(DynReason::Boxed)
-        }
+        ExpectStrOrNull | ExpectBoolOrNull | ExpectIntOrNull | ExpectFloatOrNull | ExpectRef
+        | ExpectVariant => BackendTy::Dynamic(DynReason::Boxed),
         ExpectInt => BackendTy::INT,
         ExpectFloat => BackendTy::FLOAT,
         NarrowI8 | NarrowI16 | NarrowI32 | NarrowU8 | NarrowU16 | NarrowU32 | NarrowU64
@@ -330,8 +329,9 @@ fn convert_operand_domain(conv: vn_core::ValueConv) -> Option<vn_core::NumericDo
         IntToBigInt | IntToDecimal | BigIntToInt | DecimalToInt | DynToInt | DynToFloat
         | BigIntToFloat | DecimalToFloat | BigIntToDecimal | DecimalToBigInt | ExpectStr
         | ExpectBool | ExpectStrOrNull | ExpectBoolOrNull | ExpectInt | ExpectFloat
-        | ExpectIntOrNull | ExpectFloatOrNull | ExpectRef | ExpectChar | NarrowI8 | NarrowI16
-        | NarrowI32 | NarrowU8 | NarrowU16 | NarrowU32 | NarrowU64 | NarrowF32 => None,
+        | ExpectIntOrNull | ExpectFloatOrNull | ExpectRef | ExpectChar | ExpectVariant
+        | NarrowI8 | NarrowI16 | NarrowI32 | NarrowU8 | NarrowU16 | NarrowU32 | NarrowU64
+        | NarrowF32 => None,
     }
 }
 

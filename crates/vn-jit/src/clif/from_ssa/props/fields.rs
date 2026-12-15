@@ -41,6 +41,7 @@ fn holds_scalar(
             | (SlotKind::Int, ScalarRepr::Narrow(_))
             | (SlotKind::Bool, ScalarRepr::Bool)
             | (SlotKind::Char, ScalarRepr::Char)
+            | (SlotKind::Variant, ScalarRepr::Variant)
     )
 }
 
@@ -243,6 +244,7 @@ fn emit_get_fixed_field_native(
         | vn_types::register_meta::SlotKind::Char
         | vn_types::register_meta::SlotKind::Str
         | vn_types::register_meta::SlotKind::Ref
+        | vn_types::register_meta::SlotKind::Variant
         | vn_types::register_meta::SlotKind::Dynamic => types::I64,
     };
     let slow = cold_block(b);
@@ -265,10 +267,10 @@ fn emit_get_fixed_field_native(
             b.ins().uextend(types::I64, b8)
         }
         ScalarRepr::Char => b.ins().uload32(m, data_base, off),
+        ScalarRepr::Variant => b.ins().load(types::I64, m, data_base, off),
         ScalarRepr::NullableBool
         | ScalarRepr::NullableChar
         | ScalarRepr::NullableNarrow(_)
-        | ScalarRepr::Variant
         | ScalarRepr::Ref
         | ScalarRepr::Boxed => {
             return Err("from_ssa: native field read of a non-scalar repr".into());
@@ -319,6 +321,7 @@ pub(crate) fn emit_set_fixed_field(
             | (SlotKind::U64, ScalarRepr::U64)
             | (SlotKind::Bool, ScalarRepr::Bool)
             | (SlotKind::Char, ScalarRepr::Char)
+            | (SlotKind::Variant, ScalarRepr::Variant)
             | (SlotKind::Bool, ScalarRepr::NullableBool)
             | (SlotKind::Char, ScalarRepr::NullableChar)
             | (SlotKind::Bool, ScalarRepr::I64)

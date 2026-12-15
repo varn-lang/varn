@@ -148,12 +148,12 @@ impl<'m> Builder<'m> {
         let mut params: Vec<_> = signature
             .params
             .iter()
-            .map(|param| crate::ssa::emit::slot_kind_of(*param))
+            .map(|param| self.slot_kind(*param))
             .collect();
         if takes_type_args {
             params.push(vn_types::register_meta::SlotKind::Dynamic);
         }
-        let ret = crate::ssa::emit::slot_kind_of(signature.return_ty);
+        let ret = self.slot_kind(signature.return_ty);
         let padding = &params[args.len()..];
         if padding.iter().any(|kind| {
             matches!(

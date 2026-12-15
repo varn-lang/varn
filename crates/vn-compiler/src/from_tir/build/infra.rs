@@ -27,6 +27,10 @@ impl<'m> Builder<'m> {
         v
     }
 
+    pub(super) fn slot_kind(&self, ty: BackendTy) -> vn_types::register_meta::SlotKind {
+        crate::ssa::emit::slot_kind_of(ty, |id| self.tir.types.is_plain_enum(id))
+    }
+
     pub(super) fn value_ty(&self, v: Value) -> BackendTy {
         self.values[v.0 as usize].ty
     }

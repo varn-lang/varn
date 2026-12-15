@@ -246,7 +246,11 @@ pub(crate) fn store_compact_native(
             b.ins().store(m, narrow, data_base, off);
             b.ins().jump(cont, &[]);
         }
-        ScalarRepr::Variant | ScalarRepr::Ref | ScalarRepr::Boxed => {
+        ScalarRepr::Variant => {
+            b.ins().store(m, native, data_base, off);
+            b.ins().jump(cont, &[]);
+        }
+        ScalarRepr::Ref | ScalarRepr::Boxed => {
             b.ins().jump(slow, &[]);
         }
     }
@@ -260,6 +264,7 @@ pub(crate) fn store_compact_native(
         SlotKind::Char => emit::box_char(b, native),
         SlotKind::Float => emit::box_f64(b, native),
         SlotKind::F32 => emit::box_f32(b, native),
+        SlotKind::Variant => emit::box_variant(b, native),
         SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => {
             unreachable!("native field store only carries scalar values")
         }

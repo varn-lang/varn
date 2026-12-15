@@ -119,6 +119,9 @@ pub(in crate::clif::from_ssa) fn spill(
             vn_types::register_meta::SlotKind::F32 => super::super::super::emit::box_f32(b, x),
             vn_types::register_meta::SlotKind::Bool => super::super::super::emit::box_bool(b, x),
             vn_types::register_meta::SlotKind::Char => super::super::super::emit::box_char(b, x),
+            vn_types::register_meta::SlotKind::Variant => {
+                super::super::super::emit::box_variant(b, x)
+            }
             vn_types::register_meta::SlotKind::Str
             | vn_types::register_meta::SlotKind::Ref
             | vn_types::register_meta::SlotKind::Dynamic => x,

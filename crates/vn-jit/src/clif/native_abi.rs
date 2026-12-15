@@ -14,7 +14,9 @@ pub(crate) enum NativeClass {
 impl NativeClass {
     pub(crate) fn of(kind: SlotKind) -> Self {
         match kind {
-            SlotKind::Int | SlotKind::U64 | SlotKind::Bool | SlotKind::Char => NativeClass::Word,
+            SlotKind::Int | SlotKind::U64 | SlotKind::Bool | SlotKind::Char | SlotKind::Variant => {
+                NativeClass::Word
+            }
             SlotKind::Float | SlotKind::F32 => NativeClass::Float,
             SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => NativeClass::Boxed,
         }

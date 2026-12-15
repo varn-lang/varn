@@ -82,6 +82,7 @@ pub(super) fn emit_inst(
                 | (SlotKind::F32, SlotKind::Float)
                 | (SlotKind::Bool, SlotKind::Bool)
                 | (SlotKind::Char, SlotKind::Char)
+                | (SlotKind::Variant, SlotKind::Variant)
                 | (SlotKind::Bool, SlotKind::Int)
                 | (SlotKind::Int, SlotKind::Bool) => Out::Native(a),
                 (
@@ -90,7 +91,8 @@ pub(super) fn emit_inst(
                     | SlotKind::Float
                     | SlotKind::F32
                     | SlotKind::Bool
-                    | SlotKind::Char,
+                    | SlotKind::Char
+                    | SlotKind::Variant,
                     to,
                 ) if is_heap(to) => Out::Boxed(heap::boxed_value(b, ctx, values, *operand)?),
                 (from, _) if is_heap(from) => Out::Boxed(a),

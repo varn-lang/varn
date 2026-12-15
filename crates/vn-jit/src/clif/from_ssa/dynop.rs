@@ -19,6 +19,7 @@ fn bool_out(b: &mut FunctionBuilder, cond: Value, dest: Option<SlotKind>) -> Out
         | Some(SlotKind::Char)
         | Some(SlotKind::Str)
         | Some(SlotKind::Ref)
+        | Some(SlotKind::Variant)
         | Some(SlotKind::Dynamic)
         | None => Out::Boxed(box_bool(b, cond)),
     }

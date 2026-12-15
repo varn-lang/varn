@@ -9,6 +9,8 @@ pub enum SlotKind {
     Bool,
     Char,
 
+    Variant,
+
     Str,
 
     Ref,
@@ -27,7 +29,7 @@ impl SlotKind {
             SlotKind::Char => ArrayStorage::Char,
             SlotKind::Bool => ArrayStorage::Bool,
             SlotKind::Ref => ArrayStorage::Ref,
-            SlotKind::Str | SlotKind::Dynamic => ArrayStorage::Boxed,
+            SlotKind::Str | SlotKind::Variant | SlotKind::Dynamic => ArrayStorage::Boxed,
         }
     }
 
@@ -40,6 +42,7 @@ impl SlotKind {
             SlotKind::F32 => Some(ValueConv::NarrowF32),
             SlotKind::Bool => Some(ValueConv::ExpectBool),
             SlotKind::Char => Some(ValueConv::ExpectChar),
+            SlotKind::Variant => Some(ValueConv::ExpectVariant),
             SlotKind::Str => Some(ValueConv::ExpectStr),
             SlotKind::Ref => Some(ValueConv::ExpectRef),
             SlotKind::Dynamic => None,
@@ -68,7 +71,11 @@ impl SlotClass {
             SlotKind::Float => SlotClass::Fpr,
             SlotKind::F32 => SlotClass::Fpr32,
             SlotKind::Ref => SlotClass::Ref,
-            SlotKind::Dynamic | SlotKind::Bool | SlotKind::Char | SlotKind::Str => SlotClass::Dyn,
+            SlotKind::Dynamic
+            | SlotKind::Bool
+            | SlotKind::Char
+            | SlotKind::Variant
+            | SlotKind::Str => SlotClass::Dyn,
         }
     }
 

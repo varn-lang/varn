@@ -280,6 +280,7 @@ impl Expected {
             ValueConv::ExpectBool => (ExpectedKind::Tag(KIND_BOOL), false),
             ValueConv::ExpectBoolOrNull => (ExpectedKind::Tag(KIND_BOOL), true),
             ValueConv::ExpectChar => (ExpectedKind::Tag(KIND_CHAR), false),
+            ValueConv::ExpectVariant => (ExpectedKind::Tag(vn_types::vm_value::KIND_ENUM), false),
             ValueConv::ExpectInt => (ExpectedKind::Tag(KIND_INT), false),
             ValueConv::ExpectIntOrNull => (ExpectedKind::Tag(KIND_INT), true),
             ValueConv::ExpectFloat => (ExpectedKind::Tag(KIND_FLOAT), false),

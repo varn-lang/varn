@@ -269,7 +269,12 @@ fn entry_param(
         Activation::Framed => {
             if !matches!(
                 declared,
-                SlotKind::Int | SlotKind::U64 | SlotKind::Float | SlotKind::Bool | SlotKind::Char
+                SlotKind::Int
+                    | SlotKind::U64
+                    | SlotKind::Float
+                    | SlotKind::Bool
+                    | SlotKind::Char
+                    | SlotKind::Variant
             ) {
                 store::load_home_value(b, ctx, 1 + k as u32, kind)
             } else if declared != kind {

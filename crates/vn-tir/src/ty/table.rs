@@ -93,6 +93,10 @@ impl TyTable {
         self.plain_enums.insert(id.0);
     }
 
+    pub fn plain_enum_ids(&self) -> rustc_hash::FxHashSet<u32> {
+        self.plain_enums.clone()
+    }
+
     pub fn is_plain_enum(&self, id: crate::EnumId) -> bool {
         self.plain_enums.contains(&id.0)
     }

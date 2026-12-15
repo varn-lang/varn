@@ -12,6 +12,7 @@ pub(in crate::clif) fn retag_raw_return(
         SlotKind::F32 => box_f32(b, raw_res),
         SlotKind::Bool => box_bool(b, raw_res),
         SlotKind::Char => box_char(b, raw_res),
+        SlotKind::Variant => box_variant(b, raw_res),
         SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => raw_res,
     }
 }

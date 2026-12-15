@@ -54,9 +54,9 @@ impl<'m> Builder<'m> {
         } else {
             ty
         };
-        let ty_slot = crate::ssa::emit::slot_kind_of(op_ty);
-        let lhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(l));
-        let rhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(r));
+        let ty_slot = self.slot_kind(op_ty);
+        let lhs_slot = self.slot_kind(self.value_ty(l));
+        let rhs_slot = self.slot_kind(self.value_ty(r));
         let sel = vn_types::ssa::select_bin(op, ty_slot, lhs_slot, rhs_slot);
         let result = self.emit(
             SsaOp::Binary {
@@ -165,9 +165,9 @@ impl<'m> Builder<'m> {
     }
 
     fn typed_binary(&mut self, op: BinOp, l: Value, r: Value, ty: BackendTy) -> Value {
-        let ty_slot = crate::ssa::emit::slot_kind_of(ty);
-        let lhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(l));
-        let rhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(r));
+        let ty_slot = self.slot_kind(ty);
+        let lhs_slot = self.slot_kind(self.value_ty(l));
+        let rhs_slot = self.slot_kind(self.value_ty(r));
         let sel = vn_types::ssa::select_bin(op, ty_slot, lhs_slot, rhs_slot);
         self.emit(
             SsaOp::Binary {

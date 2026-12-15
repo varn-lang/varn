@@ -1,5 +1,4 @@
 use super::super::ir::{SsaFunc, SsaVar};
-use super::slot_kind_of;
 use crate::OptError;
 use vn_types::ssa::SsaOp;
 
@@ -54,7 +53,7 @@ pub(super) fn assign_registers(ssa: &SsaFunc, nparams: usize) -> Result<Assignme
         }
     }
 
-    let kind_of_v = |v: usize| slot_kind_of(ssa.values[v].ty);
+    let kind_of_v = |v: usize| ssa.slot_of_ty(ssa.values[v].ty);
 
     let ceiling = 256u32.saturating_sub(2 + max_call);
     let mut next: u32 = base;
@@ -303,7 +302,7 @@ pub(crate) fn var_reg(var: SsaVar, nparams: usize) -> u8 {
     }
 }
 
-const POOLS: usize = 9;
+const POOLS: usize = 10;
 
 fn pool_index(k: vn_types::register_meta::SlotKind) -> usize {
     use vn_types::register_meta::SlotKind;
@@ -317,5 +316,6 @@ fn pool_index(k: vn_types::register_meta::SlotKind) -> usize {
         SlotKind::Char => 6,
         SlotKind::U64 => 7,
         SlotKind::F32 => 8,
+        SlotKind::Variant => 9,
     }
 }

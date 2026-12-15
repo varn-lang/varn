@@ -126,6 +126,7 @@ fn build_inner(
         is_generator: func.is_generator,
         inline_scopes: b.inline_scopes,
         call_shapes: b.call_shapes,
+        plain_enums: std::sync::Arc::new(tir.types.plain_enum_ids()),
     })
 }
 

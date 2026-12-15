@@ -20,6 +20,8 @@ pub struct SsaFunc {
     pub inline_scopes: Vec<vn_types::chunk::InlineScope>,
 
     pub call_shapes: Vec<vn_types::ssa::CallShape>,
+
+    pub plain_enums: std::sync::Arc<rustc_hash::FxHashSet<u32>>,
 }
 
 impl SsaFunc {
@@ -57,6 +59,14 @@ impl SsaFunc {
 
     pub fn value_ty(&self, v: Value) -> BackendTy {
         self.values[v.0 as usize].ty
+    }
+
+    pub fn slot_of_ty(&self, ty: BackendTy) -> vn_types::register_meta::SlotKind {
+        crate::ssa::emit::slot_kind_of(ty, |id| self.plain_enums.contains(&id.0))
+    }
+
+    pub fn slot_of(&self, v: Value) -> vn_types::register_meta::SlotKind {
+        self.slot_of_ty(self.value_ty(v))
     }
 
     pub fn replace_uses_batch(&mut self, replacements: &rustc_hash::FxHashMap<Value, Value>) {

@@ -9,7 +9,12 @@ use vn_types::ssa::{BlockId, ValueId};
 fn scalar_return(k: SlotKind) -> bool {
     matches!(
         k,
-        SlotKind::Int | SlotKind::U64 | SlotKind::Float | SlotKind::Bool | SlotKind::Char
+        SlotKind::Int
+            | SlotKind::U64
+            | SlotKind::Float
+            | SlotKind::Bool
+            | SlotKind::Char
+            | SlotKind::Variant
     )
 }
 
@@ -47,6 +52,7 @@ fn condition(
         | SlotKind::Char
         | SlotKind::Str
         | SlotKind::Ref
+        | SlotKind::Variant
         | SlotKind::Dynamic) => Err(format!("a branch condition is a bool, got {kind:?}")),
     }
 }

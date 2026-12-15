@@ -86,6 +86,7 @@ fn kind_code(kind: SlotKind) -> u64 {
         SlotKind::Char => 6,
         SlotKind::U64 => 7,
         SlotKind::F32 => 8,
+        SlotKind::Variant => 9,
     }
 }
 
@@ -100,7 +101,8 @@ fn kind_of(code: u64) -> SlotKind {
         6 => SlotKind::Char,
         7 => SlotKind::U64,
         8 => SlotKind::F32,
-        9.. => unreachable!("a kind code is four bits"),
+        9 => SlotKind::Variant,
+        10.. => unreachable!("a kind code is four bits"),
     }
 }
 

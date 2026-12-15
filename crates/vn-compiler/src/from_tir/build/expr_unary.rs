@@ -53,7 +53,7 @@ impl<'m> Builder<'m> {
                 if ty == BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) =>
             {
                 let bits = self.u64_convert(v, vn_core::ValueConv::U64ToBits);
-                let slot = crate::ssa::emit::slot_kind_of(self.value_ty(bits));
+                let slot = self.slot_kind(self.value_ty(bits));
                 let sel =
                     vn_types::ssa::select_un(vn_core::UnOp::BitNot, slot).ok_or_else(|| {
                         crate::OptError::Internal("from_tir: unsupported unary op".to_owned())
@@ -73,9 +73,9 @@ impl<'m> Builder<'m> {
                     return Ok(v);
                 };
                 let mask = self.emit(SsaOp::ConstInt(kind.max() as i64), ty);
-                let ty_slot = crate::ssa::emit::slot_kind_of(ty);
-                let lhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(v));
-                let rhs_slot = crate::ssa::emit::slot_kind_of(self.value_ty(mask));
+                let ty_slot = self.slot_kind(ty);
+                let lhs_slot = self.slot_kind(self.value_ty(v));
+                let rhs_slot = self.slot_kind(self.value_ty(mask));
                 let sel = vn_types::ssa::select_bin(BinOp::BitXor, ty_slot, lhs_slot, rhs_slot);
                 Ok(self.emit(
                     SsaOp::Binary {
@@ -90,7 +90,7 @@ impl<'m> Builder<'m> {
                 if op == vn_core::UnOp::KindOf {
                     return Ok(self.emit(SsaOp::KindOf { operand: v }, BackendTy::Str));
                 }
-                let slot = crate::ssa::emit::slot_kind_of(self.value_ty(v));
+                let slot = self.slot_kind(self.value_ty(v));
                 let sel = vn_types::ssa::select_un(op, slot).ok_or_else(|| {
                     crate::OptError::Internal("from_tir: unsupported unary op".to_owned())
                 })?;
@@ -145,7 +145,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Tuple(_)
                 | BackendTy::Class(_) => {
                     let absent = self.emit(SsaOp::IsNull { operand: v }, BackendTy::Bool);
-                    let slot = crate::ssa::emit::slot_kind_of(self.value_ty(absent));
+                    let slot = self.slot_kind(self.value_ty(absent));
                     let sel = vn_types::ssa::select_un(vn_core::UnOp::Not, slot)?;
                     Some(self.emit(
                         SsaOp::Unary {
@@ -193,7 +193,7 @@ impl<'m> Builder<'m> {
             if let Some(holds) = self.static_truthiness(v) {
                 return Ok(holds);
             }
-            let absent_slot = crate::ssa::emit::slot_kind_of(self.value_ty(v));
+            let absent_slot = self.slot_kind(self.value_ty(v));
             let absent_sel =
                 vn_types::ssa::select_un(vn_core::UnOp::Not, absent_slot).ok_or_else(|| {
                     crate::OptError::Internal("from_tir: unsupported unary op".to_owned())
@@ -205,7 +205,7 @@ impl<'m> Builder<'m> {
                 },
                 BackendTy::Bool,
             );
-            let double_slot = crate::ssa::emit::slot_kind_of(self.value_ty(absent));
+            let double_slot = self.slot_kind(self.value_ty(absent));
             let double_sel =
                 vn_types::ssa::select_un(vn_core::UnOp::Not, double_slot).ok_or_else(|| {
                     crate::OptError::Internal("from_tir: unsupported unary op".to_owned())
