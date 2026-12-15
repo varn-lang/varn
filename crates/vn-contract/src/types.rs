@@ -107,7 +107,7 @@ impl ContractTy {
 
     fn exact_field_kind(&self, contract: &ModuleContract) -> Option<RuntimeKind> {
         match self {
-            Self::Num(kind) => Some(RuntimeKind::of_num(*kind)),
+            Self::Num(kind) => Some(RuntimeKind::storage_of_num(*kind)),
             Self::Bool => Some(RuntimeKind::Bool),
             Self::Char => Some(RuntimeKind::Char),
             Self::Str => Some(RuntimeKind::Str),
@@ -116,6 +116,9 @@ impl ContractTy {
             Self::Array(_) => Some(RuntimeKind::Array),
             Self::Tuple(_) => Some(RuntimeKind::Tuple),
             Self::Fn => Some(RuntimeKind::Function),
+            Self::Generic(name, _) | Self::Named(name) if contract.plain_enums.contains(name) => {
+                Some(RuntimeKind::Variant)
+            }
             Self::Generic(name, _) | Self::Named(name) if contract.enums.contains(name) => {
                 Some(RuntimeKind::Enum)
             }

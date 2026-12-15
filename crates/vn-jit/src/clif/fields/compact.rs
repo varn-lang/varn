@@ -3,10 +3,11 @@ use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_codegen::isa::CallConv;
 use cranelift_frontend::{FunctionBuilder, Variable};
 use vn_core::layout::{
-    ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_REF_NULL,
+    ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_NARROW_NULL,
+    COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
 };
 use vn_types::register_meta::SlotKind;
-use vn_types::vm_value::{KIND_BOOL, KIND_CHAR, KIND_HEAP, KIND_NULL};
+use vn_types::vm_value::{KIND_BOOL, KIND_CHAR, KIND_ENUM, KIND_HEAP, KIND_INT, KIND_NULL};
 
 use super::super::emit::{self, call_helper_void, unbox_f64_coerce};
 use vn_jit_image::JitHelpers;
@@ -139,6 +140,23 @@ pub(crate) fn load_compact(
             let f = b.ins().load(types::F64, m, data_base, off);
             emit::box_f64(b, f)
         }
+        ScalarRepr::F32 => {
+            let narrow = b.ins().load(types::F32, m, data_base, off);
+            let wide = b.ins().fpromote(types::F64, narrow);
+            emit::box_f32(b, wide)
+        }
+        ScalarRepr::Narrow(width) => {
+            let v = emit::load_narrow(b, m, data_base, off, width);
+            emit::box_int(b, v)
+        }
+        ScalarRepr::NullableNarrow(_) => {
+            let v = b.ins().load(types::I64, m, data_base, off);
+            emit::box_niche(b, v, COMPACT_NARROW_NULL, KIND_INT)
+        }
+        ScalarRepr::Variant => {
+            let v = b.ins().uload32(m, data_base, off);
+            emit::box_niche(b, v, i64::from(COMPACT_VARIANT_NULL), KIND_ENUM)
+        }
         ScalarRepr::Ref => {
             let raw = b.ins().load(types::I64, m, data_base, off);
             let is_null = b
@@ -210,7 +228,25 @@ pub(crate) fn store_compact_native(
             b.ins().store(m, f, data_base, off);
             b.ins().jump(cont, &[]);
         }
-        ScalarRepr::Ref | ScalarRepr::Boxed => {
+        ScalarRepr::Narrow(width) => {
+            emit::store_narrow(b, m, native, data_base, off, width);
+            b.ins().jump(cont, &[]);
+        }
+        ScalarRepr::NullableNarrow(_) => {
+            b.ins().store(m, native, data_base, off);
+            b.ins().jump(cont, &[]);
+        }
+        ScalarRepr::F32 => {
+            let wide = if matches!(value, SlotKind::Float | SlotKind::F32) {
+                native
+            } else {
+                b.ins().fcvt_from_sint(types::F64, native)
+            };
+            let narrow = b.ins().fdemote(types::F32, wide);
+            b.ins().store(m, narrow, data_base, off);
+            b.ins().jump(cont, &[]);
+        }
+        ScalarRepr::Variant | ScalarRepr::Ref | ScalarRepr::Boxed => {
             b.ins().jump(slow, &[]);
         }
     }
@@ -223,6 +259,7 @@ pub(crate) fn store_compact_native(
         SlotKind::Bool => emit::box_bool(b, native),
         SlotKind::Char => emit::box_char(b, native),
         SlotKind::Float => emit::box_f64(b, native),
+        SlotKind::F32 => emit::box_f32(b, native),
         SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => {
             unreachable!("native field store only carries scalar values")
         }
@@ -287,6 +324,50 @@ pub(crate) fn store_compact(
         ScalarRepr::F64 => {
             let f = unbox_f64_coerce(b, value);
             b.ins().store(m, f, data_base, off);
+        }
+        ScalarRepr::F32 => {
+            let wide = unbox_f64_coerce(b, value);
+            let narrow = b.ins().fdemote(types::F32, wide);
+            b.ins().store(m, narrow, data_base, off);
+        }
+        ScalarRepr::Narrow(width) => {
+            let is_int = b.ins().icmp_imm_u(IntCC::Equal, value_tag, KIND_INT as i64);
+            let fits = emit::narrow_fits(b, payload, width);
+            let ok = b.ins().band(is_int, fits);
+            let store = b.create_block();
+            b.ins().brif(ok, store, &[], slow, &[]);
+            b.switch_to_block(store);
+            emit::store_narrow(b, m, payload, data_base, off, width);
+        }
+        ScalarRepr::NullableNarrow(width) => {
+            let is_null = b
+                .ins()
+                .icmp_imm_u(IntCC::Equal, value_tag, KIND_NULL as i64);
+            let is_int = b.ins().icmp_imm_u(IntCC::Equal, value_tag, KIND_INT as i64);
+            let fits = emit::narrow_fits(b, payload, width);
+            let int_ok = b.ins().band(is_int, fits);
+            let ok = b.ins().bor(is_null, int_ok);
+            let store = b.create_block();
+            b.ins().brif(ok, store, &[], slow, &[]);
+            b.switch_to_block(store);
+            let niche = b.ins().iconst(types::I64, COMPACT_NARROW_NULL);
+            let raw = b.ins().select(is_null, niche, payload);
+            b.ins().store(m, raw, data_base, off);
+        }
+        ScalarRepr::Variant => {
+            let is_null = b
+                .ins()
+                .icmp_imm_u(IntCC::Equal, value_tag, KIND_NULL as i64);
+            let is_variant = b
+                .ins()
+                .icmp_imm_u(IntCC::Equal, value_tag, KIND_ENUM as i64);
+            let ok = b.ins().bor(is_null, is_variant);
+            let store = b.create_block();
+            b.ins().brif(ok, store, &[], slow, &[]);
+            b.switch_to_block(store);
+            let niche = b.ins().iconst(types::I64, i64::from(COMPACT_VARIANT_NULL));
+            let raw = b.ins().select(is_null, niche, payload);
+            b.ins().istore32(m, raw, data_base, off);
         }
         ScalarRepr::Ref => {
             let is_null = b

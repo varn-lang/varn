@@ -10,6 +10,7 @@ use std::sync::Arc;
 enum Key {
     Int(i64),
     U64(u64),
+    F32Bits(u32),
     FloatBits(u64),
     Bool(bool),
     Str(Arc<str>),
@@ -159,6 +160,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
     Some(match kind {
         SsaOp::ConstInt(i) => Key::Int(*i),
         SsaOp::ConstU64(i) => Key::U64(*i),
+        SsaOp::ConstF32(f) => Key::F32Bits(f.to_bits()),
         SsaOp::ConstFloat(f) => Key::FloatBits(f.to_bits()),
         SsaOp::ConstBool(b) => Key::Bool(*b),
         SsaOp::ConstStr(s) => Key::Str(s.clone()),

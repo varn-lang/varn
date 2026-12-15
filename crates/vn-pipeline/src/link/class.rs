@@ -16,7 +16,11 @@ fn is_unboxed_kind(field: vn_core::FieldKind) -> bool {
         | ScalarRepr::NullableChar
         | ScalarRepr::I64
         | ScalarRepr::U64
-        | ScalarRepr::F64 => true,
+        | ScalarRepr::F64
+        | ScalarRepr::F32
+        | ScalarRepr::Variant
+        | ScalarRepr::Narrow(_)
+        | ScalarRepr::NullableNarrow(_) => true,
         ScalarRepr::Ref | ScalarRepr::Boxed => false,
     }
 }

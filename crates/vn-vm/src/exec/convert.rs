@@ -194,7 +194,7 @@ fn narrow(conv: ValueConv, v: VmValue, heap: &Heap) -> VmResult<VmValue> {
             } else {
                 return Err(not_a(LangPrimitive::FLOAT, false, v, heap));
             };
-            Ok(VmValue::from_f64(f64::from(value as f32)))
+            Ok(VmValue::from_f32(value as f32))
         }
         None => Err(RuntimeError::new("convert: not a narrowing conversion")),
     }

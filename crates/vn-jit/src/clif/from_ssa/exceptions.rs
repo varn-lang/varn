@@ -235,7 +235,7 @@ pub(super) fn emit_placeholder_return(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
                 let z = b.ins().iconst(types::I64, 0);
                 b.ins().return_(&[z]);
             }
-            SlotKind::Float => {
+            SlotKind::Float | SlotKind::F32 => {
                 let z = b.ins().f64const(0.0);
                 b.ins().return_(&[z]);
             }

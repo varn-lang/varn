@@ -2,7 +2,7 @@ use vn_macros::natives;
 use vn_types::NativeError;
 
 natives! {
-    sameValue(ctx, left, right) => ctx.values_equal(left, right),
+    sameValue(ctx, left, right) => ctx.same_value_zero(left, right),
     print(ctx, args) => {
         if !ctx.print_silent() {
             let mut line = args

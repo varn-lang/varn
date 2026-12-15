@@ -14,6 +14,9 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     if val.is_int() {
         return RuntimeKind::Int.name();
     }
+    if val.is_f32() {
+        return RuntimeKind::F32.name();
+    }
     if val.is_f64() {
         return RuntimeKind::Float.name();
     }
@@ -25,6 +28,9 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     }
     if val.is_char() {
         return RuntimeKind::Char.name();
+    }
+    if val.is_variant() {
+        return RuntimeKind::Enum.name();
     }
     if val.is_heap() {
         let r = val.as_heap();
@@ -89,7 +95,10 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
                 })
         }
         n if n == vn_core::RuntimeKind::U64.name() => return obj.is_u64(),
-        n if n == vn_core::RuntimeKind::Float.name() => return obj.is_f64() || obj.is_int(),
+        n if n == vn_core::RuntimeKind::F32.name() => return obj.is_f32(),
+        n if n == vn_core::RuntimeKind::Float.name() => {
+            return obj.kind() == vn_types::vm_value::KIND_FLOAT || obj.is_int()
+        }
         n if n == vn_core::RuntimeKind::Bool.name() => return obj.is_bool(),
         n if n == vn_core::RuntimeKind::Null.name() => return obj.is_null(),
         n if n == vn_core::RuntimeKind::Char.name() => return obj.is_char(),
@@ -98,11 +107,11 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
         }
         _ => {}
     }
+    if let Some(variant) = heap.enum_view(obj) {
+        return variant.class_id == Some(cls.id);
+    }
     if !obj.is_heap() {
         return false;
-    }
-    if let Some(HeapObj::EnumVariant(variant)) = heap.get(obj.as_heap()) {
-        return variant.enum_class_id == Some(cls.id);
     }
     let obj_class = match heap.instance(obj.as_heap()) {
         Some(inst) => ClassObj::find_by_id(inst.class_id),
@@ -200,41 +209,16 @@ pub fn assert_not_null(val: VmValue) -> VmResult<()> {
 }
 
 pub fn get_enum_name(val: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
-    let name = match val.is_heap().then(|| heap.get(val.as_heap())).flatten() {
-        Some(HeapObj::EnumVariant(e)) => e.def.variant_name.clone(),
-        Some(
-            HeapObj::Str(_)
-            | HeapObj::Array(_)
-            | HeapObj::Tuple(_)
-            | HeapObj::Object(_)
-            | HeapObj::Buffer(_)
-            | HeapObj::Module(_)
-            | HeapObj::FrozenModule(_)
-            | HeapObj::VmClosure(_)
-            | HeapObj::Class(_)
-            | HeapObj::NativeFn(..)
-            | HeapObj::BoundMethod(_)
-            | HeapObj::Map(_)
-            | HeapObj::Set(_)
-            | HeapObj::Task(_)
-            | HeapObj::TaskHandle(_)
-            | HeapObj::Range(_)
-            | HeapObj::BigInt(_)
-            | HeapObj::Decimal(_)
-            | HeapObj::Generator(_)
-            | HeapObj::Spread(_)
-            | HeapObj::Upvalue(_),
-        )
-        | None => return Err(RuntimeError::new("OpGetEnumName: not an enum variant")),
+    let Some(view) = heap.enum_view(val) else {
+        return Err(RuntimeError::new("OpGetEnumName: not an enum variant"));
     };
+    let name = view.def.variant_name.clone();
     Ok(crate::heap::HeapInner::alloc_str(heap, &name))
 }
 
-pub(crate) fn get_enum_tag(val: VmValue, heap: &Heap) -> VmResult<VmValue> {
-    if val.is_heap()
-        && let Some(HeapObj::EnumVariant(e)) = heap.get(val.as_heap())
-    {
-        return Ok(VmValue::from_i32(e.tag() as i32));
+pub fn get_enum_tag(val: VmValue, heap: &Heap) -> VmResult<VmValue> {
+    if let Some(view) = heap.enum_view(val) {
+        return Ok(VmValue::from_i32(view.tag() as i32));
     }
     Err(RuntimeError::new("OpGetEnumTag: not an enum variant"))
 }

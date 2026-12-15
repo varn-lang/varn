@@ -14,6 +14,14 @@ fn find_in<T: Copy + PartialEq>(items: &[T], needle: T, from_end: bool) -> Optio
     }
 }
 
+fn find_nan<T: Copy>(items: &[T], from_end: bool, is_nan: fn(T) -> bool) -> Option<usize> {
+    if from_end {
+        items.iter().rposition(|&item| is_nan(item))
+    } else {
+        items.iter().position(|&item| is_nan(item))
+    }
+}
+
 fn found(at: Option<usize>) -> Found {
     at.map_or(Found::Absent, Found::At)
 }
@@ -77,11 +85,17 @@ impl VmArray {
                 if !needle.is_f64() {
                     return Found::Unsupported;
                 }
+                if needle.as_f64().is_nan() {
+                    return found(find_nan(items.as_slice(), from_end, f64::is_nan));
+                }
                 found(find_in(items.as_slice(), needle.as_f64(), from_end))
             }
             ArrayRepr::F32(items) => {
                 if !needle.is_f64() {
                     return Found::Unsupported;
+                }
+                if needle.as_f64().is_nan() {
+                    return found(find_nan(items.as_slice(), from_end, f32::is_nan));
                 }
                 match <f32 as Packed>::pack(needle) {
                     Some(value) => found(find_in(items.as_slice(), value, from_end)),
@@ -113,8 +127,12 @@ impl VmArray {
             ArrayRepr::I32(items) => items.as_mut_slice().sort_unstable(),
             ArrayRepr::U32(items) => items.as_mut_slice().sort_unstable(),
             ArrayRepr::Char(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::F64(items) => items.as_mut_slice().sort_unstable_by(f64::total_cmp),
-            ArrayRepr::F32(items) => items.as_mut_slice().sort_unstable_by(f32::total_cmp),
+            ArrayRepr::F64(items) => items
+                .as_mut_slice()
+                .sort_unstable_by(|a, b| vn_core::float_order(*a, *b)),
+            ArrayRepr::F32(items) => items
+                .as_mut_slice()
+                .sort_unstable_by(|a, b| vn_core::float_order(f64::from(*a), f64::from(*b))),
             ArrayRepr::Boxed(_) | ArrayRepr::Bool(_) | ArrayRepr::Ref(_) => return false,
         }
         true

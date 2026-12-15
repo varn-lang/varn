@@ -55,17 +55,17 @@ impl BackendTy {
         if let BackendTy::Nullable(_) = self {
             return self
                 .non_nullable(types)
-                .exact_field_kind()
+                .exact_field_kind(types)
                 .map(vn_core::FieldKind::nullable);
         }
-        self.exact_field_kind().map(vn_core::FieldKind::exact)
+        self.exact_field_kind(types).map(vn_core::FieldKind::exact)
     }
 
-    fn exact_field_kind(self) -> Option<vn_core::RuntimeKind> {
+    fn exact_field_kind(self, types: &TyTable) -> Option<vn_core::RuntimeKind> {
         use vn_core::RuntimeKind as T;
         match self {
-            BackendTy::Literal(_) => self.representation().exact_field_kind(),
-            BackendTy::Num(k) => Some(T::of_num(k)),
+            BackendTy::Literal(_) => self.representation().exact_field_kind(types),
+            BackendTy::Num(k) => Some(T::storage_of_num(k)),
             BackendTy::Bool => Some(T::Bool),
             BackendTy::Str => Some(T::Str),
             BackendTy::Bytes => Some(T::Bytes),
@@ -78,6 +78,7 @@ impl BackendTy {
             BackendTy::Class(_) => Some(T::Class),
             BackendTy::Record(_) => Some(T::Object),
             BackendTy::Tuple(_) => Some(T::Tuple),
+            BackendTy::Enum(id) if types.is_plain_enum(id) => Some(T::Variant),
             BackendTy::Enum(_) => Some(T::Enum),
             BackendTy::Fn(_) => Some(T::Function),
             BackendTy::Range(_) => Some(T::Range),

@@ -173,7 +173,6 @@ impl<'r> Checker<'r> {
                 && self.open_parameters(*target, bind).is_empty())
             || target_base.is_error()
             || (source_base.is_numeric() && target_base.is_numeric())
-            || (source_base.is_int() && self.is_enum_type_of(&target_base, bind))
             || (target_base.is_int() && self.is_enum_type_of(&source_base, bind))
             || self.value_fits(rec, target, source, expression, Some(bind))
             || self.value_fits(rec, source, target, None, Some(bind))

@@ -15,13 +15,12 @@ impl ExecCtx {
             return None;
         };
         let template = cls.statics.borrow().get(name).copied()?;
-        if !template.is_heap() {
-            return None;
-        }
-        let Some(crate::heap::HeapObj::EnumVariant(t)) = self.heap.get(template.as_heap()) else {
-            return None;
-        };
-        Some((**t).clone())
+        let view = self.heap.enum_view(template)?;
+        Some(vn_types::value::EnumVariantData {
+            enum_class_id: view.class_id,
+            def: std::sync::Arc::clone(view.def),
+            slots: view.slots.to_vec(),
+        })
     }
 
     pub(crate) fn construct_enum_variant(

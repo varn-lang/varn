@@ -9,6 +9,7 @@ pub enum SendValue {
     Int(i64),
     U64(u64),
     Float(u64),
+    F32(u32),
     Str(String),
     Bytes(Vec<u8>),
     Error {
@@ -39,6 +40,7 @@ pub struct SendEnumVariant {
     pub variant_name: String,
     pub variant_tag: i64,
     pub shared: usize,
+    pub plain: bool,
     pub fields: Vec<String>,
     pub slots: Vec<SendValue>,
 }
@@ -103,6 +105,7 @@ impl SendValue {
             SendValue::Int(n) => ctx.int_val(*n),
             SendValue::U64(n) => VmValue::from_u64(*n),
             SendValue::Float(bits) => VmValue::from_f64(f64::from_bits(*bits)),
+            SendValue::F32(bits) => VmValue::from_f32(f32::from_bits(*bits)),
             SendValue::Str(s) => ctx.alloc_str(s),
             SendValue::Bytes(b) => ctx.alloc_buffer_from_bytes(b),
             SendValue::Error {
@@ -195,6 +198,7 @@ impl SendValue {
                     variant_name: Arc::from(ev.variant_name.as_str()),
                     tag: ev.variant_tag,
                     shared: ev.shared,
+                    plain: ev.plain,
                     fields: ev.fields.iter().map(|f| Arc::from(f.as_str())).collect(),
                 });
                 ctx.alloc_enum_variant(crate::value::EnumVariantData {

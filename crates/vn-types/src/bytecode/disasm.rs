@@ -142,6 +142,7 @@ pub fn constant_text(entry: &PoolEntry) -> String {
             Literal::Decimal(d) => format!("{d}d"),
             Literal::Char(c) => format!("{c:?}"),
             Literal::U64(n) => format!("{n}u64"),
+            Literal::F32(f) => format!("{f}f32"),
             Literal::Type(desc) => format!("type {desc}"),
         },
         PoolEntry::Function(f) => format!("fn {}", f.name.as_deref().unwrap_or("<anonymous>")),

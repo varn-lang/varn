@@ -72,13 +72,13 @@ fn natural_scalar_cmp(ctx: &dyn NativeCtx, a: VmValue, b: VmValue) -> Option<Ord
         return Some(a.as_u64().cmp(&b.as_u64()));
     }
     if a.is_f64() && b.is_f64() {
-        return Some(a.as_f64().total_cmp(&b.as_f64()));
+        return Some(vn_core::float_order(a.as_f64(), b.as_f64()));
     }
     if ctx.is_int(a) && b.is_f64() {
-        return Some((ctx.as_int(a) as f64).total_cmp(&b.as_f64()));
+        return Some(vn_core::float_order(ctx.as_int(a) as f64, b.as_f64()));
     }
     if a.is_f64() && ctx.is_int(b) {
-        return Some(a.as_f64().total_cmp(&(ctx.as_int(b) as f64)));
+        return Some(vn_core::float_order(a.as_f64(), ctx.as_int(b) as f64));
     }
     if ctx.is_string(a) && ctx.is_string(b) {
         return Some(ctx.str_repr_borrowed(a).cmp(&ctx.str_repr_borrowed(b)));

@@ -224,6 +224,7 @@ pub(super) fn emit_effect(
         }
         SsaOp::ConstInt(_)
         | SsaOp::ConstU64(_)
+        | SsaOp::ConstF32(_)
         | SsaOp::ConstFloat(_)
         | SsaOp::ConstBool(_)
         | SsaOp::ConstStr(_)

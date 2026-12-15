@@ -66,6 +66,12 @@ impl<'r> Checker<'r> {
             | TypeKind::Fn(_)
             | TypeKind::TypePredicate { .. } => None,
         };
+        if res.is_none()
+            && key == vn_core::MemberKey::From.name()
+            && let Some(from) = self.enum_from_member(ty, bind)
+        {
+            return Some((from, super::member_auth::MemberAuth::none()));
+        }
         if res.is_none() && ty.builtin_of(&self.ty_table) == Some(vn_core::BuiltinType::Class) {
             let instance = ty.builtin_arg(0, &self.ty_table);
             return self.find_member_info_uncached(&instance, key, bind);

@@ -14,7 +14,7 @@ impl FrameStore {
     #[inline(always)]
     pub fn f(&self, id: usize, reg: usize) -> f64 {
         let (class, i) = self.slot(id, reg);
-        debug_assert_eq!(class, SlotClass::Fpr);
+        debug_assert!(class.is_float());
         self.fpr[i]
     }
 

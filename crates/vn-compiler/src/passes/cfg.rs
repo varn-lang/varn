@@ -200,6 +200,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         SsaOp::Try { handler } => Some(*handler),
                         SsaOp::ConstInt(_)
                         | SsaOp::ConstU64(_)
+                        | SsaOp::ConstF32(_)
                         | SsaOp::ConstFloat(_)
                         | SsaOp::ConstBool(_)
                         | SsaOp::ConstStr(_)

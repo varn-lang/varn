@@ -22,8 +22,12 @@ impl ArrayRepr {
             ArrayStorage::Int
         } else if first.is_u64() && items.iter().all(|v| v.is_u64()) {
             ArrayStorage::U64
-        } else if first.is_f64() && items.iter().all(|v| v.is_f64()) {
+        } else if first.kind() == super::KIND_FLOAT
+            && items.iter().all(|v| v.kind() == super::KIND_FLOAT)
+        {
             ArrayStorage::Float
+        } else if first.is_f32() && items.iter().all(|v| v.is_f32()) {
+            ArrayStorage::F32
         } else if first.is_char() && items.iter().all(|v| v.as_char().is_some()) {
             ArrayStorage::Char
         } else if first.is_bool() && items.iter().all(|v| v.is_bool()) {

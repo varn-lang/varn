@@ -8,33 +8,7 @@ use vn_vm::exec::ctx::ExecCtx;
 use vn_vm::value::VmValue;
 
 pub(crate) fn exec_get_enum_tag(cx: &mut ExecCtx, v: VmValue) -> VmResult<VmValue> {
-    match v.is_heap().then(|| cx.heap.get(v.as_heap())).flatten() {
-        Some(vn_vm::heap::HeapObj::EnumVariant(ev)) => Ok(VmValue::from_i32(ev.tag() as i32)),
-        Some(
-            vn_vm::heap::HeapObj::Str(_)
-            | vn_vm::heap::HeapObj::Array(_)
-            | vn_vm::heap::HeapObj::Tuple(_)
-            | vn_vm::heap::HeapObj::Object(_)
-            | vn_vm::heap::HeapObj::Buffer(_)
-            | vn_vm::heap::HeapObj::Module(_)
-            | vn_vm::heap::HeapObj::FrozenModule(_)
-            | vn_vm::heap::HeapObj::VmClosure(_)
-            | vn_vm::heap::HeapObj::Class(_)
-            | vn_vm::heap::HeapObj::NativeFn(..)
-            | vn_vm::heap::HeapObj::BoundMethod(_)
-            | vn_vm::heap::HeapObj::Map(_)
-            | vn_vm::heap::HeapObj::Set(_)
-            | vn_vm::heap::HeapObj::Task(_)
-            | vn_vm::heap::HeapObj::TaskHandle(_)
-            | vn_vm::heap::HeapObj::Range(_)
-            | vn_vm::heap::HeapObj::BigInt(_)
-            | vn_vm::heap::HeapObj::Decimal(_)
-            | vn_vm::heap::HeapObj::Generator(_)
-            | vn_vm::heap::HeapObj::Spread(_)
-            | vn_vm::heap::HeapObj::Upvalue(_),
-        )
-        | None => Ok(VmValue::from_i32(0)),
-    }
+    vn_vm::exec::advanced::get_enum_tag(v, &cx.heap)
 }
 
 pub(crate) fn exec_module_op_reg(

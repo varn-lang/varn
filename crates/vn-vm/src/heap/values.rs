@@ -66,7 +66,7 @@ impl HeapInner {
         &mut self,
         data: vn_types::value::EnumVariantData,
     ) -> VmValue {
-        VmValue::from_heap(self.alloc(HeapObj::EnumVariant(Box::new(data))))
+        self.variant_value(data)
     }
 
     pub(crate) fn alloc_set_vm(&mut self, set: vn_types::value::ValueSet) -> VmValue {

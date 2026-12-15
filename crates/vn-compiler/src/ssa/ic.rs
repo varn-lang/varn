@@ -112,6 +112,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         }
         SsaOp::ConstInt(_)
         | SsaOp::ConstU64(_)
+        | SsaOp::ConstF32(_)
         | SsaOp::ConstFloat(_)
         | SsaOp::ConstBool(_)
         | SsaOp::ConstStr(_)

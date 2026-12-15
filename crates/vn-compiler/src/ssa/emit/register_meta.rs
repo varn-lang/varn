@@ -47,6 +47,7 @@ pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
         BackendTy::Literal(_) => slot_kind_of(ty.representation()),
         BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => SlotKind::U64,
         BackendTy::Num(vn_core::NumKind::Int(_)) => SlotKind::Int,
+        BackendTy::Num(vn_core::NumKind::Float(vn_core::FloatKind::F32)) => SlotKind::F32,
         BackendTy::Num(vn_core::NumKind::Float(_)) => SlotKind::Float,
         BackendTy::Bool => SlotKind::Bool,
         BackendTy::Char => SlotKind::Char,
@@ -55,7 +56,6 @@ pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
         BackendTy::Class(_)
         | BackendTy::Array(_)
         | BackendTy::Bytes
-        | BackendTy::Enum(_)
         | BackendTy::Record(_)
         | BackendTy::Fn(_)
         | BackendTy::Map(..)
@@ -71,6 +71,7 @@ pub(crate) fn slot_kind_of(ty: BackendTy) -> vn_types::register_meta::SlotKind {
         | BackendTy::TaskHandle(_) => SlotKind::Ref,
 
         BackendTy::Nullable(_)
+        | BackendTy::Enum(_)
         | BackendTy::Void
         | BackendTy::Never
         | BackendTy::ClassObject(_)

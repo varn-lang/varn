@@ -1,0 +1,104 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+await describe("f32 text", async () => {
+    await it("an f32 prints the shortest digits that identify it as an f32", async () => {
+        const a: f32 = 0.1;
+        const b: f32 = 0.2;
+        expect(a.toString()).toBe("0.1");
+        expect(`${a}`).toBe("0.1");
+        expect(`${a + b}`).toBe("0.3");
+        expect(`${-a}`).toBe("-0.1");
+        expect(`${16777216.0 as f32}`).toBe("16777216.0");
+        expect(`${3.4028235e38 as f32}`).toBe("3.4028235e38");
+    });
+
+    await it("widening to float keeps the exact value", async () => {
+        const a: f32 = 0.1;
+        expect(`${a as float}`).toBe("0.10000000149011612");
+    });
+});
+
+await describe("f32 storage", async () => {
+    await it("a literal typed f32[] keeps f32 elements", async () => {
+        const values: f32[] = [0.1, 0.2];
+        expect(`${values[0]}`).toBe("0.1");
+        expect(`${values[1]}`).toBe("0.2");
+        expect(`${values}`).toBe("[0.1, 0.2]");
+    });
+});
+
+function widthOf(value: f32): str {
+    return `${value}`;
+}
+
+function roundTrip(value: f32): f32 {
+    return value;
+}
+
+await describe("f32 reaching a dynamic position keeps its width", async () => {
+    await it("passes through generics, optionals and loops with its own digits", async () => {
+        const a: f32 = 0.1;
+        const maybe: f32? = 0.1;
+        expect(widthOf(a)).toBe("0.1");
+        expect(widthOf(roundTrip(a))).toBe("0.1");
+        expect(`${maybe}`).toBe("0.1");
+        let sum: f32 = 0.0;
+        for(let i = 0; i < 10; i++) {
+            sum = sum + a;
+        }
+        expect(`${sum}`).toBe("1.0000001");
+        expect(`${sum as float}`).toBe("1.0000001192092896");
+    });
+});
+
+class Probe {
+    x: f32 = 0.1;
+    y: f32 = 0.2;
+}
+
+interface Reading {
+    value: f32;
+    history: f32[];
+}
+
+await describe("an f32 is an f32 in every container", async () => {
+    await it("keeps its width in Map values, tuples, fields and whole-object text", async () => {
+        const a: f32 = 0.1;
+        const scores = new Map<str, f32>();
+        scores.set("a", a);
+        const pair: [f32, int] = [a, 1];
+        const probe = new Probe();
+        expect(`${scores}`).toBe(`Map { "a" => 0.1 }`);
+        expect(`${pair}`).toBe("[0.1, 1]");
+        expect(`${probe}`).toBe("Probe { x: 0.1, y: 0.2 }");
+        probe.x = probe.x + probe.y;
+        expect(`${probe.x}`).toBe("0.3");
+    });
+
+    await it("stays an f32 through a hot loop over a field", async () => {
+        const probe = new Probe();
+        for(let i = 0; i < 100000; i++) {
+            probe.x = probe.x + probe.y;
+        }
+        expect(`${probe.x}`).toBe(`${probe.x as float as f32}`);
+        expect(`${probe.x as float}` == `${probe.x}`).toBeFalsy();
+    });
+
+    await it("is its own kind: not a float and not a float's widening", async () => {
+        const a: f32 = 0.1;
+        const widened = a as float;
+        expect(widened == 0.1).toBeFalsy();
+        expect(a == (0.1 as f32)).toBeTruthy();
+    });
+});
+
+await describe("f32 on the wire", async () => {
+    await it("encodes and decodes with f32 digits", async () => {
+        const reading: Reading = { value: 0.1, history: [0.2, 0.3] };
+        expect(Json.stringify(reading)).toBe(`{"value":0.1,"history":[0.2,0.3]}`);
+        const back = Json.parse<Reading>(`{"value":0.1,"history":[0.2,0.3]}`);
+        expect(`${back.value}`).toBe("0.1");
+        expect(`${back.history}`).toBe("[0.2, 0.3]");
+    });
+});

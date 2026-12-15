@@ -186,6 +186,7 @@ fn is_transparent(kind: &SsaOp) -> bool {
         kind,
         SsaOp::ConstInt(_)
             | SsaOp::ConstU64(_)
+            | SsaOp::ConstF32(_)
             | SsaOp::ConstFloat(_)
             | SsaOp::ConstBool(_)
             | SsaOp::ConstStr(_)

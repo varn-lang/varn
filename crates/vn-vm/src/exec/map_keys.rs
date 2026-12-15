@@ -40,6 +40,9 @@ impl ExecCtx {
     }
 
     fn composite_bucket(&self, v: VmValue) -> Option<u32> {
+        if v.is_variant() {
+            return None;
+        }
         if !v.is_heap() {
             return None;
         }
@@ -79,7 +82,7 @@ impl ExecCtx {
             .cloned()
             .unwrap_or_default();
         for rep in candidates {
-            if rep == key || super::compare::eq(rep, key, &self.heap) {
+            if rep == key || super::compare::same_value(rep, key, &self.heap) {
                 return rep;
             }
         }

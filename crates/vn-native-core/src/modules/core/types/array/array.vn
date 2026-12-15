@@ -12,10 +12,10 @@ export declare class Array<T> {
     @throws(RangeError) unshift(...items: T[]): void;
     join(separator?: str): str;
     entries(): [int, T][];
-    slice(start?: int, end?: int): T[];
+    @throws(RangeError) slice(start?: int, end?: int): T[];
     at(index: int): T?;
     @throws(RangeError) concat(...items: T[][]): T[];
-    fill(value: T, start?: int, end?: int): this;
+    @throws(RangeError) fill(value: T, start?: int, end?: int): this;
     @throws(Error) filter(predicate: (item: T, index: int, array: T[]) => bool): T[];
     @throws(Error) find(predicate: (item: T, index: int, array: T[]) => bool): T?;
     @throws(Error) findIndex(predicate: (item: T, index: int, array: T[]) => bool): int?;

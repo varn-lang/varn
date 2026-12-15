@@ -42,6 +42,7 @@ pub struct ClassContract {
 pub struct ModuleContract {
     pub classes: BTreeMap<String, ClassContract>,
     pub enums: BTreeSet<String>,
+    pub plain_enums: BTreeSet<String>,
     pub functions: Vec<Member>,
     pub exports: Vec<String>,
     pub code_exports: Vec<String>,

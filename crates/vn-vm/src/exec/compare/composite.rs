@@ -35,14 +35,25 @@ fn expand_instances(
     Some(true)
 }
 
-pub(super) fn composite_eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Equality {
+    Ieee,
+    SameValue,
+}
+
+pub(super) fn composite_eq(a: VmValue, b: VmValue, heap: &Heap, equality: Equality) -> bool {
     let mut pending = vec![(a, b, false)];
     while let Some((x, y, member)) = pending.pop() {
         match expand(x, y, member, heap, &mut pending) {
             Some(true) => {}
             Some(false) => return false,
             None => {
-                if !eq(x, y, heap) {
+                let same_nan = equality == Equality::SameValue
+                    && x.is_f64()
+                    && y.is_f64()
+                    && x.as_f64().is_nan()
+                    && y.as_f64().is_nan();
+                if !same_nan && !eq(x, y, heap) {
                     return false;
                 }
             }

@@ -183,6 +183,10 @@ impl NativeCtx for ExecCtx {
         crate::exec::compare::eq(a, b, &self.heap)
     }
 
+    fn same_value_zero(&self, a: VmValue, b: VmValue) -> bool {
+        crate::exec::compare::same_value(a, b, &self.heap)
+    }
+
     fn array_for_each(&self, arr: VmValue, f: &mut dyn FnMut(VmValue, usize)) {
         crate::heap_array::array_for_each(&self.heap, arr, f)
     }
@@ -242,14 +246,9 @@ impl NativeCtx for ExecCtx {
     }
 
     fn enum_variant_name(&self, value: VmValue) -> Option<std::sync::Arc<str>> {
-        if !value.is_heap() {
-            return None;
-        }
-        if let Some(crate::heap::HeapObj::EnumVariant(ev)) = self.heap.get(value.as_heap()) {
-            Some(ev.def.variant_name.clone())
-        } else {
-            None
-        }
+        self.heap
+            .enum_view(value)
+            .map(|view| view.def.variant_name.clone())
     }
 
     fn alloc_range(&mut self, start: i64, end: i64, inclusive: bool) -> VmValue {

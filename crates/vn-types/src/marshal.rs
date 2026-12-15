@@ -101,11 +101,11 @@ impl FromVm for f32 {
 }
 
 impl IntoVm for f32 {
-    const STORAGE: Option<vn_core::ArrayStorage> = Some(vn_core::ArrayStorage::Float);
+    const STORAGE: Option<vn_core::ArrayStorage> = Some(vn_core::ArrayStorage::F32);
 
     #[inline]
     fn into_vm(self, _ctx: &mut dyn NativeCtx) -> VmValue {
-        VmValue::from_f64(f64::from(self))
+        VmValue::from_f32(self)
     }
 }
 

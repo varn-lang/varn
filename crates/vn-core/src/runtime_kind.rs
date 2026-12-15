@@ -27,6 +27,14 @@ pub enum RuntimeKind {
     Bytes,
     AsyncGenerator,
     U64,
+    F32,
+    I8,
+    I16,
+    I32,
+    U8,
+    U16,
+    U32,
+    Variant,
 }
 
 impl RuntimeKind {
@@ -42,7 +50,58 @@ impl RuntimeKind {
                 | crate::IntKind::U16
                 | crate::IntKind::U32,
             ) => Self::Int,
-            crate::NumKind::Float(_) => Self::Float,
+            crate::NumKind::Float(crate::FloatKind::F32) => Self::F32,
+            crate::NumKind::Float(crate::FloatKind::F64) => Self::Float,
+        }
+    }
+
+    pub const fn storage_of_num(kind: crate::NumKind) -> Self {
+        match kind {
+            crate::NumKind::Int(crate::IntKind::I8) => Self::I8,
+            crate::NumKind::Int(crate::IntKind::I16) => Self::I16,
+            crate::NumKind::Int(crate::IntKind::I32) => Self::I32,
+            crate::NumKind::Int(crate::IntKind::U8) => Self::U8,
+            crate::NumKind::Int(crate::IntKind::U16) => Self::U16,
+            crate::NumKind::Int(crate::IntKind::U32) => Self::U32,
+            crate::NumKind::Int(crate::IntKind::I64 | crate::IntKind::U64)
+            | crate::NumKind::Float(_) => Self::of_num(kind),
+        }
+    }
+
+    pub const fn narrow_int(self) -> Option<crate::IntKind> {
+        match self {
+            Self::I8 => Some(crate::IntKind::I8),
+            Self::I16 => Some(crate::IntKind::I16),
+            Self::I32 => Some(crate::IntKind::I32),
+            Self::U8 => Some(crate::IntKind::U8),
+            Self::U16 => Some(crate::IntKind::U16),
+            Self::U32 => Some(crate::IntKind::U32),
+            Self::Null
+            | Self::Bool
+            | Self::Int
+            | Self::Float
+            | Self::Str
+            | Self::BigInt
+            | Self::Decimal
+            | Self::Char
+            | Self::Array
+            | Self::Map
+            | Self::Set
+            | Self::Tuple
+            | Self::Object
+            | Self::Class
+            | Self::Function
+            | Self::Generator
+            | Self::Task
+            | Self::Range
+            | Self::Enum
+            | Self::Opaque
+            | Self::TaskHandle
+            | Self::Bytes
+            | Self::AsyncGenerator
+            | Self::U64
+            | Self::F32
+            | Self::Variant => None,
         }
     }
 
@@ -72,6 +131,14 @@ impl RuntimeKind {
             Self::Bytes => "Bytes",
             Self::AsyncGenerator => "AsyncGenerator",
             Self::U64 => "u64",
+            Self::F32 => "f32",
+            Self::I8 => "i8",
+            Self::I16 => "i16",
+            Self::I32 => "i32",
+            Self::U8 => "u8",
+            Self::U16 => "u16",
+            Self::U32 => "u32",
+            Self::Variant => "enum",
         }
     }
 }
@@ -103,11 +170,19 @@ impl RuntimeKind {
             21 => Some(Self::Bytes),
             22 => Some(Self::AsyncGenerator),
             23 => Some(Self::U64),
+            24 => Some(Self::F32),
+            25 => Some(Self::I8),
+            26 => Some(Self::I16),
+            27 => Some(Self::I32),
+            28 => Some(Self::U8),
+            29 => Some(Self::U16),
+            30 => Some(Self::U32),
+            31 => Some(Self::Variant),
             _ => None,
         }
     }
 
-    pub const COUNT: usize = Self::U64 as usize + 1;
+    pub const COUNT: usize = Self::Variant as usize + 1;
 
     pub fn named(name: &str) -> Option<Self> {
         (0..Self::COUNT as u8)

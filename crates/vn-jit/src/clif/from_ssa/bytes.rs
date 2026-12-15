@@ -92,6 +92,7 @@ pub(super) fn emit_get(
             SlotKind::Int => Out::Native(res),
             SlotKind::U64
             | SlotKind::Float
+            | SlotKind::F32
             | SlotKind::Bool
             | SlotKind::Char
             | SlotKind::Str

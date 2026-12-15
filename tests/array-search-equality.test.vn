@@ -5,11 +5,19 @@ struct Key {
 }
 
 await describe("275 array search equality", async () => {
-    await it("indexOf and includes agree with == on NaN", async () => {
+    await it("search finds NaN like Set and Map do, while == stays IEEE", async () => {
         const nan = 0.0 / 0.0;
         expect(nan == nan).toBeFalsy();
-        expect([nan].indexOf(nan)).toBe(null);
-        expect([nan].includes(nan)).toBeFalsy();
+        expect(sameValue(nan, nan)).toBeTruthy();
+        expect([1.0, nan].indexOf(nan)).toBe(1);
+        expect([nan, 1.0, nan].lastIndexOf(nan)).toBe(2);
+        expect([nan].includes(nan)).toBeTruthy();
+        const narrow: f32[] = [1.0, nan as f32];
+        expect(narrow.includes(nan as f32)).toBeTruthy();
+        expect([0.0].includes(-0.0)).toBeTruthy();
+        const set = new Set<float>();
+        set.add(nan);
+        expect(set.has(nan)).toBeTruthy();
     });
 
     await it("structural values are found by value", async () => {

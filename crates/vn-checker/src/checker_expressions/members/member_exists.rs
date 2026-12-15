@@ -158,6 +158,8 @@ impl<'r> Checker<'r> {
                         || key == vn_core::MemberKey::Tag.name()
                         || key == vn_core::MemberKey::Name.name()
                         || key == vn_core::MemberKey::VariantName.name()
+                        || (key == vn_core::MemberKey::From.name()
+                            && self.enum_from_member(ty, bind).is_some())
                     {
                         return true;
                     }

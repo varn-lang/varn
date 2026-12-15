@@ -23,6 +23,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     &inst.kind,
                     SsaOp::ConstInt(_)
                         | SsaOp::ConstU64(_)
+                        | SsaOp::ConstF32(_)
                         | SsaOp::ConstFloat(_)
                         | SsaOp::ConstBool(_)
                         | SsaOp::ConstStr(_)

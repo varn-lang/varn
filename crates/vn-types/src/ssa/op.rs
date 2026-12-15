@@ -8,6 +8,7 @@ use super::{BlockId, ValueId};
 pub enum SsaOp {
     ConstInt(i64),
     ConstU64(u64),
+    ConstF32(f32),
     ConstFloat(f64),
     ConstBool(bool),
     ConstNull,

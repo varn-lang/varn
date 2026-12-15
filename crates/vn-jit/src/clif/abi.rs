@@ -198,12 +198,15 @@ pub(super) fn build_wrapper(
                     Some(SlotKind::Int | SlotKind::U64) => super::emit::unbox_int(&mut b, boxed),
                     Some(SlotKind::Bool) => super::emit::unbox_bool(&mut b, boxed),
                     Some(SlotKind::Char) => super::emit::unbox_char(&mut b, boxed),
-                    _ if proto.param_kinds.get(i) == Some(&SlotKind::Float)
-                        || super::emit::meta_is_float(&proto.register_meta, 1 + i) =>
+                    _ if matches!(
+                        proto.param_kinds.get(i),
+                        Some(SlotKind::Float | SlotKind::F32)
+                    ) || super::emit::meta_is_float(&proto.register_meta, 1 + i) =>
                     {
                         super::emit::unbox_f64_coerce(&mut b, boxed)
                     }
                     Some(SlotKind::Float)
+                    | Some(SlotKind::F32)
                     | Some(SlotKind::Str)
                     | Some(SlotKind::Ref)
                     | Some(SlotKind::Dynamic)
@@ -217,7 +220,8 @@ pub(super) fn build_wrapper(
                 | SlotKind::U64
                 | SlotKind::Bool
                 | SlotKind::Char
-                | SlotKind::Float => {
+                | SlotKind::Float
+                | SlotKind::F32 => {
                     let raw_res = b.inst_results(call)[0];
                     retag_raw_return(&mut b, raw_res, proto.return_kind)
                 }

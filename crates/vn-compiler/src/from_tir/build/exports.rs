@@ -118,7 +118,7 @@ impl<'m> Builder<'m> {
                     offset: 0,
                     access: vn_core::FieldAccess::Slot,
                 },
-                BackendTy::Dynamic(DynReason::Runtime),
+                BackendTy::Dynamic(DynReason::Boxed),
             );
             self.emit_effect(SsaOp::StoreGlobalIdx {
                 slot: variant.global,

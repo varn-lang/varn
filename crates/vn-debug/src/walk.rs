@@ -15,6 +15,7 @@ pub fn constants_for_inspect(proto: &FunctionProto) -> Vec<VmValue> {
             | PoolEntry::Literal(Literal::Decimal(_))
             | PoolEntry::Literal(Literal::Char(_))
             | PoolEntry::Literal(Literal::U64(_))
+            | PoolEntry::Literal(Literal::F32(_))
             | PoolEntry::Literal(Literal::Type(_))
             | PoolEntry::Function(_)
             | PoolEntry::Shape(_)

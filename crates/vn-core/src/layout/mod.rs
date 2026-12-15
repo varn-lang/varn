@@ -19,6 +19,14 @@ pub enum ScalarRepr {
 
     F64,
 
+    F32,
+
+    Narrow(crate::IntKind),
+
+    NullableNarrow(crate::IntKind),
+
+    Variant,
+
     Ref,
 
     Boxed,
@@ -36,11 +44,19 @@ impl ScalarRepr {
             Self::NullableBool => 7,
             Self::NullableChar => 8,
             Self::U64 => 9,
+            Self::F32 => 10,
+            Self::Variant => 11,
+            Self::Narrow(kind) => 16 + kind as u8,
+            Self::NullableNarrow(kind) => 32 + kind as u8,
         }
     }
 }
 
 pub const COMPACT_REF_NULL: u64 = 0;
+
+pub const COMPACT_NARROW_NULL: i64 = i64::MIN;
+
+pub const COMPACT_VARIANT_NULL: u32 = 0;
 
 pub const COMPACT_BOOL_NULL: u8 = 2;
 
@@ -56,7 +72,11 @@ impl ScalarRepr {
             | ScalarRepr::NullableChar
             | ScalarRepr::I64
             | ScalarRepr::U64
-            | ScalarRepr::F64 => false,
+            | ScalarRepr::F64
+            | ScalarRepr::F32
+            | ScalarRepr::Variant
+            | ScalarRepr::Narrow(_)
+            | ScalarRepr::NullableNarrow(_) => false,
         }
     }
 }
@@ -89,11 +109,27 @@ impl TypeLayout {
         }
     }
 
+    const fn narrow(kind: RuntimeKind) -> crate::IntKind {
+        match kind.narrow_int() {
+            Some(width) => width,
+            None => crate::IntKind::I64,
+        }
+    }
+
     const fn of_nullable(kind: RuntimeKind) -> Self {
         match kind {
             RuntimeKind::Bool => Self::new(1, 1, ScalarRepr::NullableBool),
             RuntimeKind::Char => Self::new(4, 4, ScalarRepr::NullableChar),
-            RuntimeKind::Int | RuntimeKind::U64 | RuntimeKind::Float => Self::BOXED,
+            RuntimeKind::I8
+            | RuntimeKind::I16
+            | RuntimeKind::I32
+            | RuntimeKind::U8
+            | RuntimeKind::U16
+            | RuntimeKind::U32 => Self::new(8, 8, ScalarRepr::NullableNarrow(Self::narrow(kind))),
+            RuntimeKind::Int | RuntimeKind::U64 | RuntimeKind::Float | RuntimeKind::F32 => {
+                Self::BOXED
+            }
+            RuntimeKind::Variant => Self::new(4, 4, ScalarRepr::Variant),
             RuntimeKind::Null
             | RuntimeKind::Str
             | RuntimeKind::Opaque
@@ -123,6 +159,21 @@ impl TypeLayout {
             RuntimeKind::Int => Self::new(8, 8, ScalarRepr::I64),
             RuntimeKind::Float => Self::new(8, 8, ScalarRepr::F64),
             RuntimeKind::U64 => Self::new(8, 8, ScalarRepr::U64),
+            RuntimeKind::F32 => Self::new(4, 4, ScalarRepr::F32),
+            RuntimeKind::Variant => Self::new(4, 4, ScalarRepr::Variant),
+            RuntimeKind::I8
+            | RuntimeKind::I16
+            | RuntimeKind::I32
+            | RuntimeKind::U8
+            | RuntimeKind::U16
+            | RuntimeKind::U32 => {
+                let width = Self::narrow(kind);
+                Self::new(
+                    width.bits() / 8,
+                    width.bits() / 8,
+                    ScalarRepr::Narrow(width),
+                )
+            }
             RuntimeKind::Array
             | RuntimeKind::Map
             | RuntimeKind::Set

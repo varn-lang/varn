@@ -146,6 +146,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         | SsaOp::GenRestore => (None, None),
         SsaOp::ConstInt(..)
         | SsaOp::ConstU64(..)
+        | SsaOp::ConstF32(..)
         | SsaOp::ConstFloat(..)
         | SsaOp::ConstBool(..)
         | SsaOp::ConstNull

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-static LITERAL_VARIANTS: [&str; 10] = [
+static LITERAL_VARIANTS: [&str; 11] = [
     vn_core::RuntimeKind::Null.name(),
     vn_core::RuntimeKind::Bool.name(),
     vn_core::RuntimeKind::Int.name(),
@@ -11,6 +11,7 @@ static LITERAL_VARIANTS: [&str; 10] = [
     vn_core::RuntimeKind::Char.name(),
     vn_core::RuntimeKind::U64.name(),
     "type-id",
+    "f32",
 ];
 
 pub(super) mod rc_str_serde {
@@ -50,6 +51,7 @@ pub enum Literal {
     Char(char),
     U64(u64),
     Type(Arc<str>),
+    F32(f32),
 }
 
 impl PartialEq for Literal {
@@ -61,6 +63,7 @@ impl PartialEq for Literal {
             (Self::U64(a), Self::U64(b)) => a == b,
 
             (Self::Float(a), Self::Float(b)) => a.to_bits() == b.to_bits(),
+            (Self::F32(a), Self::F32(b)) => a.to_bits() == b.to_bits(),
             (Self::Str(a), Self::Str(b)) => a == b,
             (Self::Type(a), Self::Type(b)) => a == b,
             (Self::BigInt(a), Self::BigInt(b)) => a == b,
@@ -101,6 +104,9 @@ impl serde::Serialize for Literal {
             Literal::U64(n) => ser.serialize_newtype_variant("Literal", 8, LITERAL_VARIANTS[8], n),
             Literal::Type(desc) => {
                 ser.serialize_newtype_variant("Literal", 9, LITERAL_VARIANTS[9], desc.as_ref())
+            }
+            Literal::F32(f) => {
+                ser.serialize_newtype_variant("Literal", 10, LITERAL_VARIANTS[10], f)
             }
         }
     }
@@ -143,9 +149,10 @@ impl<'de> serde::Deserialize<'de> for Literal {
                     9 => Ok(Literal::Type(Arc::from(
                         variant.newtype_variant::<String>()?,
                     ))),
+                    10 => Ok(Literal::F32(variant.newtype_variant()?)),
                     _ => Err(de::Error::unknown_variant(
                         &idx.to_string(),
-                        &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+                        &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
                     )),
                 }
             }
@@ -163,6 +170,7 @@ impl std::hash::Hash for Literal {
             Self::Bool(b) => b.hash(state),
             Self::Int(i) => i.hash(state),
             Self::Float(f) => f.to_bits().hash(state),
+            Self::F32(f) => f.to_bits().hash(state),
             Self::Str(s) => s.hash(state),
             Self::BigInt(b) => b.hash(state),
             Self::Decimal(d) => d.as_bigint_and_scale().hash(state),

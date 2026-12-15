@@ -98,7 +98,7 @@ pub fn select_bin(op: BinOp, ty: SlotKind, lhs: SlotKind, rhs: SlotKind) -> SsaB
             BinOp::Ushr => SsaBinOp::IntUshr,
             BinOp::In => SsaBinOp::Dyn(BinOp::In),
         },
-        SlotKind::Float => match op {
+        SlotKind::Float | SlotKind::F32 => match op {
             BinOp::Add => SsaBinOp::FloatAdd,
             BinOp::Sub => SsaBinOp::FloatSub,
             BinOp::Mul => SsaBinOp::FloatMul,
@@ -211,7 +211,7 @@ pub fn select_un(op: UnOp, operand: SlotKind) -> Option<SsaUnOp> {
     match op {
         UnOp::Neg => match operand {
             SlotKind::Int => Some(SsaUnOp::NegInt),
-            SlotKind::Float => Some(SsaUnOp::NegFloat),
+            SlotKind::Float | SlotKind::F32 => Some(SsaUnOp::NegFloat),
             SlotKind::U64
             | SlotKind::Bool
             | SlotKind::Char
@@ -224,6 +224,7 @@ pub fn select_un(op: UnOp, operand: SlotKind) -> Option<SsaUnOp> {
             SlotKind::Int
             | SlotKind::U64
             | SlotKind::Float
+            | SlotKind::F32
             | SlotKind::Char
             | SlotKind::Str
             | SlotKind::Ref
@@ -232,6 +233,7 @@ pub fn select_un(op: UnOp, operand: SlotKind) -> Option<SsaUnOp> {
         UnOp::BitNot => match operand {
             SlotKind::Int => Some(SsaUnOp::BitNotInt),
             SlotKind::Float
+            | SlotKind::F32
             | SlotKind::U64
             | SlotKind::Bool
             | SlotKind::Char

@@ -63,6 +63,16 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         out.push_str(&val.as_u64().to_string());
         return;
     }
+    if val.is_f32() {
+        let f = val.as_f64() as f32;
+        if f.is_finite() {
+            crate::wire_number::write_finite_f32(f, out);
+        } else {
+            raise("NaN and Infinity have no JSON form");
+            out.push_str("null");
+        }
+        return;
+    }
     if val.is_f64() {
         let f = val.as_f64();
         write_json_float(f, out);

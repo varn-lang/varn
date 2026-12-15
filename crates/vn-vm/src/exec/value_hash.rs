@@ -25,7 +25,15 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
     if v.is_f64() {
         1u8.hash(h);
         let f = v.as_f64();
-        (if f == 0.0 { 0.0f64 } else { f }).to_bits().hash(h);
+        (if f == 0.0 {
+            0.0f64
+        } else if f.is_nan() {
+            f64::NAN
+        } else {
+            f
+        })
+        .to_bits()
+        .hash(h);
         return;
     }
     if v.is_bool() {
@@ -45,6 +53,12 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
     if heap.is_string(v) {
         4u8.hash(h);
         heap.str_repr_borrowed(v).as_ref().hash(h);
+        return;
+    }
+    if let Some(view) = heap.enum_view(v).filter(|_| v.is_variant()) {
+        12u8.hash(h);
+        view.def.enum_name.as_ref().hash(h);
+        view.tag().hash(h);
         return;
     }
     if !v.is_heap() {

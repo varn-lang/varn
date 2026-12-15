@@ -27,6 +27,7 @@ pub(super) fn emit_inst(
     let v = match op {
         SsaOp::ConstInt(n) => b.ins().iconst(types::I64, *n),
         SsaOp::ConstU64(n) => b.ins().iconst(types::I64, *n as i64),
+        SsaOp::ConstF32(f) => b.ins().f64const(f64::from(*f)),
         SsaOp::ConstFloat(f) => b.ins().f64const(*f),
         SsaOp::ConstBool(x) => b.ins().iconst(types::I64, i64::from(*x)),
         SsaOp::Convert { operand, conv } => {
@@ -71,12 +72,14 @@ pub(super) fn emit_inst(
             let to = dest_ty.ok_or("from_ssa: cast without dest")?;
             let a = load_value(b, ctx, values, *operand)?;
             return Ok(Some(match (from, to) {
-                (SlotKind::Int, SlotKind::Float) => {
+                (SlotKind::Int, SlotKind::Float | SlotKind::F32) => {
                     Out::Native(b.ins().fcvt_from_sint(types::F64, a))
                 }
                 (SlotKind::Int, SlotKind::Int)
                 | (SlotKind::U64, SlotKind::U64)
                 | (SlotKind::Float, SlotKind::Float)
+                | (SlotKind::F32, SlotKind::F32)
+                | (SlotKind::F32, SlotKind::Float)
                 | (SlotKind::Bool, SlotKind::Bool)
                 | (SlotKind::Char, SlotKind::Char)
                 | (SlotKind::Bool, SlotKind::Int)
@@ -85,6 +88,7 @@ pub(super) fn emit_inst(
                     SlotKind::Int
                     | SlotKind::U64
                     | SlotKind::Float
+                    | SlotKind::F32
                     | SlotKind::Bool
                     | SlotKind::Char,
                     to,

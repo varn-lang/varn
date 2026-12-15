@@ -151,10 +151,33 @@ pub fn clamp_index(index: i64, len: usize) -> usize {
     }
 }
 
-pub fn slice_bounds(len: usize, start: Option<i64>, end: Option<i64>) -> (usize, usize) {
-    let from = clamp_index(start.unwrap_or(0), len);
-    let to = clamp_index(end.unwrap_or(len as i64), len).max(from);
-    (from, to)
+pub fn float_order(a: f64, b: f64) -> std::cmp::Ordering {
+    match (a.is_nan(), b.is_nan()) {
+        (true, true) => std::cmp::Ordering::Equal,
+        (true, false) => std::cmp::Ordering::Greater,
+        (false, true) => std::cmp::Ordering::Less,
+        (false, false) => a.total_cmp(&b),
+    }
+}
+
+pub fn slice_range(
+    len: usize,
+    start: Option<i64>,
+    end: Option<i64>,
+) -> Result<(usize, usize), String> {
+    let length = len as i64;
+    let resolve = |bound: i64| if bound < 0 { length + bound } else { bound };
+    let from = resolve(start.unwrap_or(0));
+    let to = resolve(end.unwrap_or(length));
+    if 0 <= from && from <= to && to <= length {
+        Ok((from as usize, to as usize))
+    } else {
+        Err(format!(
+            "the range {}..{} is outside 0..{len}",
+            start.map_or_else(String::new, |b| b.to_string()),
+            end.map_or_else(String::new, |b| b.to_string())
+        ))
+    }
 }
 
 #[inline]
@@ -370,7 +393,32 @@ pub fn write_float<W: std::fmt::Write + ?Sized>(out: &mut W, f: f64) -> std::fmt
     }
     let magnitude = f.abs();
     let mut buffer = ryu::Buffer::new();
-    let shortest = buffer.format_finite(magnitude);
+    write_shortest_finite(out, magnitude, buffer.format_finite(magnitude))
+}
+
+pub fn write_f32<W: std::fmt::Write + ?Sized>(out: &mut W, f: f32) -> std::fmt::Result {
+    if f.is_nan() || f.is_infinite() || f == 0.0 {
+        return write_float(out, f64::from(f));
+    }
+    if f.is_sign_negative() {
+        out.write_char('-')?;
+    }
+    let magnitude = f.abs();
+    let mut buffer = ryu::Buffer::new();
+    write_shortest_finite(out, f64::from(magnitude), buffer.format_finite(magnitude))
+}
+
+pub fn f32_to_string(f: f32) -> String {
+    let mut text = String::with_capacity(16);
+    let _ = write_f32(&mut text, f);
+    text
+}
+
+fn write_shortest_finite<W: std::fmt::Write + ?Sized>(
+    out: &mut W,
+    magnitude: f64,
+    shortest: &str,
+) -> std::fmt::Result {
     let (mantissa, scale) = match shortest.split_once('e') {
         Some((mantissa, scale)) => (mantissa, scale.parse().unwrap_or(0)),
         None => (shortest, 0i32),

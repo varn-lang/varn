@@ -142,6 +142,9 @@ pub trait NativeCtx: crate::Buffers {
     fn values_equal(&self, a: VmValue, b: VmValue) -> bool {
         a == b
     }
+    fn same_value_zero(&self, a: VmValue, b: VmValue) -> bool {
+        self.values_equal(a, b)
+    }
     fn array_for_each(&self, arr: VmValue, f: &mut dyn FnMut(VmValue, usize));
     fn array_repack(&mut self, _arr: VmValue, _storage: vn_core::ArrayStorage) {}
     fn array_find(

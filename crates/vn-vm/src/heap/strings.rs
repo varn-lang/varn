@@ -261,6 +261,8 @@ impl HeapInner {
             let _ = out.write_str(itoa::Buffer::new().format(nv.as_int()));
         } else if nv.is_u64() {
             let _ = write!(out, "{}", nv.as_u64());
+        } else if nv.is_f32() {
+            let _ = vn_core::write_f32(out, nv.as_f64() as f32);
         } else if nv.is_f64() {
             let _ = vn_core::write_float(out, nv.as_f64());
         } else if nv.is_sso() {

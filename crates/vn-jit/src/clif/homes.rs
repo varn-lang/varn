@@ -17,7 +17,7 @@ impl Homes<'_> {
         let fl = self.offsets;
         (match class {
             SlotClass::Gpr | SlotClass::Uns => fl.gpr_ptr_offset,
-            SlotClass::Fpr => fl.fpr_ptr_offset,
+            SlotClass::Fpr | SlotClass::Fpr32 => fl.fpr_ptr_offset,
             SlotClass::Ref => fl.refs_ptr_offset,
             SlotClass::Dyn => fl.dyn_ptr_offset,
         }) as i32
@@ -57,7 +57,7 @@ impl Homes<'_> {
                 };
                 b.ins().store(m, payload, home, 0);
             }
-            SlotClass::Fpr => {
+            SlotClass::Fpr | SlotClass::Fpr32 => {
                 let payload = if boxed {
                     b.ins().isplit(value).1
                 } else {
@@ -114,6 +114,10 @@ impl Homes<'_> {
                 let f = b.ins().load(types::F64, m, home, 0);
                 super::emit::box_f64(b, f)
             }
+            SlotClass::Fpr32 => {
+                let f = b.ins().load(types::F64, m, home, 0);
+                super::emit::box_f32(b, f)
+            }
             SlotClass::Dyn => b.ins().load(types::I128, m, home, 0),
             SlotClass::Ref => {
                 let addr = b.ins().load(types::I64, m, home, 0);
@@ -129,7 +133,7 @@ impl Homes<'_> {
 
 fn elem_size(class: SlotClass) -> i64 {
     match class {
-        SlotClass::Gpr | SlotClass::Uns | SlotClass::Fpr => 8,
+        SlotClass::Gpr | SlotClass::Uns | SlotClass::Fpr | SlotClass::Fpr32 => 8,
         SlotClass::Ref => 8,
         SlotClass::Dyn => 16,
     }

@@ -11,6 +11,7 @@ crate::named_enum! {
         Tag => "__tag",
         Value0 => "value0",
         RawValue => "rawValue",
+        From => "from",
         Length => "length",
         Size => "size",
         Name => "name",

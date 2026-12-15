@@ -18,6 +18,7 @@ fn kind_accepts(kind: SlotKind, arg: VmValue) -> bool {
         SlotKind::Bool => arg.is_bool(),
         SlotKind::Char => arg.is_char(),
         SlotKind::Float => arg.is_f64() || arg.is_int(),
+        SlotKind::F32 => arg.is_f32(),
         SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => true,
     }
 }

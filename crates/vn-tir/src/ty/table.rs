@@ -16,6 +16,7 @@ pub struct TyTable {
     pub(super) named_unions: rustc_hash::FxHashMap<std::sync::Arc<str>, u32>,
     pub(super) pending_union: Option<UnionId>,
     pub(super) referenced_unions: rustc_hash::FxHashSet<u32>,
+    pub(super) plain_enums: rustc_hash::FxHashSet<u32>,
     pub(super) open_aliases: Vec<std::sync::Arc<str>>,
     pub(super) params: Vec<super::TypeParamInfo>,
     pub(super) open_params: Vec<super::params::OpenParams>,
@@ -86,6 +87,14 @@ impl TyTable {
 
     pub fn signatures(&self) -> &[Signature] {
         &self.signatures
+    }
+
+    pub fn mark_plain_enum(&mut self, id: crate::EnumId) {
+        self.plain_enums.insert(id.0);
+    }
+
+    pub fn is_plain_enum(&self, id: crate::EnumId) -> bool {
+        self.plain_enums.contains(&id.0)
     }
 
     pub fn enter_alias(&mut self, name: &str) -> bool {

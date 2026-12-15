@@ -22,6 +22,11 @@ pub(super) fn to_sendable(
     if let Some(c) = val.as_char() {
         return Ok(vn_types::value::SendValue::Char(c));
     }
+    if val.is_f32() {
+        return Ok(vn_types::value::SendValue::F32(
+            (val.as_f64() as f32).to_bits(),
+        ));
+    }
     if val.is_f64() {
         return Ok(vn_types::value::SendValue::Float(val.as_f64().to_bits()));
     }
@@ -30,6 +35,27 @@ pub(super) fn to_sendable(
         return Ok(vn_types::value::SendValue::Str(
             val.sso_as_str(&mut buf).to_owned(),
         ));
+    }
+    if val.is_variant()
+        && let Some(view) = ctx.heap.enum_view(val)
+    {
+        let enum_module = view
+            .class_id
+            .and_then(vn_types::ClassObj::find_by_id)
+            .map(|class| class.module.to_string())
+            .unwrap_or_default();
+        return Ok(vn_types::value::SendValue::EnumVariant(Box::new(
+            vn_types::value::SendEnumVariant {
+                enum_module,
+                enum_name: view.def.enum_name.to_string(),
+                variant_name: view.def.variant_name.to_string(),
+                variant_tag: view.tag(),
+                shared: view.def.shared,
+                plain: view.def.plain,
+                fields: view.def.fields.iter().map(|f| f.to_string()).collect(),
+                slots: Vec::new(),
+            },
+        )));
     }
     if val.is_heap() {
         if let Some(inst) = ctx.heap.instance_of(val)
@@ -135,6 +161,7 @@ pub(super) fn to_sendable(
                         variant_name: d.def.variant_name.to_string(),
                         variant_tag: d.tag(),
                         shared: d.def.shared,
+                        plain: d.def.plain,
                         fields: d.def.fields.iter().map(|f| f.to_string()).collect(),
                         slots,
                     },

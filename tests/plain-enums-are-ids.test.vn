@@ -1,0 +1,69 @@
+import { describe, it, expect } from "std:test";
+
+enum Light {
+    Red,
+    Amber = 5,
+    Green
+}
+
+enum Shape {
+    Dot,
+    Circle(radius: int),
+}
+
+class Signal {
+    light: Light = Light.Amber;
+    previous: Light? = null;
+    shape: Shape = Shape.Dot;
+}
+
+function describeLight(light: Light): int {
+    return match (light) {
+        Light.Red => 1,
+        Light.Amber => 2,
+        _ => 3,
+    };
+}
+
+await describe("a plain enum is an identity", async () => {
+    await it("is stored in a field and read back as the same variant", async () => {
+        const signal = new Signal();
+        expect(signal.light == Light.Amber).toBeTruthy();
+        expect(signal.previous == null).toBeTruthy();
+        signal.previous = signal.light;
+        signal.light = Light.Green;
+        expect(signal.previous == Light.Amber).toBeTruthy();
+        expect(signal.light.rawValue).toBe(6);
+        expect(`${signal.light}`).toBe("Light.Green");
+    });
+
+    await it("keys a map and matches", async () => {
+        const seen = new Map<Light, int>();
+        seen.set(Light.Red, 1);
+        seen.set(Light.Green, 3);
+        expect(seen.get(Light.Green)).toBe(3);
+        expect(seen.has(Light.Amber)).toBeFalsy();
+        expect(describeLight(Light.Red)).toBe(1);
+        expect(describeLight(Light.Green)).toBe(3);
+    });
+
+    await it("stays an identity through a hot loop over a field", async () => {
+        const signal = new Signal();
+        let changes = 0;
+        for(let i = 0; i < 100000; i++) {
+            signal.light = i % 2 == 0 ? Light.Red : Light.Green;
+            if(signal.light == Light.Red) {
+                changes++;
+            }
+        }
+        expect(changes).toBe(50000);
+    });
+
+    await it("leaves an enum that carries data a reference", async () => {
+        const signal = new Signal();
+        expect(signal.shape == Shape.Dot).toBeTruthy();
+        signal.shape = Shape.Circle(3);
+        expect(signal.shape == Shape.Circle(3)).toBeTruthy();
+        expect(signal.shape == Shape.Dot).toBeFalsy();
+    });
+});

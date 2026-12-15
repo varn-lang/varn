@@ -1,0 +1,47 @@
+import { describe, it, expect } from "std:test";
+
+struct Point {
+    x: float,
+    y: float
+}
+
+await describe("NaN", async () => {
+    await it("== is IEEE: a NaN is never equal to anything", async () => {
+        const nan = 0.0 / 0.0;
+        expect(nan == nan).toBeFalsy();
+        expect(nan != nan).toBeTruthy();
+        expect(nan < 1.0).toBeFalsy();
+        expect(nan >= 1.0).toBeFalsy();
+        const point = { x: nan, y: 1.0 } as Point;
+        expect(point == point).toBeFalsy();
+    });
+
+    await it("sameValue, search and keys treat a NaN as the same value, also inside a value", async () => {
+        const nan = 0.0 / 0.0;
+        const point = { x: nan, y: 1.0 } as Point;
+        const twin = { x: 0.0 / 0.0, y: 1.0 } as Point;
+        expect(sameValue(nan, nan)).toBeTruthy();
+        expect(sameValue(point, twin)).toBeTruthy();
+        expect([point].includes(twin)).toBeTruthy();
+        expect([point, twin].lastIndexOf(twin)).toBe(1);
+
+        const byPoint = new Map<Point, int>();
+        byPoint.set(point, 7);
+        expect(byPoint.get(twin)).toBe(7);
+
+        const pairs = new Set<[float, int]>();
+        pairs.add([nan, 1]);
+        expect(pairs.has([0.0 / 0.0, 1])).toBeTruthy();
+        pairs.add([0.0 / 0.0, 1]);
+        expect(pairs.size).toBe(1);
+    });
+
+    await it("sort puts every NaN last", async () => {
+        const nan = 0.0 / 0.0;
+        const sorted = [nan, 1.0, -nan, -1.0, 0.0].sort();
+        expect(sorted[0]).toBe(-1.0);
+        expect(sorted[2]).toBe(1.0);
+        expect(sorted[3] == sorted[3]).toBeFalsy();
+        expect(sorted[4] == sorted[4]).toBeFalsy();
+    });
+});

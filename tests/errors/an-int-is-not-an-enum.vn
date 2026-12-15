@@ -1,0 +1,6 @@
+// expect: error[VN3014]
+enum Color { Red, Green, Blue }
+
+const index: int = 1;
+const color = index as Color;
+print(color);

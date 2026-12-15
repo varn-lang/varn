@@ -72,6 +72,68 @@ pub(super) fn box_char(
     b.ins().iconcat(tag, payload)
 }
 
+fn narrow_ty(width: vn_core::IntKind) -> cranelift_codegen::ir::Type {
+    match width.bits() {
+        8 => types::I8,
+        16 => types::I16,
+        _ => types::I32,
+    }
+}
+
+pub(super) fn load_narrow(
+    b: &mut FunctionBuilder,
+    m: cranelift_codegen::ir::MemFlagsData,
+    base: cranelift_codegen::ir::Value,
+    off: i32,
+    width: vn_core::IntKind,
+) -> cranelift_codegen::ir::Value {
+    let raw = b.ins().load(narrow_ty(width), m, base, off);
+    if width.is_signed() {
+        b.ins().sextend(types::I64, raw)
+    } else {
+        b.ins().uextend(types::I64, raw)
+    }
+}
+
+pub(super) fn store_narrow(
+    b: &mut FunctionBuilder,
+    m: cranelift_codegen::ir::MemFlagsData,
+    value: cranelift_codegen::ir::Value,
+    base: cranelift_codegen::ir::Value,
+    off: i32,
+    width: vn_core::IntKind,
+) {
+    match width.bits() {
+        8 => {
+            b.ins().istore8(m, value, base, off);
+        }
+        16 => {
+            b.ins().istore16(m, value, base, off);
+        }
+        _ => {
+            b.ins().istore32(m, value, base, off);
+        }
+    }
+}
+
+pub(super) fn narrow_fits(
+    b: &mut FunctionBuilder,
+    payload: cranelift_codegen::ir::Value,
+    width: vn_core::IntKind,
+) -> cranelift_codegen::ir::Value {
+    let reduced = b.ins().ireduce(narrow_ty(width), payload);
+    let back = if width.is_signed() {
+        b.ins().sextend(types::I64, reduced)
+    } else {
+        b.ins().uextend(types::I64, reduced)
+    };
+    b.ins().icmp(
+        cranelift_codegen::ir::condcodes::IntCC::Equal,
+        back,
+        payload,
+    )
+}
+
 pub(super) fn box_niche(
     b: &mut FunctionBuilder,
     raw: cranelift_codegen::ir::Value,
@@ -123,9 +185,22 @@ pub(super) fn box_f64(
     b: &mut FunctionBuilder,
     v: cranelift_codegen::ir::Value,
 ) -> cranelift_codegen::ir::Value {
-    let tag = b
-        .ins()
-        .iconst(types::I64, vn_types::vm_value::KIND_FLOAT as i64);
+    box_float(b, v, vn_types::vm_value::KIND_FLOAT)
+}
+
+pub(super) fn box_f32(
+    b: &mut FunctionBuilder,
+    v: cranelift_codegen::ir::Value,
+) -> cranelift_codegen::ir::Value {
+    box_float(b, v, vn_types::vm_value::KIND_F32)
+}
+
+fn box_float(
+    b: &mut FunctionBuilder,
+    v: cranelift_codegen::ir::Value,
+    kind: u64,
+) -> cranelift_codegen::ir::Value {
+    let tag = b.ins().iconst(types::I64, kind as i64);
     let payload = b
         .ins()
         .bitcast(types::I64, cranelift_codegen::ir::MemFlagsData::new(), v);
@@ -141,11 +216,18 @@ pub(super) fn unbox_f64_coerce(
         v
     } else if ty == types::I128 {
         let (tag, payload) = b.ins().isplit(v);
-        let is_float = b.ins().icmp_imm_u(
+        let kind = b.ins().band_imm_u(tag, KIND_MASK);
+        let is_f64 = b.ins().icmp_imm_u(
             cranelift_codegen::ir::condcodes::IntCC::Equal,
-            tag,
+            kind,
             vn_types::vm_value::KIND_FLOAT as i64,
         );
+        let is_f32 = b.ins().icmp_imm_u(
+            cranelift_codegen::ir::condcodes::IntCC::Equal,
+            kind,
+            vn_types::vm_value::KIND_F32 as i64,
+        );
+        let is_float = b.ins().bor(is_f64, is_f32);
         let f_direct = b.ins().bitcast(
             types::F64,
             cranelift_codegen::ir::MemFlagsData::new(),
@@ -162,7 +244,8 @@ pub(super) fn unbox_f64_coerce(
 }
 
 pub(super) fn meta_is_float(meta: &[vn_types::register_meta::RegisterMeta], r: usize) -> bool {
-    meta.get(r).is_some_and(|m| m.kind == SlotKind::Float)
+    meta.get(r)
+        .is_some_and(|m| matches!(m.kind, SlotKind::Float | SlotKind::F32))
 }
 
 pub(super) fn box_found_index(

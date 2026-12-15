@@ -77,6 +77,16 @@ fn declare(
         Decl::Namespace(n) => (vec![name(n.id)], n.is_declare),
         Decl::Enum(e) => {
             out.enums.insert(name(e.id));
+            let carries_data = e
+                .members
+                .iter()
+                .any(|m| !m.payload_fields.is_empty() || !m.args.is_empty())
+                || e.body.iter().any(|m| {
+                    matches!(m, ClassMember::Property { modifiers, .. } if !modifiers.is_static)
+                });
+            if !carries_data {
+                out.plain_enums.insert(name(e.id));
+            }
             (vec![name(e.id)], e.is_declare)
         }
         Decl::Variable(v) => (

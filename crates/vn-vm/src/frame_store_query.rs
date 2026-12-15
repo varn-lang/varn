@@ -25,7 +25,7 @@ impl FrameStore {
         let a = &self.allocs[id];
         let (c1, i1) = a.layout.slots[r1];
         let (c2, i2) = a.layout.slots[r2];
-        if c1 == SlotClass::Fpr && c2 == SlotClass::Fpr {
+        if c1.is_float() && c2.is_float() {
             let b = a.bases[SlotClass::Fpr.index()] as usize;
             Some((self.fpr[b + i1 as usize], self.fpr[b + i2 as usize]))
         } else {

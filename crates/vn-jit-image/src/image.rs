@@ -69,7 +69,11 @@ pub struct NativeShape {
     pub ret: SlotKind,
 }
 
-const MAX_ID_PARAMS: usize = 18;
+const KIND_BITS: u64 = 4;
+const COUNT_SHIFT: u64 = KIND_BITS;
+const PARAMS_SHIFT: u64 = KIND_BITS + 5;
+const KIND_MASK: u64 = (1 << KIND_BITS) - 1;
+const MAX_ID_PARAMS: usize = ((64 - PARAMS_SHIFT) / KIND_BITS) as usize;
 
 fn kind_code(kind: SlotKind) -> u64 {
     match kind {
@@ -81,6 +85,7 @@ fn kind_code(kind: SlotKind) -> u64 {
         SlotKind::Dynamic => 5,
         SlotKind::Char => 6,
         SlotKind::U64 => 7,
+        SlotKind::F32 => 8,
     }
 }
 
@@ -94,7 +99,8 @@ fn kind_of(code: u64) -> SlotKind {
         5 => SlotKind::Dynamic,
         6 => SlotKind::Char,
         7 => SlotKind::U64,
-        8.. => unreachable!("a kind code is three bits"),
+        8 => SlotKind::F32,
+        9.. => unreachable!("a kind code is four bits"),
     }
 }
 
@@ -126,10 +132,12 @@ impl NativeShape {
     }
 
     pub fn from_id(id: u64) -> Self {
-        let count = (id >> 3) & 31;
+        let count = (id >> COUNT_SHIFT) & 31;
         Self {
-            params: (0..count).map(|i| kind_of(id >> (8 + 3 * i) & 7)).collect(),
-            ret: kind_of(id & 7),
+            params: (0..count)
+                .map(|i| kind_of((id >> (PARAMS_SHIFT + KIND_BITS * i)) & KIND_MASK))
+                .collect(),
+            ret: kind_of(id & KIND_MASK),
         }
     }
 
@@ -137,9 +145,9 @@ impl NativeShape {
         if self.params.len() > MAX_ID_PARAMS {
             return None;
         }
-        let mut id = kind_code(self.ret) | ((self.params.len() as u64) << 3);
+        let mut id = kind_code(self.ret) | ((self.params.len() as u64) << COUNT_SHIFT);
         for (i, c) in self.params.iter().enumerate() {
-            id |= kind_code(*c) << (8 + 3 * i);
+            id |= kind_code(*c) << (PARAMS_SHIFT + KIND_BITS * i as u64);
         }
         Some(id)
     }

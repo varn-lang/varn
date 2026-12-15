@@ -78,7 +78,7 @@ await describe("350 read-only views", async () => {
     await it("a view searches with the equality of ==", async () => {
         const nan = 0.0 / 0.0
         const floats: readonly float[] = [nan, 1.5]
-        expect(floats.includes(nan)).toBe(false)
+        expect(floats.includes(nan)).toBe(true)
         expect(floats.indexOf(1.5)).toBe(1)
         const pairs: readonly [int, int][] = [[1, 2], [3, 4]]
         expect(pairs.indexOf([3, 4])).toBe(1)

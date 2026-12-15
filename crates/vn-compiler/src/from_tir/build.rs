@@ -51,7 +51,13 @@ impl<'m> Builder<'m> {
                 };
                 Ok(self.int_literal(*n, lit_ty))
             }
-            TirExprKind::FloatLit(f) => Ok(self.emit(SsaOp::ConstFloat(*f), BackendTy::FLOAT)),
+            TirExprKind::FloatLit(f) => Ok(
+                if ty == BackendTy::Num(vn_core::NumKind::Float(vn_core::FloatKind::F32)) {
+                    self.emit(SsaOp::ConstF32(*f as f32), ty)
+                } else {
+                    self.emit(SsaOp::ConstFloat(*f), BackendTy::FLOAT)
+                },
+            ),
             TirExprKind::BoolLit(b) => Ok(self.emit(SsaOp::ConstBool(*b), BackendTy::Bool)),
             TirExprKind::StrLit(s) => Ok(self.emit(SsaOp::ConstStr(s.clone()), BackendTy::Str)),
 

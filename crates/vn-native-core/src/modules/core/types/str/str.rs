@@ -89,18 +89,10 @@ natives! {
             Ok(ctx.str_sub(this, bs, be - bs))
         },
         slice(ctx, this, start, end) => {
-            let b = this.as_bytes();
-            if this.is_ascii() {
-                let len = b.len() as i64;
-                let si = vn_types::str_util::normalize_index(start, len).min(b.len());
-                let ei = vn_types::str_util::normalize_index(end.unwrap_or(len), len).min(b.len()).max(si);
-                return ctx.str_sub(this, si, ei - si);
-            }
-            let len = char_len(this, false);
-            let si = vn_types::str_util::normalize_index(start, len as i64).min(len);
-            let ei = vn_types::str_util::normalize_index(end.unwrap_or(len as i64), len as i64).min(len).max(si);
-            let (bs, be) = char_range_to_bytes(this, false, si, ei);
-            ctx.str_sub(this, bs, be - bs)
+            let len = char_len(this, this.is_ascii());
+            let (si, ei) = vn_core::slice_range(len, Some(start), end).map_err(vn_types::NativeError::range_error)?;
+            let (bs, be) = char_range_to_bytes(this, this.is_ascii(), si, ei);
+            Ok(ctx.str_sub(this, bs, be - bs))
         },
         at(ctx, this, index) => {
             let b = this.as_bytes();

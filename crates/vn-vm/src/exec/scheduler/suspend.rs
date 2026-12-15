@@ -70,7 +70,7 @@ fn release_dead_registers(ctx: &mut ExecCtx) {
         }
         let at = (alloc.bases[class.index()] + idx) as usize;
         match class {
-            SlotClass::Gpr | SlotClass::Uns | SlotClass::Fpr => {}
+            SlotClass::Gpr | SlotClass::Uns | SlotClass::Fpr | SlotClass::Fpr32 => {}
             SlotClass::Ref => ctx.stack.refs[at] = None,
             SlotClass::Dyn => ctx.stack.dyn_[at] = VmValue::null(),
         }

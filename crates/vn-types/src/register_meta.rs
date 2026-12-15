@@ -5,6 +5,7 @@ pub enum SlotKind {
     Int,
     U64,
     Float,
+    F32,
     Bool,
     Char,
 
@@ -22,6 +23,7 @@ impl SlotKind {
             SlotKind::Int => ArrayStorage::Int,
             SlotKind::U64 => ArrayStorage::U64,
             SlotKind::Float => ArrayStorage::Float,
+            SlotKind::F32 => ArrayStorage::F32,
             SlotKind::Char => ArrayStorage::Char,
             SlotKind::Bool => ArrayStorage::Bool,
             SlotKind::Ref => ArrayStorage::Ref,
@@ -35,6 +37,7 @@ impl SlotKind {
             SlotKind::Int => Some(ValueConv::ExpectInt),
             SlotKind::U64 => Some(ValueConv::NarrowU64),
             SlotKind::Float => Some(ValueConv::ExpectFloat),
+            SlotKind::F32 => Some(ValueConv::NarrowF32),
             SlotKind::Bool => Some(ValueConv::ExpectBool),
             SlotKind::Char => Some(ValueConv::ExpectChar),
             SlotKind::Str => Some(ValueConv::ExpectStr),
@@ -51,6 +54,7 @@ pub enum SlotClass {
     Gpr,
     Uns,
     Fpr,
+    Fpr32,
     Ref,
     Dyn,
 }
@@ -62,16 +66,22 @@ impl SlotClass {
             SlotKind::Int => SlotClass::Gpr,
             SlotKind::U64 => SlotClass::Uns,
             SlotKind::Float => SlotClass::Fpr,
+            SlotKind::F32 => SlotClass::Fpr32,
             SlotKind::Ref => SlotClass::Ref,
             SlotKind::Dynamic | SlotKind::Bool | SlotKind::Char | SlotKind::Str => SlotClass::Dyn,
         }
     }
 
     #[inline(always)]
+    pub fn is_float(self) -> bool {
+        matches!(self, SlotClass::Fpr | SlotClass::Fpr32)
+    }
+
+    #[inline(always)]
     pub fn index(self) -> usize {
         match self {
             SlotClass::Gpr | SlotClass::Uns => 0,
-            SlotClass::Fpr => 1,
+            SlotClass::Fpr | SlotClass::Fpr32 => 1,
             SlotClass::Ref => 2,
             SlotClass::Dyn => 3,
         }

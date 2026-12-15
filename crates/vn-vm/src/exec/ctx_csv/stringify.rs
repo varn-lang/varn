@@ -191,6 +191,13 @@ fn write_vm_value_csv(out: &mut String, ctx: &ExecCtx, val: VmValue, delimiter: 
         out.push_str(&val.as_u64().to_string());
         return;
     }
+    if val.is_f32() {
+        let f = val.as_f64() as f32;
+        if f.is_finite() {
+            crate::wire_number::write_finite_f32(f, out);
+        }
+        return;
+    }
     if val.is_f64() {
         let f = val.as_f64();
         if f.is_finite() {

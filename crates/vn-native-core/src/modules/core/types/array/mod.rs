@@ -8,11 +8,7 @@ use vn_types::{NativeCtx, NativeError, VmValue, VnArray};
 
 
 fn vm_eq(ctx: &dyn NativeCtx, a: VmValue, b: VmValue) -> bool {
-    ctx.values_equal(a, b)
-}
-
-fn norm_idx(idx: i64, len: i64) -> usize {
-    vn_core::clamp_index(idx, usize::try_from(len).unwrap_or(0))
+    ctx.same_value_zero(a, b)
 }
 
 fn room_for(ctx: &mut dyn NativeCtx, array: &VnArray, extra: usize) -> Result<(), NativeError> {
@@ -128,11 +124,10 @@ natives! {
             parts.join(",")
         },
         slice(ctx, this, start, end) => {
-            let len = this.len(ctx) as i64;
-            let si = norm_idx(start.unwrap_or(0), len);
-            let ei = norm_idx(end.unwrap_or(len), len).max(si);
+            let (si, ei) = vn_core::slice_range(this.len(ctx), start, end)
+                .map_err(NativeError::range_error)?;
             if let Some(copied) = ctx.array_slice(this.raw(), si, ei) {
-                return copied;
+                return Ok(copied);
             }
             let mut items = Vec::with_capacity(ei.saturating_sub(si));
             for i in si..ei {
@@ -140,7 +135,7 @@ natives! {
                     items.push(v);
                 }
             }
-            ctx.alloc_array_inferred(items)
+            Ok(ctx.alloc_array_inferred(items))
         },
         at(ctx, this, index) => {
             let len = this.len(ctx) as i64;
@@ -226,16 +221,15 @@ natives! {
             Ok(out)
         },
         fill(ctx, this, value, start, end) => {
-            let len = this.len(ctx) as i64;
-            let si = norm_idx(start.unwrap_or(0), len);
-            let ei = norm_idx(end.unwrap_or(len), len);
+            let (si, ei) = vn_core::slice_range(this.len(ctx), start, end)
+                .map_err(NativeError::range_error)?;
             if si >= ei || ctx.array_fill_range(this.raw(), value, si, ei) {
-                return this.raw();
+                return Ok(this.raw());
             }
             for i in si..ei {
                 this.set(ctx, i, value);
             }
-            this.raw()
+            Ok(this.raw())
         },
         reverse(ctx, this) => {
             if ctx.array_reverse(this.raw()) {

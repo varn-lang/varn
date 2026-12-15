@@ -30,6 +30,7 @@ pub(super) fn box_native(
         SlotKind::Int => box_int(b, x),
         SlotKind::U64 => super::super::emit::box_u64(b, x),
         SlotKind::Float => box_f64(b, x),
+        SlotKind::F32 => super::super::emit::box_f32(b, x),
         SlotKind::Bool => box_bool(b, x),
         SlotKind::Char => super::super::emit::box_char(b, x),
         SlotKind::Str | SlotKind::Ref | SlotKind::Dynamic => x,
@@ -55,7 +56,9 @@ pub(super) fn unbox_dest(
         vn_types::register_meta::SlotKind::Int | vn_types::register_meta::SlotKind::U64 => {
             unbox_int(b, boxed)
         }
-        vn_types::register_meta::SlotKind::Float => unbox_f64_coerce(b, boxed),
+        vn_types::register_meta::SlotKind::Float | vn_types::register_meta::SlotKind::F32 => {
+            unbox_f64_coerce(b, boxed)
+        }
         vn_types::register_meta::SlotKind::Bool => super::super::emit::unbox_bool(b, boxed),
         vn_types::register_meta::SlotKind::Char => super::super::emit::unbox_char(b, boxed),
         vn_types::register_meta::SlotKind::Str

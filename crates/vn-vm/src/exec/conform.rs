@@ -498,15 +498,10 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
             exact(class.is_null() || type_test(v, class, heap))
         }
         TypeDesc::Enum { witness, name } => {
-            if !v.is_heap() {
-                return None;
-            }
-            let Some(HeapObj::EnumVariant(data)) = heap.get(v.as_heap()) else {
-                return None;
-            };
+            let view = heap.enum_view(v)?;
             let class = *witnesses.get(*witness as usize)?;
             if class.is_null() {
-                return exact(data.def.enum_name.as_ref() == name.as_str());
+                return exact(view.def.enum_name.as_ref() == name.as_str());
             }
             exact(type_test(v, class, heap))
         }

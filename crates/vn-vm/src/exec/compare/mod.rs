@@ -3,8 +3,18 @@ mod order;
 
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
-use composite::{composite_eq, is_value_instance};
+use composite::{composite_eq, is_value_instance, Equality};
 pub use order::{gt_heap, gte_heap, logical_not, lt_heap, lte_heap, neq};
+
+pub fn same_value(a: VmValue, b: VmValue, heap: &Heap) -> bool {
+    if a.is_f64() && b.is_f64() {
+        return a.as_f64() == b.as_f64() || (a.as_f64().is_nan() && b.as_f64().is_nan());
+    }
+    if a.is_heap() && b.is_heap() {
+        return a.as_heap() == b.as_heap() || composite_eq(a, b, heap, Equality::SameValue);
+    }
+    eq(a, b, heap)
+}
 
 #[inline(always)]
 pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
@@ -33,6 +43,23 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     }
     if a.is_char() || b.is_char() {
         return a.bits_eq(b);
+    }
+    if a.is_variant() || b.is_variant() {
+        if a.bits_eq(b) {
+            return true;
+        }
+        return match (heap.enum_view(a), heap.enum_view(b)) {
+            (Some(x), Some(y)) => {
+                let same_enum = match (x.class_id, y.class_id) {
+                    (Some(p), Some(q)) => p == q,
+                    (Some(_), None) | (None, Some(_)) | (None, None) => {
+                        x.def.enum_name == y.def.enum_name
+                    }
+                };
+                same_enum && x.tag() == y.tag() && x.slots.is_empty() && y.slots.is_empty()
+            }
+            (Some(_), None) | (None, Some(_)) | (None, None) => false,
+        };
     }
     if heap.is_int(a) && b.is_f64() {
         return (heap.as_int(a) as f64) == b.as_f64();
@@ -67,10 +94,15 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
         let ai = a.as_heap();
         let bi = b.as_heap();
         if ai == bi {
-            return true;
+            let holds_values = is_value_instance(a, heap)
+                || matches!(
+                    heap.get(ai),
+                    Some(HeapObj::EnumVariant(_) | HeapObj::Object(_) | HeapObj::Tuple(_))
+                );
+            return !holds_values || composite_eq(a, b, heap, Equality::Ieee);
         }
         if is_value_instance(a, heap) && is_value_instance(b, heap) {
-            return composite_eq(a, b, heap);
+            return composite_eq(a, b, heap, Equality::Ieee);
         }
         let (Some(x), Some(y)) = (heap.get(ai), heap.get(bi)) else {
             return false;
@@ -81,7 +113,8 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
             HeapObj::BigInt(p) => matches!(y, HeapObj::BigInt(q) if p == q),
             HeapObj::Decimal(p) => matches!(y, HeapObj::Decimal(q) if p == q),
             HeapObj::EnumVariant(_) | HeapObj::Object(_) | HeapObj::Tuple(_) => {
-                std::mem::discriminant(x) == std::mem::discriminant(y) && composite_eq(a, b, heap)
+                std::mem::discriminant(x) == std::mem::discriminant(y)
+                    && composite_eq(a, b, heap, Equality::Ieee)
             }
             HeapObj::Array(_)
             | HeapObj::Buffer(_)

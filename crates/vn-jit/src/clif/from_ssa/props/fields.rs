@@ -37,6 +37,8 @@ fn holds_scalar(
         (SlotKind::Int, ScalarRepr::I64)
             | (SlotKind::U64, ScalarRepr::U64)
             | (SlotKind::Float, ScalarRepr::F64)
+            | (SlotKind::F32, ScalarRepr::F32)
+            | (SlotKind::Int, ScalarRepr::Narrow(_))
             | (SlotKind::Bool, ScalarRepr::Bool)
             | (SlotKind::Char, ScalarRepr::Char)
     )
@@ -64,6 +66,7 @@ fn field_trusts_dest(
         | K::Bool
         | K::Int
         | K::Float
+        | K::F32
         | K::BigInt
         | K::Decimal
         | K::Char
@@ -71,10 +74,17 @@ fn field_trusts_dest(
         | K::Task
         | K::Range
         | K::Enum
+        | K::Variant
         | K::TaskHandle
         | K::Bytes
         | K::AsyncGenerator
-        | K::U64 => false,
+        | K::U64
+        | K::I8
+        | K::I16
+        | K::I32
+        | K::U8
+        | K::U16
+        | K::U32 => false,
     }
 }
 
@@ -224,7 +234,9 @@ fn emit_get_fixed_field_native(
     let h = ctx.helpers;
     let ectx = exec_ctx(ctx);
     let merge_ty = match dest {
-        vn_types::register_meta::SlotKind::Float => types::F64,
+        vn_types::register_meta::SlotKind::Float | vn_types::register_meta::SlotKind::F32 => {
+            types::F64
+        }
         vn_types::register_meta::SlotKind::Int
         | vn_types::register_meta::SlotKind::U64
         | vn_types::register_meta::SlotKind::Bool
@@ -243,6 +255,11 @@ fn emit_get_fixed_field_native(
     let v = match TypeLayout::of_field(tag).repr {
         ScalarRepr::I64 | ScalarRepr::U64 => b.ins().load(types::I64, m, data_base, off),
         ScalarRepr::F64 => b.ins().load(types::F64, m, data_base, off),
+        ScalarRepr::Narrow(width) => crate::clif::emit::load_narrow(b, m, data_base, off, width),
+        ScalarRepr::F32 => {
+            let narrow = b.ins().load(types::F32, m, data_base, off);
+            b.ins().fpromote(types::F64, narrow)
+        }
         ScalarRepr::Bool => {
             let b8 = b.ins().load(types::I8, m, data_base, off);
             b.ins().uextend(types::I64, b8)
@@ -250,6 +267,8 @@ fn emit_get_fixed_field_native(
         ScalarRepr::Char => b.ins().uload32(m, data_base, off),
         ScalarRepr::NullableBool
         | ScalarRepr::NullableChar
+        | ScalarRepr::NullableNarrow(_)
+        | ScalarRepr::Variant
         | ScalarRepr::Ref
         | ScalarRepr::Boxed => {
             return Err("from_ssa: native field read of a non-scalar repr".into());
@@ -305,6 +324,8 @@ pub(crate) fn emit_set_fixed_field(
             | (SlotKind::Bool, ScalarRepr::I64)
             | (SlotKind::Int, ScalarRepr::Bool)
             | (SlotKind::Float, ScalarRepr::F64)
+            | (SlotKind::F32, ScalarRepr::F32)
+            | (SlotKind::Int, ScalarRepr::Narrow(_))
             | (SlotKind::Int, ScalarRepr::F64)
     );
     if native {

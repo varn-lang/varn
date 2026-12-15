@@ -45,7 +45,7 @@ impl Packed for u64 {
 impl Packed for f64 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        value.is_f64().then(|| value.as_f64())
+        (value.kind() == super::KIND_FLOAT).then(|| value.as_f64())
     }
 
     #[inline(always)]
@@ -62,14 +62,12 @@ impl Packed for f64 {
 impl Packed for f32 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        let wide = f64::pack(value)?;
-        let narrow = wide as f32;
-        (f64::from(narrow) == wide || wide.is_nan()).then_some(narrow)
+        value.is_f32().then(|| value.as_f64() as f32)
     }
 
     #[inline(always)]
     fn unpack(self) -> VmValue {
-        VmValue::from_f64(f64::from(self))
+        VmValue::from_f32(self)
     }
 
     #[inline(always)]

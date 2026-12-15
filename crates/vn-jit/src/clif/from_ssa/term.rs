@@ -43,6 +43,7 @@ fn condition(
         kind @ (SlotKind::Int
         | SlotKind::U64
         | SlotKind::Float
+        | SlotKind::F32
         | SlotKind::Char
         | SlotKind::Str
         | SlotKind::Ref
@@ -86,7 +87,10 @@ pub(super) fn emit_term(
                     heap::unbox_dest(b, ret, boxed)?
                 } else if kind == ret {
                     load_value(b, ctx, values, *v)?
-                } else if matches!((kind, ret), (SlotKind::Int, SlotKind::Float)) {
+                } else if matches!(
+                    (kind, ret),
+                    (SlotKind::Int, SlotKind::Float | SlotKind::F32)
+                ) {
                     let a = load_value(b, ctx, values, *v)?;
                     b.ins().fcvt_from_sint(types::F64, a)
                 } else {

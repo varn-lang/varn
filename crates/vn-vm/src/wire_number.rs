@@ -9,3 +9,7 @@ pub(crate) fn write_finite_float(f: f64, out: &mut String) {
         None => out.push_str(ryu::Buffer::new().format_finite(f)),
     }
 }
+
+pub(crate) fn write_finite_f32(f: f32, out: &mut String) {
+    out.push_str(ryu::Buffer::new().format_finite(f));
+}

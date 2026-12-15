@@ -14,7 +14,7 @@ impl<'m> Builder<'m> {
         ty: BackendTy,
     ) -> Result<Value> {
         if let Resolution::EnumVariant { enum_id, tag } = res {
-            return self.lower_variant_constant(*enum_id, *tag, ty);
+            return self.lower_variant_constant(*enum_id, *tag);
         }
         let obj = self.lower_expr(object)?;
         let kind = match res {
@@ -66,12 +66,7 @@ impl<'m> Builder<'m> {
         Ok(self.emit(kind, ty))
     }
 
-    fn lower_variant_constant(
-        &mut self,
-        enum_id: vn_tir::EnumId,
-        tag: i64,
-        ty: BackendTy,
-    ) -> Result<Value> {
+    fn lower_variant_constant(&mut self, enum_id: vn_tir::EnumId, tag: i64) -> Result<Value> {
         let unsupported = || OptError::Unsupported("from_tir: variant constant without a slot");
         let info = self.tir.enum_info(enum_id).ok_or_else(unsupported)?;
         let global = info
@@ -79,7 +74,7 @@ impl<'m> Builder<'m> {
             .and_then(|variant| info.variant_global(&variant.name))
             .ok_or_else(unsupported)?;
         let slot = self.gslot(&global).ok_or_else(unsupported)?;
-        Ok(self.emit(SsaOp::LoadGlobalIdx(slot), ty))
+        Ok(self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::Enum(enum_id)))
     }
 
     pub(super) fn lower_length(&mut self, operand: &TirExpr, ty: BackendTy) -> Result<Value> {

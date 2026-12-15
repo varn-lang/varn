@@ -93,6 +93,17 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
                 }
             }
         }
+        SsaOp::ConstF32(_) => {
+            if let Some(dest) = inst.dest {
+                let dty = func.value_ty(dest);
+                if dty != BackendTy::Num(vn_core::NumKind::Float(vn_core::FloatKind::F32)) {
+                    return Err(format!(
+                        "ConstF32 defines v{}: {dty:?}, expected f32",
+                        dest.0
+                    ));
+                }
+            }
+        }
         SsaOp::ConstFloat(_) => {
             if let Some(dest) = inst.dest {
                 let dty = func.value_ty(dest);

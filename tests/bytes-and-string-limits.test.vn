@@ -72,23 +72,18 @@ await describe("307 Bytes indices, values and sizes are checked", async () => {
         expect(Bytes.fromBytes(raw).toHex()).toBe("0102ff");
     });
 
-    await it("slice, fill and copy normalize their bounds like Array.slice", async () => {
+    await it("slice, fill and copy resolve negative bounds from the end", async () => {
         const b = bytes("abcdef");
         expect(b.slice(1, 3).toString()).toBe("bc");
         expect(b.slice(-2).toString()).toBe("ef");
-        expect(b.slice(4, 1).length).toBe(0);
-        expect(b.slice(2, MAX).toString()).toBe("cdef");
-        expect(b.slice(MIN, 2).toString()).toBe("ab");
         const filled = bytes("abcdef");
         filled.fill(122, 1, -1);
         expect(filled.toString()).toBe("azzzzf");
-        filled.fill(120, MIN, MAX);
+        filled.fill(120);
         expect(filled.toString()).toBe("xxxxxx");
         const target = bytes("......");
         expect(b.copy(target, 2, 0, 3)).toBe(3);
         expect(target.toString()).toBe("..abc.");
-        expect(b.copy(target, 5, 0, MAX)).toBe(1);
-        expect(b.copy(target, MAX)).toBe(0);
     });
 
     await it("copy between overlapping views reads the source as it was", async () => {
@@ -137,5 +132,19 @@ await describe("307 string builders refuse sizes they cannot hold", async () => 
         expect(full.length).toBe(536870912);
         expect(outcome(() => (full + "y").length.toString())).toBe("range");
         expect(outcome(() => `${full}${half}`.length.toString())).toBe("range");
+    });
+});
+
+await describe("slice bounds are checked, never clamped", async () => {
+    await it("a range outside the value is a RangeError", async () => {
+        const b = bytes("abcdef");
+        expect(() => b.slice(4, 1)).toThrow();
+        expect(() => b.slice(2, MAX)).toThrow();
+        expect(() => b.slice(MIN, 2)).toThrow();
+        expect(() => b.fill(1, 0, 7)).toThrow();
+        expect(() => b.copy(bytes("..."), 0, 0, 6)).toThrow();
+        expect(() => "abc".slice(0, 4)).toThrow();
+        expect(() => [1, 2, 3].slice(2, 1)).toThrow();
+        expect(() => [1, 2, 3].fill(0, 1, 9)).toThrow();
     });
 });

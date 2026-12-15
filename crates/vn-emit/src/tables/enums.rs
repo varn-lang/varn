@@ -50,6 +50,15 @@ pub(super) fn build_enums(
                     tt,
                     names,
                 ),
+                static_names: bind
+                    .type_members
+                    .enums
+                    .get(name)
+                    .into_iter()
+                    .flatten()
+                    .filter(|m| m.is_static)
+                    .map(|m| m.name.clone())
+                    .collect(),
                 variants: bind
                     .enum_layout(name)
                     .unwrap_or_default()
@@ -69,11 +78,47 @@ pub(super) fn build_enums(
                             .collect(),
                     })
                     .collect(),
+                plain: false,
             };
             tt.close_params();
             info
         })
         .collect()
+}
+
+pub(super) fn local_enum_is_plain(bind: &BindResult, name: &Arc<str>) -> bool {
+    let has_data_field = bind
+        .type_members
+        .enums
+        .get(name)
+        .into_iter()
+        .flatten()
+        .any(|m| !m.is_static && !m.is_abstract && is_data_member(m.kind));
+    !has_data_field
+        && bind
+            .enum_layout(name)
+            .unwrap_or_default()
+            .iter()
+            .all(|variant| variant.fields.is_empty())
+}
+
+pub(super) fn foreign_enum_is_plain(f: &vn_sem::output::ForeignEnum) -> bool {
+    !f.members
+        .iter()
+        .any(|m| !m.is_static && !m.is_abstract && is_data_member(m.kind))
+        && f.variants.iter().all(|variant| variant.fields.is_empty())
+}
+
+fn is_data_member(kind: ClassMemberKind) -> bool {
+    match kind {
+        ClassMemberKind::Property | ClassMemberKind::Variable => true,
+        ClassMemberKind::Method
+        | ClassMemberKind::Function
+        | ClassMemberKind::Constructor
+        | ClassMemberKind::Getter
+        | ClassMemberKind::Setter
+        | ClassMemberKind::Type(_) => false,
+    }
 }
 
 pub(super) fn enum_fields<'a>(

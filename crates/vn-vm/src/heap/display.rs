@@ -22,6 +22,8 @@ impl HeapInner {
             let _ = write!(out, "{}", nv.as_int());
         } else if nv.is_u64() {
             let _ = write!(out, "{}", nv.as_u64());
+        } else if nv.is_f32() {
+            let _ = vn_core::write_f32(out, nv.as_f64() as f32);
         } else if nv.is_f64() {
             let _ = vn_core::write_float(out, nv.as_f64());
         } else if nv.is_sso() {
@@ -33,6 +35,8 @@ impl HeapInner {
             } else {
                 let _ = write!(out, "{c:?}");
             }
+        } else if let Some(view) = self.enum_view(nv).filter(|_| nv.is_variant()) {
+            let _ = write!(out, "{}.{}", view.def.enum_name, view.def.variant_name);
         } else if nv.is_heap() {
             self.write_heap_repr(nv, out, path);
         } else {
@@ -191,9 +195,6 @@ impl HeapInner {
                 let _ = write!(out, "{n}");
             }
             HeapObj::Decimal(d) => out.push_str(&d.to_plain_string()),
-            HeapObj::EnumVariant(v) if v.def.fields.is_empty() => {
-                let _ = write!(out, "{}.{}", v.def.enum_name, v.def.variant_name);
-            }
             HeapObj::EnumVariant(v) => {
                 let _ = write!(out, "{}.{}(..)", v.def.enum_name, v.def.variant_name);
             }

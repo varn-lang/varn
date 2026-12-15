@@ -5,7 +5,7 @@ use std::ptr;
 use std::rc::Rc;
 use vn_core::layout::{
     ClassLayout, FieldLayout, ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL,
-    COMPACT_REF_NULL,
+    COMPACT_NARROW_NULL, COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
 };
 
 thread_local! {
@@ -69,6 +69,47 @@ impl InstanceData {
     unsafe fn read_f64(&self, offset: usize) -> f64 {
         unsafe {
             let ptr = self.raw_payload_ptr().add(offset) as *const f64;
+            ptr.read()
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn read_narrow(&self, offset: usize, width: vn_core::IntKind) -> i64 {
+        unsafe {
+            let ptr = self.raw_payload_ptr().add(offset);
+            match width {
+                vn_core::IntKind::I8 => i64::from((ptr as *const i8).read()),
+                vn_core::IntKind::I16 => i64::from((ptr as *const i16).read()),
+                vn_core::IntKind::I32 => i64::from((ptr as *const i32).read()),
+                vn_core::IntKind::U8 => i64::from((ptr as *const u8).read()),
+                vn_core::IntKind::U16 => i64::from((ptr as *const u16).read()),
+                vn_core::IntKind::U32 => i64::from((ptr as *const u32).read()),
+                vn_core::IntKind::I64 | vn_core::IntKind::U64 => (ptr as *const i64).read(),
+            }
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn write_narrow(&self, offset: usize, width: vn_core::IntKind, val: i64) {
+        unsafe {
+            let ptr = self.raw_payload_ptr().add(offset);
+            match width {
+                vn_core::IntKind::I8 | vn_core::IntKind::U8 => ptr.write(val as u8),
+                vn_core::IntKind::I16 | vn_core::IntKind::U16 => {
+                    (ptr as *mut u16).write(val as u16)
+                }
+                vn_core::IntKind::I32 | vn_core::IntKind::U32 => {
+                    (ptr as *mut u32).write(val as u32)
+                }
+                vn_core::IntKind::I64 | vn_core::IntKind::U64 => (ptr as *mut i64).write(val),
+            }
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn read_f32(&self, offset: usize) -> f32 {
+        unsafe {
+            let ptr = self.raw_payload_ptr().add(offset) as *const f32;
             ptr.read()
         }
     }
@@ -195,6 +236,16 @@ impl InstanceData {
                 ScalarRepr::I64 => VmValue::from_int(self.read_i64(offset)),
                 ScalarRepr::U64 => VmValue::from_u64(self.read_u64(offset)),
                 ScalarRepr::F64 => VmValue::from_f64(self.read_f64(offset)),
+                ScalarRepr::F32 => VmValue::from_f32(self.read_f32(offset)),
+                ScalarRepr::Narrow(width) => VmValue::from_int(self.read_narrow(offset, width)),
+                ScalarRepr::NullableNarrow(_) => match self.read_i64(offset) {
+                    COMPACT_NARROW_NULL => VmValue::null(),
+                    value => VmValue::from_int(value),
+                },
+                ScalarRepr::Variant => match self.read_u32(offset) {
+                    COMPACT_VARIANT_NULL => VmValue::null(),
+                    id => VmValue::from_variant(id),
+                },
                 ScalarRepr::Ref => {
                     let raw = self.read_u64(offset);
                     if raw == COMPACT_REF_NULL {
@@ -254,6 +305,15 @@ impl InstanceData {
                         return Err("cannot store non-char in a char? field");
                     }
                 }
+                ScalarRepr::Variant => {
+                    if val.is_null() {
+                        self.write_u32(offset, COMPACT_VARIANT_NULL);
+                    } else if val.is_variant() {
+                        self.write_u32(offset, val.variant_id());
+                    } else {
+                        return Err("cannot store a non-enum value in an enum field");
+                    }
+                }
                 ScalarRepr::I64 => {
                     if !val.is_int() {
                         return Err("cannot store non-int in an int field");
@@ -275,6 +335,35 @@ impl InstanceData {
                         self.write_f64(offset, f64::NAN);
                     } else {
                         return Err("cannot store non-numeric in a float field");
+                    }
+                }
+                ScalarRepr::Narrow(width) => {
+                    if !val.is_int() {
+                        return Err("cannot store non-int in an integer field");
+                    }
+                    if !width.contains(i128::from(val.as_int())) {
+                        return Err("integer does not fit the field width");
+                    }
+                    self.write_narrow(offset, width, val.as_int());
+                }
+                ScalarRepr::NullableNarrow(width) => {
+                    if val.is_null() {
+                        self.write_i64(offset, COMPACT_NARROW_NULL);
+                    } else if !val.is_int() {
+                        return Err("cannot store non-int in an integer field");
+                    } else if !width.contains(i128::from(val.as_int())) {
+                        return Err("integer does not fit the field width");
+                    } else {
+                        self.write_i64(offset, val.as_int());
+                    }
+                }
+                ScalarRepr::F32 => {
+                    if val.is_f64() {
+                        self.write_f32(offset, val.as_f64() as f32);
+                    } else if val.is_int() {
+                        self.write_f32(offset, val.as_int() as f32);
+                    } else {
+                        return Err("cannot store non-numeric in an f32 field");
                     }
                 }
                 ScalarRepr::Ref => {
@@ -322,7 +411,11 @@ impl InstanceData {
                 | ScalarRepr::NullableChar
                 | ScalarRepr::I64
                 | ScalarRepr::U64
-                | ScalarRepr::F64 => {
+                | ScalarRepr::F64
+                | ScalarRepr::F32
+                | ScalarRepr::Variant
+                | ScalarRepr::Narrow(_)
+                | ScalarRepr::NullableNarrow(_) => {
                     unreachable!("GcLayout lists only Ref and Boxed slots")
                 }
             }
@@ -341,6 +434,14 @@ impl InstanceData {
     unsafe fn write_f64(&self, offset: usize, val: f64) {
         unsafe {
             let ptr = self.raw_payload_ptr().add(offset) as *mut f64;
+            ptr.write(val);
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn write_f32(&self, offset: usize, val: f32) {
+        unsafe {
+            let ptr = self.raw_payload_ptr().add(offset) as *mut f32;
             ptr.write(val);
         }
     }

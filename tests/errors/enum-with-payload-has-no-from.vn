@@ -1,0 +1,7 @@
+// expect: error[VN3004]
+enum Shape {
+    Dot,
+    Circle(radius: float)
+}
+
+print(Shape.from(0));

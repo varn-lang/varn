@@ -32,10 +32,12 @@ impl<'m> Builder<'m> {
                         variant_name: v.name.clone(),
                         tag: v.tag,
                         shared: enum_info.map_or(0, |info| info.fields.len()),
+                        plain: enum_info.is_some_and(|info| info.plain),
                         fields: v.fields.clone(),
                     }),
                 },
-                BackendTy::Dynamic(DynReason::Runtime),
+                def.enum_id
+                    .map_or(BackendTy::Dynamic(DynReason::Runtime), BackendTy::Enum),
             );
             for (slot, init) in &def.field_defaults {
                 let value = self.lower_expr(init)?;

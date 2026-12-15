@@ -20,7 +20,7 @@ natives! {
         isFinite(this) => this.is_finite(),
         isInfinite(this) => this.is_infinite(),
 
-        toString(this) => vn_core::float_to_string(f64::from(this)),
+        toString(this) => vn_core::f32_to_string(this),
         valueOf(this) => this,
         toFixed(this, digits) => {
             let d = vn_core::fixed_digits(digits).ok_or_else(|| {

@@ -123,6 +123,7 @@ pub struct VariantDef {
     pub variant_name: Arc<str>,
     pub tag: i64,
     pub shared: usize,
+    pub plain: bool,
     pub fields: Vec<Arc<str>>,
 }
 

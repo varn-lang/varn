@@ -1,0 +1,64 @@
+import { describe, it, expect } from "std:test";
+
+enum Color {
+    Red,
+    Green,
+    Blue
+}
+
+enum Level {
+    Low = 10,
+    High = 20
+}
+
+enum Signed {
+    Down = -1,
+    Up = 1
+}
+
+enum Own {
+    A = 1,
+    B = 2;
+
+    static from(raw: int): Own? {
+        return Own.B;
+    }
+}
+
+function colorAt(index: int): str {
+    const found = Color.from(index);
+    return found?.name ?? "none";
+}
+
+await describe("Enum.from", async () => {
+    await it("returns the variant whose raw value matches, or null", async () => {
+        expect(Color.from(0)?.name).toBe("Red");
+        expect(Color.from(2)?.name).toBe("Blue");
+        expect(Color.from(3)).toBe(null);
+        expect(Level.from(20)?.name).toBe("High");
+        expect(Level.from(15)).toBe(null);
+        expect(Signed.from(-1)?.name).toBe("Down");
+        expect(Signed.from(0)).toBe(null);
+    });
+
+    await it("round-trips through rawValue", async () => {
+        expect(Level.from(Level.Low.rawValue) == Level.Low).toBeTruthy();
+        expect(Color.from(Color.Green.rawValue) == Color.Green).toBeTruthy();
+    });
+
+    await it("evaluates its argument once and works on computed values", async () => {
+        expect(colorAt(1 + 1)).toBe("Blue");
+        expect(colorAt(-4)).toBe("none");
+        let calls = 0;
+        const next = (): int => {
+            calls++;
+            return 1;
+        };
+        expect(Color.from(next())?.name).toBe("Green");
+        expect(calls).toBe(1);
+    });
+
+    await it("a declared static from replaces the generated one", async () => {
+        expect(Own.from(1)?.name).toBe("B");
+    });
+});

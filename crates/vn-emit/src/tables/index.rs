@@ -178,6 +178,14 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
     for (i, n) in enum_names.iter().enumerate() {
         names.enums.insert(n.clone(), EnumId(i as u32));
     }
+    let plain: Vec<bool> = enum_names
+        .iter()
+        .map(|name| super::enums::local_enum_is_plain(bind, name))
+        .chain(foreign.iter().map(super::enums::foreign_enum_is_plain))
+        .collect();
+    for (id, _) in plain.iter().enumerate().filter(|(_, p)| **p) {
+        tt.mark_plain_enum(EnumId(id as u32));
+    }
 
     let mut foreign_parent_infos: Vec<ClassInfo> = Vec::with_capacity(foreign_classes_sorted.len());
     for f in &foreign_classes_sorted {
@@ -288,6 +296,9 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         &names,
         &enum_names,
     );
+    for (info, plain) in enums.iter_mut().zip(&plain) {
+        info.plain = *plain;
+    }
     enums.extend(foreign.iter().map(|f| {
         tt.open_params(
             vn_tir::ParamOwner::Type(f.name.clone()),
@@ -314,6 +325,13 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                 tt,
                 &names,
             ),
+            static_names: f
+                .members
+                .iter()
+                .filter(|m| m.is_static)
+                .map(|m| m.name.clone())
+                .collect(),
+            plain: false,
             variants: f
                 .variants
                 .iter()
@@ -336,6 +354,9 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         tt.close_params();
         info
     }));
+    for (info, plain) in enums.iter_mut().zip(&plain).skip(enum_names.len()) {
+        info.plain = *plain;
+    }
 
     Tables {
         classes,

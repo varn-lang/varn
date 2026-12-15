@@ -338,10 +338,7 @@ impl<'m> Builder<'m> {
             .variant_global(&vname)
             .and_then(|global| self.gslot(&global))
             .ok_or(OptError::Unsupported("from_tir: variant without a slot"))?;
-        let variant = self.emit(
-            SsaOp::LoadGlobalIdx(slot),
-            BackendTy::Dynamic(DynReason::Runtime),
-        );
+        let variant = self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::Enum(enum_id));
         if args.is_empty() {
             Ok(variant)
         } else {

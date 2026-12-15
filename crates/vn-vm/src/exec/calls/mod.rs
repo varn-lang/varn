@@ -25,6 +25,7 @@ pub(crate) fn resolve_constants(proto: &FunctionProto, heap: &mut Heap) -> Vec<V
                 Literal::Decimal(d) => heap.alloc_decimal(d.clone()),
                 Literal::Char(c) => VmValue::from_char(*c),
                 Literal::U64(n) => VmValue::from_u64(*n),
+                Literal::F32(f) => VmValue::from_f32(*f),
                 Literal::Type(desc) => crate::exec::reified::constant(heap, desc),
             },
             PoolEntry::Function(_) => VmValue::null(),

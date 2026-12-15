@@ -169,6 +169,8 @@ pub struct EnumInfo {
     pub variants: Vec<VariantInfo>,
     pub fields: Vec<FieldInfo>,
     pub members: Vec<VtableEntry>,
+    pub static_names: Vec<Arc<str>>,
+    pub plain: bool,
 }
 
 impl EnumInfo {

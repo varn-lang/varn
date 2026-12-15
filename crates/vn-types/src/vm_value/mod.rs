@@ -20,6 +20,10 @@ pub const KIND_CHAR: u64 = 6;
 
 pub const KIND_U64: u64 = 7;
 
+pub const KIND_F32: u64 = 8;
+
+pub const KIND_ENUM: u64 = 9;
+
 const SSO_LEN_SHIFT: u32 = 8;
 
 pub const SSO_TEXT_SHIFT: u32 = 16;
@@ -181,6 +185,32 @@ impl VmValue {
     }
 
     #[inline(always)]
+    pub const fn from_variant(id: u32) -> Self {
+        Self {
+            tag: KIND_ENUM,
+            payload: id as u64,
+        }
+    }
+
+    #[inline(always)]
+    pub fn is_variant(self) -> bool {
+        self.kind() == KIND_ENUM
+    }
+
+    #[inline(always)]
+    pub fn variant_id(self) -> u32 {
+        self.payload as u32
+    }
+
+    #[inline(always)]
+    pub fn from_f32(n: f32) -> Self {
+        Self {
+            tag: KIND_F32,
+            payload: f64::from(n).to_bits(),
+        }
+    }
+
+    #[inline(always)]
     pub fn from_heap(r: HeapRef) -> Self {
         Self {
             tag: KIND_HEAP,
@@ -211,7 +241,12 @@ impl VmValue {
 
     #[inline(always)]
     pub fn is_f64(self) -> bool {
-        self.kind() == KIND_FLOAT
+        matches!(self.kind(), KIND_FLOAT | KIND_F32)
+    }
+
+    #[inline(always)]
+    pub fn is_f32(self) -> bool {
+        self.kind() == KIND_F32
     }
 
     #[inline(always)]
@@ -400,3 +435,10 @@ pub use heap_ref::HeapRef;
 pub use packed::Packed;
 pub use vm_array::VmArray;
 pub use vm_array_bulk::Found;
+
+pub fn float_of_width(width: vn_core::FloatKind, value: f64) -> VmValue {
+    match width {
+        vn_core::FloatKind::F32 => VmValue::from_f32(value as f32),
+        vn_core::FloatKind::F64 => VmValue::from_f64(value),
+    }
+}

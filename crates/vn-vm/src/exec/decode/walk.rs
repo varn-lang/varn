@@ -6,6 +6,7 @@ use crate::value::VmValue;
 use std::sync::Arc;
 use vn_core::{NumKind, TypeDesc};
 use vn_types::value::ValueMap;
+use vn_types::vm_value::float_of_width;
 
 fn walk_needed(desc: &TypeDesc) -> bool {
     match desc {
@@ -115,11 +116,9 @@ pub(super) fn walk(
         },
         TypeDesc::BigInt => v,
         TypeDesc::Num(NumKind::Float(width)) if v.is_int() => {
-            VmValue::from_f64(width.round(v.as_int() as f64))
+            float_of_width(*width, v.as_int() as f64)
         }
-        TypeDesc::Num(NumKind::Float(width)) if v.is_f64() => {
-            VmValue::from_f64(width.round(v.as_f64()))
-        }
+        TypeDesc::Num(NumKind::Float(width)) if v.is_f64() => float_of_width(*width, v.as_f64()),
         TypeDesc::Num(NumKind::Float(_)) => v,
         TypeDesc::Nullable(inner) => {
             if v.is_null() {

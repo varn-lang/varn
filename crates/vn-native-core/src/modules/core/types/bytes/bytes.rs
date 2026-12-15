@@ -25,7 +25,7 @@ natives! {
             Ok(())
         },
         slice(ctx, this, start, end) => {
-            let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), start, end);
+            let (from, to) = vn_core::slice_range(ctx.buffer_len(this), start, end).map_err(NativeError::range_error)?;
             ctx.buffer_slice(this, from, to)
                 .ok_or_else(|| NativeError::type_error("slice: not a Bytes"))
         },
@@ -62,17 +62,23 @@ natives! {
             }
         },
         fill(ctx, this, value, start, end) => {
-            let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), start, end);
+            let (from, to) = vn_core::slice_range(ctx.buffer_len(this), start, end).map_err(NativeError::range_error)?;
             ctx.buffer_fill(this, from, to, value);
-            this
+            Ok(this)
         },
         copy(ctx, this, target, target_start, source_start, source_end) => {
             let target_len = ctx.buffer_len(target);
-            let (from, to) = vn_core::slice_bounds(ctx.buffer_len(this), source_start, source_end);
-            let at = vn_core::clamp_index(target_start.unwrap_or(0), target_len);
-            let count = (to - from).min(target_len - at);
+            let (from, to) = vn_core::slice_range(ctx.buffer_len(this), source_start, source_end).map_err(NativeError::range_error)?;
+            let at = target_start.unwrap_or(0);
+            let count = to - from;
+            let at = usize::try_from(at)
+                .ok()
+                .filter(|at| *at <= target_len && count <= target_len - *at)
+                .ok_or_else(|| NativeError::range_error(format!(
+                    "copy: {count} bytes at {at} do not fit in a target of {target_len}"
+                )))?;
             ctx.buffer_copy(this, from, target, at, count);
-            count as i64
+            Ok(count as i64)
         },
         alloc(ctx, size) => {
             let bytes = usize::try_from(size)

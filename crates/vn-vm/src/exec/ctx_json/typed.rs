@@ -38,9 +38,12 @@ impl FastJsonParser<'_, '_> {
             TypeDesc::Num(vn_core::NumKind::Float(width)) => {
                 self.parse_scalar_number().and_then(|v| {
                     if v.is_f64() {
-                        Some(VmValue::from_f64(width.round(v.as_f64())))
+                        Some(vn_types::vm_value::float_of_width(*width, v.as_f64()))
                     } else if v.is_int() {
-                        Some(VmValue::from_f64(width.round(v.as_int() as f64)))
+                        Some(vn_types::vm_value::float_of_width(
+                            *width,
+                            v.as_int() as f64,
+                        ))
                     } else {
                         None
                     }

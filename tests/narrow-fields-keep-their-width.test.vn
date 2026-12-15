@@ -1,0 +1,69 @@
+import { describe, it, expect } from "std:test";
+
+class Packed {
+    a: i8 = -5;
+    b: i16 = -300;
+    c: i32 = -70000;
+    d: u8 = 200;
+    e: u16 = 60000;
+    f: u32 = 4000000000;
+    maybe: i32? = null;
+    small: u8? = 7;
+}
+
+function bump(p: Packed): void {
+    p.c = (p.c + 1) as i32;
+    p.d = (((p.d as int) + 1) % 256) as u8;
+}
+
+await describe("fields store their declared width", async () => {
+    await it("reads back every width with its sign", async () => {
+        const p = new Packed();
+        expect(p.a).toBe(-5);
+        expect(p.b).toBe(-300);
+        expect(p.c).toBe(-70000);
+        expect(p.d).toBe(200);
+        expect(p.e).toBe(60000);
+        expect(p.f).toBe(4000000000);
+    });
+
+    await it("writes the extremes of each width without bleeding into neighbours", async () => {
+        const p = new Packed();
+        p.a = -128;
+        p.b = 32767;
+        p.c = -2147483648;
+        p.d = 255;
+        p.e = 65535;
+        p.f = 4294967295;
+        expect(p.a).toBe(-128);
+        expect(p.b).toBe(32767);
+        expect(p.c).toBe(-2147483648);
+        expect(p.d).toBe(255);
+        expect(p.e).toBe(65535);
+        expect(p.f).toBe(4294967295);
+    });
+
+    await it("keeps nullable narrow fields apart from their value", async () => {
+        const p = new Packed();
+        expect(p.maybe).toBe(null);
+        expect(p.small).toBe(7);
+        p.maybe = -2147483648;
+        p.small = null;
+        expect(p.maybe).toBe(-2147483648);
+        expect(p.small).toBe(null);
+        p.maybe = null;
+        expect(p.maybe).toBe(null);
+    });
+
+    await it("stays exact through a hot loop", async () => {
+        const p = new Packed();
+        for(let i = 0; i < 100000; i++) {
+            p.c = (-70000 + i) as i32;
+            p.e = (i % 65536) as u16;
+            bump(p);
+        }
+        expect(p.c as int).toBe(-70000 + 99999 + 1);
+        expect(p.e as int).toBe(99999 % 65536);
+        expect(p.d as int).toBe((200 + 100000) % 256);
+    });
+});

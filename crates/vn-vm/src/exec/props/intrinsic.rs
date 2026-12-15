@@ -86,6 +86,9 @@ pub(super) fn resolve_intrinsic_method_property(
 }
 
 pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
+    if let Some(view) = heap.enum_view(val) {
+        return view.class_id.and_then(ClassObj::find_by_id);
+    }
     if val.is_heap() {
         let intrinsic = |kind: vn_core::RuntimeKind| heap.kind_class(kind);
         if let Some(inst) = heap.instance_of(val) {
@@ -125,6 +128,8 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
         vn_core::RuntimeKind::Int
     } else if val.is_u64() {
         vn_core::RuntimeKind::U64
+    } else if val.is_f32() {
+        vn_core::RuntimeKind::F32
     } else if val.is_f64() {
         vn_core::RuntimeKind::Float
     } else if val.is_bool() {

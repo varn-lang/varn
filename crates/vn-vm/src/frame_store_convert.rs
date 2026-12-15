@@ -36,7 +36,7 @@ impl FrameStore {
         if sc == dc {
             match sc {
                 SlotClass::Gpr | SlotClass::Uns => self.gpr[di] = self.gpr[si],
-                SlotClass::Fpr => self.fpr[di] = self.fpr[si],
+                SlotClass::Fpr | SlotClass::Fpr32 => self.fpr[di] = self.fpr[si],
                 SlotClass::Ref => self.refs[di] = self.refs[si],
                 SlotClass::Dyn => self.dyn_[di] = self.dyn_[si],
             }
@@ -62,7 +62,7 @@ impl FrameStore {
                     let v = self.gpr[si];
                     self.gpr[di] = v;
                 }
-                SlotClass::Fpr => {
+                SlotClass::Fpr | SlotClass::Fpr32 => {
                     let v = self.fpr[si];
                     self.fpr[di] = v;
                 }
@@ -87,6 +87,7 @@ impl FrameStore {
             SlotClass::Gpr => VmValue::from_int(self.gpr[i]),
             SlotClass::Uns => VmValue::from_u64(self.gpr[i] as u64),
             SlotClass::Fpr => VmValue::from_f64(self.fpr[i]),
+            SlotClass::Fpr32 => VmValue::from_f32(self.fpr[i] as f32),
             SlotClass::Ref => self.refs[i].map_or(VmValue::null(), VmValue::from_heap),
             SlotClass::Dyn => self.dyn_[i],
         }
@@ -114,6 +115,15 @@ impl FrameStore {
                     self.fpr[i] = v.as_int() as f64;
                 } else {
                     return Err(rejected(vn_core::RuntimeKind::Float.name(), v));
+                }
+            }
+            SlotClass::Fpr32 => {
+                if v.is_f64() {
+                    self.fpr[i] = f64::from(v.as_f64() as f32);
+                } else if v.is_int() {
+                    self.fpr[i] = f64::from(v.as_int() as f32);
+                } else {
+                    return Err(rejected(vn_core::RuntimeKind::F32.name(), v));
                 }
             }
             SlotClass::Ref => {
@@ -160,6 +170,13 @@ impl FrameStore {
                 SlotClass::Gpr => self.gpr[i] = if v.is_int() { v.as_int() } else { 0 },
                 SlotClass::Uns => self.gpr[i] = if v.is_u64() { v.as_u64() as i64 } else { 0 },
                 SlotClass::Fpr => self.fpr[i] = if v.is_f64() { v.as_f64() } else { 0.0 },
+                SlotClass::Fpr32 => {
+                    self.fpr[i] = if v.is_f64() {
+                        f64::from(v.as_f64() as f32)
+                    } else {
+                        0.0
+                    }
+                }
                 SlotClass::Ref => self.refs[i] = v.is_heap().then(|| v.as_heap()),
                 SlotClass::Dyn => self.dyn_[i] = v,
             }
