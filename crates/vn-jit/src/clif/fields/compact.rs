@@ -154,8 +154,8 @@ pub(crate) fn load_compact(
             emit::box_niche(b, v, COMPACT_NARROW_NULL, KIND_INT)
         }
         ScalarRepr::Variant => {
-            let v = b.ins().uload32(m, data_base, off);
-            emit::box_niche(b, v, i64::from(COMPACT_VARIANT_NULL), KIND_ENUM)
+            let v = b.ins().load(types::I64, m, data_base, off);
+            emit::box_niche(b, v, COMPACT_VARIANT_NULL as i64, KIND_ENUM)
         }
         ScalarRepr::Ref => {
             let raw = b.ins().load(types::I64, m, data_base, off);
@@ -365,9 +365,9 @@ pub(crate) fn store_compact(
             let store = b.create_block();
             b.ins().brif(ok, store, &[], slow, &[]);
             b.switch_to_block(store);
-            let niche = b.ins().iconst(types::I64, i64::from(COMPACT_VARIANT_NULL));
+            let niche = b.ins().iconst(types::I64, COMPACT_VARIANT_NULL as i64);
             let raw = b.ins().select(is_null, niche, payload);
-            b.ins().istore32(m, raw, data_base, off);
+            b.ins().store(m, raw, data_base, off);
         }
         ScalarRepr::Ref => {
             let is_null = b

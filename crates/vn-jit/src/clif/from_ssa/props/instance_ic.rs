@@ -190,11 +190,11 @@ fn emit_scalar_read(
                 )
             }
             ScalarRepr::Variant => {
-                let v = b.ins().uload32(m, addr, 0);
+                let v = b.ins().load(types::I64, m, addr, 0);
                 box_niche(
                     b,
                     v,
-                    i64::from(COMPACT_VARIANT_NULL),
+                    COMPACT_VARIANT_NULL as i64,
                     vn_types::vm_value::KIND_ENUM,
                 )
             }
@@ -442,10 +442,9 @@ fn emit_scalar_write(
             ScalarRepr::NullableBool | ScalarRepr::NullableChar | ScalarRepr::Variant => {
                 let (want, niche) = match repr {
                     ScalarRepr::NullableBool => (KIND_BOOL, i64::from(COMPACT_BOOL_NULL)),
-                    ScalarRepr::Variant => (
-                        vn_types::vm_value::KIND_ENUM,
-                        i64::from(COMPACT_VARIANT_NULL),
-                    ),
+                    ScalarRepr::Variant => {
+                        (vn_types::vm_value::KIND_ENUM, COMPACT_VARIANT_NULL as i64)
+                    }
                     ScalarRepr::NullableChar => (KIND_CHAR, i64::from(COMPACT_CHAR_NULL)),
                     ScalarRepr::Bool
                     | ScalarRepr::Char
@@ -470,10 +469,28 @@ fn emit_scalar_write(
                 b.switch_to_block(store);
                 let (value_tag, _) = b.ins().isplit(value);
                 let raw = unbox_niche(b, value_tag, value_payload, niche);
-                if repr == ScalarRepr::NullableBool {
-                    b.ins().istore8(m, raw, addr, 0);
-                } else {
-                    b.ins().istore32(m, raw, addr, 0);
+                match repr {
+                    ScalarRepr::NullableBool => {
+                        b.ins().istore8(m, raw, addr, 0);
+                    }
+                    ScalarRepr::Variant => {
+                        b.ins().store(m, raw, addr, 0);
+                    }
+                    ScalarRepr::NullableChar => {
+                        b.ins().istore32(m, raw, addr, 0);
+                    }
+                    ScalarRepr::Bool
+                    | ScalarRepr::Char
+                    | ScalarRepr::I64
+                    | ScalarRepr::U64
+                    | ScalarRepr::F64
+                    | ScalarRepr::F32
+                    | ScalarRepr::Narrow(_)
+                    | ScalarRepr::NullableNarrow(_)
+                    | ScalarRepr::Ref
+                    | ScalarRepr::Boxed => {
+                        unreachable!("the enclosing arm admits only niche reprs")
+                    }
                 }
                 b.ins().jump(cont, &[]);
             }

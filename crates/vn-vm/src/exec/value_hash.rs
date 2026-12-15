@@ -55,10 +55,9 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
         heap.str_repr_borrowed(v).as_ref().hash(h);
         return;
     }
-    if let Some(view) = heap.enum_view(v).filter(|_| v.is_variant()) {
+    if v.is_variant() {
         12u8.hash(h);
-        view.def.enum_name.as_ref().hash(h);
-        view.tag().hash(h);
+        v.raw_payload().hash(h);
         return;
     }
     if !v.is_heap() {

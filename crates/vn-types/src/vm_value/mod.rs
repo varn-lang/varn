@@ -185,10 +185,10 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub const fn from_variant(id: u32) -> Self {
+    pub const fn from_variant(class_id: u32, tag: i32) -> Self {
         Self {
             tag: KIND_ENUM,
-            payload: id as u64,
+            payload: ((class_id as u64) << 32) | (tag as u32 as u64),
         }
     }
 
@@ -198,8 +198,13 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub fn variant_id(self) -> u32 {
-        self.payload as u32
+    pub fn variant_class_id(self) -> u32 {
+        (self.payload >> 32) as u32
+    }
+
+    #[inline(always)]
+    pub fn variant_tag(self) -> i32 {
+        self.payload as u32 as i32
     }
 
     #[inline(always)]

@@ -8,13 +8,27 @@ impl ExecCtx {
         &mut self,
         constants: &[PoolEntry],
         def_idx: usize,
+        class: VmValue,
     ) -> VmResult<VmValue> {
         let Some(PoolEntry::Variant(def)) = constants.get(def_idx) else {
             return Err(RuntimeError::new(
                 "MakeEnumVariant: constant is not a variant",
             ));
         };
-        let data = vn_types::value::EnumVariantData::unit(def.clone());
+        let class_id = match class
+            .is_heap()
+            .then(|| self.heap.get(class.as_heap()))
+            .flatten()
+        {
+            Some(crate::heap::HeapObj::Class(cls)) => cls.id,
+            _ => {
+                return Err(RuntimeError::new(
+                    "MakeEnumVariant: the operand is not a class",
+                ))
+            }
+        };
+        let mut data = vn_types::value::EnumVariantData::unit(def.clone());
+        data.enum_class_id = Some(class_id);
         Ok(self.heap.alloc_enum_variant_vm(data))
     }
 }

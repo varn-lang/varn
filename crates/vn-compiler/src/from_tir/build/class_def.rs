@@ -35,6 +35,7 @@ impl<'m> Builder<'m> {
                         plain: enum_info.is_some_and(|info| info.plain),
                         fields: v.fields.clone(),
                     }),
+                    class: class_v,
                 },
                 def.enum_id
                     .map_or(BackendTy::Dynamic(DynReason::Runtime), BackendTy::Enum),

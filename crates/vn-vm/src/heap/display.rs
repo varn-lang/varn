@@ -195,6 +195,9 @@ impl HeapInner {
                 let _ = write!(out, "{n}");
             }
             HeapObj::Decimal(d) => out.push_str(&d.to_plain_string()),
+            HeapObj::EnumVariant(v) if v.def.fields.is_empty() => {
+                let _ = write!(out, "{}.{}", v.def.enum_name, v.def.variant_name);
+            }
             HeapObj::EnumVariant(v) => {
                 let _ = write!(out, "{}.{}(..)", v.def.enum_name, v.def.variant_name);
             }

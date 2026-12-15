@@ -142,6 +142,7 @@ pub(super) fn emit_make_enum_variant(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     def: &vn_types::value::VariantDef,
+    class: cranelift_codegen::ir::Value,
 ) -> Result<cranelift_codegen::ir::Value, String> {
     let frame = ctx.frame_for("MakeEnumVariant")?;
     let def_idx = ctx
@@ -152,11 +153,18 @@ pub(super) fn emit_make_enum_variant(
         .position(|e| matches!(e, vn_types::PoolEntry::Variant(d) if d.as_ref() == def))
         .ok_or("from_ssa: MakeEnumVariant definition missing from the pool")?;
     let def_v = b.ins().iconst(types::I64, def_idx as i64);
+    let (class_tag, class_payload) = b.ins().isplit(class);
     crate::clif::from_ssa::exceptions::call_checked(
         b,
         ctx,
         ctx.helpers.make_enum_variant_const,
-        &[frame.exec_ctx, frame.closure, def_v],
+        &[
+            frame.exec_ctx,
+            frame.closure,
+            def_v,
+            class_tag,
+            class_payload,
+        ],
     )?;
     Ok(crate::clif::emit::load_native_result(
         b,

@@ -249,7 +249,8 @@ pub(crate) fn exec_make_enum_variant_reg(
     let def_idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
     *ip += 1;
     let dest = (w1 >> 8) as usize;
-    let iv = cx.make_enum_variant(&closure.proto.chunk.constants, def_idx)?;
+    let class_nv = cx.stack.box_reg(base, (w1 & 0xFF) as usize);
+    let iv = cx.make_enum_variant(&closure.proto.chunk.constants, def_idx, class_nv)?;
     cx.stack.unbox_into_reg(base, dest, iv)?;
     cx.frames[frame_idx].ip = *ip;
     Ok(())

@@ -56,7 +56,7 @@ pub const COMPACT_REF_NULL: u64 = 0;
 
 pub const COMPACT_NARROW_NULL: i64 = i64::MIN;
 
-pub const COMPACT_VARIANT_NULL: u32 = 0;
+pub const COMPACT_VARIANT_NULL: u64 = 0;
 
 pub const COMPACT_BOOL_NULL: u8 = 2;
 
@@ -129,7 +129,7 @@ impl TypeLayout {
             RuntimeKind::Int | RuntimeKind::U64 | RuntimeKind::Float | RuntimeKind::F32 => {
                 Self::BOXED
             }
-            RuntimeKind::Variant => Self::new(4, 4, ScalarRepr::Variant),
+            RuntimeKind::Variant => Self::new(8, 8, ScalarRepr::Variant),
             RuntimeKind::Null
             | RuntimeKind::Str
             | RuntimeKind::Opaque
@@ -160,7 +160,7 @@ impl TypeLayout {
             RuntimeKind::Float => Self::new(8, 8, ScalarRepr::F64),
             RuntimeKind::U64 => Self::new(8, 8, ScalarRepr::U64),
             RuntimeKind::F32 => Self::new(4, 4, ScalarRepr::F32),
-            RuntimeKind::Variant => Self::new(4, 4, ScalarRepr::Variant),
+            RuntimeKind::Variant => Self::new(8, 8, ScalarRepr::Variant),
             RuntimeKind::I8
             | RuntimeKind::I16
             | RuntimeKind::I32

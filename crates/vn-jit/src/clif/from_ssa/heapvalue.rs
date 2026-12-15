@@ -120,8 +120,9 @@ pub(super) fn emit(
             "decimal",
             |l| matches!(l, Literal::Decimal(d) if d.as_bigint_and_scale() == value.as_bigint_and_scale()),
         )?)
-    } else if let SsaOp::MakeEnumVariant { def } = op {
-        Out::Boxed(classops::emit_make_enum_variant(b, ctx, def)?)
+    } else if let SsaOp::MakeEnumVariant { def, class } = op {
+        let class_v = heap::boxed_value(b, ctx, values, *class)?;
+        Out::Boxed(classops::emit_make_enum_variant(b, ctx, def, class_v)?)
     } else if let SsaOp::LoadGlobalIdx(slot) = op {
         let boxed = globals::emit_load(b, ctx, *slot, globals::Region::Module)?;
         Out::Boxed(boxed)
@@ -295,8 +296,7 @@ pub(super) fn emit(
         let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.get_enum_name)?;
         Out::Boxed(boxed)
     } else if let SsaOp::GetEnumTag { operand } = op {
-        let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.get_enum_tag)?;
-        Out::Native(unbox_int(b, boxed))
+        Out::Native(heap::emit_enum_tag(b, ctx, values, *operand)?)
     } else if let SsaOp::ArrayLength { operand } = op {
         props::emit_array_length(b, ctx, values, *operand)?
     } else if let SsaOp::BytesLength { operand } = op {

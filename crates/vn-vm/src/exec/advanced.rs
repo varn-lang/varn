@@ -218,7 +218,7 @@ pub fn get_enum_name(val: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
 
 pub fn get_enum_tag(val: VmValue, heap: &Heap) -> VmResult<VmValue> {
     if let Some(view) = heap.enum_view(val) {
-        return Ok(VmValue::from_i32(view.tag() as i32));
+        return Ok(VmValue::from_int(view.tag()));
     }
     Err(RuntimeError::new("OpGetEnumTag: not an enum variant"))
 }

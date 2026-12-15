@@ -91,6 +91,7 @@ pub enum SsaOp {
 
     MakeEnumVariant {
         def: std::sync::Arc<crate::value::VariantDef>,
+        class: ValueId,
     },
 
     IntrinsicCall {

@@ -11,6 +11,11 @@ enum Shape {
     Circle(radius: int),
 }
 
+enum Wide {
+    Low = 5000000000,
+    High
+}
+
 class Signal {
     light: Light = Light.Amber;
     previous: Light? = null;
@@ -57,6 +62,12 @@ await describe("a plain enum is an identity", async () => {
             }
         }
         expect(changes).toBe(50000);
+    });
+
+    await it("keeps a raw value wider than 32 bits", async () => {
+        expect(Wide.Low.rawValue).toBe(5000000000);
+        expect(Wide.High.rawValue).toBe(5000000001);
+        expect(Wide.Low == Wide.High).toBeFalsy();
     });
 
     await it("leaves an enum that carries data a reference", async () => {

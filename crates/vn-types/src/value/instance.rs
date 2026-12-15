@@ -1,5 +1,5 @@
 use super::ClassObj;
-use crate::vm_value::VmValue;
+use crate::vm_value::{VmValue, KIND_ENUM};
 use std::cell::{RefCell, UnsafeCell};
 use std::ptr;
 use std::rc::Rc;
@@ -242,9 +242,9 @@ impl InstanceData {
                     COMPACT_NARROW_NULL => VmValue::null(),
                     value => VmValue::from_int(value),
                 },
-                ScalarRepr::Variant => match self.read_u32(offset) {
+                ScalarRepr::Variant => match self.read_u64(offset) {
                     COMPACT_VARIANT_NULL => VmValue::null(),
-                    id => VmValue::from_variant(id),
+                    word => VmValue::from_raw_parts(KIND_ENUM, word),
                 },
                 ScalarRepr::Ref => {
                     let raw = self.read_u64(offset);
@@ -307,9 +307,9 @@ impl InstanceData {
                 }
                 ScalarRepr::Variant => {
                     if val.is_null() {
-                        self.write_u32(offset, COMPACT_VARIANT_NULL);
+                        self.write_u64(offset, COMPACT_VARIANT_NULL);
                     } else if val.is_variant() {
-                        self.write_u32(offset, val.variant_id());
+                        self.write_u64(offset, val.raw_payload());
                     } else {
                         return Err("cannot store a non-enum value in an enum field");
                     }

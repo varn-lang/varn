@@ -75,12 +75,15 @@ pub(crate) extern "C" fn jit_make_enum_variant_const(
     ctx: *mut ExecCtx,
     closure: *const crate::closure::VmClosure,
     def_idx: usize,
+    class_tag: u64,
+    class_payload: u64,
 ) {
     unsafe {
         let ctx_ref = &mut *ctx;
         let proto = std::rc::Rc::clone(&(*closure).proto);
+        let class = VmValue::from_raw_parts(class_tag, class_payload);
         ctx_ref.jit.native_result = ctx_ref
-            .make_enum_variant(&proto.chunk.constants, def_idx)
+            .make_enum_variant(&proto.chunk.constants, def_idx, class)
             .expect("MakeEnumVariant constant is a variant");
     }
 }

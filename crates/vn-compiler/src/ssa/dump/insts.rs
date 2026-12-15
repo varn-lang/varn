@@ -325,9 +325,12 @@ pub fn inst_kind(kind: &SsaOp) -> String {
             val(*class),
             val(*member)
         ),
-        SsaOp::MakeEnumVariant { def } => format!(
-            "makeenumvariant {}.{} tag={}",
-            def.enum_name, def.variant_name, def.tag
+        SsaOp::MakeEnumVariant { def, class } => format!(
+            "makeenumvariant {}.{} tag={} in {}",
+            def.enum_name,
+            def.variant_name,
+            def.tag,
+            val(*class)
         ),
         SsaOp::Try { handler } => format!("try b{}", handler.0),
         SsaOp::PopTry => "poptry".to_owned(),

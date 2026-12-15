@@ -96,6 +96,40 @@ pub(super) fn emit_unary_boxed(
     Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx))
 }
 
+pub(super) fn emit_enum_tag(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    operand: ValueId,
+) -> Result<Value, String> {
+    let (tag, payload) = boxed_parts(b, ctx, values, operand)?;
+    let is_variant = b.ins().icmp_imm_u(
+        cranelift_codegen::ir::condcodes::IntCC::Equal,
+        tag,
+        vn_types::vm_value::KIND_ENUM as i64,
+    );
+    let fast = b.create_block();
+    let slow = crate::clif::emit::cold_block(b);
+    let cont = b.create_block();
+    b.append_block_param(cont, types::I64);
+    b.ins().brif(is_variant, fast, &[], slow, &[]);
+
+    b.switch_to_block(fast);
+    let low = b.ins().ireduce(types::I32, payload);
+    let wide = b.ins().sextend(types::I64, low);
+    b.ins().jump(cont, &[wide.into()]);
+
+    b.switch_to_block(slow);
+    let ectx = exec_ctx(ctx);
+    super::exceptions::call_checked(b, ctx, ctx.helpers.get_enum_tag, &[ectx, tag, payload])?;
+    let boxed = crate::clif::emit::load_native_result(b, ctx.helpers, ectx);
+    let from_helper = unbox_int(b, boxed);
+    b.ins().jump(cont, &[from_helper.into()]);
+
+    b.switch_to_block(cont);
+    Ok(b.block_params(cont)[0])
+}
+
 pub(super) fn emit_str_concat(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

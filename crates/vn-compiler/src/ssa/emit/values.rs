@@ -285,8 +285,8 @@ pub(super) fn emit_value(
         SsaOp::MakeClass { name, super_class } => {
             closure::emit_make_class(chunk, d, name, *super_class, reg, line);
         }
-        SsaOp::MakeEnumVariant { def } => {
-            closure::emit_make_enum_variant(chunk, d, def, line);
+        SsaOp::MakeEnumVariant { def, class } => {
+            closure::emit_make_enum_variant(chunk, d, def, reg[class.0 as usize], line);
         }
         SsaOp::Try { .. } => {
             return Err(OptError::Internal(

@@ -58,9 +58,7 @@ pub struct HeapInner {
     pub(super) major_work: Vec<HeapRef>,
     pub hotspot: Option<Rc<RefCell<HotspotCounters>>>,
     pub(super) identity_index: FxHashMap<usize, HeapRef>,
-    pub(super) variants: Vec<super::variants::VariantEntry>,
-    pub(super) variant_ids: FxHashMap<usize, u32>,
-    pub(super) variant_by_class: FxHashMap<(u32, i64), u32>,
+    pub(super) variants: FxHashMap<(u32, i32), std::sync::Arc<vn_types::value::VariantDef>>,
     pub(crate) verify_gc: bool,
     pub(crate) verified_at_births: u64,
 }
@@ -202,9 +200,7 @@ impl HeapInner {
             young: YoungGen::new(),
             hotspot: None,
             identity_index: FxHashMap::default(),
-            variants: Vec::new(),
-            variant_ids: FxHashMap::default(),
-            variant_by_class: FxHashMap::default(),
+            variants: FxHashMap::default(),
             verify_gc: settings.gc_verify,
             verified_at_births: 0,
         }

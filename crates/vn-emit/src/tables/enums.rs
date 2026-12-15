@@ -99,14 +99,16 @@ pub(super) fn local_enum_is_plain(bind: &BindResult, name: &Arc<str>) -> bool {
             .enum_layout(name)
             .unwrap_or_default()
             .iter()
-            .all(|variant| variant.fields.is_empty())
+            .all(|variant| variant.fields.is_empty() && i32::try_from(variant.tag).is_ok())
 }
 
 pub(super) fn foreign_enum_is_plain(f: &vn_sem::output::ForeignEnum) -> bool {
     !f.members
         .iter()
         .any(|m| !m.is_static && !m.is_abstract && is_data_member(m.kind))
-        && f.variants.iter().all(|variant| variant.fields.is_empty())
+        && f.variants
+            .iter()
+            .all(|variant| variant.fields.is_empty() && i32::try_from(variant.tag).is_ok())
 }
 
 fn is_data_member(kind: ClassMemberKind) -> bool {

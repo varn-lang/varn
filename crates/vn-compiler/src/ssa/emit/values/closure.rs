@@ -64,11 +64,12 @@ pub(super) fn emit_make_enum_variant(
     chunk: &mut Chunk,
     d: u8,
     def: &Arc<vn_types::value::VariantDef>,
+    class: u8,
     line: u32,
 ) {
     let def_idx = chunk.add_variant(Arc::clone(def));
     chunk.emit(OpCode::MakeEnumVariant, line);
-    chunk.write(Chunk::pack(d, 0), line);
+    chunk.write(Chunk::pack(d, class), line);
     chunk.write(def_idx, line);
 }
 

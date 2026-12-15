@@ -45,21 +45,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
         return a.bits_eq(b);
     }
     if a.is_variant() || b.is_variant() {
-        if a.bits_eq(b) {
-            return true;
-        }
-        return match (heap.enum_view(a), heap.enum_view(b)) {
-            (Some(x), Some(y)) => {
-                let same_enum = match (x.class_id, y.class_id) {
-                    (Some(p), Some(q)) => p == q,
-                    (Some(_), None) | (None, Some(_)) | (None, None) => {
-                        x.def.enum_name == y.def.enum_name
-                    }
-                };
-                same_enum && x.tag() == y.tag() && x.slots.is_empty() && y.slots.is_empty()
-            }
-            (Some(_), None) | (None, Some(_)) | (None, None) => false,
-        };
+        return a.bits_eq(b);
     }
     if heap.is_int(a) && b.is_f64() {
         return (heap.as_int(a) as f64) == b.as_f64();

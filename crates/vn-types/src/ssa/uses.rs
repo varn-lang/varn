@@ -14,7 +14,6 @@ impl SsaOp {
             | SsaOp::ConstBigInt(_)
             | SsaOp::ConstDecimal(_)
             | SsaOp::ConstType(_)
-            | SsaOp::MakeEnumVariant { .. }
             | SsaOp::LoadGlobalIdx(_)
             | SsaOp::LoadNativeGlobalIdx(_)
             | SsaOp::PopTry
@@ -138,6 +137,7 @@ impl SsaOp {
                 f(*array);
                 f(*value);
             }
+            SsaOp::MakeEnumVariant { class, .. } => f(*class),
             SsaOp::MakeClass { super_class, .. } => {
                 if let Some(s) = super_class {
                     f(*s);
@@ -194,7 +194,6 @@ impl SsaOp {
             | SsaOp::ConstBigInt(_)
             | SsaOp::ConstDecimal(_)
             | SsaOp::ConstType(_)
-            | SsaOp::MakeEnumVariant { .. }
             | SsaOp::LoadGlobalIdx(_)
             | SsaOp::LoadNativeGlobalIdx(_)
             | SsaOp::PopTry
@@ -320,6 +319,7 @@ impl SsaOp {
                 f(array);
                 f(value);
             }
+            SsaOp::MakeEnumVariant { class, .. } => f(class),
             SsaOp::MakeClass { super_class, .. } => {
                 if let Some(s) = super_class {
                     f(s);
