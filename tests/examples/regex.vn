@@ -11,9 +11,9 @@ await describe("example Regex", async () => {
     await it("execs first match with groups", async () => {
         const found = new Regex("(\\w+)@(\\w+)").exec("user@host");
         expect(found != null).toBe(true);
-        expect(found!!.match).toBe("user@host");
-        expect(found!!.groups[0]).toBe("user");
-        expect(found!!.groups[1]).toBe("host");
+        expect(found!.match).toBe("user@host");
+        expect(found!.groups[0]).toBe("user");
+        expect(found!.groups[1]).toBe("host");
         expect(new Regex("zzz").exec("abc") == null).toBe(true);
     });
 

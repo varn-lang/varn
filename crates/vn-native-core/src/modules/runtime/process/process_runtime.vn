@@ -1,12 +1,12 @@
 // runtime:process — low-level host process execution operations.
-export interface ProcessOutput {
+export struct ProcessOutput {
     exitCode: int;
     stdout: str;
     stderr: str;
     success: bool;
 }
 
-export interface ProcessStatus {
+export struct ProcessStatus {
     exitCode: int;
     success: bool;
 }

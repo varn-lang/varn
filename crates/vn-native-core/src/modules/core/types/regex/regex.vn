@@ -3,7 +3,7 @@
  * in code points like every other `str` index, and the capture groups (`null`
  * for a group that did not take part).
  */
-export interface RegexMatch {
+export struct RegexMatch {
     match: str;
     index: int;
     groups: (str?)[];

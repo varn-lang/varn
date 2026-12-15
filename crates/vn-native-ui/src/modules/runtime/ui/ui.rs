@@ -106,7 +106,7 @@ vn_macros::vn_record! {
 
 vn_macros::vn_record! {
     contract: "src/modules/runtime/ui/ui_runtime.vn",
-    interface: "DrawnItem",
+    class: "DrawnItem",
     struct DrawnItem;
 }
 
@@ -141,6 +141,7 @@ fn add_window(w: i64, h: i64, real: Option<u64>) -> i64 {
 natives! {
     class UiEvent {}
     class TypedText {}
+    class DrawnItem {}
     open(title, w, h) => {
         check_size(w, h)?;
         let real = if w <= u32::MAX as i64 && h <= u32::MAX as i64 {
@@ -383,7 +384,7 @@ natives! {
     textWidth(id, text, size) => (with_win(id, |win| Ok(f64::from(win.canvas.text_width(text, size as f32))))).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
     drawn(ctx, id) => {
         let cmds = with_win(id, |win| Ok(win.commands.clone())).map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
-        Ok(cmds
+        let items = cmds
             .iter()
             .map(|c| {
                 let d = ui_draw::describe(c);
@@ -400,6 +401,8 @@ natives! {
                 }
                 .alloc(ctx)
             })
-            .collect::<Vec<_>>())
+            .collect::<Result<Vec<_>, String>>()
+            .map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
+        Ok(items)
     },
 }

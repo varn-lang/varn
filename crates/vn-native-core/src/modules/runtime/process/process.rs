@@ -82,17 +82,17 @@ fn wait_child(pid: i64) -> Result<i64, String> {
 
 vn_macros::vn_record! {
     contract: "src/modules/runtime/process/process_runtime.vn",
-    interface: "ProcessOutput",
+    class: "ProcessOutput",
     struct ProcessOutput;
 }
 
 vn_macros::vn_record! {
     contract: "src/modules/runtime/process/process_runtime.vn",
-    interface: "ProcessStatus",
+    class: "ProcessStatus",
     struct ProcessStatus;
 }
 
-fn output_record(ctx: &mut dyn NativeCtx, result: ExecResult) -> VmValue {
+fn output_record(ctx: &mut dyn NativeCtx, result: ExecResult) -> Result<VmValue, String> {
     let stdout = ctx.alloc_str_owned(result.stdout);
     let stderr = ctx.alloc_str_owned(result.stderr);
     ProcessOutput {
@@ -105,9 +105,11 @@ fn output_record(ctx: &mut dyn NativeCtx, result: ExecResult) -> VmValue {
 }
 
 natives! {
+    class ProcessOutput {}
+    class ProcessStatus {}
     exec(ctx, command) => {
         let result = run_shell(command).map_err(|e| NativeError::std(StdErrorClass::Io, e))?;
-        Ok(output_record(ctx, result))
+        Ok(output_record(ctx, result).map_err(|e| NativeError::std(StdErrorClass::Io, e))?)
     },
     execAsync(ctx, command) => {
         let command = command.to_owned();
@@ -117,7 +119,7 @@ natives! {
     },
     execResult(ctx, id) => {
         let result = take_result(id).ok_or_else(|| format!("No exec result {id}")).map_err(|e| NativeError::std(StdErrorClass::Io, e))?;
-        Ok(output_record(ctx, result))
+        Ok(output_record(ctx, result).map_err(|e| NativeError::std(StdErrorClass::Io, e))?)
     },
     spawnProcess(ctx, command, args) => {
         let string_args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
@@ -133,7 +135,7 @@ natives! {
     },
     waitProcess(ctx, pid) => {
         let exit_code = wait_child(pid).map_err(|e| NativeError::std(StdErrorClass::Io, e))?;
-        Ok(ProcessStatus { exit_code, success: exit_code == 0 }.alloc(ctx))
+        Ok(ProcessStatus { exit_code, success: exit_code == 0 }.alloc(ctx).map_err(|e| NativeError::std(StdErrorClass::Io, e))?)
     },
     waitProcessAsync(ctx, pid) => blocking::task(ctx, move || (wait_child(pid).map(SendValue::Int)).map_err(|e| NativeError::std(StdErrorClass::Io, e))),
     currentExe(ctx) => {

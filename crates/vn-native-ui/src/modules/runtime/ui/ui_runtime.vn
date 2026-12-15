@@ -106,7 +106,7 @@ export declare function real$(id: int): bool;
 @capability()
 export declare function keyCode$(name: str): int;
 
-export interface DrawnItem {
+export struct DrawnItem {
     kind: str;
     x: float;
     y: float;

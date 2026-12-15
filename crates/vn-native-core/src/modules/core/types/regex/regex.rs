@@ -49,7 +49,7 @@ fn handle_of(slot: usize, generation: u32) -> i64 {
 
 vn_macros::vn_record! {
     contract: "src/modules/core/types/regex/regex.vn",
-    interface: "RegexMatch",
+    class: "RegexMatch",
     struct RegexMatch;
 }
 
@@ -103,6 +103,7 @@ fn match_record(
         groups,
     }
     .alloc(ctx)
+    .expect("the natives block registers the RegexMatch class")
 }
 
 fn lookup(handle: i64) -> Option<Arc<regex::Regex>> {
@@ -204,6 +205,7 @@ pub(crate) fn regex_argument(
 }
 
 natives! {
+    class RegexMatch {}
     class Regex {
         constructor(ctx, this, pattern, flags) => {
             let flags = flags.unwrap_or("");
