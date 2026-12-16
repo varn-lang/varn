@@ -11,4 +11,9 @@ pub const RECORD: &str = "Record";
 pub const MAIN_SLOT: u32 = 0;
 
 pub const WILDCARD_MODULE: &str = "*";
+pub const WILDCARD_MEMBER_SEPARATOR: char = '#';
+
+pub fn wildcard_member_key(local: &str, member: &str) -> String {
+    format!("{local}{WILDCARD_MEMBER_SEPARATOR}{member}")
+}
 pub const ASSERTS: &str = "asserts";

@@ -120,7 +120,7 @@ tests/a-declaration-shadows-a-core-name.test.vn|interface|3|0|1
 tests/a-declaration-shadows-a-core-name.test.vn|type parameter|0|0|1
 tests/a-fault-happens-where-it-is-written.test.vn|runtime|0|0|3
 tests/a-fault-happens-where-it-is-written.test.vn|type parameter|0|0|1
-tests/a-generic-call-with-an-unknown-target.test.vn|declared|4|1|2
+tests/a-generic-call-with-an-unknown-target.test.vn|declared|2|0|2
 tests/a-generic-call-with-an-unknown-target.test.vn|interface|6|0|2
 tests/a-generic-call-with-an-unknown-target.test.vn|type parameter|0|0|1
 tests/a-generic-cast-checks-its-type-argument.test.vn|declared|11|0|2
@@ -226,7 +226,7 @@ tests/call-params-are-canonical.test.vn|type parameter|7|0|4
 tests/call-shape-and-optional-parameters.test.vn|declared|8|0|2
 tests/call-shape-and-optional-parameters.test.vn|runtime|3|0|1
 tests/call-shape-and-optional-parameters.test.vn|type parameter|3|0|4
-tests/callables.test.vn|declared|4|1|1
+tests/callables.test.vn|declared|2|0|1
 tests/callables.test.vn|type parameter|6|1|13
 tests/callback-exceptions.test.vn|runtime|1|0|2
 tests/callback-exceptions.test.vn|type parameter|0|0|1
@@ -470,7 +470,7 @@ tests/generic-close-then-assign.test.vn|type parameter|0|0|1
 tests/generic-decoder-in-namespace.test.vn|runtime|0|0|1
 tests/generic-decoder-in-namespace.test.vn|type parameter|5|0|2
 tests/generic-extensions.test.vn|type parameter|9|0|7
-tests/generic-function-values.test.vn|declared|3|2|1
+tests/generic-function-values.test.vn|declared|1|0|1
 tests/generic-function-values.test.vn|runtime|1|0|1
 tests/generic-function-values.test.vn|type parameter|7|0|11
 tests/generic-function-values.test.vn|union|1|0|0
@@ -866,7 +866,7 @@ tests/stdlib-consolidation.test.vn|union|13|0|0
 tests/stdlib-http-enrichments.test.vn|type parameter|0|0|1
 tests/stdlib-http-enrichments.test.vn|union|5|0|0
 tests/stdlib-markdown.test.vn|type parameter|0|0|1
-tests/stdlib-math-advanced.test.vn|declared|26|14|1
+tests/stdlib-math-advanced.test.vn|declared|0|0|1
 tests/stdlib-math-advanced.test.vn|type parameter|0|0|1
 tests/stdlib-migration-test.test.vn|type parameter|1|0|1
 tests/stdlib-migration-test.test.vn|union|4|0|0

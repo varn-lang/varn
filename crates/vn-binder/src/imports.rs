@@ -204,6 +204,51 @@ impl<'r> super::Binder<'r> {
                     }
                 }
                 self.namespace_imports.extend(found);
+                if imported == vn_core::well_known::WILDCARD_MODULE
+                    && let Some(source) = module_path.clone()
+                {
+                    let mut members: Vec<vn_sem::bind::WildcardMember> = exports
+                        .keys()
+                        .filter(|key| !key.contains("::"))
+                        .filter_map(|key| {
+                            let symbol = exports.get(key.as_str())?;
+                            use vn_sem::symbol::SymbolKind as K;
+                            matches!(symbol.kind, K::Var | K::Let | K::Const | K::Function).then(
+                                || vn_sem::bind::WildcardMember {
+                                    name: Arc::from(key.as_str()),
+                                    ty: symbol.ty,
+                                    decode_op: symbol.decode_op.clone(),
+                                },
+                            )
+                        })
+                        .collect();
+                    members.sort_by(|a, b| a.name.cmp(&b.name));
+                    if let Some(origin) = module_path_atom {
+                        let table = &mut *std::sync::Arc::make_mut(&mut self.ty_table);
+                        for member in members.iter_mut() {
+                            member.ty = member.ty.map(|ty| ty.with_origin(origin, table));
+                        }
+                    }
+                    for member in &members {
+                        let forward = exports
+                            .get(member.name.as_ref())
+                            .and_then(|symbol| symbol.forward.clone());
+                        if let Some(forward) = forward {
+                            self.imported_forwards.insert(
+                                Arc::from(vn_core::well_known::wildcard_member_key(
+                                    &hang,
+                                    &member.name,
+                                )),
+                                forward,
+                            );
+                        }
+                    }
+                    self.wildcard_imports.push(vn_sem::bind::WildcardImport {
+                        local: hang.clone(),
+                        source,
+                        members,
+                    });
+                }
             }
 
             let sym = if let Some(exports) = exports_ref {

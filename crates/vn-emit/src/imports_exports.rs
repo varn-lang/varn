@@ -2,7 +2,7 @@ use super::namespaces::collect_decl_names;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::sync::Arc;
 use vn_core::ast::{AstArena, Decl, ExportDecl, Program, StmtKind};
-use vn_core::{Atom, AtomInterner};
+use vn_core::AtomInterner;
 
 pub(super) fn collect_exports(
     program: &Program,
@@ -143,9 +143,25 @@ pub(super) fn math_intrinsic_imports(
     program: &Program,
     ast_arena: &AstArena,
     interner: &AtomInterner,
-) -> FxHashMap<Atom, u8> {
+    bind: &vn_sem::bind::BindResult,
+) -> FxHashMap<Arc<str>, u8> {
     use vn_core::ast::ImportSpecifier;
-    let mut out = FxHashMap::default();
+    let mut out: FxHashMap<Arc<str>, u8> = FxHashMap::default();
+    for wildcard in &bind.wildcard_imports {
+        for member in &wildcard.members {
+            if let Some(wire) =
+                vn_core::intrinsic_ops::intrinsic_lookup(&wildcard.source, &member.name)
+            {
+                out.insert(
+                    Arc::from(vn_core::well_known::wildcard_member_key(
+                        &wildcard.local,
+                        &member.name,
+                    )),
+                    wire,
+                );
+            }
+        }
+    }
     for &stmt in &program.body {
         let StmtKind::Decl(d) = &ast_arena.stmt(stmt).kind else {
             continue;
@@ -164,7 +180,7 @@ pub(super) fn math_intrinsic_imports(
             if let Some(wire) =
                 vn_core::intrinsic_ops::intrinsic_lookup(source, interner.resolve(*imported))
             {
-                out.insert(*local, wire);
+                out.insert(Arc::from(interner.resolve(*local)), wire);
             }
         }
     }
@@ -219,6 +235,23 @@ pub(super) fn native_targets(
                         op,
                         max_args: None,
                         typed,
+                    },
+                );
+            }
+        }
+    }
+    for wildcard in &bind.wildcard_imports {
+        for member in &wildcard.members {
+            if let Some(op) = library.native_op_id(&wildcard.source, "", &member.name) {
+                out.insert(
+                    Arc::from(vn_core::well_known::wildcard_member_key(
+                        &wildcard.local,
+                        &member.name,
+                    )),
+                    NativeTarget {
+                        op,
+                        max_args: None,
+                        typed: member.decode_op.as_deref().and_then(decoder_id),
                     },
                 );
             }

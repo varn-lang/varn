@@ -19,6 +19,7 @@ mod prelude;
 mod struct_links;
 mod tables;
 mod ty;
+mod wildcard;
 
 pub use ty::{lower_type, NameResolver, NoNames};
 
@@ -55,12 +56,15 @@ pub fn emit_module(
     let mut declared = module_globals::collect_declared(program, ast_arena, interner, bind);
     let prelude =
         prelude::prelude_imports(library, &program.filename, &declared, ast_arena, interner);
-    let linked_extensions = extensions::extension_imports(bind, desugar, &declared);
+    let mut linked_extensions = extensions::extension_imports(bind, desugar, &declared);
+    let wildcard = wildcard::wildcard_members(bind, ast_arena, interner);
+    linked_extensions.extend(wildcard.imports);
     for import in prelude.iter().chain(&linked_extensions) {
         declared.extend(import.specs.iter().map(|spec| spec.local.clone()));
     }
 
     let mut member_types = namespace_scope::imported_globals(&bind.namespace_imports);
+    member_types.extend(wildcard.types);
     declared.extend(member_types.iter().map(|(name, _)| name.clone()));
     for namespace in &bind.namespace_imports {
         if namespace.binding == namespace.hang {
@@ -98,7 +102,7 @@ pub fn emit_module(
 
     let core_ops = module_globals::core_method_ops(library, bind);
     let core_static_ops = module_globals::core_static_ops(library, bind);
-    let math_intrinsics = math_intrinsic_imports(program, ast_arena, interner);
+    let math_intrinsics = math_intrinsic_imports(program, ast_arena, interner, bind);
     let native_targets = native_targets(library, program, ast_arena, interner, bind);
 
     let free_functions::FreeFunctions {

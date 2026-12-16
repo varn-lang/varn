@@ -64,6 +64,8 @@ pub struct BindResult {
     #[serde(skip, default)]
     pub namespace_imports: Vec<NamespaceImport>,
     #[serde(skip, default)]
+    pub wildcard_imports: Vec<WildcardImport>,
+    #[serde(skip, default)]
     pub imported_forwards: FxHashMap<Arc<str>, Arc<crate::symbol::Forward>>,
     #[serde(skip, default)]
     pub declared_type_names: FxHashMap<vn_core::ast::AstId, Arc<str>>,
@@ -84,6 +86,20 @@ pub struct NamespaceImport {
     pub hang: Arc<str>,
     pub exported: Arc<str>,
     pub members: Vec<NamespaceMember>,
+}
+
+#[derive(Clone, Debug)]
+pub struct WildcardImport {
+    pub local: Arc<str>,
+    pub source: Arc<str>,
+    pub members: Vec<WildcardMember>,
+}
+
+#[derive(Clone, Debug)]
+pub struct WildcardMember {
+    pub name: Arc<str>,
+    pub ty: Option<Type>,
+    pub decode_op: Option<Arc<str>>,
 }
 
 #[derive(Clone, Debug)]

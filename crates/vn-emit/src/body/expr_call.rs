@@ -116,7 +116,7 @@ impl<'a> FnEmitter<'a> {
         if let Some(variant) = self.bare_variant_call(call_id, callee, args, span) {
             return variant;
         }
-        if let ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind {
+        if let Some((name, key)) = self.named_call_target(callee) {
             let c = self.lower_expr(callee);
             let shadowed = matches!(
                 c.res,
@@ -137,13 +137,15 @@ impl<'a> FnEmitter<'a> {
                 .and_then(|sig| self.tt.signature(sig))
                 .is_none_or(|sig| sig.has_rest);
             let mut targs = targs;
-            let known = self.known_fn(*name).filter(|_| !shadowed);
+            let known = name
+                .and_then(|atom| self.known_fn(atom))
+                .filter(|_| !shadowed);
             if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
                 targs = self.complete_known_call(targs, call_id, callee_sig, known);
             } else if all_positional
                 && !takes_rest
                 && !matches!(c.res, Resolution::NativeGlobal(_))
-                && !self.m.math_intrinsics.contains_key(name)
+                && !self.m.math_intrinsics.contains_key(key.as_ref())
                 && self.m.desugar.typed_calls.contains(&call_id)
             {
                 targs = self.pass_type_args(targs, call_id, callee_sig);
@@ -152,20 +154,20 @@ impl<'a> FnEmitter<'a> {
                 Some((fn_id, arity))
                     if all_positional
                         && arity as usize == targs.len()
-                        && !self.m.decorated_fns.contains(name) =>
+                        && !name.is_some_and(|atom| self.m.decorated_fns.contains(&atom)) =>
                 {
                     Resolution::DirectFn(vn_tir::FnId(fn_id))
                 }
-                _ if all_positional && !shadowed && self.m.math_intrinsics.contains_key(name) => {
-                    Resolution::Intrinsic(self.m.math_intrinsics[name] as u16)
+                _ if all_positional
+                    && !shadowed
+                    && self.m.math_intrinsics.contains_key(key.as_ref()) =>
+                {
+                    Resolution::Intrinsic(self.m.math_intrinsics[key.as_ref()] as u16)
                 }
                 _ if all_positional
                     && !shadowed
-                    && let Some(resolved) = self.native_resolution(
-                        self.m.interner.resolve(*name),
-                        &targs,
-                        callee_sig,
-                    ) =>
+                    && let Some(resolved) =
+                        self.native_resolution(key.as_ref(), &targs, callee_sig) =>
                 {
                     resolved
                 }

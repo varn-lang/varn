@@ -19,4 +19,5 @@ pub use members::{TypeMembers, VariantFields};
 pub use pending::PendingEnrich;
 pub use result::{
     BindResult, ClassParent, GenericTypeUse, NamespaceImport, NamespaceMember, VariantLayout,
+    WildcardImport, WildcardMember,
 };
