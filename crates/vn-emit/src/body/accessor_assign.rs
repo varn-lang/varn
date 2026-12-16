@@ -5,6 +5,28 @@ use std::sync::Arc;
 use vn_core::ast::{operators::AssignOp, ExprId};
 use vn_tir::{BackendTy, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt};
 
+#[derive(Clone, Copy)]
+enum StaticOwner<'a> {
+    Class(&'a vn_tir::ClassInfo),
+    Enum(&'a vn_tir::EnumInfo),
+}
+
+impl StaticOwner<'_> {
+    fn static_slot(&self, name: &str) -> Option<u16> {
+        match self {
+            StaticOwner::Class(ci) => ci.static_slot(name),
+            StaticOwner::Enum(ei) => ei.static_slot(name),
+        }
+    }
+
+    fn static_ty(&self, slot: u16) -> Option<BackendTy> {
+        match self {
+            StaticOwner::Class(ci) => ci.static_at(slot).map(|s| s.ty),
+            StaticOwner::Enum(ei) => ei.static_at(slot).map(|s| s.ty),
+        }
+    }
+}
+
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_accessor_assign(
         &mut self,
@@ -33,8 +55,25 @@ impl<'a> FnEmitter<'a> {
         let class_ty = self.expr_ty(object);
         let setter = vn_core::AccessorKind::Set.key(&name);
         let getter = vn_core::AccessorKind::Get.key(&name);
+        let named_enum = if let vn_core::ast::ExprKind::Identifier { name } =
+            &self.ast_arena.expr(object).kind
+            && let Resolution::GlobalSlot(slot) = self.resolve_name(self.m.interner.resolve(*name))
+        {
+            self.m
+                .enum_objects
+                .get(&slot)
+                .and_then(|id| self.m.enums.get(id.0 as usize))
+        } else {
+            None
+        };
         let static_class = match class_ty.non_nullable(self.tt) {
-            BackendTy::ClassObject(instance) => self.class_of(self.tt.get(instance)),
+            BackendTy::ClassObject(instance) => {
+                if let BackendTy::Enum(id) = self.tt.get(instance) {
+                    self.m.enums.get(id.0 as usize).map(StaticOwner::Enum)
+                } else {
+                    self.class_of(self.tt.get(instance)).map(StaticOwner::Class)
+                }
+            }
             BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
@@ -61,6 +100,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Never
             | BackendTy::Dynamic(_) => None,
         };
+        let static_class = named_enum.map(StaticOwner::Enum).or(static_class);
         let (set_slot, get_slot, param, is_static) = if let Some(ci) = static_class {
             let set_slot = ci.static_slot(&setter)?;
             let get_slot = match combine {
@@ -94,7 +134,7 @@ impl<'a> FnEmitter<'a> {
         let obj = self.pin(obj);
         let static_callee = |slot: u16| {
             if is_static {
-                static_class.and_then(|ci| ci.static_at(slot)).map(|s| s.ty)
+                static_class.and_then(|ci| ci.static_ty(slot))
             } else {
                 None
             }

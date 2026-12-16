@@ -96,6 +96,17 @@ function frameName(f: Frame): str {
     }
 }
 
+enum Counter {
+    Tick
+    static _n: int = 0
+    static get n(): int {
+        return Counter._n;
+    }
+    static set n(v: int) {
+        Counter._n = v;
+    }
+}
+
 await describe("41 advanced enums", async () => {
     await it("tests", async () => {
         const dir = Direction.North
@@ -163,5 +174,11 @@ await describe("41 advanced enums", async () => {
         expect(Frame.Pong.rawValue).toBe(10)
         expect(frameName(ping)).toBe("ping")
         expect(frameName(Frame.Close)).toBe("close")
+    });
+
+    await it("a static accessor of an enum is assigned through its setter", async () => {
+        Counter.n = 7;
+        Counter.n += 2;
+        expect(Counter.n).toBe(9);
     });
 });
