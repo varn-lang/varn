@@ -18,3 +18,7 @@ pub(crate) use lazy::TaskArgs;
 
 pub(crate) type Outcome = Result<VmValue, VmValue>;
 pub(crate) type Inbox = Rc<RefCell<VecDeque<u64>>>;
+
+pub(crate) fn lazy_started_twice() -> &'static str {
+    lazy::STARTED_TWICE
+}

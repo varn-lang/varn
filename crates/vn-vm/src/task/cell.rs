@@ -310,6 +310,7 @@ pub(crate) fn new_lazy(heap: &mut HeapInner, parts: crate::exec::calls::LazyPart
         module_base: parts.module_base,
         args: TaskArgs::collect(parts.args.into_iter()),
         current_class: parts.current_class,
+        started: std::cell::Cell::new(false),
     });
     track_lazy(heap, &lazy);
     VmValue::from_heap(heap.alloc(HeapObj::Task(lazy)))

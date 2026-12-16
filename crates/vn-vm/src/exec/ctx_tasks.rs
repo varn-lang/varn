@@ -23,6 +23,13 @@ impl ExecCtx {
         let step = match self.heap.get(value.as_heap()) {
             Some(HeapObj::Task(lazy)) => {
                 let lazy = Rc::clone(lazy);
+                if !lazy.start() {
+                    let reason = super::exceptions::thrown_value_for(
+                        &crate::error::RuntimeError::new(crate::task::lazy_started_twice()),
+                        self,
+                    );
+                    return Ok(AwaitStep::Thrown(reason));
+                }
                 if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
                     return Err(crate::frame::call_depth_exceeded());
                 }

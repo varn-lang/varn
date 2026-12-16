@@ -46,6 +46,7 @@ pub struct LazyTask {
     pub(crate) module_base: u32,
     pub(crate) args: TaskArgs,
     pub(crate) current_class: Option<Rc<ClassObj>>,
+    pub(crate) started: Cell<bool>,
 }
 
 impl std::fmt::Debug for LazyTask {
@@ -58,7 +59,14 @@ impl std::fmt::Debug for LazyTask {
     }
 }
 
+pub(crate) const STARTED_TWICE: &str =
+    "a Task runs once: this one already started; `spawn` it and await the handle to share its result";
+
 impl LazyTask {
+    pub(crate) fn start(&self) -> bool {
+        !self.started.replace(true)
+    }
+
     pub(crate) fn trace_values(&self, f: &mut dyn FnMut(VmValue)) {
         for cell in self.args.cells() {
             f(cell.get());

@@ -229,6 +229,13 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   compilar (`channel-of-class.vn`, `channel-of-unconstrained-parameter.vn`), no al
   enviar. Los parámetros de tipo se resuelven en el scope de la llamada.
 
+- Una `Task` es perezosa y se ejecuta una sola vez: `await` o `spawn` la arrancan, y
+  arrancar la misma otra vez lanza un error en lugar de repetir sus efectos; para
+  compartir el resultado se hace `spawn` y se espera el `TaskHandle`, que se puede
+  esperar cuantas veces haga falta (`task-runs-once-and-fails-fast.test.vn`).
+- `TaskGroup.spawn` arranca la tarea al momento y devuelve su `TaskHandle`
+  (`task-runs-once-and-fails-fast.test.vn`).
+
 ## 5. Clases y construcción
 
 - Antes de `super(...)` ni `this` ni `super` existen (`this-read-before-super.vn`,

@@ -1,5 +1,5 @@
 import { CancelledError, TimeoutError } from "std:error";
-import { parallel$, sleep$ } from "runtime:task";
+import { gather$, sleep$ } from "runtime:task";
 import { cancel, spawn, Task } from "std:task/combinators";
 
 async function timeoutJoin<T>(ms: int): Task<T> {
@@ -21,7 +21,7 @@ async function wrapTask<T>(task: Task<T>, group: TaskGroup<T>): Task<T> {
 }
 
 export class TaskGroup<T> {
-    tasks: Array<Task<T>>;
+    tasks: Array<TaskHandle<T>>;
     isCancelled: bool;
     private _finallyCbs: Array<() => void>;
     private _inflight: Array<TaskHandle<Array<T>>>;
@@ -35,18 +35,18 @@ export class TaskGroup<T> {
         this._finalized = false;
     }
 
-    spawn(task: Task<T>): Task<T> {
+    spawn(task: Task<T>): TaskHandle<T> {
         if(this.isCancelled) {
             throw new CancelledError("TaskGroup is cancelled");
         }
-        const wrapped = wrapTask(task, this);
-        this.tasks.push(wrapped);
-        return wrapped;
+        const handle = spawn(wrapTask(task, this));
+        this.tasks.push(handle);
+        return handle;
     }
 
     async runAll(): Task<Array<T>> {
         try {
-            const res = await parallel$(this.tasks);
+            const res = await gather$(this.tasks);
             this._runFinally();
             return res;
         } catch(e) {
@@ -116,6 +116,9 @@ export class TaskGroup<T> {
             cancel(this._inflight[i]);
         }
         this._inflight = [];
+        for(let i = 0; i < this.tasks.length; i = i + 1) {
+            cancel(this.tasks[i]);
+        }
     }
 
     async disposeAsync(): Task<void> {

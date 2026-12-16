@@ -26,6 +26,7 @@ natives! {
     spawn(ctx, target, args) => (ctx.spawn_vm(target, args)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
     sleep(ctx, ms) => ctx.suspend_timer(ms.max(0) as u64),
     parallel(ctx, tasks) => (ctx.task_gather(tasks)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
+    gather(ctx, handles) => (ctx.task_gather(handles)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
     cancelTask(ctx, handle_nv) => {
         ctx.task_cancel(handle_nv).map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
         crate::runtime::timer::note_cancel();

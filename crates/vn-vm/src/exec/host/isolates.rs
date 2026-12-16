@@ -174,18 +174,21 @@ impl ExecCtx {
         }
     }
 
-    fn spawn_if_task(&mut self, v: VmValue) -> Option<VmValue> {
+    fn spawn_if_task(&mut self, v: VmValue) -> Result<Option<VmValue>, String> {
         if !v.is_heap() {
-            return None;
+            return Ok(None);
         }
         match self.heap.get(v.as_heap()) {
             Some(HeapObj::Task(lazy)) => {
                 let lazy = std::rc::Rc::clone(lazy);
+                if !lazy.start() {
+                    return Err(crate::task::lazy_started_twice().to_string());
+                }
                 let output = crate::task::TaskCell::pending();
                 crate::exec::scheduler::enqueue_detached(self, lazy, std::rc::Rc::clone(&output));
-                Some(crate::task::alloc_handle(&mut self.heap, output))
+                Ok(Some(crate::task::alloc_handle(&mut self.heap, output)))
             }
-            Some(HeapObj::TaskHandle(_)) => Some(v),
+            Some(HeapObj::TaskHandle(_)) => Ok(Some(v)),
             Some(
                 HeapObj::Str(_)
                 | HeapObj::Array(_)
@@ -208,7 +211,7 @@ impl ExecCtx {
                 | HeapObj::Spread(_)
                 | HeapObj::Upvalue(_),
             )
-            | None => None,
+            | None => Ok(None),
         }
     }
 
@@ -217,11 +220,11 @@ impl ExecCtx {
         callee: VmValue,
         args: &[VmValue],
     ) -> Result<VmValue, String> {
-        if let Some(handle) = self.spawn_if_task(callee) {
+        if let Some(handle) = self.spawn_if_task(callee)? {
             return Ok(handle);
         }
         let result = self.call_vm(callee, args).map_err(|e| e.message)?;
-        if let Some(handle) = self.spawn_if_task(result) {
+        if let Some(handle) = self.spawn_if_task(result)? {
             return Ok(handle);
         }
         Ok(self.task_resolved(result))

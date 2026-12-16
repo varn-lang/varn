@@ -1,0 +1,41 @@
+import { describe, it, expect } from "std:test";
+import { spawn, delay, Task, TaskGroup } from "std:task";
+
+let ran = 0;
+async function work(ms: int): Task<int> {
+    await delay(ms);
+    ran = ran + 1;
+    return ran;
+}
+async function fail(message: str): Task<int> {
+    throw new Error(message);
+}
+
+await describe("332 a Task runs once and a group starts its tasks when they are spawned", async () => {
+    await it("starting the same Task twice is an error, sharing it takes a handle", async () => {
+        ran = 0;
+        const once = work(1);
+        await once;
+        let message = "";
+        try {
+            await once;
+        } catch(e) {
+            message = e.message;
+        }
+        expect(message).toContain("a Task runs once");
+        expect(ran).toBe(1);
+        const shared = spawn(work(1));
+        expect(await shared).toBe(await shared);
+        expect(ran).toBe(2);
+    });
+
+    await it("a group runs each task once, from the moment it is spawned", async () => {
+        ran = 0;
+        using group = new TaskGroup<int>();
+        const handle = group.spawn(work(1));
+        const joined = await group.join();
+        expect(joined.length).toBe(1);
+        expect(await handle).toBe(1);
+        expect(ran).toBe(1);
+    });
+});
