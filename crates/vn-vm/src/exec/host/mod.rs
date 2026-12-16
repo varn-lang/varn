@@ -283,6 +283,13 @@ impl NativeCtx for ExecCtx {
         self.bound_method(recv, name)
     }
 
+    fn user_to_string(&mut self, value: VmValue) -> Option<VmValue> {
+        let class = crate::exec::props::get_class(value, &self.heap)?;
+        let declared = class.find_method("toString")?;
+        self.heap.closure_of(declared)?;
+        self.bound_method(value, "toString")
+    }
+
     fn spawn_vm(&mut self, callee: VmValue, args: &[VmValue]) -> Result<VmValue, String> {
         self.spawn_internal(callee, args)
     }

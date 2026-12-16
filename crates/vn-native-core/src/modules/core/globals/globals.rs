@@ -1,26 +1,37 @@
 use vn_macros::natives;
-use vn_types::NativeError;
+use vn_types::{NativeCtx, NativeError, VmValue};
+
+/// The text `print` and `debug` show for one argument: the instance's own
+/// `toString()` when its class defines one (the same rule as `${value}`),
+/// otherwise the structural form.
+fn shown(ctx: &mut dyn NativeCtx, value: VmValue) -> Result<String, NativeError> {
+    if let Some(method) = ctx.user_to_string(value) {
+        let text = ctx.call_vm(method, &[])?;
+        return Ok(ctx.str_repr(text));
+    }
+    Ok(ctx.str_repr(value))
+}
+
+fn shown_all(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Result<String, NativeError> {
+    let mut parts = Vec::with_capacity(args.len());
+    for &value in args {
+        parts.push(shown(ctx, value)?);
+    }
+    Ok(parts.join(" "))
+}
 
 natives! {
     sameValue(ctx, left, right) => ctx.same_value_zero(left, right),
     print(ctx, args) => {
         if !ctx.print_silent() {
-            let mut line = args
-                .iter()
-                .map(|&v| ctx.str_repr_borrowed(v).to_string())
-                .collect::<Vec<_>>()
-                .join(" ");
+            let mut line = shown_all(ctx, args)?;
             line.push('\n');
             let _ = ctx.write_stdout(&line);
         }
         Ok(())
     },
     debug(ctx, args) => {
-        let s = args
-            .iter()
-            .map(|&v| ctx.str_repr_borrowed(v))
-            .collect::<Vec<_>>()
-            .join(" ");
+        let s = shown_all(ctx, args)?;
         vn_core::term::terminal::tagged("debug", s);
         Ok(())
     },

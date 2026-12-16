@@ -209,6 +209,13 @@ pub trait NativeCtx: crate::Buffers {
     fn method(&mut self, _recv: VmValue, _name: &str) -> Option<VmValue> {
         None
     }
+
+    /// The bound `toString` of an instance whose class declares one, the
+    /// text a program asked for when it defined it. `None` for every value
+    /// that has no such user-written method.
+    fn user_to_string(&mut self, _value: VmValue) -> Option<VmValue> {
+        None
+    }
     fn spawn_vm(&mut self, callee: VmValue, args: &[VmValue]) -> Result<VmValue, String>;
 
     fn suspend_timer(&mut self, ms: u64) -> VmValue;
