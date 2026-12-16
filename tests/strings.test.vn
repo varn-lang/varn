@@ -33,8 +33,8 @@ await describe("03 Strings", async () => {
         expect("hello".at(1)).toBe("e");
         expect("A".charCodeAt(0)).toBe(65);
         expect("Hello".concat(" World")).toBe("Hello World");
-        expect("abcdef".substr(2, 3)).toBe("cde");
-        expect("abcdef".substr(1)).toBe("bcdef");
+        expect("abcdef".slice(2, 5)).toBe("cde");
+        expect("abcdef".slice(1)).toBe("bcdef");
     });
 
     await it("predicates and str helpers", async () => {

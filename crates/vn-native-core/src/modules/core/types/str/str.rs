@@ -116,22 +116,6 @@ natives! {
             let (bs, be) = char_range_to_bytes(this, false, idx as usize, idx as usize + 1);
             Some(ctx.str_sub(this, bs, be - bs))
         },
-        substr(ctx, this, start, length) => {
-            let b = this.as_bytes();
-            if this.is_ascii() {
-                let len = b.len() as i64;
-                let st = if start < 0 { (len + start).max(0) as usize } else { (start as usize).min(b.len()) };
-                let count = length.map(|c| c.max(0) as usize).unwrap_or(b.len() - st);
-                let end = (st + count).min(b.len());
-                return ctx.str_sub(this, st, end - st);
-            }
-            let len = char_len(this, false);
-            let st = if start < 0 { (len as i64 + start).max(0) as usize } else { (start as usize).min(len) };
-            let count = length.map(|c| c.max(0) as usize).unwrap_or(len - st);
-            let end = (st + count).min(len);
-            let (bs, be) = char_range_to_bytes(this, false, st, end);
-            ctx.str_sub(this, bs, be - bs)
-        },
         replace(ctx, this, from, to) => {
             if let Some(re) = regex_argument(ctx, from) {
                 return re.replacen(this.as_str(), 1, to).into_owned();
@@ -144,9 +128,6 @@ natives! {
                 return re.replace_all(this.as_str(), to).into_owned();
             }
             let from = ctx.str_repr_borrowed(from);
-            if from.is_empty() {
-                return this.to_string();
-            }
             this.replace(from.as_ref(), to)
         },
         chars(this) => this.as_str().chars().map(VmValue::from_char).collect::<Vec<_>>(),

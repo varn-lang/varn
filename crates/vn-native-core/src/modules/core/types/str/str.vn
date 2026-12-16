@@ -42,7 +42,6 @@ export declare class str {
     @throws(RangeError) padStart(target: int, pad?: str): str;
     @throws(RangeError) padEnd(target: int, pad?: str): str;
     concat(other: str): str;
-    substr(start: int, length?: int): str;
     isEmpty(): bool;
     isBlank(): bool;
     /** ASCII digits only, so `isDigit` true means `toInt` succeeds. */

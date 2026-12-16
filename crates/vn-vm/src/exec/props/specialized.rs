@@ -133,7 +133,6 @@ fn enum_variant_property(
             | MemberKey::EndsWith
             | MemberKey::CharCodeAt
             | MemberKey::Substring
-            | MemberKey::Substr
             | MemberKey::At
             | MemberKey::LastIndexOf
             | MemberKey::Message

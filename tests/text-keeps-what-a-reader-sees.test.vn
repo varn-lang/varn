@@ -62,3 +62,19 @@ await describe("324 normalization, titlecase and character codes are exact", asy
         expect(() => "".charCodeAt(0)).toThrow("out of range");
     });
 });
+
+await describe("325 replaceAll with an empty pattern and one slicing contract", async () => {
+    await it("an empty pattern matches at every character boundary", async () => {
+        expect("abc".replaceAll("", "-")).toBe("-a-b-c-");
+        expect("".replaceAll("", "-")).toBe("-");
+        expect("a\u{1F600}".replaceAll("", "|")).toBe("|a|\u{1F600}|");
+        expect("abc".replace("", "-")).toBe("-abc");
+    });
+
+    await it("slice is the only way to take a range and it never invents text", async () => {
+        expect("abcdef".slice(2, 5)).toBe("cde");
+        expect("abcdef".slice(-2)).toBe("ef");
+        expect(() => "abc".slice(1, 99)).toThrow("outside");
+        expect(() => "abc".slice(2, 1)).toThrow("outside");
+    });
+});

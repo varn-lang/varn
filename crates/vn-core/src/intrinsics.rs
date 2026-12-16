@@ -51,7 +51,6 @@ crate::named_enum! {
         EndsWith => "endsWith",
         CharCodeAt => "charCodeAt",
         Substring => "substring",
-        Substr => "substr",
         At => "at",
         LastIndexOf => "lastIndexOf",
         Message => "message",
