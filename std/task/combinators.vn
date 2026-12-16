@@ -62,16 +62,18 @@ export namespace Task {
         await yieldTask$();
     }
 
-    export async function all<T>(tasks: Array<Task<T>>): Task<Array<T>> {
-        return await parallel$(tasks);
+    export async function all<T>(tasks: ReadonlyArray<Task<T>>): Task<Array<T>> {
+        return await parallel$<T>(tasks);
     }
 
-    export async function allSettled<T>(tasks: Array<Task<T>>): Task<Array<Result<T, Error>>> {
+    export async function allSettled<T>(
+        tasks: ReadonlyArray<Task<T>>
+    ): Task<Array<Result<T, Error>>> {
         const wrappedTasks: Array<Task<Result<T, Error>>> = [];
         for(let i = 0; i < tasks.length; i = i + 1) {
             wrappedTasks.push(wrapSettledOne(tasks[i]));
         }
-        return await parallel$(wrappedTasks);
+        return await parallel$<Result<T, Error>>(wrappedTasks);
     }
 
     export async function timeout<T>(task: Task<T>, ms: int): Task<T> {

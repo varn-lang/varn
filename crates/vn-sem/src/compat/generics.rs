@@ -113,7 +113,10 @@ pub(super) fn generic_arms(
             let views_given = vn_core::BuiltinType::identify(n1, o1)
                 .and_then(vn_core::BuiltinType::mutable_counterpart)
                 .is_some_and(|mutable| vn_core::BuiltinType::identify(n2, o2) == Some(mutable));
-            if views_given {
+            let started_given = vn_core::BuiltinType::identify(n1, o1)
+                .and_then(vn_core::BuiltinType::started_counterpart)
+                .is_some_and(|started| vn_core::BuiltinType::identify(n2, o2) == Some(started));
+            if views_given || started_given {
                 return Some(args_fit(
                     bind,
                     n1,

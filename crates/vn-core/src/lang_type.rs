@@ -206,6 +206,24 @@ impl BuiltinType {
         }
     }
 
+    pub const fn started_counterpart(self) -> Option<Self> {
+        match self {
+            Self::Task => Some(Self::TaskHandle),
+            Self::TaskHandle
+            | Self::Array
+            | Self::Map
+            | Self::Set
+            | Self::ReadonlyArray
+            | Self::ReadonlyMap
+            | Self::ReadonlySet
+            | Self::Range
+            | Self::Bytes
+            | Self::Generator
+            | Self::AsyncGenerator
+            | Self::Class => None,
+        }
+    }
+
     pub const fn mutable_counterpart(self) -> Option<Self> {
         match self {
             Self::ReadonlyArray => Some(Self::Array),

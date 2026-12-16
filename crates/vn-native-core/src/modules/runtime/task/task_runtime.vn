@@ -7,9 +7,7 @@ export declare function spawn$<T>(
 @capability()
 export declare function sleep$(ms: int): TaskHandle<void>;
 @capability()
-export declare function parallel$<T>(tasks: Array<Task<T> >): TaskHandle<Array<T> >;
-@capability()
-export declare function gather$<T>(handles: Array<TaskHandle<T> >): TaskHandle<Array<T> >;
+export declare function parallel$<T>(tasks: ReadonlyArray<Task<T> >): TaskHandle<Array<T> >;
 @capability()
 export declare function cancelTask$<T>(handle: TaskHandle<T>): void;
 @capability()

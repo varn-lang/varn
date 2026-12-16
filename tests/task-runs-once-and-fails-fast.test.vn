@@ -42,6 +42,17 @@ await describe("332 a Task runs once and Task.all stops at the first failure", a
         expect(ran).toBe(0);
     });
 
+    await it("Task.all takes started handles and unstarted tasks alike", async () => {
+        const handles = [spawn(work(1)), spawn(work(1))];
+        const fromHandles = await Task.all(handles);
+        expect(fromHandles.length).toBe(2);
+        const mixed = [work(1), spawn(work(1))];
+        const fromMixed = await Task.all(mixed);
+        expect(fromMixed.length).toBe(2);
+        const settled = await Task.allSettled(handles);
+        expect(settled.length).toBe(2);
+    });
+
     await it("a group runs each task once, from the moment it is spawned", async () => {
         ran = 0;
         using group = new TaskGroup<int>();

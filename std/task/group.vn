@@ -1,5 +1,5 @@
 import { CancelledError, TimeoutError } from "std:error";
-import { gather$, sleep$ } from "runtime:task";
+import { parallel$, sleep$ } from "runtime:task";
 import { cancel, spawn, Task } from "std:task/combinators";
 
 async function timeoutJoin<T>(ms: int): Task<T> {
@@ -46,7 +46,7 @@ export class TaskGroup<T> {
 
     async runAll(): Task<Array<T>> {
         try {
-            const res = await gather$(this.tasks);
+            const res = await parallel$<T>(this.tasks);
             this._runFinally();
             return res;
         } catch(e) {

@@ -37,8 +37,23 @@ pub(crate) fn collect_type_inferences(
                 *entry = Type::union(vec![*entry, *actual], table);
             }
         }
-        TypeKind::Generic(_, e_args, _) => {
-            if let TypeKind::Generic(_, a_args, _) = table.get(actual.0) {
+        TypeKind::Generic(e_name, e_args, e_origin) => {
+            let reads_array = vn_core::BuiltinType::identify(e_name, e_origin).is_some_and(|b| {
+                b.mutable_counterpart().unwrap_or(b) == vn_core::BuiltinType::Array
+            });
+            if reads_array
+                && let TypeKind::Array(a_inner) = table.get(actual.0)
+                && let [e_inner] = table.get_list(e_args).to_vec()[..]
+            {
+                collect_type_inferences(
+                    &Type::resolved(e_inner),
+                    &Type::resolved(a_inner),
+                    params,
+                    out,
+                    table,
+                    interner,
+                );
+            } else if let TypeKind::Generic(_, a_args, _) = table.get(actual.0) {
                 let e_ids = table.get_list(e_args).to_vec();
                 let a_ids = table.get_list(a_args).to_vec();
                 for (ea, aa) in e_ids.iter().zip(a_ids.iter()) {
