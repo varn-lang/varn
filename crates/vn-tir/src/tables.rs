@@ -184,10 +184,17 @@ pub struct VariantInfo {
     pub field_names: Vec<Arc<str>>,
 }
 
+pub fn variant_global(enum_id: crate::EnumId, variant: &str) -> Arc<str> {
+    Arc::from(format!(
+        "{}{}.{variant}",
+        vn_core::well_known::ENUM_VARIANT_PREFIX,
+        enum_id.0
+    ))
+}
+
 #[derive(Debug, Clone)]
 pub struct EnumInfo {
     pub name: Arc<str>,
-    pub binding: Option<Arc<str>>,
     pub variants: Vec<VariantInfo>,
     pub fields: Vec<FieldInfo>,
     pub members: Vec<VtableEntry>,
@@ -228,12 +235,6 @@ impl EnumInfo {
 
     pub fn variant_at(&self, tag: i64) -> Option<&VariantInfo> {
         self.variants.iter().find(|v| v.tag == tag)
-    }
-
-    pub fn variant_global(&self, variant: &str) -> Option<Arc<str>> {
-        self.binding
-            .as_ref()
-            .map(|binding| Arc::from(format!("{binding}.{variant}")))
     }
 }
 

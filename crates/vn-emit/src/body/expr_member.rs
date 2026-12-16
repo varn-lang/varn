@@ -310,10 +310,7 @@ impl<'a> FnEmitter<'a> {
             return read;
         }
 
-        if let Some((enum_id, tag)) = self
-            .enum_variant(object, &name)
-            .or_else(|| self.enum_variant_of_global(&obj, ty, &name))
-        {
+        if let Some((enum_id, tag)) = self.enum_variant_of(&obj, &name) {
             return TirExpr {
                 kind: TirExprKind::MakeVariant { args: vec![] },
                 ty: BackendTy::Enum(enum_id),

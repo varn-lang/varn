@@ -7,13 +7,8 @@ use vn_tir::{BackendTy, DynReason, Resolution, Span, TirArg, TirExpr, TirExprKin
 
 impl<'a> FnEmitter<'a> {
     fn enum_from_raw(&mut self, recv: &TirExpr, raw: TirExpr, span: Span) -> Option<TirExpr> {
-        let BackendTy::Enum(id) = recv.ty else {
-            return None;
-        };
-        let info = self.m.enums.get(id.0 as usize)?;
-        let class_name = info.binding.as_ref().unwrap_or(&info.name);
-        if !Self::is_class_ref(recv, class_name, self.m.globals)
-            || info.member_slot(vn_core::MemberKey::From.name()).is_some()
+        let (id, info) = self.enum_object_of(recv)?;
+        if info.member_slot(vn_core::MemberKey::From.name()).is_some()
             || info.static_slot(vn_core::MemberKey::From.name()).is_some()
             || info.variants.iter().any(|v| !v.payload.is_empty())
         {

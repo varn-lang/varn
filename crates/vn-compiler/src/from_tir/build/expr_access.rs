@@ -75,7 +75,7 @@ impl<'m> Builder<'m> {
         let info = self.tir.enum_info(enum_id).ok_or_else(unsupported)?;
         let global = info
             .variant_at(tag)
-            .and_then(|variant| info.variant_global(&variant.name))
+            .map(|variant| vn_tir::variant_global(enum_id, &variant.name))
             .ok_or_else(unsupported)?;
         let slot = self.gslot(&global).ok_or_else(unsupported)?;
         Ok(self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::Enum(enum_id)))

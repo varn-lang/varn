@@ -89,6 +89,7 @@ pub fn emit_module(
         names: global_names,
         nested,
         first_nested_ordinal,
+        enum_objects,
     } = module_globals::assign_global_slots(
         program,
         ast_arena,
@@ -126,6 +127,7 @@ pub fn emit_module(
         classes: &classes,
         enums: &enums,
         globals: &global_slots,
+        enum_objects: &enum_objects,
         fns: &fn_index,
         scoped_fns: &scoped_direct,
         namespaces: &namespace_scope,
@@ -229,8 +231,12 @@ pub fn emit_module(
                 vn_tir::TirImportKind::Namespace => false,
             };
             if binds_enum {
-                spec.variants =
-                    module_globals::imported_variants(&enums, &global_slots, &spec.local);
+                spec.variants = module_globals::imported_variants(
+                    &enums,
+                    &global_slots,
+                    &enum_objects,
+                    &spec.local,
+                );
             }
         }
     }

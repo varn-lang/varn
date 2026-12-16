@@ -25,7 +25,8 @@ pub use module::{
 
 mod tables;
 pub use tables::{
-    Ancestry, ClassInfo, EnumInfo, FieldInfo, Signature, StaticInfo, VariantInfo, VtableEntry,
+    variant_global, Ancestry, ClassInfo, EnumInfo, FieldInfo, Signature, StaticInfo, VariantInfo,
+    VtableEntry,
 };
 
 mod verify;

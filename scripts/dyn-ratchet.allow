@@ -175,7 +175,6 @@ tests/array-search-equality.test.vn|type parameter|0|0|1
 tests/array-sort-expansion.test.vn|runtime|0|0|1
 tests/array-sort-expansion.test.vn|type parameter|0|0|1
 tests/array-splice.test.vn|type parameter|0|0|1
-tests/array-variadic-push.test.vn|core member|0|1|0
 tests/array-variadic-push.test.vn|type parameter|0|0|1
 tests/arrays.test.vn|type parameter|0|0|1
 tests/as-checks-narrowing-at-runtime.test.vn|declared|4|0|1
@@ -498,7 +497,6 @@ tests/http-server-framing.test.vn|type parameter|0|0|1
 tests/http-server-framing.test.vn|union|3|0|0
 tests/http-server-sends-response-headers.test.vn|type parameter|0|0|1
 tests/http-server-sends-response-headers.test.vn|union|1|0|0
-tests/implicit-constructor-chain.test.vn|core member|0|1|0
 tests/implicit-constructor-chain.test.vn|runtime|1|0|0
 tests/implicit-constructor-chain.test.vn|type parameter|0|0|1
 tests/implicit-extensions-test.test.vn|interface|4|0|0
@@ -693,7 +691,6 @@ tests/namespace-members.test.vn|type parameter|0|0|1
 tests/namespace-types.test.vn|declared|4|0|1
 tests/namespace-types.test.vn|runtime|1|0|0
 tests/namespace-types.test.vn|type parameter|0|0|1
-tests/namespaces-across-modules.test.vn|core member|0|1|0
 tests/namespaces-across-modules.test.vn|declared|2|0|1
 tests/namespaces-across-modules.test.vn|type parameter|0|0|1
 tests/nan-has-one-equality-per-purpose.test.vn|type parameter|0|0|1

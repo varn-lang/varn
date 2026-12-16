@@ -41,7 +41,6 @@ pub struct CheckedParam {
 pub struct ForeignEnum {
     pub name: Arc<str>,
     pub origin: Arc<str>,
-    pub binding: Option<Arc<str>>,
     pub type_params: Vec<Arc<str>>,
     pub variants: Vec<ForeignVariant>,
     pub members: Vec<ForeignEnumMember>,

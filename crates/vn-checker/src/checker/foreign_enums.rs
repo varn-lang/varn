@@ -62,27 +62,11 @@ impl Checker<'_> {
                         .collect()
                 })
                 .unwrap_or_default();
-            let binding = bind
-                .global_symbols()
-                .find(|s| {
-                    s.origin_module
-                        .is_some_and(|m| self.resolve_bind_atom(bind, m) == origin)
-                        && s.original_name
-                            .is_some_and(|n| self.resolve_bind_atom(bind, n) == name)
-                })
-                .map(|s| self.resolve_bind_atom(bind, s.name))
-                .or_else(|| {
-                    self.resolver
-                        .library()
-                        .is_prelude_module(&origin)
-                        .then(|| name.clone())
-                });
             found.insert(
                 key,
                 ForeignEnum {
                     name,
                     origin,
-                    binding,
                     type_params,
                     variants,
                     members,

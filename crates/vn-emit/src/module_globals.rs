@@ -153,27 +153,31 @@ pub(super) struct GlobalSlots {
     pub(super) names: Vec<Arc<str>>,
     pub(super) nested: NestedTypes,
     pub(super) first_nested_ordinal: u32,
+    pub(super) enum_objects: FxHashMap<u32, EnumId>,
 }
 
 pub(super) fn imported_variants(
     enums: &[EnumInfo],
     slots: &FxHashMap<Arc<str>, u32>,
+    enum_objects: &FxHashMap<u32, EnumId>,
     local: &str,
 ) -> Vec<vn_tir::TirImportedVariant> {
-    enums
+    let Some((enum_id, info)) = slots
+        .get(local)
+        .and_then(|slot| enum_objects.get(slot))
+        .and_then(|id| Some((*id, enums.get(id.0 as usize)?)))
+    else {
+        return Vec::new();
+    };
+    info.variants
         .iter()
-        .filter(|info| info.binding.as_deref() == Some(local))
-        .flat_map(|info| {
-            info.variants
-                .iter()
-                .enumerate()
-                .filter_map(|(slot, variant)| {
-                    let global = slots.get(&info.variant_global(&variant.name)?)?;
-                    Some(vn_tir::TirImportedVariant {
-                        slot: u16::try_from(slot).ok()?,
-                        global: *global,
-                    })
-                })
+        .enumerate()
+        .filter_map(|(slot, variant)| {
+            let global = slots.get(&vn_tir::variant_global(enum_id, &variant.name))?;
+            Some(vn_tir::TirImportedVariant {
+                slot: u16::try_from(slot).ok()?,
+                global: *global,
+            })
         })
         .collect()
 }
@@ -250,10 +254,25 @@ pub(super) fn assign_global_slots(
             let slot = globals.len() as u32;
             let held = match declared_type(names, &name) {
                 Some(declared) => BackendTy::ClassObject(types.intern(declared)),
-                None => member_types
-                    .get(name.as_ref())
-                    .map(|ty| lower_global(&name, ty, &bind.ty_table, interner, types, names))
-                    .unwrap_or_else(|| unreachable!("the binder types every module global")),
+                None => {
+                    let lowered = member_types
+                        .get(name.as_ref())
+                        .map(|ty| lower_global(&name, ty, &bind.ty_table, interner, types, names))
+                        .unwrap_or_else(|| unreachable!("the binder types every module global"));
+                    let own_name = |path: &str| path.rsplit("::").next().map(str::to_owned);
+                    let names_itself = if let BackendTy::Enum(id) = lowered {
+                        enums
+                            .get(id.0 as usize)
+                            .is_some_and(|info| own_name(&info.name) == own_name(&name))
+                    } else {
+                        false
+                    };
+                    if names_itself {
+                        BackendTy::ClassObject(types.intern(lowered))
+                    } else {
+                        lowered
+                    }
+                }
             };
             globals.push(held);
             global_slots.insert(name, slot);
@@ -280,18 +299,24 @@ pub(super) fn assign_global_slots(
         globals.push(BackendTy::ClassObject(types.intern(declared)));
         global_slots.insert(name, slot);
     }
-    for (id, info) in enums.iter().enumerate() {
-        if !info
-            .binding
-            .as_ref()
-            .is_some_and(|binding| global_slots.contains_key(binding))
+    let mut enum_objects: FxHashMap<u32, EnumId> = FxHashMap::default();
+    for (slot, held) in globals.iter().enumerate() {
+        if let BackendTy::ClassObject(instance) = held
+            && let BackendTy::Enum(id) = types.get(*instance)
         {
-            continue;
+            enum_objects.insert(slot as u32, id);
         }
+    }
+    let mut reachable: Vec<EnumId> = enum_objects.values().copied().collect();
+    reachable.sort_by_key(|id| id.0);
+    reachable.dedup();
+    for enum_id in reachable {
+        let id = enum_id.0 as usize;
+        let Some(info) = enums.get(id) else {
+            continue;
+        };
         for variant in &info.variants {
-            let Some(global) = info.variant_global(&variant.name) else {
-                continue;
-            };
+            let global = vn_tir::variant_global(enum_id, &variant.name);
             let held = if variant.payload.is_empty() {
                 BackendTy::Enum(EnumId(id as u32))
             } else {
@@ -315,5 +340,6 @@ pub(super) fn assign_global_slots(
         names: global_names,
         nested,
         first_nested_ordinal,
+        enum_objects,
     }
 }

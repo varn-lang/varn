@@ -354,9 +354,8 @@ impl<'m> Builder<'m> {
             .find(|v| v.tag == tag)
             .map(|v| v.name.clone())
             .ok_or(OptError::Unsupported("from_tir: variant out of range"))?;
-        let slot = ei
-            .variant_global(&vname)
-            .and_then(|global| self.gslot(&global))
+        let slot = self
+            .gslot(&vn_tir::variant_global(enum_id, &vname))
             .ok_or(OptError::Unsupported("from_tir: variant without a slot"))?;
         let variant = self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::Enum(enum_id));
         if args.is_empty() {

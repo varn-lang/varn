@@ -171,17 +171,8 @@ impl<'a> FnEmitter<'a> {
         {
             return bound;
         }
-        if let BackendTy::Enum(id) = obj.ty.non_nullable(self.tt)
-            && let Some(info) = self.m.enums.get(id.0 as usize)
-            && Self::is_class_ref(
-                &obj,
-                info.binding.as_ref().unwrap_or(&info.name),
-                self.m.globals,
-            )
+        if let Some((id, info)) = self.enum_object_of(&obj)
             && let Some(variant) = info.variants.iter().find(|v| v.name == name)
-            && info
-                .variant_global(&variant.name)
-                .is_some_and(|global| self.m.globals.contains_key(&global))
         {
             return TirExpr {
                 kind: TirExprKind::Field {

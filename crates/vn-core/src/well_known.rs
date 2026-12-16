@@ -11,6 +11,7 @@ pub const RECORD: &str = "Record";
 pub const MAIN_SLOT: u32 = 0;
 
 pub const WILDCARD_MODULE: &str = "*";
+pub const ENUM_VARIANT_PREFIX: &str = "<enum>";
 pub const CLOSURE_NAME: &str = "<closure>";
 pub const BOUND_RECEIVER: &str = "<receiver>";
 

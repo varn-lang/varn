@@ -3,47 +3,9 @@ use vn_core::ast::{Arg, AstId, ExprId, ExprKind};
 use vn_tir::{BackendTy, EnumId, Resolution, Span, TirExpr, TirExprKind};
 
 impl<'a> FnEmitter<'a> {
-    pub(super) fn enum_variant(&self, object: ExprId, variant: &str) -> Option<(EnumId, i64)> {
-        let ExprKind::Identifier { name } = &self.ast_arena.expr(object).kind else {
-            return None;
-        };
-        let name = self.m.interner.resolve(*name);
-        let at = self.m.enums.iter().position(|info| {
-            info.binding.as_deref() == Some(name)
-                && info
-                    .variant_global(variant)
-                    .is_some_and(|global| self.m.globals.contains_key(&global))
-        })?;
-        self.variant_of(EnumId(at as u32), variant)
-    }
-
-    pub(super) fn enum_variant_of_global(
-        &self,
-        object: &TirExpr,
-        ty: BackendTy,
-        variant: &str,
-    ) -> Option<(EnumId, i64)> {
-        let Resolution::GlobalSlot(slot) = object.res else {
-            return None;
-        };
-        let (BackendTy::Enum(enum_id), BackendTy::Enum(held)) = (ty, object.ty) else {
-            return None;
-        };
-        let own_name = |name: &str| name.rsplit("::").next().map(str::to_owned);
-        let enum_name = own_name(&self.m.enums.get(held.0 as usize)?.name);
-        let names_the_enum =
-            self.m.globals.iter().any(|(key, value)| {
-                *value == slot && own_name(key) == enum_name && enum_id == held
-            });
-        let has_slot = self
-            .m
-            .enums
-            .get(enum_id.0 as usize)
-            .and_then(|info| info.variant_global(variant))
-            .is_some_and(|global| self.m.globals.contains_key(&global));
-        (names_the_enum && has_slot)
-            .then(|| self.variant_of(enum_id, variant))
-            .flatten()
+    pub(super) fn enum_variant_of(&self, object: &TirExpr, variant: &str) -> Option<(EnumId, i64)> {
+        let (enum_id, _) = self.enum_object_of(object)?;
+        self.variant_of(enum_id, variant)
     }
 
     pub(super) fn bare_variant(&mut self, e: ExprId, variant: &str) -> Option<(EnumId, i64)> {

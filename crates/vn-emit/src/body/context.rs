@@ -24,6 +24,7 @@ pub(crate) struct ModuleCtx<'a> {
     pub enums: &'a [EnumInfo],
 
     pub globals: &'a FxHashMap<Arc<str>, u32>,
+    pub enum_objects: &'a FxHashMap<u32, vn_tir::EnumId>,
 
     pub fns: &'a FxHashMap<Atom, (u32, u32)>,
     pub scoped_fns: &'a FxHashMap<Arc<str>, (u32, u32)>,

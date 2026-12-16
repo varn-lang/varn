@@ -72,9 +72,8 @@ impl<'m> Builder<'m> {
                 member: variant_v,
                 kind: vn_core::MemberDef::Method { is_static: true },
             });
-            if let Some(slot) = enum_info
-                .and_then(|ei| ei.variant_global(&v.name))
-                .and_then(|global| self.gslot(&global))
+            if let Some(enum_id) = def.enum_id
+                && let Some(slot) = self.gslot(&vn_tir::variant_global(enum_id, &v.name))
             {
                 self.emit_effect(SsaOp::StoreGlobalIdx {
                     slot,
