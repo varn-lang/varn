@@ -54,7 +54,7 @@ natives! {
                 NativeError::range_error(format!("toFixed: digits must be within 0..={}", vn_core::FIXED_MAX_DIGITS))
             })?;
             Ok(match get_decimal(ctx, this) {
-                Some(d) => d.with_scale_round(places as i64, RoundingMode::HalfEven).to_plain_string(),
+                Some(d) => d.with_scale_round(places as i64, RoundingMode::HalfUp).to_plain_string(),
                 None => "0".to_string(),
             })
         },
@@ -70,7 +70,7 @@ natives! {
         negate(ctx, this) => match get_decimal(ctx, this) { Some(d) => alloc_decimal(ctx, -d), None => VmValue::null() },
         ceil(ctx, this) => rounded(ctx, this, RoundingMode::Ceiling),
         floor(ctx, this) => rounded(ctx, this, RoundingMode::Floor),
-        round(ctx, this) => rounded(ctx, this, RoundingMode::HalfEven),
+        round(ctx, this) => rounded(ctx, this, RoundingMode::HalfUp),
         trunc(ctx, this) => rounded(ctx, this, RoundingMode::Down),
         fract(ctx, this) => {
             match get_decimal(ctx, this) {

@@ -825,6 +825,7 @@ tests/rest-params-in-async-and-generator-methods.test.vn|runtime|1|0|1
 tests/rest-params-in-async-and-generator-methods.test.vn|type parameter|0|0|1
 tests/result-extensions.test.vn|runtime|0|0|1
 tests/result-extensions.test.vn|type parameter|2|0|3
+tests/rounding-and-f32-limits.test.vn|type parameter|0|0|1
 tests/runtime-error-across-await.test.vn|declared|3|0|1
 tests/runtime-error-across-await.test.vn|runtime|4|0|1
 tests/runtime-error-across-await.test.vn|type parameter|0|0|1

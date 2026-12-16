@@ -1,0 +1,23 @@
+import { describe, it, expect } from "std:test";
+
+await describe("322 one rounding rule and the true f32 range", async () => {
+    await it("round and toFixed send a tie away from zero for float and decimal alike", async () => {
+        const ties: float[] = [0.5, 1.5, 2.5, -0.5, -2.5];
+        const wanted = ["1", "2", "3", "-1", "-3"];
+        for(let i = 0; i < ties.length; i = i + 1) {
+            expect(ties[i].toFixed(0)).toBe(wanted[i]);
+            expect(ties[i].round().toFixed(0)).toBe(wanted[i]);
+            const exact = decimal.parse(ties[i].toString());
+            expect(exact.toFixed(0)).toBe(wanted[i]);
+            expect(exact.round().toString()).toBe(wanted[i]);
+        }
+    });
+
+    await it("an f32 literal may be the largest f32 as every language writes it", async () => {
+        const largest: f32 = 3.4028235e38;
+        const smallest: f32 = 1e-45;
+        expect(largest.toString()).toBe("3.4028235e38");
+        expect(smallest.toString()).toBe("1e-45");
+        expect((largest + largest).toString()).toBe("Infinity");
+    });
+});

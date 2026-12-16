@@ -137,7 +137,7 @@ pub fn float_literal_adopts(target: &Type, value: f64, table: &CheckerTyTable) -
 pub fn float_literal_adoption(target: &Type, value: f64, table: &CheckerTyTable) -> Option<Type> {
     match table.get(target.0) {
         TypeKind::Primitive(vn_core::LangPrimitive::Num(vn_core::NumKind::Float(k))) => {
-            (k != vn_core::FloatKind::F64 && value.is_finite() && value.abs() <= k.max_finite())
+            (k != vn_core::FloatKind::F64 && value.is_finite() && k.round(value).is_finite())
                 .then_some(Type::num(vn_core::NumKind::Float(k)))
         }
         TypeKind::Union(list) => {
