@@ -102,5 +102,5 @@ pub enum PreparedCall {
 mod args;
 mod prepare;
 
-pub use args::{bundle_rest_args, expand_spread_args};
+pub use args::{bundle_rest_args, expand_spread_args, push_spread_elements};
 pub use prepare::{prepare_call, try_prepare_call_fast};

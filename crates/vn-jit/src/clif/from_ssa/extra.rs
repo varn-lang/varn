@@ -68,11 +68,11 @@ pub(super) fn try_emit(
         invoke::extension_call(b, ctx, values, func, *slot, *recv, args)
     } else if let SsaOp::CallNativeSpread {
         object,
-        args,
+        array,
         op_id,
     } = op
     {
-        invoke::call_native_spread(b, ctx, values, *object, args, *op_id)
+        invoke::call_native_spread(b, ctx, values, *object, *array, *op_id)
     } else if let SsaOp::CallSpread {
         callee,
         receiver,

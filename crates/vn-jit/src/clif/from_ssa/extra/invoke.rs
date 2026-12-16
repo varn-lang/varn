@@ -121,23 +121,15 @@ pub(super) fn call_native_spread(
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     object: ValueId,
-    args: &[vn_types::ssa::SsaSpread],
+    array: ValueId,
     op_id: u64,
 ) -> Result<Option<Option<Out>>, String> {
     let ectx = exec_ctx(ctx);
     let h = ctx.helpers;
-    let mut vals = Vec::with_capacity(args.len() + 1);
-    vals.push(boxed_value(b, ctx, values, object)?);
-    for s in args {
-        let v = boxed_value(b, ctx, values, s.value)?;
-        if s.spread {
-            let (t, p) = b.ins().isplit(v);
-            crate::clif::from_ssa::exceptions::call_checked(b, ctx, h.wrap_spread, &[ectx, t, p])?;
-            vals.push(native(b, ectx, h));
-        } else {
-            vals.push(v);
-        }
-    }
+    let vals = [
+        boxed_value(b, ctx, values, object)?,
+        boxed_value(b, ctx, values, array)?,
+    ];
     let (addr, _) = stage(b, ctx, &vals);
     let slot = {
         let mut natives = ctx.natives.borrow_mut();

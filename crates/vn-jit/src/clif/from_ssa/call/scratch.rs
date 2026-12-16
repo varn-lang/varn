@@ -46,8 +46,8 @@ fn scratch_need(op: &vn_types::ssa::SsaOp) -> usize {
     if let vn_types::ssa::SsaOp::CallSpread { args, .. } = op {
         return args.len();
     }
-    if let vn_types::ssa::SsaOp::CallNativeSpread { args, .. } = op {
-        return args.len() + 1;
+    if let vn_types::ssa::SsaOp::CallNativeSpread { .. } = op {
+        return 2;
     }
     if let vn_types::ssa::SsaOp::IntrinsicCall { args, .. } = op {
         return args.len() + 1;

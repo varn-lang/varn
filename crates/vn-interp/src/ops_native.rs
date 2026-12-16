@@ -87,11 +87,9 @@ pub(crate) fn exec_native_op(
             let receiver = cx.stack.box_reg(base, first_reg);
 
             let result = if op == OpCode::CallNativeOpSpread {
-                let staged: Vec<_> = (0..total - 1)
-                    .map(|i| cx.stack.box_reg(base, first_reg + 1 + i))
-                    .collect();
-                let mut expanded = Vec::with_capacity(staged.len());
-                vn_vm::exec::calls::expand_spread_args(&mut cx.heap, staged, &mut expanded);
+                let array = cx.stack.box_reg(base, first_reg + 1);
+                let mut expanded = Vec::new();
+                vn_vm::exec::calls::push_spread_elements(&mut cx.heap, array, &mut expanded);
                 (cx.call_native_with_receiver(
                     f,
                     mask,

@@ -258,21 +258,10 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         }
         SsaOp::CallNativeSpread {
             object,
-            args,
+            array,
             op_id,
         } => {
-            let a = args
-                .iter()
-                .map(|a| {
-                    if a.spread {
-                        format!("...{}", val(a.value))
-                    } else {
-                        val(a.value)
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!("nativespread #{op_id} {}({a})", val(*object))
+            format!("nativespread #{op_id} {}(...{})", val(*object), val(*array))
         }
         SsaOp::CallSpread {
             callee,

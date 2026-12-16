@@ -47,12 +47,8 @@ pub(crate) extern "C" fn jit_call_native_spread_window(
             .unwrap_or(0);
         ctx_ref.record_call_native(f, None);
         let staged = std::slice::from_raw_parts(window, total);
-        let mut args = Vec::with_capacity(total);
-        crate::exec::calls::expand_spread_args(
-            &mut ctx_ref.heap,
-            staged.iter().copied(),
-            &mut args,
-        );
+        let mut args = vec![staged[0]];
+        crate::exec::calls::push_spread_elements(&mut ctx_ref.heap, staged[1], &mut args);
         match ctx_ref.invoke_native(f, mask, &args) {
             Ok(v) => {
                 ctx_ref.jit.native_result = v;

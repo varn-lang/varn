@@ -199,10 +199,23 @@ impl<'m> Builder<'m> {
             && args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_)))
         {
             let (spread_args, _) = self.lower_spreadable(args)?;
+            let array = match spread_args.as_slice() {
+                [only]
+                    if only.spread && matches!(self.value_ty(only.value), BackendTy::Array(_)) =>
+                {
+                    only.value
+                }
+                _ => self.emit(
+                    SsaOp::BuildArraySpread {
+                        elements: spread_args,
+                    },
+                    BackendTy::Dynamic(DynReason::Boxed),
+                ),
+            };
             return Ok(self.emit(
                 SsaOp::CallNativeSpread {
                     object: r,
-                    args: spread_args,
+                    array,
                     op_id: *op_id,
                 },
                 ty,

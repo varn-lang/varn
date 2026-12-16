@@ -269,10 +269,10 @@ pub(super) fn emit_value(
 
         SsaOp::CallNativeSpread {
             object,
-            args,
+            array,
             op_id,
         } => {
-            calls::emit_call_native_spread(chunk, d, *object, args, *op_id, reg, call_base, line);
+            calls::emit_call_native_spread(chunk, d, *object, *array, *op_id, reg, call_base, line);
         }
 
         SsaOp::CallSpread {
