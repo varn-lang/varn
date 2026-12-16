@@ -1,4 +1,7 @@
-"""Checks Varn arithmetic against Python as an independent oracle.
+"""Checks Varn arithmetic against independent references.
+
+Integers use Rust (checked_*), the model Varn follows; floats, bigint and f32 use
+Python only as exact arithmetic (IEEE 754 doubles, unbounded integers).
 
 Each generator writes <name>.vn (a program printing one result per line) and
 <name>.exp (what Python computes). This runner executes the program with the
@@ -41,7 +44,11 @@ def same(name, want, got):
 failed = 0
 for name in ("ints", "floats", "bigint", "f32"):
     work = tempfile.mkdtemp(prefix="vn-oracle-")
-    subprocess.run([sys.executable, os.path.join(HERE, name + ".py")], cwd=work, check=True, capture_output=True)
+    if name == "ints":
+        subprocess.run(["rustc", "--edition", "2021", "-O", "-o", os.path.join(work, "ints.exe"), os.path.join(HERE, "ints.rs")], check=True, capture_output=True)
+        subprocess.run([os.path.join(work, "ints.exe")], cwd=work, check=True)
+    else:
+        subprocess.run([sys.executable, os.path.join(HERE, name + ".py")], cwd=work, check=True, capture_output=True)
     want = open(os.path.join(work, name + ".exp")).read().replace("\r", "").split("\n")
     for mode, env in (("jit", {}), ("interp", {"VN_NO_JIT": "1"})):
         run = subprocess.run([VN, "run", name + ".vn"], cwd=work, capture_output=True, text=True, env={**os.environ, **env})

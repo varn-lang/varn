@@ -143,6 +143,33 @@ manda el código (Ley 12).
   (`compound-assignment-operators.test.vn`, `compound-on-bool.vn`,
   `compound-on-a-unique-type.vn`).
 
+### Modelo de referencia numérico
+
+Varn copia, por área, el lenguaje cuya semántica es la mejor para él, y lo
+comprueba contra una referencia independiente (`scripts/oracle/run.py`):
+
+- **Enteros de ancho fijo: Rust.** Operar es comprobado (`checked_*`), la división
+  trunca hacia cero, `%` toma el signo del dividendo y no hay conversión implícita
+  entre tipos. Un `as` que estrecha fuera de rango lanza `IntegerOverflow` (Rust
+  envuelve), y `abs(MIN)` y `MIN / -1` también. Una sola salida de Rust: `MIN % -1`
+  es `0`, porque el valor existe y cabe; Rust lo trata como desbordamiento por
+  herencia de `idiv`.
+- **Desplazamientos: Swift.** Desplazar de más descarta los bits (o rellena con el
+  signo), sin error ni comportamiento indefinido; solo la cantidad fuera de 0..=63
+  es un error.
+- **`float` y `f32`: IEEE 754.** Cada operación redondea al ancho del tipo,
+  `x / 0.0` da infinito o NaN, y el texto es el más corto que reconstruye el valor
+  (exponente desde `1e21` y por debajo de `1e-7`). Un literal `f32` cabe si
+  redondearlo a `f32` es finito (`3.4028235e38` compila).
+- **`bigint`: enteros exactos de Python.** Sin desbordamiento; `/` y `%` truncan
+  como en `int`.
+- **`decimal`: IEEE 754 decimal128 y `BigDecimal`.** `+ - *` son exactos, `/` rinde
+  34 dígitos con mitad al par y no existe el cero negativo.
+- **`round`, `toFixed`:** un empate se aleja de cero en `float` y en `decimal`
+  (como JavaScript y Rust); la mitad al par queda solo en la división decimal.
+- **Texto de un entero en base:** `toHex`, `toBinary` y `toOctal` dan signo y
+  magnitud (`-ff`), no complemento a dos.
+
 ## 4. Funciones y llamadas
 
 - Un argumento posicional ocupa su posición y un argumento con nombre no puede
