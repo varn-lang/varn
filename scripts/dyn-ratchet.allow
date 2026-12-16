@@ -18,7 +18,7 @@ std/encoding/json.vn|declared|2|0|0
 std/encoding/json.vn|runtime|0|0|1
 std/encoding/json.vn|type parameter|2|0|2
 std/encoding/json.vn|union|1|0|1
-std/encoding/msgpack.vn|union|29|0|9
+std/encoding/msgpack.vn|union|30|0|9
 std/encoding/toml.vn|declared|2|0|0
 std/encoding/toml.vn|runtime|0|0|1
 std/ffi/library.vn|runtime|4|0|0
@@ -682,6 +682,8 @@ tests/methods-that-ignore-this-run-frameless.test.vn|type parameter|0|0|1
 tests/module-graph-artifact-is-deterministic.test.vn|type parameter|0|0|1
 tests/module-inline-ladder.test.vn|type parameter|0|0|1
 tests/module-locals.test.vn|type parameter|0|0|1
+tests/msgpack-floats.test.vn|type parameter|0|0|1
+tests/msgpack-floats.test.vn|union|17|0|0
 tests/multi-catch.test.vn|runtime|49|0|10
 tests/multi-catch.test.vn|type parameter|0|0|1
 tests/multi-catch.test.vn|union|1|0|1
