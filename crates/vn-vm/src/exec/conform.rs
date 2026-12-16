@@ -288,7 +288,7 @@ pub(crate) fn decode(
     witnesses: &[VmValue],
 ) -> NativeFnResult {
     let desc = parse_descriptor(text)?;
-    let projected = crate::exec::decode::project(heap, stack_floor, value, &desc);
+    let projected = crate::exec::decode::project(heap, stack_floor, value, &desc, witnesses);
     conform_to(
         heap,
         stack_floor,
@@ -345,6 +345,49 @@ pub(crate) fn fit(
     witnesses: &[VmValue],
 ) -> Option<()> {
     fit_as(heap, stack_floor, v, desc, witnesses, Trust::Runtime)
+}
+
+pub(crate) fn fits_inside(
+    heap: &Heap,
+    stack_floor: u64,
+    v: VmValue,
+    desc: &TypeDesc,
+    enclosing: &[&TypeDesc],
+    witnesses: &[VmValue],
+) -> bool {
+    fn nest(
+        cx: &Cx,
+        v: VmValue,
+        desc: &TypeDesc,
+        enclosing: &[&TypeDesc],
+        parent: Option<&Scope>,
+    ) -> Option<()> {
+        match enclosing.split_last() {
+            Some((outer, rest)) => {
+                let scope = Scope {
+                    desc: outer,
+                    parent,
+                };
+                nest(cx, v, desc, rest, Some(&scope))
+            }
+            None => fit_in(cx, v, desc, parent),
+        }
+    }
+    let cx = Cx {
+        trust: Trust::Static,
+        stack_floor,
+        heap,
+        witnesses,
+        visiting: RefCell::new(Vec::new()),
+        views: RefCell::new(Vec::new()),
+    };
+    if nest(&cx, v, desc, enclosing, None).is_none() {
+        return false;
+    }
+    for (at, type_id) in cx.views.into_inner() {
+        heap.set_type_id(at, type_id);
+    }
+    true
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

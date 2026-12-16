@@ -1,5 +1,5 @@
 use super::predicates::{inner_changes, project_aligned_fields, projects_as};
-use super::{aligned_with, rebuild, ProjectionPlan, Scope, PLANS};
+use super::{aligned_with, rebuild, ProjectionPlan, Scope, Visiting, PLANS};
 use crate::exec::value_views::{elements, object_entries, object_layout};
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
@@ -16,6 +16,7 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Null
         | TypeDesc::Union(_)
         | TypeDesc::Map(..)
+        | TypeDesc::Class { .. }
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. }
         | TypeDesc::Any
@@ -29,7 +30,6 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::BigInt
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
@@ -46,7 +46,7 @@ fn changed_items<'d>(
     keeps_kind: bool,
     desc_of: impl Fn(usize) -> &'d TypeDesc,
     scope: Option<&Scope>,
-    visiting: &mut Vec<(u64, *const TypeDesc)>,
+    visiting: &mut Visiting<'_>,
 ) -> Option<Vec<VmValue>> {
     let mut changed: Option<Vec<VmValue>> = (!keeps_kind).then(|| Vec::with_capacity(items.len()));
     for (at, item) in items.iter().enumerate() {
@@ -71,7 +71,7 @@ pub(super) fn walk(
     v: VmValue,
     desc: &TypeDesc,
     scope: Option<&Scope>,
-    visiting: &mut Vec<(u64, *const TypeDesc)>,
+    visiting: &mut Visiting<'_>,
 ) -> VmValue {
     if crate::frame::native_stack_low(stack_floor) || !walk_needed(desc) {
         return v;
@@ -96,7 +96,6 @@ pub(super) fn walk(
         | TypeDesc::Bytes
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
@@ -210,6 +209,18 @@ pub(super) fn walk(
             }
             heap.alloc_map_vm(map)
         }
+        TypeDesc::Class {
+            witness, fields, ..
+        } => build_instance(
+            heap,
+            stack_floor,
+            v,
+            desc,
+            *witness,
+            fields,
+            scope,
+            visiting,
+        ),
         TypeDesc::Object(fields) => {
             if let Some(unchanged) =
                 project_aligned_fields(heap, stack_floor, v, desc, fields, scope, visiting)
@@ -308,7 +319,7 @@ pub(super) fn walk(
                 }
             }
             let key = (v.raw_payload(), target.desc as *const TypeDesc);
-            if !v.is_heap() || visiting.contains(&key) {
+            if !v.is_heap() || visiting.contains(key) {
                 return v;
             }
             visiting.push(key);
@@ -317,4 +328,87 @@ pub(super) fn walk(
             projected
         }
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_instance(
+    heap: &mut Heap,
+    stack_floor: u64,
+    v: VmValue,
+    desc: &TypeDesc,
+    witness: u32,
+    fields: &[vn_core::type_desc::FieldDesc],
+    scope: Option<&Scope>,
+    visiting: &mut Visiting<'_>,
+) -> VmValue {
+    let Some(layout) = object_layout(heap, v) else {
+        return v;
+    };
+    let Some(class_value) = visiting.witnesses.get(witness as usize).copied() else {
+        return v;
+    };
+    let Some(class_id) = heap
+        .heap_ref(class_value)
+        .and_then(|at| match heap.get(at) {
+            Some(HeapObj::Class(class)) => Some(class.id),
+            _ => None,
+        })
+    else {
+        return v;
+    };
+    let Some(class) = vn_types::ClassObj::find_by_id(class_id) else {
+        return v;
+    };
+    let names = layout.names();
+    if names
+        .iter()
+        .any(|name| !fields.iter().any(|field| field.name == **name))
+    {
+        return v;
+    }
+    let inner = Scope {
+        desc,
+        parent: scope,
+    };
+    let mut values = Vec::with_capacity(fields.len());
+    for field in fields {
+        let value = match names.iter().position(|name| **name == *field.name) {
+            Some(at) => walk(
+                heap,
+                stack_floor,
+                layout.values[at],
+                &field.ty,
+                Some(&inner),
+                visiting,
+            ),
+            None if matches!(field.ty, TypeDesc::Nullable(_) | TypeDesc::Any) => VmValue::null(),
+            None => return v,
+        };
+        let mut enclosing = vec![desc];
+        let mut outer = scope;
+        while let Some(frame) = outer {
+            enclosing.push(frame.desc);
+            outer = frame.parent;
+        }
+        if !crate::exec::conform::fits_inside(
+            heap,
+            stack_floor,
+            value,
+            &field.ty,
+            &enclosing,
+            visiting.witnesses,
+        ) {
+            return v;
+        }
+        values.push((field.name.as_str(), value));
+    }
+    let (at, _) = std::ops::DerefMut::deref_mut(heap).alloc_instance(&class);
+    let class_layout = class.layout();
+    for (name, value) in values {
+        let Some(slot) = class_layout.get_field(name) else {
+            return v;
+        };
+        heap.store_field(at, &slot.clone(), value);
+    }
+    VmValue::from_heap(at)
 }

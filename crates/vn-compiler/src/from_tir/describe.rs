@@ -24,6 +24,7 @@ pub(crate) struct Describer<'m> {
 enum OpenScope {
     Shape(ShapeId),
     Union(UnionId),
+    Class(vn_tir::ClassId),
 }
 
 impl<'m> Describer<'m> {
@@ -242,9 +243,39 @@ impl<'m> Describer<'m> {
             BackendTy::Class(class) => match self.tir.class(class) {
                 Some(info) => {
                     let name = info.name.clone();
+                    if let Some(at) = self
+                        .open
+                        .iter()
+                        .rposition(|open| *open == OpenScope::Class(class))
+                    {
+                        return Ok(TypeDesc::Enclosing {
+                            up: (self.open.len() - 1 - at) as u32,
+                            name: name.to_string(),
+                        });
+                    }
+                    let members: Vec<(Arc<str>, BackendTy)> = info
+                        .fields
+                        .iter()
+                        .map(|field| (field.name.clone(), field.ty))
+                        .collect();
+                    let witness = self.witness(&name);
+                    self.open.push(OpenScope::Class(class));
+                    let fields = members
+                        .into_iter()
+                        .map(|(field, ty)| {
+                            Ok(FieldDesc {
+                                name: field.to_string(),
+                                ty: self.at(ty)?,
+                                optional: false,
+                                readonly: false,
+                            })
+                        })
+                        .collect::<Result<_>>()?;
+                    self.open.pop();
                     TypeDesc::Class {
-                        witness: self.witness(&name),
+                        witness,
                         name: name.to_string(),
+                        fields,
                     }
                 }
                 None => TypeDesc::Any,

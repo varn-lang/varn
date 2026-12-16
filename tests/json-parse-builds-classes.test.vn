@@ -1,0 +1,42 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+struct Point {
+    x: int;
+    y: int
+}
+class Node {
+    constructor(public v: int, public next: Node | null) {}
+}
+class Named {
+    constructor(public name: str, public tags: str[], public at: Point) {}
+}
+
+await describe("328 Json.parse builds the class or struct it is asked for", async () => {
+    await it("fills a struct and a class from an object", async () => {
+        const p = Json.parse<Point>("{\"x\":1,\"y\":2}");
+        expect(p.x + p.y).toBe(3);
+        const n = Json.parse<Named>("{\"name\":\"a\",\"tags\":[\"t\"],\"at\":{\"x\":4,\"y\":5}}");
+        expect(n.name).toBe("a");
+        expect(n.tags[0]).toBe("t");
+        expect(n.at.y).toBe(5);
+    });
+
+    await it("follows a recursive class and an array of classes", async () => {
+        const n = Json.parse<Node>("{\"v\":1,\"next\":{\"v\":2,\"next\":null}}");
+        expect(n.next?.v).toBe(2);
+        const all = Json.parse<Point[]>("[{\"x\":1,\"y\":2},{\"x\":3,\"y\":4}]");
+        expect(all[1].x).toBe(3);
+    });
+
+    await it("writes back what it read", async () => {
+        const text = "{\"x\":7,\"y\":8}";
+        expect(Json.stringify(Json.parse<Point>(text))).toBe(text);
+    });
+
+    await it("rejects a missing field, an extra field and a wrong type", async () => {
+        expect(() => Json.parse<Point>("{\"x\":1}")).toThrow("type mismatch");
+        expect(() => Json.parse<Point>("{\"x\":1,\"y\":2,\"z\":3}")).toThrow("type mismatch");
+        expect(() => Json.parse<Point>("{\"x\":1,\"y\":\"2\"}")).toThrow("type mismatch");
+    });
+});

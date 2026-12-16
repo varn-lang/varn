@@ -24,6 +24,7 @@ pub enum TypeDesc {
     Class {
         witness: u32,
         name: String,
+        fields: Vec<FieldDesc>,
     },
     Enum {
         witness: u32,
@@ -105,6 +106,23 @@ impl TypeDesc {
                     TypeDesc::Object(rewritten)
                 }
             }
+            TypeDesc::Class {
+                witness,
+                name,
+                fields,
+            } => TypeDesc::Class {
+                witness: *witness,
+                name: name.clone(),
+                fields: fields
+                    .iter()
+                    .map(|field| FieldDesc {
+                        name: field.name.clone(),
+                        ty: field.ty.rewrite(replace),
+                        optional: field.optional,
+                        readonly: field.readonly,
+                    })
+                    .collect(),
+            },
             TypeDesc::Args { fixed, rest } => TypeDesc::Args {
                 fixed: fixed.iter().map(|el| el.rewrite(replace)).collect(),
                 rest: rest.as_ref().map(|r| Box::new(r.rewrite(replace))),
@@ -131,7 +149,6 @@ impl TypeDesc {
             | TypeDesc::BigInt
             | TypeDesc::Callable
             | TypeDesc::Kind(_)
-            | TypeDesc::Class { .. }
             | TypeDesc::Enum { .. }
             | TypeDesc::Null
             | TypeDesc::Enclosing { .. } => self.clone(),
@@ -256,12 +273,17 @@ impl TypeDesc {
                     el.encode_into(out);
                 }
             }
-            TypeDesc::Class { witness, name } => {
+            TypeDesc::Class {
+                witness,
+                name,
+                fields,
+            } => {
                 out.push('C');
                 out.push_str(&witness.to_string());
                 out.push(':');
                 out.push_str(name);
                 out.push(';');
+                encode_fields(fields, out);
             }
             TypeDesc::Enum { witness, name } => {
                 out.push('E');
@@ -334,20 +356,7 @@ impl TypeDesc {
                 } else {
                     'O'
                 });
-                out.push_str(&fields.len().to_string());
-                out.push(';');
-                for field in fields {
-                    out.push_str(&field.name.len().to_string());
-                    out.push(':');
-                    out.push_str(&field.name);
-                    out.push(match (field.optional, field.readonly) {
-                        (false, false) => '!',
-                        (true, false) => '~',
-                        (false, true) => '^',
-                        (true, true) => '?',
-                    });
-                    field.ty.encode_into(out);
-                }
+                encode_fields(fields, out);
             }
         }
     }
@@ -357,6 +366,47 @@ impl TypeDesc {
         let desc = decode_one(&mut rest)?;
         rest.is_empty().then_some(desc)
     }
+}
+
+fn encode_fields(fields: &[FieldDesc], out: &mut String) {
+    out.push_str(&fields.len().to_string());
+    out.push(';');
+    for field in fields {
+        out.push_str(&field.name.len().to_string());
+        out.push(':');
+        out.push_str(&field.name);
+        out.push(match (field.optional, field.readonly) {
+            (false, false) => '!',
+            (true, false) => '~',
+            (false, true) => '^',
+            (true, true) => '?',
+        });
+        field.ty.encode_into(out);
+    }
+}
+
+fn decode_fields(rest: &mut &str) -> Option<Vec<FieldDesc>> {
+    let count: usize = take_until(rest, ';')?.parse().ok()?;
+    let mut fields = Vec::with_capacity(count);
+    for _ in 0..count {
+        let len: usize = take_until(rest, ':')?.parse().ok()?;
+        let name = rest.get(..len)?.to_string();
+        *rest = &rest[len..];
+        let marker = rest.chars().next()?;
+        *rest = &rest[marker.len_utf8()..];
+        let optional = match marker {
+            '~' | '?' => true,
+            '!' | '^' => false,
+            _ => return None,
+        };
+        fields.push(FieldDesc {
+            name,
+            ty: decode_one(rest)?,
+            readonly: matches!(marker, '^' | '?'),
+            optional,
+        });
+    }
+    Some(fields)
 }
 
 fn take_until<'a>(rest: &mut &'a str, stop: char) -> Option<&'a str> {
@@ -407,7 +457,12 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
         'C' => {
             let witness = take_until(rest, ':')?.parse().ok()?;
             let name = take_until(rest, ';')?.to_string();
-            TypeDesc::Class { witness, name }
+            let fields = decode_fields(rest)?;
+            TypeDesc::Class {
+                witness,
+                name,
+                fields,
+            }
         }
         'E' => {
             let witness = take_until(rest, ':')?.parse().ok()?;
@@ -465,26 +520,7 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             TypeDesc::Instance(bindings)
         }
         marker @ ('O' | 'H') => {
-            let count: usize = take_until(rest, ';')?.parse().ok()?;
-            let mut fields = Vec::with_capacity(count);
-            for _ in 0..count {
-                let len: usize = take_until(rest, ':')?.parse().ok()?;
-                let name = rest.get(..len)?.to_string();
-                *rest = &rest[len..];
-                let marker = rest.chars().next()?;
-                *rest = &rest[marker.len_utf8()..];
-                let optional = match marker {
-                    '~' | '?' => true,
-                    '!' | '^' => false,
-                    _ => return None,
-                };
-                fields.push(FieldDesc {
-                    name,
-                    ty: decode_one(rest)?,
-                    readonly: matches!(marker, '^' | '?'),
-                    optional,
-                });
-            }
+            let fields = decode_fields(rest)?;
             if marker == 'H' {
                 TypeDesc::Interface(fields)
             } else {

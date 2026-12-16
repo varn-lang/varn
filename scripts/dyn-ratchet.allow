@@ -621,6 +621,7 @@ tests/json-decode-validates.test.vn|union|3|0|0
 tests/json-numbers-and-grammar.test.vn|runtime|0|0|2
 tests/json-numbers-and-grammar.test.vn|type parameter|5|0|1
 tests/json-numbers-and-grammar.test.vn|union|1|0|0
+tests/json-parse-builds-classes.test.vn|type parameter|8|0|1
 tests/json-parse-materializes-maps.test.vn|declared|2|0|2
 tests/json-parse-materializes-maps.test.vn|runtime|2|0|1
 tests/json-parse-materializes-maps.test.vn|type parameter|7|0|1

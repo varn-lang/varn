@@ -178,13 +178,20 @@ impl Builder<'_> {
         {
             return self.lower_conform(v, node_ty, ty, kind);
         }
+        let decodes_class = kind == vn_tir::CheckKind::Decode;
         match node_ty {
+            vn_tir::BackendTy::Class(_) if decodes_class => {
+                return self.lower_conform(v, node_ty, ty, kind);
+            }
             vn_tir::BackendTy::Class(class) => {
                 return self.lower_checked_class(v, class, false, ty);
             }
             vn_tir::BackendTy::Nullable(inner) if self.tir.types.contains(inner) => {
                 let inner = self.tir.types.get(inner);
                 if let vn_tir::BackendTy::Class(class) = inner {
+                    if decodes_class {
+                        return self.lower_conform(v, node_ty, ty, kind);
+                    }
                     return self.lower_checked_class(v, class, true, ty);
                 }
                 if super::conform::is_structural(inner) {

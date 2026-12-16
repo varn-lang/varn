@@ -182,7 +182,9 @@ impl<'a> FnEmitter<'a> {
         let decodes_shape = kind == CheckKind::Decode
             && matches!(
                 ty.non_nullable(self.tt),
-                BackendTy::Record(_) | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
+                BackendTy::Record(_)
+                    | BackendTy::Class(_)
+                    | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
             )
             && matches!(e.ty, BackendTy::Dynamic(_));
         if !decodes_shape && !self.crosses_dynamic_boundary(&e, ty) {

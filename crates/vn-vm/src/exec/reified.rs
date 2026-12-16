@@ -194,10 +194,16 @@ impl Closing<'_> {
 
     fn bound(&mut self, desc: &TypeDesc) -> TypeDesc {
         desc.rewrite(&mut |node| {
-            if let TypeDesc::Class { witness, name } = node {
+            if let TypeDesc::Class {
+                witness,
+                name,
+                fields,
+            } = node
+            {
                 return Some(TypeDesc::Class {
                     witness: self.witness_for(*witness),
                     name: name.clone(),
+                    fields: fields.clone(),
                 });
             }
             if let TypeDesc::Enum { witness, name } = node {
@@ -264,9 +270,22 @@ impl Canon<'_> {
 
     fn of(&self, desc: &TypeDesc, scope: Option<&Scope>, depth: u32) -> TypeDesc {
         match desc {
-            TypeDesc::Class { witness, name } => TypeDesc::Class {
+            TypeDesc::Class {
+                witness,
+                name,
+                fields,
+            } => TypeDesc::Class {
                 witness: self.class_identity(*witness),
                 name: name.clone(),
+                fields: fields
+                    .iter()
+                    .map(|field| FieldDesc {
+                        name: field.name.clone(),
+                        ty: self.of(&field.ty, scope, depth + 1),
+                        optional: field.optional,
+                        readonly: field.readonly,
+                    })
+                    .collect(),
             },
             TypeDesc::Enum { witness, name } => TypeDesc::Enum {
                 witness: self.class_identity(*witness),

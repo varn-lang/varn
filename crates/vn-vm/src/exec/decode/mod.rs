@@ -59,12 +59,35 @@ pub(crate) fn aligned_with(
     aligned
 }
 
+pub(super) struct Visiting<'w> {
+    seen: Vec<(u64, *const TypeDesc)>,
+    pub(super) witnesses: &'w [VmValue],
+}
+
+impl Visiting<'_> {
+    pub(super) fn contains(&self, key: (u64, *const TypeDesc)) -> bool {
+        self.seen.contains(&key)
+    }
+
+    pub(super) fn push(&mut self, key: (u64, *const TypeDesc)) {
+        self.seen.push(key);
+    }
+
+    pub(super) fn pop(&mut self) {
+        self.seen.pop();
+    }
+}
+
 pub(crate) fn project(
     heap: &mut Heap,
     stack_floor: u64,
     value: VmValue,
     desc: &TypeDesc,
+    witnesses: &[VmValue],
 ) -> VmValue {
-    let mut visiting = Vec::new();
+    let mut visiting = Visiting {
+        seen: Vec::new(),
+        witnesses,
+    };
     walk::walk(heap, stack_floor, value, desc, None, &mut visiting)
 }

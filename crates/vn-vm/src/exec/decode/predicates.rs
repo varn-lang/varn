@@ -1,4 +1,4 @@
-use super::{walk::walk, Scope};
+use super::{walk::walk, Scope, Visiting};
 use crate::exec::value_views::object_entries;
 use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
@@ -10,6 +10,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Decimal
         | TypeDesc::BigInt
         | TypeDesc::Map(..)
+        | TypeDesc::Class { .. }
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. } => true,
         TypeDesc::Nullable(inner) | TypeDesc::Array(inner) => inner_changes(inner),
@@ -34,7 +35,6 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Bytes
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
@@ -60,7 +60,7 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
                 )
         }
         TypeDesc::Map(..) => object_entries(heap, v).is_some() || heap.map_of(v).is_some(),
-        TypeDesc::Object(_) => {
+        TypeDesc::Object(_) | TypeDesc::Class { .. } => {
             v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Object(_)))
         }
         TypeDesc::Enclosing { up, .. } => {
@@ -97,7 +97,6 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
-        | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
@@ -113,7 +112,7 @@ pub(super) fn project_aligned_fields(
     desc: &TypeDesc,
     fields: &[vn_core::type_desc::FieldDesc],
     scope: Option<&Scope>,
-    visiting: &mut Vec<(u64, *const TypeDesc)>,
+    visiting: &mut Visiting<'_>,
 ) -> Option<bool> {
     if !v.is_heap() {
         return None;
