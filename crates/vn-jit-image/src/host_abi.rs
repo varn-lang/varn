@@ -1,8 +1,10 @@
 use vn_types::{NativeOpTarget, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 30;
+pub const JIT_HELPERS_VERSION: u32 = 31;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
+
+pub const NATIVE_REST: u64 = 1 << 62;
 
 #[derive(Debug, Clone, Copy)]
 #[repr(C)]

@@ -67,6 +67,7 @@ impl Resolver<'_> {
 pub struct NativeShape {
     pub params: Vec<SlotKind>,
     pub ret: SlotKind,
+    pub rest: bool,
 }
 
 const KIND_BITS: u64 = 4;
@@ -126,11 +127,22 @@ impl NativeShape {
         NativeShape {
             params,
             ret: return_kind,
+            rest: false,
         }
     }
 
+    pub fn bundling_rest(mut self) -> Self {
+        self.rest = true;
+        self
+    }
+
     pub fn of_proto(proto: &FunctionProto) -> Self {
-        Self::new(&proto.param_kinds, proto.return_kind)
+        let shape = Self::new(&proto.param_kinds, proto.return_kind);
+        if proto.has_rest {
+            shape.bundling_rest()
+        } else {
+            shape
+        }
     }
 
     pub fn from_id(id: u64) -> Self {
@@ -140,6 +152,7 @@ impl NativeShape {
                 .map(|i| kind_of((id >> (PARAMS_SHIFT + KIND_BITS * i)) & KIND_MASK))
                 .collect(),
             ret: kind_of(id & KIND_MASK),
+            rest: id & crate::NATIVE_REST != 0,
         }
     }
 
@@ -150,6 +163,9 @@ impl NativeShape {
         let mut id = kind_code(self.ret) | ((self.params.len() as u64) << COUNT_SHIFT);
         for (i, c) in self.params.iter().enumerate() {
             id |= kind_code(*c) << (PARAMS_SHIFT + KIND_BITS * i as u64);
+        }
+        if self.rest {
+            id |= crate::NATIVE_REST;
         }
         Some(id)
     }
@@ -191,7 +207,6 @@ pub struct InstalledCode {
 
 pub fn native_callable(proto: &FunctionProto, activation: Activation) -> bool {
     activation == Activation::Native
-        && !proto.has_rest
         && !proto.is_async
         && !proto.is_generator
         && NativeShape::of_proto(proto).id().is_some()

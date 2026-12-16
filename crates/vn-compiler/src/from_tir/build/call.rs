@@ -133,7 +133,7 @@ impl<'m> Builder<'m> {
         let BackendTy::Fn(sig) = callee_ty else {
             return None;
         };
-        let signature = self.tir.signature(sig)?;
+        let signature = self.tir.signature(sig)?.clone();
         let takes_type_args = matches!(
             passed.last(),
             Some(vn_tir::TirArg::Expr(vn_tir::TirExpr {
@@ -141,8 +141,12 @@ impl<'m> Builder<'m> {
                 ..
             }))
         );
+        if signature.has_rest && takes_type_args {
+            return None;
+        }
         let arity = signature.params.len() + usize::from(takes_type_args);
-        if signature.has_rest || args.len() > arity {
+        let fixed = arity - usize::from(signature.has_rest);
+        if !signature.has_rest && args.len() > arity {
             return None;
         }
         let mut params: Vec<_> = signature
@@ -154,8 +158,12 @@ impl<'m> Builder<'m> {
             params.push(vn_types::register_meta::SlotKind::Dynamic);
         }
         let ret = self.slot_kind(signature.return_ty);
-        let padding = &params[args.len()..];
-        if padding.iter().any(|kind| {
+        let must_be_present = if signature.has_rest {
+            &params[args.len().min(fixed)..fixed]
+        } else {
+            &params[args.len()..]
+        };
+        if must_be_present.iter().any(|kind| {
             matches!(
                 kind,
                 vn_types::register_meta::SlotKind::Int
@@ -167,11 +175,27 @@ impl<'m> Builder<'m> {
         }) {
             return None;
         }
-        for _ in 0..padding.len() {
+        let rest = if signature.has_rest {
+            let rest_ty = *signature.params.last()?;
+            let given = &args[args.len().min(fixed)..];
+            Some(vn_types::ssa::CallRest {
+                fixed: u16::try_from(fixed).ok()?,
+                storage: self.array_storage(rest_ty, given),
+            })
+        } else {
+            None
+        };
+        let missing = fixed.saturating_sub(args.len());
+        let missing = if signature.has_rest {
+            missing
+        } else {
+            params.len() - args.len()
+        };
+        for _ in 0..missing {
             let null = self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed));
             args.push(null);
         }
-        let shape = vn_types::ssa::CallShape { params, ret };
+        let shape = vn_types::ssa::CallShape { params, ret, rest };
         let index = self
             .call_shapes
             .iter()

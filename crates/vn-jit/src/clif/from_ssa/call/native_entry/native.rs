@@ -36,8 +36,11 @@ pub(crate) fn emit(
         .map(|d| ctx.ssa.value_ty(d))
         .unwrap_or(SlotKind::Dynamic);
     let arg_kinds: Vec<SlotKind> = call.args.iter().map(|v| ctx.ssa.value_ty(*v)).collect();
-    let shape = declared_shape(ctx, &arg_kinds, dest_kind)
-        .unwrap_or_else(|| NativeShape::new(&arg_kinds, dest_kind));
+    let Declared { shape, rest } =
+        declared_shape(ctx, &arg_kinds, dest_kind).unwrap_or_else(|| Declared {
+            shape: NativeShape::new(&arg_kinds, dest_kind),
+            rest: None,
+        });
     let Some(id) = shape.id() else {
         let reason = code(b, SlowCall::UnsupportedShape);
         note(b, ctx, reason)?;
@@ -142,6 +145,7 @@ pub(crate) fn emit(
         call.receiver,
         call.args,
         &shape,
+        rest,
     )?;
     let sig_ref = b.import_signature(shape.signature());
     crate::clif::from_ssa::exceptions::clear_error_flag(b, ctx)?;

@@ -17,7 +17,7 @@ pub use config::{config, configure, JitConfig};
 pub use host_abi::{
     JitArrayLayout, JitBufferLayout, JitCallLayout, JitFrameLayout, JitGetIndexArgs, JitHelpers,
     JitInstanceAlloc, JitInvokeVirtualArgs, JitObjectLayout, JitSetIndexArgs, JitSetPropertyArgs,
-    JitStrLayout, JIT_HELPERS_VERSION, NATIVE_FRAMELESS,
+    JitStrLayout, JIT_HELPERS_VERSION, NATIVE_FRAMELESS, NATIVE_REST,
 };
 pub use image::{
     native_callable, patch_call, AbsSym, Activation, CodeImage, EpochSource, InstalledCode,

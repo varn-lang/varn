@@ -154,6 +154,13 @@ pub struct SsaProto {
 pub struct CallShape {
     pub params: Vec<crate::register_meta::SlotKind>,
     pub ret: crate::register_meta::SlotKind,
+    pub rest: Option<CallRest>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CallRest {
+    pub fixed: u16,
+    pub storage: vn_core::ArrayStorage,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
