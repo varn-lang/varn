@@ -75,7 +75,26 @@ impl<'a> FnEmitter<'a> {
         }
 
         if let Decl::Namespace(ns) = unwrapped {
-            let dyn_ty = BackendTy::Dynamic(DynReason::Declared);
+            let fields: Vec<vn_tir::ShapeField> = ns
+                .body
+                .iter()
+                .filter_map(|m| {
+                    let Decl::Export(ExportDecl::Decl { declaration, .. }) = m else {
+                        return None;
+                    };
+                    let Decl::Function(f) = declaration.as_ref() else {
+                        return None;
+                    };
+                    let ty = self.declared_ty(f.id_offset)?;
+                    Some(vn_tir::ShapeField {
+                        name: Arc::from(self.m.interner.resolve(f.id)),
+                        ty,
+                        optional: false,
+                        readonly: true,
+                    })
+                })
+                .collect();
+            let dyn_ty = BackendTy::Record(self.tt.intern_shape(fields));
             let local = self.bind_local(Arc::from(self.m.interner.resolve(ns.id)), dyn_ty);
             let mut entries: Vec<vn_tir::TirObjectEntry> = Vec::new();
             let mut pre: Vec<TirStmt> = Vec::new();

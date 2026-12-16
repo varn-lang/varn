@@ -18,6 +18,14 @@ impl<'a> FnEmitter<'a> {
         {
             return make_variant(enum_id, tag, Vec::new(), span);
         }
+        let ty = if let Resolution::Local(id) = res
+            && matches!(ty, BackendTy::Dynamic(vn_tir::DynReason::Declared))
+            && matches!(self.locals[id.0 as usize], BackendTy::Record(_))
+        {
+            self.locals[id.0 as usize]
+        } else {
+            ty
+        };
         TirExpr {
             kind: TirExprKind::Var,
             ty,

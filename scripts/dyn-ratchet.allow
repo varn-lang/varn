@@ -750,7 +750,6 @@ tests/operators-generic-and-extension.test.vn|type parameter|6|2|7
 tests/opt-unsupported-phase1.test.vn|declared|14|0|2
 tests/opt-unsupported-phase1.test.vn|type parameter|0|0|1
 tests/opt-unsupported-phase2.test.vn|type parameter|0|0|1
-tests/opt-unsupported-phase3.test.vn|declared|3|1|1
 tests/opt-unsupported-phase3.test.vn|runtime|2|0|2
 tests/opt-unsupported-phase3.test.vn|type parameter|0|0|1
 tests/opt-unsupported-phase4.test.vn|type parameter|5|0|6
