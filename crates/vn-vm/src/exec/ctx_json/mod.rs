@@ -16,9 +16,11 @@ impl ExecCtx {
             return Ok(val);
         }
         let mut deserializer = serde_json::Deserializer::from_str(text);
-        deserializer
+        let value = deserializer
             .deserialize_any(VmVisitor(self))
-            .map_err(|e| format!("JSON.parse: {e}"))
+            .map_err(|e| format!("JSON.parse: {e}"))?;
+        deserializer.end().map_err(|e| format!("JSON.parse: {e}"))?;
+        Ok(value)
     }
 
     pub(crate) fn json_stringify(&self, value: VmValue) -> Result<String, String> {

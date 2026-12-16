@@ -103,16 +103,20 @@ impl FastJsonParser<'_, '_> {
         }
         self.advance(1);
         let mut items = Vec::new();
+        let mut after_comma = false;
         loop {
             self.skip_whitespace();
-            if self.peek_raw()? == b']' {
+            if !after_comma && self.peek_raw()? == b']' {
                 self.advance(1);
                 return Some(self.born_array(desc, items));
             }
             items.push(self.parse_typed(inner)?);
             self.skip_whitespace();
             match self.peek_raw()? {
-                b',' => self.advance(1),
+                b',' => {
+                    self.advance(1);
+                    after_comma = true;
+                }
                 b']' => {
                     self.advance(1);
                     return Some(self.born_array(desc, items));

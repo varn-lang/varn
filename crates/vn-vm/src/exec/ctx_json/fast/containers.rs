@@ -7,9 +7,10 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         self.pos += 1;
         let est_capacity = ((self.bytes.len() - self.pos) / 32).clamp(16, 65536);
         let mut items = Vec::with_capacity(est_capacity);
+        let mut after_comma = false;
         loop {
             self.skip_whitespace();
-            if self.pos < self.bytes.len() && self.bytes[self.pos] == b']' {
+            if !after_comma && self.pos < self.bytes.len() && self.bytes[self.pos] == b']' {
                 self.pos += 1;
                 return Some(self.ctx.alloc_array_inferred(items));
             }
@@ -20,6 +21,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
                 let b = self.bytes[self.pos];
                 if b == b',' {
                     self.pos += 1;
+                    after_comma = true;
                 } else if b == b']' {
                     self.pos += 1;
                     return Some(self.ctx.alloc_array_inferred(items));

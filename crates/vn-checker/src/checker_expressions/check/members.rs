@@ -128,6 +128,18 @@ impl<'r> Checker<'r> {
             TypeKind::Primitive(vn_core::LangPrimitive::Never)
         );
 
+        if optional && !should_check && obj_ty.is_nullable(&self.ty_table) {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::MissingProperty,
+                    format!(
+                        "property '{prop_name}' does not exist on type 'null': the value is always null, so '?.' can never reach it"
+                    ),
+                )
+                .with_range(*range),
+            );
+        }
+
         use vn_core::extension_names::ExtensionKind;
         if let Some(mangled) =
             resolve_extension(self, ExtensionKind::Getter, &check_ty, prop_name, bind)

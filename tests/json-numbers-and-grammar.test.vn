@@ -1,0 +1,53 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+function parses(text: str): bool {
+    try {
+        Json.parse(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function typedParses(text: str): bool {
+    try {
+        Json.parse<int[]>(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+await describe("316 JSON numbers are the nearest float and the grammar is strict", async () => {
+    await it("a float survives stringify and parse bit for bit", async () => {
+        let value = 0.1;
+        let mismatches = 0;
+        for(let i = 0; i < 2000; i++) {
+            value = value * 1.0000731 + 0.000013;
+            if(Json.parse<float>(Json.stringify(value)) != value) {
+                mismatches = mismatches + 1;
+            }
+        }
+        expect(mismatches).toBe(0);
+        const sum = 0.1 + 0.2;
+        expect(Json.parse<float>("0.30000000000000004") == sum).toBe(true);
+        expect(Json.parse<float>("5e-324") > 0.0).toBe(true);
+    });
+
+    await it("a number past the finite floats is an error, not Infinity", async () => {
+        expect(parses("1e400")).toBe(false);
+        expect(parses("-1e400")).toBe(false);
+        expect(parses("1.7976931348623157e308")).toBe(true);
+    });
+
+    await it("a trailing comma or trailing text is not JSON", async () => {
+        expect(parses("[1,2,]")).toBe(false);
+        expect(typedParses("[1,2,]")).toBe(false);
+        expect(typedParses("[1,2]")).toBe(true);
+        expect(parses("{\"a\":1,}")).toBe(false);
+        expect(parses("7 8")).toBe(false);
+        expect(parses("[1] x")).toBe(false);
+        expect(parses("  [1]  ")).toBe(true);
+    });
+});

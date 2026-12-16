@@ -164,13 +164,7 @@ impl HeapInner {
                 self.write_list("Set { ", " }", items.into_iter(), out, path);
             }
             HeapObj::Range(r) => {
-                let _ = write!(
-                    out,
-                    "{}..{}{}",
-                    r.start,
-                    if r.inclusive { "=" } else { "" },
-                    r.end
-                );
+                let _ = write!(out, "{r}");
             }
             HeapObj::VmClosure(nc) => {
                 let _ = write!(
