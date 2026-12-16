@@ -262,3 +262,12 @@ await describe("34 char type", async () => {
         expect(Csv.stringify(rows)).toBe("a,\",\"\nb,c\n")
     });
 });
+
+await describe("319 char.fromCode refuses what is not a scalar value", async () => {
+    await it("out-of-range, surrogate and negative codes throw RangeError", async () => {
+        expect(() => char.fromCode(0x110000)).toThrow("not a Unicode scalar value");
+        expect(() => char.fromCode(0xD800)).toThrow("not a Unicode scalar value");
+        expect(() => char.fromCode(-1)).toThrow("not a Unicode scalar value");
+        expect(char.fromCode(0x10FFFF).charCodeAt()).toBe(0x10FFFF);
+    });
+});

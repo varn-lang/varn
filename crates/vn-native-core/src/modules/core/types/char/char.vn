@@ -2,7 +2,7 @@
  * A single Unicode scalar value.
  */
 export declare class char {
-    static fromCode(code: int): char;
+    @throws(RangeError) static fromCode(code: int): char;
 
     toString(): str;
     toStr(): str;
