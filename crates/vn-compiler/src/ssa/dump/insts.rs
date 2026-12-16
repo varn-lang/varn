@@ -54,6 +54,31 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::GetSlotMethod { object, slot } => {
             format!("getslotmethod {}.#{slot}", val(*object))
         }
+        SsaOp::InterfaceGet { object, selector } => {
+            format!("ifaceget {}.sel{selector:08x}", val(*object))
+        }
+        SsaOp::InterfaceSet {
+            object,
+            value,
+            selector,
+        } => {
+            format!(
+                "ifaceset {}.sel{selector:08x} = {}",
+                val(*object),
+                val(*value)
+            )
+        }
+        SsaOp::InterfaceInvoke {
+            recv,
+            selector,
+            args,
+        } => {
+            format!(
+                "ifaceinvoke {}.sel{selector:08x}{}",
+                val(*recv),
+                args_list(args)
+            )
+        }
         SsaOp::BindReceiver { receiver, function } => {
             format!("bind {} to {}", val(*function), val(*receiver))
         }

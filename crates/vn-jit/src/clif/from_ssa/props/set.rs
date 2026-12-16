@@ -6,7 +6,7 @@ use super::super::super::emit::{is_young, HEAP_KIND, KIND_MASK};
 use super::super::heap::{boxed_parts, boxed_value};
 use super::super::store::drop_home_addrs;
 use super::super::Ctx;
-use super::shared::str_idx;
+use super::shared::MemberSite;
 use vn_types::ssa::ValueId;
 
 pub(crate) fn emit_set_property(
@@ -15,13 +15,13 @@ pub(crate) fn emit_set_property(
     values: &[Option<Value>],
     object: ValueId,
     value: ValueId,
-    name: &str,
+    site: MemberSite<'_>,
     cs: u16,
 ) -> Result<(), String> {
     let (ot, op) = boxed_parts(b, ctx, values, object)?;
     let val = boxed_value(b, ctx, values, value)?;
     let frame = ctx.frame_for("property write")?;
-    let name_idx = str_idx(ctx, name)?;
+    let key = site.key(ctx)?;
     let ectx = frame.exec_ctx;
 
     let slow = cold_block(b);
@@ -137,13 +137,16 @@ pub(crate) fn emit_set_property(
 
     b.switch_to_block(slow);
     let (vt, vp) = b.ins().isplit(val);
-    let name_v = b.ins().iconst(types::I64, name_idx as i64);
+    let name_v = b.ins().iconst(types::I64, key);
     let cs_v = b.ins().iconst(types::I64, cs as i64);
     let ip_v = b.ins().iconst(types::I64, 0);
     crate::clif::from_ssa::exceptions::call_checked(
         b,
         ctx,
-        ctx.helpers.set_property_flat,
+        match site {
+            MemberSite::Named(_) => ctx.helpers.set_property_flat,
+            MemberSite::Selector(_) => ctx.helpers.interface_set_flat,
+        },
         &[ectx, frame.closure, ot, op, vt, vp, name_v, cs_v, ip_v],
     )?;
     drop_home_addrs(ctx);

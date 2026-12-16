@@ -211,6 +211,9 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
+        | SsaOp::InterfaceInvoke { .. }
         | SsaOp::Cast { .. }
         | SsaOp::Convert { .. }
         | SsaOp::BuildArray { .. }

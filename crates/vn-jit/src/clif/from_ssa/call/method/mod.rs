@@ -3,5 +3,5 @@ mod invoke;
 mod probe;
 
 pub(crate) use dispatch::emit_method_call;
-pub(crate) use invoke::emit_invoke_slot;
+pub(crate) use invoke::{emit_invoke_slot, InvokeTarget};
 pub(in crate::clif::from_ssa) use probe::emit_is_str;

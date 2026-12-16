@@ -50,7 +50,31 @@ pub(super) fn emit(
         name,
     } = op
     {
-        props::emit_set_property(b, ctx, values, *object, *value, name, inst.cache_slot()?)?;
+        props::emit_set_property(
+            b,
+            ctx,
+            values,
+            *object,
+            *value,
+            props::MemberSite::Named(name),
+            inst.cache_slot()?,
+        )?;
+        return Ok(Some(None));
+    } else if let SsaOp::InterfaceSet {
+        object,
+        value,
+        selector,
+    } = op
+    {
+        props::emit_set_property(
+            b,
+            ctx,
+            values,
+            *object,
+            *value,
+            props::MemberSite::Selector(*selector),
+            inst.cache_slot()?,
+        )?;
         return Ok(Some(None));
     } else if let SsaOp::DeclareLayout { class, layout } = op {
         classops::emit_declare_layout(b, ctx, values, *class, layout)?;
@@ -259,7 +283,16 @@ pub(super) fn emit(
             ctx,
             values,
             *object,
-            name,
+            props::MemberSite::Named(name),
+            inst.cache_slot()?,
+        )?)
+    } else if let SsaOp::InterfaceGet { object, selector } = op {
+        Out::Boxed(props::emit_get_property(
+            b,
+            ctx,
+            values,
+            *object,
+            props::MemberSite::Selector(*selector),
             inst.cache_slot()?,
         )?)
     } else if let SsaOp::MakeClass { name, super_class } = op {

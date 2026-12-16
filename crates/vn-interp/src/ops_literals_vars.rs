@@ -154,6 +154,9 @@ pub(crate) fn exec_literals_vars_op(
         | OpCode::CallMethod
         | OpCode::InvokeVirtual
         | OpCode::InvokeSlot
+        | OpCode::IfaceGet
+        | OpCode::IfaceSet
+        | OpCode::IfaceInvoke
         | OpCode::SuperInvokeSlot
         | OpCode::CallSpread
         | OpCode::Return

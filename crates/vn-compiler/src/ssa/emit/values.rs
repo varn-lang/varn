@@ -240,6 +240,20 @@ pub(super) fn emit_value(
             calls::emit_invoke_slot(chunk, d, *recv, *slot, args, reg, call_base, ic_slot, line)?;
         }
 
+        SsaOp::InterfaceInvoke {
+            recv,
+            selector,
+            args,
+        } => {
+            calls::emit_interface_invoke(
+                chunk, d, *recv, *selector, args, reg, call_base, ic_slot, line,
+            )?;
+        }
+
+        SsaOp::InterfaceGet { object, selector } => {
+            access::emit_interface_get(chunk, d, *object, *selector, reg, ic_slot, line)?;
+        }
+
         SsaOp::SuperInvokeSlot { slot, args } => {
             calls::emit_super_invoke_slot(chunk, d, *slot, args, reg, call_base, line);
         }
@@ -318,6 +332,7 @@ pub(super) fn emit_value(
         | SsaOp::GenRestore
         | SsaOp::SetProperty { .. }
         | SsaOp::SetFixedField { .. }
+        | SsaOp::InterfaceSet { .. }
         | SsaOp::SetIndex { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::ArraySetIndex { .. }

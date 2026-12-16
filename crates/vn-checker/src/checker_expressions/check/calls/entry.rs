@@ -194,6 +194,15 @@ impl<'r> Checker<'r> {
                         "decoding requires a concrete result type; an unresolved type parameter has no runtime contract")
                         .with_range(*range));
                 }
+                if self.reaches_interface(result, bind) {
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::InvalidAsCast,
+                            "decoding cannot produce an interface: an interface is satisfied by a class, not by decoded data; decode into a `type` or a class",
+                        )
+                        .with_range(*range),
+                    );
+                }
                 rec.desugar.decoded_calls.insert(call_id);
             }
             self.check_type_param_constraints(&ft, &mapping, range, bind);

@@ -23,7 +23,7 @@ std/encoding/toml.vn|runtime|0|0|1
 std/encoding/toml.vn|union|15|0|5
 std/ffi/library.vn|runtime|4|0|0
 std/ffi/library.vn|union|13|0|9
-std/fs/file.vn|interface|4|4|2
+std/fs/file.vn|interface|4|0|2
 std/fs/glob.vn|runtime|0|0|3
 std/http/auth.vn|runtime|0|0|1
 std/http/client.vn|runtime|6|0|3
@@ -36,10 +36,10 @@ std/http/request.vn|union|2|0|1
 std/http/response.vn|interface|2|0|1
 std/http/response.vn|type parameter|2|0|1
 std/http/response.vn|union|1|0|1
-std/http/server.vn|interface|2|1|1
+std/http/server.vn|interface|2|0|1
 std/http/server.vn|runtime|6|0|4
 std/http/server.vn|union|4|0|0
-std/io/stream.vn|interface|3|3|2
+std/io/stream.vn|interface|3|0|2
 std/log/logger.vn|type parameter|2|0|6
 std/log/mod.vn|type parameter|0|0|5
 std/net/query.vn|union|5|0|2
@@ -51,9 +51,9 @@ std/path/mod.vn|declared|9|0|0
 std/reflect/introspect.vn|type parameter|4|0|4
 std/reflect/meta.vn|declared|2|0|0
 std/reflect/meta.vn|type parameter|15|0|15
-std/signals/effect.vn|interface|9|2|0
+std/signals/effect.vn|interface|9|0|0
 std/signals/effect.vn|runtime|1|0|1
-std/signals/graph.vn|interface|24|13|7
+std/signals/graph.vn|interface|24|0|7
 std/signals/graph.vn|runtime|6|0|6
 std/signals/graph.vn|type parameter|4|0|4
 std/signals/owner.vn|runtime|1|0|1
@@ -116,12 +116,12 @@ std/ws/client.vn|runtime|5|0|11
 std/ws/client.vn|union|8|0|1
 std/ws/server.vn|runtime|1|0|2
 std/ws/server.vn|union|1|0|0
-tests/a-declaration-shadows-a-core-name.test.vn|interface|3|1|1
+tests/a-declaration-shadows-a-core-name.test.vn|interface|3|0|1
 tests/a-declaration-shadows-a-core-name.test.vn|type parameter|0|0|1
 tests/a-fault-happens-where-it-is-written.test.vn|runtime|0|0|3
 tests/a-fault-happens-where-it-is-written.test.vn|type parameter|0|0|1
 tests/a-generic-call-with-an-unknown-target.test.vn|declared|4|1|2
-tests/a-generic-call-with-an-unknown-target.test.vn|interface|6|4|2
+tests/a-generic-call-with-an-unknown-target.test.vn|interface|6|0|2
 tests/a-generic-call-with-an-unknown-target.test.vn|type parameter|0|0|1
 tests/a-generic-cast-checks-its-type-argument.test.vn|declared|11|0|2
 tests/a-generic-cast-checks-its-type-argument.test.vn|runtime|0|0|1
@@ -133,7 +133,6 @@ tests/a-generic-function-knows-its-type-arguments.test.vn|type parameter|1|0|4
 tests/a-generic-method-knows-its-type-arguments.test.vn|declared|14|0|4
 tests/a-generic-method-knows-its-type-arguments.test.vn|type parameter|0|0|1
 tests/a-generic-type-declared-in-a-function.test.vn|declared|7|0|2
-tests/a-generic-type-declared-in-a-function.test.vn|interface|1|1|0
 tests/a-generic-type-declared-in-a-function.test.vn|type parameter|4|0|6
 tests/a-hot-loop-hands-back-to-the-interpreter.test.vn|type parameter|0|0|1
 tests/a-loop-entered-midway-keeps-its-bounds.test.vn|runtime|1|0|1
@@ -181,8 +180,8 @@ tests/array-splice.test.vn|type parameter|0|0|1
 tests/array-variadic-push.test.vn|core member|0|1|0
 tests/array-variadic-push.test.vn|type parameter|0|0|1
 tests/arrays.test.vn|type parameter|0|0|1
-tests/as-checks-narrowing-at-runtime.test.vn|declared|3|0|1
-tests/as-checks-narrowing-at-runtime.test.vn|interface|3|1|1
+tests/as-checks-narrowing-at-runtime.test.vn|declared|4|0|1
+tests/as-checks-narrowing-at-runtime.test.vn|interface|4|0|1
 tests/as-checks-narrowing-at-runtime.test.vn|runtime|2|0|1
 tests/as-checks-narrowing-at-runtime.test.vn|type parameter|0|0|1
 tests/as-checks-narrowing-at-runtime.test.vn|union|3|0|1
@@ -200,11 +199,10 @@ tests/async-generators.test.vn|type parameter|0|0|1
 tests/async-process.test.vn|runtime|0|0|1
 tests/async-process.test.vn|type parameter|0|0|1
 tests/async-resume-values.test.vn|type parameter|0|0|1
-tests/async-shapes.test.vn|interface|3|3|0
+tests/async-shapes.test.vn|interface|3|0|0
 tests/async-shapes.test.vn|type parameter|0|0|1
 tests/async.test.vn|runtime|7|0|10
 tests/async.test.vn|type parameter|0|0|1
-tests/bare-generic-takes-defaults.test.vn|interface|1|1|0
 tests/bare-generic-takes-defaults.test.vn|type parameter|3|0|3
 tests/bigint-arbitrary.test.vn|runtime|2|0|1
 tests/bigint-arbitrary.test.vn|type parameter|0|0|1
@@ -239,7 +237,7 @@ tests/canonical-bytes-and-streams.test.vn|union|1|0|0
 tests/canonical-types-regex-uuid-time.test.vn|type parameter|0|0|1
 tests/capabilities-security.test.vn|type parameter|0|0|1
 tests/capabilities.test.vn|declared|1|0|0
-tests/capabilities.test.vn|interface|11|10|9
+tests/capabilities.test.vn|interface|11|0|9
 tests/capabilities.test.vn|type parameter|2|0|3
 tests/captures-across-await.test.vn|type parameter|0|0|1
 tests/captures-are-shared-not-copied.test.vn|declared|1|0|0
@@ -254,10 +252,10 @@ tests/channels.test.vn|runtime|9|0|5
 tests/channels.test.vn|type parameter|0|0|1
 tests/char-literals.test.vn|type parameter|0|0|1
 tests/char-type.test.vn|declared|3|0|2
-tests/char-type.test.vn|interface|4|2|2
+tests/char-type.test.vn|interface|4|0|2
 tests/char-type.test.vn|type parameter|0|0|1
 tests/char-type.test.vn|union|8|0|0
-tests/class-build-order.test.vn|interface|5|4|1
+tests/class-build-order.test.vn|interface|5|0|1
 tests/class-build-order.test.vn|type parameter|0|0|1
 tests/class-field-initialization.test.vn|type parameter|0|0|1
 tests/class-keys-by-identity.test.vn|type parameter|0|0|1
@@ -286,7 +284,7 @@ tests/container-cast-validates.test.vn|declared|7|0|6
 tests/container-cast-validates.test.vn|runtime|0|0|1
 tests/container-cast-validates.test.vn|type parameter|0|0|1
 tests/containers-are-invariant.test.vn|declared|2|0|0
-tests/containers-are-invariant.test.vn|interface|1|1|0
+tests/containers-are-invariant.test.vn|interface|1|0|0
 tests/containers-are-invariant.test.vn|runtime|1|0|1
 tests/containers-are-invariant.test.vn|type parameter|0|0|1
 tests/containers-are-invariant.test.vn|union|8|0|1
@@ -315,10 +313,10 @@ tests/decimal-scale-rules.test.vn|type parameter|0|0|1
 tests/decoding-keeps-the-width.test.vn|runtime|0|0|1
 tests/decoding-keeps-the-width.test.vn|type parameter|15|0|1
 tests/decorator-builtins.test.vn|declared|0|0|1
-tests/decorator-builtins.test.vn|interface|11|7|13
+tests/decorator-builtins.test.vn|interface|4|0|8
 tests/decorator-builtins.test.vn|type parameter|0|0|1
 tests/decorators.test.vn|declared|1|0|0
-tests/decorators.test.vn|interface|17|5|14
+tests/decorators.test.vn|interface|15|0|12
 tests/decorators.test.vn|type parameter|0|0|1
 tests/deep-class-hierarchy-across-modules.test.vn|runtime|4|0|1
 tests/deep-class-hierarchy-across-modules.test.vn|type parameter|0|0|1
@@ -433,7 +431,7 @@ tests/foreign-class-chain.test.vn|runtime|1|0|0
 tests/foreign-class-chain.test.vn|type parameter|0|0|1
 tests/foreign-subclass-and-native-new.test.vn|runtime|6|0|2
 tests/foreign-subclass-and-native-new.test.vn|type parameter|0|0|1
-tests/foreign-variance.test.vn|interface|3|2|2
+tests/foreign-variance.test.vn|interface|3|0|2
 tests/foreign-variance.test.vn|type parameter|0|0|1
 tests/forwarded-extension-members.test.vn|type parameter|0|0|1
 tests/fs-compress-binary.test.vn|interface|2|0|0
@@ -477,10 +475,10 @@ tests/generic-function-values.test.vn|declared|3|2|1
 tests/generic-function-values.test.vn|runtime|1|0|1
 tests/generic-function-values.test.vn|type parameter|7|0|11
 tests/generic-function-values.test.vn|union|1|0|0
-tests/generic-heritage.test.vn|interface|4|2|2
+tests/generic-heritage.test.vn|interface|4|0|2
 tests/generic-heritage.test.vn|type parameter|0|0|2
 tests/generic-instantiation-from-new.test.vn|type parameter|21|0|15
-tests/generic-interfaces-are-declared.test.vn|interface|4|3|1
+tests/generic-interfaces-are-declared.test.vn|interface|4|0|1
 tests/generic-interfaces-are-declared.test.vn|type parameter|1|0|2
 tests/generic-method-override-across-modules.test.vn|type parameter|3|0|7
 tests/generic-substitution-cache.test.vn|type parameter|4|0|3
@@ -506,7 +504,7 @@ tests/http-server-sends-response-headers.test.vn|union|1|0|0
 tests/implicit-constructor-chain.test.vn|core member|0|1|0
 tests/implicit-constructor-chain.test.vn|runtime|1|0|0
 tests/implicit-constructor-chain.test.vn|type parameter|0|0|1
-tests/implicit-extensions-test.test.vn|interface|4|3|0
+tests/implicit-extensions-test.test.vn|interface|4|0|0
 tests/implicit-extensions-test.test.vn|runtime|5|0|5
 tests/implicit-extensions-test.test.vn|type parameter|0|0|1
 tests/import-cycle-names-its-members.test.vn|type parameter|0|0|1
@@ -572,7 +570,7 @@ tests/int-overflow-53.test.vn|boxed|2|0|0
 tests/int-overflow-53.test.vn|type parameter|0|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|runtime|1|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|type parameter|0|0|1
-tests/interfaces.test.vn|interface|2|1|1
+tests/interfaces.test.vn|interface|2|0|1
 tests/interfaces.test.vn|type parameter|0|0|1
 tests/is-narrows-a-generic-class.test.vn|declared|20|0|8
 tests/is-narrows-a-generic-class.test.vn|runtime|1|0|0
@@ -617,7 +615,6 @@ tests/jit-try-regions.test.vn|type parameter|0|0|1
 tests/jit-try.test.vn|runtime|0|0|6
 tests/jit-try.test.vn|type parameter|0|0|1
 tests/json-decode-interface.test.vn|declared|1|0|0
-tests/json-decode-interface.test.vn|interface|7|4|3
 tests/json-decode-interface.test.vn|runtime|0|0|1
 tests/json-decode-interface.test.vn|type parameter|3|0|1
 tests/json-decode-validates.test.vn|declared|1|0|0
@@ -737,7 +734,7 @@ tests/null-is-the-only-absence.test.vn|type parameter|0|0|1
 tests/null-safety.test.vn|type parameter|0|0|1
 tests/nullable-equality.test.vn|type parameter|0|0|1
 tests/nullable-ref-fields.test.vn|type parameter|0|0|1
-tests/nullable-scalar-fields.test.vn|interface|4|2|2
+tests/nullable-scalar-fields.test.vn|interface|4|0|2
 tests/nullable-scalar-fields.test.vn|type parameter|0|0|1
 tests/nullable-types.test.vn|type parameter|0|0|1
 tests/number-conversions-and-formatting.test.vn|boxed|13|0|0
@@ -752,7 +749,7 @@ tests/numeric-errors.test.vn|type parameter|0|0|1
 tests/object-record-class-equality.test.vn|type parameter|0|0|1
 tests/object-spread-override.test.vn|type parameter|0|0|1
 tests/objects.test.vn|type parameter|5|0|4
-tests/objetos.test.vn|interface|4|2|1
+tests/objetos.test.vn|interface|4|0|1
 tests/objetos.test.vn|type parameter|0|0|1
 tests/operator-capabilities.test.vn|type parameter|0|0|1
 tests/operators-generic-and-extension.test.vn|type parameter|6|2|7
@@ -775,7 +772,7 @@ tests/permission-scope.test.vn|type parameter|0|0|1
 tests/phase2-std-features.test.vn|type parameter|0|0|1
 tests/pipeline.test.vn|type parameter|0|0|1
 tests/plain-enums-are-ids.test.vn|type parameter|0|0|1
-tests/polymorphic-interface-sites.test.vn|interface|5|4|1
+tests/polymorphic-interface-sites.test.vn|interface|5|0|1
 tests/polymorphic-interface-sites.test.vn|type parameter|0|0|1
 tests/postfix-update-stays-on-its-line.test.vn|type parameter|0|0|1
 tests/power-shift-and-float-extremes.test.vn|runtime|19|0|5
@@ -796,11 +793,11 @@ tests/range-indexing.test.vn|type parameter|0|0|1
 tests/range-limits.test.vn|runtime|3|0|1
 tests/range-limits.test.vn|type parameter|0|0|1
 tests/ranges.test.vn|type parameter|0|0|1
-tests/raw-strings-and-with-expressions.test.vn|interface|7|3|2
+tests/raw-strings-and-with-expressions.test.vn|interface|7|0|2
 tests/raw-strings-and-with-expressions.test.vn|type parameter|0|0|1
 tests/readonly-field-is-set-by-its-constructor.test.vn|type parameter|0|0|1
 tests/readonly-views.test.vn|type parameter|0|0|1
-tests/record-and-interface-types.test.vn|interface|11|5|5
+tests/record-and-interface-types.test.vn|interface|11|0|5
 tests/record-and-interface-types.test.vn|type parameter|0|0|1
 tests/record-fields-are-complete.test.vn|declared|3|0|2
 tests/record-fields-are-complete.test.vn|runtime|0|0|1
@@ -847,7 +844,7 @@ tests/simple-file-test.test.vn|runtime|2|0|2
 tests/simple-file-test.test.vn|type parameter|0|0|1
 tests/spread-sources.test.vn|declared|1|0|1
 tests/spread-sources.test.vn|type parameter|0|0|1
-tests/spread-takes-declared-fields.test.vn|interface|1|1|0
+tests/spread-takes-declared-fields.test.vn|interface|1|0|0
 tests/spread-takes-declared-fields.test.vn|type parameter|3|0|3
 tests/sqlite-contract.test.vn|runtime|35|0|8
 tests/sqlite-contract.test.vn|type parameter|0|0|1
@@ -898,7 +895,7 @@ tests/strings.test.vn|boxed|1|0|0
 tests/strings.test.vn|type parameter|0|0|1
 tests/struct-literals.test.vn|type parameter|4|0|5
 tests/struct-literals.test.vn|union|2|0|0
-tests/struct.test.vn|interface|1|1|0
+tests/struct.test.vn|interface|1|0|0
 tests/struct.test.vn|type parameter|4|0|5
 tests/structural-keys.test.vn|type parameter|0|0|1
 tests/super-method-spread.test.vn|type parameter|0|0|1
@@ -917,7 +914,7 @@ tests/text-consistency.test.vn|runtime|1|0|1
 tests/text-consistency.test.vn|type parameter|0|0|1
 tests/text-shaping.test.vn|runtime|0|0|4
 tests/text-shaping.test.vn|type parameter|0|0|1
-tests/this-return-type.test.vn|interface|4|1|2
+tests/this-return-type.test.vn|interface|4|0|2
 tests/this-return-type.test.vn|type parameter|0|0|1
 tests/throw-in-catch-after-native-error.test.vn|runtime|2|0|4
 tests/throw-in-catch-after-native-error.test.vn|type parameter|0|0|1
@@ -961,13 +958,12 @@ tests/type-alias-before-its-declaration.test.vn|type parameter|0|0|1
 tests/type-alias-defaults.test.vn|type parameter|0|0|1
 tests/type-member-separators.test.vn|type parameter|0|0|1
 tests/type-parameter-defaults.test.vn|declared|1|0|0
-tests/type-parameter-defaults.test.vn|interface|2|1|1
 tests/type-parameter-defaults.test.vn|type parameter|12|0|13
 tests/type-predicates.test.vn|type parameter|0|0|1
 tests/type-predicates.test.vn|union|8|0|4
 tests/typed-register-guards.test.vn|type parameter|0|0|1
 tests/u64-arrays.test.vn|type parameter|1|0|2
-tests/u64-fields.test.vn|interface|2|1|1
+tests/u64-fields.test.vn|interface|2|0|1
 tests/u64-fields.test.vn|type parameter|1|0|1
 tests/u64-literals.test.vn|boxed|1|0|0
 tests/u64-literals.test.vn|type parameter|1|0|3
@@ -1021,7 +1017,6 @@ tests/websocket-framing.test.vn|runtime|4|0|3
 tests/websocket-framing.test.vn|type parameter|0|0|1
 tests/websocket-framing.test.vn|union|12|0|0
 tests/wide-numbers-survive-encoding.test.vn|boxed|4|0|0
-tests/wide-numbers-survive-encoding.test.vn|interface|5|3|1
 tests/wide-numbers-survive-encoding.test.vn|type parameter|3|0|1
 tests/widgets.test.vn|runtime|7|0|7
 tests/widgets.test.vn|type parameter|0|0|5

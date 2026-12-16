@@ -61,6 +61,23 @@ pub(super) fn emit_get_slot_method(
     chunk.emit_rrc(OpCode::GetSlotMethod, d, reg[object.0 as usize], slot, line);
 }
 
+pub(super) fn emit_interface_get(
+    chunk: &mut Chunk,
+    d: u8,
+    object: Value,
+    selector: u32,
+    reg: &[u8],
+    ic_slot: Option<u8>,
+    line: u32,
+) -> Result<()> {
+    let cs = ic_slot.ok_or(OptError::Unsupported("ssa-emit: cache site without a slot"))?;
+    chunk.write(Chunk::pack_op(OpCode::IfaceGet, d), line);
+    chunk.write(Chunk::pack(reg[object.0 as usize], cs), line);
+    chunk.write((selector >> 16) as u16, line);
+    chunk.write(selector as u16, line);
+    Ok(())
+}
+
 pub(super) fn emit_bind_receiver(
     chunk: &mut Chunk,
     d: u8,

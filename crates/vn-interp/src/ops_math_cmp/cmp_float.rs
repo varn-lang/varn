@@ -163,6 +163,9 @@ pub(crate) fn exec_float_cmp(
         | OpCode::CallMethod
         | OpCode::InvokeVirtual
         | OpCode::InvokeSlot
+        | OpCode::IfaceGet
+        | OpCode::IfaceSet
+        | OpCode::IfaceInvoke
         | OpCode::SuperInvokeSlot
         | OpCode::CallSpread
         | OpCode::Return

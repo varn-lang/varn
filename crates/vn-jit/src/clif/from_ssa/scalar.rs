@@ -177,7 +177,23 @@ pub(super) fn emit_inst(
                 ctx,
                 values,
                 *recv,
-                *slot,
+                call::InvokeTarget::Slot(*slot),
+                args,
+                inst.cache_slot()?,
+                dest,
+            )?)))
+        }
+        SsaOp::InterfaceInvoke {
+            recv,
+            selector,
+            args,
+        } => {
+            return Ok(Some(Out::Boxed(call::emit_invoke_slot(
+                b,
+                ctx,
+                values,
+                *recv,
+                call::InvokeTarget::Selector(*selector),
                 args,
                 inst.cache_slot()?,
                 dest,
@@ -321,6 +337,8 @@ pub(super) fn emit_inst(
         | SsaOp::SuperCall { .. }
         | SsaOp::SuperMethodCall { .. }
         | SsaOp::SuperInvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }
         | SsaOp::CallNativeSpread { .. }

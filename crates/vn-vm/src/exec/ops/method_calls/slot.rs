@@ -33,6 +33,30 @@ impl ExecCtx {
         self.dispatch_slot_method(method_val, owner, this_val, args, frame_idx)
     }
 
+    pub fn invoke_interface_slow(
+        &mut self,
+        this_val: VmValue,
+        selector: u32,
+        cs: usize,
+        args: MethodArgs<'_>,
+        frame_idx: usize,
+        closure: &VmClosure,
+    ) -> VmResult<MethodOutcome> {
+        use crate::exec::ops::interface::InterfaceMember;
+        use vn_core::layout::MemberSlot;
+        match self.interface_member(this_val, selector)? {
+            InterfaceMember::Instance(MemberSlot::Method(slot)) => {
+                self.invoke_slot_slow(this_val, slot as usize, cs, args, frame_idx, closure)
+            }
+            InterfaceMember::Instance(_)
+            | InterfaceMember::Static(_)
+            | InterfaceMember::Core(_) => {
+                let callee = self.interface_get(this_val, selector)?;
+                self.finish_generic_method_call(callee, this_val, args, frame_idx)
+            }
+        }
+    }
+
     pub fn invoke_super_slot_slow(
         &mut self,
         this_val: VmValue,

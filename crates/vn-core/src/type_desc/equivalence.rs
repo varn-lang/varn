@@ -62,6 +62,7 @@ fn alternatives<'a>(
             }
         }
         TypeDesc::Object(_)
+        | TypeDesc::Interface(_)
         | TypeDesc::Any
         | TypeDesc::Erased
         | TypeDesc::Literal(_)
@@ -137,9 +138,9 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
                             && l.args.iter().zip(&r.args).all(|(l, r)| at(l, r, assumed))
                     })
         ),
-        TypeDesc::Object(l) => matches!(
-            right.desc,
-            TypeDesc::Object(r)
+        TypeDesc::Object(l) | TypeDesc::Interface(l) => matches!(
+            (left.desc, right.desc),
+            (TypeDesc::Object(_), TypeDesc::Object(r)) | (TypeDesc::Interface(_), TypeDesc::Interface(r))
                 if l.len() == r.len()
                     && l.iter().zip(r).all(|(l, r)| {
                         l.name == r.name

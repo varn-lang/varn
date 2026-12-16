@@ -46,6 +46,10 @@ impl<'m> Builder<'m> {
                 object: obj,
                 slot: *slot,
             },
+            Resolution::InterfaceMember(selector) => SsaOp::InterfaceGet {
+                object: obj,
+                selector: *selector,
+            },
             Resolution::None
             | Resolution::Local(_)
             | Resolution::Param(_)

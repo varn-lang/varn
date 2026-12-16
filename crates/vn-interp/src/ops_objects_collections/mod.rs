@@ -46,6 +46,12 @@ pub(crate) fn exec_objects_collections_op(
         OpCode::SetFixedField => Ok(Some(props::exec_set_fixed_field(
             cx, code, ip, base, first_reg,
         )?)),
+        OpCode::IfaceGet => Ok(Some(props::exec_interface_get(
+            cx, code, ip, base, frame_idx, closure, first_reg,
+        )?)),
+        OpCode::IfaceSet => Ok(Some(props::exec_interface_set(
+            cx, code, ip, base, frame_idx, closure, first_reg,
+        )?)),
         OpCode::GetSuper => Ok(Some(props::exec_get_super(
             cx, code, ip, base, frame_idx, closure, first_reg,
         )?)),
@@ -128,6 +134,7 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::CallMethod
         | OpCode::InvokeVirtual
         | OpCode::InvokeSlot
+        | OpCode::IfaceInvoke
         | OpCode::SuperInvokeSlot
         | OpCode::CallSpread
         | OpCode::Return

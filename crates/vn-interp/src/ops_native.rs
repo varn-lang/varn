@@ -157,6 +157,9 @@ pub(crate) fn exec_native_op(
         | OpCode::CallMethod
         | OpCode::InvokeVirtual
         | OpCode::InvokeSlot
+        | OpCode::IfaceGet
+        | OpCode::IfaceSet
+        | OpCode::IfaceInvoke
         | OpCode::SuperInvokeSlot
         | OpCode::CallSpread
         | OpCode::Return

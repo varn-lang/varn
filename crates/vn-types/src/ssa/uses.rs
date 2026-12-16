@@ -114,6 +114,7 @@ impl SsaOp {
             SsaOp::BuildObject { pairs } => pairs.iter().for_each(|(_, v)| f(*v)),
             SsaOp::GetProperty { object, .. }
             | SsaOp::GetSlotMethod { object, .. }
+            | SsaOp::InterfaceGet { object, .. }
             | SsaOp::GetFixedField { object, .. }
             | SsaOp::ObjectRest { object, .. }
             | SsaOp::GetPropertyMaybe { object, .. }
@@ -123,12 +124,14 @@ impl SsaOp {
                 f(*function);
             }
             SsaOp::SetProperty { object, value, .. }
+            | SsaOp::InterfaceSet { object, value, .. }
             | SsaOp::SetFixedField { object, value, .. } => {
                 f(*object);
                 f(*value);
             }
             SsaOp::MethodCall { recv, args, .. }
             | SsaOp::InvokeSlot { recv, args, .. }
+            | SsaOp::InterfaceInvoke { recv, args, .. }
             | SsaOp::ExtensionCall { recv, args, .. } => {
                 f(*recv);
                 args.iter().for_each(|a| f(*a));
@@ -296,6 +299,7 @@ impl SsaOp {
             SsaOp::BuildObject { pairs } => pairs.iter_mut().for_each(|(_, v)| f(v)),
             SsaOp::GetProperty { object, .. }
             | SsaOp::GetSlotMethod { object, .. }
+            | SsaOp::InterfaceGet { object, .. }
             | SsaOp::GetFixedField { object, .. }
             | SsaOp::ObjectRest { object, .. }
             | SsaOp::GetPropertyMaybe { object, .. }
@@ -305,12 +309,14 @@ impl SsaOp {
                 f(function);
             }
             SsaOp::SetProperty { object, value, .. }
+            | SsaOp::InterfaceSet { object, value, .. }
             | SsaOp::SetFixedField { object, value, .. } => {
                 f(object);
                 f(value);
             }
             SsaOp::MethodCall { recv, args, .. }
             | SsaOp::InvokeSlot { recv, args, .. }
+            | SsaOp::InterfaceInvoke { recv, args, .. }
             | SsaOp::ExtensionCall { recv, args, .. } => {
                 f(recv);
                 args.iter_mut().for_each(&mut f);

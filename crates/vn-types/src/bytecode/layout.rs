@@ -239,6 +239,37 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
                 imm(hi(0), I::CallSite),
             ],
         ),
+        O::IfaceInvoke => (
+            5,
+            vec![
+                w(hi(1)),
+                r(lo(1)),
+                imm_word(2, I::Selector),
+                imm_word(3, I::Selector),
+                run(lo(4), byte(hi(4)), RunKind::CallArgs),
+                imm(hi(0), I::CallSite),
+            ],
+        ),
+        O::IfaceGet => (
+            4,
+            vec![
+                w(hi(0)),
+                r(hi(1)),
+                imm(lo(1), I::CallSite),
+                imm_word(2, I::Selector),
+                imm_word(3, I::Selector),
+            ],
+        ),
+        O::IfaceSet => (
+            4,
+            vec![
+                r(hi(0)),
+                r(hi(1)),
+                imm(lo(1), I::CallSite),
+                imm_word(2, I::Selector),
+                imm_word(3, I::Selector),
+            ],
+        ),
         O::SuperInvokeSlot => (
             4,
             vec![

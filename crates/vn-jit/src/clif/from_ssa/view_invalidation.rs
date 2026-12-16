@@ -124,6 +124,9 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::SetIndex { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
+        | SsaOp::InterfaceInvoke { .. }
         | SsaOp::CallNativeOp { .. }
         | SsaOp::ArrayPush { .. }
         | SsaOp::This

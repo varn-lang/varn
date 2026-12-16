@@ -79,6 +79,7 @@ impl FastJsonParser<'_, '_> {
             | TypeDesc::Union(_)
             | TypeDesc::Enclosing { .. }
             | TypeDesc::Param { .. }
+            | TypeDesc::Interface(_)
             | TypeDesc::Instance(_) => None,
         }
     }

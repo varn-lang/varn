@@ -159,6 +159,54 @@ pub(crate) extern "C" fn jit_get_property_maybe(
     }
 }
 
+#[vn_macros::jit_slow(field = "interface_get_flat")]
+pub(crate) extern "C" fn jit_interface_get_flat(
+    ctx: *mut ExecCtx,
+    closure: *const crate::closure::VmClosure,
+    obj_tag: u64,
+    obj_payload: u64,
+    selector: usize,
+    cs_idx: usize,
+    ip: usize,
+) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let closure_ref = &*closure;
+        let obj = VmValue::from_raw_parts(obj_tag, obj_payload);
+        let frame_idx = ctx_ref.frames.len() - 1;
+        ctx_ref.frames[frame_idx].ip = ip;
+        match ctx_ref.interface_get_at(obj, selector as u32, cs_idx, closure_ref) {
+            Ok(v) => ctx_ref.jit.native_result = v,
+            Err(e) => jit_propagate_error(ctx_ref, e),
+        }
+    }
+}
+
+#[vn_macros::jit_slow(field = "interface_set_flat")]
+pub(crate) extern "C" fn jit_interface_set_flat(
+    ctx: *mut ExecCtx,
+    closure: *const crate::closure::VmClosure,
+    obj_tag: u64,
+    obj_payload: u64,
+    val_tag: u64,
+    val_payload: u64,
+    selector: usize,
+    cs_idx: usize,
+    ip: usize,
+) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let closure_ref = &*closure;
+        let obj = VmValue::from_raw_parts(obj_tag, obj_payload);
+        let val = VmValue::from_raw_parts(val_tag, val_payload);
+        let frame_idx = ctx_ref.frames.len() - 1;
+        ctx_ref.frames[frame_idx].ip = ip;
+        if let Err(e) = ctx_ref.interface_set_at(obj, selector as u32, val, cs_idx, closure_ref) {
+            jit_propagate_error(ctx_ref, e);
+        }
+    }
+}
+
 #[vn_macros::jit_slow(field = "bind_method")]
 pub(crate) extern "C" fn jit_bind_method(
     ctx: *mut ExecCtx,

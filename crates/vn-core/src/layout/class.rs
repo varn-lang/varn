@@ -36,6 +36,12 @@ pub struct ClassLayout {
     pub method_slots: Vec<Arc<str>>,
 
     #[serde(default)]
+    pub members: Vec<super::MemberEntry>,
+
+    #[serde(default)]
+    pub static_members: Vec<super::MemberEntry>,
+
+    #[serde(default)]
     pub is_value: bool,
 }
 
@@ -78,8 +84,24 @@ impl ClassLayout {
             fields,
             gc,
             method_slots: Vec::new(),
+            members: Vec::new(),
+            static_members: Vec::new(),
             is_value: false,
         }
+    }
+
+    pub fn member(&self, selector: u32) -> Option<super::MemberSlot> {
+        self.members
+            .binary_search_by_key(&selector, |entry| entry.selector)
+            .ok()
+            .map(|at| self.members[at].slot)
+    }
+
+    pub fn static_member(&self, selector: u32) -> Option<super::MemberSlot> {
+        self.static_members
+            .binary_search_by_key(&selector, |entry| entry.selector)
+            .ok()
+            .map(|at| self.static_members[at].slot)
     }
 
     pub fn get_field(&self, name: &str) -> Option<&FieldLayout> {

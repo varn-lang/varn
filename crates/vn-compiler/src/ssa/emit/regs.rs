@@ -138,7 +138,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         SsaOp::CallDirect { args, .. } => args.len() as u32 + 1,
         SsaOp::SelfCall { args } => args.len() as u32 + 1,
         SsaOp::MethodCall { args, .. } => args.len() as u32,
-        SsaOp::InvokeSlot { args, .. } => args.len() as u32,
+        SsaOp::InvokeSlot { args, .. } | SsaOp::InterfaceInvoke { args, .. } => args.len() as u32,
 
         SsaOp::BuildArray { elements, .. } => elements.len() as u32,
         SsaOp::BuildTuple { elements } => elements.len() as u32,
@@ -181,6 +181,8 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::StoreUpvalue { .. }
         | SsaOp::GetProperty { .. }
         | SsaOp::GetSlotMethod { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
         | SsaOp::BindReceiver { .. }
         | SsaOp::GetFixedField { .. }
         | SsaOp::GetIndex { .. }

@@ -178,6 +178,7 @@ pub(super) fn check_field(
         | Resolution::GlobalSlot(_)
         | Resolution::NativeGlobal(_)
         | Resolution::ModuleSlot { .. }
+        | Resolution::InterfaceMember(_)
         | Resolution::VtableSlot(_)
         | Resolution::DirectFn(_)
         | Resolution::Intrinsic(_)

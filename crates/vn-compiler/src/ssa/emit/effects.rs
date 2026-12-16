@@ -50,6 +50,21 @@ pub(super) fn emit_effect(
             chunk.emit(OpCode::GenRestore, inst.line);
             return Ok(true);
         }
+        SsaOp::InterfaceSet {
+            object,
+            value,
+            selector,
+        } => {
+            let cs = ic_slot.ok_or(OptError::Unsupported("ssa-emit: cache site without a slot"))?;
+            chunk.write(
+                Chunk::pack_op(OpCode::IfaceSet, reg[object.0 as usize]),
+                line,
+            );
+            chunk.write(Chunk::pack(reg[value.0 as usize], cs), line);
+            chunk.write((selector >> 16) as u16, line);
+            chunk.write(*selector as u16, line);
+            return Ok(true);
+        }
         SsaOp::SetFixedField {
             object,
             value,
@@ -294,6 +309,8 @@ pub(super) fn emit_effect(
         | SsaOp::SuperCall { .. }
         | SsaOp::SuperMethodCall { .. }
         | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceInvoke { .. }
         | SsaOp::SuperInvokeSlot { .. }
         | SsaOp::ExtensionCall { .. }
         | SsaOp::CallSpread { .. }

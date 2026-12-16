@@ -157,6 +157,57 @@ pub(crate) fn exec_set_fixed_field(
 }
 
 #[inline(always)]
+pub(crate) fn exec_interface_get(
+    cx: &mut ExecCtx,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+    frame_idx: usize,
+    closure: &VmClosure,
+    first_reg: usize,
+) -> VmResult<ObjectFlow> {
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+    *ip += 1;
+    let (obj_reg, cs) = (hi(w1), lo(w1));
+    let selector = fetch_selector(code, ip);
+    cx.frames[frame_idx].ip = *ip;
+    let obj = cx.stack.box_reg(base, obj_reg);
+    let value = cx.interface_get_at(obj, selector, cs, closure)?;
+    cx.stack.unbox_into_reg(base, first_reg, value)?;
+    Ok(ObjectFlow::ContinueInstruction)
+}
+
+#[inline(always)]
+pub(crate) fn exec_interface_set(
+    cx: &mut ExecCtx,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+    frame_idx: usize,
+    closure: &VmClosure,
+    first_reg: usize,
+) -> VmResult<ObjectFlow> {
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+    *ip += 1;
+    let (val_reg, cs) = (hi(w1), lo(w1));
+    let selector = fetch_selector(code, ip);
+    cx.frames[frame_idx].ip = *ip;
+    let obj = cx.stack.box_reg(base, first_reg);
+    let val = cx.stack.box_reg(base, val_reg);
+    cx.interface_set_at(obj, selector, val, cs, closure)?;
+    Ok(ObjectFlow::ContinueInstruction)
+}
+
+#[inline(always)]
+pub(crate) fn fetch_selector(code: &[u16], ip: &mut usize) -> u32 {
+    let high = vn_vm::exec::fetch::peek_word(code, *ip) as u32;
+    *ip += 1;
+    let low = vn_vm::exec::fetch::peek_word(code, *ip) as u32;
+    *ip += 1;
+    (high << 16) | low
+}
+
+#[inline(always)]
 pub(crate) fn exec_get_super(
     cx: &mut ExecCtx,
     code: &[u16],

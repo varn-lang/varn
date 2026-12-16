@@ -7,8 +7,8 @@ class Cell<T = int> {
     }
 }
 
-interface Box<I = str> {
-    item: I
+type Box<I = str> = {
+    item: I,
 }
 
 function cell(n: int): int {

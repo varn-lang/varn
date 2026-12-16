@@ -45,6 +45,9 @@ pub(crate) fn exec_control_calls_op(
         OpCode::InvokeSlot => Ok(Some(calls::exec_invoke_slot(
             cx, code, ip, base, frame_idx, closure, first_reg,
         )?)),
+        OpCode::IfaceInvoke => Ok(Some(calls::exec_interface_invoke(
+            cx, code, ip, base, frame_idx, closure, first_reg,
+        )?)),
         OpCode::SuperInvokeSlot => Ok(Some(calls::exec_super_invoke_slot(
             cx, code, ip, base, frame_idx,
         )?)),
@@ -98,6 +101,8 @@ pub(crate) fn exec_control_calls_op(
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod
+        | OpCode::IfaceGet
+        | OpCode::IfaceSet
         | OpCode::GetPropertyMaybe
         | OpCode::SetProperty
         | OpCode::GetFixedField

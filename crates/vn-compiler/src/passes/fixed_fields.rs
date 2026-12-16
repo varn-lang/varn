@@ -78,6 +78,9 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     | SsaOp::ObjectMerge { .. }
                     | SsaOp::MethodCall { .. }
                     | SsaOp::InvokeSlot { .. }
+                    | SsaOp::InterfaceGet { .. }
+                    | SsaOp::InterfaceSet { .. }
+                    | SsaOp::InterfaceInvoke { .. }
                     | SsaOp::IsNull { .. }
                     | SsaOp::TypeTest { .. }
                     | SsaOp::Cast { .. }

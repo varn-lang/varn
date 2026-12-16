@@ -3,6 +3,21 @@ use cranelift_frontend::FunctionBuilder;
 
 use super::super::Ctx;
 
+#[derive(Clone, Copy)]
+pub(crate) enum MemberSite<'a> {
+    Named(&'a str),
+    Selector(u32),
+}
+
+impl MemberSite<'_> {
+    pub(crate) fn key(self, ctx: &Ctx<'_>) -> Result<i64, String> {
+        match self {
+            MemberSite::Named(name) => Ok(str_idx(ctx, name)? as i64),
+            MemberSite::Selector(selector) => Ok(i64::from(selector)),
+        }
+    }
+}
+
 pub(crate) fn emit_this(ctx: &Ctx<'_>) -> Result<Value, String> {
     ctx.this
         .ok_or_else(|| "from_ssa: `this` in a frameless body".into())

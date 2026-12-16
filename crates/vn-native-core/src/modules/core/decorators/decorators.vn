@@ -1,28 +1,28 @@
-export interface MethodContext {
+export type MethodContext = {
     name: str;
     isStatic: bool;
     isPrivate: bool;
 }
 
-export interface GetterContext {
+export type GetterContext = {
     name: str;
     isStatic: bool;
     isPrivate: bool;
 }
 
-export interface SetterContext {
+export type SetterContext = {
     name: str;
     isStatic: bool;
     isPrivate: bool;
 }
 
-export interface ConstructorContext {
+export type ConstructorContext = {
     name: str;
     isStatic: bool;
     isPrivate: bool;
 }
 
-export interface PropertyContext {
+export type PropertyContext = {
     name: str;
     isStatic: bool;
     isPrivate: bool;

@@ -126,6 +126,9 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | SelfCall { .. }
         | MethodCall { .. }
         | InvokeSlot { .. }
+        | InterfaceGet { .. }
+        | InterfaceSet { .. }
+        | InterfaceInvoke { .. }
         | SuperCall { .. }
         | SuperMethodCall { .. }
         | SuperInvokeSlot { .. }

@@ -72,6 +72,7 @@ impl<'m> Builder<'m> {
                 | Resolution::ModuleSlot { .. }
                 | Resolution::FieldSlot(_)
                 | Resolution::StaticField(_)
+                | Resolution::InterfaceMember(_)
                 | Resolution::RecordSlot(_)
                 | Resolution::VtableSlot(_)
                 | Resolution::DirectFn(_)
@@ -112,6 +113,11 @@ impl<'m> Builder<'m> {
                         slot: *slot,
                         offset: 0,
                         access: vn_core::FieldAccess::Record(target.ty.field_kind(&self.tir.types)),
+                    },
+                    Resolution::InterfaceMember(selector) => SsaOp::InterfaceSet {
+                        object: obj,
+                        value,
+                        selector: *selector,
                     },
                     Resolution::None
                     | Resolution::Local(_)
@@ -305,6 +311,7 @@ impl<'m> Builder<'m> {
             },
             Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::InterfaceMember(_)
             | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::Intrinsic(_)

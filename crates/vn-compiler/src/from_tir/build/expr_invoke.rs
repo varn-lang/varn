@@ -104,6 +104,7 @@ impl<'m> Builder<'m> {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::InterfaceMember(_)
             | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::Intrinsic(_)
@@ -216,6 +217,13 @@ impl<'m> Builder<'m> {
                     },
                     BackendTy::Dynamic(DynReason::Runtime),
                 ),
+                Resolution::InterfaceMember(selector) => self.emit(
+                    SsaOp::InterfaceGet {
+                        object: r,
+                        selector: *selector,
+                    },
+                    BackendTy::Dynamic(DynReason::Runtime),
+                ),
                 Resolution::None
                 | Resolution::Local(_)
                 | Resolution::Param(_)
@@ -269,6 +277,17 @@ impl<'m> Builder<'m> {
         {
             return Ok(v);
         }
+        if let Resolution::InterfaceMember(selector) = res {
+            let argv = self.lower_args(args)?;
+            return Ok(self.emit(
+                SsaOp::InterfaceInvoke {
+                    recv: r,
+                    selector: *selector,
+                    args: argv,
+                },
+                ty,
+            ));
+        }
         let argv = self.lower_args(args)?;
         if let Resolution::NativeOp(op_id) = res {
             if *op_id == vn_core::op_id::KnownOp::ArrayPush.id() && argv.len() == 1 {
@@ -314,6 +333,7 @@ impl<'m> Builder<'m> {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::InterfaceMember(_)
             | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::DirectFn(_)

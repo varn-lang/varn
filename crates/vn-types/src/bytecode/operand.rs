@@ -80,6 +80,7 @@ pub enum ImmKind {
     Int,
 
     Count,
+    Selector,
     Upvalue,
 
     CallSite,

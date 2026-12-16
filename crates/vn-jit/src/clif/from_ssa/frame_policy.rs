@@ -13,6 +13,9 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &SsaOp) -> bool {
             | SsaOp::CallNativeOp { .. }
             | SsaOp::MethodCall { .. }
             | SsaOp::InvokeSlot { .. }
+            | SsaOp::InterfaceGet { .. }
+            | SsaOp::InterfaceSet { .. }
+            | SsaOp::InterfaceInvoke { .. }
             | SsaOp::SuperCall { .. }
             | SsaOp::SuperMethodCall { .. }
             | SsaOp::SuperInvokeSlot { .. }
@@ -42,6 +45,9 @@ pub(super) fn needs_frame(ssa: &SsaProto, op: &SsaOp) -> bool {
             | SsaOp::CallNativeOp { .. }
             | SsaOp::MethodCall { .. }
             | SsaOp::InvokeSlot { .. }
+            | SsaOp::InterfaceGet { .. }
+            | SsaOp::InterfaceSet { .. }
+            | SsaOp::InterfaceInvoke { .. }
             | SsaOp::LoadGlobalIdx(_)
             | SsaOp::LoadNativeGlobalIdx(_)
             | SsaOp::StoreGlobalIdx { .. }

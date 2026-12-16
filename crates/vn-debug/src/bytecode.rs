@@ -22,8 +22,8 @@ fn op_color(op: OpCode) -> &'static str {
         MakeClass | MakeClosure | LoadStaticFn | BuildArray | BuildObject
         | BuildObjectWithShape | BuildStr | Method | DefineStatic | DefineGetter | DefineSetter
         | DefineStaticGetter | DefineStaticSetter | DeclareLayout | FreezeClass | Inherit
-        | InvokeSlot | SuperInvokeSlot | BindMethod | GetSlotMethod | GetSuperSlot
-        | MakeEnumVariant => BLUE,
+        | InvokeSlot | IfaceInvoke | SuperInvokeSlot | BindMethod | GetSlotMethod
+        | GetSuperSlot | MakeEnumVariant => BLUE,
 
         Add | Sub | Mul | Div | Mod | Pow | Eq | Neq | Lt | Lte | Gt | Gte | BitAnd | BitOr
         | BitXor | Shl | Shr | Ushr | In | TypeTest | BinU64 | AddInt | SubInt | MulInt
@@ -35,12 +35,12 @@ fn op_color(op: OpCode) -> &'static str {
         LoadNull | LoadTrue | LoadFalse | Move | CloseUpvalue | Negate | Not | ToString
         | BuildTuple | GetIndex | SetIndex | ObjectRest | ObjectKeys | ObjectMerge
         | GetProperty | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField
-        | GetSuper | AllocInstance | KindOf | IsNull | IsArray | AssertNotNull | StrLength
-        | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag
-        | GetEnumName | Await | GenFrame | GenLoad | GenStore | GenSave | GenRestore
-        | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex | ArraySetIndex | BytesGetIndex
-        | BytesSetIndex | CallNativeOp | CallNativeOpSpread | IntrinsicDirect | BuildMap
-        | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
+        | IfaceGet | IfaceSet | GetSuper | AllocInstance | KindOf | IsNull | IsArray
+        | AssertNotNull | StrLength | ArrayLength | ArrayPush | ArrayPop | ArrayExtend
+        | WrapSpread | GetEnumTag | GetEnumName | Await | GenFrame | GenLoad | GenStore
+        | GenSave | GenRestore | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex
+        | ArraySetIndex | BytesGetIndex | BytesSetIndex | CallNativeOp | CallNativeOpSpread
+        | IntrinsicDirect | BuildMap | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
     }
 }
 

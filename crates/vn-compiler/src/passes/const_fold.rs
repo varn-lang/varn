@@ -123,6 +123,9 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::ObjectMerge { .. }
                 | SsaOp::MethodCall { .. }
                 | SsaOp::InvokeSlot { .. }
+                | SsaOp::InterfaceGet { .. }
+                | SsaOp::InterfaceSet { .. }
+                | SsaOp::InterfaceInvoke { .. }
                 | SsaOp::IsNull { .. }
                 | SsaOp::TypeTest { .. }
                 | SsaOp::Cast { .. }
@@ -223,6 +226,9 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
+        | SsaOp::InterfaceInvoke { .. }
         | SsaOp::Cast { .. }
         | SsaOp::BuildArray { .. }
         | SsaOp::BuildTuple { .. }

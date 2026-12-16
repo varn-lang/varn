@@ -27,8 +27,8 @@ function described(): str {
         Some(value: T),
         None
     }
-    interface Named<T> {
-        name: T
+    type Named<T> = {
+        name: T,
     }
     const present: Maybe<int> = Maybe.Some(4);
     const named: Named<str> = { name: "ab" };

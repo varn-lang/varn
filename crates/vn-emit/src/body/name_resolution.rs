@@ -36,6 +36,15 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn by_name(&self, name: Arc<str>, receiver: BackendTy) -> Resolution {
+        if let BackendTy::Dynamic(DynReason::Interface(shape)) = receiver.non_nullable(self.tt)
+            && self
+                .tt
+                .get_shape(shape)
+                .iter()
+                .any(|field| field.name == name)
+        {
+            return Resolution::InterfaceMember(vn_core::layout::selector(&name));
+        }
         Resolution::ByName {
             name,
             why: self.by_name_reason(receiver),

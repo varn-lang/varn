@@ -1,0 +1,8 @@
+// expect: error[VN3014]
+import { Json } from "std:encoding";
+
+interface Named {
+    name: str;
+}
+
+const value = Json.parse<Named>("{\"name\":\"rex\"}");

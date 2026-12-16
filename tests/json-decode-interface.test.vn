@@ -1,12 +1,12 @@
 import { describe, it, expect } from "std:test";
 import { Json } from "std:encoding";
 
-interface Address {
+type Address = {
     city: str;
     zip?: int;
 }
 
-interface Person {
+type Person = {
     name: str;
     address: Address;
     tags: str[];

@@ -106,16 +106,38 @@ impl ClassInfo {
         }
 
         layout.method_slots = vtable.iter().map(|entry| entry.name.clone()).collect();
+        let statics: Vec<StaticInfo> = (0u16..)
+            .zip(statics)
+            .map(|(slot, info)| StaticInfo { slot, ..info })
+            .collect();
+        let collision = |(a, b): (Arc<str>, Arc<str>)| -> ! {
+            panic!("member selectors of `{a}` and `{b}` collide in class `{name}`")
+        };
+        layout.members = vn_core::layout::member_table(
+            out.iter()
+                .map(|f| (f.name.clone(), f.slot, vn_core::layout::MemberSource::Field))
+                .chain((0u16..).zip(&vtable).map(|(slot, entry)| {
+                    (
+                        entry.name.clone(),
+                        slot,
+                        vn_core::layout::MemberSource::Method,
+                    )
+                })),
+        )
+        .unwrap_or_else(|pair| collision(pair));
+        layout.static_members = vn_core::layout::member_table(
+            statics
+                .iter()
+                .map(|s| (s.name.clone(), s.slot, vn_core::layout::MemberSource::Field)),
+        )
+        .unwrap_or_else(|pair| collision(pair));
 
         ClassInfo {
             parent_args: Vec::new(),
             name,
             parent: parent_id,
             fields: out,
-            statics: (0u16..)
-                .zip(statics)
-                .map(|(slot, info)| StaticInfo { slot, ..info })
-                .collect(),
+            statics,
             vtable,
             layout,
             constructor: None,

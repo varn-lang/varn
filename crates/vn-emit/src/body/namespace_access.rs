@@ -30,6 +30,7 @@ impl FnEmitter<'_> {
                 | Resolution::ModuleSlot { .. }
                 | Resolution::FieldSlot(_)
                 | Resolution::StaticField(_)
+                | Resolution::InterfaceMember(_)
                 | Resolution::RecordSlot(_)
                 | Resolution::VtableSlot(_)
                 | Resolution::DirectFn(_)

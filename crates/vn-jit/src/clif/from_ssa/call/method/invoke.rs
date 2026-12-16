@@ -11,12 +11,18 @@ use super::super::slow_note::{because, code, enter_noted, note, noted_block};
 use vn_jit_image::SlowCall;
 use vn_types::ssa::ValueId;
 
+#[derive(Clone, Copy)]
+pub(crate) enum InvokeTarget {
+    Slot(u16),
+    Selector(u32),
+}
+
 pub(crate) fn emit_invoke_slot(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
     recv: ValueId,
-    slot: u16,
+    target: InvokeTarget,
     args: &[ValueId],
     cs: u16,
     dest: Option<ValueId>,
@@ -26,7 +32,13 @@ pub(crate) fn emit_invoke_slot(
     let frame = ctx.frame_for("invoke slot")?;
     let receiver = heap::boxed_value(b, ctx, values, recv)?;
     let window = boxed_window(b, ctx, values, receiver, args)?;
-    let slot_v = b.ins().iconst(types::I64, i64::from(slot));
+    let key_v = b.ins().iconst(
+        types::I64,
+        match target {
+            InvokeTarget::Slot(slot) => i64::from(slot),
+            InvokeTarget::Selector(selector) => i64::from(selector),
+        },
+    );
     let cs_v = b.ins().iconst(types::I64, i64::from(cs));
     let total = b.ins().iconst(types::I64, (args.len() + 1) as i64);
 
@@ -83,6 +95,7 @@ pub(crate) fn emit_invoke_slot(
     let resolved = b.create_block();
     b.append_block_param(resolved, types::I64);
     b.append_block_param(resolved, types::I64);
+    b.append_block_param(resolved, types::I64);
     let entry_size = std::mem::size_of::<vn_types::chunk::CacheEntry>() as i64;
     let mut next = b.create_block();
     b.ins().jump(next, &[]);
@@ -112,7 +125,12 @@ pub(crate) fn emit_invoke_slot(
         let class = b
             .ins()
             .iadd_imm_u(control, ctx.helpers.call_layout.rc_value_off as i64);
-        b.ins().jump(resolved, &[class.into(), id.into()]);
+        let cached_slot = match target {
+            InvokeTarget::Slot(_) => key_v,
+            InvokeTarget::Selector(_) => b.ins().uload16(types::I64, m, entry, 4),
+        };
+        b.ins()
+            .jump(resolved, &[class.into(), id.into(), cached_slot.into()]);
     }
     b.switch_to_block(next);
     let uncached = because(b, SlowCall::NoCachedClass);
@@ -120,13 +138,16 @@ pub(crate) fn emit_invoke_slot(
 
     b.switch_to_block(resolved);
     let p = b.block_params(resolved).to_vec();
-    let (class, _id) = (p[0], p[1]);
+    let (class, _id, slot_v) = (p[0], p[1], p[2]);
     let slow_path = |b: &mut FunctionBuilder| -> Result<Value, String> {
         let entry = call_helper(
             b,
             ctx.cc,
-            ctx.helpers.jit_invoke_slot_window,
-            &[ectx, rt, rp, slot_v, cs_v, window, total, out],
+            match target {
+                InvokeTarget::Slot(_) => ctx.helpers.jit_invoke_slot_window,
+                InvokeTarget::Selector(_) => ctx.helpers.jit_interface_invoke_window,
+            },
+            &[ectx, rt, rp, key_v, cs_v, window, total, out],
         );
         store::drop_home_addrs(ctx);
         run_entered_or(b, ctx, entry, out)

@@ -103,7 +103,11 @@ impl DirectSlots {
 
 fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
     match kind {
-        SsaOp::SetProperty { .. } | SsaOp::InvokeSlot { .. } => 1,
+        SsaOp::SetProperty { .. }
+        | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
+        | SsaOp::InterfaceInvoke { .. } => 1,
         SsaOp::GetProperty { .. } | SsaOp::MethodCall { .. } => {
             u16::from(has_dest || crate::passes::dce::dest_droppable(kind))
         }

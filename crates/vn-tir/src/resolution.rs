@@ -17,6 +17,7 @@ pub enum Resolution {
     FieldSlot(u16),
     RecordSlot(u16),
     StaticField(u16),
+    InterfaceMember(u32),
 
     VtableSlot(u16),
 
@@ -47,6 +48,7 @@ impl Resolution {
             | Resolution::ModuleSlot { .. }
             | Resolution::FieldSlot(_)
             | Resolution::StaticField(_)
+            | Resolution::InterfaceMember(_)
             | Resolution::RecordSlot(_)
             | Resolution::VtableSlot(_)
             | Resolution::DirectFn(_)

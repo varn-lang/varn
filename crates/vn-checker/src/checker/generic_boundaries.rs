@@ -7,6 +7,47 @@ use vn_sem::symbol::SymbolKind;
 use vn_sem::types::Type;
 
 impl Checker<'_> {
+    pub(crate) fn reaches_interface(&self, ty: Type, bind: &BindResult) -> bool {
+        use vn_sem::types::{DeclKind, TypeContext};
+        let view = vn_sem::bind::BindView::new(bind, self.resolver);
+        let mut pending = vec![ty];
+        let mut seen = BTreeSet::new();
+        while let Some(ty) = pending.pop() {
+            if !seen.insert(ty.0) {
+                continue;
+            }
+            let named = match self.ty_table.get(ty.0) {
+                TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => {
+                    Some((name, origin))
+                }
+                TypeKind::Primitive(_)
+                | TypeKind::Literal(_)
+                | TypeKind::This
+                | TypeKind::Array(_)
+                | TypeKind::Union(_)
+                | TypeKind::Tuple(_)
+                | TypeKind::Unique(..)
+                | TypeKind::Fn(_)
+                | TypeKind::Record(_)
+                | TypeKind::Interface(_)
+                | TypeKind::EnumVariant { .. }
+                | TypeKind::TypePredicate { .. } => None,
+            };
+            if let Some((name, origin)) = named {
+                let name = self.resolve_bind_atom(bind, name);
+                let origin = origin.map(|o| self.resolve_bind_atom(bind, o));
+                if view
+                    .type_members(DeclKind::Interface, &name, origin.as_deref())
+                    .is_some()
+                {
+                    return true;
+                }
+            }
+            pending.extend(ty.components(&self.ty_table));
+        }
+        false
+    }
+
     pub(crate) fn open_parameters(&self, ty: Type, bind: &BindResult) -> BTreeSet<Atom> {
         let mut pending = vec![ty];
         let mut seen = BTreeSet::new();

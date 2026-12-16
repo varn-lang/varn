@@ -8,8 +8,8 @@ class Listed<A, B = A[]> {
     constructor(public a: A, public b: B) {}
 }
 
-interface Named<T = str> {
-    name: T
+type Named<T = str> = {
+    name: T,
 }
 
 function lengths(pair: Pair<int>, listed: Listed<int>, named: Named): int {

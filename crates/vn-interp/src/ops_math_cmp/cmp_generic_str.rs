@@ -66,6 +66,9 @@ pub(crate) fn exec_generic_cmp(
         | OpCode::CallMethod
         | OpCode::InvokeVirtual
         | OpCode::InvokeSlot
+        | OpCode::IfaceGet
+        | OpCode::IfaceSet
+        | OpCode::IfaceInvoke
         | OpCode::SuperInvokeSlot
         | OpCode::CallSpread
         | OpCode::Return
@@ -287,6 +290,9 @@ pub(crate) fn exec_str_op(
         | OpCode::CallMethod
         | OpCode::InvokeVirtual
         | OpCode::InvokeSlot
+        | OpCode::IfaceGet
+        | OpCode::IfaceSet
+        | OpCode::IfaceInvoke
         | OpCode::SuperInvokeSlot
         | OpCode::CallSpread
         | OpCode::Return

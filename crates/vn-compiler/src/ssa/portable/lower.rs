@@ -129,7 +129,10 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         SsaOp::GetProperty { .. }
         | SsaOp::SetProperty { .. }
         | SsaOp::MethodCall { .. }
-        | SsaOp::InvokeSlot { .. } => (Some(u16::from(site.ic_slot?)), None),
+        | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
+        | SsaOp::InterfaceInvoke { .. } => (Some(u16::from(site.ic_slot?)), None),
         SsaOp::BuildObjectSpread { .. } => (
             Some(u16::from(site.ic_slot.unwrap_or(Chunk::NO_IC_SLOT))),
             None,

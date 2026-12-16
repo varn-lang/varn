@@ -1,7 +1,9 @@
 use crate::{FieldKind, RuntimeKind};
 
 mod class;
+mod members;
 pub use class::{ClassLayout, FieldLayout};
+pub use members::{member_table, selector, MemberEntry, MemberSlot, MemberSource};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ScalarRepr {

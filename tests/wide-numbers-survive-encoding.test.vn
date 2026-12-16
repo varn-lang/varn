@@ -1,11 +1,8 @@
 import { describe, it, expect } from "std:test";
 import { Csv, Json } from "std:encoding";
 
-interface Wide {
-    u: u64
-    n: bigint
-    d: decimal
-    f: f32
+type Wide = {
+    u: u64 n: bigint d: decimal f: f32,
 }
 
 const TEXT =

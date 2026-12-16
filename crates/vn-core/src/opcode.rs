@@ -231,6 +231,9 @@ pub enum OpCode {
     BinU64,
     GetEnumName,
     CallNativeOpSpread,
+    IfaceGet,
+    IfaceSet,
+    IfaceInvoke,
 }
 
 impl OpCode {
@@ -399,6 +402,9 @@ impl OpCode {
             | Self::EqChar
             | Self::NeqChar
             | Self::GetSlotMethod
+            | Self::IfaceGet
+            | Self::IfaceSet
+            | Self::IfaceInvoke
             | Self::GetSuperSlot
             | Self::GenLoad
             | Self::GenStore
@@ -578,6 +584,9 @@ impl OpCode {
             165 => Some(OpCode::BinU64),
             166 => Some(OpCode::GetEnumName),
             167 => Some(OpCode::CallNativeOpSpread),
+            168 => Some(OpCode::IfaceGet),
+            169 => Some(OpCode::IfaceSet),
+            170 => Some(OpCode::IfaceInvoke),
             _ => None,
         }
     }

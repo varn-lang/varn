@@ -233,6 +233,9 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::ObjectMerge { .. }
         | SsaOp::MethodCall { .. }
         | SsaOp::InvokeSlot { .. }
+        | SsaOp::InterfaceGet { .. }
+        | SsaOp::InterfaceSet { .. }
+        | SsaOp::InterfaceInvoke { .. }
         | SsaOp::BuildArray { .. }
         | SsaOp::BuildTuple { .. }
         | SsaOp::BuildObject { .. }

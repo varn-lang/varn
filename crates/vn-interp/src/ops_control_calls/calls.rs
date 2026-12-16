@@ -157,6 +157,37 @@ pub(crate) fn exec_invoke_slot(
 }
 
 #[inline(always)]
+pub(crate) fn exec_interface_invoke(
+    cx: &mut ExecCtx,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+    frame_idx: usize,
+    closure: &VmClosure,
+    first_reg: usize,
+) -> VmResult<ControlCallFlow> {
+    let cs = first_reg;
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+    *ip += 1;
+    let selector = crate::ops_objects_collections::props::fetch_selector(code, ip);
+    let w4 = vn_vm::exec::fetch::peek_word(code, *ip);
+    *ip += 1;
+    let (dest, recv_reg) = (hi(w1), lo(w1));
+    let (arg_count, arg_start) = (hi(w4), lo(w4));
+    cx.frames[frame_idx].ip = *ip;
+    let this_val = cx.stack.box_reg(base, recv_reg);
+    let jumped = crate::reg_ops::method_call_ops::exec_interface_invoke_reg(
+        cx, this_val, selector, base, cs, arg_start, arg_count, dest, frame_idx, closure,
+    )?;
+    if jumped {
+        return Ok(ControlCallFlow::ContinueFrame);
+    }
+    let frame_idx2 = cx.frames.len() - 1;
+    *ip = cx.frames[frame_idx2].ip;
+    Ok(ControlCallFlow::ContinueInstruction)
+}
+
+#[inline(always)]
 pub(crate) fn exec_super_invoke_slot(
     cx: &mut ExecCtx,
     code: &[u16],

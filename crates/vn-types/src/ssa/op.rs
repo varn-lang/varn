@@ -209,6 +209,23 @@ pub enum SsaOp {
         slot: u16,
     },
 
+    InterfaceGet {
+        object: ValueId,
+        selector: u32,
+    },
+
+    InterfaceSet {
+        object: ValueId,
+        value: ValueId,
+        selector: u32,
+    },
+
+    InterfaceInvoke {
+        recv: ValueId,
+        selector: u32,
+        args: Vec<ValueId>,
+    },
+
     BindReceiver {
         receiver: ValueId,
         function: ValueId,

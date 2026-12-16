@@ -96,6 +96,7 @@ macro_rules! control_call_ops {
             | OpCode::CallMethod
             | OpCode::InvokeVirtual
             | OpCode::InvokeSlot
+            | OpCode::IfaceInvoke
             | OpCode::SuperInvokeSlot
             | OpCode::CallSpread
     };
@@ -112,6 +113,8 @@ macro_rules! object_ops {
             | OpCode::SetFixedField
             | OpCode::GetSuper
             | OpCode::GetSlotMethod
+            | OpCode::IfaceGet
+            | OpCode::IfaceSet
             | OpCode::GetSuperSlot
             | OpCode::AssertNotNull
             | OpCode::DeclareLayout

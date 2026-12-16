@@ -6,7 +6,7 @@ use super::super::super::emit::{HEAP_KIND, KIND_MASK};
 use super::super::heap::boxed_parts;
 use super::super::store::drop_home_addrs;
 use super::super::Ctx;
-use super::shared::str_idx;
+use super::shared::MemberSite;
 use vn_types::ssa::ValueId;
 
 pub(crate) fn emit_get_property(
@@ -14,12 +14,12 @@ pub(crate) fn emit_get_property(
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
     object: ValueId,
-    name: &str,
+    site: MemberSite<'_>,
     cs: u16,
 ) -> Result<Value, String> {
     let (ot, op) = boxed_parts(b, ctx, values, object)?;
     let frame = ctx.frame_for("property access")?;
-    let name_idx = str_idx(ctx, name)?;
+    let key = site.key(ctx)?;
     let ectx = frame.exec_ctx;
 
     let slow = cold_block(b);
@@ -111,13 +111,16 @@ pub(crate) fn emit_get_property(
     b.ins().jump(slow, &[]);
 
     b.switch_to_block(slow);
-    let name_v = b.ins().iconst(types::I64, name_idx as i64);
+    let name_v = b.ins().iconst(types::I64, key);
     let cs_v = b.ins().iconst(types::I64, cs as i64);
     let ip_v = b.ins().iconst(types::I64, 0);
     crate::clif::from_ssa::exceptions::call_checked(
         b,
         ctx,
-        ctx.helpers.get_property_flat,
+        match site {
+            MemberSite::Named(_) => ctx.helpers.get_property_flat,
+            MemberSite::Selector(_) => ctx.helpers.interface_get_flat,
+        },
         &[ectx, frame.closure, ot, op, name_v, cs_v, ip_v],
     )?;
     drop_home_addrs(ctx);

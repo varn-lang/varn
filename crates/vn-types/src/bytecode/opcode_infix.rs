@@ -56,6 +56,9 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::CallMethod
         | O::InvokeVirtual
         | O::InvokeSlot
+        | O::IfaceGet
+        | O::IfaceSet
+        | O::IfaceInvoke
         | O::SuperInvokeSlot
         | O::CallSpread
         | O::Return

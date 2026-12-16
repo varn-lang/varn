@@ -309,6 +309,7 @@ pub(super) fn check_res(
             }
         }
         Resolution::StaticField(_)
+        | Resolution::InterfaceMember(_)
         | Resolution::RecordSlot(_)
         | Resolution::ModuleSlot { .. }
         | Resolution::Intrinsic(_)

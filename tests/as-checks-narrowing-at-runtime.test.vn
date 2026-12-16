@@ -16,6 +16,10 @@ interface Named {
     name: str;
 }
 
+class Rex implements Named {
+    name: str = "rex";
+}
+
 function asDog(animal: Animal): Dog {
     return animal as Dog;
 }
@@ -82,11 +86,15 @@ await describe("as to a narrower type is verified when it runs", async () => {
     });
 
     await it("dynamic to an interface checks the shape", async () => {
-        expect(asNamed({ name: "rex" }).name).toBe("rex");
+        expect(asNamed(new Rex()).name).toBe("rex");
         const fails = () => {
             asNamed(5);
         };
         expect(thrownType(fails)).toBe(true);
+        const plain = () => {
+            asNamed({ name: "rex" });
+        };
+        expect(thrownType(plain)).toBe(true);
     });
 
     await it("an upcast needs no check", async () => {

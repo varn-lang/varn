@@ -62,6 +62,35 @@ pub(crate) fn exec_invoke_slot_reg(
     }
 }
 
+pub(crate) fn exec_interface_invoke_reg(
+    cx: &mut ExecCtx,
+    this_val: VmValue,
+    selector: u32,
+    base: usize,
+    cs: usize,
+    arg_start: usize,
+    arg_count: usize,
+    dest: usize,
+    frame_idx: usize,
+    closure: &VmClosure,
+) -> VmResult<bool> {
+    let args = MethodArgs::Regs {
+        base,
+        start: arg_start,
+        count: arg_count,
+    };
+    match cx.invoke_interface_slow(this_val, selector, cs, args, frame_idx, closure)? {
+        MethodOutcome::Value(v) => {
+            cx.stack.unbox_into_reg(base, dest, v)?;
+            Ok(false)
+        }
+        MethodOutcome::FramePushed => {
+            cx.frames.last_mut().expect("a pushed frame").return_reg = dest as u16;
+            Ok(true)
+        }
+    }
+}
+
 pub(crate) fn exec_super_invoke_slot_reg(
     cx: &mut ExecCtx,
     this_val: VmValue,

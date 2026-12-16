@@ -269,6 +269,7 @@ impl<'m> Describer<'m> {
                 }
             }
             BackendTy::Record(id) | BackendTy::Dynamic(DynReason::Interface(id)) => {
+                let nominal = matches!(ty, BackendTy::Dynamic(DynReason::Interface(_)));
                 if !self.tir.types.contains_shape(id) {
                     return Ok(TypeDesc::Any);
                 }
@@ -300,7 +301,11 @@ impl<'m> Describer<'m> {
                     })
                     .collect::<Result<_>>()?;
                 self.open.pop();
-                TypeDesc::Object(fields)
+                if nominal {
+                    TypeDesc::Interface(fields)
+                } else {
+                    TypeDesc::Object(fields)
+                }
             }
             BackendTy::Dynamic(DynReason::Union(id)) => self.union(id)?,
             BackendTy::Dynamic(DynReason::Declared) => TypeDesc::Any,
@@ -362,6 +367,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Enum { .. }
                 | required @ TypeDesc::Args { .. }
                 | required @ TypeDesc::Object(_)
+                | required @ TypeDesc::Interface(_)
                 | required @ TypeDesc::Union(_)
                 | required @ TypeDesc::Enclosing { .. }
                     if *defaulted =>
@@ -386,6 +392,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Enum { .. }
                 | required @ TypeDesc::Args { .. }
                 | required @ TypeDesc::Object(_)
+                | required @ TypeDesc::Interface(_)
                 | required @ TypeDesc::Union(_)
                 | required @ TypeDesc::Enclosing { .. } => required,
             })

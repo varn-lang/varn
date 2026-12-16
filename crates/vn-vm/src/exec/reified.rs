@@ -286,7 +286,7 @@ impl Canon<'_> {
             TypeDesc::Union(alternatives) => {
                 TypeDesc::Union(self.all(alternatives, scope, depth + 1))
             }
-            TypeDesc::Object(fields) => {
+            TypeDesc::Object(fields) | TypeDesc::Interface(fields) => {
                 let mut fields: Vec<FieldDesc> = fields
                     .iter()
                     .map(|field| FieldDesc {
@@ -297,7 +297,11 @@ impl Canon<'_> {
                     })
                     .collect();
                 fields.sort_by(|a, b| a.name.cmp(&b.name));
-                TypeDesc::Object(fields)
+                if matches!(desc, TypeDesc::Interface(_)) {
+                    TypeDesc::Interface(fields)
+                } else {
+                    TypeDesc::Object(fields)
+                }
             }
             TypeDesc::Enclosing { up, .. } => {
                 if *up < depth {

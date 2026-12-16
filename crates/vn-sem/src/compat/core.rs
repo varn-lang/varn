@@ -162,14 +162,10 @@ pub(super) fn types_compatible_impl(
                 r
             } else if let (TypeKind::Record(decl_fields), TypeKind::Record(inf_fields)) = (d, i) {
                 record_arm(decl_fields, inf_fields, bind, cache, in_progress, table)
-            } else if let (
-                TypeKind::Interface(decl_fields),
-                TypeKind::Record(inf_fields) | TypeKind::Interface(inf_fields),
-            ) = (d, i)
+            } else if let (TypeKind::Interface(decl_fields), TypeKind::Interface(inf_fields)) =
+                (d, i)
             {
                 object_arm(decl_fields, inf_fields, bind, cache, in_progress, table)
-            } else if let (TypeKind::Record(_), TypeKind::Interface(_)) = (d, i) {
-                false
             } else {
                 false
             }

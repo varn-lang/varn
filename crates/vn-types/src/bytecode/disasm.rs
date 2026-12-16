@@ -229,6 +229,7 @@ fn imm_text(at: At, kind: ImmKind, code: &[u16], offset: usize) -> Option<String
         },
 
         ImmKind::Count => return None,
+        ImmKind::Selector => format!("sel{v:04x}"),
         ImmKind::Upvalue => format!("uv{v}"),
         ImmKind::CallSite => format!("ic{v}"),
         ImmKind::GlobalSlot => format!("global@{v}"),
