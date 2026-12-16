@@ -11,6 +11,12 @@ pub const RECORD: &str = "Record";
 pub const MAIN_SLOT: u32 = 0;
 
 pub const WILDCARD_MODULE: &str = "*";
+pub const CLOSURE_NAME: &str = "<closure>";
+pub const BOUND_RECEIVER: &str = "<receiver>";
+
+pub fn bound_param_name(index: usize) -> String {
+    format!("<arg{index}>")
+}
 pub const WILDCARD_MEMBER_SEPARATOR: char = '#';
 
 pub fn wildcard_member_key(local: &str, member: &str) -> String {

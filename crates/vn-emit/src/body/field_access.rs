@@ -162,6 +162,15 @@ impl<'a> FnEmitter<'a> {
                 span,
             };
         }
+        if read
+            && matches!(ty, BackendTy::Fn(_))
+            && obj.ty == obj.ty.non_nullable(self.tt)
+            && let Some(cls) = self.core_class_name(obj.ty)
+            && let Some(&op_id) = self.m.core_ops.get(&(Arc::from(cls), name.clone()))
+            && let Some(bound) = self.bind_core_method(obj.clone(), name.clone(), op_id, ty, span)
+        {
+            return bound;
+        }
         if let BackendTy::Enum(id) = obj.ty.non_nullable(self.tt)
             && let Some(info) = self.m.enums.get(id.0 as usize)
             && Self::is_class_ref(

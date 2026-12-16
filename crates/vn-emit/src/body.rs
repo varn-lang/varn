@@ -3,6 +3,7 @@ mod call_args;
 mod call_contract;
 mod call_verify;
 mod context;
+mod core_method_value;
 mod destructure_assign;
 mod disposal;
 mod enum_variant;
