@@ -914,6 +914,8 @@ tests/task-gc-roots.test.vn|runtime|0|0|1
 tests/task-gc-roots.test.vn|type parameter|0|0|1
 tests/task-race-any-result.test.vn|runtime|8|0|2
 tests/task-race-any-result.test.vn|type parameter|0|0|1
+tests/task-runs-once-and-fails-fast.test.vn|runtime|3|0|3
+tests/task-runs-once-and-fails-fast.test.vn|type parameter|0|0|1
 tests/task-value-handles.test.vn|type parameter|0|0|1
 tests/template-uses-to-string.test.vn|type parameter|0|0|1
 tests/templates.test.vn|type parameter|0|0|1

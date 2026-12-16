@@ -233,8 +233,9 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   arrancar la misma otra vez lanza un error en lugar de repetir sus efectos; para
   compartir el resultado se hace `spawn` y se espera el `TaskHandle`, que se puede
   esperar cuantas veces haga falta (`task-runs-once-and-fails-fast.test.vn`).
-- `TaskGroup.spawn` arranca la tarea al momento y devuelve su `TaskHandle`
-  (`task-runs-once-and-fails-fast.test.vn`).
+- `Task.all` rechaza en cuanto una tarea falla, con el error de esa tarea, y cancela
+  las que ella misma arrancó; `TaskGroup.spawn` arranca la tarea al momento y devuelve
+  su `TaskHandle` (`task-runs-once-and-fails-fast.test.vn`).
 
 ## 5. Clases y construcción
 

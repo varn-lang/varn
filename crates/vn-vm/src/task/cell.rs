@@ -43,6 +43,7 @@ impl Waiters {
 }
 
 struct Gather {
+    owned: RefCell<Vec<Rc<TaskCell>>>,
     remaining: Cell<usize>,
     has_error: Cell<bool>,
     error: Cell<VmValue>,
@@ -105,6 +106,7 @@ impl TaskCell {
             Some(Extra {
                 host: RefCell::new(None),
                 gather: Some(Gather {
+                    owned: RefCell::new(Vec::new()),
                     remaining: Cell::new(count),
                     has_error: Cell::new(false),
                     error: Cell::new(VmValue::null()),
@@ -112,6 +114,12 @@ impl TaskCell {
             }),
             results,
         ))
+    }
+
+    pub(crate) fn own_child(&self, child: &Rc<TaskCell>) {
+        if let Some(gather) = self.gather_state() {
+            gather.owned.borrow_mut().push(Rc::clone(child));
+        }
     }
 
     fn gather_state(&self) -> Option<&Gather> {
@@ -288,6 +296,12 @@ pub(crate) fn gather_one(
                 gather.has_error.set(true);
                 gather.error.set(error);
                 track_cell(heap, parent);
+                settle(heap, parent, Err(error));
+                let owned = std::mem::take(&mut *gather.owned.borrow_mut());
+                for child in owned {
+                    settle(heap, &child, Err(error));
+                    child.acknowledge();
+                }
             }
         }
     }

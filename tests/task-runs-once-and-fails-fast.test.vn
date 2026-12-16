@@ -11,7 +11,7 @@ async function fail(message: str): Task<int> {
     throw new Error(message);
 }
 
-await describe("332 a Task runs once and a group starts its tasks when they are spawned", async () => {
+await describe("332 a Task runs once and Task.all stops at the first failure", async () => {
     await it("starting the same Task twice is an error, sharing it takes a handle", async () => {
         ran = 0;
         const once = work(1);
@@ -27,6 +27,19 @@ await describe("332 a Task runs once and a group starts its tasks when they are 
         const shared = spawn(work(1));
         expect(await shared).toBe(await shared);
         expect(ran).toBe(2);
+    });
+
+    await it("Task.all rejects at the first failure and cancels the rest", async () => {
+        ran = 0;
+        let message = "";
+        try {
+            await Task.all([work(30), fail("early")]);
+        } catch(e) {
+            message = e.message;
+        }
+        expect(message).toBe("early");
+        await delay(60);
+        expect(ran).toBe(0);
     });
 
     await it("a group runs each task once, from the moment it is spawned", async () => {

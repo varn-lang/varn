@@ -247,9 +247,16 @@ pub(super) fn gather_tasks(ctx: &mut ExecCtx, tasks: VmValue) -> Result<VmValue,
             crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(VmValue::null()));
             continue;
         };
+        let owned = ctx
+            .heap
+            .heap_ref(item)
+            .is_some_and(|at| matches!(ctx.heap.get(at), Some(HeapObj::Task(_))));
         let child = ctx.spawn_internal(item, &[])?;
         match ctx.task_cell(child) {
             Some(cell) => {
+                if owned {
+                    parent.own_child(&cell);
+                }
                 if !cell.gather_into(&parent, index as u32) {
                     let outcome = crate::task::outcome_of_cell(&cell);
                     crate::task::gather_one(&mut ctx.heap, &parent, index as u32, outcome);
