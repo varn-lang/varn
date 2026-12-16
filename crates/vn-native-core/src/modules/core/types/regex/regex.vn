@@ -28,7 +28,9 @@ export declare class Regex {
     test(text: str): bool;
     exec(text: str): RegexMatch?;
     findAll(text: str): RegexMatch[];
-    replace(text: str, replacement: str): str;
-    replaceAll(text: str, replacement: str): str;
+    @throws(RangeError) replace(text: str, replacement: str): str;
+    @throws(RangeError) replaceAll(text: str, replacement: str): str;
     split(text: str): str[];
+    /** The pattern that matches `text` literally. */
+    static escape(text: str): str;
 }

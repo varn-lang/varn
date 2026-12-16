@@ -27,8 +27,12 @@ export declare class str {
     @throws(RangeError) substring(start: int, end?: int): str;
     @throws(RangeError) slice(start: int, end?: int): str;
     at(index: int): str?;
-    replace(from: str | Regex, to: str): str;
-    replaceAll(from: str | Regex, to: str): str;
+    /**
+     * With a Regex, `to` expands `$n` and `${n}` (every digit is part of the number),
+     * `${name}` and `$$`; a group the pattern lacks is a RangeError. With text, `to` is literal.
+     */
+    @throws(RangeError) replace(from: str | Regex, to: str): str;
+    @throws(RangeError) replaceAll(from: str | Regex, to: str): str;
     split(separator: str | Regex): str[];
     chars(): char[];
     /** Extended grapheme clusters: what a reader counts as one character. */

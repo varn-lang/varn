@@ -232,11 +232,23 @@ natives! {
                 .map(|caps| match_record(ctx, &caps, &mut index))
                 .collect::<Vec<_>>()
         },
-        replace(ctx, this, text, replacement) => of_instance(ctx, this).replacen(text, 1, replacement).into_owned(),
-        replaceAll(ctx, this, text, replacement) => of_instance(ctx, this).replace_all(text, replacement).into_owned(),
+        replace(ctx, this, text, replacement) => {
+            let out = vn_core::regex_pattern::replace(&of_instance(ctx, this), text, replacement, false)
+                .map_err(NativeError::range_error)?;
+            Ok::<String, NativeError>(out)
+        },
+        replaceAll(ctx, this, text, replacement) => {
+            let out = vn_core::regex_pattern::replace(&of_instance(ctx, this), text, replacement, true)
+                .map_err(NativeError::range_error)?;
+            Ok::<String, NativeError>(out)
+        },
+        escape(text) => vn_core::regex_pattern::escape(text),
         split(ctx, this, text) => {
             let re = of_instance(ctx, this);
-            re.split(text).map(|p| ctx.alloc_str(p)).collect::<Vec<_>>()
+            vn_core::regex_pattern::split_ranges(&re, text)
+                .into_iter()
+                .map(|(at, len)| ctx.alloc_str(&text[at..at + len]))
+                .collect::<Vec<_>>()
         },
     }
 }

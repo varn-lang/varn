@@ -118,26 +118,26 @@ natives! {
         },
         replace(ctx, this, from, to) => {
             if let Some(re) = regex_argument(ctx, from) {
-                return re.replacen(this.as_str(), 1, to).into_owned();
+                let out = vn_core::regex_pattern::replace(&re, this.as_str(), to, false)
+                    .map_err(vn_types::NativeError::range_error)?;
+                return Ok::<String, vn_types::NativeError>(out);
             }
             let from = ctx.str_repr_borrowed(from);
-            this.replacen(from.as_ref(), to, 1)
+            Ok::<String, vn_types::NativeError>(this.replacen(from.as_ref(), to, 1))
         },
         replaceAll(ctx, this, from, to) => {
             if let Some(re) = regex_argument(ctx, from) {
-                return re.replace_all(this.as_str(), to).into_owned();
+                let out = vn_core::regex_pattern::replace(&re, this.as_str(), to, true)
+                    .map_err(vn_types::NativeError::range_error)?;
+                return Ok::<String, vn_types::NativeError>(out);
             }
             let from = ctx.str_repr_borrowed(from);
-            this.replace(from.as_ref(), to)
+            Ok::<String, vn_types::NativeError>(this.replace(from.as_ref(), to))
         },
         chars(this) => this.as_str().chars().map(VmValue::from_char).collect::<Vec<_>>(),
         split(ctx, this, separator) => {
             if let Some(re) = regex_argument(ctx, separator) {
-                let base = this.as_str().as_ptr() as usize;
-                let parts: Vec<(usize, usize)> = re
-                    .split(this.as_str())
-                    .map(|p| (p.as_ptr() as usize - base, p.len()))
-                    .collect();
+                let parts = vn_core::regex_pattern::split_ranges(&re, this.as_str());
                 return parts.into_iter().map(|(off, len)| ctx.str_sub(this, off, len)).collect::<Vec<_>>();
             }
             let separator = ctx.str_repr_borrowed(separator).into_owned();
