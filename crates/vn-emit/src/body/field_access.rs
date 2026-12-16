@@ -324,6 +324,18 @@ impl<'a> FnEmitter<'a> {
         } else {
             None
         };
+        if method.is_none()
+            && matches!(obj.kind, TirExprKind::Var)
+            && matches!(recv_ty.non_nullable(self.tt), BackendTy::Record(_))
+            && self.record_slot(recv_ty, &name).is_none()
+        {
+            return TirExpr {
+                kind: TirExprKind::NullLit,
+                ty,
+                res: Resolution::None,
+                span,
+            };
+        }
         let res = match (self.record_slot(recv_ty, &name), method) {
             (Some(slot), _) => Resolution::RecordSlot(slot),
             (None, Some(slot)) => Resolution::VtableSlot(slot),

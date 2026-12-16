@@ -329,7 +329,6 @@ tests/default-union-param.test.vn|type parameter|3|0|3
 tests/default-union-param.test.vn|union|15|0|4
 tests/destructure-by-position.test.vn|type parameter|0|0|1
 tests/destructuring-assignment.test.vn|type parameter|0|0|1
-tests/destructuring.test.vn|core member|0|2|0
 tests/destructuring.test.vn|declared|5|0|2
 tests/destructuring.test.vn|type parameter|0|0|1
 tests/discard-in-declarations.test.vn|type parameter|0|0|1

@@ -17,6 +17,35 @@ impl<'a> FnEmitter<'a> {
         self.variant_of(EnumId(at as u32), variant)
     }
 
+    pub(super) fn enum_variant_of_global(
+        &self,
+        object: &TirExpr,
+        ty: BackendTy,
+        variant: &str,
+    ) -> Option<(EnumId, i64)> {
+        let Resolution::GlobalSlot(slot) = object.res else {
+            return None;
+        };
+        let (BackendTy::Enum(enum_id), BackendTy::Enum(held)) = (ty, object.ty) else {
+            return None;
+        };
+        let own_name = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        let enum_name = own_name(&self.m.enums.get(held.0 as usize)?.name);
+        let names_the_enum =
+            self.m.globals.iter().any(|(key, value)| {
+                *value == slot && own_name(key) == enum_name && enum_id == held
+            });
+        let has_slot = self
+            .m
+            .enums
+            .get(enum_id.0 as usize)
+            .and_then(|info| info.variant_global(variant))
+            .is_some_and(|global| self.m.globals.contains_key(&global));
+        (names_the_enum && has_slot)
+            .then(|| self.variant_of(enum_id, variant))
+            .flatten()
+    }
+
     pub(super) fn bare_variant(&mut self, e: ExprId, variant: &str) -> Option<(EnumId, i64)> {
         let table = self.m.checker_table;
         let checked = self.expr_table.get(&e.index())?.ty;
