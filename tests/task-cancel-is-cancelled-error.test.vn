@@ -1,0 +1,23 @@
+import { describe, it, expect } from "std:test";
+import { spawn, cancel, delay, Task } from "std:task";
+import { CancelledError } from "std:error";
+
+async function work(ms: int): Task<int> {
+    await delay(ms);
+    return 1;
+}
+
+await describe("333 cancelling a task rejects it with CancelledError", async () => {
+    await it("the reason is a CancelledError that can be told apart", async () => {
+        const handle = spawn(work(50));
+        await delay(1);
+        cancel(handle);
+        let reason: Error? = null;
+        try {
+            await handle;
+        } catch(e) {
+            reason = e;
+        }
+        expect(reason is CancelledError).toBeTruthy();
+    });
+});

@@ -370,6 +370,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn task_gather(&mut self, tasks: VmValue) -> Result<VmValue, String> {
+        self.std_error_class(vn_core::StdErrorClass::Cancelled);
         isolates::gather_tasks(self, tasks)
     }
 

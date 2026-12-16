@@ -910,6 +910,8 @@ tests/super-reaches-the-parent.test.vn|runtime|4|0|0
 tests/super-reaches-the-parent.test.vn|type parameter|0|0|1
 tests/tagged-templates.test.vn|type parameter|0|0|1
 tests/tagged-templates.test.vn|union|10|0|0
+tests/task-cancel-is-cancelled-error.test.vn|runtime|2|0|1
+tests/task-cancel-is-cancelled-error.test.vn|type parameter|0|0|1
 tests/task-gc-roots.test.vn|runtime|0|0|1
 tests/task-gc-roots.test.vn|type parameter|0|0|1
 tests/task-race-any-result.test.vn|runtime|8|0|2

@@ -66,10 +66,14 @@ impl ExecCtx {
         if let Some(promise) = cell.host_promise() {
             promise.reject_msg("Task cancelled");
         }
-        let reason = crate::exec::exceptions::thrown_value_for(
-            &crate::error::RuntimeError::new("Task cancelled"),
-            self,
-        );
+        self.std_error_class(vn_core::StdErrorClass::Cancelled);
+        let reason = crate::exec::exceptions::cancelled_value(&mut self.heap, "Task cancelled")
+            .unwrap_or_else(|| {
+                crate::exec::exceptions::thrown_value_for(
+                    &crate::error::RuntimeError::new("Task cancelled"),
+                    self,
+                )
+            });
         crate::task::settle(&mut self.heap, &cell, Err(reason));
         cell.acknowledge();
         Ok(())

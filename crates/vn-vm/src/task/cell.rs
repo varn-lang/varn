@@ -298,8 +298,14 @@ pub(crate) fn gather_one(
                 track_cell(heap, parent);
                 settle(heap, parent, Err(error));
                 let owned = std::mem::take(&mut *gather.owned.borrow_mut());
+                let reason = if owned.is_empty() {
+                    error
+                } else {
+                    crate::exec::exceptions::cancelled_value(heap, "Task cancelled")
+                        .unwrap_or(error)
+                };
                 for child in owned {
-                    settle(heap, &child, Err(error));
+                    settle(heap, &child, Err(reason));
                     child.acknowledge();
                 }
             }
