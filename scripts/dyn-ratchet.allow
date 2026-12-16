@@ -303,6 +303,7 @@ tests/csv-reads-each-cell-as-declared.test.vn|runtime|0|0|1
 tests/csv-reads-each-cell-as-declared.test.vn|type parameter|11|0|1
 tests/csv-reads-each-cell-as-declared.test.vn|union|2|0|0
 tests/curried-arrow-takes-inner-parameter-types.test.vn|type parameter|0|0|1
+tests/date-stays-in-range.test.vn|type parameter|0|0|1
 tests/dce-purity.test.vn|type parameter|0|0|1
 tests/decimal-bigint.test.vn|runtime|2|0|1
 tests/decimal-bigint.test.vn|type parameter|0|0|1
