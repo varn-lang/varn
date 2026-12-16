@@ -49,12 +49,12 @@ Install a prebuilt release (checksum-verified):
 
 ```powershell
 # Windows
-irm https://raw.githubusercontent.com/varn-lang/varn/main/scripts/install-release.ps1 | iex
+irm https://varn.twwk.cc/install.ps1 | iex
 ```
 
 ```bash
 # Linux
-curl -fsSL https://raw.githubusercontent.com/varn-lang/varn/main/scripts/install.sh | sh
+curl -fsSL https://varn.twwk.cc/install.sh | sh
 ```
 
 Or build from source. You need [Rust](https://rustup.rs); the exact toolchain is pinned in `rust-toolchain.toml` and rustup installs it automatically.
