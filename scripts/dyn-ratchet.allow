@@ -144,9 +144,7 @@ tests/a-struct-can-be-built-without-naming-it.test.vn|type parameter|1|0|1
 tests/a-template-writes-each-value-once.test.vn|type parameter|0|0|1
 tests/a-type-stamp-in-a-hot-loop.test.vn|declared|10|0|7
 tests/a-type-stamp-in-a-hot-loop.test.vn|type parameter|2|0|4
-tests/advanced-enums.test.vn|core member|0|2|0
 tests/advanced-enums.test.vn|type parameter|2|0|3
-tests/advanced-enums.test.vn|union|2|0|0
 tests/advanced-generics.test.vn|type parameter|43|0|20
 tests/advanced-higher-order.test.vn|declared|1|0|1
 tests/advanced-higher-order.test.vn|type parameter|33|0|18

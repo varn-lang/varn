@@ -116,8 +116,6 @@ await describe("41 advanced enums", async () => {
         ) // Another instance of Number variant
 
         expect(t1.name).toBe("Number")
-        expect(t1.value).toBe(123)
-        expect(t2.text).toBe("hello")
 
         // Pattern matching on payload variants
         const v1 = match (t1) {

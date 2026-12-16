@@ -179,20 +179,6 @@ impl<'r> Checker<'r> {
                     if variants.iter().any(|v| v.as_ref() == key) {
                         return true;
                     }
-                    for v in &variants {
-                        if let Some(fields) = bind.variant_fields(name.as_ref(), v)
-                            && fields.iter().any(|(fname, _)| fname.as_ref() == key)
-                        {
-                            return true;
-                        }
-                        if let Some(ext_bind) =
-                            self.resolver.find_bind_for_type(&name, &origin_modules)
-                            && let Some(fields) = ext_bind.variant_fields(name.as_ref(), v)
-                            && fields.iter().any(|(fname, _)| fname.as_ref() == key)
-                        {
-                            return true;
-                        }
-                    }
                 }
 
                 if let Some(members) = bind.type_members.classes.get(&name)

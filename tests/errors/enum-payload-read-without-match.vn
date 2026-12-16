@@ -1,0 +1,8 @@
+// expect: error[VN3004]
+enum Token {
+    Number(value: int),
+    Word(text: str),
+}
+
+const token = Token.Number(1);
+const read = token.value;
