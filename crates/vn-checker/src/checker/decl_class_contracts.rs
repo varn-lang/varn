@@ -137,7 +137,7 @@ impl<'r> Checker<'r> {
                 (vn_core::Atom::of(name), slot)
             })
             .collect();
-        ty.map_generics(&mapping, table)
+        ty.instantiate_signature(&mapping, table)
     }
 
     fn substitute_chain(

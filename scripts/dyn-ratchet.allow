@@ -480,6 +480,7 @@ tests/generic-interfaces-are-declared.test.vn|interface|4|0|1
 tests/generic-interfaces-are-declared.test.vn|type parameter|1|0|2
 tests/generic-method-override-across-modules.test.vn|type parameter|3|0|7
 tests/generic-substitution-cache.test.vn|type parameter|4|0|3
+tests/generics-are-identifiers-not-values.test.vn|type parameter|17|0|20
 tests/generics-named-edges.test.vn|type parameter|22|0|19
 tests/generics.test.vn|type parameter|12|0|12
 tests/globals-async-coherence.test.vn|type parameter|0|0|1

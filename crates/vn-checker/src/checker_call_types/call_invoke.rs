@@ -119,7 +119,7 @@ pub(super) fn infer_invoke(
                         mapping.insert(Atom::of(tp), resolved);
                     }
                 }
-                return Some(ty.map_generics(&mapping, c.table));
+                return Some(ty.instantiate_signature(&mapping, c.table));
             }
             return Some(ty);
         }

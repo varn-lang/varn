@@ -206,7 +206,12 @@ impl<'r> Checker<'r> {
                 rec.desugar.decoded_calls.insert(call_id);
             }
             self.check_type_param_constraints(&ft, &mapping, range, bind);
-            map_generics_cached(self, &callee_ty, &mapping)
+            let by_atom: rustc_hash::FxHashMap<vn_core::Atom, Type> = mapping
+                .iter()
+                .map(|(name, ty)| (vn_core::Atom::of(name), *ty))
+                .collect();
+            callee_ty
+                .instantiate_signature(&by_atom, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
         } else {
             callee_ty
         };

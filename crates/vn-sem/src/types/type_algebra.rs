@@ -132,6 +132,83 @@ impl Type {
         }
     }
 
+    pub fn instantiate_signature(
+        &self,
+        mapping: &FxHashMap<vn_core::Atom, Type>,
+        table: &mut CheckerTyTable,
+    ) -> Type {
+        if let TypeKind::Fn(fid) = table.get(self.0) {
+            return self.map_function(fid, mapping, table, false);
+        }
+        self.map_generics(mapping, table)
+    }
+
+    fn map_function(
+        &self,
+        fid: FunctionTypeId,
+        mapping: &FxHashMap<vn_core::Atom, Type>,
+        table: &mut CheckerTyTable,
+        own_parameters_shadow: bool,
+    ) -> Type {
+        let ft = table.get_function(fid).clone();
+        let shadowed: FxHashMap<vn_core::Atom, Type>;
+        let mapping = if own_parameters_shadow
+            && ft
+                .type_params
+                .iter()
+                .any(|name| mapping.contains_key(&vn_core::Atom::of(name)))
+        {
+            shadowed = mapping
+                .iter()
+                .filter(|(name, _)| {
+                    !ft.type_params
+                        .iter()
+                        .any(|own| vn_core::Atom::of(own) == **name)
+                })
+                .map(|(name, ty)| (*name, *ty))
+                .collect();
+            &shadowed
+        } else {
+            mapping
+        };
+        let mut new_params: Vec<FunctionParam> = Vec::with_capacity(ft.params.len());
+        for p in &ft.params {
+            if p.is_rest
+                && let Some(slots) = rest_pack_slots(p.ty, mapping, table)
+            {
+                for (at, slot) in slots.into_iter().enumerate() {
+                    new_params.push(FunctionParam {
+                        name: Some(std::sync::Arc::from(format!("arg{at}"))),
+                        ty: slot,
+                        optional: false,
+                        is_rest: false,
+                    });
+                }
+                continue;
+            }
+            new_params.push(FunctionParam {
+                name: p.name.clone(),
+                ty: Type::resolved(p.ty).map_generics(mapping, table).0,
+                optional: p.optional,
+                is_rest: p.is_rest,
+            });
+        }
+        let new_ret = Type::resolved(ft.return_type)
+            .map_generics(mapping, table)
+            .0;
+        Type::fn_(
+            FunctionType {
+                params: new_params,
+                return_type: new_ret,
+                is_arrow: ft.is_arrow,
+                type_params: ft.type_params.clone(),
+                type_param_defaults: ft.type_param_defaults.clone(),
+                type_param_constraints: ft.type_param_constraints.clone(),
+            },
+            table,
+        )
+    }
+
     pub fn map_generics(
         &self,
         mapping: &FxHashMap<vn_core::Atom, Type>,
@@ -165,45 +242,7 @@ impl Type {
                     .collect();
                 Type::union(new_members, table)
             }
-            TypeKind::Fn(fid) => {
-                let ft = table.get_function(fid).clone();
-                let mut new_params: Vec<FunctionParam> = Vec::with_capacity(ft.params.len());
-                for p in &ft.params {
-                    if p.is_rest
-                        && let Some(slots) = rest_pack_slots(p.ty, mapping, table)
-                    {
-                        for (at, slot) in slots.into_iter().enumerate() {
-                            new_params.push(FunctionParam {
-                                name: Some(std::sync::Arc::from(format!("arg{at}"))),
-                                ty: slot,
-                                optional: false,
-                                is_rest: false,
-                            });
-                        }
-                        continue;
-                    }
-                    new_params.push(FunctionParam {
-                        name: p.name.clone(),
-                        ty: Type::resolved(p.ty).map_generics(mapping, table).0,
-                        optional: p.optional,
-                        is_rest: p.is_rest,
-                    });
-                }
-                let new_ret = Type::resolved(ft.return_type)
-                    .map_generics(mapping, table)
-                    .0;
-                Type::fn_(
-                    FunctionType {
-                        params: new_params,
-                        return_type: new_ret,
-                        is_arrow: ft.is_arrow,
-                        type_params: ft.type_params.clone(),
-                        type_param_defaults: ft.type_param_defaults.clone(),
-                        type_param_constraints: ft.type_param_constraints.clone(),
-                    },
-                    table,
-                )
-            }
+            TypeKind::Fn(fid) => self.map_function(fid, mapping, table, true),
             TypeKind::Record(mid) => {
                 let members = table.get_object_members(mid).to_vec();
                 let new_members: Vec<ObjectTypeMember> = members

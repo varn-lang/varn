@@ -1,0 +1,74 @@
+import { describe, it, expect } from "std:test";
+
+struct T {
+    a: int
+}
+class U {
+    constructor(public tag: str) {}
+}
+class Wrap<T> {
+    constructor(public v: T) {}
+    as<T>(d: T): T {
+        return d;
+    }
+}
+class Base<T, U> {
+    constructor(public first: T, public second: U) {}
+    swapTypes(): Base<U, T> {
+        return new Base<U, T>(this.second, this.first);
+    }
+}
+class Derived<U, T> extends Base<T, U> {
+    constructor(u: U, t: T) {
+        super(t, u);
+    }
+}
+class Chain<T> {
+    constructor(public v: T) {}
+    then<U>(f: (v: T) => U): Chain<U> {
+        return new Chain<U>(f(this.v));
+    }
+}
+function pick<U, T>(first: U, second: T): T {
+    return second;
+}
+function ident<Zeta>(x: Zeta): Zeta {
+    return x;
+}
+
+await describe("329 a type parameter is a name that belongs to its own declaration", async () => {
+    await it("a method parameter shadows the class parameter of the same name", async () => {
+        const w = new Wrap<int>(7);
+        const explicit: str = w.as<str>("z");
+        const inferred = w.as("inferred");
+        expect(explicit).toBe("z");
+        expect(inferred).toBe("inferred");
+        expect(w.v).toBe(7);
+    });
+
+    await it("parameters named like real types do not capture them", async () => {
+        expect(ident<T>(new T(a: 4)).a).toBe(4);
+        expect(pick<U, T>(new U("x"), new T(a: 9)).a).toBe(9);
+        expect(ident(new U("u")).tag).toBe("u");
+    });
+
+    await it("a subclass that reorders the parent parameters maps them by position", async () => {
+        const d = new Derived<str, int>("s", 5);
+        const n: int = d.first;
+        const s: str = d.second;
+        expect(n).toBe(5);
+        expect(s).toBe("s");
+        const swapped = d.swapTypes();
+        const a: str = swapped.first;
+        const b: int = swapped.second;
+        expect(a).toBe("s");
+        expect(b).toBe(5);
+    });
+
+    await it("each step of a chain binds its own parameter", async () => {
+        const c: Chain<str> = new Chain<int>(2).then<int>((v: int) => v + 1).then<str>(
+            (v: int) => `v${v}`
+        );
+        expect(c.v).toBe("v3");
+    });
+});
