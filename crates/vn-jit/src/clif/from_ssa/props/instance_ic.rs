@@ -1,8 +1,8 @@
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::layout::{
-    ScalarRepr, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_NARROW_NULL, COMPACT_REF_NULL,
-    COMPACT_VARIANT_NULL,
+    ScalarRepr, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_F32_NULL, COMPACT_NARROW_NULL,
+    COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
 };
 use vn_types::chunk::{CacheEntry, ICKind};
 use vn_types::vm_value::{KIND_HEAP, KIND_NULL};
@@ -105,6 +105,7 @@ fn emit_scalar_read(
         ScalarRepr::U64,
         ScalarRepr::F64,
         ScalarRepr::F32,
+        ScalarRepr::NullableF32,
         ScalarRepr::Narrow(vn_core::IntKind::I8),
         ScalarRepr::NullableNarrow(vn_core::IntKind::I8),
         ScalarRepr::Narrow(vn_core::IntKind::I16),
@@ -161,6 +162,10 @@ fn emit_scalar_read(
                 let narrow = b.ins().load(types::F32, m, addr, 0);
                 let wide = b.ins().fpromote(types::F64, narrow);
                 crate::clif::emit::box_f32(b, wide)
+            }
+            ScalarRepr::NullableF32 => {
+                let v = b.ins().load(types::I64, m, addr, 0);
+                box_niche(b, v, COMPACT_F32_NULL as i64, vn_types::vm_value::KIND_F32)
             }
             ScalarRepr::Bool => {
                 let b8 = b.ins().load(types::I8, m, addr, 0);
@@ -332,6 +337,7 @@ fn emit_scalar_write(
         ScalarRepr::U64,
         ScalarRepr::F64,
         ScalarRepr::F32,
+        ScalarRepr::NullableF32,
         ScalarRepr::Narrow(vn_core::IntKind::I8),
         ScalarRepr::NullableNarrow(vn_core::IntKind::I8),
         ScalarRepr::Narrow(vn_core::IntKind::I16),
@@ -379,6 +385,7 @@ fn emit_scalar_write(
                     ScalarRepr::Char => KIND_CHAR,
                     ScalarRepr::NullableBool
                     | ScalarRepr::NullableChar
+                    | ScalarRepr::NullableF32
                     | ScalarRepr::Variant
                     | ScalarRepr::Ref
                     | ScalarRepr::Boxed
@@ -407,6 +414,22 @@ fn emit_scalar_write(
                 } else {
                     b.ins().store(m, value_payload, addr, 0);
                 }
+                b.ins().jump(cont, &[]);
+            }
+            ScalarRepr::NullableF32 => {
+                let is_null = b
+                    .ins()
+                    .icmp_imm_u(IntCC::Equal, value_kind, KIND_NULL as i64);
+                let is_f32 = b
+                    .ins()
+                    .icmp_imm_u(IntCC::Equal, value_kind, KIND_F32 as i64);
+                let ok = b.ins().bor(is_null, is_f32);
+                let store = b.create_block();
+                b.ins().brif(ok, store, &[], slow, &[]);
+                b.switch_to_block(store);
+                let niche = b.ins().iconst(types::I64, COMPACT_F32_NULL as i64);
+                let raw = b.ins().select(is_null, niche, value_payload);
+                b.ins().store(m, raw, addr, 0);
                 b.ins().jump(cont, &[]);
             }
             ScalarRepr::Narrow(width) => {
@@ -452,6 +475,7 @@ fn emit_scalar_write(
                     | ScalarRepr::U64
                     | ScalarRepr::F64
                     | ScalarRepr::F32
+                    | ScalarRepr::NullableF32
                     | ScalarRepr::Narrow(_)
                     | ScalarRepr::NullableNarrow(_)
                     | ScalarRepr::Ref
@@ -485,6 +509,7 @@ fn emit_scalar_write(
                     | ScalarRepr::U64
                     | ScalarRepr::F64
                     | ScalarRepr::F32
+                    | ScalarRepr::NullableF32
                     | ScalarRepr::Narrow(_)
                     | ScalarRepr::NullableNarrow(_)
                     | ScalarRepr::Ref

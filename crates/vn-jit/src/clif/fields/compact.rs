@@ -3,11 +3,13 @@ use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_codegen::isa::CallConv;
 use cranelift_frontend::{FunctionBuilder, Variable};
 use vn_core::layout::{
-    ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_NARROW_NULL,
-    COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
+    ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_F32_NULL,
+    COMPACT_NARROW_NULL, COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
 };
 use vn_types::register_meta::SlotKind;
-use vn_types::vm_value::{KIND_BOOL, KIND_CHAR, KIND_ENUM, KIND_HEAP, KIND_INT, KIND_NULL};
+use vn_types::vm_value::{
+    KIND_BOOL, KIND_CHAR, KIND_ENUM, KIND_F32, KIND_HEAP, KIND_INT, KIND_NULL,
+};
 
 use super::super::emit::{self, call_helper_void, unbox_f64_coerce};
 use vn_jit_image::JitHelpers;
@@ -145,6 +147,10 @@ pub(crate) fn load_compact(
             let wide = b.ins().fpromote(types::F64, narrow);
             emit::box_f32(b, wide)
         }
+        ScalarRepr::NullableF32 => {
+            let v = b.ins().load(types::I64, m, data_base, off);
+            emit::box_niche(b, v, COMPACT_F32_NULL as i64, KIND_F32)
+        }
         ScalarRepr::Narrow(width) => {
             let v = emit::load_narrow(b, m, data_base, off, width);
             emit::box_int(b, v)
@@ -234,6 +240,17 @@ pub(crate) fn store_compact_native(
         }
         ScalarRepr::NullableNarrow(_) => {
             b.ins().store(m, native, data_base, off);
+            b.ins().jump(cont, &[]);
+        }
+        ScalarRepr::NullableF32 => {
+            let wide = if matches!(value, SlotKind::Float | SlotKind::F32) {
+                native
+            } else {
+                b.ins().fcvt_from_sint(types::F64, native)
+            };
+            let narrow = b.ins().fdemote(types::F32, wide);
+            let rounded = b.ins().fpromote(types::F64, narrow);
+            b.ins().store(m, rounded, data_base, off);
             b.ins().jump(cont, &[]);
         }
         ScalarRepr::F32 => {
@@ -334,6 +351,19 @@ pub(crate) fn store_compact(
             let wide = unbox_f64_coerce(b, value);
             let narrow = b.ins().fdemote(types::F32, wide);
             b.ins().store(m, narrow, data_base, off);
+        }
+        ScalarRepr::NullableF32 => {
+            let is_null = b
+                .ins()
+                .icmp_imm_u(IntCC::Equal, value_tag, KIND_NULL as i64);
+            let is_f32 = b.ins().icmp_imm_u(IntCC::Equal, value_tag, KIND_F32 as i64);
+            let ok = b.ins().bor(is_null, is_f32);
+            let store = b.create_block();
+            b.ins().brif(ok, store, &[], slow, &[]);
+            b.switch_to_block(store);
+            let niche = b.ins().iconst(types::I64, COMPACT_F32_NULL as i64);
+            let raw = b.ins().select(is_null, niche, payload);
+            b.ins().store(m, raw, data_base, off);
         }
         ScalarRepr::Narrow(width) => {
             let is_int = b.ins().icmp_imm_u(IntCC::Equal, value_tag, KIND_INT as i64);

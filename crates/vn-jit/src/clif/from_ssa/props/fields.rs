@@ -271,6 +271,7 @@ fn emit_get_fixed_field_native(
         ScalarRepr::NullableBool
         | ScalarRepr::NullableChar
         | ScalarRepr::NullableNarrow(_)
+        | ScalarRepr::NullableF32
         | ScalarRepr::Ref
         | ScalarRepr::Boxed => {
             return Err("from_ssa: native field read of a non-scalar repr".into());

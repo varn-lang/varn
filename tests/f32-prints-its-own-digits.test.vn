@@ -1,6 +1,15 @@
 import { describe, it, expect } from "std:test";
 import { Json } from "std:encoding";
 
+class Gauge {
+    low: f32? = null;
+    high: f32? = 0.1;
+}
+
+function lowOf(gauge: Gauge): f32? {
+    return gauge.low;
+}
+
 await describe("f32 text", async () => {
     await it("an f32 prints the shortest digits that identify it as an f32", async () => {
         const a: f32 = 0.1;
@@ -100,5 +109,17 @@ await describe("f32 on the wire", async () => {
         const back = Json.parse<Reading>(`{"value":0.1,"history":[0.2,0.3]}`);
         expect(`${back.value}`).toBe("0.1");
         expect(`${back.history}`).toBe("[0.2, 0.3]");
+    });
+
+    await it("a nullable f32 field holds its value in eight bytes", async () => {
+        const gauge = new Gauge();
+        expect(lowOf(gauge) == null).toBe(true);
+        expect(`${gauge.high}`).toBe("0.1");
+        for(let i = 0; i < 200; i++) {
+            gauge.low = 0.2;
+        }
+        expect(`${lowOf(gauge)}`).toBe("0.2");
+        gauge.low = null;
+        expect(lowOf(gauge) == null).toBe(true);
     });
 });

@@ -23,6 +23,8 @@ pub enum ScalarRepr {
 
     F32,
 
+    NullableF32,
+
     Narrow(crate::IntKind),
 
     NullableNarrow(crate::IntKind),
@@ -48,6 +50,7 @@ impl ScalarRepr {
             Self::U64 => 9,
             Self::F32 => 10,
             Self::Variant => 11,
+            Self::NullableF32 => 12,
             Self::Narrow(kind) => 16 + kind as u8,
             Self::NullableNarrow(kind) => 32 + kind as u8,
         }
@@ -59,6 +62,8 @@ pub const COMPACT_REF_NULL: u64 = 0;
 pub const COMPACT_NARROW_NULL: i64 = i64::MIN;
 
 pub const COMPACT_VARIANT_NULL: u64 = 0;
+
+pub const COMPACT_F32_NULL: u64 = 0x7FF8_0000_0000_0001;
 
 pub const COMPACT_BOOL_NULL: u8 = 2;
 
@@ -76,6 +81,7 @@ impl ScalarRepr {
             | ScalarRepr::U64
             | ScalarRepr::F64
             | ScalarRepr::F32
+            | ScalarRepr::NullableF32
             | ScalarRepr::Variant
             | ScalarRepr::Narrow(_)
             | ScalarRepr::NullableNarrow(_) => false,
@@ -128,9 +134,8 @@ impl TypeLayout {
             | RuntimeKind::U8
             | RuntimeKind::U16
             | RuntimeKind::U32 => Self::new(8, 8, ScalarRepr::NullableNarrow(Self::narrow(kind))),
-            RuntimeKind::Int | RuntimeKind::U64 | RuntimeKind::Float | RuntimeKind::F32 => {
-                Self::BOXED
-            }
+            RuntimeKind::F32 => Self::new(8, 8, ScalarRepr::NullableF32),
+            RuntimeKind::Int | RuntimeKind::U64 | RuntimeKind::Float => Self::BOXED,
             RuntimeKind::Variant => Self::new(8, 8, ScalarRepr::Variant),
             RuntimeKind::Null
             | RuntimeKind::Str

@@ -5,7 +5,7 @@ use std::ptr;
 use std::rc::Rc;
 use vn_core::layout::{
     ClassLayout, FieldLayout, ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL,
-    COMPACT_NARROW_NULL, COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
+    COMPACT_F32_NULL, COMPACT_NARROW_NULL, COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
 };
 
 thread_local! {
@@ -237,6 +237,10 @@ impl InstanceData {
                 ScalarRepr::U64 => VmValue::from_u64(self.read_u64(offset)),
                 ScalarRepr::F64 => VmValue::from_f64(self.read_f64(offset)),
                 ScalarRepr::F32 => VmValue::from_f32(self.read_f32(offset)),
+                ScalarRepr::NullableF32 => match self.read_u64(offset) {
+                    COMPACT_F32_NULL => VmValue::null(),
+                    bits => VmValue::from_f32(f64::from_bits(bits) as f32),
+                },
                 ScalarRepr::Narrow(width) => VmValue::from_int(self.read_narrow(offset, width)),
                 ScalarRepr::NullableNarrow(_) => match self.read_i64(offset) {
                     COMPACT_NARROW_NULL => VmValue::null(),
@@ -357,6 +361,17 @@ impl InstanceData {
                         self.write_i64(offset, val.as_int());
                     }
                 }
+                ScalarRepr::NullableF32 => {
+                    if val.is_null() {
+                        self.write_u64(offset, COMPACT_F32_NULL);
+                    } else if val.is_f64() {
+                        self.write_u64(offset, f64::from(val.as_f64() as f32).to_bits());
+                    } else if val.is_int() {
+                        self.write_u64(offset, f64::from(val.as_int() as f32).to_bits());
+                    } else {
+                        return Err("cannot store non-numeric in an f32 field");
+                    }
+                }
                 ScalarRepr::F32 => {
                     if val.is_f64() {
                         self.write_f32(offset, val.as_f64() as f32);
@@ -413,6 +428,7 @@ impl InstanceData {
                 | ScalarRepr::U64
                 | ScalarRepr::F64
                 | ScalarRepr::F32
+                | ScalarRepr::NullableF32
                 | ScalarRepr::Variant
                 | ScalarRepr::Narrow(_)
                 | ScalarRepr::NullableNarrow(_) => {

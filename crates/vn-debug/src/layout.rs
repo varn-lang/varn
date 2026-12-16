@@ -16,6 +16,7 @@ fn repr_name(repr: ScalarRepr) -> &'static str {
         ScalarRepr::U64 => "u64",
         ScalarRepr::F64 => "f64",
         ScalarRepr::F32 => "f32",
+        ScalarRepr::NullableF32 => "f32?",
         ScalarRepr::Variant => "enum id",
         ScalarRepr::Narrow(width) => width.name(),
         ScalarRepr::NullableNarrow(vn_core::IntKind::I8) => "i8?",
