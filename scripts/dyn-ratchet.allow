@@ -627,6 +627,7 @@ tests/json-parse-materializes-maps.test.vn|type parameter|7|0|1
 tests/json-parse-materializes-maps.test.vn|union|28|0|8
 tests/json-stringify-finite.test.vn|runtime|0|0|1
 tests/json-stringify-finite.test.vn|type parameter|0|0|1
+tests/json-stringify-says-what-it-cannot-write.test.vn|type parameter|0|0|1
 tests/json-stringify-space.test.vn|type parameter|0|0|1
 tests/json-text-fidelity.test.vn|runtime|0|0|1
 tests/json-text-fidelity.test.vn|type parameter|4|0|1

@@ -1,0 +1,35 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+enum Color {
+    Red,
+    Green
+}
+enum Shape {
+    Dot,
+    Circle(r: int)
+}
+
+await describe("327 Json.stringify never turns a value it cannot write into null", async () => {
+    await it("writes a set as an array and a plain enum variant as its name", async () => {
+        const seen = new Set<int>();
+        seen.add(1);
+        seen.add(2);
+        expect(Json.stringify(seen)).toBe("[1,2]");
+        expect(Json.stringify(Color.Green)).toBe("\"Green\"");
+        expect(Json.stringify([Color.Red, Color.Green])).toBe("[\"Red\",\"Green\"]");
+        expect(Json.stringify({ c: Color.Red })).toBe("{\"c\":\"Red\"}");
+    });
+
+    await it("rejects what has no JSON form instead of writing null", async () => {
+        expect(() => Json.stringify((a: int) => a)).toThrow("a function has no JSON form");
+        expect(() => Json.stringify(1..3)).toThrow("a range has no JSON form");
+        expect(() => Json.stringify([Shape.Circle(r: 1)])).toThrow("has no JSON form");
+        expect(() => Json.stringify({ f: (a: int) => a })).toThrow("a function has no JSON form");
+    });
+
+    await it("rejects NaN and infinities", async () => {
+        expect(() => Json.stringify(0.0 / 0.0)).toThrow("NaN and Infinity");
+        expect(() => Json.stringify([1.0 / 0.0])).toThrow("NaN and Infinity");
+    });
+});

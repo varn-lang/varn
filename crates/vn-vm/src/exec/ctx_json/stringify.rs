@@ -78,6 +78,15 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         write_json_float(f, out);
         return;
     }
+    if let Some(variant) = ctx.heap.enum_view(val) {
+        if variant.def.plain {
+            write_quoted_str(variant.def.variant_name.as_ref(), out);
+        } else {
+            raise("an enum variant with data has no JSON form");
+            out.push_str("null");
+        }
+        return;
+    }
     if let Some(c) = val.as_char() {
         write_quoted_str(c.encode_utf8(&mut [0u8; 4]), out);
         return;
@@ -172,24 +181,34 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 out.push_str(&d.to_plain_string());
                 return;
             }
+            Some(HeapObj::Set(set)) => {
+                out.push('[');
+                for (i, key) in set.read().iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    write_json_vm(ctx, key.0, out, depth + 1);
+                }
+                out.push(']');
+                return;
+            }
+            Some(HeapObj::EnumVariant(_)) => raise("an enum variant with data has no JSON form"),
+            Some(HeapObj::Buffer(_)) => raise("a buffer has no JSON form"),
+            Some(HeapObj::Range(_)) => raise("a range has no JSON form"),
+            Some(HeapObj::VmClosure(_) | HeapObj::NativeFn(..) | HeapObj::BoundMethod(_)) => {
+                raise("a function has no JSON form")
+            }
             Some(
-                HeapObj::Buffer(_)
-                | HeapObj::Module(_)
+                HeapObj::Module(_)
                 | HeapObj::FrozenModule(_)
-                | HeapObj::VmClosure(_)
                 | HeapObj::Class(_)
-                | HeapObj::NativeFn(..)
-                | HeapObj::BoundMethod(_)
-                | HeapObj::Set(_)
                 | HeapObj::Task(_)
                 | HeapObj::TaskHandle(_)
-                | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
                 | HeapObj::Generator(_)
                 | HeapObj::Spread(_)
                 | HeapObj::Upvalue(_),
             )
-            | None => {}
+            | None => raise("this value has no JSON form"),
         }
     }
     out.push_str("null");
