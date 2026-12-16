@@ -11,6 +11,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::BigInt
         | TypeDesc::Map(..)
         | TypeDesc::Class { .. }
+        | TypeDesc::Enum { .. }
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. } => true,
         TypeDesc::Nullable(inner) | TypeDesc::Array(inner) => inner_changes(inner),
@@ -35,7 +36,6 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Bytes
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
@@ -60,6 +60,7 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
                 )
         }
         TypeDesc::Map(..) => object_entries(heap, v).is_some() || heap.map_of(v).is_some(),
+        TypeDesc::Enum { .. } => heap.is_string(v),
         TypeDesc::Object(_) | TypeDesc::Class { .. } => {
             v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Object(_)))
         }
@@ -97,7 +98,6 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
-        | TypeDesc::Enum { .. }
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
         | TypeDesc::Interface(_)

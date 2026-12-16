@@ -1,0 +1,35 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+enum Color {
+    Red,
+    Green
+}
+enum Level {
+    Low = 1,
+    High = 5
+}
+struct Paint {
+    color: Color;
+    level: Level;
+    spare: Color?
+}
+
+await describe("331 an enum travels through JSON as its variant name", async () => {
+    await it("reads back the name it writes", async () => {
+        expect(Json.parse<Color>("\"Red\"")).toBe(Color.Red);
+        expect(Json.parse<Level>("\"High\"")).toBe(Level.High);
+        const paint = Json.parse<Paint>("{\"color\":\"Green\",\"level\":\"Low\",\"spare\":null}");
+        expect(paint.color).toBe(Color.Green);
+        expect(paint.level).toBe(Level.Low);
+        expect(Json.stringify(paint)).toBe(
+            "{\"color\":\"Green\",\"level\":\"Low\",\"spare\":null}",
+        );
+        expect(Json.parse<Color[]>("[\"Green\",\"Red\"]")[0]).toBe(Color.Green);
+    });
+
+    await it("rejects a name that is not a variant and a number", async () => {
+        expect(() => Json.parse<Color>("\"Blue\"")).toThrow("type mismatch");
+        expect(() => Json.parse<Level>("5")).toThrow("type mismatch");
+    });
+});

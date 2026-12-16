@@ -17,6 +17,7 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Union(_)
         | TypeDesc::Map(..)
         | TypeDesc::Class { .. }
+        | TypeDesc::Enum { .. }
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. }
         | TypeDesc::Any
@@ -30,7 +31,6 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::BigInt
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
@@ -96,12 +96,12 @@ pub(super) fn walk(
         | TypeDesc::Bytes
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Enum { .. }
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
         | TypeDesc::Interface(_)
         | TypeDesc::Instance(_) => v,
+        TypeDesc::Enum { witness, .. } => named_variant(heap, v, *witness, visiting),
         TypeDesc::Num(NumKind::Int(vn_core::IntKind::U64)) => super::to_u64(heap, v).unwrap_or(v),
         TypeDesc::BigInt if v.is_int() => heap.alloc_bigint(v.as_int().into()),
         TypeDesc::BigInt if v.is_u64() => heap.alloc_bigint(v.as_u64().into()),
@@ -412,4 +412,20 @@ fn build_instance(
         heap.store_field(at, &slot.clone(), value);
     }
     VmValue::from_heap(at)
+}
+
+fn named_variant(heap: &Heap, v: VmValue, witness: u32, visiting: &Visiting<'_>) -> VmValue {
+    let Some(name) = heap.str_val(v) else {
+        return v;
+    };
+    let Some(class_value) = visiting.witnesses.get(witness as usize).copied() else {
+        return v;
+    };
+    let Some(HeapObj::Class(class)) = heap.heap_ref(class_value).and_then(|at| heap.get(at)) else {
+        return v;
+    };
+    match class.get_static(&name) {
+        Some(variant) if heap.enum_view(variant).is_some_and(|view| view.def.plain) => variant,
+        Some(_) | None => v,
+    }
 }
