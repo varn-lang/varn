@@ -31,21 +31,59 @@ impl<'a> FnEmitter<'a> {
         let combine = assign_bin_op(op).ok()?;
         let name = Self::member_name(self.ast_arena, property, self.m.interner)?;
         let class_ty = self.expr_ty(object);
-        let ci = self.class_of(class_ty)?;
-        if ci.field(&name).is_some() || ci.static_slot(&name).is_some() {
-            return None;
-        }
         let setter = vn_core::AccessorKind::Set.key(&name);
         let getter = vn_core::AccessorKind::Get.key(&name);
-        let set_slot = ci.method_slot(&setter)?;
-        let get_slot = match combine {
-            Some(_) => Some(ci.method_slot(&getter)?),
-            None => None,
+        let static_class = match class_ty.non_nullable(self.tt) {
+            BackendTy::ClassObject(instance) => self.class_of(self.tt.get(instance)),
+            BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(_)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => None,
         };
-        let param = ci
-            .method_at(set_slot)
-            .and_then(|entry| self.tt.signature(entry.sig))
-            .and_then(|sig| sig.params.first().copied())?;
+        let (set_slot, get_slot, param, is_static) = if let Some(ci) = static_class {
+            let set_slot = ci.static_slot(&setter)?;
+            let get_slot = match combine {
+                Some(_) => Some(ci.static_slot(&getter)?),
+                None => None,
+            };
+            (set_slot, get_slot, self.expr_ty(target), true)
+        } else {
+            let ci = self.class_of(class_ty)?;
+            if ci.field(&name).is_some() || ci.static_slot(&name).is_some() {
+                return None;
+            }
+            let set_slot = ci.method_slot(&setter)?;
+            let get_slot = match combine {
+                Some(_) => Some(ci.method_slot(&getter)?),
+                None => None,
+            };
+            let param = ci
+                .method_at(set_slot)
+                .and_then(|entry| self.tt.signature(entry.sig))
+                .and_then(|sig| sig.params.first().copied())?;
+            (set_slot, get_slot, param, false)
+        };
         let obj = self.lower_expr(object);
         let source = value.source();
         let v = self.assign_value(value);
@@ -54,35 +92,82 @@ impl<'a> FnEmitter<'a> {
             Some(_) => v,
         };
         let obj = self.pin(obj);
+        let static_callee = |slot: u16| {
+            if is_static {
+                static_class.and_then(|ci| ci.static_at(slot)).map(|s| s.ty)
+            } else {
+                None
+            }
+        };
         let new = match (combine, get_slot) {
             (Some(bop), Some(get_slot)) => {
-                let read = TirExpr {
-                    kind: TirExprKind::MethodCall {
-                        recv: Box::new(obj.clone()),
-                        name: Arc::from(getter),
-                        args: Vec::new(),
-                    },
-                    ty: param,
-                    res: Resolution::VtableSlot(get_slot),
+                let read = self.accessor_call(
+                    obj.clone(),
+                    Arc::from(getter),
+                    get_slot,
+                    Vec::new(),
+                    param,
+                    static_callee(get_slot),
                     span,
-                };
+                );
                 self.combine(bop, read, v, param, source, span)
             }
             _ => v,
         };
         let new = self.guard_dynamic(new, param);
         let new = self.hoist(new);
-        let call = TirExpr {
-            kind: TirExprKind::MethodCall {
-                recv: Box::new(obj),
-                name: Arc::from(setter),
-                args: vec![TirArg::Expr(new.clone())],
-            },
-            ty: BackendTy::Void,
-            res: Resolution::VtableSlot(set_slot),
+        let call = self.accessor_call(
+            obj,
+            Arc::from(setter),
+            set_slot,
+            vec![TirArg::Expr(new.clone())],
+            BackendTy::Void,
+            static_callee(set_slot),
             span,
-        };
+        );
         self.pending.push(TirStmt::Expr(call));
         Some(new)
+    }
+
+    pub(super) fn accessor_call(
+        &self,
+        recv: TirExpr,
+        key: Arc<str>,
+        slot: u16,
+        args: Vec<TirArg>,
+        ty: BackendTy,
+        callee_ty: Option<BackendTy>,
+        span: Span,
+    ) -> TirExpr {
+        if let Some(callee_ty) = callee_ty {
+            let callee = TirExpr {
+                kind: TirExprKind::Field {
+                    object: Box::new(recv),
+                    name: key,
+                },
+                ty: callee_ty,
+                res: Resolution::StaticField(slot),
+                span,
+            };
+            return TirExpr {
+                kind: TirExprKind::Call {
+                    callee: Box::new(callee),
+                    args,
+                },
+                ty,
+                res: Resolution::None,
+                span,
+            };
+        }
+        TirExpr {
+            kind: TirExprKind::MethodCall {
+                recv: Box::new(recv),
+                name: key,
+                args,
+            },
+            ty,
+            res: Resolution::VtableSlot(slot),
+            span,
+        }
     }
 }

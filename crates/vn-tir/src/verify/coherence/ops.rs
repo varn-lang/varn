@@ -108,21 +108,52 @@ pub(super) fn check_field(
             }
         }
         Resolution::StaticField(slot) => {
-            let BackendTy::ClassObject(instance) = object.ty.non_nullable(&m.types) else {
-                errors.push(VerifyError::new(
-                    format!("static field slot {slot} on non-class-object receiver"),
-                    e.span,
-                ));
-                return;
+            let info = match object.ty.non_nullable(&m.types) {
+                BackendTy::ClassObject(instance) => {
+                    let BackendTy::Class(c) = m.types.get(instance) else {
+                        errors.push(VerifyError::new(
+                            format!("static field slot {slot} on a class object of no known class"),
+                            e.span,
+                        ));
+                        return;
+                    };
+                    m.class(c).and_then(|ci| ci.static_at(*slot))
+                }
+                BackendTy::Enum(id) => m.enum_info(id).and_then(|ei| ei.static_at(*slot)),
+                BackendTy::Literal(_)
+                | BackendTy::Num(_)
+                | BackendTy::Bool
+                | BackendTy::Char
+                | BackendTy::Str
+                | BackendTy::Bytes
+                | BackendTy::Decimal
+                | BackendTy::BigInt
+                | BackendTy::Array(_)
+                | BackendTy::Map(..)
+                | BackendTy::Set(_)
+                | BackendTy::Range(_)
+                | BackendTy::Task(_)
+                | BackendTy::Generator(_)
+                | BackendTy::AsyncGenerator(_)
+                | BackendTy::TaskHandle(_)
+                | BackendTy::Tuple(_)
+                | BackendTy::Class(_)
+                | BackendTy::Record(_)
+                | BackendTy::Fn(_)
+                | BackendTy::Nullable(_)
+                | BackendTy::Void
+                | BackendTy::Never
+                | BackendTy::Dynamic(_) => {
+                    errors.push(VerifyError::new(
+                        format!(
+                            "static field slot {slot} on a receiver that is not a class object"
+                        ),
+                        e.span,
+                    ));
+                    return;
+                }
             };
-            let BackendTy::Class(c) = m.types.get(instance) else {
-                errors.push(VerifyError::new(
-                    format!("static field slot {slot} on a class object of no known class"),
-                    e.span,
-                ));
-                return;
-            };
-            let Some(info) = m.class(c).and_then(|ci| ci.static_at(*slot)) else {
+            let Some(info) = info else {
                 errors.push(VerifyError::new(
                     format!("static field slot {slot} is out of range"),
                     e.span,

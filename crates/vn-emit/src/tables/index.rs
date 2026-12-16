@@ -325,12 +325,31 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                 tt,
                 &names,
             ),
-            static_names: f
-                .members
-                .iter()
-                .filter(|m| m.is_static)
-                .map(|m| m.name.clone())
-                .collect(),
+            statics: super::enums::variants_first(
+                super::classes::build_statics(
+                    f.members
+                        .iter()
+                        .filter(|m| {
+                            m.is_static
+                                && m.name.as_ref() != vn_core::TokenKind::Constructor.as_str()
+                        })
+                        .map(|m| super::classes::StaticMember {
+                            kind: m.kind,
+                            name: &m.name,
+                            ty: &m.ty,
+                            optional: false,
+                            takes_type_args: false,
+                        }),
+                    &bind.ty_table,
+                    &bind.interner,
+                    tt,
+                    &names,
+                ),
+                &f.variants
+                    .iter()
+                    .map(|v| v.name.clone())
+                    .collect::<Vec<_>>(),
+            ),
             plain: false,
             variants: f
                 .variants

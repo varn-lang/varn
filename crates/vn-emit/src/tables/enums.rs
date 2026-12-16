@@ -50,15 +50,31 @@ pub(super) fn build_enums(
                     tt,
                     names,
                 ),
-                static_names: bind
-                    .type_members
-                    .enums
-                    .get(name)
-                    .into_iter()
-                    .flatten()
-                    .filter(|m| m.is_static)
-                    .map(|m| m.name.clone())
-                    .collect(),
+                statics: {
+                    let variant_names: Vec<Arc<str>> = bind
+                        .enum_layout(name)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|variant| variant.name)
+                        .collect();
+                    let statics = super::classes::build_statics(
+                        bind.type_members
+                            .enums
+                            .get(name)
+                            .into_iter()
+                            .flatten()
+                            .filter(|m| {
+                                m.is_static
+                                    && m.name.as_ref() != vn_core::TokenKind::Constructor.as_str()
+                            })
+                            .map(super::classes::StaticMember::from),
+                        table,
+                        interner,
+                        tt,
+                        names,
+                    );
+                    variants_first(statics, &variant_names)
+                },
                 variants: bind
                     .enum_layout(name)
                     .unwrap_or_default()
@@ -164,6 +180,19 @@ pub(super) fn enum_fields<'a>(
             slot: slot as u16,
         })
         .collect()
+}
+
+pub(super) fn variants_first(
+    mut statics: Vec<vn_tir::StaticInfo>,
+    variant_names: &[Arc<str>],
+) -> Vec<vn_tir::StaticInfo> {
+    statics.sort_by_key(|s| {
+        variant_names
+            .iter()
+            .position(|name| *name == s.name)
+            .unwrap_or(variant_names.len())
+    });
+    statics
 }
 
 pub(super) fn enum_members<'a>(

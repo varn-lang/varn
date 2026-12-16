@@ -28,12 +28,11 @@ pub struct ClassObj {
     pub vtable: RefCell<Vec<VmValue>>,
     pub vtable_owners: RefCell<Vec<Option<Rc<ClassObj>>>>,
     pub method_map: RefCell<HashMap<RuntimeString, usize>>,
-    pub statics: RefCell<HashMap<RuntimeString, VmValue>>,
+    pub statics: RefCell<Vec<Option<VmValue>>>,
     pub static_fields: RefCell<Vec<RuntimeString>>,
     pub vtable_version: AtomicU32,
     pub frozen: AtomicBool,
     pub root_shape: RefCell<Rc<super::shape::Shape>>,
-    pub static_accessors: [RefCell<HashMap<RuntimeString, VmValue>>; 2],
 
     pub ctor_cache: RefCell<Option<(u32, Option<VmValue>)>>,
 
@@ -58,13 +57,9 @@ impl ClassObj {
             vtable: RefCell::new(Vec::new()),
             vtable_owners: RefCell::new(Vec::new()),
             method_map: RefCell::new(HashMap::default()),
-            statics: RefCell::new(HashMap::default()),
+            statics: RefCell::new(Vec::new()),
             static_fields: RefCell::new(Vec::new()),
             root_shape: RefCell::new(super::shape::root_shape()),
-            static_accessors: [
-                RefCell::new(HashMap::default()),
-                RefCell::new(HashMap::default()),
-            ],
             ctor_cache: RefCell::new(None),
             ctor_rt_cache: RefCell::new(None),
             instance_shape_cache: RefCell::new(None),
@@ -194,13 +189,7 @@ impl ClassObj {
         for v in self.vtable.borrow_mut().iter_mut() {
             f(v);
         }
-        for v in self.statics.borrow_mut().values_mut() {
-            f(v);
-        }
-        for v in self.static_accessors[0].borrow_mut().values_mut() {
-            f(v);
-        }
-        for v in self.static_accessors[1].borrow_mut().values_mut() {
+        for v in self.statics.borrow_mut().iter_mut().flatten() {
             f(v);
         }
         *self.ctor_cache.borrow_mut() = None;
@@ -283,28 +272,53 @@ impl ClassObj {
             .collect()
     }
 
-    fn register_static_field(&self, name: impl Into<Arc<str>>) -> Option<Arc<str>> {
+    fn register_static_field(&self, name: impl Into<Arc<str>>) -> Option<(usize, Arc<str>)> {
         if self.is_frozen() {
             return None;
         }
         let name: Arc<str> = name.into();
         let mut fields = self.static_fields.borrow_mut();
-        if !fields.contains(&name) {
-            fields.push(name.clone());
+        let slot = match fields.iter().position(|held| *held == name) {
+            Some(slot) => slot,
+            None => {
+                fields.push(name.clone());
+                fields.len() - 1
+            }
+        };
+        let mut values = self.statics.borrow_mut();
+        if values.len() <= slot {
+            values.resize(slot + 1, None);
         }
-        Some(name)
+        Some((slot, name))
     }
 
-    fn static_accessor_map(&self, kind: AccessorKind) -> &RefCell<HashMap<RuntimeString, VmValue>> {
-        &self.static_accessors[kind as usize]
+    pub fn static_slot(&self, name: &str) -> Option<usize> {
+        self.static_fields
+            .borrow()
+            .iter()
+            .position(|held| held.as_ref() == name)
+    }
+
+    pub fn static_at(&self, slot: usize) -> Option<VmValue> {
+        self.statics.borrow().get(slot).copied().flatten()
+    }
+
+    pub fn set_static_at(&self, slot: usize, value: VmValue) -> bool {
+        let mut values = self.statics.borrow_mut();
+        match values.get_mut(slot) {
+            Some(held) => {
+                *held = Some(value);
+                true
+            }
+            None => false,
+        }
     }
 
     pub fn add_static(&self, name: impl Into<Arc<str>>, value: VmValue) -> bool {
-        let Some(name) = self.register_static_field(name) else {
+        let Some((slot, _)) = self.register_static_field(name) else {
             return false;
         };
-        self.statics.borrow_mut().insert(name, value);
-        true
+        self.set_static_at(slot, value)
     }
 
     pub fn add_static_accessor(
@@ -313,18 +327,15 @@ impl ClassObj {
         name: impl Into<Arc<str>>,
         value: VmValue,
     ) -> bool {
-        let Some(name) = self.register_static_field(name) else {
-            return false;
-        };
-        self.static_accessor_map(kind)
-            .borrow_mut()
-            .insert(name, value);
-        true
+        kind.with_key(&name.into(), |key| self.add_static(key, value))
     }
 
     pub fn find_static_accessor(&self, kind: AccessorKind, name: &str) -> Option<VmValue> {
-        if let Some(v) = self.static_accessor_map(kind).borrow().get(name) {
-            return Some(*v);
+        if let Some(v) = kind
+            .with_key(name, |key| self.get_static(key))
+            .filter(|held| !held.is_null())
+        {
+            return Some(v);
         }
         self.superclass
             .borrow()
@@ -355,7 +366,7 @@ impl ClassObj {
     }
 
     pub fn get_static(&self, name: &str) -> Option<VmValue> {
-        self.statics.borrow().get(name).copied()
+        self.static_at(self.static_slot(name)?)
     }
 
     pub fn find_accessor(&self, kind: AccessorKind, name: &str) -> Option<VmValue> {

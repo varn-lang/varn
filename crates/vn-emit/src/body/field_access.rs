@@ -212,11 +212,47 @@ impl<'a> FnEmitter<'a> {
         {
             return self.static_field(obj, name, ty, span, slot);
         }
+        if let Some(ei) = self.enum_ref_of(&obj) {
+            if let Some(slot) = ei.static_slot(&name) {
+                return self.static_field(obj, name, ty, span, slot);
+            }
+            let getter = vn_core::AccessorKind::Get.key(&name);
+            if read
+                && let Some(slot) = ei.static_slot(&getter)
+                && let Some(callee_ty) = ei.static_at(slot).map(|s| s.ty)
+            {
+                return self.accessor_call(
+                    obj,
+                    Arc::from(getter),
+                    slot,
+                    Vec::new(),
+                    ty,
+                    Some(callee_ty),
+                    span,
+                );
+            }
+        }
         if let BackendTy::ClassObject(instance) = obj.ty.non_nullable(self.tt)
             && let Some(ci) = self.class_of(self.tt.get(instance))
-            && let Some(slot) = ci.static_slot(&name)
         {
-            return self.static_field(obj, name, ty, span, slot);
+            if let Some(slot) = ci.static_slot(&name) {
+                return self.static_field(obj, name, ty, span, slot);
+            }
+            let getter = vn_core::AccessorKind::Get.key(&name);
+            if read
+                && let Some(slot) = ci.static_slot(&getter)
+                && let Some(callee_ty) = ci.static_at(slot).map(|s| s.ty)
+            {
+                return self.accessor_call(
+                    obj,
+                    Arc::from(getter),
+                    slot,
+                    Vec::new(),
+                    ty,
+                    Some(callee_ty),
+                    span,
+                );
+            }
         }
         if let Some(ci) = self.class_of(obj.ty) {
             if let Some(field) = ci.field(&name).cloned() {

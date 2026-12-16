@@ -14,7 +14,7 @@ impl ExecCtx {
         let crate::heap::HeapObj::Class(cls) = self.heap.get(receiver.as_heap())? else {
             return None;
         };
-        let template = cls.statics.borrow().get(name).copied()?;
+        let template = cls.get_static(name)?;
         let view = self.heap.enum_view(template)?;
         Some(vn_types::value::EnumVariantData {
             enum_class_id: view.class_id,

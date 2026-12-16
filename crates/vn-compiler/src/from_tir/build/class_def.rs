@@ -24,6 +24,22 @@ impl<'m> Builder<'m> {
         );
 
         let enum_info = def.enum_id.and_then(|id| self.tir.enum_info(id));
+        let reserved_statics: Vec<Arc<str>> =
+            match (def.class_id.and_then(|cid| self.tir.class(cid)), enum_info) {
+                (Some(ci), _) => ci.statics.iter().map(|s| s.name.clone()).collect(),
+                (None, Some(ei)) => ei.statics.iter().map(|s| s.name.clone()).collect(),
+                (None, None) => def.statics.iter().map(|(name, _)| name.clone()).collect(),
+            };
+        for sname in &reserved_statics {
+            let reserved = self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Runtime));
+            self.emit_effect(SsaOp::DefineMember {
+                class: class_v,
+                name: sname.clone(),
+                member: reserved,
+                kind: vn_core::MemberDef::Method { is_static: true },
+            });
+        }
+
         for v in &def.variants {
             let variant_v = self.emit(
                 SsaOp::MakeEnumVariant {
@@ -71,16 +87,6 @@ impl<'m> Builder<'m> {
             self.emit_effect(SsaOp::DeclareLayout {
                 class: class_v,
                 layout: Arc::new(ci.layout.clone()),
-            });
-        }
-
-        for (sname, _) in &def.statics {
-            let reserved = self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Runtime));
-            self.emit_effect(SsaOp::DefineMember {
-                class: class_v,
-                name: sname.clone(),
-                member: reserved,
-                kind: vn_core::MemberDef::Method { is_static: true },
             });
         }
 

@@ -294,12 +294,7 @@ pub(crate) fn method_callee(ctx: &ExecCtx, recv: VmValue, name: &str) -> VmValue
     if recv.is_heap()
         && let Some(HeapObj::Class(class)) = ctx.heap.get(recv.as_heap())
     {
-        return class
-            .statics
-            .borrow()
-            .get(name)
-            .copied()
-            .unwrap_or_else(VmValue::null);
+        return class.get_static(name).unwrap_or_else(VmValue::null);
     }
     NativeCtx::get_field(ctx, recv, name).unwrap_or_else(VmValue::null)
 }

@@ -6,9 +6,7 @@ use std::sync::Arc;
 use vn_core::AtomInterner;
 use vn_sem::bind::BindResult;
 use vn_sem::types::{CheckerTyTable, ClassMemberKind};
-use vn_tir::{
-    Ancestry, BackendTy, ClassInfo, DynReason, Signature, StaticInfo, TyTable, VtableEntry,
-};
+use vn_tir::{Ancestry, BackendTy, ClassInfo, Signature, StaticInfo, TyTable, VtableEntry};
 
 type ForeignFields = std::collections::BTreeMap<Arc<str>, Vec<vn_sem::output::InheritedField>>;
 pub(super) fn build_classes(
@@ -350,6 +348,7 @@ pub(super) fn build_statics<'a>(
     tt: &mut TyTable,
     names: &dyn NameResolver,
 ) -> Vec<StaticInfo> {
+    let members_again = members.clone();
     let mut statics: Vec<StaticInfo> = Vec::new();
     for StaticMember {
         kind,
@@ -387,7 +386,7 @@ pub(super) fn build_statics<'a>(
         ty,
         takes_type_args,
         ..
-    } in members
+    } in members.clone()
     {
         match kind {
             ClassMemberKind::Method | ClassMemberKind::Function => {
@@ -397,7 +396,7 @@ pub(super) fn build_statics<'a>(
                 let sig = intern_signature(ty, table, interner, tt, names);
                 statics.push(StaticInfo {
                     name: name.clone(),
-                    ty: BackendTy::Dynamic(DynReason::Declared),
+                    ty: BackendTy::Fn(sig),
                     sig: Some(sig),
                     slot: 0,
                     takes_type_args,
@@ -410,6 +409,30 @@ pub(super) fn build_statics<'a>(
             | ClassMemberKind::Setter
             | ClassMemberKind::Type(_) => {}
         }
+    }
+    for StaticMember { kind, name, ty, .. } in members_again {
+        let accessor = match kind {
+            ClassMemberKind::Getter => vn_core::AccessorKind::Get,
+            ClassMemberKind::Setter => vn_core::AccessorKind::Set,
+            ClassMemberKind::Property
+            | ClassMemberKind::Variable
+            | ClassMemberKind::Method
+            | ClassMemberKind::Function
+            | ClassMemberKind::Constructor
+            | ClassMemberKind::Type(_) => continue,
+        };
+        let key: Arc<str> = Arc::from(accessor.key(name));
+        if statics.iter().any(|s| s.name == key) {
+            continue;
+        }
+        let sig = super::signatures::accessor_signature(accessor, ty, table, interner, tt, names);
+        statics.push(StaticInfo {
+            name: key,
+            ty: BackendTy::Fn(sig),
+            sig: Some(sig),
+            slot: 0,
+            takes_type_args: false,
+        });
     }
     statics
 }

@@ -169,13 +169,24 @@ pub struct EnumInfo {
     pub variants: Vec<VariantInfo>,
     pub fields: Vec<FieldInfo>,
     pub members: Vec<VtableEntry>,
-    pub static_names: Vec<Arc<str>>,
+    pub statics: Vec<StaticInfo>,
     pub plain: bool,
 }
 
 impl EnumInfo {
     pub fn field(&self, name: &str) -> Option<&FieldInfo> {
         self.fields.iter().find(|f| f.name.as_ref() == name)
+    }
+
+    pub fn static_slot(&self, name: &str) -> Option<u16> {
+        self.statics
+            .iter()
+            .position(|s| s.name.as_ref() == name)
+            .map(|i| i as u16)
+    }
+
+    pub fn static_at(&self, slot: u16) -> Option<&StaticInfo> {
+        self.statics.get(slot as usize)
     }
 
     pub fn payload_slot(&self, index: usize) -> u16 {

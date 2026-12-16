@@ -49,12 +49,7 @@ pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<V
         let found = match heap.get(obj.as_heap()) {
             Some(HeapObj::Object(o)) => o.field_at(slot),
             Some(HeapObj::EnumVariant(ev)) => ev.slots.get(slot).copied(),
-            Some(HeapObj::Class(cls)) => {
-                let fields = cls.static_fields.borrow();
-                fields
-                    .get(slot)
-                    .and_then(|name| cls.statics.borrow().get(name).copied())
-            }
+            Some(HeapObj::Class(cls)) => cls.static_at(slot),
             Some(
                 HeapObj::Str(_)
                 | HeapObj::Array(_)
@@ -170,9 +165,7 @@ pub fn set_fixed_field(obj: VmValue, slot: usize, val: VmValue, heap: &mut Heap)
                 }
             }
             Some(Target::Class(cls)) => {
-                let name = cls.static_fields.borrow().get(slot).cloned();
-                if let Some(name) = name {
-                    cls.statics.borrow_mut().insert(name, val);
+                if cls.set_static_at(slot, val) {
                     heap.write_barrier(heap_idx, val);
                     return Ok(());
                 }

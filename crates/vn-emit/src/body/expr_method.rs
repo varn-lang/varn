@@ -14,10 +14,7 @@ impl<'a> FnEmitter<'a> {
         let class_name = info.binding.as_ref().unwrap_or(&info.name);
         if !Self::is_class_ref(recv, class_name, self.m.globals)
             || info.member_slot(vn_core::MemberKey::From.name()).is_some()
-            || info
-                .static_names
-                .iter()
-                .any(|name| name.as_ref() == vn_core::MemberKey::From.name())
+            || info.static_slot(vn_core::MemberKey::From.name()).is_some()
             || info.variants.iter().any(|v| !v.payload.is_empty())
         {
             return None;
@@ -229,8 +226,10 @@ impl<'a> FnEmitter<'a> {
                 None
             }
         });
-        let (sig, declared, typed) = ci
+        let info = ci
             .and_then(|ci| ci.static_at(slot))
+            .or_else(|| self.enum_ref_of(&recv).and_then(|ei| ei.static_at(slot)));
+        let (sig, declared, typed) = info
             .map(|s| (checked.or(s.sig), s.ty, s.takes_type_args))
             .unwrap_or((checked, ty, false));
         let callee = TirExpr {
@@ -276,6 +275,11 @@ impl<'a> FnEmitter<'a> {
         if let BackendTy::ClassObject(instance) = recv.ty.non_nullable(self.tt)
             && let Some(ci) = self.class_of(self.tt.get(instance))
             && let Some(slot) = ci.static_slot(&name)
+        {
+            return self.static_call(recv, name, targs, ty, checked, slot, call, span);
+        }
+        if let Some(ei) = self.enum_ref_of(&recv)
+            && let Some(slot) = ei.static_slot(&name)
         {
             return self.static_call(recv, name, targs, ty, checked, slot, call, span);
         }

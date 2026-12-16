@@ -111,6 +111,15 @@ impl<'a> FnEmitter<'a> {
         Self::is_class_ref(obj, &ci.name, self.m.globals).then_some(ci)
     }
 
+    pub(super) fn enum_ref_of(&self, obj: &vn_tir::TirExpr) -> Option<&'a vn_tir::EnumInfo> {
+        let BackendTy::Enum(id) = obj.ty.non_nullable(self.tt) else {
+            return None;
+        };
+        let info = self.m.enums.get(id.0 as usize)?;
+        let class_name = info.binding.as_ref().unwrap_or(&info.name);
+        Self::is_class_ref(obj, class_name, self.m.globals).then_some(info)
+    }
+
     pub(super) fn core_class_name(&self, ty: BackendTy) -> Option<&'static str> {
         use vn_core::RuntimeKind as T;
         let tag = match ty.non_nullable(self.tt) {
