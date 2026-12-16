@@ -203,6 +203,7 @@ tests/async.test.vn|type parameter|0|0|1
 tests/bare-generic-takes-defaults.test.vn|type parameter|3|0|3
 tests/bigint-arbitrary.test.vn|runtime|2|0|1
 tests/bigint-arbitrary.test.vn|type parameter|0|0|1
+tests/bigint-parse.test.vn|type parameter|0|0|1
 tests/binding-conditions-entries-and-optional-calls.test.vn|type parameter|0|0|1
 tests/block-shadowing-at-module-level.test.vn|type parameter|0|0|1
 tests/bool-and-reference-arrays.test.vn|type parameter|0|0|1

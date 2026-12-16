@@ -2,6 +2,9 @@
  * Arbitrary-precision integer; it grows instead of overflowing.
  */
 export declare class bigint {
+    /** Decimal digits with an optional sign; no separators, no radix prefix. */
+    @throws(ParseError) static parse(s: str): bigint;
+    static tryParse(s: str): bigint?;
     toString(): str;
     toStr(): str;
     @throws(TypeError, IntegerOverflow) toInt(): int;
