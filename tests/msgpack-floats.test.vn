@@ -1,0 +1,27 @@
+import { describe, it, expect } from "std:test";
+import { MsgPack, MsgPackValue } from "std:encoding";
+
+await describe("318 MsgPack carries floats", async () => {
+    await it("float64 round-trips bit for bit", async () => {
+        expect(MsgPack.decode(MsgPack.encode(0.1))).toBe(0.1);
+        expect(MsgPack.decode(MsgPack.encode(1e300))).toBe(1e300);
+        expect(MsgPack.encode(1.5).length).toBe(9);
+        expect((MsgPack.decode(MsgPack.encode(0.0 / 0.0)) as float).isNaN()).toBe(true);
+    });
+
+    await it("float32 is widened exactly", async () => {
+        expect(MsgPack.decode(Bytes.fromBytes([0xCA, 0x3F, 0xC0, 0x00, 0x00]))).toBe(1.5);
+    });
+
+    await it("an int stays an int beside a float", async () => {
+        const list: MsgPackValue[] = [1, 1.0];
+        const back = MsgPack.decode(MsgPack.encode(list)) as MsgPackValue[];
+        expect(back[0]).toBe(1);
+        expect(back[1]).toBe(1.0);
+    });
+
+    await it("bit patterns convert both ways", async () => {
+        expect(float.fromBits((1.0).toBits())).toBe(1.0);
+        expect((1.0).toBits()).toBe(4607182418800017408);
+    });
+});

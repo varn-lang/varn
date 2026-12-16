@@ -11,6 +11,12 @@ export declare class float {
     static EPSILON: float;
     @throws(ParseError) static parse(s: str): float;
     static tryParse(s: str): float?;
+    /** The float whose IEEE 754 binary64 bit pattern is `bits`. */
+    static fromBits(bits: int): float;
+    /** The float a binary32 bit pattern (the low 32 bits of `bits`) denotes. */
+    static fromBits32(bits: int): float;
+    /** The IEEE 754 binary64 bit pattern, reinterpreted as a signed int. */
+    toBits(): int;
     isNaN(): bool;
     isFinite(): bool;
     isInfinite(): bool;

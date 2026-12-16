@@ -105,7 +105,7 @@ class ByteReader {
     }
 }
 
-export type MsgPackValue = int | str | bool | null | Bytes | MsgPackValue[] | Map<str, MsgPackValue>;
+export type MsgPackValue = int | float | str | bool | null | Bytes | MsgPackValue[] | Map<str, MsgPackValue>;
 
 function encodeValue(w: ByteWriter, val: MsgPackValue): void {
     if(val == null) {
@@ -115,6 +115,12 @@ function encodeValue(w: ByteWriter, val: MsgPackValue): void {
 
     if(val is bool) {
         w.writeU8(val ? 0xC3 : 0xC2);
+        return;
+    }
+
+    if(val is float) {
+        w.writeU8(0xCB);
+        w.writeI64(val.toBits());
         return;
     }
 
@@ -292,7 +298,15 @@ function decodeValue(r: ByteReader): MsgPackValue {
     if(tag == 0xCC) return r.readU8();
     if(tag == 0xCD) return r.readU16();
     if(tag == 0xCE) return r.readU32();
-    if(tag == 0xCF) return r.readI64();
+    if(tag == 0xCF) {
+        const v = r.readI64();
+        if(v < 0) throw new RangeError("MsgPack: uint64 above the int range");
+        return v;
+    }
+
+    // Floats
+    if(tag == 0xCA) return float.fromBits32(r.readU32());
+    if(tag == 0xCB) return float.fromBits(r.readI64());
 
     // Signed ints
     if(tag == 0xD0) {

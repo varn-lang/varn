@@ -17,6 +17,9 @@ natives! {
                 .map_err(|e| NativeError::std(vn_core::StdErrorClass::Parse, format!("float.parse({s:?}): {e}")))
         },
         tryParse(s) => s.trim().parse::<f64>().ok(),
+        fromBits(bits) => f64::from_bits(bits as u64),
+        fromBits32(bits) => f64::from(f32::from_bits(bits as u32)),
+        toBits(this) => this.to_bits() as i64,
         isNaN(this) => this.is_nan(),
         isFinite(this) => this.is_finite(),
         isInfinite(this) => this.is_infinite(),
