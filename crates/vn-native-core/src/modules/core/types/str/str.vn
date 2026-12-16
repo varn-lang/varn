@@ -5,7 +5,7 @@ import { Regex } from "core:types/regex";
  */
 export declare class str {
     static EMPTY: str;
-    static fromCharCode(...codes: int[]): str;
+    @throws(RangeError) static fromCharCode(...codes: int[]): str;
     static join(arr: str[], sep?: str): str;
 
     readonly length: int;
@@ -29,11 +29,14 @@ export declare class str {
     at(index: int): str?;
     replace(from: str | Regex, to: str): str;
     replaceAll(from: str | Regex, to: str): str;
-    split(separator?: str | Regex): str[];
+    split(separator: str | Regex): str[];
     chars(): char[];
+    /** Extended grapheme clusters: what a reader counts as one character. */
+    graphemes(): str[];
     charCodeAt(pos: int): int;
     charCode(): int;
     codePointAt(pos: int): int;
+    /** Splits at every Unicode line break: newline, CRLF, CR, VT, FF, NEL, LS and PS. */
     lines(): str[];
     words(): str[];
     @throws(RangeError) repeat(n: int): str;
@@ -43,11 +46,13 @@ export declare class str {
     substr(start: int, length?: int): str;
     isEmpty(): bool;
     isBlank(): bool;
+    /** ASCII digits only, so `isDigit` true means `toInt` succeeds. */
     isDigit(): bool;
     isLetter(): bool;
     isWhitespace(): bool;
+    /** Reverses by grapheme cluster, so combining marks and emoji stay whole. */
     reverse(): str;
     capitalize(): str;
-    toInt(): int;
-    toFloat(): float;
+    @throws(ParseError) toInt(): int;
+    @throws(ParseError) toFloat(): float;
 }

@@ -4156,6 +4156,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "sha1",
  "sha2",
+ "unicode-segmentation",
  "uuid",
  "vn-builtins",
  "vn-core",

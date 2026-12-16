@@ -126,6 +126,8 @@ mio          = { version = "1.0", features = ["net", "os-poll"] }
 socket2      = { version = "0.6", features = ["all"] }
 httparse     = { version = "1.9", default-features = false, features = ["std"] }
 toml         = "0.8"
+# Extended grapheme clusters (UAX #29): what a reader counts as one character.
+unicode-segmentation = "1"
 # SIMD substring search. Already in the build graph via `serde_json`, so this
 # is a new edge rather than new code: `str::find` uses the scalar Two-Way
 # algorithm, and `indexOf`/`includes` over a large haystack is the one place

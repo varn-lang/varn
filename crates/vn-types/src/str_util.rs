@@ -121,3 +121,29 @@ pub fn normalize_index(idx: i64, len: i64) -> usize {
         idx as usize
     }
 }
+
+/// Byte ranges of the lines of `text`, split at every Unicode mandatory line
+/// break (UAX #14): `\n`, `\r\n`, a lone `\r`, VT, FF, NEL, LS and PS. The
+/// terminator is not part of a line, and a final terminator does not open an
+/// empty line.
+pub fn line_ranges(text: &str) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((at, c)) = chars.next() {
+        let width = match c {
+            '\r' if matches!(chars.peek(), Some((_, '\n'))) => {
+                chars.next();
+                2
+            }
+            '\n' | '\r' | '\u{0B}' | '\u{0C}' | '\u{85}' | '\u{2028}' | '\u{2029}' => c.len_utf8(),
+            _ => continue,
+        };
+        out.push((start, at - start));
+        start = at + width;
+    }
+    if start < text.len() {
+        out.push((start, text.len() - start));
+    }
+    out
+}

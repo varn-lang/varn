@@ -13,12 +13,15 @@ natives! {
         fromCharCode(codes) => {
             let mut res = String::new();
             for &v in codes {
-                if v.is_int()
-                    && let Some(c) = std::char::from_u32(v.as_int() as u32) {
-                        res.push(c);
-                    }
+                let code = if v.is_int() { v.as_int() } else { -1 };
+                let scalar = u32::try_from(code).ok().and_then(std::char::from_u32).ok_or_else(|| {
+                    vn_types::NativeError::range_error(format!(
+                        "str.fromCharCode: {code} is not a Unicode scalar value (0..=0x10FFFF, excluding the surrogates 0xD800..=0xDFFF)"
+                    ))
+                })?;
+                res.push(scalar);
             }
-            res
+            Ok(res)
         },
         join(arr, sep) => {
             let sep = sep.unwrap_or("");
@@ -148,9 +151,7 @@ natives! {
         },
         chars(this) => this.as_str().chars().map(VmValue::from_char).collect::<Vec<_>>(),
         split(ctx, this, separator) => {
-            if let Some(sep) = separator
-                && let Some(re) = regex_argument(ctx, sep)
-            {
+            if let Some(re) = regex_argument(ctx, separator) {
                 let base = this.as_str().as_ptr() as usize;
                 let parts: Vec<(usize, usize)> = re
                     .split(this.as_str())
@@ -158,15 +159,19 @@ natives! {
                     .collect();
                 return parts.into_iter().map(|(off, len)| ctx.str_sub(this, off, len)).collect::<Vec<_>>();
             }
-            let separator = separator.map(|s| ctx.str_repr_borrowed(s).into_owned());
+            let separator = ctx.str_repr_borrowed(separator).into_owned();
             let mut ranges = Vec::new();
-            vn_types::str_util::split_ranges(this.as_str(), separator.as_deref(), &mut ranges);
+            vn_types::str_util::split_ranges(this.as_str(), Some(&separator), &mut ranges);
             ranges.into_iter().map(|(off, len)| ctx.str_sub(this, off, len)).collect()
         },
         lines(ctx, this) => {
             let s = this.as_str();
             let base = s.as_ptr() as usize;
-            s.lines().map(|l| ctx.str_sub(this, l.as_ptr() as usize - base, l.len())).collect::<Vec<_>>()
+            vn_types::str_util::line_ranges(s)
+                .into_iter()
+                .map(|(off, len)| ctx.str_sub(this, off, len))
+                .collect::<Vec<_>>()
+            .into_iter().inspect(|_| { let _ = base; }).collect::<Vec<_>>()
         },
         words(ctx, this) => {
             let s = this.as_str();
@@ -206,7 +211,16 @@ natives! {
         isDigit(this) => !this.is_empty() && this.chars().all(|c| c.is_ascii_digit()),
         isLetter(this) => !this.is_empty() && this.chars().all(|c| c.is_alphabetic()),
         isWhitespace(this) => !this.is_empty() && this.chars().all(|c| c.is_whitespace()),
-        reverse(this) => this.chars().rev().collect::<String>(),
+        reverse(this) => {
+            use unicode_segmentation::UnicodeSegmentation;
+            this.graphemes(true).rev().collect::<String>()
+        },
+        graphemes(ctx, this) => {
+            use unicode_segmentation::UnicodeSegmentation;
+            let s = this.as_str();
+            let base = s.as_ptr() as usize;
+            s.graphemes(true).map(|g| ctx.str_sub(this, g.as_ptr() as usize - base, g.len())).collect::<Vec<_>>()
+        },
         capitalize(this) => {
             let mut chars = this.chars();
             match chars.next() {
@@ -214,8 +228,16 @@ natives! {
                 Some(c) => c.to_uppercase().to_string() + chars.as_str(),
             }
         },
-        toInt(this) => this.trim().parse::<i64>().unwrap_or(0),
-        toFloat(this) => this.trim().parse::<f64>().unwrap_or(0.0),
+        toInt(this) => {
+            this.trim().parse::<i64>().map_err(|e| {
+                vn_types::NativeError::std(vn_core::StdErrorClass::Parse, format!("str.toInt({:?}): {e}", this.as_str()))
+            })
+        },
+        toFloat(this) => {
+            this.trim().parse::<f64>().map_err(|e| {
+                vn_types::NativeError::std(vn_core::StdErrorClass::Parse, format!("str.toFloat({:?}): {e}", this.as_str()))
+            })
+        },
     }
 }
 

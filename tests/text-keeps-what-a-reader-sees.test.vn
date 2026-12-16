@@ -1,0 +1,36 @@
+import { describe, it, expect } from "std:test";
+
+await describe("323 text operations respect what a reader counts as a character", async () => {
+    await it("reverse and graphemes keep clusters whole", async () => {
+        const accented = "éa";
+        expect(accented.reverse()).toBe("aé");
+        const family = "\u{1F468}‍\u{1F469}‍\u{1F467}";
+        expect(family.reverse()).toBe(family);
+        expect(family.graphemes().length).toBe(1);
+        expect("\u{1F1EA}\u{1F1F8}x".graphemes().length).toBe(2);
+        expect("ab".reverse()).toBe("ba");
+    });
+
+    await it("lines splits at every Unicode line break, none at the end", async () => {
+        const text = "a\r\nb\nc\rd e\u0085f\n";
+        expect(text.lines().length).toBe(6);
+        expect(text.lines()[2]).toBe("c");
+        expect("".lines().length).toBe(0);
+        expect("x\n\ny".lines().length).toBe(3);
+    });
+
+    await it("toInt and toFloat refuse text that is not a number", async () => {
+        expect(" 42 ".toInt()).toBe(42);
+        expect("1.5".toFloat()).toBe(1.5);
+        expect(() => "abc".toInt()).toThrow("str.toInt");
+        expect(() => "12abc".toInt()).toThrow("str.toInt");
+        expect(() => "99999999999999999999".toInt()).toThrow("str.toInt");
+        expect(() => "x".toFloat()).toThrow("str.toFloat");
+    });
+
+    await it("fromCharCode refuses a code that is not a scalar value", async () => {
+        expect(str.fromCharCode(72, 105)).toBe("Hi");
+        expect(() => str.fromCharCode(0xD800)).toThrow("not a Unicode scalar value");
+        expect(() => str.fromCharCode(-1)).toThrow("not a Unicode scalar value");
+    });
+});
