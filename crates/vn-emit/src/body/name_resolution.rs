@@ -45,9 +45,66 @@ impl<'a> FnEmitter<'a> {
         {
             return Resolution::InterfaceMember(vn_core::layout::selector(&name));
         }
+        if let BackendTy::Dynamic(DynReason::Union(union)) = receiver.non_nullable(self.tt)
+            && let Some(common) = self.union_common_member(union, &name)
+        {
+            return common;
+        }
         Resolution::ByName {
             name,
             why: self.by_name_reason(receiver),
+        }
+    }
+
+    fn union_common_member(&self, union: vn_tir::UnionId, name: &str) -> Option<Resolution> {
+        let mut common: Option<Resolution> = None;
+        let mut agree = true;
+        for member in self.tt.get_union(union) {
+            let member = member.non_nullable(self.tt);
+            let res = match member {
+                BackendTy::Record(_) => Resolution::RecordSlot(self.record_slot(member, name)?),
+                BackendTy::Class(_) => {
+                    let ci = self.class_of(member)?;
+                    match ci.field(name) {
+                        Some(field) => Resolution::FieldSlot(field.slot),
+                        None => Resolution::VtableSlot(ci.method_slot(name)?),
+                    }
+                }
+                BackendTy::Literal(_)
+                | BackendTy::Num(_)
+                | BackendTy::Bool
+                | BackendTy::Char
+                | BackendTy::Str
+                | BackendTy::Bytes
+                | BackendTy::Decimal
+                | BackendTy::BigInt
+                | BackendTy::Array(_)
+                | BackendTy::Map(..)
+                | BackendTy::Set(_)
+                | BackendTy::Range(_)
+                | BackendTy::ClassObject(_)
+                | BackendTy::Generator(_)
+                | BackendTy::AsyncGenerator(_)
+                | BackendTy::Task(_)
+                | BackendTy::TaskHandle(_)
+                | BackendTy::Tuple(_)
+                | BackendTy::Enum(_)
+                | BackendTy::Fn(_)
+                | BackendTy::Nullable(_)
+                | BackendTy::Void
+                | BackendTy::Never
+                | BackendTy::Dynamic(_) => return None,
+            };
+            match &common {
+                None => common = Some(res),
+                Some(known) if *known == res => {}
+                Some(_) => agree = false,
+            }
+        }
+        if agree {
+            common
+        } else {
+            Some(Resolution::InterfaceMember(vn_core::layout::selector(name)))
         }
     }
 

@@ -40,6 +40,31 @@ function totalArea(shapes: Shape2[]): float {
     return total;
 }
 
+type Tagged = { kind: "a", z: int } | { alpha: int, kind: "b" };
+
+function kindOf(tagged: Tagged): str {
+    return tagged.kind;
+}
+
+class Left {
+    x: int = 1;
+    area(): int {
+        return 10;
+    }
+}
+
+class Right {
+    y: int = 2;
+    z: int = 3;
+    area(): int {
+        return 20;
+    }
+}
+
+function areaOf(side: Left | Right): int {
+    return side.area();
+}
+
 await describe("15 Unions", async () => {
     await it("primitive unions", async () => {
         expect(processValue("hello")).toBe("string: hello");
@@ -52,5 +77,11 @@ await describe("15 Unions", async () => {
         const shapes: Shape2[] = [new Square2(2.0), new Circle2(1.0), new Square2(3.0)];
         const ta = totalArea(shapes);
         expect(ta > 16.0 && ta < 20.0).toBeTruthy();
+    });
+
+    await it("members at different slots in each variant resolve through the value", async () => {
+        expect(kindOf({ kind: "a", z: 3 })).toBe("a");
+        expect(kindOf({ alpha: 1, kind: "b" })).toBe("b");
+        expect(areaOf(new Left()) + areaOf(new Right())).toBe(30);
     });
 });

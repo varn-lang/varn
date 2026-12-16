@@ -27,6 +27,21 @@ pub(crate) fn locate(heap: &Heap, receiver: VmValue, selector: u32) -> Option<In
     locate_in(heap, receiver, class.as_ref(), selector)
 }
 
+fn record_member(heap: &Heap, receiver: VmValue, selector: u32) -> Option<InterfaceMember> {
+    if !receiver.is_heap() {
+        return None;
+    }
+    let Some(HeapObj::Object(obj)) = heap.get(receiver.as_heap()) else {
+        return None;
+    };
+    obj.borrow()
+        .shape()
+        .fields()
+        .find(|(name, _)| vn_core::layout::selector(name) == selector)
+        .and_then(|(_, slot)| u16::try_from(slot).ok())
+        .map(|slot| InterfaceMember::Instance(MemberSlot::Field(slot)))
+}
+
 fn locate_in(
     heap: &Heap,
     receiver: VmValue,
@@ -96,6 +111,9 @@ impl ExecCtx {
         if let Some(class_id) = instance_class
             && let Some(member) = self.member_cache.get(class_id, selector)
         {
+            return Ok(member);
+        }
+        if let Some(member) = record_member(&self.heap, receiver, selector) {
             return Ok(member);
         }
         let class = crate::exec::props::get_class(receiver, &self.heap);

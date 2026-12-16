@@ -208,7 +208,7 @@ tests/block-shadowing-at-module-level.test.vn|type parameter|0|0|1
 tests/bool-and-reference-arrays.test.vn|type parameter|0|0|1
 tests/bool-and-reference-arrays.test.vn|union|2|0|0
 tests/boolean-discriminant-narrows.test.vn|type parameter|0|0|1
-tests/boolean-discriminant-narrows.test.vn|union|6|2|3
+tests/boolean-discriminant-narrows.test.vn|union|6|0|3
 tests/boolean.test.vn|type parameter|0|0|1
 tests/boxed-int-range.test.vn|type parameter|0|0|1
 tests/builtin-names-shadowed.test.vn|type parameter|0|0|3
@@ -419,7 +419,7 @@ tests/fixed-width-shifts-and-powers.test.vn|runtime|1|0|1
 tests/fixed-width-shifts-and-powers.test.vn|type parameter|0|0|1
 tests/float-ieee.test.vn|type parameter|0|0|1
 tests/flow-narrowing.test.vn|type parameter|0|0|1
-tests/flow-narrowing.test.vn|union|7|3|3
+tests/flow-narrowing.test.vn|union|7|0|3
 tests/for-in-collections.test.vn|type parameter|0|0|1
 tests/for-in-collections.test.vn|union|1|0|1
 tests/for-in-over-inline-closures.test.vn|type parameter|0|0|1
@@ -681,7 +681,7 @@ tests/module-inline-ladder.test.vn|type parameter|0|0|1
 tests/module-locals.test.vn|type parameter|0|0|1
 tests/multi-catch.test.vn|runtime|49|0|10
 tests/multi-catch.test.vn|type parameter|0|0|1
-tests/multi-catch.test.vn|union|1|1|1
+tests/multi-catch.test.vn|union|1|0|1
 tests/multipart-forms.test.vn|runtime|2|0|1
 tests/multipart-forms.test.vn|type parameter|0|0|1
 tests/multipart-forms.test.vn|union|5|0|0
@@ -993,7 +993,7 @@ tests/ui-wrap-bounds.test.vn|union|2|0|0
 tests/unbounded-recursion.test.vn|runtime|0|0|1
 tests/unbounded-recursion.test.vn|type parameter|0|0|1
 tests/unions.test.vn|type parameter|0|0|1
-tests/unions.test.vn|union|5|1|2
+tests/unions.test.vn|union|11|0|4
 tests/unique-types.test.vn|type parameter|0|0|1
 tests/unique-types.test.vn|union|3|0|1
 tests/unit.test.vn|type parameter|0|0|1

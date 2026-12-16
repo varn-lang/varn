@@ -1,6 +1,6 @@
 use crate::node::TirExpr;
 use crate::resolution::Resolution;
-use crate::ty::BackendTy;
+use crate::ty::{BackendTy, DynReason};
 use crate::verify::VerifyError;
 use crate::TirModule;
 use vn_core::BinOp;
@@ -93,6 +93,19 @@ pub(super) fn check_field(
             }
         }
         Resolution::RecordSlot(slot) => {
+            if let BackendTy::Dynamic(DynReason::Union(union)) = object.ty.non_nullable(&m.types) {
+                let holds = m.types.get_union(union).iter().all(|member| {
+                    matches!(member.non_nullable(&m.types), BackendTy::Record(shape)
+                        if usize::from(*slot) < m.types.get_shape(shape).len())
+                });
+                if !holds {
+                    errors.push(VerifyError::new(
+                        format!("record slot {slot} is out of range for a member of the union"),
+                        e.span,
+                    ));
+                }
+                return;
+            }
             let BackendTy::Record(shape) = object.ty.non_nullable(&m.types) else {
                 errors.push(VerifyError::new(
                     format!("record slot {slot} on a receiver that is not a record"),

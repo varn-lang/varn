@@ -1,7 +1,7 @@
 use super::super::VerifyError;
 use crate::node::{TirExpr, TirExprKind};
 use crate::resolution::Resolution;
-use crate::ty::{BackendTy, TyId, TyListId};
+use crate::ty::{BackendTy, DynReason, TyId, TyListId};
 use crate::{TirFunction, TirModule};
 use rustc_hash::FxHashSet as HashSet;
 
@@ -156,6 +156,12 @@ pub(super) fn check_res(
                             BackendTy::Enum(en) => m
                                 .enum_info(en)
                                 .is_some_and(|info| (*slot as usize) < info.fields.len()),
+                            BackendTy::Dynamic(DynReason::Union(union)) => {
+                                m.types.get_union(union).iter().all(|member| {
+                                    matches!(member.non_nullable(&m.types), BackendTy::Class(c)
+                                        if m.class(c).and_then(|ci| ci.field_at(*slot)).is_some())
+                                })
+                            }
                             BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
@@ -215,6 +221,12 @@ pub(super) fn check_res(
                                 .enum_info(en)
                                 .and_then(|info| info.member_at(*slot))
                                 .is_some(),
+                            BackendTy::Dynamic(DynReason::Union(union)) => {
+                                m.types.get_union(union).iter().all(|member| {
+                                    matches!(member.non_nullable(&m.types), BackendTy::Class(c)
+                                        if m.class(c).and_then(|ci| ci.method_at(*slot)).is_some())
+                                })
+                            }
                             BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
