@@ -497,6 +497,14 @@ impl NativeCtx for ExecCtx {
         self.json_stringify(value)
     }
 
+    fn parse_toml(&mut self, text: &str) -> Result<VmValue, String> {
+        crate::exec::ctx_toml::toml_parse(self, text)
+    }
+
+    fn stringify_toml(&mut self, value: VmValue) -> Result<String, String> {
+        crate::exec::ctx_toml::toml_stringify(self, value)
+    }
+
     fn parse_csv(
         &mut self,
         text: &str,

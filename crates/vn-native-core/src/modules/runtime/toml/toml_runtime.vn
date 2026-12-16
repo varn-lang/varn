@@ -1,0 +1,5 @@
+// runtime:toml — low-level host TOML operations.
+@capability()
+export declare function parse$(text: str): dynamic;
+@capability()
+export declare function stringify$(value: dynamic): str;

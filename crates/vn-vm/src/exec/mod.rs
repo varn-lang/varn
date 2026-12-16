@@ -19,6 +19,7 @@ pub(crate) mod ctx_json;
 pub(crate) mod ctx_modules;
 pub(crate) mod ctx_profiling;
 pub mod ctx_tasks;
+pub(crate) mod ctx_toml;
 pub(crate) mod decode;
 pub mod driver;
 pub mod engine;

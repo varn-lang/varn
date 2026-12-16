@@ -26,6 +26,7 @@ native_modules! {
     task = "runtime/task/task.rs";
     testing = "runtime/testing/testing.rs";
     time = "runtime/time/time.rs";
+    toml = "runtime/toml/toml.rs";
     types = "core/types/mod.rs";
     ws = "runtime/ws/ws.rs";
 }
@@ -73,6 +74,7 @@ pub static LIGHT: NativeGroup = NativeGroup {
         task::NATIVE_ENTRIES,
         testing::NATIVE_ENTRIES,
         time::NATIVE_ENTRIES,
+        toml::NATIVE_ENTRIES,
         ws::NATIVE_ENTRIES,
         ws::WSOPCODE_ENTRIES,
     ],
