@@ -10,6 +10,13 @@ pub struct FieldLayout {
 
     pub offset: u32,
     pub layout: TypeLayout,
+
+    #[serde(default = "published")]
+    pub public: bool,
+}
+
+fn published() -> bool {
+    true
 }
 
 impl FieldLayout {
@@ -19,6 +26,7 @@ impl FieldLayout {
             kind,
             offset,
             layout: TypeLayout::of_field(kind),
+            public: true,
         }
     }
 }
@@ -72,6 +80,7 @@ impl ClassLayout {
                 kind: *kind,
                 offset,
                 layout,
+                public: true,
             });
         }
 
@@ -87,6 +96,14 @@ impl ClassLayout {
             members: Vec::new(),
             static_members: Vec::new(),
             is_value: false,
+        }
+    }
+
+    pub fn hide_fields(&mut self, hidden: &[Arc<str>]) {
+        for field in &mut self.fields {
+            if hidden.contains(&field.name) {
+                field.public = false;
+            }
         }
     }
 

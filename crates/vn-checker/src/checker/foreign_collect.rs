@@ -199,6 +199,9 @@ impl Checker<'_> {
                             name: m.name.clone(),
                             ty: self.reintern_foreign_ty(level.owner.get(), m.ty),
                             optional: m.is_optional,
+                            public: m
+                                .visibility
+                                .is_none_or(|v| v == vn_core::ast::operators::Visibility::Public),
                         });
                     }
                     ClassMemberKind::Method | ClassMemberKind::Function => {

@@ -360,9 +360,10 @@ fn build_instance(
         return v;
     };
     let names = layout.names();
-    if names
-        .iter()
-        .any(|name| !fields.iter().any(|field| field.name == **name))
+    if class.layout().fields.len() != fields.len()
+        || names
+            .iter()
+            .any(|name| !fields.iter().any(|field| field.name == **name))
     {
         return v;
     }

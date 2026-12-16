@@ -256,6 +256,7 @@ impl<'m> Describer<'m> {
                     let members: Vec<(Arc<str>, BackendTy)> = info
                         .fields
                         .iter()
+                        .filter(|field| info.is_public_field(&field.name))
                         .map(|field| (field.name.clone(), field.ty))
                         .collect();
                     let witness = self.witness(&name);

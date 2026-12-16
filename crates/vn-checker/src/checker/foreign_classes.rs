@@ -284,6 +284,9 @@ impl Checker<'_> {
                 name: m.name.clone(),
                 ty,
                 optional: m.is_optional,
+                public: m
+                    .visibility
+                    .is_none_or(|v| v == vn_core::ast::operators::Visibility::Public),
             });
         }
     }

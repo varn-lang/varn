@@ -182,7 +182,16 @@ impl ClassObj {
             .map(|f| (f.name.clone(), f.kind))
             .collect();
         fields.extend(own.iter().cloned());
-        self.set_layout(Rc::new(vn_core::layout::ClassLayout::from_fields(&fields)))
+        let hidden: Vec<Arc<str>> = self
+            .layout()
+            .fields
+            .iter()
+            .filter(|f| !f.public)
+            .map(|f| f.name.clone())
+            .collect();
+        let mut layout = vn_core::layout::ClassLayout::from_fields(&fields);
+        layout.hide_fields(&hidden);
+        self.set_layout(Rc::new(layout))
     }
 
     pub fn for_each_value_mut(&self, f: &mut dyn FnMut(&mut VmValue)) {

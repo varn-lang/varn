@@ -307,6 +307,20 @@ fn build_one_class(
     };
     let mut info =
         ClassInfo::new_with_methods(name.clone(), ancestry, fields, methods, statics, tt);
+    let hidden: Vec<Arc<str>> = members
+        .iter()
+        .filter(|m| {
+            !m.is_static
+                && matches!(
+                    m.kind,
+                    ClassMemberKind::Property | ClassMemberKind::Variable
+                )
+                && m.visibility
+                    .is_some_and(|v| v != vn_core::ast::operators::Visibility::Public)
+        })
+        .map(|m| m.name.clone())
+        .collect();
+    info.hide_fields(&hidden);
     info.parent_args = parent_name
         .map(|parent| parent.args.as_slice())
         .unwrap_or_default()

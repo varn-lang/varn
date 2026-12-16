@@ -1,0 +1,30 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+class Account {
+    constructor(public id: int, private secret: str, protected note: str) {}
+    reveal(): str {
+        return this.secret;
+    }
+}
+class Child extends Account {
+    constructor(public extra: int) {
+        super(1, "s", "n");
+    }
+}
+class Open {
+    constructor(public a: int, public b: str) {}
+}
+
+await describe("330 JSON carries the public data of a class and never its private state", async () => {
+    await it("writes only public fields, inherited ones included", async () => {
+        expect(Json.stringify(new Account(1, "pw", "n"))).toBe("{\"id\":1}");
+        expect(Json.stringify(new Child(2))).toBe("{\"id\":1,\"extra\":2}");
+        expect(Json.stringify([new Open(1, "x")])).toBe("[{\"a\":1,\"b\":\"x\"}]");
+    });
+
+    await it("refuses to build a class whose private state it cannot fill", async () => {
+        expect(() => Json.parse<Account>("{\"id\":1}")).toThrow("type mismatch");
+        expect(Json.parse<Open>("{\"a\":1,\"b\":\"x\"}").b).toBe("x");
+    });
+});

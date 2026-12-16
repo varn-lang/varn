@@ -258,6 +258,13 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             .map(|ctor| super::intern_signature(&ctor, &bind.ty_table, &bind.interner, tt, &names));
         info.import_binding = f.import_binding.clone();
         info.layout.is_value = f.is_struct;
+        let hidden: Vec<Arc<str>> = f
+            .fields
+            .iter()
+            .filter(|field| !field.public)
+            .map(|field| field.name.clone())
+            .collect();
+        info.hide_fields(&hidden);
         info.parent_args = f
             .parent_args
             .iter()

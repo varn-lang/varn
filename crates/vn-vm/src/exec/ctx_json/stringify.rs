@@ -107,7 +107,7 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         {
             out.push('{');
             let mut first = true;
-            for field in class.layout().fields.iter() {
+            for field in class.layout().fields.iter().filter(|f| f.public) {
                 if !first {
                     out.push(',');
                 }

@@ -94,6 +94,16 @@ impl ClassInfo {
             .map(|f| (f.name.clone(), f.ty.field_kind(types)))
             .collect();
         let mut layout = ClassLayout::from_fields(&kinds);
+        if let Some(parent) = parent_info {
+            let inherited: Vec<Arc<str>> = parent
+                .layout
+                .fields
+                .iter()
+                .filter(|f| !f.public)
+                .map(|f| f.name.clone())
+                .collect();
+            layout.hide_fields(&inherited);
+        }
 
         let mut vtable: Vec<VtableEntry> =
             parent_info.map(|p| p.vtable.clone()).unwrap_or_default();
@@ -143,6 +153,14 @@ impl ClassInfo {
             constructor: None,
             import_binding: None,
         }
+    }
+
+    pub fn hide_fields(&mut self, hidden: &[Arc<str>]) {
+        self.layout.hide_fields(hidden);
+    }
+
+    pub fn is_public_field(&self, name: &str) -> bool {
+        self.layout.get_field(name).is_none_or(|field| field.public)
     }
 
     pub fn field(&self, name: &str) -> Option<&FieldInfo> {

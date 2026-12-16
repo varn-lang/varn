@@ -68,6 +68,7 @@ pub struct InheritedField {
     pub name: Arc<str>,
     pub ty: Type,
     pub optional: bool,
+    pub public: bool,
 }
 
 #[derive(Clone, Debug)]
