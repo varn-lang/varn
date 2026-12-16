@@ -95,7 +95,7 @@ export struct Zoned {
         const wall = wallNanos(this);
         const days = floorDiv(wall, 86400000000000);
         const nanos = floorMod(wall, 86400000000000);
-        return new DateTime(date: new Date(days: days), time: new Time(nanos: nanos));
+        return new DateTime(date: Date.ofEpochDay(days), time: new Time(nanos: nanos));
     }
 
     date(): Date {

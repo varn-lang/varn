@@ -1,0 +1,20 @@
+import { describe, it, expect } from "std:test";
+import { Date, DateTime, Period } from "std:time";
+
+await describe("320 a Date never leaves its supported years", async () => {
+    await it("plusDays, minusDays and plusPeriod refuse to pass the limits", async () => {
+        expect(() => Date.of(999999, 12, 31).plusDays(1)).toThrow("outside years");
+        expect(() => Date.of(-999999, 1, 1).minusDays(1)).toThrow("outside years");
+        expect(() => Date.of(999999, 12, 1).plusPeriod(Period.of(0, 1, 0))).toThrow();
+        expect(Date.of(999999, 12, 30).plusDays(1).day()).toBe(31);
+    });
+
+    await it("a DateTime inherits the same limit", async () => {
+        expect(() => DateTime.of(999999, 12, 31, 23).plusHours(2)).toThrow("outside years");
+    });
+
+    await it("ofEpochDay round-trips the limits", async () => {
+        const last = Date.of(999999, 12, 31);
+        expect(Date.ofEpochDay(last.days).year()).toBe(999999);
+    });
+});

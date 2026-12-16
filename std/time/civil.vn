@@ -17,6 +17,8 @@ import {
     CHAR_MINUS,
     CHAR_DOT,
     CHAR_COLON,
+    MAX_YEAR,
+    MIN_YEAR,
 } from "std:time/iso";
 
 const NANOS_PER_DAY: int = 86400000000000;
@@ -27,6 +29,17 @@ export struct Date {
 
     static of(year: int, month: int, day: int): Date {
         return new Date(days: Calendar.iso().daysFromCivil(year, month, day));
+    }
+
+    /** The date `days` after 1970-01-01; throws RangeError outside years -999999..999999. */
+    static ofEpochDay(days: int): Date {
+        const cal = Calendar.iso();
+        if(days < cal.daysFromCivil(MIN_YEAR, 1, 1) || days > cal.daysFromCivil(MAX_YEAR, 12, 31)) {
+            throw new RangeError(
+                `a Date: epoch day ${days} is outside years ${MIN_YEAR}..${MAX_YEAR}`,
+            );
+        }
+        return new Date(days: days);
     }
 
     static parse(text: str): Date {
@@ -85,11 +98,11 @@ export struct Date {
     }
 
     plusDays(n: int): Date {
-        return new Date(days: checkedAdd(this.days, n, "a Date plus days"));
+        return Date.ofEpochDay(checkedAdd(this.days, n, "a Date plus days"));
     }
 
     minusDays(n: int): Date {
-        return new Date(days: checkedSub(this.days, n, "a Date minus days"));
+        return Date.ofEpochDay(checkedSub(this.days, n, "a Date minus days"));
     }
 
     plusPeriod(p: Period): Date {
@@ -385,7 +398,7 @@ function addPeriod(date: Date, years: int, months: int, days: int): Date {
     }
     const last = cal.daysInMonth(y, m);
     const d = date.day() > last ? last : date.day();
-    return new Date(days: checkedAdd(cal.daysFromCivil(y, m, d), days, "a Date plus a Period"));
+    return Date.ofEpochDay(checkedAdd(cal.daysFromCivil(y, m, d), days, "a Date plus a Period"));
 }
 
 function diffPeriod(from: Date, to: Date): Period {
