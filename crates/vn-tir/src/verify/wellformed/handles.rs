@@ -156,6 +156,11 @@ pub(super) fn check_res(
                             BackendTy::Enum(en) => m
                                 .enum_info(en)
                                 .is_some_and(|info| (*slot as usize) < info.fields.len()),
+                            BackendTy::Dynamic(DynReason::Param(param)) => {
+                                matches!(m.types.param_bound(param).map(|b| b.non_nullable(&m.types)),
+                                    Some(BackendTy::Class(c))
+                                        if m.class(c).and_then(|ci| ci.field_at(*slot)).is_some())
+                            }
                             BackendTy::Dynamic(DynReason::Union(union)) => {
                                 m.types.get_union(union).iter().all(|member| {
                                     matches!(member.non_nullable(&m.types), BackendTy::Class(c)
@@ -221,6 +226,11 @@ pub(super) fn check_res(
                                 .enum_info(en)
                                 .and_then(|info| info.member_at(*slot))
                                 .is_some(),
+                            BackendTy::Dynamic(DynReason::Param(param)) => {
+                                matches!(m.types.param_bound(param).map(|b| b.non_nullable(&m.types)),
+                                    Some(BackendTy::Class(c))
+                                        if m.class(c).and_then(|ci| ci.method_at(*slot)).is_some())
+                            }
                             BackendTy::Dynamic(DynReason::Union(union)) => {
                                 m.types.get_union(union).iter().all(|member| {
                                     matches!(member.non_nullable(&m.types), BackendTy::Class(c)

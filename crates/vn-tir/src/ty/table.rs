@@ -20,6 +20,7 @@ pub struct TyTable {
     pub(super) open_aliases: Vec<std::sync::Arc<str>>,
     pub(super) params: Vec<super::TypeParamInfo>,
     pub(super) open_params: Vec<super::params::OpenParams>,
+    pub(super) param_bounds: rustc_hash::FxHashMap<u32, BackendTy>,
 }
 
 impl TyTable {

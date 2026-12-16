@@ -92,6 +92,7 @@ pub(super) fn emit_class(
         vn_tir::ParamOwner::Type(ctx.class_name(class)),
         super::functions::param_names_of(&class.type_params, ctx.interner),
     );
+    super::functions::bound_params(types, &class.type_params, ctx);
     let def = emit_class_in_scope(class, ast_arena, bind, ctx, expr_table, types, out);
     types.close_params();
     def

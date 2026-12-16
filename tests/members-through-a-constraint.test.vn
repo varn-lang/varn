@@ -38,6 +38,22 @@ function other<U extends Sized>(x: U): int {
     return x.size() * 2
 }
 
+class Base {
+    label: str = "base"
+    weight(): int {
+        return 1
+    }
+}
+class Heavy extends Base {
+    extra: int = 5
+    override weight(): int {
+        return 9
+    }
+}
+function weigh<T extends Base>(x: T): str {
+    return `${x.label}:${x.weight()}`
+}
+
 await describe("365 members are reached through the constraint of a type parameter", async () => {
     await it("a method of the constraint is called on a class", async () => {
         expect(measure(new Box())).toBe(3)
@@ -55,5 +71,10 @@ await describe("365 members are reached through the constraint of a type paramet
     await it("two generic functions keep their own constraints", async () => {
         expect(other(new Box())).toBe(6)
         expect(measure(new Pack(1))).toBe(1)
+    })
+
+    await it("a class constraint reaches members of the subclass by slot", async () => {
+        expect(weigh(new Base())).toBe("base:1")
+        expect(weigh(new Heavy())).toBe("base:9")
     })
 })

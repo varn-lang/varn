@@ -45,6 +45,13 @@ impl<'a> FnEmitter<'a> {
         {
             return Resolution::InterfaceMember(vn_core::layout::selector(&name));
         }
+        if let BackendTy::Dynamic(DynReason::Param(param)) = receiver.non_nullable(self.tt)
+            && let Some(bound) = self.tt.param_bound(param)
+            && !matches!(bound, BackendTy::Dynamic(DynReason::Param(_)))
+            && let Some(common) = self.bound_member(bound, &name)
+        {
+            return common;
+        }
         if let BackendTy::Dynamic(DynReason::Union(union)) = receiver.non_nullable(self.tt)
             && let Some(common) = self.union_common_member(union, &name)
         {
@@ -53,6 +60,49 @@ impl<'a> FnEmitter<'a> {
         Resolution::ByName {
             name,
             why: self.by_name_reason(receiver),
+        }
+    }
+
+    fn bound_member(&self, bound: BackendTy, name: &Arc<str>) -> Option<Resolution> {
+        match bound.non_nullable(self.tt) {
+            BackendTy::Dynamic(DynReason::Interface(shape)) => self
+                .tt
+                .get_shape(shape)
+                .iter()
+                .any(|field| field.name == *name)
+                .then(|| Resolution::InterfaceMember(vn_core::layout::selector(name))),
+            BackendTy::Class(_) => {
+                let ci = self.class_of(bound.non_nullable(self.tt))?;
+                match ci.field(name) {
+                    Some(field) => Some(Resolution::FieldSlot(field.slot)),
+                    None => ci.method_slot(name).map(Resolution::VtableSlot),
+                }
+            }
+            BackendTy::Literal(_)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Enum(_)
+            | BackendTy::Record(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => None,
         }
     }
 

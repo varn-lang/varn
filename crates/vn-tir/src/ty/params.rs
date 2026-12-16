@@ -35,6 +35,26 @@ impl TyTable {
         self.open_params.pop();
     }
 
+    pub fn bound_open_param(&mut self, index: usize, bound: BackendTy) {
+        let Some(scope) = self.open_params.last() else {
+            return;
+        };
+        let Some(name) = scope.names.get(index).cloned() else {
+            return;
+        };
+        let info = TypeParamInfo {
+            owner: scope.owner.clone(),
+            index: index as u16,
+            name,
+        };
+        let id = self.intern_param(info);
+        self.param_bounds.insert(id.0, bound);
+    }
+
+    pub fn param_bound(&self, id: ParamId) -> Option<BackendTy> {
+        self.param_bounds.get(&id.0).copied()
+    }
+
     pub fn param_in_scope(&mut self, name: &str) -> Option<BackendTy> {
         let found = self.open_params.iter().rev().find_map(|scope| {
             let at = scope.names.iter().position(|n| n.as_ref() == name)?;

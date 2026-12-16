@@ -137,6 +137,7 @@ pub(super) fn emit_class_members(
                     },
                     super::functions::param_names_of(type_params, ctx.interner),
                 );
+                super::functions::bound_params(types, type_params, ctx);
                 let sig = if modifiers.is_static {
                     bind.type_members
                         .classes

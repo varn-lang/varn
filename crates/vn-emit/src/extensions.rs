@@ -195,6 +195,7 @@ pub(super) fn emit_extensions(
             vn_tir::ParamOwner::Extension(ext.range.start.offset),
             super::functions::param_names_of(&ext.type_params, ctx.interner),
         );
+        super::functions::bound_params(types, &ext.type_params, ctx);
         let recv_ty = ctx
             .annotation_types
             .get(&ext.target.id)
@@ -266,6 +267,22 @@ pub(super) fn emit_extensions(
                     (false, false, range.start.offset)
                 }
             };
+            let own_params = match member {
+                ExtensionMember::Method(f) if !f.type_params.is_empty() => Some(f),
+                ExtensionMember::Method(_)
+                | ExtensionMember::Getter { .. }
+                | ExtensionMember::Setter { .. } => None,
+            };
+            if let Some(f) = own_params {
+                types.open_params(
+                    vn_tir::ParamOwner::Member {
+                        of: Arc::from(label.as_ref()),
+                        name: Arc::from(ctx.interner.resolve(f.id)),
+                    },
+                    super::functions::param_names_of(&f.type_params, ctx.interner),
+                );
+                super::functions::bound_params(types, &f.type_params, ctx);
+            }
             let sig = member_signature(offset, ctx, types)
                 .unwrap_or_else(|| unreachable!("the checker types every extension member"));
             let signature = types
@@ -309,6 +326,9 @@ pub(super) fn emit_extensions(
                 });
                 (b, em.take_frame())
             };
+            if own_params.is_some() {
+                types.close_params();
+            }
             out.push(TirFunction {
                 name: mangled,
                 sig,

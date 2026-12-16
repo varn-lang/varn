@@ -21,6 +21,23 @@ pub(crate) fn param_names_of(
         .collect()
 }
 
+pub(crate) fn bound_params(
+    types: &mut TyTable,
+    type_params: &[vn_core::ast::TypeParam],
+    ctx: &ModuleCtx<'_>,
+) {
+    for (index, param) in type_params.iter().enumerate() {
+        let Some(constraint) = &param.constraint else {
+            continue;
+        };
+        let Some(resolved) = ctx.annotation_types.get(&constraint.id) else {
+            continue;
+        };
+        let bound = lower_type(resolved, ctx.checker_table, ctx.interner, types, ctx.names);
+        types.bound_open_param(index, bound);
+    }
+}
+
 pub(super) fn emit_member_fn(
     display_name: Arc<str>,
     params: &[Param],
@@ -219,6 +236,7 @@ pub(super) fn emit_function(
         )),
         param_names_of(&f.type_params, ctx.interner),
     );
+    bound_params(types, &f.type_params, ctx);
     let function = emit_scoped_function(
         f,
         ns,

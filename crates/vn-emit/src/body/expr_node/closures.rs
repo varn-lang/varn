@@ -98,5 +98,6 @@ impl<'a> FnEmitter<'a> {
         let names = crate::functions::param_names_of(type_params, self.m.interner);
         self.tt
             .open_params(vn_tir::ParamOwner::Closure(e.index()), names);
+        crate::functions::bound_params(self.tt, type_params, &self.m);
     }
 }

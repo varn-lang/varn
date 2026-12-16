@@ -24,6 +24,7 @@ pub(super) fn emit_enum(
         )),
         super::functions::param_names_of(&en.type_params, ctx.interner),
     );
+    super::functions::bound_params(types, &en.type_params, ctx);
     let def = emit_enum_in_scope(en, ast_arena, ctx, bind, expr_table, types, out);
     types.close_params();
     def
@@ -156,6 +157,7 @@ fn emit_enum_in_scope(
                     },
                     super::functions::param_names_of(type_params, ctx.interner),
                 );
+                super::functions::bound_params(types, type_params, ctx);
                 let sig = method_sig(
                     &EnumScope {
                         ctx,
