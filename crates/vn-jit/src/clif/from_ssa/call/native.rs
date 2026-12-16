@@ -27,10 +27,7 @@ pub(crate) fn emit_call_native_op(
     if args.len() <= 1 && op_id == vn_core::op_id::KnownOp::GeneratorNext.id() {
         return emit_generator_next(b, ctx, receiver);
     }
-    if args.len() == 1
-        && (op_id == vn_core::op_id::KnownOp::StrCharCodeAt.id()
-            || op_id == vn_core::op_id::KnownOp::StrCodePointAt.id())
-    {
+    if args.len() == 1 && op_id == vn_core::op_id::KnownOp::StrCharCodeAt.id() {
         let (recv_tag, recv_payload) = b.ins().isplit(receiver);
         let (pos_tag, pos_payload) = heap::boxed_parts(b, ctx, values, args[0])?;
         return emit_char_code_at(b, ctx, recv_tag, recv_payload, pos_tag, pos_payload);
@@ -216,7 +213,6 @@ fn emit_char_code_at(
     let m = MemFlagsData::trusted();
     let frame = ctx.frame_for("charCodeAt")?;
     let zero = b.ins().iconst(types::I64, 0);
-    let minus_one = b.ins().iconst(types::I64, -1);
 
     let merge = b.create_block();
     b.append_block_param(merge, types::I64);
@@ -240,9 +236,7 @@ fn emit_char_code_at(
     b.switch_to_block(int_path);
     let negative = b.ins().icmp(IntCC::SignedLessThan, pos_payload, zero);
     let nonneg = b.create_block();
-    b.ins()
-        .brif(negative, merge, &[minus_one.into()], nonneg, &[]);
-    let _ = nonneg;
+    b.ins().brif(negative, slow, &[], nonneg, &[]);
 
     b.switch_to_block(nonneg);
     let recv_kind = kind_of(b, recv_tag);
@@ -260,8 +254,7 @@ fn emit_char_code_at(
         .ins()
         .icmp(IntCC::UnsignedGreaterThanOrEqual, pos_payload, sso_len);
     let sso_in_range = b.create_block();
-    b.ins()
-        .brif(past_end, merge, &[minus_one.into()], sso_in_range, &[]);
+    b.ins().brif(past_end, slow, &[], sso_in_range, &[]);
 
     b.switch_to_block(sso_in_range);
     let upper_text = b
@@ -329,13 +322,7 @@ fn emit_char_code_at(
         .ins()
         .icmp(IntCC::UnsignedGreaterThanOrEqual, pos_payload, arc_len);
     let heap_in_range = b.create_block();
-    b.ins().brif(
-        past_heap_end,
-        merge,
-        &[minus_one.into()],
-        heap_in_range,
-        &[],
-    );
+    b.ins().brif(past_heap_end, slow, &[], heap_in_range, &[]);
 
     b.switch_to_block(heap_in_range);
     let data = b.ins().iadd_imm_u(arc_ptr, str_layout.arc_data_off as i64);

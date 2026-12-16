@@ -15,16 +15,6 @@ function scanSum(s: str, times: int): int {
             total = total + s.charCodeAt(i)
             i = i + 1
         }
-        total =
-            total +
-                s.charCodeAt(
-                    len,
-                ) // -1 every iteration
-        total =
-            total +
-                s.charCodeAt(
-                    0 - 1,
-                ) // -1 every iteration
         r = r + 1
     }
     return total
@@ -36,7 +26,8 @@ await describe("73 str charcode json shape", async () => {
         //
         // 1. `charCodeAt` out of range. The intrinsic clamped a negative position to
         //    zero while the native `str` binding returned -1 for the same expression,
-        //    so the answer depended on which path the call took.
+        //    so the answer depended on which path the call took. It now throws
+        //    RangeError on every path, like `[]`.
         // 2. The CLIF lowering serves `charCodeAt` from a byte pointer hoisted out of
         //    the loop when the receiver is a heap ASCII string, and from a helper
         //    otherwise. Both arms must agree, in both tiers, for every receiver shape.
@@ -55,31 +46,31 @@ await describe("73 str charcode json shape", async () => {
 
         expect(ascii.charCodeAt(0)).toBe(97)
         expect(ascii.charCodeAt(79)).toBe(106)
-        expect(ascii.charCodeAt(80)).toBe(-1)
-        expect(ascii.charCodeAt(-1)).toBe(-1)
+        expect(() => ascii.charCodeAt(80)).toThrow("out of range")
+        expect(() => ascii.charCodeAt(-1)).toThrow("out of range")
 
         expect(small.charCodeAt(0)).toBe(97)
-        expect(small.charCodeAt(3)).toBe(-1)
-        expect(small.charCodeAt(-1)).toBe(-1)
+        expect(() => small.charCodeAt(3)).toThrow("out of range")
+        expect(() => small.charCodeAt(-1)).toThrow("out of range")
 
         // Char index, not byte index: `é` is two bytes, `日` three.
         expect(utf8.charCodeAt(0)).toBe(97)
         expect(utf8.charCodeAt(1)).toBe(233)
         expect(utf8.charCodeAt(2)).toBe(26085)
         expect(utf8.charCodeAt(3)).toBe(120)
-        expect(utf8.charCodeAt(4)).toBe(-1)
-        expect(utf8.charCodeAt(-1)).toBe(-1)
+        expect(() => utf8.charCodeAt(4)).toThrow("out of range")
+        expect(() => utf8.charCodeAt(-1)).toThrow("out of range")
 
         // 80 ASCII chars: "abcdefghij" sums to 97+98+...+106 = 1015, eight times over.
         const oneScan = 1015 * 8
-        expect(scanSum(ascii, 1)).toBe(oneScan - 2)
+        expect(scanSum(ascii, 1)).toBe(oneScan)
         // Enough back edges to cross the OSR threshold, so the same function is
         // answered by compiled code carrying the hoisted view.
-        expect(scanSum(ascii, 2000)).toBe((oneScan - 2) * 2000)
+        expect(scanSum(ascii, 2000)).toBe(oneScan * 2000)
         // Same loop over receivers the hoist refuses: the cache stays 0 and every
         // access takes the helper.
-        expect(scanSum(small, 2000)).toBe((97 + 98 + 99 - 2) * 2000)
-        expect(scanSum(utf8, 2000)).toBe((97 + 233 + 26085 + 120 - 2) * 2000)
+        expect(scanSum(small, 2000)).toBe((97 + 98 + 99) * 2000)
+        expect(scanSum(utf8, 2000)).toBe((97 + 233 + 26085 + 120) * 2000)
 
         // --------------------------------------------------------------- indexOf etc
         const hay = "abcdefghij".repeat(50) + "needle"

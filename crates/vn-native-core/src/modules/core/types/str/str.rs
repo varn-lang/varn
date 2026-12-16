@@ -178,9 +178,14 @@ natives! {
             let base = s.as_ptr() as usize;
             s.split_whitespace().map(|w| ctx.str_sub(this, w.as_ptr() as usize - base, w.len())).collect::<Vec<_>>()
         },
-        charCodeAt(this, pos) => this.char_code_at(pos),
-        charCode(this) => this.chars().next().map(|c| c as i64).unwrap_or(-1),
-        codePointAt(this, pos) => this.char_code_at(pos),
+        charCodeAt(this, pos) => {
+            this.char_code_at(pos).ok_or_else(|| {
+                vn_types::NativeError::range_error(format!(
+                    "index {pos} is out of range for length {}",
+                    this.chars().count()
+                ))
+            })
+        },
         repeat(this, n) => {
             let count = usize::try_from(n).map_err(|_| {
                 vn_types::NativeError::rethrow(
@@ -222,11 +227,36 @@ natives! {
             s.graphemes(true).map(|g| ctx.str_sub(this, g.as_ptr() as usize - base, g.len())).collect::<Vec<_>>()
         },
         capitalize(this) => {
-            let mut chars = this.chars();
-            match chars.next() {
-                None => String::new(),
-                Some(c) => c.to_uppercase().to_string() + chars.as_str(),
-            }
+            // Full Unicode titlecase of the first character (ǆ -> ǅ, ß -> Ss,
+            // ﬁ -> Fi); the rest of the text is left as written.
+            let first_len = this.chars().next().map_or(0, char::len_utf8);
+            let (first, rest) = this.as_str().split_at(first_len);
+            let mut options = icu_casemap::options::TitlecaseOptions::default();
+            options.leading_adjustment = Some(icu_casemap::options::LeadingAdjustment::None);
+            options.trailing_case = Some(icu_casemap::options::TrailingCase::Unchanged);
+            let mapper = icu_casemap::CaseMapperBorrowed::new();
+            let mut out = mapper
+                .titlecase_segment_with_only_case_data_to_string(first, &icu_locale_core::LanguageIdentifier::UNKNOWN, options)
+                .into_owned();
+            out.push_str(rest);
+            out
+        },
+        normalize(ctx, this, form) => {
+            use icu_normalizer::{ComposingNormalizerBorrowed as Compose, DecomposingNormalizerBorrowed as Decompose};
+            let text = this.as_str();
+            let form = ctx.str_repr_borrowed(form).into_owned();
+            let out = match form.as_str() {
+                "NFC" => Compose::new_nfc().normalize(text),
+                "NFD" => Decompose::new_nfd().normalize(text),
+                "NFKC" => Compose::new_nfkc().normalize(text),
+                "NFKD" => Decompose::new_nfkd().normalize(text),
+                other => {
+                    return Err(vn_types::NativeError::range_error(format!(
+                        "str.normalize: the form must be \"NFC\", \"NFD\", \"NFKC\" or \"NFKD\", got {other:?}"
+                    )));
+                }
+            };
+            Ok(out.into_owned())
         },
         toInt(this) => {
             this.trim().parse::<i64>().map_err(|e| {

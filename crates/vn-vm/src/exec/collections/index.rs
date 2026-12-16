@@ -30,6 +30,23 @@ pub(crate) fn store_element(items: &vn_types::VmArray, index: i64, val: VmValue)
     }
 }
 
+pub(crate) fn char_code_at(heap: &Heap, text: VmValue, index: i64) -> VmResult<i64> {
+    let s = heap.str_repr_borrowed(text);
+    let ascii = match text.is_heap().then(|| heap.get(text.as_heap())).flatten() {
+        Some(HeapObj::Str(h)) => h.is_ascii(),
+        _ => s.is_ascii(),
+    };
+    let at = usize::try_from(index).ok();
+    let found = at.and_then(|i| {
+        if ascii {
+            s.as_bytes().get(i).map(|&b| i64::from(b))
+        } else {
+            s.chars().nth(i).map(|c| i64::from(u32::from(c)))
+        }
+    });
+    found.ok_or_else(|| RuntimeError::out_of_range(index, s.chars().count()))
+}
+
 pub(crate) fn char_index(heap: &Heap, text: VmValue, index: i64) -> VmResult<VmValue> {
     let found = heap.char_at(text, index);
     if found.is_null() {

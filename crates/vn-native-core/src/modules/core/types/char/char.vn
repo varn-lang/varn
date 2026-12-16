@@ -6,7 +6,7 @@ export declare class char {
 
     toString(): str;
     toStr(): str;
-    charCodeAt(pos?: int): int;
+    charCodeAt(): int;
     isAlphabetic(): bool;
     isAlphanumeric(): bool;
     isDigit(): bool;

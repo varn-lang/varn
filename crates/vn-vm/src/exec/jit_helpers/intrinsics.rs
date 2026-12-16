@@ -30,41 +30,17 @@ pub(crate) extern "C" fn jit_str_char_code_at(
 ) -> i64 {
     unsafe {
         let ctx_ref = &mut *ctx;
-        let heap = &mut ctx_ref.heap;
         let receiver = VmValue::from_raw_parts(recv_tag, recv_payload);
-        let pos = VmValue::from_raw_parts(pos_tag, pos_payload);
-        let signed = heap.as_int(pos);
-        if signed < 0 {
-            return -1;
-        }
-        let idx = signed as usize;
-
-        if receiver.is_sso() {
-            let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
-            let s = receiver.sso_as_str(&mut buf);
-            if s.is_ascii() {
-                return s.as_bytes().get(idx).map(|&b| b as i64).unwrap_or(-1);
+        let index = ctx_ref
+            .heap
+            .as_int(VmValue::from_raw_parts(pos_tag, pos_payload));
+        match crate::exec::collections::char_code_at(&ctx_ref.heap, receiver, index) {
+            Ok(code) => code,
+            Err(e) => {
+                super::construct::jit_propagate_error(ctx_ref, e);
+                0
             }
-            return s.chars().nth(idx).map(|c| c as i64).unwrap_or(-1);
         }
-
-        if receiver.is_heap()
-            && let Some(crate::heap::HeapObj::Str(h)) = heap.get(receiver.as_heap())
-        {
-            let s = h.as_str();
-            let code = if h.is_ascii_cached() {
-                s.as_bytes().get(idx).map(|&b| b as i64)
-            } else {
-                h.is_ascii();
-                if h.is_ascii_cached() {
-                    s.as_bytes().get(idx).map(|&b| b as i64)
-                } else {
-                    s.chars().nth(idx).map(|c| c as i64)
-                }
-            };
-            return code.unwrap_or(-1);
-        }
-        -1
     }
 }
 

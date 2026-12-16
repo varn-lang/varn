@@ -14,7 +14,6 @@ pub enum KnownOp {
     StrSplit,
     StrSubstring,
     StrCharCodeAt,
-    StrCodePointAt,
     GeneratorNext,
     ArrayNew,
     MapNew,
@@ -33,7 +32,7 @@ pub enum KnownOp {
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 26] = [
+    pub const ALL: [KnownOp; 25] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -44,7 +43,6 @@ impl KnownOp {
         KnownOp::StrSplit,
         KnownOp::StrSubstring,
         KnownOp::StrCharCodeAt,
-        KnownOp::StrCodePointAt,
         KnownOp::GeneratorNext,
         KnownOp::ArrayNew,
         KnownOp::MapNew,
@@ -78,7 +76,6 @@ impl KnownOp {
             KnownOp::StrSplit => (RuntimeKind::Str, crate::MemberKey::Split.name()),
             KnownOp::StrSubstring => (RuntimeKind::Str, crate::MemberKey::Substring.name()),
             KnownOp::StrCharCodeAt => (RuntimeKind::Str, crate::MemberKey::CharCodeAt.name()),
-            KnownOp::StrCodePointAt => (RuntimeKind::Str, crate::MemberKey::CodePointAt.name()),
             KnownOp::GeneratorNext => (RuntimeKind::Generator, crate::MemberKey::IterNext.name()),
             KnownOp::ArrayNew => (RuntimeKind::Array, crate::TokenKind::Constructor.as_str()),
             KnownOp::MapNew => (RuntimeKind::Map, crate::TokenKind::Constructor.as_str()),

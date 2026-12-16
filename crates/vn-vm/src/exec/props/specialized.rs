@@ -132,7 +132,6 @@ fn enum_variant_property(
             | MemberKey::StartsWith
             | MemberKey::EndsWith
             | MemberKey::CharCodeAt
-            | MemberKey::CodePointAt
             | MemberKey::Substring
             | MemberKey::Substr
             | MemberKey::At
@@ -146,8 +145,7 @@ fn enum_variant_property(
             | MemberKey::Iter
             | MemberKey::Chars
             | MemberKey::ToArray
-            | MemberKey::Stride
-            | MemberKey::CharCode,
+            | MemberKey::Stride,
         )
         | None => def
             .field_index(key)

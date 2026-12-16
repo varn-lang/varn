@@ -188,16 +188,13 @@ impl VnStr {
     }
 
     #[inline]
-    pub fn char_code_at(&self, pos: i64) -> i64 {
-        if pos < 0 {
-            return -1;
-        }
-        let pos = pos as usize;
+    pub fn char_code_at(&self, pos: i64) -> Option<i64> {
+        let pos = usize::try_from(pos).ok()?;
         let s = self.as_str();
         if self.is_ascii() {
-            return s.as_bytes().get(pos).map(|&b| b as i64).unwrap_or(-1);
+            return s.as_bytes().get(pos).map(|&b| i64::from(b));
         }
-        s.chars().nth(pos).map(|c| c as i64).unwrap_or(-1)
+        s.chars().nth(pos).map(|c| i64::from(u32::from(c)))
     }
 }
 

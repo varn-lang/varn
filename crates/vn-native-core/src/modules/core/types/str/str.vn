@@ -33,9 +33,8 @@ export declare class str {
     chars(): char[];
     /** Extended grapheme clusters: what a reader counts as one character. */
     graphemes(): str[];
-    charCodeAt(pos: int): int;
-    charCode(): int;
-    codePointAt(pos: int): int;
+    /** The Unicode code point at `pos`; out of range is a RangeError, like `[]`. Use `at` to probe. */
+    @throws(RangeError) charCodeAt(pos: int): int;
     /** Splits at every Unicode line break: newline, CRLF, CR, VT, FF, NEL, LS and PS. */
     lines(): str[];
     words(): str[];
@@ -52,7 +51,13 @@ export declare class str {
     isWhitespace(): bool;
     /** Reverses by grapheme cluster, so combining marks and emoji stay whole. */
     reverse(): str;
+    /** Unicode titlecase of the first character; the rest is left as written. */
     capitalize(): str;
+    /**
+     * Canonical (NFC, NFD) or compatibility (NFKC, NFKD) normalization, so text
+     * that looks the same compares equal.
+     */
+    @throws(RangeError) normalize(form: "NFC" | "NFD" | "NFKC" | "NFKD"): str;
     @throws(ParseError) toInt(): int;
     @throws(ParseError) toFloat(): float;
 }

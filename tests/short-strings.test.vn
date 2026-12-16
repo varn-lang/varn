@@ -95,7 +95,7 @@ await describe("a string is the same value at every length", async () => {
         expect(failures).toBe(0);
         expect("abcdefghñ".charCodeAt(8)).toBe(241);
         expect("abcdefghijklm".charCodeAt(12)).toBe(109);
-        expect("abcdefghijklm".charCodeAt(13)).toBe(-1);
+        expect(() => "abcdefghijklm".charCodeAt(13)).toThrow("out of range");
     });
 
     await it("a map finds a key however its text was made", async () => {

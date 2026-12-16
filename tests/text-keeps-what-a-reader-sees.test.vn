@@ -34,3 +34,31 @@ await describe("323 text operations respect what a reader counts as a character"
         expect(() => str.fromCharCode(-1)).toThrow("not a Unicode scalar value");
     });
 });
+
+await describe("324 normalization, titlecase and character codes are exact", async () => {
+    await it("normalize makes text that looks the same compare equal", async () => {
+        const composed = "é";
+        const decomposed = "é";
+        expect(composed == decomposed).toBe(false);
+        expect(decomposed.normalize("NFC") == composed).toBe(true);
+        expect(composed.normalize("NFD") == decomposed).toBe(true);
+        expect("ﬁ".normalize("NFKC")).toBe("fi");
+        expect("ﬁ".normalize("NFC")).toBe("ﬁ");
+    });
+
+    await it("capitalize uses the Unicode titlecase of the first character", async () => {
+        expect("ǆa".capitalize()).toBe("ǅa");
+        expect("ßa".capitalize()).toBe("Ssa");
+        expect("élan".capitalize()).toBe("Élan");
+        expect("".capitalize()).toBe("");
+    });
+
+    await it("charCodeAt is a RangeError out of range, never a -1 that looks like data", async () => {
+        const text = "hé\u{1F600}";
+        expect(text.charCodeAt(1)).toBe(233);
+        expect(text.charCodeAt(2)).toBe(128512);
+        expect(() => text.charCodeAt(3)).toThrow("out of range");
+        expect(() => text.charCodeAt(-1)).toThrow("out of range");
+        expect(() => "".charCodeAt(0)).toThrow("out of range");
+    });
+});

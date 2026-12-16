@@ -14,13 +14,7 @@ natives! {
         },
         toString(this) => this.to_string(),
         toStr(this) => this.to_string(),
-        charCodeAt(this, pos) => {
-            if let Some(p) = pos
-                && p != 0 {
-                    return -1;
-                }
-            this as i64
-        },
+        charCodeAt(this) => this as i64,
         isAlphabetic(this) => this.is_alphabetic(),
         isAlphanumeric(this) => this.is_alphanumeric(),
         isDigit(this) => this.is_ascii_digit(),

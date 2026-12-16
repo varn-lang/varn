@@ -136,11 +136,6 @@ impl HeapStr {
     }
 
     #[inline]
-    pub(crate) fn is_ascii_cached(&self) -> bool {
-        self.ascii_state() == ascii_flag::YES
-    }
-
-    #[inline]
     pub(crate) fn byte_len(&self) -> usize {
         match self {
             HeapStr::Shared(s, _) => s.len(),

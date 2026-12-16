@@ -170,6 +170,23 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
 - **Texto de un entero en base:** `toHex`, `toBinary` y `toOctal` dan signo y
   magnitud (`-ff`), no complemento a dos.
 
+### Modelo de referencia del texto
+
+- Un `str` es una secuencia de puntos de código Unicode: `length`, `[]`, `at` y
+  `slice` cuentan puntos de código, y `==` y el orden comparan puntos de código
+  exactos (como Rust y Python). Lo que un lector ve como un carácter lo da
+  `graphemes()`, y `reverse()` invierte por grapheme (como Swift, UAX #29).
+- Dos textos que se ven igual pero se escriben distinto no son iguales; se
+  igualan con `normalize("NFC" | "NFD" | "NFKC" | "NFKD")`.
+- `toUpperCase`, `toLowerCase` y `capitalize` usan el mapeo Unicode completo
+  (`ß` a `SS`, `ǆ` a `ǅ` en título, sigma final); `capitalize` pone en título el
+  primer carácter y deja el resto como está.
+- `lines()` corta en todos los saltos de línea obligatorios de Unicode.
+- Nada de lo que falla devuelve un valor que parezca un dato: `toInt` y `toFloat`
+  lanzan `ParseError`, `fromCharCode` y `char.fromCode` lanzan `RangeError` con un
+  código que no es un valor escalar, y `charCodeAt` lanza `RangeError` fuera de
+  rango como `[]` (`at` devuelve `null` para sondear).
+
 ## 4. Funciones y llamadas
 
 - Un argumento posicional ocupa su posición y un argumento con nombre no puede

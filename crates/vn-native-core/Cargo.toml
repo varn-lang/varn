@@ -21,6 +21,9 @@ chrono       = { version = "0.4" }
 chrono-tz    = { version = "0.10" }
 regex        = { workspace = true }
 unicode-segmentation = { workspace = true }
+icu_normalizer = { workspace = true }
+icu_casemap = { workspace = true }
+icu_locale_core = { workspace = true }
 sha1         = { version = "0.10" }
 rustc-hash   = { workspace = true }
 parking_lot  = { workspace = true }
