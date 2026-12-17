@@ -310,7 +310,9 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   `construction-may-use-assigned-fields.test.vn`).
 - Un campo de `class` es inmutable por defecto y `mut` lo abre. Uno inmutable se asigna
   en el constructor de la clase que lo declara y en ningún otro sitio, ni siquiera en un
-  constructor derivado (`field-mutability.test.vn`,
+  constructor derivado, y una sola vez: ni su inicializador ni una segunda asignación
+  seguras se repiten (`field-with-initializer-is-not-set-again.vn`,
+  `field-is-set-once-by-its-constructor.vn`, `field-mutability.test.vn`,
   `field-written-outside-constructor-needs-mut.vn`,
   `field-written-from-outside-needs-mut.vn`,
   `field-written-by-a-method-needs-mut.vn`,

@@ -19,7 +19,7 @@ export class IoError extends StdError {
 }
 
 export class FsError extends IoError {
-    path: str = "";
+    mut path: str = "";
 
     constructor(path: str, message: str, cause?: Error) {
         super(message, cause);
@@ -78,8 +78,8 @@ export class ClosedError extends IoError {
 }
 
 export class NetError extends IoError {
-    host: str? = null;
-    port: int? = null;
+    host: str?;
+    port: int?;
 
     constructor(message: str, host?: str, port?: int, cause?: Error) {
         super(message, cause);
@@ -123,8 +123,8 @@ export class ProtocolError extends NetError {
 }
 
 export class CapabilityError extends StdError {
-    capability: str = "";
-    target: str? = null;
+    capability: str;
+    target: str?;
 
     constructor(capability: str, target?: str, cause?: Error) {
         super(
@@ -157,7 +157,7 @@ export class CancelledError extends StdError {
 }
 
 export class ParseError extends StdError {
-    position: int? = null;
+    position: int?;
 
     constructor(message: str, position?: int, cause?: Error) {
         super(message, cause);
@@ -168,7 +168,7 @@ export class ParseError extends StdError {
 }
 
 export class DecodeError extends ParseError {
-    path: str = "";
+    path: str;
 
     constructor(path: str, message: str, cause?: Error) {
         super(message, null, cause);
@@ -179,7 +179,7 @@ export class DecodeError extends ParseError {
 }
 
 export class SqlError extends StdError {
-    sql: str = "";
+    sql: str;
 
     constructor(message: str, sql?: str, cause?: Error) {
         super(message, cause);

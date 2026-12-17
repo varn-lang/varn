@@ -3,7 +3,7 @@ class Base {
     get size(): int {
         return 1;
     }
-    count: int = 0;
+    count: int;
     constructor() {
         this.count = this.size;
     }

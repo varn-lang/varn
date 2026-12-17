@@ -1,0 +1,7 @@
+// expect: error[VN3005]
+class Box {
+    value: int = 0
+    constructor(value: int) {
+        this.value = value
+    }
+}

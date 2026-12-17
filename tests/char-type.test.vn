@@ -7,7 +7,7 @@ function describeChar(c: char): str {
     return "no"
 }
 class Glyph {
-    mark: char = '?';
+    mark: char;
     constructor(mark: char) {
         this.mark = mark;
     }
@@ -51,7 +51,7 @@ function writeMark(m: Marked, c: char): void {
 class Cell implements Marked {
     mut mark: char = '?';
     flag: bool = false;
-    code: int = 0;
+    code: int;
     mut note: char? = null;
     constructor(mark: char, code: int) {
         this.mark = mark;

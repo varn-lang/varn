@@ -82,6 +82,71 @@ fn fields_of(class: &ClassDecl, is_static: bool) -> Vec<Field> {
 }
 
 impl<'r> Checker<'r> {
+    pub(super) fn check_single_assignment(&mut self, class: &ClassDecl, bind: &BindResult) {
+        if class.modifiers.is_declare || class.modifiers.is_native {
+            return;
+        }
+        let mut once: FxHashSet<Atom> = FxHashSet::default();
+        let mut initialized: FxHashSet<Atom> = FxHashSet::default();
+        let mut declared: rustc_hash::FxHashMap<Atom, SourceRange> = rustc_hash::FxHashMap::default();
+        for member in &class.body {
+            let ClassMember::Property {
+                key,
+                init,
+                modifiers,
+                key_range,
+                ..
+            } = member
+            else {
+                continue;
+            };
+            if modifiers.is_static
+                || modifiers.is_abstract
+                || modifiers.is_declare
+                || modifiers.is_mut
+            {
+                continue;
+            }
+            once.insert(*key);
+            declared.insert(*key, *key_range);
+            if init.is_some() {
+                initialized.insert(*key);
+            }
+        }
+        if once.is_empty() {
+            return;
+        }
+        let none: FxHashSet<Atom> = FxHashSet::default();
+        for member in &class.body {
+            let ClassMember::Constructor { body, .. } = member else {
+                continue;
+            };
+            let mut flow = CtorFlow::new(self.ast_arena, &none);
+            flow.run_seeded(*body, initialized.clone());
+            for (field, range) in flow.reassigned {
+                if !once.contains(&field) {
+                    continue;
+                }
+                let mut diagnostic = Diagnostic::error(
+                        ErrorCode::NotAssignable,
+                        format!(
+                            "cannot assign to field '{}' again: an immutable field is set once, by its initializer or by the constructor; declare it `mut` to write it more than once",
+                            bind.interner.resolve(field)
+                        ),
+                    )
+                    .with_range(range);
+                if let Some(site) = declared.get(&field) {
+                    diagnostic = diagnostic.with_related(
+                        "the field is declared here",
+                        self.source_file.clone(),
+                        *site,
+                    );
+                }
+                self.emit(diagnostic);
+            }
+        }
+    }
+
     pub(super) fn check_class_fields(&mut self, class: &ClassDecl, bind: &BindResult) {
         if class.modifiers.is_declare || class.modifiers.is_native {
             return;

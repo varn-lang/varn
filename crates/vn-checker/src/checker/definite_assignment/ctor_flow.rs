@@ -18,6 +18,7 @@ pub(super) struct CtorFlow<'a> {
     pub(super) bare_receivers: Vec<SourceRange>,
     pub(super) early_escapes: Vec<SourceRange>,
     pub(super) member_states: Vec<(Atom, SourceRange, Assigned)>,
+    pub(super) reassigned: Vec<(Atom, SourceRange)>,
 }
 
 impl<'a> CtorFlow<'a> {
@@ -31,6 +32,7 @@ impl<'a> CtorFlow<'a> {
             bare_receivers: Vec::new(),
             early_escapes: Vec::new(),
             member_states: Vec::new(),
+            reassigned: Vec::new(),
         }
     }
 
@@ -43,7 +45,10 @@ impl<'a> CtorFlow<'a> {
     }
 
     pub(super) fn run(&mut self, body: StmtId) {
-        let mut assigned = Assigned::default();
+        self.run_seeded(body, Assigned::default());
+    }
+
+    pub(super) fn run_seeded(&mut self, body: StmtId, mut assigned: Assigned) {
         if !self.stmt(body, &mut assigned) {
             self.exit(&assigned);
         }
@@ -150,7 +155,9 @@ impl<'a> CtorFlow<'a> {
                         match self.this_field(leaf) {
                             Some(field) => {
                                 self.this_members.push((field, arena.expr(leaf).range));
-                                assigned.insert(field);
+                                if !assigned.insert(field) {
+                                    self.reassigned.push((field, arena.expr(leaf).range));
+                                }
                             }
                             None => self.expr(leaf, assigned),
                         }
@@ -161,7 +168,9 @@ impl<'a> CtorFlow<'a> {
                     && let Some(field) = self.this_field(*target)
                 {
                     self.this_members.push((field, arena.expr(*target).range));
-                    assigned.insert(field);
+                    if !assigned.insert(field) {
+                        self.reassigned.push((field, arena.expr(*target).range));
+                    }
                 } else {
                     self.expr(*target, assigned);
                 }

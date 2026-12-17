@@ -1,5 +1,5 @@
 export class Sealed {
-    private id: int = 0
+    private id: int
 
     private constructor(id: int) {
         this.id = id

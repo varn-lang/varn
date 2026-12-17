@@ -155,12 +155,12 @@ function getHttpStatusText(status: int): str {
 }
 
 export class Response {
-    status: int = 200;
-    statusText: str = "OK";
-    ok: bool = true;
-    body: str = "";
-    headers: Headers = new Headers();
-    cookies: str[] = [];
+    status: int;
+    statusText: str;
+    ok: bool;
+    body: str;
+    headers: Headers;
+    cookies: str[];
     mut bodyStream: AsyncReader? = null;
     payload: Bytes? = null;
     url: str = "";

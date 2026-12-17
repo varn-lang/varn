@@ -10,13 +10,13 @@ enum Mark {
 }
 
 class Holder {
-    pair: [int, str] = [0, ""];
-    shade: Shade = Shade.Light;
-    mark: Mark = Mark.Dot;
-    pick: (x: int) => int = (x: int): int => x;
-    big: bigint = 1n;
+    pair: [int, str];
+    shade: Shade;
+    mark: Mark;
+    pick: (x: int) => int;
+    big: bigint;
     dec: decimal = 1.5d;
-    span: Range<int> = 0..3;
+    span: Range<int>;
     mut maybe: [int, int]? = null;
     constructor(n: int) {
         this.pair = [n, "p" + n.toString()];

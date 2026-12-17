@@ -154,15 +154,15 @@ export async function readHttpRequest(
 }
 
 export class Request {
-    url: str = "";
-    method: HttpMethod = HttpMethod.GET;
-    headers: Headers = new Headers();
-    body: str = "";
+    url: str;
+    method: HttpMethod;
+    headers: Headers;
+    body: str;
     payload: Bytes? = null;
-    path: str = "";
-    query: Map<str, str> = new Map<str, str>();
-    params: Map<str, str> = new Map<str, str>();
-    cookies: Map<str, str> = new Map<str, str>();
+    path: str;
+    query: Map<str, str>;
+    params: Map<str, str>;
+    cookies: Map<str, str>;
 
     constructor(url: str = "", init: RequestInit = new RequestInit()) {
         this.url = url;

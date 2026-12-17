@@ -14,7 +14,7 @@ function writeMark(f: Flagged, c: char?): void {
 class Probe implements Flagged {
     mut seen: bool? = null;
     mut mark: char? = null;
-    code: int = 0;
+    code: int;
     constructor(code: int) {
         this.code = code
     }

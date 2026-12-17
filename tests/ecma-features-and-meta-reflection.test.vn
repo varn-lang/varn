@@ -3,9 +3,9 @@ import { describe, it, expect } from "std:test";
 
 // Test Suite 94: Reflection Operator (::), Logical Assignments, Do-While, and Destructuring Defaults
 class SampleUser {
-    name: str = "Alice";
-    age: int = 30;
-    role: str = "Admin";
+    name: str;
+    age: int;
+    role: str;
 
     constructor(name: str, age: int, role: str) {
         this.name = name;

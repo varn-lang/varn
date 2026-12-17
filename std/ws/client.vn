@@ -89,7 +89,7 @@ export class WebSocket implements AsyncReader, AsyncWriter {
     private mut _recvBuf: Bytes = Bytes.alloc(0);
     private mut _fragBuf: Bytes? = null;
     private mut _fragOp: WsOpcode? = null;
-    private _server: bool = false;
+    private _server: bool;
     private mut _maxMessage: int = DEFAULT_MAX_MESSAGE;
     private _onOpenListeners: Array<() => void> = [];
     private _onMessageListeners: Array<(data: str) => void> = [];

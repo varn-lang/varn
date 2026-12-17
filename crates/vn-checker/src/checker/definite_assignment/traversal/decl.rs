@@ -82,6 +82,7 @@ impl<'r> Checker<'r> {
             }
             Decl::Class(c) => {
                 self.check_class_fields(c, bind);
+                self.check_single_assignment(c, bind);
                 for m in &c.body {
                     use vn_core::ast::ClassMember;
                     let body = match m {

@@ -1,0 +1,8 @@
+// expect: error[VN3005]
+class Pair {
+    left: int
+    constructor(left: int) {
+        this.left = left
+        this.left = left + 1
+    }
+}
