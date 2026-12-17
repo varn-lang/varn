@@ -45,7 +45,7 @@ function roundTrip(value: f32): f32 {
     return value;
 }
 
-await describe("f32 reaching a dynamic position keeps its width", async () => {
+await describe("f32 reaching a unknown position keeps its width", async () => {
     await it("passes through generics, optionals and loops with its own digits", async () => {
         const a: f32 = 0.1;
         const maybe: f32? = 0.1;

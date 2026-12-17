@@ -4,7 +4,7 @@ import { fetch, HttpServer, Request, Response } from "std:http";
 import { TcpStream, TcpListener } from "std:net";
 import { ConnectError, NetError } from "std:error";
 
-async function messageOf(run: () => Task<dynamic>): Task<str> {
+async function messageOf(run: () => Task<unknown>): Task<str> {
     try {
         await run()
         return ""
@@ -13,7 +13,7 @@ async function messageOf(run: () => Task<dynamic>): Task<str> {
     }
 }
 
-async function connectFailure(run: () => Task<dynamic>): Task<ConnectError?> {
+async function connectFailure(run: () => Task<unknown>): Task<ConnectError?> {
     try {
         await run()
         return null

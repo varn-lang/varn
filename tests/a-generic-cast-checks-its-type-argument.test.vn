@@ -11,11 +11,11 @@ class Point {
     }
 }
 
-function many<T>(value: dynamic): T[] {
+function many<T>(value: unknown): T[] {
     return value as T[];
 }
 
-function outer<T>(value: dynamic): T[] {
+function outer<T>(value: unknown): T[] {
     return many<T>(value);
 }
 

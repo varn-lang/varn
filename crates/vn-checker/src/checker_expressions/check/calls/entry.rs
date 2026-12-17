@@ -54,7 +54,7 @@ impl<'r> Checker<'r> {
         let callee_ty =
             callee_ty_raw.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
         let callee_kind = self.ty_table.get(callee_ty.0);
-        if self.reject_dynamic_operand(&callee_ty, "call", *range) {
+        if self.reject_unknown_operand(&callee_ty, "call", *range) {
             for arg in args {
                 let (Arg::Positional(e) | Arg::Spread(e) | Arg::Named { value: e, .. }) = arg;
                 self.check_expr(rec, *e, bind);
@@ -174,7 +174,7 @@ impl<'r> Checker<'r> {
                             .get(param)
                             .copied()
                             .filter(|chosen| !chosen.is_error())
-                            .unwrap_or(Type::Unknown)
+                            .unwrap_or(Type::Undetermined)
                     })
                     .collect();
                 rec.desugar.call_type_args.insert(call_id, chosen);

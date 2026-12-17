@@ -47,8 +47,8 @@ const localFnExpr = async function (): Task<int> {
     return 14
 }
 // Not async, but the same gap: the checker had no arm for function
-// expressions, so this used to read as `(...args: dynamic[]) => void` and the
-// call site got `dynamic`. Pinned here for the signature, not the value.
+// expressions, so this used to read as `(...args: unknown[]) => void` and the
+// call site got `unknown`. Pinned here for the signature, not the value.
 const syncFnExpr = function (x: int): int {
     return x * 2
 }

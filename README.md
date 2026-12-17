@@ -29,7 +29,7 @@ print(pair[0] + point.x + point.y)  // 31
 
 ## Why Varn
 
-- **Static from end to end.** The checker's type flows into the typed IR, the bytecode and the JIT. `dynamic` exists, but only at explicit, cast-guarded boundaries.
+- **Static from end to end.** The checker's type flows into the typed IR, the bytecode and the JIT. `unknown` exists, but only at explicit, cast-guarded boundaries.
 - **TypeScript's syntax, Varn's semantics.** Records are `{ x: 1 }` and compare by value; a `struct` is a named value, a `class` a reference, an `interface` a contract. Tuples are `[a, b]` against a tuple type and compare by value; otherwise `[x]` is an array. Parentheses only group. No magic trailing comma, no unit `()`.
 - **Explicit nulls and errors.** `T?`, `?.`, `??` and flow-sensitive narrowing. Typed `try`/`catch`/`finally`, plus a `try` operator over `Result`, `Option` and nullables.
 - **Dependencies get no authority you did not give them.** A package cannot touch files, the network, the environment, processes, FFI or windows unless your `vn.toml` grants it; this is checked when compiling, with nothing to annotate.

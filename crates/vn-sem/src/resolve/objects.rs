@@ -50,7 +50,7 @@ pub(super) fn resolve_object_members(
                             .type_ann
                             .as_ref()
                             .map(|ann| resolve_type_node(ann, ctx, table))
-                            .unwrap_or(Type::Dynamic);
+                            .unwrap_or(Type::Unknown);
                         if p.is_rest && !matches!(table.get(ty.0), vn_core::TypeKind::Array(_)) {
                             ty = Type::array(ty, table);
                         }
@@ -68,7 +68,7 @@ pub(super) fn resolve_object_members(
                 let ret_resolved = return_type
                     .as_ref()
                     .map(|m| resolve_type_node(m, ctx, table))
-                    .unwrap_or(Type::Dynamic);
+                    .unwrap_or(Type::Unknown);
                 let ret = crate::types::async_fn_return(ret_resolved, *is_async, table);
                 ObjectTypeMember::Method {
                     name: resolve_atom_name(*key, ctx, interner),
@@ -94,7 +94,7 @@ pub(super) fn resolve_object_members(
                             .type_ann
                             .as_ref()
                             .map(|ann| resolve_type_node(ann, ctx, table))
-                            .unwrap_or(Type::Dynamic);
+                            .unwrap_or(Type::Unknown);
                         if p.is_rest && !matches!(table.get(ty.0), vn_core::TypeKind::Array(_)) {
                             ty = Type::array(ty, table);
                         }

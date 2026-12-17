@@ -15,7 +15,7 @@ function swapNamed<A, B>(first: A, second: B, tag: str = ""): B {
     return second;
 }
 
-function applyBoth<T>(items: T[], key: (v: T) => dynamic, render: (v: T) => str): str[] {
+function applyBoth<T>(items: T[], key: (v: T) => unknown, render: (v: T) => str): str[] {
     const out: str[] = [];
     for(let i = 0; i < items.length; i = i + 1) {
         out.push(render(items[i]));
@@ -67,7 +67,7 @@ function boxPair<A, B>(a: A, b: B): Box<[A, B]> {
 }
 
 namespace tools {
-    export function eachLocal<T>(items: T[], key: (v: T) => dynamic, render: (v: T) => str): str[] {
+    export function eachLocal<T>(items: T[], key: (v: T) => unknown, render: (v: T) => str): str[] {
         const out: str[] = [];
         for(let i = 0; i < items.length; i = i + 1) {
             out.push(render(items[i]));

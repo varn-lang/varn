@@ -35,7 +35,7 @@ function arFlags(bs: bool[]): int {
 
 // A float written into an `int[]` changes its representation mid-loop;
 // the alias `ys` must see the new buffer.
-function arReshape(xs: dynamic[], ys: dynamic[]): float {
+function arReshape(xs: unknown[], ys: unknown[]): float {
     let s = 0.0
     for(let i = 0; i < 4; i = i + 1) {
         if(i == 2) {
@@ -127,7 +127,7 @@ await describe("150 jit arrays", async () => {
             sum = sum + arSum(ints, 5)
             scaled = arScale([1.0, 2.0, 3.0], 2.0)
             flags = flags + arFlags(bools)
-            const shared: dynamic[] = [1, 2]
+            const shared: unknown[] = [1, 2]
             reshaped = reshaped + arReshape(shared, shared)
             grown = grown + arGrow(10)
             const fresh: int[] = [1]

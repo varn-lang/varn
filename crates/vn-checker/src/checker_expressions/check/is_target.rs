@@ -47,8 +47,8 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let held = self.infer_type(rec, expression, bind);
-        let held = if held == Type::Unknown {
-            Type::Dynamic
+        let held = if held == Type::Undetermined {
+            Type::Unknown
         } else {
             held
         };

@@ -1,2 +1,2 @@
 // expect: error[VN3002]
-function f(x: int): zzz { return x as dynamic }
+function f(x: int): zzz { return x as unknown }

@@ -53,7 +53,7 @@ impl Type {
 
 impl Default for Type {
     fn default() -> Self {
-        Type::Dynamic
+        Type::Unknown
     }
 }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "std:test";
 
-function widths(v: dynamic): str {
+function widths(v: unknown): str {
     return `${v is u8} ${v is i16} ${v is u64} ${v is f32}`
 }
 
@@ -13,7 +13,7 @@ function tell(v: u64 | int): str {
 }
 
 await describe("`is` with a fixed width asks whether the value is one", async () => {
-    await it("like `as` does from dynamic", async () => {
+    await it("like `as` does from unknown", async () => {
         expect(widths(5)).toBe("true true false false");
         expect(widths(300)).toBe("false true false false");
         expect(widths(-1)).toBe("false true false false");
@@ -25,8 +25,8 @@ await describe("`is` with a fixed width asks whether the value is one", async ()
     });
 
     await it("a u64 is neither an int nor a bigint", async () => {
-        const wide: dynamic = u64.MAX_VALUE;
-        const small: dynamic = 5 as u64;
+        const wide: unknown = u64.MAX_VALUE;
+        const small: unknown = 5 as u64;
         expect(`${wide is int} ${wide is bigint} ${small is int} ${small is u64}`).toBe(
             "false false false true",
         );

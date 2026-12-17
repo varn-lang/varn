@@ -82,21 +82,21 @@ manda el código (Ley 12).
 - Una traza de pila conserva las llamadas más cercanas al error y las primeras del
   programa, y dice cuántas omite entre ambas (`deep-stack-traces.test.vn`).
 - `throw` y `catch (e: T)` solo admiten `Error` y sus subclases
-  (`throw-dynamic.vn`, `catch-annotation-is-not-an-error.vn`).
+  (`throw-unknown.vn`, `catch-annotation-is-not-an-error.vn`).
 - Entra la primera cláusula que coincide; si ninguna coincide, el error sigue
   subiendo. Una cláusula que las anteriores ya cubren es un error, y la que no
   tiene tipo va al final (`catch-subclass-after-its-parent.vn`,
   `catch-same-class-twice.vn`, `catch-all-before-a-typed-clause.vn`).
-- Todo valor entra en un `dynamic`; un `dynamic` no entra en ningún otro tipo sin un
+- Todo valor entra en un `unknown`; un `unknown` no entra en ningún otro tipo sin un
   cast, tampoco dentro de un array, un record, un `with` o un retorno genérico
-  (`dynamic-element-in-a-typed-array.vn`, `dynamic-field-in-a-typed-record.vn`,
-  `dynamic-with-value.vn`, `dynamic-returned-as-a-type-parameter.vn`).
-- Un `dynamic` no indexa, no limita un rango, no se expande, no se espera con
-  `await` ni se libera con `using` sin un cast (`dynamic-array-index.vn`,
-  `dynamic-range-bound.vn`, `dynamic-array-spread.vn`, `dynamic-await.vn`,
-  `dynamic-using.vn`).
-- Un `dynamic` no se destructura, no se construye con `new` ni se lanza sin un cast
-  (`dynamic-destructure.vn`, `dynamic-new.vn`).
+  (`unknown-element-in-a-typed-array.vn`, `unknown-field-in-a-typed-record.vn`,
+  `unknown-with-value.vn`, `unknown-returned-as-a-type-parameter.vn`).
+- Un `unknown` no indexa, no limita un rango, no se expande, no se espera con
+  `await` ni se libera con `using` sin un cast (`unknown-array-index.vn`,
+  `unknown-range-bound.vn`, `unknown-array-spread.vn`, `unknown-await.vn`,
+  `unknown-using.vn`).
+- Un `unknown` no se destructura, no se construye con `new` ni se lanza sin un cast
+  (`unknown-destructure.vn`, `unknown-new.vn`).
 - Un `is` entre tipos que no comparten ningún valor es un error
   (`is-between-unrelated-classes.vn`, `is-between-unrelated-primitives.vn`).
 
@@ -108,7 +108,7 @@ manda el código (Ley 12).
   `is-cannot-test-elements-of-a-type-parameter.vn`).
 - Un `Array`, un `Map` o un `Set` lleva su tipo exacto desde que nace, también
   vacío, y `is` y `as` comparan ese tipo: un `str[]` no es un `int[]` ni un
-  `dynamic[]`. Los datos que nadie ha tipado (`Json.parse<dynamic>`) toman el
+  `unknown[]`. Los datos que nadie ha tipado (`Json.parse<unknown>`) toman el
   primer tipo con el que se miran (`containers-keep-their-type.test.vn`).
   Por eso `as` e `is` entre dos colecciones de elementos distintos son un error
   (`as-cannot-change-a-collection-element.vn`,
@@ -116,12 +116,12 @@ manda el código (Ley 12).
 - Un test sin argumentos (`is Box`, `is Array`, `as Maybe`) sobre un valor cuyo
   tipo no los declara entrega argumentos **desconocidos**. Lo que salga de ellos
   se puede pasar, probar y convertir; nada se puede escribir dentro, ni siquiera
-  lo leído de otro valor igual. Por la misma razón `as Box<dynamic>` no se puede
+  lo leído de otro valor igual. Por la misma razón `as Box<unknown>` no se puede
   afirmar de un valor cualquiera (`a-test-by-name-cannot-write-elements.vn`,
-  `unknown-arguments-do-not-mix.vn`, `as-cannot-claim-dynamic-arguments.vn`).
+  `unknown-arguments-do-not-mix.vn`, `as-cannot-claim-unknown-arguments.vn`).
 - Los argumentos de una clase, un enum o una tarea se borran: `is` y `as` solo
-  admiten `Box<int>` si el tipo de partida ya fija ese argumento; `Box<dynamic>`
-  vale siempre, y `is Box` toma los que declare el tipo o los deja `dynamic`
+  admiten `Box<int>` si el tipo de partida ya fija ese argumento; `Box<unknown>`
+  vale siempre, y `is Box` toma los que declare el tipo o los deja `unknown`
   (`is-narrows-a-generic-class.test.vn`, `is-cannot-test-erased-type-arguments.vn`,
   `as-cannot-check-erased-type-arguments.vn`,
   `catch-cannot-test-erased-type-arguments.vn`).
@@ -391,7 +391,7 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 
 - Los nombres de los parámetros de tipo son cadenas en el checker; cada uno debería
   ser un identificador resuelto por el binder.
-- Donde la inferencia no llega a un tipo, el checker responde `dynamic` en vez de un
+- Donde la inferencia no llega a un tipo, el checker responde `unknown` en vez de un
   tipo propio: el error es seguro (pide un cast) pero el mensaje no dice que faltó
   inferir.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).

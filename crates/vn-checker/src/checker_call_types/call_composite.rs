@@ -17,7 +17,7 @@ pub(super) fn infer_match(c: &mut CallTypeCtx, cases: &[MatchCase]) -> Option<Ty
         }
     }
     if tys.is_empty() {
-        Some(Type::Dynamic)
+        Some(Type::Unknown)
     } else {
         let first = tys[0];
         if tys.iter().all(|t| t == &first) {

@@ -1,4 +1,0 @@
-// expect: error[VN3001]
-function wrap(loose: dynamic): int[] {
-    return [loose];
-}

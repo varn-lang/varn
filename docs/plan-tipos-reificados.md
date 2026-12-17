@@ -1,7 +1,7 @@
 # Plan: ningún tipo se borra
 
 Garantía fijada por el dueño (2026-12-10): Varn no borra tipos en ningún momento.
-Todo valor responde por su tipo exacto en ejecución, también tras pasar por `dynamic`.
+Todo valor responde por su tipo exacto en ejecución, también tras pasar por `unknown`.
 
 ## Dónde se borra hoy (medido)
 
@@ -16,7 +16,7 @@ Todo valor responde por su tipo exacto en ejecución, también tras pasar por `d
 | `Map<str, int>` vacío | también es `Map<int, str>` |
 | `(x: int) => int` | `function` |
 
-La consecuencia no es solo de consulta. Un `str[]` vacío que pasa por `dynamic`
+La consecuencia no es solo de consulta. Un `str[]` vacío que pasa por `unknown`
 responde que es `int[]`, admite `push(1)` y queda con un `int` dentro.
 
 ## Diseño
@@ -76,7 +76,7 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      decorador, una genérica pasada como callback (`map(identity)`), closures,
      structs construidos con literal o `with` y variantes de un enum genérico.
 3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y
-   `as Box<dynamic>` se rechazan y el nombre a secas entrega argumentos
+   `as Box<unknown>` se rechazan y el nombre a secas entrega argumentos
    desconocidos, que no admiten escrituras. Con la instancia llevando sus
    argumentos, esas pruebas pasan a ser respondibles.
 4. Escalares: anchos fijos y `unique`.

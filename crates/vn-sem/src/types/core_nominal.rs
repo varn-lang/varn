@@ -42,7 +42,7 @@ impl Type {
             TypeKind::Generic(_, args, _) => table
                 .get_list(args)
                 .get(index)
-                .map_or(Type::Dynamic, |&id| Type::resolved(id)),
+                .map_or(Type::Unknown, |&id| Type::resolved(id)),
             TypeKind::Array(_)
             | TypeKind::Named(..)
             | TypeKind::Primitive(_)
@@ -55,7 +55,7 @@ impl Type {
             | TypeKind::Record(_)
             | TypeKind::Interface(_)
             | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => Type::Dynamic,
+            | TypeKind::TypePredicate { .. } => Type::Unknown,
         }
     }
 

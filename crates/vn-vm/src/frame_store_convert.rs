@@ -15,7 +15,7 @@ pub(crate) fn value_kind_name(v: VmValue) -> &'static str {
         KIND_SSO => K::Str.name(),
         KIND_CHAR => K::Char.name(),
         KIND_U64 => K::U64.name(),
-        _ => vn_core::LangPrimitive::Dynamic.name(),
+        _ => vn_core::LangPrimitive::Unknown.name(),
     }
 }
 

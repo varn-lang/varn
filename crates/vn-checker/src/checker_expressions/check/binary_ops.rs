@@ -29,8 +29,8 @@ impl<'r> Checker<'r> {
             return;
         }
         if !matches!(op, BinOp::Eq | BinOp::Ne) {
-            let left_rejected = self.reject_dynamic_operand(&l_ty, "operate on", range);
-            let right_rejected = self.reject_dynamic_operand(&r_ty, "operate on", range);
+            let left_rejected = self.reject_unknown_operand(&l_ty, "operate on", range);
+            let right_rejected = self.reject_unknown_operand(&r_ty, "operate on", range);
             if left_rejected || right_rejected {
                 return;
             }

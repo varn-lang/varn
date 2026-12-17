@@ -15,7 +15,7 @@ pub fn callable_return(
     table: &mut CheckerTyTable,
 ) -> Type {
     if is_generator {
-        declared_generator(declared.unwrap_or(Type::Dynamic), is_async, table)
+        declared_generator(declared.unwrap_or(Type::Unknown), is_async, table)
     } else {
         async_fn_return(declared.unwrap_or(Type::Void), is_async, table)
     }

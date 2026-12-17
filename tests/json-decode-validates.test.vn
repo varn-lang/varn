@@ -3,7 +3,7 @@ import { Json } from "std:encoding";
 
 type Profile = { name: "ann"; age: int; tags: str[] };
 
-function decodeFails(decode: () => dynamic): bool {
+function decodeFails(decode: () => unknown): bool {
     try {
         decode()
         return false

@@ -51,7 +51,7 @@ impl<'r> Checker<'r> {
             self.with_expected(ann_ty_opt, |c| c.check_expr(rec, init, bind));
             let init_ty = self.infer_type(rec, init, bind);
 
-            if !self.reject_dynamic_operand(&init_ty, "release", d.range)
+            if !self.reject_unknown_operand(&init_ty, "release", d.range)
                 && !init_ty.is_error()
                 && !self.member_exists_cached(&init_ty, dispose_method, bind)
             {

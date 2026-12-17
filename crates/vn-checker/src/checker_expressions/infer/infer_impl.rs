@@ -84,7 +84,7 @@ impl<'r> Checker<'r> {
                     let ret = self.ty_table.get_function(fid).return_type;
                     Type::resolved(ret)
                 } else {
-                    Type::Dynamic
+                    Type::Unknown
                 }
             }
             ExprKind::With { object, .. } => self.infer_type(rec, *object, bind),
@@ -113,8 +113,8 @@ impl<'r> Checker<'r> {
                     f_ty
                 } else if is_empty_object(alternate) && !is_empty_object(consequent) {
                     t_ty
-                } else if t_ty.is_dynamic() || f_ty.is_dynamic() {
-                    Type::Dynamic
+                } else if t_ty.is_unknown() || f_ty.is_unknown() {
+                    Type::Unknown
                 } else if t_ty.is_error() {
                     f_ty
                 } else if f_ty.is_error() || t_ty == f_ty {
@@ -297,10 +297,10 @@ impl<'r> Checker<'r> {
             ExprKind::Is { .. } => Type::Bool,
             ExprKind::Sequence { expressions } => match expressions.last() {
                 Some(last) => self.infer_type(rec, *last, bind),
-                None => Type::Dynamic,
+                None => Type::Unknown,
             },
             ExprKind::Yield { .. } => Type::Void,
-            ExprKind::Spread { .. } => Type::Dynamic,
+            ExprKind::Spread { .. } => Type::Unknown,
         }
     }
 }

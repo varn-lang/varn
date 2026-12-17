@@ -9,10 +9,10 @@ enum Figure {
     Square
 }
 
-function isHue(d: dynamic): bool {
+function isHue(d: unknown): bool {
     return d is Hue
 }
-function asHue(d: dynamic): Hue {
+function asHue(d: unknown): Hue {
     return d as Hue
 }
 
@@ -31,7 +31,7 @@ await describe("175 enum is", async () => {
         expect(isHue(null)).toBe(false)
     })
 
-    await it("the dynamic boundary uses the same identity", async () => {
+    await it("the unknown boundary uses the same identity", async () => {
         expect(asHue(Hue.Green) == Hue.Green).toBe(true)
         let caught = ""
         try {

@@ -13,15 +13,15 @@ function chain(depth: int): Link {
     return head
 }
 
-function nest(depth: int): dynamic {
-    let head: dynamic = { next: null };
+function nest(depth: int): unknown {
+    let head: unknown = { next: null };
     for(let i = 0; i < depth; i = i + 1) {
         head = { next: head }
     }
     return head
 }
 
-function stringifyFails(value: dynamic): bool {
+function stringifyFails(value: unknown): bool {
     try {
         Json.stringify(value)
         return false
@@ -42,7 +42,7 @@ await describe("272 deep structures", async () => {
     });
 
     await it("stringify refuses a cycle", async () => {
-        const loop: dynamic[] = [];
+        const loop: unknown[] = [];
         loop.push(loop);
         expect(stringifyFails(loop)).toBeTruthy();
     });

@@ -214,7 +214,7 @@ impl<'r> Checker<'r> {
             is_arrow,
             Some(&view),
             std::sync::Arc::make_mut(&mut self.ty_table),
-            Type::Dynamic,
+            Type::Unknown,
         );
         rec.symbol_types.insert(id, ty);
     }

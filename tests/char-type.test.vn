@@ -154,7 +154,7 @@ await describe("34 char type", async () => {
     });
 
     await it("a char is an immediate value wherever it travels", async () => {
-        const held: dynamic = 'q'
+        const held: unknown = 'q'
         expect(held is char).toBe(true)
         expect(held::type).toBe("char")
         const seen = new Set<char>()
@@ -197,7 +197,7 @@ await describe("34 char type", async () => {
         expect(successor('y')).toBe('z')
         expect(marker()).toBe('*')
         expect(marker('#')).toBe('#')
-        const held: dynamic = 'q'
+        const held: unknown = 'q'
         const narrowed: char = held as char
         expect(narrowed == 'q').toBe(true)
     });

@@ -55,7 +55,7 @@ await describe("46 extreme nullable edgecases", async () => {
 
         // b) Cast to non-nullable type followed by a ternary
         // Under lookahead, 'flag as bool ? 100 : 200' must parse as (flag as bool) ? 100 : 200
-        const flag: dynamic = true
+        const flag: unknown = true
         const ternary1 = flag as bool ? 100 : 200
         expect(ternary1).toBe(100)
 

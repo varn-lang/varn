@@ -17,7 +17,7 @@ impl<'r> Checker<'r> {
             .get(&id)
             .copied()
             .or_else(|| bind.arena.get(id).ty)
-            .unwrap_or(Type::Dynamic);
+            .unwrap_or(Type::Unknown);
         self.narrow
             .narrowed
             .retain(|place, _| place.root != Some(id) || place.path.is_empty());

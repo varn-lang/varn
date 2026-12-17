@@ -16,8 +16,8 @@ pub enum LangPrimitive {
     Str,
     Void,
     Never,
-    Dynamic,
     Unknown,
+    Undetermined,
     Error,
 }
 
@@ -32,8 +32,8 @@ impl LangPrimitive {
             | Self::Null
             | Self::Void
             | Self::Never
-            | Self::Dynamic
             | Self::Unknown
+            | Self::Undetermined
             | Self::Error => false,
         }
     }
@@ -43,7 +43,7 @@ impl LangPrimitive {
             Self::Bool | Self::Num(_) | Self::BigInt | Self::Decimal | Self::Char | Self::Str => {
                 true
             }
-            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Unknown | Self::Error => {
+            Self::Null | Self::Void | Self::Never | Self::Unknown | Self::Undetermined | Self::Error => {
                 false
             }
         }
@@ -59,7 +59,7 @@ impl LangPrimitive {
             LangPrimitive::Str,
             LangPrimitive::Void,
             LangPrimitive::Never,
-            LangPrimitive::Dynamic,
+            LangPrimitive::Unknown,
         ];
         let mut out = [Self::Null; Self::COUNT];
         out[1] = Self::Bool;
@@ -87,8 +87,8 @@ impl LangPrimitive {
             Self::Str => "str",
             Self::Void => "void",
             Self::Never => "never",
-            Self::Dynamic => "dynamic",
             Self::Unknown => "unknown",
+            Self::Undetermined => "undetermined",
             Self::Error => "error",
         }
     }
@@ -128,7 +128,7 @@ impl LangPrimitive {
             Self::Decimal => Some("core:types/decimal"),
             Self::Char => Some("core:types/char"),
             Self::Str => Some("core:types/str"),
-            Self::Null | Self::Void | Self::Never | Self::Dynamic | Self::Unknown | Self::Error => {
+            Self::Null | Self::Void | Self::Never | Self::Unknown | Self::Undetermined | Self::Error => {
                 None
             }
         }

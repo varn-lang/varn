@@ -31,7 +31,7 @@ impl<'r> Checker<'r> {
             return Type::union(declared, std::sync::Arc::make_mut(&mut self.ty_table));
         }
         let table = std::sync::Arc::make_mut(&mut self.ty_table);
-        let args = table.intern_list(&vec![Type::Unknown.0; arity]);
+        let args = table.intern_list(&vec![Type::Undetermined.0; arity]);
         Type::resolved(table.intern(TypeKind::Generic(name, args, origin)))
     }
 
@@ -116,7 +116,7 @@ impl<'r> Checker<'r> {
             .ty_table
             .get_list(args)
             .iter()
-            .all(|arg| *arg == Type::Unknown.0);
+            .all(|arg| *arg == Type::Undetermined.0);
         let read_only = matches!(
             node.builtin_of(&self.ty_table),
             Some(
@@ -129,7 +129,7 @@ impl<'r> Checker<'r> {
             .ty_table
             .get_list(args)
             .iter()
-            .all(|arg| *arg == Type::Dynamic.0);
+            .all(|arg| *arg == Type::Unknown.0);
         if unclaimed || read_only || self.is_structural_generic(node) {
             return false;
         }

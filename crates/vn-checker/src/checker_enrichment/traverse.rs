@@ -55,7 +55,7 @@ fn collect_returns_recursive(
                 ) {
                     results.push(ty);
                 } else {
-                    results.push(Type::Dynamic);
+                    results.push(Type::Unknown);
                 }
             } else {
                 results.push(Type::Void);

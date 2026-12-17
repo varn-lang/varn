@@ -71,7 +71,7 @@ await describe("225 generators as frames", async () => {
     })
 
     await it("a try region spans a yield", async () => {
-        let last: dynamic = ""
+        let last: unknown = ""
         for(let i = 0; i < 200; i = i + 1) {
             const g = guarded()
             g.next()

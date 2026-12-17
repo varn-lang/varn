@@ -19,7 +19,7 @@ pub(super) fn infer_closure(
             false,
             ctx,
             c.table,
-            Type::Dynamic,
+            Type::Unknown,
         )),
         Some(ArrowBody::Block(_)) => Some(vn_sem::infer::build_fn_type(
             type_params,
@@ -28,10 +28,10 @@ pub(super) fn infer_closure(
             true,
             ctx,
             c.table,
-            Type::Dynamic,
+            Type::Unknown,
         )),
         Some(ArrowBody::Expr(e)) => {
-            let inferred_ret = c.infer(*e).unwrap_or(Type::Dynamic);
+            let inferred_ret = c.infer(*e).unwrap_or(Type::Unknown);
             Some(vn_sem::infer::build_fn_type(
                 type_params,
                 params,

@@ -1,6 +1,6 @@
 export declare function sameValue<T>(left: T, right: T): bool;
-export declare function print(...args: dynamic[]): void;
-export declare function debug(...args: dynamic[]): void;
+export declare function print(...args: unknown[]): void;
+export declare function debug(...args: unknown[]): void;
 export declare function assertSummary(): void;
 export declare function input(prompt?: str): str;
 

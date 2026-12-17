@@ -49,7 +49,7 @@ impl<'r> Checker<'r> {
                 if let Some(exports) = exports
                     && let Some(sym) = exports.get(key)
                 {
-                    let mut sym_ty = sym.ty.unwrap_or(Type::Dynamic);
+                    let mut sym_ty = sym.ty.unwrap_or(Type::Unknown);
                     if let Some(origin) = &sym.origin_module {
                         let origin_str = self.resolve_bind_atom(bind, *origin).to_string();
                         let table = std::sync::Arc::make_mut(&mut self.ty_table);

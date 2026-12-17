@@ -114,7 +114,7 @@ impl<'r> Checker<'r> {
             return ty == literal;
         }
         if let TypeKind::Primitive(primitive) = held {
-            return primitive == wanted.base() || ty.is_dynamic();
+            return primitive == wanted.base() || ty.is_unknown();
         }
         true
     }

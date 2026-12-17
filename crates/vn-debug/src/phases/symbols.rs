@@ -24,7 +24,7 @@ pub fn collect(check_result: &CheckResult) -> Report {
                 t.display(&check_result.bind.ty_table, &check_result.bind.interner)
                     .to_string()
             })
-            .unwrap_or_else(|| vn_core::LangPrimitive::Dynamic.name().to_string());
+            .unwrap_or_else(|| vn_core::LangPrimitive::Unknown.name().to_string());
 
         let origin = sym
             .origin_module

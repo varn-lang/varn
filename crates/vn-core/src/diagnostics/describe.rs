@@ -73,7 +73,7 @@ impl ErrorCode {
             | ErrorCode::IsNeverTrue
             | ErrorCode::ImportCycle
             | ErrorCode::StructLiteralCannotSpread
-            | ErrorCode::DynamicNeedsCast
+            | ErrorCode::UnknownNeedsCast
             | ErrorCode::TypeArgInferenceFailed
             | ErrorCode::ConstraintViolation
             | ErrorCode::WrongTypeArgCount
@@ -173,7 +173,7 @@ impl ErrorCode {
             ErrorCode::UntypedEmptyArray => "An empty array literal has no element type: annotate the declaration.",
             ErrorCode::UnusedTask => "A Task is created and dropped; a Task only runs when awaited or spawned.",
             ErrorCode::InvalidWithEntry => "A `with` expression names a field the object does not have.",
-            ErrorCode::DynamicNeedsCast => "A value of type `dynamic` is used without first casting it with `as T`.",
+            ErrorCode::UnknownNeedsCast => "A value of type `unknown` is used without first casting it with `as T`.",
             ErrorCode::AwaitHasNoEffect => "`await` is applied to a value that is not a Task, so it does nothing.",
             ErrorCode::DuplicateRecordField => "A record literal gives the same field more than once, by repeating it or by spreading a record that already has it.",
             ErrorCode::IsNeedsRuntimeType => "The `is` operator was given a type with nothing to test at run time: an interface, a record, a `unique` type or an erased type parameter.",

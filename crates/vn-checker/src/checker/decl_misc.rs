@@ -32,7 +32,7 @@ impl<'r> Checker<'r> {
             TypeKind::Primitive(p)
                 if !matches!(
                     p,
-                    vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error
+                    vn_core::LangPrimitive::Unknown | vn_core::LangPrimitive::Error
                 ) =>
             {
                 Some(p.name().into())

@@ -79,7 +79,7 @@ fn primitive_mapped(name: &str) -> Option<Mapped> {
         P::Char => Some(Mapped::Char),
         P::Str => Some(Mapped::Str),
         P::Void => Some(Mapped::Void),
-        P::Null | P::BigInt | P::Decimal | P::Never | P::Dynamic | P::Unknown | P::Error => None,
+        P::Null | P::BigInt | P::Decimal | P::Never | P::Unknown | P::Undetermined | P::Error => None,
     }
 }
 

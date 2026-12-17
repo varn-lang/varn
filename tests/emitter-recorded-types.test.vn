@@ -62,8 +62,8 @@ await describe("emitter: every declaration carries a recorded type", async () =>
         expect(runs).toBe(2);
     });
 
-    await it("destructuring a dynamic value after the cast", async () => {
-        const value: dynamic = [1, 2];
+    await it("destructuring a unknown value after the cast", async () => {
+        const value: unknown = [1, 2];
         const [first] = value as int[];
         expect(first).toBe(1);
     });

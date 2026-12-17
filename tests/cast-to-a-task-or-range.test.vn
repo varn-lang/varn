@@ -10,18 +10,18 @@ function* count(): Generator<int> {
 
 await describe("`as` checks a task, a generator and a range by what they are", async () => {
     await it("accepts the real thing", async () => {
-        const task: dynamic = work();
-        const generator: dynamic = count();
-        const range: dynamic = 0..3;
-        expect(await (task as Task<dynamic>)).toBe(1);
+        const task: unknown = work();
+        const generator: unknown = count();
+        const range: unknown = 0..3;
+        expect(await (task as Task<unknown>)).toBe(1);
         expect(
-            `${generator as Generator<dynamic> is Generator<dynamic>} ${range as Range<dynamic>}`,
+            `${generator as Generator<unknown> is Generator<unknown>} ${range as Range<unknown>}`,
         ).toBe("true 0..3");
     });
 
     await it("and rejects anything else", async () => {
-        const five: dynamic = 5;
-        expect(() => five as Range<dynamic>).toThrow("expected 'Range', got 'int'");
-        expect(() => five as Task<dynamic>).toThrow("expected 'Task', got 'int'");
+        const five: unknown = 5;
+        expect(() => five as Range<unknown>).toThrow("expected 'Range', got 'int'");
+        expect(() => five as Task<unknown>).toThrow("expected 'Task', got 'int'");
     });
 });

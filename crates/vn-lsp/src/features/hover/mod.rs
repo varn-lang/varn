@@ -53,7 +53,7 @@ pub fn build_hover(state: &DocumentState, line: u32, col: u32) -> Option<Hover> 
             if let Some((_, ty)) = state
                 .db
                 .resolve_at(vn_core::TokenKind::This.as_str(), tok.offset)
-                && !state.db.is_dynamic(&ty)
+                && !state.db.is_unknown(&ty)
             {
                 return Some(make_lang_hover(
                     format!("this: {}", state.ty_text(&ty)),

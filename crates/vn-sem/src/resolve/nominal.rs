@@ -22,7 +22,7 @@ pub(super) fn resolve_generic_type(
     if name_str.as_ref() == vn_core::well_known::RECORD
         && ctx.and_then(|c| c.symbol_kind(&name_str)).is_none()
     {
-        return Type::Dynamic;
+        return Type::Unknown;
     }
     let resolved_args: Vec<Type> = args
         .iter()

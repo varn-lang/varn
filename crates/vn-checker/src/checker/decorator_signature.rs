@@ -301,7 +301,7 @@ impl<'r> Checker<'r> {
         matches!(
             table.get(id),
             vn_core::TypeKind::Primitive(
-                vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error
+                vn_core::LangPrimitive::Unknown | vn_core::LangPrimitive::Error
             )
         )
     }
@@ -321,7 +321,7 @@ impl<'r> Checker<'r> {
             | TypeKind::Unique(..) => true,
             TypeKind::Primitive(p) => matches!(
                 p,
-                vn_core::LangPrimitive::Dynamic
+                vn_core::LangPrimitive::Unknown
                     | vn_core::LangPrimitive::Error
                     | vn_core::LangPrimitive::Void
                     | vn_core::LangPrimitive::Null

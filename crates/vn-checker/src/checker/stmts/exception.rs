@@ -38,14 +38,14 @@ impl<'r> Checker<'r> {
                                 );
                             }
                             if let Some(instance) =
-                                checker.unproven_instance(Type::Dynamic, declared, bind)
+                                checker.unproven_instance(Type::Unknown, declared, bind)
                             {
                                 let shown = instance.display(&checker.ty_table, &bind.interner);
                                 checker.emit(
                                     Diagnostic::error(
                                         ErrorCode::IsNeedsRuntimeType,
                                         format!(
-                                            "cannot catch '{shown}': type arguments are erased at run time; catch it with `dynamic` arguments"
+                                            "cannot catch '{shown}': type arguments are erased at run time; catch it with `unknown` arguments"
                                         ),
                                     )
                                     .with_range(ann.range),
@@ -138,7 +138,7 @@ impl<'r> Checker<'r> {
         }
         self.check_expr(rec, argument, bind);
         let thrown = self.infer_type(rec, argument, bind);
-        if self.reject_dynamic_operand(&thrown, "throw", self.ast_arena.expr(argument).range) {
+        if self.reject_unknown_operand(&thrown, "throw", self.ast_arena.expr(argument).range) {
             return;
         }
         if !self.is_throwable(&thrown, bind) {

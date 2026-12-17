@@ -34,7 +34,7 @@ impl<'r> Checker<'r> {
                         }
                         Some(_) | None => self.infer_type(rec, *e, bind),
                     };
-                    if ty.is_dynamic() {
+                    if ty.is_unknown() {
                         holds_dynamic = true;
                     } else if !ty.is_error() {
                         written.push((*e, ty));
@@ -48,7 +48,7 @@ impl<'r> Checker<'r> {
                         Ok(Supplied::One(_) | Supplied::Some(_, None)) | Err(_) => Vec::new(),
                     };
                     for item in spread {
-                        if item.is_dynamic() {
+                        if item.is_unknown() {
                             holds_dynamic = true;
                         } else if !item.is_error() {
                             elem_tys.push(item);
@@ -62,7 +62,7 @@ impl<'r> Checker<'r> {
         elem_tys.extend(written.into_iter().map(|(_, ty)| ty));
         if holds_dynamic && !elem_tys.is_empty() {
             return Type::array(
-                Type::Dynamic,
+                Type::Unknown,
                 &mut *std::sync::Arc::make_mut(&mut self.ty_table),
             );
         }
@@ -77,13 +77,13 @@ impl<'r> Checker<'r> {
                     )
                 } else {
                     Type::array(
-                        Type::Dynamic,
+                        Type::Unknown,
                         &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                     )
                 }
             } else {
                 Type::array(
-                    Type::Dynamic,
+                    Type::Unknown,
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 )
             }
@@ -148,7 +148,7 @@ impl<'r> Checker<'r> {
                         self.cursor.current_scope = scope;
                     }
                     let narrowings = self.match_arm_narrowings(rec, subject, case, bind);
-                    let mut ty = Type::Dynamic;
+                    let mut ty = Type::Unknown;
                     self.with_narrowings(&narrowings, |checker| {
                         ty = checker.infer_type(rec, *e, bind);
                     });
@@ -171,7 +171,7 @@ impl<'r> Checker<'r> {
         let non_never: Vec<Type> = tys.iter().filter(|t| !t.is_never()).cloned().collect();
         if non_never.is_empty() {
             if tys.is_empty() {
-                Type::Dynamic
+                Type::Unknown
             } else {
                 Type::Never
             }

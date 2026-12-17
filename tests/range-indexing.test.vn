@@ -16,7 +16,7 @@ await describe("88 range indexing", async () => {
         expect(head[0]).toBe(10);
         expect(head[1]).toBe(20);
     });
-    await it("Range indexing with dynamic variable bounds", async () => {
+    await it("Range indexing with unknown variable bounds", async () => {
         const fruits = ["apple", "banana", "cherry", "date", "elderberry"];
         const start = 1;
         const end = 4;

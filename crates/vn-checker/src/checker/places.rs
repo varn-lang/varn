@@ -142,7 +142,7 @@ impl<'r> Checker<'r> {
                 .get(&id)
                 .copied()
                 .or_else(|| bind.arena.get(id).ty)
-                .unwrap_or(Type::Dynamic);
+                .unwrap_or(Type::Unknown);
         }
         let held = self.narrow.narrowed.remove(place);
         self.mark_infer_env_dirty();

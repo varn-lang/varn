@@ -35,7 +35,7 @@ class Kid extends Base {
     }
 }
 
-function callDyn(f: dynamic, x: int, y: int): int {
+function callDyn(f: unknown, x: int, y: int): int {
     return (f as (a: int, b: int) => int)(x, y)
 }
 
@@ -52,8 +52,8 @@ await describe("211 static methods dispatch direct", async () => {
         expect(Calc.greet("mars")).toBe("hi mars")
     })
 
-    await it("dynamic args are shaped", async () => {
-        const d: dynamic = 21
+    await it("unknown args are shaped", async () => {
+        const d: unknown = 21
         expect(Calc.add(d as int, 21)).toBe(42)
         expect(callDyn(Calc.add, 21, 21)).toBe(42)
     })

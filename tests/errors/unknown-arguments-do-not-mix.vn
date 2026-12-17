@@ -4,7 +4,7 @@ class Box<T> {
     constructor(public value: T) {}
 }
 
-function swap(a: dynamic, b: dynamic): void {
+function swap(a: unknown, b: unknown): void {
     if (a is Box && b is Box) {
         a.value = b.value
     }

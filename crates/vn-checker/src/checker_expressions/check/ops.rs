@@ -23,7 +23,7 @@ impl<'r> Checker<'r> {
             self.require_condition(rec, operand, bind);
         } else {
             let operand_ty = self.infer_type(rec, operand, bind);
-            if self.reject_dynamic_operand(&operand_ty, "operate on", arena.expr(expr).range) {
+            if self.reject_unknown_operand(&operand_ty, "operate on", arena.expr(expr).range) {
                 return;
             }
         }
@@ -299,7 +299,7 @@ impl<'r> Checker<'r> {
         }
         self.check_expr(rec, callee, bind);
         let constructed = self.infer_type(rec, callee, bind);
-        self.reject_dynamic_operand(&constructed, "construct from", range);
+        self.reject_unknown_operand(&constructed, "construct from", range);
         if matches!(self.ty_table.get(constructed.0), vn_core::TypeKind::Fn(_)) {
             self.emit(
                 vn_core::Diagnostic::error(

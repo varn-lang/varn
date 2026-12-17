@@ -244,7 +244,7 @@ impl<'r> Checker<'r> {
                             .type_ann
                             .as_ref()
                             .map(|node| self.resolve_type_node_cached(node, bind))
-                            .unwrap_or(Type::Dynamic);
+                            .unwrap_or(Type::Unknown);
 
                         if param_ty.is_error()
                             && let Some(ref class_name) = self.cursor.current_class

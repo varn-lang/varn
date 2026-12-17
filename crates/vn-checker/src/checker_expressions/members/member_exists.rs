@@ -76,7 +76,7 @@ impl<'r> Checker<'r> {
         let ty_kind = self.ty_table.get(ty.0);
         let res = match ty_kind {
             TypeKind::Primitive(
-                vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error,
+                vn_core::LangPrimitive::Unknown | vn_core::LangPrimitive::Error,
             ) => true,
             TypeKind::Primitive(vn_core::LangPrimitive::Never) => false,
             TypeKind::Primitive(vn_core::LangPrimitive::Str) => {

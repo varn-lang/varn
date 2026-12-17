@@ -43,7 +43,7 @@ impl<'r> Checker<'r> {
         self.narrow.namespace_bases.remove(&object);
         if computed {
             let indexed_ty = self.infer_type(rec, object, bind);
-            if self.reject_dynamic_operand(&indexed_ty, "index", *range) {
+            if self.reject_unknown_operand(&indexed_ty, "index", *range) {
                 self.check_expr(rec, property, bind);
                 return;
             }
@@ -74,7 +74,7 @@ impl<'r> Checker<'r> {
         let prop_name = prop_name.as_str();
 
         let obj_ty = self.infer_type(rec, object, bind);
-        if self.reject_dynamic_operand(&obj_ty, "access a member of", *range) {
+        if self.reject_unknown_operand(&obj_ty, "access a member of", *range) {
             return;
         }
         if optional {

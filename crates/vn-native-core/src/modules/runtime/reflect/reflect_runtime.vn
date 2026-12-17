@@ -1,20 +1,20 @@
 // runtime:reflect — low-level host reflection operations.
 @capability()
 export declare function defineMetadata$(
-    metadataKey: dynamic,
-    metadataValue: dynamic,
-    target: dynamic,
+    metadataKey: unknown,
+    metadataValue: unknown,
+    target: unknown,
 ): void;
 @capability()
-export declare function getMetadata$(metadataKey: dynamic, target: dynamic): dynamic;
+export declare function getMetadata$(metadataKey: unknown, target: unknown): unknown;
 @capability()
-export declare function hasMetadata$(metadataKey: dynamic, target: dynamic): bool;
+export declare function hasMetadata$(metadataKey: unknown, target: unknown): bool;
 
 @capability()
 export declare function createMetaKey$(): str;
 @capability()
-export declare function setMetaKey$(metaId: str, target: dynamic, value: dynamic): void;
+export declare function setMetaKey$(metaId: str, target: unknown, value: unknown): void;
 @capability()
-export declare function getMetaKey$(metaId: str, target: dynamic): dynamic;
+export declare function getMetaKey$(metaId: str, target: unknown): unknown;
 @capability()
-export declare function hasMetaKey$(metaId: str, target: dynamic): bool;
+export declare function hasMetaKey$(metaId: str, target: unknown): bool;

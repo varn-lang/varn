@@ -91,7 +91,7 @@ impl Type {
             TypeKind::Union(list) => {
                 let members: Vec<CheckerTyId> = table.get_list(list).to_vec();
                 let dynamic_array = {
-                    let arr = Type::array(Type::Dynamic, table);
+                    let arr = Type::array(Type::Unknown, table);
                     arr.0
                 };
                 let mut kept: Vec<CheckerTyId> = Vec::with_capacity(members.len());

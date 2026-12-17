@@ -26,7 +26,7 @@ function processTruthy(val: str?): bool {
 }
 
 // 4. Narrowing con is sobre tipos primitivos
-function processTypeof(val: dynamic): str {
+function processTypeof(val: unknown): str {
     if(val is str) {
         return val.toUpperCase();
     } else if(val is int) {

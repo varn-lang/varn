@@ -13,7 +13,7 @@ impl<'r> Checker<'r> {
     ) {
         use vn_core::ast::Pattern;
         if !matches!(pattern, Pattern::Identifier { .. })
-            && self.reject_dynamic_operand(value_ty, "destructure", *pattern.range())
+            && self.reject_unknown_operand(value_ty, "destructure", *pattern.range())
         {
             return;
         }

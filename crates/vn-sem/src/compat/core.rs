@@ -21,11 +21,11 @@ pub fn types_compatible(
 }
 
 pub(super) fn unknown_shortcut(declared: &Type, inferred: &Type) -> Option<bool> {
-    if declared.is_error() || inferred.is_error() || declared.is_dynamic() {
+    if declared.is_error() || inferred.is_error() || declared.is_unknown() {
         Some(true)
-    } else if *declared == Type::Unknown {
+    } else if *declared == Type::Undetermined {
         Some(*inferred == Type::Never)
-    } else if inferred.is_dynamic() {
+    } else if inferred.is_unknown() {
         Some(false)
     } else {
         None
@@ -120,13 +120,13 @@ pub(super) fn types_compatible_impl(
     let result = match (d, i) {
         (TypeKind::Primitive(vn_core::LangPrimitive::Error), _)
         | (_, TypeKind::Primitive(vn_core::LangPrimitive::Error))
-        | (TypeKind::Primitive(vn_core::LangPrimitive::Dynamic), _) => true,
+        | (TypeKind::Primitive(vn_core::LangPrimitive::Unknown), _) => true,
 
-        (_, TypeKind::Primitive(vn_core::LangPrimitive::Dynamic)) => false,
+        (_, TypeKind::Primitive(vn_core::LangPrimitive::Unknown)) => false,
 
         (_, TypeKind::Primitive(vn_core::LangPrimitive::Never)) => true,
 
-        (TypeKind::Primitive(vn_core::LangPrimitive::Unknown), _) => false,
+        (TypeKind::Primitive(vn_core::LangPrimitive::Undetermined), _) => false,
 
         (a, b) if a == b => true,
 

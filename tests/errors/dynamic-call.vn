@@ -1,3 +1,0 @@
-// expect: error[VN3033]
-const f: dynamic = 5
-const v = f(1)

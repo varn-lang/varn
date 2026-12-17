@@ -54,7 +54,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> Option<Type> {
         if let Some(given) = self.expected_for(right)
-            && !given.is_dynamic()
+            && !given.is_unknown()
         {
             return Some(given);
         }

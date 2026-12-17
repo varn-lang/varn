@@ -103,7 +103,7 @@ impl<'r> Checker<'r> {
     ) {
         self.check_expr(rec, right, bind);
         let right_ty = self.infer_type(rec, right, bind);
-        let right_ty = if self.reject_dynamic_operand(
+        let right_ty = if self.reject_unknown_operand(
             &right_ty,
             "iterate over",
             self.ast_arena.expr(right).range,

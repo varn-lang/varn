@@ -46,7 +46,7 @@ crate::named_enum! {
         UntypedEmptyArray = 3030 => "untyped-empty-array",
         UnusedTask = 3031 => "unused-task",
         InvalidWithEntry = 3032 => "invalid-with-entry",
-        DynamicNeedsCast = 3033 => "dynamic-needs-cast",
+        UnknownNeedsCast = 3033 => "unknown-needs-cast",
         AwaitHasNoEffect = 3034 => "await-has-no-effect",
         DuplicateRecordField = 3035 => "duplicate-record-field",
         IsNeedsRuntimeType = 3036 => "is-needs-runtime-type",

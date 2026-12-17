@@ -36,8 +36,8 @@ impl<'r> Checker<'r> {
         self.check_expr(rec, end, bind);
         let lo = self.infer_type(rec, start, bind).apparent(&self.ty_table);
         let hi = self.infer_type(rec, end, bind).apparent(&self.ty_table);
-        let lo_dynamic = self.reject_dynamic_operand(&lo, "build a range from", range);
-        let hi_dynamic = self.reject_dynamic_operand(&hi, "build a range from", range);
+        let lo_dynamic = self.reject_unknown_operand(&lo, "build a range from", range);
+        let hi_dynamic = self.reject_unknown_operand(&hi, "build a range from", range);
         if lo_dynamic || hi_dynamic {
             return;
         }

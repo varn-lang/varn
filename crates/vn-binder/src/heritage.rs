@@ -22,7 +22,7 @@ impl<'r> super::Binder<'r> {
         ) {
             self.infer_expr_type_self(expr)
         } else {
-            Type::Dynamic
+            Type::Unknown
         }
     }
 

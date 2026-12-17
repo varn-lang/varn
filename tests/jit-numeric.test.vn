@@ -16,7 +16,7 @@ function nmWindowed(x: float): float {
     return r
 }
 
-function nmConvert(x: float, d: dynamic): int {
+function nmConvert(x: float, d: unknown): int {
     const a = x as int
     const b = d as int
     return a + b

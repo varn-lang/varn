@@ -30,7 +30,7 @@ namespace Metric {
     export function shape(): Shape {
         return { w: 7 }
     }
-    export function isItem(x: dynamic): bool {
+    export function isItem(x: unknown): bool {
         return x is Item
     }
     export namespace Fine {

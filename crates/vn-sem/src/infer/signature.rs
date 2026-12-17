@@ -74,7 +74,7 @@ pub fn build_method_params(
                 .type_ann
                 .as_ref()
                 .map(|m| resolve_type_node(m, ctx, table))
-                .unwrap_or(Type::Dynamic);
+                .unwrap_or(Type::Unknown);
             if p.is_rest && !matches!(table.get(ty.0), TypeKind::Array(_)) {
                 ty = Type::array(ty, table);
             }

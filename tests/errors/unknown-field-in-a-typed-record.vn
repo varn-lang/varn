@@ -1,0 +1,5 @@
+// expect: error[VN3001]
+function wrap(loose: unknown): { a: int } {
+    const wrapped: { a: int } = { a: loose };
+    return wrapped;
+}

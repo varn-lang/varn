@@ -136,7 +136,7 @@ impl<'a> CallTypeCtx<'a> {
             | ExprKind::Try { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
-            | ExprKind::MetaAccess { .. } => Some(Type::Dynamic),
+            | ExprKind::MetaAccess { .. } => Some(Type::Unknown),
         }
     }
 }

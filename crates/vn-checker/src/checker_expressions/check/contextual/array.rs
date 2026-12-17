@@ -147,7 +147,7 @@ impl<'r> Checker<'r> {
                 ArrayEl::Spread(e) => {
                     self.check_expr(rec, *e, bind);
                     let spread_ty = self.infer_type(rec, *e, bind);
-                    if self.reject_dynamic_operand(
+                    if self.reject_unknown_operand(
                         &spread_ty,
                         "spread",
                         self.ast_arena.expr(*e).range,

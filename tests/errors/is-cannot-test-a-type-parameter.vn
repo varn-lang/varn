@@ -1,6 +1,6 @@
 // expect: error[VN3036]
 class Box<T> {
-    holds(value: dynamic): bool {
+    holds(value: unknown): bool {
         return value is T
     }
 }

@@ -1,6 +1,6 @@
 // expect: error[VN4401]
 import { FunctionRef } from "std:reflect";
-function strDeco(fn: FunctionRef, ctx: dynamic): str {
+function strDeco(fn: FunctionRef, ctx: unknown): str {
     return "nope";
 }
 

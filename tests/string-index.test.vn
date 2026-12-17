@@ -12,7 +12,7 @@ function countB(text: str): int {
 function at(text: str, i: int): str {
     return text[i]
 }
-function failure(run: () => dynamic): str {
+function failure(run: () => unknown): str {
     try {
         run();
         return "no error"

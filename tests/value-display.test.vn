@@ -24,7 +24,7 @@ await describe("266 value display", async () => {
     });
 
     await it("a cyclic value does not recurse forever", async () => {
-        const loop: dynamic[] = [];
+        const loop: unknown[] = [];
         loop.push(loop);
         expect(`${loop}`).toBe("[[Circular]]");
     });

@@ -7,11 +7,11 @@ type Pet = Dog | str
 type Ids = int[]
 type Tree = int | Tree[]
 
-function arrays(v: dynamic): str {
+function arrays(v: unknown): str {
     return `${v is int[]} ${v is str[]} ${v is u8[]} ${v is u64[]} ${v is Ids} ${v is Dog[]} ${v is Tree[]}`
 }
 
-function aliases(v: dynamic): str {
+function aliases(v: unknown): str {
     return `${v is Hound} ${v is Pet}`
 }
 
@@ -37,26 +37,26 @@ await describe("`is` asks whether the value is of the whole type", async () => {
 
     await it("an empty array is still of its own type", async () => {
         const words: str[] = [];
-        const loose: dynamic[] = [];
+        const loose: unknown[] = [];
         expect(arrays(words)).toBe("false true false false false false false");
         expect(arrays(loose)).toBe("false false false false false false false");
     });
 
     await it("what a value is does not change with who asks first", async () => {
         const words: str[] = ["a"];
-        const held: dynamic = words;
-        expect(`${held is int[]} ${held is dynamic[]} ${held is str[]}`).toBe("false false true");
+        const held: unknown = words;
+        expect(`${held is int[]} ${held is unknown[]} ${held is str[]}`).toBe("false false true");
     });
 
     await it("in unions, maps and sets", async () => {
-        const mixed: dynamic = ["a", 1];
-        const nothing: dynamic = null;
-        const map: dynamic = new Map<str, int>([["a", 1]]);
-        const set: dynamic = new Set<str>(["a"]);
+        const mixed: unknown = ["a", 1];
+        const nothing: unknown = null;
+        const map: unknown = new Map<str, int>([["a", 1]]);
+        const set: unknown = new Set<str>(["a"]);
         expect(
             `${mixed is str[] | int[]} ${mixed is (str | int)[]} ${nothing is int[] | null}`,
         ).toBe("false true true");
-        const empty: dynamic = new Map<str, int>();
+        const empty: unknown = new Map<str, int>();
         expect(`${empty is Map<str, int>} ${empty is Map<int, str>}`).toBe("true false");
         expect(
             `${map is Map<str,

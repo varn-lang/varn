@@ -60,12 +60,12 @@ impl CheckerTyTable {
                 TypeKind::Primitive(LangPrimitive::Never),
             ),
             (
-                CheckerTyId::DYNAMIC,
-                TypeKind::Primitive(LangPrimitive::Dynamic),
-            ),
-            (
                 CheckerTyId::UNKNOWN,
                 TypeKind::Primitive(LangPrimitive::Unknown),
+            ),
+            (
+                CheckerTyId::UNDETERMINED,
+                TypeKind::Primitive(LangPrimitive::Undetermined),
             ),
             (
                 CheckerTyId::ERROR,

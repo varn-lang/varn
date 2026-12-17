@@ -1,6 +1,6 @@
 // runtime:csv — low-level host CSV operations.
 @capability()
 @decodes("parse-csv-typed")
-export declare function parse$(text: str, delimiter: str, hasHeader: bool, trim: bool): dynamic;
+export declare function parse$(text: str, delimiter: str, hasHeader: bool, trim: bool): unknown;
 @capability()
-export declare function stringify$(data: dynamic, delimiter: str): str;
+export declare function stringify$(data: unknown, delimiter: str): str;

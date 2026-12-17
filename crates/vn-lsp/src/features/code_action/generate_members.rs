@@ -32,7 +32,7 @@ pub fn generate_class_member_actions(
         match member {
             ClassMember::Property { key, type_ann, .. } => {
                 let ty_str = type_ann.as_ref().map_or_else(
-                    || vn_core::LangPrimitive::Dynamic.name().to_owned(),
+                    || vn_core::LangPrimitive::Unknown.name().to_owned(),
                     |t| state.source_text(t.range).to_owned(),
                 );
                 fields.push((state.name(*key).to_owned(), ty_str));

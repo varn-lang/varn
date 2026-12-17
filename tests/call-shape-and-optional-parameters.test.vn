@@ -20,7 +20,7 @@ class Acc {
     omit(n: int, k: int = 2): int {
         return n + k
     }
-    loose(v: dynamic): str {
+    loose(v: unknown): str {
         return v::type
     }
     half(x: float?): str {
@@ -141,7 +141,7 @@ function callMethods(a: Acc, i: int): int {
 function callValues(f: (n: int?) => int, i: int): int {
     return f(i) + f(null)
 }
-function imported(init: dynamic): str {
+function imported(init: unknown): str {
     try {
         const h = new Headers(init as Map<str, str>?);
         return h.get("a") ?? "absent"

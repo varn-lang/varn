@@ -96,7 +96,7 @@ pub(super) fn infer_member_type(
         Some(&vn_sem::bind::BindView::new(bind, checker.resolver).settled(&rec.symbol_types)),
         &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
     );
-    if inferred == Type::Dynamic {
+    if inferred == Type::Unknown {
         Type::Error
     } else {
         inferred

@@ -7,7 +7,7 @@ mod contextual;
 mod control;
 mod data_fields;
 mod destructure_assign;
-mod dynamic_use;
+mod unknown_use;
 mod erased_args;
 mod exhaustiveness;
 mod is_target;
@@ -287,7 +287,7 @@ impl<'r> Checker<'r> {
                 self.check_expr(rec, *argument, bind);
                 self.require_value(rec, *argument, bind);
                 let spread = self.infer_type(rec, *argument, bind);
-                self.reject_dynamic_operand(&spread, "spread", arena.expr(*argument).range);
+                self.reject_unknown_operand(&spread, "spread", arena.expr(*argument).range);
             }
 
             ExprKind::Pipeline { left, right } => self.check_pipeline(rec, *left, *right, bind),

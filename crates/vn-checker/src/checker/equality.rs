@@ -85,7 +85,7 @@ impl Checker<'_> {
             return false;
         }
         let holds = match self.ty_table.get(ty.0) {
-            TypeKind::Primitive(p) => !matches!(p, LangPrimitive::Dynamic | LangPrimitive::Error),
+            TypeKind::Primitive(p) => !matches!(p, LangPrimitive::Unknown | LangPrimitive::Error),
             TypeKind::Tuple(list) => self
                 .ty_table
                 .get_list(list)

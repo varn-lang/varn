@@ -62,7 +62,7 @@ await describe("Csv.parse reads each cell as the declared type", async () => {
     await it("keeps its element type when it has no rows", async () => {
         const rows = Csv.parse<Row>("zip,name,qty,price,ok,note");
         expect(refuses(() => {
-            (rows as dynamic) as str[];
+            (rows as unknown) as str[];
         })).toBe(true);
     });
 

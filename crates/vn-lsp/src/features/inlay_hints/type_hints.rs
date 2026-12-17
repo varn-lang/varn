@@ -265,7 +265,7 @@ fn worth_hinting(state: &DocumentState, ty: &vn_sem::types::Type) -> bool {
         state.db.ty_kind(ty),
         TypeKind::Primitive(
             vn_core::LangPrimitive::Void
-                | vn_core::LangPrimitive::Dynamic
+                | vn_core::LangPrimitive::Unknown
                 | vn_core::LangPrimitive::Error
         )
     )

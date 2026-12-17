@@ -19,10 +19,10 @@ pub(super) fn simple_types_compatible(
     match (table.get(declared.0), table.get(inferred.0)) {
         (TypeKind::Primitive(P::Error), _)
         | (_, TypeKind::Primitive(P::Error))
-        | (TypeKind::Primitive(P::Dynamic), _) => true,
-        (_, TypeKind::Primitive(P::Dynamic)) => false,
+        | (TypeKind::Primitive(P::Unknown), _) => true,
+        (_, TypeKind::Primitive(P::Unknown)) => false,
         (_, TypeKind::Primitive(P::Never)) => true,
-        (TypeKind::Primitive(P::Unknown), _) => false,
+        (TypeKind::Primitive(P::Undetermined), _) => false,
         (a, b) if a == b => true,
         _ => false,
     }

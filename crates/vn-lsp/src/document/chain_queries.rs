@@ -77,7 +77,7 @@ fn summary_of(
     }
 }
 
-const DYNAMIC: &str = vn_core::LangPrimitive::Dynamic.name();
+const UNKNOWN_NAME: &str = vn_core::LangPrimitive::Unknown.name();
 
 impl DocumentState {
     pub fn offset_at_line_col(&self, line: u32, col: u32) -> u32 {
@@ -107,7 +107,7 @@ impl DocumentState {
                 parent_name: self
                     .db
                     .decl_name(&res.receiver_ty)
-                    .unwrap_or_else(|| DYNAMIC.to_string()),
+                    .unwrap_or_else(|| UNKNOWN_NAME.to_string()),
             });
         }
 
@@ -134,13 +134,13 @@ impl DocumentState {
                         };
 
                         if let Some(res) = self.db.member_resolutions.get(&tok.offset) {
-                            let clean_parent = if !parent_name.is_empty() && parent_name != DYNAMIC
+                            let clean_parent = if !parent_name.is_empty() && parent_name != UNKNOWN_NAME
                             {
                                 parent_name
                             } else {
                                 self.db
                                     .decl_name(&res.receiver_ty)
-                                    .unwrap_or_else(|| DYNAMIC.to_string())
+                                    .unwrap_or_else(|| UNKNOWN_NAME.to_string())
                             };
                             return Some(ChainResult::Member {
                                 member: summary_from_resolution(res),
@@ -239,12 +239,12 @@ impl DocumentState {
         let tok_idx_opt = self.tokens.iter().position(|t| t.offset == tok.offset);
         let tok_idx = match tok_idx_opt {
             Some(i) if i >= 2 => i,
-            None | Some(_) => return DYNAMIC.to_string(),
+            None | Some(_) => return UNKNOWN_NAME.to_string(),
         };
 
         let dot_tok = &self.tokens[tok_idx - 1];
         if dot_tok.kind != TokenKind::Dot && dot_tok.kind != TokenKind::QuestionDot {
-            return DYNAMIC.to_string();
+            return UNKNOWN_NAME.to_string();
         }
 
         let prev_tok = &self.tokens[tok_idx - 2];
@@ -269,7 +269,7 @@ impl DocumentState {
             return self.lexeme(prev_tok).to_owned();
         }
 
-        DYNAMIC.to_string()
+        UNKNOWN_NAME.to_string()
     }
 
     pub fn member_at_pos(
@@ -283,7 +283,7 @@ impl DocumentState {
             let parent = self
                 .db
                 .decl_name(&res.receiver_ty)
-                .unwrap_or_else(|| DYNAMIC.to_string());
+                .unwrap_or_else(|| UNKNOWN_NAME.to_string());
             return Some((parent, summary_from_resolution(res)));
         }
 

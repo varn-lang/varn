@@ -1,3 +1,0 @@
-// expect: error[VN3001]
-const d: dynamic = 5
-const n: int = d

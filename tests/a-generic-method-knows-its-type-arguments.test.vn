@@ -3,8 +3,8 @@ import { Shelf, Holder, isStr, isInt } from "./helpers/generic-methods.vn";
 
 let received = 0
 
-function counted(_target: dynamic, _context: dynamic): dynamic {
-    return function (...args: dynamic[]): dynamic {
+function counted(_target: unknown, _context: unknown): unknown {
+    return function (...args: unknown[]): unknown {
         received = args.length
         return ""
     }

@@ -94,7 +94,7 @@ pub(crate) fn type_name(obj: VmValue, heap: &Heap) -> String {
         ),
         Some(HeapObj::EnumVariant(ev)) => ev.def.enum_name.to_string(),
         Some(other) => other.tag().name().into(),
-        None => vn_core::LangPrimitive::Dynamic.name().into(),
+        None => vn_core::LangPrimitive::Unknown.name().into(),
     }
 }
 

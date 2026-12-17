@@ -1,0 +1,4 @@
+// expect: error[VN3002]
+function show(value: dynamic): str {
+    return "x";
+}

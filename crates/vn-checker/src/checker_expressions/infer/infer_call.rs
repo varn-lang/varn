@@ -63,7 +63,7 @@ impl<'r> Checker<'r> {
             | ExprKind::Match { .. }
             | ExprKind::Is { .. }
             | ExprKind::With { .. }
-            | ExprKind::MetaAccess { .. } => return Type::Dynamic,
+            | ExprKind::MetaAccess { .. } => return Type::Unknown,
         };
 
         if matches!(arena.expr(callee).kind, ExprKind::Super) {

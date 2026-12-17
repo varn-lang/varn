@@ -1,5 +1,5 @@
 export function seen<T>(): str {
     const out: T[] = []
-    const d: dynamic = out
+    const d: unknown = out
     return `${d is str[]} ${d is int[]}`
 }

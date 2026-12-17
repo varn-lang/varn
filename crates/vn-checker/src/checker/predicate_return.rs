@@ -102,7 +102,7 @@ impl<'r> Checker<'r> {
             .narrowed_type(&place)
             .or_else(|| rec.symbol_types.get(&subject).copied())
             .or_else(|| bind.arena.get(subject).ty)
-            .unwrap_or(Type::Dynamic);
+            .unwrap_or(Type::Unknown);
         if held.is_never() || self.types_compatible_cached(&target, &held, Some(bind)) {
             return;
         }
@@ -190,7 +190,7 @@ impl<'r> Checker<'r> {
             .or_else(|| self.narrowed_type(&place))
             .or_else(|| rec.symbol_types.get(&subject).copied())
             .or_else(|| bind.arena.get(subject).ty)
-            .unwrap_or(Type::Dynamic)
+            .unwrap_or(Type::Unknown)
     }
 
     fn never_the_target(&mut self, held: Type, target: Type, bind: &BindResult) -> bool {
@@ -205,7 +205,7 @@ impl<'r> Checker<'r> {
                 .into_iter()
                 .all(|member| self.never_the_target(member, target, bind));
         }
-        !held.is_dynamic()
+        !held.is_unknown()
             && !self.types_compatible_cached(&target, &held, Some(bind))
             && !self.types_compatible_cached(&held, &target, Some(bind))
     }

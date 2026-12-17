@@ -234,7 +234,7 @@ impl<'r> Checker<'r> {
                     }
                     self.check_expr(rec, *argument, bind);
                     let spread = self.infer_type(rec, *argument, bind);
-                    self.reject_dynamic_operand(
+                    self.reject_unknown_operand(
                         &spread,
                         "spread",
                         self.ast_arena.expr(*argument).range,

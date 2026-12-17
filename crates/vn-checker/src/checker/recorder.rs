@@ -122,7 +122,7 @@ impl Recorder {
                 self.expr_types
                     .entry(sym.offset)
                     .or_insert_with(|| ExprInfo {
-                        ty: sym.ty.unwrap_or(Type::Dynamic),
+                        ty: sym.ty.unwrap_or(Type::Unknown),
                         symbol_id: Some(id),
                     });
             }

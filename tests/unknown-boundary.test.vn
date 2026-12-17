@@ -1,0 +1,489 @@
+import { describe, it, expect } from "std:test";
+
+function failed(f: () => void): bool {
+    try {
+        f()
+        return false
+    } catch {
+        return true
+    }
+}
+
+class Holder {
+    name: str = ""
+    on: bool = false
+}
+
+function declStr(d: unknown): int {
+    const s: str = d as str
+    return s.length
+}
+
+function declBool(d: unknown): bool {
+    const b: bool = d as bool
+    return b
+}
+
+function assignStr(d: unknown): int {
+    let s = "a"
+    s = d as str
+    return s.length
+}
+
+function fieldStr(d: unknown): int {
+    const h = new Holder()
+    h.name = d as str
+    return h.name.length
+}
+
+function fieldBool(d: unknown): bool {
+    const h = new Holder()
+    h.on = d as bool
+    return h.on
+}
+
+function retStr(d: unknown): str {
+    return d as str
+}
+function retBool(d: unknown): bool {
+    return d as bool
+}
+
+class Returner {
+    name(d: unknown): str {
+        return d as str
+    }
+}
+
+const arrowStr = (d: unknown): str => d as str
+
+function lenOf(s: str): int {
+    return s.length
+}
+function pick(a: int, flag: bool): int {
+    return flag ? a : 0
+}
+function passStr(d: unknown): int {
+    return lenOf(d as str)
+}
+function passBool(d: unknown): int {
+    return pick(7, d as bool)
+}
+function identity<T>(x: T): T {
+    return x
+}
+
+class Taker {
+    label: str
+    constructor(label: str) {
+        this.label = label
+    }
+    measure(s: str): int {
+        return s.length
+    }
+}
+
+const arrowLen = (s: str): int => s.length
+
+function optStr(d: unknown): str {
+    const s: str? = d as str?
+    return s ?? "none"
+}
+
+function optBool(d: unknown): bool {
+    const b: bool? = d as bool?
+    return b ?? false
+}
+
+function optArg(s: str?): int {
+    return (s ?? "").length
+}
+function passOpt(d: unknown): int {
+    return optArg(d as str?)
+}
+function retOpt(d: unknown): str? {
+    return d as str?
+}
+
+function messageOf(f: () => void): str {
+    try {
+        f()
+        return "none"
+    } catch(e) {
+        return e.message
+    }
+}
+
+function kindOf(f: () => void): str {
+    try {
+        f()
+        return "none"
+    } catch(e) {
+        if(e is TypeError) {
+            return "TypeError"
+        }
+        return "Error"
+    }
+}
+
+class Animal {
+    legs: int = 4
+}
+
+class Dog extends Animal {
+    name: str = "rex"
+}
+
+class Rock {
+    weight: int = 9
+}
+
+function legsOf(a: Animal): int {
+    return a.legs
+}
+function declAnimal(d: unknown): int {
+    const a: Animal = d as Animal
+    return a.legs
+}
+function passAnimal(d: unknown): int {
+    return legsOf(d as Animal)
+}
+function castAnimal(d: unknown): int {
+    return (d as Animal).legs
+}
+function optAnimal(d: unknown): bool {
+    const a: Animal? = d as Animal?
+    return a == null
+}
+
+class Reading {
+    count: int = 0
+    ratio: float = 0.0
+}
+
+function declInt(d: unknown): int {
+    const n: int = d as int
+    return n + 1
+}
+function declFloat(d: unknown): float {
+    const f: float = d as float
+    return f / 2.0
+}
+function optInt(d: unknown): int {
+    const n: int? = d as int?
+    return n ?? -1
+}
+function optFloat(d: unknown): float {
+    const f: float? = d as float?
+    return f ?? -1.0
+}
+function keepInt(d: unknown): int? {
+    return d as int?
+}
+function retInt(d: unknown): int {
+    return d as int
+}
+function double(f: float): float {
+    return f * 2.0
+}
+function passFloat(d: unknown): float {
+    return double(d as float)
+}
+function fieldInt(d: unknown): int {
+    const r = new Reading()
+    r.count = d as int
+    return r.count
+}
+function fieldFloat(d: unknown): float {
+    const r = new Reading()
+    r.ratio = d as float
+    return r.ratio
+}
+
+function asStr(d: unknown): str {
+    return d as str
+}
+function asBool(d: unknown): bool {
+    return d as bool
+}
+
+await describe("162 unknown boundary", async () => {
+    await it("as str accepts strings and rejects everything else", async () => {
+        expect(asStr("hola").length).toBe(4)
+        expect(asStr("ñandú").length).toBe(5)
+        expect(failed(() => {
+            asStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            asStr(true)
+        })).toBe(true)
+        expect(failed(() => {
+            asStr(null)
+        })).toBe(true)
+        expect(failed(() => {
+            asStr([1, 2])
+        })).toBe(true)
+    })
+
+    await it("as bool accepts booleans and rejects everything else", async () => {
+        expect(asBool(true)).toBe(true)
+        expect(asBool(false)).toBe(false)
+        expect(failed(() => {
+            asBool(1)
+        })).toBe(true)
+        expect(failed(() => {
+            asBool("true")
+        })).toBe(true)
+        expect(failed(() => {
+            asBool(null)
+        })).toBe(true)
+    })
+
+    await it("a typed declaration checks what it receives from unknown", async () => {
+        expect(declStr("hola")).toBe(4)
+        expect(declBool(true)).toBe(true)
+        expect(failed(() => {
+            declStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            declStr(null)
+        })).toBe(true)
+        expect(failed(() => {
+            declBool(1)
+        })).toBe(true)
+    })
+
+    await it("assignments and field stores check too", async () => {
+        expect(assignStr("hola")).toBe(4)
+        expect(fieldStr("hola")).toBe(4)
+        expect(fieldBool(true)).toBe(true)
+        expect(failed(() => {
+            assignStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            fieldStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            fieldBool("yes")
+        })).toBe(true)
+    })
+
+    await it("a typed return checks what it hands back", async () => {
+        expect(retStr("hola").length).toBe(4)
+        expect(retBool(false)).toBe(false)
+        expect(new Returner().name("ab").length).toBe(2)
+        expect(arrowStr("abc").length).toBe(3)
+        expect(failed(() => {
+            retStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            retBool("no")
+        })).toBe(true)
+        expect(failed(() => {
+            new Returner().name(5)
+        })).toBe(true)
+        expect(failed(() => {
+            arrowStr(5)
+        })).toBe(true)
+    })
+
+    await it("typed parameters check unknown arguments", async () => {
+        expect(passStr("hola")).toBe(4)
+        expect(passBool(true)).toBe(7)
+        expect(failed(() => {
+            passStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            passBool("x")
+        })).toBe(true)
+        const d: unknown = 5
+        const ok: unknown = "abc"
+        expect(new Taker(ok as str).label.length).toBe(3)
+        expect(new Taker("t").measure(ok as str)).toBe(3)
+        expect(arrowLen(ok as str)).toBe(3)
+        expect(failed(() => {
+            new Taker(d as str)
+        })).toBe(true)
+        expect(failed(() => {
+            new Taker("t").measure(d as str)
+        })).toBe(true)
+        expect(failed(() => {
+            arrowLen(d as str)
+        })).toBe(true)
+        expect(identity(d)).toBe(5)
+    })
+
+    await it("nullable targets take null or the type, nothing else", async () => {
+        expect(optStr(null)).toBe("none")
+        expect(optStr("ab")).toBe("ab")
+        expect(optBool(null)).toBe(false)
+        expect(optBool(true)).toBe(true)
+        expect(passOpt(null)).toBe(0)
+        expect(passOpt("abc")).toBe(3)
+        expect(retOpt(null) ?? "n").toBe("n")
+        expect(failed(() => {
+            optStr(5)
+        })).toBe(true)
+        expect(failed(() => {
+            optBool("x")
+        })).toBe(true)
+        expect(failed(() => {
+            passOpt(5)
+        })).toBe(true)
+        expect(failed(() => {
+            retOpt(5)
+        })).toBe(true)
+    })
+
+    await it("a class target takes instances of the class or a subclass", async () => {
+        expect(declAnimal(new Animal())).toBe(4)
+        expect(passAnimal(new Dog())).toBe(4)
+        expect(castAnimal(new Animal())).toBe(4)
+        expect(optAnimal(null)).toBe(true)
+        expect(optAnimal(new Dog())).toBe(false)
+        expect(failed(() => {
+            declAnimal(new Rock())
+        })).toBe(true)
+        expect(failed(() => {
+            declAnimal({ legs: 4 })
+        })).toBe(true)
+        expect(failed(() => {
+            declAnimal(null)
+        })).toBe(true)
+        expect(failed(() => {
+            passAnimal(new Rock())
+        })).toBe(true)
+        expect(failed(() => {
+            castAnimal(5)
+        })).toBe(true)
+        expect(failed(() => {
+            optAnimal(new Rock())
+        })).toBe(true)
+        expect(kindOf(() => {
+            declAnimal(new Rock())
+        })).toBe("TypeError")
+    })
+
+    await it("an int cast takes ints and truncates floats", async () => {
+        expect(declInt(7)).toBe(8)
+        expect(retInt(9)).toBe(9)
+        expect(fieldInt(4)).toBe(4)
+        expect(optInt(null)).toBe(-1)
+        expect(optInt(5)).toBe(5)
+        expect(keepInt(null) == null).toBe(true)
+        expect(keepInt(3.7)).toBe(3)
+        expect(failed(() => {
+            keepInt("x")
+        })).toBe(true)
+        expect(declInt(3.7)).toBe(4)
+        expect(failed(() => {
+            declInt("7")
+        })).toBe(true)
+        expect(failed(() => {
+            declInt(null)
+        })).toBe(true)
+        expect(failed(() => {
+            declInt(true)
+        })).toBe(true)
+        expect(failed(() => {
+            retInt("x")
+        })).toBe(true)
+        expect(failed(() => {
+            fieldInt("x")
+        })).toBe(true)
+        expect(failed(() => {
+            optInt("x")
+        })).toBe(true)
+    })
+
+    await it("float targets take floats, widen ints and reject null", async () => {
+        expect(declFloat(5.0)).toBe(2.5)
+        expect(declFloat(3)).toBe(1.5)
+        expect(passFloat(2)).toBe(4.0)
+        expect(fieldFloat(1.5)).toBe(1.5)
+        expect(optFloat(null)).toBe(-1.0)
+        expect(optFloat(2.5)).toBe(2.5)
+        expect(failed(() => {
+            declFloat(null)
+        })).toBe(true)
+        expect(failed(() => {
+            declFloat("1.5")
+        })).toBe(true)
+        expect(failed(() => {
+            declFloat(true)
+        })).toBe(true)
+        expect(failed(() => {
+            passFloat(null)
+        })).toBe(true)
+        expect(failed(() => {
+            fieldFloat(null)
+        })).toBe(true)
+        expect(failed(() => {
+            optFloat("x")
+        })).toBe(true)
+    })
+
+    await it("an explicit numeric cast still converts", async () => {
+        const d: unknown = 3.7
+        expect(d as int).toBe(3)
+    })
+
+    await it("the failure is a TypeError", async () => {
+        expect(kindOf(() => {
+            asStr(5)
+        })).toBe("TypeError")
+        expect(kindOf(() => {
+            declBool(1)
+        })).toBe("TypeError")
+        expect(kindOf(() => {
+            optStr(5)
+        })).toBe("TypeError")
+        expect(kindOf(() => {
+            asStr("ok")
+        })).toBe("none")
+    })
+
+    await it("a class mismatch names the expected class", async () => {
+        expect(messageOf(() => {
+            declAnimal(new Rock())
+        })).toBe("type mismatch: expected 'Animal', got 'object'")
+        expect(messageOf(() => {
+            declAnimal(5)
+        })).toBe("type mismatch: expected 'Animal', got 'int'")
+        expect(messageOf(() => {
+            optAnimal(new Rock())
+        })).toBe("type mismatch: expected 'Animal?', got 'object'")
+        expect(kindOf(() => {
+            optAnimal(new Rock())
+        })).toBe("TypeError")
+    })
+
+    await it("holds in a hot loop", async () => {
+        let total = 0
+        for(let i = 0; i < 5000; i = i + 1) {
+            total = total + asStr("abc").length
+        }
+        expect(total).toBe(15000)
+        let rejected = 0
+        for(let i = 0; i < 5000; i = i + 1) {
+            if(failed(() => {
+                asStr(i)
+            })) {
+                rejected = rejected + 1
+            }
+        }
+        expect(rejected).toBe(5000)
+    })
+
+    await it("a unknown value is tested explicitly, and interpolation takes any value", async () => {
+        const d: unknown = { a: 1 }
+        let seen = false
+        if(d != null) {
+            seen = true
+        }
+        expect(seen).toBe(true)
+        const xs: unknown[] = [1, "x", null]
+        expect(`${xs[0]}-${xs[1]}-${xs[2]}`).toBe("1-x-null")
+        expect(`v=${null}`).toBe("v=null")
+    })
+})

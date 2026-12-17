@@ -6,7 +6,7 @@ function* numbers(): Generator<int> {
     yield 2;
 }
 
-function* passes(value: dynamic): Generator<dynamic> {
+function* passes(value: unknown): Generator<unknown> {
     yield value;
 }
 

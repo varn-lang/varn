@@ -9,7 +9,7 @@ use vn_sem::bind::BindResult;
 
 fn admits_null(kind: &AstTypeKind) -> bool {
     match kind {
-        TypeKind::Primitive(LangPrimitive::Null | LangPrimitive::Dynamic) => true,
+        TypeKind::Primitive(LangPrimitive::Null | LangPrimitive::Unknown) => true,
         TypeKind::Union(members) => members.iter().any(|m| admits_null(&m.kind)),
         TypeKind::Primitive(_)
         | TypeKind::Unique(..)

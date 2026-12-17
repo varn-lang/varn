@@ -1,4 +1,0 @@
-// expect: error[VN3033]
-async function wait(loose: dynamic): Task<void> {
-    await loose;
-}

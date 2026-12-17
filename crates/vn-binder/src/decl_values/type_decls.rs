@@ -11,7 +11,7 @@ impl<'r> super::super::Binder<'r> {
         let has_type_params = !t.type_params.is_empty();
 
         let ty = if has_type_params {
-            vn_sem::types::Type::Dynamic
+            vn_sem::types::Type::Unknown
         } else if let vn_core::TypeKind::Unique(_, (), base) = t.alias.kind {
             let name = self.declared_type_name(t.id, t.ast_id);
             self.note_type_decl(&name, self.current, t.range);

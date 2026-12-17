@@ -60,8 +60,8 @@ await describe("a record has every field of its type", async () => {
         expect(optional == written).toBe(true);
     });
 
-    await it("or the cast of a dynamic value is refused", async () => {
-        const loose: dynamic = Json.parse<dynamic>("{\"a\":1}");
+    await it("or the cast of a unknown value is refused", async () => {
+        const loose: unknown = Json.parse<unknown>("{\"a\":1}");
         let refused = false;
         try {
             const typed = loose as Required;
@@ -70,7 +70,7 @@ await describe("a record has every field of its type", async () => {
             refused = true;
         }
         expect(refused).toBe(true);
-        const whole: dynamic = Json.parse<dynamic>("{\"a\":1,\"b\":null}");
+        const whole: unknown = Json.parse<unknown>("{\"a\":1,\"b\":null}");
         expect((whole as Required).b).toBe(null);
     });
 });

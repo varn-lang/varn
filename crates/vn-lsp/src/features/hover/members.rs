@@ -5,7 +5,7 @@ use vn_sem::types::DeclKind;
 use super::card::member_kind_label;
 use super::format::{format_summary_member, format_type_params_str};
 
-const DYNAMIC: &str = vn_core::LangPrimitive::Dynamic.name();
+const UNKNOWN_NAME: &str = vn_core::LangPrimitive::Unknown.name();
 
 pub struct MemberSig {
     pub kind: &'static str,
@@ -20,7 +20,7 @@ pub fn format_member_sig(
 ) -> MemberSig {
     let clean_parent = parent_name.trim().trim_end_matches(['.', ')', '(']);
     let has_parent =
-        !clean_parent.is_empty() && clean_parent != DYNAMIC && clean_parent != member.name.as_ref();
+        !clean_parent.is_empty() && clean_parent != UNKNOWN_NAME && clean_parent != member.name.as_ref();
     let name = &member.name;
     let owner = if has_parent {
         clean_parent.to_owned()

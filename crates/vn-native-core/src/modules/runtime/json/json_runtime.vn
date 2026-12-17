@@ -1,6 +1,6 @@
 // runtime:json — low-level host JSON operations.
 @capability()
 @decodes("parse-typed")
-export declare function parse$(text: str): dynamic;
+export declare function parse$(text: str): unknown;
 @capability()
-export declare function stringify$(value: dynamic): str;
+export declare function stringify$(value: unknown): str;

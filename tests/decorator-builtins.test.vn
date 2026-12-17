@@ -75,7 +75,7 @@ function ctxCtor(fn: FunctionRef, ctx: ConstructorContext): FunctionRef {
     return fn;
 }
 
-function ctxProp(target: dynamic, ctx: PropertyContext): void {
+function ctxProp(target: unknown, ctx: PropertyContext): void {
     ctxLog.push(`prop:${ctx.name}:static=${ctx.isStatic}`);
 }
 

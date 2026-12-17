@@ -2,6 +2,6 @@
 class Box<T> {
     constructor(public value: T) {}
 }
-const held: dynamic = new Box<str>("s")
+const held: unknown = new Box<str>("s")
 const box = held as Box<int>
 print(box.value)

@@ -20,7 +20,7 @@ pub fn keyword_hover(kind: TokenKind) -> Option<Hover> {
             "Indica la ausencia intencional de valor de retorno en una función o procedimiento.",
         )),
         TokenKind::Dynamic => Some(make_doc_hover(
-            "type dynamic",
+            "type unknown",
             "Desactiva la verificación estática de tipos para la expresión. Despachado en runtime mediante Inline Caches polimórficos.",
         )),
         TokenKind::Match => Some(make_doc_hover(

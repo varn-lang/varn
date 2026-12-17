@@ -48,8 +48,8 @@ const fn primitive_is_sendable(primitive: LangPrimitive) -> bool {
         | LangPrimitive::Str => true,
         LangPrimitive::Void
         | LangPrimitive::Never
-        | LangPrimitive::Dynamic
         | LangPrimitive::Unknown
+        | LangPrimitive::Undetermined
         | LangPrimitive::Error => false,
     }
 }

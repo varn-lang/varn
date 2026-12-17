@@ -1,7 +1,7 @@
 // expect: error[VN3001]
 
 const words: str[] = []
-const loose: dynamic = words
+const loose: unknown = words
 if (loose is Array) {
     loose.push(42)
 }

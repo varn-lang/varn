@@ -156,7 +156,7 @@ await describe("185 compiled defaults, try/catch and fixed-bound loops", async (
     })
 
     await it("a supplied value of the wrong type is rejected", async () => {
-        const loose: dynamic = "tres"
+        const loose: unknown = "tres"
         let caught = ""
         try {
             stepInt(1, loose as int?)

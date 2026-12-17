@@ -534,7 +534,7 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
 impl fmt::Display for TypeDesc {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            TypeDesc::Any | TypeDesc::Erased => f.write_str("dynamic"),
+            TypeDesc::Any | TypeDesc::Erased => f.write_str("unknown"),
             TypeDesc::Literal(value) => literal::display(value, f),
             TypeDesc::Num(kind) => f.write_str(kind.name()),
             TypeDesc::Bool => f.write_str("bool"),

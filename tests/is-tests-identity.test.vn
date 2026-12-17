@@ -9,7 +9,7 @@ class B {
 class Base {}
 class Derived extends Base {}
 
-function kind(v: dynamic): str {
+function kind(v: unknown): str {
     if(v is A) {
         return "A"
     }
@@ -46,7 +46,7 @@ await describe("340 is tests identity", async () => {
     })
 
     await it("a subclass is its base", async () => {
-        const d: dynamic = new Derived()
+        const d: unknown = new Derived()
         expect(d is Base).toBe(true)
         expect(d is Derived).toBe(true)
         expect((new Base()) is Derived).toBe(false)
@@ -63,8 +63,8 @@ await describe("340 is tests identity", async () => {
     })
 
     await it("builtin kinds are tested by kind", async () => {
-        const b: dynamic = 100n
-        const s: dynamic = "text"
+        const b: unknown = 100n
+        const s: unknown = "text"
         expect(b is bigint).toBe(true)
         expect(s is str).toBe(true)
         expect(s is int).toBe(false)

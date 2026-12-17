@@ -1,6 +1,6 @@
 import { describe, it, expect } from "std:test";
 
-function ask(value: dynamic): str {
+function ask(value: unknown): str {
     return `${value is str[]} ${value is int[]}`
 }
 
@@ -11,7 +11,7 @@ function counted(): str {
         get held(): T {
             return this.value
         }
-        make(): dynamic {
+        make(): unknown {
             const out: T[] = []
             return out
         }

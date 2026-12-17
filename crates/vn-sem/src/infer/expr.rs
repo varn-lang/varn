@@ -83,7 +83,7 @@ pub fn infer_expr_type(
                 if l.0 == r.0 {
                     l
                 } else {
-                    Type::Dynamic
+                    Type::Unknown
                 }
             }
         },
@@ -113,7 +113,7 @@ pub fn infer_expr_type(
                     | TypeKind::Record(_)
                     | TypeKind::Interface(_)
                     | TypeKind::EnumVariant { .. }
-                    | TypeKind::TypePredicate { .. } => Type::Dynamic,
+                    | TypeKind::TypePredicate { .. } => Type::Unknown,
                 },
             }
         }
@@ -129,14 +129,14 @@ pub fn infer_expr_type(
                     }
                 }
             }
-            Type::Dynamic
+            Type::Unknown
         }
         ExprKind::Call { callee, .. } => {
             let callee_ty = infer_expr_type(*callee, arena, ctx, table);
             if let TypeKind::Fn(fid) = table.get(callee_ty.0) {
                 return Type::resolved(table.get_function(fid).return_type);
             }
-            Type::Dynamic
+            Type::Unknown
         }
         ExprKind::New {
             callee, type_args, ..
@@ -144,7 +144,7 @@ pub fn infer_expr_type(
         ExprKind::Identifier { name } => ctx
             .and_then(|c| c.interner().map(|i| (c, i)))
             .and_then(|(c, i)| c.resolve_symbol(i.resolve(*name)))
-            .unwrap_or(Type::Dynamic),
+            .unwrap_or(Type::Unknown),
         ExprKind::This => ctx
             .and_then(|c| c.resolve_symbol(vn_core::TokenKind::This.as_str()))
             .unwrap_or(Type::This),
@@ -155,7 +155,7 @@ pub fn infer_expr_type(
             body,
             ..
         } => {
-            let mut inferred_ret = Type::Dynamic;
+            let mut inferred_ret = Type::Unknown;
             if let ArrowBody::Expr(e) = body.as_ref() {
                 inferred_ret = infer_expr_type(*e, arena, ctx, table);
             }
@@ -177,9 +177,9 @@ pub fn infer_expr_type(
             ..
         } => {
             let ret = if *is_generator {
-                crate::types::generator_of(Type::Dynamic, false, table)
+                crate::types::generator_of(Type::Unknown, false, table)
             } else {
-                Type::Dynamic
+                Type::Unknown
             };
             build_fn_type(type_params, params, return_type, false, ctx, table, ret)
         }
@@ -197,7 +197,7 @@ pub fn infer_expr_type(
                     MatchBody::Block(_) => {}
                 }
             }
-            expr_arm_ty.unwrap_or(Type::Dynamic)
+            expr_arm_ty.unwrap_or(Type::Unknown)
         }
         ExprKind::Object { properties, .. } => {
             let members = infer_object_members(properties, arena, ctx, table);
@@ -218,6 +218,6 @@ pub fn infer_expr_type(
         | ExprKind::Yield { .. }
         | ExprKind::Spread { .. }
         | ExprKind::With { .. }
-        | ExprKind::MetaAccess { .. } => Type::Dynamic,
+        | ExprKind::MetaAccess { .. } => Type::Unknown,
     }
 }

@@ -17,7 +17,7 @@ impl<'r> Checker<'r> {
             return;
         }
         let shown = ty.display(&self.ty_table, &bind.interner).to_string();
-        let hint = if ty.is_dynamic() {
+        let hint = if ty.is_unknown() {
             "convert it with `as bool`, which fails if the value is not one"
         } else if ty.is_nullable(&self.ty_table) {
             "test the absence with `!= null`"
@@ -81,8 +81,8 @@ impl<'r> Checker<'r> {
                 | LangPrimitive::Bool
                 | LangPrimitive::Void
                 | LangPrimitive::Never
-                | LangPrimitive::Dynamic
                 | LangPrimitive::Unknown
+                | LangPrimitive::Undetermined
                 | LangPrimitive::Error,
             ) => false,
             TypeKind::Literal(TypeLiteral::Bool(_)) => false,

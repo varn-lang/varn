@@ -116,7 +116,7 @@ impl<'r> Checker<'r> {
                     },
                     &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                 ),
-                ObjectTypeMember::Callable { .. } => Type::Dynamic,
+                ObjectTypeMember::Callable { .. } => Type::Unknown,
             };
             (ty, super::member_auth::MemberAuth::none())
         })

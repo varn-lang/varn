@@ -217,7 +217,7 @@ impl CheckResult {
             .get(&sym_id)
             .cloned()
             .or_else(|| self.bind.arena.get(sym_id).ty)
-            .unwrap_or(Type::Dynamic);
+            .unwrap_or(Type::Unknown);
         Some((sym_id, ty))
     }
 }

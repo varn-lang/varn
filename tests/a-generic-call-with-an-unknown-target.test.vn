@@ -4,7 +4,7 @@ import { seen } from "./helpers/generic-values.vn";
 
 function show<T>(): str {
     const out: T[] = []
-    const held: dynamic = out
+    const held: unknown = out
     return `${held is str[]} ${held is int[]}`
 }
 

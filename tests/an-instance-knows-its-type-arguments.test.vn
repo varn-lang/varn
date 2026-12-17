@@ -1,32 +1,32 @@
 import { describe, it, expect } from "std:test";
 import { Crate, Texts, Numbers } from "./helpers/generic-crates.vn";
 
-function ask(value: dynamic): str {
+function ask(value: unknown): str {
     return `${value is str[]} ${value is int[]}`
 }
 
 class Bag<T> {
     items: T[] = []
-    built: dynamic
+    built: unknown
     constructor() {
         const empty: T[] = []
         this.built = empty
     }
-    fresh(): dynamic {
+    fresh(): unknown {
         const out: T[] = []
         return out
     }
-    held(): dynamic {
+    held(): unknown {
         return this.items
     }
-    get listed(): dynamic {
+    get listed(): unknown {
         const out: T[] = []
         return out
     }
     again(): Bag<T> {
         return new Bag<T>()
     }
-    keyed(): dynamic {
+    keyed(): unknown {
         return new Map<str, T>()
     }
 }
@@ -34,7 +34,7 @@ class Bag<T> {
 class Words extends Bag<str> {}
 
 class Pair<A, B> {
-    left(): dynamic {
+    left(): unknown {
         const out: A[] = []
         return out
     }
@@ -57,7 +57,7 @@ await describe("an instance knows its type arguments", async () => {
         expect(ask(new Bag<int>().built)).toBe("false true");
         expect(ask(new Bag<str>().listed)).toBe("true false");
         expect(ask(new Bag<int>().again().fresh())).toBe("false true");
-        const keyed: dynamic = new Bag<int>().keyed();
+        const keyed: unknown = new Bag<int>().keyed();
         expect(`${keyed is Map<str, int>} ${keyed is Map<str, str>}`).toBe("true false");
     });
 

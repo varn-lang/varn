@@ -8,7 +8,7 @@ enum Token {
     Circle(int)
 }
 
-function size(d: dynamic): float {
+function size(d: unknown): float {
     return match (d) {
         Shape.Circle(r) => r,
         Shape.Square(w) => w * 2.0,
@@ -25,7 +25,7 @@ function pick(s: Shape | Token): int {
 }
 
 await describe("368 a qualified variant pattern tests the enum of an open subject", async () => {
-    await it("a dynamic subject is tested against the named enum", async () => {
+    await it("a unknown subject is tested against the named enum", async () => {
         expect(size(Shape.Circle(1.5))).toBe(1.5)
         expect(size(Shape.Square(2.0))).toBe(4.0)
         expect(size(Token.Circle(3))).toBe(-1.0)

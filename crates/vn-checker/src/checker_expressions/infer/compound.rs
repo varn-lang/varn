@@ -100,7 +100,7 @@ impl<'r> Checker<'r> {
                         usize::try_from(*value)
                             .ok()
                             .and_then(|at| slots.get(at).copied())
-                            .unwrap_or(Type::Dynamic),
+                            .unwrap_or(Type::Unknown),
                         false,
                     );
                 }
@@ -109,7 +109,7 @@ impl<'r> Checker<'r> {
                     Some(_) => {
                         Type::union(slots, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
                     }
-                    None => Type::Dynamic,
+                    None => Type::Unknown,
                 }
             }
             TypeKind::Primitive(vn_core::LangPrimitive::Str) if prop_ty.is_int() => Type::Str,
@@ -133,7 +133,7 @@ impl<'r> Checker<'r> {
             {
                 obj_ty.builtin_arg(0, &self.ty_table)
             }
-            TypeKind::Record(_) | TypeKind::Interface(_) => Type::Dynamic,
+            TypeKind::Record(_) | TypeKind::Interface(_) => Type::Unknown,
             TypeKind::Primitive(_)
             | TypeKind::Unique(..)
             | TypeKind::Literal(_)
@@ -145,7 +145,7 @@ impl<'r> Checker<'r> {
             | TypeKind::Generic(..)
             | TypeKind::Fn(_)
             | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => Type::Dynamic,
+            | TypeKind::TypePredicate { .. } => Type::Unknown,
         };
         (slot, keyed)
     }
@@ -174,13 +174,13 @@ impl<'r> Checker<'r> {
         };
         let ret = if is_generator {
             vn_sem::types::declared_generator(
-                declared.unwrap_or(Type::Dynamic),
+                declared.unwrap_or(Type::Unknown),
                 is_async,
                 &mut *std::sync::Arc::make_mut(&mut self.ty_table),
             )
         } else {
             vn_sem::types::async_fn_return(
-                declared.unwrap_or(Type::Dynamic),
+                declared.unwrap_or(Type::Unknown),
                 is_async,
                 &mut *std::sync::Arc::make_mut(&mut self.ty_table),
             )
@@ -255,7 +255,7 @@ impl<'r> Checker<'r> {
                     .type_ann
                     .as_ref()
                     .map(|ann| self.resolve_type_node_cached(ann, bind))
-                    .unwrap_or(Type::Dynamic);
+                    .unwrap_or(Type::Unknown);
                 if p.is_rest {
                     let is_array = matches!(self.ty_table.get(ty.0), vn_core::TypeKind::Array(_));
                     if !is_array {

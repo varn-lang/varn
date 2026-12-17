@@ -43,7 +43,7 @@ pub fn build_scope_completions(
                     .or(sym.ty)
                     .unwrap_or_default();
 
-                let detail = (!state.db.is_dynamic(&ty)).then(|| state.ty_text(&ty));
+                let detail = (!state.db.is_unknown(&ty)).then(|| state.ty_text(&ty));
 
                 let (insert_text, insert_text_format) = if sym.kind == SymbolKind::Function {
                     (Some(format!("{name}($0)")), Some(InsertTextFormat::Snippet))

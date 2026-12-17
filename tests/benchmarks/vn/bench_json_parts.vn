@@ -13,5 +13,5 @@ for(let i = 0; i < 50000; i = i + 1) {
 const jsonStr = Json.stringify(items);
 print(`Stringify done, len: ${jsonStr.length}`);
 
-const parsed = Json.parse(jsonStr) as dynamic[];
+const parsed = Json.parse(jsonStr) as unknown[];
 print(`Parse done, len: ${parsed.length}`);

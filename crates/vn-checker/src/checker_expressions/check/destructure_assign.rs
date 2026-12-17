@@ -32,7 +32,7 @@ impl Checker<'_> {
         if matches!(
             arena.expr(target).kind,
             ExprKind::Array { .. } | ExprKind::Object { .. }
-        ) && self.reject_dynamic_operand(&ty, "destructure", range)
+        ) && self.reject_unknown_operand(&ty, "destructure", range)
         {
             return;
         }

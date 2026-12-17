@@ -82,7 +82,7 @@ impl Checker<'_> {
         let (name, origin) = match kind {
             TypeKind::Fn(_)
             | TypeKind::Primitive(
-                vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error,
+                vn_core::LangPrimitive::Unknown | vn_core::LangPrimitive::Error,
             ) => {
                 return true;
             }

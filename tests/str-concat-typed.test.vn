@@ -41,7 +41,7 @@ function scWholeFloat(): str {
 }
 
 // Accumulation in a loop — the shape `str_concat`'s extensible-buffer fast
-// path exists for. Length is checked through a dynamic binding because the
+// path exists for. Length is checked through a unknown binding because the
 // static `string` type exposes no `.length`.
 function scAccum(n: int): int {
     let s = ""

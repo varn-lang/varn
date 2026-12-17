@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { delay } from "std:task";
 import { fetch, HttpServer, HttpMethod, Request, RequestInit, Response, redirect } from "std:http";
 
-async function failureOf(run: () => Task<dynamic>): Task<str> {
+async function failureOf(run: () => Task<unknown>): Task<str> {
     try {
         await run()
         return ""

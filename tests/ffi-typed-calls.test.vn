@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { Ffi, FfiType } from "std:ffi";
 import { platform } from "std:sys";
 
-function failsWith(run: () => dynamic, fragment: str): bool {
+function failsWith(run: () => unknown, fragment: str): bool {
     try {
         run()
         return false

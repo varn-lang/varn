@@ -43,8 +43,8 @@ await describe("Json.parse decodes a JSON object to the Map its static type prom
         expect(Json.parse("null") == null).toBe(true);
     });
 
-    await it("an explicit dynamic parse still yields an object", async () => {
-        const parsed: dynamic = Json.parse<dynamic>("{\"a\":1}");
+    await it("an explicit unknown parse still yields an object", async () => {
+        const parsed: unknown = Json.parse<unknown>("{\"a\":1}");
         expect(parsed::type).toBe("Object");
     });
 
@@ -58,7 +58,7 @@ await describe("Json.parse decodes a JSON object to the Map its static type prom
     await it("a union parameter rejects a value outside its alternatives", async () => {
         expect(describeScalar(1)).toBe("int");
         expect(describeScalar("a")).toBe("str");
-        const stray: dynamic = true;
+        const stray: unknown = true;
         expect(rejects(() => {
             describeScalar(stray as Scalar);
         })).toBe(true);

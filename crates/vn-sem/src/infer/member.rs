@@ -60,7 +60,7 @@ pub(crate) fn infer_member(
             TypeKind::Generic(..) if obj_ty.keyed_collection(table).is_some() => {
                 obj_ty.builtin_arg(1, table)
             }
-            TypeKind::Record(_) | TypeKind::Interface(_) => Type::Dynamic,
+            TypeKind::Record(_) | TypeKind::Interface(_) => Type::Unknown,
             TypeKind::Primitive(_)
             | TypeKind::Unique(..)
             | TypeKind::Literal(_)
@@ -71,7 +71,7 @@ pub(crate) fn infer_member(
             | TypeKind::Generic(..)
             | TypeKind::Fn(_)
             | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => Type::Dynamic,
+            | TypeKind::TypePredicate { .. } => Type::Unknown,
         };
     }
     let prop_name_atom = match &arena.expr(property).kind {
@@ -116,18 +116,18 @@ pub(crate) fn infer_member(
         | vn_core::ast::ExprKind::Match { .. }
         | vn_core::ast::ExprKind::Is { .. }
         | vn_core::ast::ExprKind::With { .. }
-        | vn_core::ast::ExprKind::MetaAccess { .. } => return Type::Dynamic,
+        | vn_core::ast::ExprKind::MetaAccess { .. } => return Type::Unknown,
     };
 
     if let Some(ctx) = ctx {
         let Some(interner) = ctx.interner() else {
-            return Type::Dynamic;
+            return Type::Unknown;
         };
         let prop_name = interner.resolve(prop_name_atom);
         match table.get(obj_ty.0) {
             TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => {
                 let Some(name_str) = ctx_resolve_text(Some(ctx), name) else {
-                    return Type::Dynamic;
+                    return Type::Unknown;
                 };
                 let origin_str = origin.and_then(|o| ctx_resolve_text(Some(ctx), o));
                 if let Some(variants) = ctx.type_members(
@@ -221,5 +221,5 @@ pub(crate) fn infer_member(
             | TypeKind::TypePredicate { .. } => {}
         }
     }
-    Type::Dynamic
+    Type::Unknown
 }

@@ -8,7 +8,7 @@ class Counters {
 class Flags {
     a: bool = true
     b: bool = false
-    c: dynamic = null
+    c: unknown = null
     arr: bool[] = [true, false]
     maybe: bool?[] = [null]
 }
@@ -61,7 +61,7 @@ await describe("48 opt unsupported phase1", async () => {
         b ||= true;
         expect(b).toBe(true);
 
-        let c: dynamic = null;
+        let c: unknown = null;
         c ??= 42;
         expect(c).toBe(42);
 

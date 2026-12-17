@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+function wrap(loose: unknown): int[] {
+    return [loose];
+}

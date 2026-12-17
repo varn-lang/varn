@@ -12,7 +12,7 @@ type Person = {
     tags: str[];
 }
 
-function decodeFails(decode: () => dynamic): bool {
+function decodeFails(decode: () => unknown): bool {
     try {
         decode()
         return false

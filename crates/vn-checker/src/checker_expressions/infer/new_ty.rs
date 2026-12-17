@@ -17,7 +17,7 @@ impl<'r> Checker<'r> {
     ) -> Type {
         let callee_ty = self.infer_type(rec, callee, bind);
         if callee_ty.is_error() {
-            return Type::Dynamic;
+            return Type::Unknown;
         }
         let callee_ty = if callee_ty.builtin_of(&self.ty_table) == Some(vn_core::BuiltinType::Class)
         {
@@ -130,7 +130,7 @@ impl<'r> Checker<'r> {
                         )
                     }
                 } else {
-                    Type::Dynamic
+                    Type::Unknown
                 }
             }
         }

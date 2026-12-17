@@ -25,7 +25,7 @@ function isTrue(b: bool?): int {
     }
     return 0
 }
-function fromDynamic(d: dynamic): int {
+function fromDynamic(d: unknown): int {
     if(d as bool) {
         return 1
     }
@@ -121,7 +121,7 @@ await describe("186 conditions are booleans", async () => {
         expect(narrowed(0)).toBe(1)
     })
 
-    await it("a dynamic condition is cast to bool", async () => {
+    await it("a unknown condition is cast to bool", async () => {
         expect(fromDynamic(true)).toBe(1)
         expect(fromDynamic(false)).toBe(0)
     })

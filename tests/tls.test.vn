@@ -26,7 +26,7 @@ async function echoOnce(listener: TcpListener): Task<void> {
     conn.close();
 }
 
-async function failureOf(run: () => Task<dynamic>): Task<str> {
+async function failureOf(run: () => Task<unknown>): Task<str> {
     try {
         await run()
         return ""

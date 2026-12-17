@@ -250,8 +250,8 @@ impl<'r> Checker<'r> {
         } else {
             written
         };
-        let source = if source == Type::Unknown {
-            Type::Dynamic
+        let source = if source == Type::Undetermined {
+            Type::Unknown
         } else {
             source
         };
@@ -334,7 +334,7 @@ impl<'r> Checker<'r> {
         }
         self.check_expr(rec, argument, bind);
         let arg_ty = self.infer_type(rec, argument, bind);
-        if !self.reject_dynamic_operand(&arg_ty, "await", range)
+        if !self.reject_unknown_operand(&arg_ty, "await", range)
             && !arg_ty.is_error()
             && !vn_sem::types::is_awaitable(&arg_ty, &self.ty_table)
         {

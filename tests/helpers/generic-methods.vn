@@ -1,8 +1,8 @@
-export function isStr(value: dynamic): bool {
+export function isStr(value: unknown): bool {
     return value is str[]
 }
 
-export function isInt(value: dynamic): bool {
+export function isInt(value: unknown): bool {
     return value is int[]
 }
 

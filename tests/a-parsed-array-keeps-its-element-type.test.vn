@@ -3,7 +3,7 @@ import { Json } from "std:encoding";
 
 type Box = { xs: int[] };
 
-function refusesToBeStrings(value: dynamic): bool {
+function refusesToBeStrings(value: unknown): bool {
     try {
         const other = value as str[];
         other.push("x");
@@ -16,13 +16,13 @@ function refusesToBeStrings(value: dynamic): bool {
 await describe("an array born from parsed text keeps its element type", async () => {
     await it("holds inside a record", async () => {
         const parsed = Json.parse<Box>("{\"xs\":[]}");
-        expect(refusesToBeStrings(parsed.xs as dynamic)).toBe(true);
+        expect(refusesToBeStrings(parsed.xs as unknown)).toBe(true);
         expect(parsed.xs.length).toBe(0);
     });
 
     await it("holds inside another array", async () => {
         const parsed = Json.parse<int[][]>("[[]]");
-        expect(refusesToBeStrings(parsed[0] as dynamic)).toBe(true);
+        expect(refusesToBeStrings(parsed[0] as unknown)).toBe(true);
         expect(parsed[0].length).toBe(0);
     });
 });

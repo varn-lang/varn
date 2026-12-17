@@ -2,21 +2,21 @@ export class Dog {
     name: str = "d"
 }
 
-export function make<T>(): dynamic {
+export function make<T>(): unknown {
     const out: T[] = []
     return out
 }
 
-export function around<T>(_value: T, _extra?: int): dynamic {
+export function around<T>(_value: T, _extra?: int): unknown {
     return make<T>()
 }
 
 export namespace crate {
-    export function empty<T>(): dynamic {
+    export function empty<T>(): unknown {
         return make<T>()
     }
 
-    export function around<T>(_value: T, _extra?: int): dynamic {
+    export function around<T>(_value: T, _extra?: int): unknown {
         return make<T>()
     }
 }

@@ -32,7 +32,7 @@ function asInt(value: int | str): int {
     return value as int;
 }
 
-function asNamed(value: dynamic): Named {
+function asNamed(value: unknown): Named {
     return value as Named;
 }
 
@@ -85,7 +85,7 @@ await describe("as to a narrower type is verified when it runs", async () => {
         expect(thrownType(fails)).toBe(true);
     });
 
-    await it("dynamic to an interface checks the shape", async () => {
+    await it("unknown to an interface checks the shape", async () => {
         expect(asNamed(new Rex()).name).toBe("rex");
         const fails = () => {
             asNamed(5);

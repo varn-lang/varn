@@ -13,9 +13,9 @@ impl Type {
     pub const Void: Type = Type::resolved(CheckerTyId::VOID);
     pub const Null: Type = Type::resolved(CheckerTyId::NULL);
     pub const Never: Type = Type::resolved(CheckerTyId::NEVER);
-    pub const Dynamic: Type = Type::resolved(CheckerTyId::DYNAMIC);
-    pub const Error: Type = Type::resolved(CheckerTyId::ERROR);
     pub const Unknown: Type = Type::resolved(CheckerTyId::UNKNOWN);
+    pub const Error: Type = Type::resolved(CheckerTyId::ERROR);
+    pub const Undetermined: Type = Type::resolved(CheckerTyId::UNDETERMINED);
     pub const This: Type = Type::resolved(CheckerTyId::THIS);
 
     pub const fn num(kind: vn_core::NumKind) -> Type {
@@ -38,15 +38,15 @@ impl Type {
                 P::Str => Type::Str,
                 P::Bool => Type::Bool,
                 P::Char => Type::Char,
-                P::Unknown => Type::Unknown,
+                P::Undetermined => Type::Undetermined,
                 P::Error => Type::Error,
                 P::Null
                 | P::Num(vn_core::NumKind::Float(_))
                 | P::BigInt
                 | P::Decimal
                 | P::Void
-                | P::Never => Type::Dynamic,
-                P::Dynamic => Type::Dynamic,
+                | P::Never => Type::Unknown,
+                P::Unknown => Type::Unknown,
             }
         }
         match table.get(self.0) {
@@ -98,7 +98,7 @@ impl Type {
     }
 
     pub fn get_array_element_type(&self, table: &CheckerTyTable) -> Type {
-        self.sequence_element(table).unwrap_or(Type::Dynamic)
+        self.sequence_element(table).unwrap_or(Type::Unknown)
     }
 
     pub fn fn_(f: FunctionType, table: &mut CheckerTyTable) -> Self {
@@ -276,12 +276,12 @@ impl Type {
         }
     }
 
-    pub fn is_dynamic(&self) -> bool {
-        self.0 == CheckerTyId::DYNAMIC
+    pub fn is_unknown(&self) -> bool {
+        self.0 == CheckerTyId::UNKNOWN
     }
 
     pub fn awaits_inference(&self) -> bool {
-        self.is_dynamic() || self.is_error()
+        self.is_unknown() || self.is_error()
     }
 
     pub fn is_int(&self) -> bool {
@@ -324,8 +324,8 @@ impl Type {
                 vn_core::LangPrimitive::Null
                 | vn_core::LangPrimitive::Void
                 | vn_core::LangPrimitive::Never
-                | vn_core::LangPrimitive::Dynamic
                 | vn_core::LangPrimitive::Unknown
+                | vn_core::LangPrimitive::Undetermined
                 | vn_core::LangPrimitive::Error => None,
             },
             TypeKind::Array(_) => Some(vn_core::BuiltinType::Array.name()),

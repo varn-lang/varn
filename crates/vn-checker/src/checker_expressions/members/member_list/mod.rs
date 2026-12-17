@@ -212,7 +212,7 @@ pub fn get_members_of_type(
                 if matches!(
                     ctx.table.get(v.0),
                     TypeKind::Primitive(
-                        vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error
+                        vn_core::LangPrimitive::Unknown | vn_core::LangPrimitive::Error
                     )
                 ) {
                     continue;

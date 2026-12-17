@@ -24,7 +24,7 @@ pub(crate) fn arrow_body_return_type(
             let mut returns = Returns::default();
             collect_returns(block, checker, rec, bind, &mut returns);
             if returns.dynamic {
-                return Type::Dynamic;
+                return Type::Unknown;
             }
             let mut return_tys = returns.typed;
             if !return_tys.is_empty()

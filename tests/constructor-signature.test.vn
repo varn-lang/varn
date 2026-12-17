@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 // A constructor's parameters have the types they declare: an `int`
-// parameter is an `int` in the body, not `dynamic`.
+// parameter is an `int` in the body, not `unknown`.
 class CtorNeg {
     b: int
     constructor(i: int) {

@@ -118,7 +118,7 @@ impl Checker<'_> {
         if matches!(
             kind,
             vn_core::TypeKind::Primitive(
-                vn_core::LangPrimitive::Dynamic | vn_core::LangPrimitive::Error
+                vn_core::LangPrimitive::Unknown | vn_core::LangPrimitive::Error
             )
         ) {
             return Some(*value_ty);

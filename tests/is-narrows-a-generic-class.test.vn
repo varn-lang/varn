@@ -15,11 +15,11 @@ enum Maybe<T> {
     Nothing
 }
 
-function unwrap(x: dynamic): str {
+function unwrap(x: unknown): str {
     if(x is Maybe) {
         return match (x) {
             Maybe.Some(value) => {
-                const held: dynamic = value
+                const held: unknown = value
                 return `some ${held}`
             },
             Maybe.Nothing => "nothing",
@@ -35,15 +35,15 @@ function declared(x: int | Box<int>): int {
     return x
 }
 
-function loose(x: dynamic): str {
+function loose(x: unknown): str {
     if(x is Box) {
-        const held: dynamic = x.value
+        const held: unknown = x.value
         return `box ${held}`
     }
     return "no"
 }
 
-function readThrough(x: dynamic): str {
+function readThrough(x: unknown): str {
     const box = x as Box
     const held = box.value
     if(held is str) {
@@ -52,7 +52,7 @@ function readThrough(x: dynamic): str {
     return `other ${held}`
 }
 
-function lengths(x: dynamic): str {
+function lengths(x: unknown): str {
     let out = ""
     if(x is Array) {
         for(const item of x) {

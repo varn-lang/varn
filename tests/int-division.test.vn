@@ -10,7 +10,7 @@ let dz: str = "none"
 
 let ov: str = "none"
 
-const dyn: dynamic = 7
+const dyn: unknown = 7
 
 const f: float = 5.0 / 2.0
 await describe("120 int division", async () => {

@@ -54,6 +54,6 @@
 52 | 24:41 | Class<Error>
 53 | 24:47 | str
 54 | 24:37 | Error
-55 | 25:1 | (...args: dynamic[]) => void
+55 | 25:1 | (...args: unknown[]) => void
 56 | 25:7 | str
 57 | 25:1 | void

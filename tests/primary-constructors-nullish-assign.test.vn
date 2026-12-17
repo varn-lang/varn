@@ -74,7 +74,7 @@ await describe("87 primary constructors nullish assign", async () => {
         expect(cfg.timeout).toBe(3000);
         cfg.timeout ??= 8000;
         expect(cfg.timeout).toBe(3000);
-        const items: dynamic[] = [null, "existing", null];
+        const items: unknown[] = [null, "existing", null];
         items[0] ??= "filled_0";
         items[1] ??= "overwritten_1";
         items[2] ??= "filled_2";

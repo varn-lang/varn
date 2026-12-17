@@ -33,9 +33,9 @@ const fn primitive_is_hashable(primitive: LangPrimitive) -> bool {
         | LangPrimitive::Char
         | LangPrimitive::Str
         | LangPrimitive::Never
-        | LangPrimitive::Unknown
+        | LangPrimitive::Undetermined
         | LangPrimitive::Error => true,
-        LangPrimitive::Void | LangPrimitive::Dynamic => false,
+        LangPrimitive::Void | LangPrimitive::Unknown => false,
     }
 }
 

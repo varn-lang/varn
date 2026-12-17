@@ -183,7 +183,7 @@ impl DocumentState {
                 .symbol_types
                 .get(&id)
                 .or(self.db.bind.arena.get(id).ty.as_ref())
-                .unwrap_or(&symbol_view::DYNAMIC_TY),
+                .unwrap_or(&symbol_view::UNKNOWN_TY),
             db: &self.db,
         }
     }

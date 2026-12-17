@@ -3,7 +3,7 @@ import { describe, it, expect } from "std:test";
 class Box<T> {
     held: T[] = []
     constructor(public value: T) {}
-    make(): dynamic {
+    make(): unknown {
         const out: T[] = []
         return out
     }
@@ -11,16 +11,16 @@ class Box<T> {
 
 class Words extends Box<str> {}
 
-function make<T>(): dynamic {
+function make<T>(): unknown {
     const out: T[] = []
     return out
 }
 
-function words(value: dynamic): bool {
+function words(value: unknown): bool {
     return value is str[]
 }
 
-function ints(value: dynamic): bool {
+function ints(value: unknown): bool {
     return value is int[]
 }
 

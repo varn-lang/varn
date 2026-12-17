@@ -14,15 +14,15 @@ enum Color {
     Green,
     Blue
 }
-function isStr(val: dynamic): val is str {
+function isStr(val: unknown): val is str {
     return val is str;
 }
 
-function isInt(val: dynamic): val is int {
+function isInt(val: unknown): val is int {
     return val is int;
 }
 
-function processValue(val: dynamic): str {
+function processValue(val: unknown): str {
     if(isStr(val)) {
         return `string: ${val.toUpperCase()}`;
     } else if(isInt(val)) {
@@ -125,15 +125,15 @@ await describe("93 match guards spread predicates", async () => {
         expect(fullList[6]).toBe(6);
     });
 
-    await it("Type predicate narrows dynamic in cond / Type predicate in ternary expressions", async () => {
+    await it("Type predicate narrows unknown in cond / Type predicate in ternary expressions", async () => {
         expect(processValue("varn")).toBe("string: VARN");
         expect(processValue(21)).toBe("int: 42");
         expect(processValue(true)).toBe("other");
 
-        const itemA: dynamic = "test";
+        const itemA: unknown = "test";
         const resA = isStr(itemA) ? itemA.length : 0;
         expect(resA).toBe(4);
-        const itemB: dynamic = 123;
+        const itemB: unknown = 123;
         const resB = isStr(itemB) ? itemB.length : -1;
         expect(resB).toBe(-1);
     });

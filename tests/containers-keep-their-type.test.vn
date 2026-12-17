@@ -6,15 +6,15 @@ class Shelf {
     items: str[] = []
 }
 
-function isInts(value: dynamic): bool {
+function isInts(value: unknown): bool {
     return value is int[]
 }
 
-function isWords(value: dynamic): bool {
+function isWords(value: unknown): bool {
     return value is str[]
 }
 
-function collect(...words: str[]): dynamic {
+function collect(...words: str[]): unknown {
     return words
 }
 
@@ -23,7 +23,7 @@ function make<T>(): T[] {
     return out
 }
 
-function claims(value: dynamic): str {
+function claims(value: unknown): str {
     return `${isInts(value)} ${isWords(value)}`
 }
 
@@ -50,11 +50,11 @@ class Index<V> {
     by: Map<str, V> = new Map<str, V>()
 }
 
-function collectionKind(value: dynamic): str {
+function collectionKind(value: unknown): str {
     return `${value is Array} ${value is Map} ${value is Set}`
 }
 
-function onlyWords(value: dynamic): str {
+function onlyWords(value: unknown): str {
     return `${isInts(value)} ${isWords(value)}`
 }
 
@@ -98,7 +98,7 @@ await describe("a container answers for the type it was born with", async () => 
     await it("read out of a generic class it is what the instance says", async () => {
         expect(onlyWords(new Bag<str>().items)).toBe("false true");
         expect(onlyWords(new Shelves<str>().all())).toBe("false true");
-        const by: dynamic = new Index<int>().by;
+        const by: unknown = new Index<int>().by;
         expect(`${by is Map<str, int>} ${by is Map<str, str>}`).toBe("true false");
     });
 
@@ -109,7 +109,7 @@ await describe("a container answers for the type it was born with", async () => 
     });
 
     await it("data that nobody typed takes the first type it is seen as", async () => {
-        const parsed: dynamic = Json.parse<dynamic>("[]");
+        const parsed: unknown = Json.parse<unknown>("[]");
         expect(parsed is int[]).toBe(true);
         expect(parsed is str[]).toBe(false);
     });

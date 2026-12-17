@@ -5,51 +5,51 @@ class Cat {
     name: str = "c"
 }
 
-function ask(value: dynamic): str {
+function ask(value: unknown): str {
     return `${value is str[]} ${value is int[]}`
 }
 
 class Box<T> {
-    make(): dynamic {
+    make(): unknown {
         const out: T[] = []
         return out
     }
 }
 
-function make<T>(): dynamic {
+function make<T>(): unknown {
     const out: T[] = []
     return out
 }
 
-function around<T>(value: T): dynamic {
+function around<T>(value: T): unknown {
     return [value]
 }
 
-function relay<U>(): dynamic {
+function relay<U>(): unknown {
     return make<U>()
 }
 
-function nested<A>(): dynamic {
+function nested<A>(): unknown {
     return relay<A[]>()
 }
 
-function boxed<T>(): dynamic {
+function boxed<T>(): unknown {
     return new Box<T>().make()
 }
 
-function keyed<V>(_value: V): dynamic {
+function keyed<V>(_value: V): unknown {
     return new Map<str, V>()
 }
 
-function optional<T>(_extra?: int): dynamic {
+function optional<T>(_extra?: int): unknown {
     return make<T>()
 }
 
-function fallback<T = str>(): dynamic {
+function fallback<T = str>(): unknown {
     return make<T>()
 }
 
-async function later<T>(): Task<dynamic> {
+async function later<T>(): Task<unknown> {
     return make<T>()
 }
 
@@ -57,20 +57,20 @@ function* produced<T>() {
     yield make<T>()
 }
 
-function deep<T>(left: int): dynamic {
+function deep<T>(left: int): unknown {
     if(left > 0) {
         return deep<T>(left - 1)
     }
     return make<T>()
 }
 
-function filled<T>(_value: T): dynamic {
+function filled<T>(_value: T): unknown {
     const out: T[] = []
     return out
 }
 
 namespace shelf {
-    export function empty<T>(): dynamic {
+    export function empty<T>(): unknown {
         const out: T[] = []
         return out
     }
@@ -85,7 +85,7 @@ await describe("a generic function knows its type arguments", async () => {
         expect(ask(fallback())).toBe("true false");
         expect(ask(optional<str>())).toBe("true false");
         expect(ask(optional<int>(3))).toBe("false true");
-        const map: dynamic = keyed(1);
+        const map: unknown = keyed(1);
         expect(`${map is Map<str, int>} ${map is Map<str, str>}`).toBe("true false");
         expect(ask(shelf.empty<int>())).toBe("false true");
     });
@@ -94,7 +94,7 @@ await describe("a generic function knows its type arguments", async () => {
         expect(ask(imported<str>())).toBe("true false");
         expect(ask(wrapped(1))).toBe("false true");
         expect(ask(wrapped("x", 2))).toBe("true false");
-        const cats: dynamic = imported<Cat>();
+        const cats: unknown = imported<Cat>();
         expect(`${cats is Cat[]} ${cats is Dog[]}`).toBe("true false");
     });
 
@@ -108,7 +108,7 @@ await describe("a generic function knows its type arguments", async () => {
         expect(ask(relay<str>())).toBe("true false");
         expect(ask(boxed<int>())).toBe("false true");
         expect(ask(deep<str>(3))).toBe("true false");
-        const twice: dynamic = nested<str>();
+        const twice: unknown = nested<str>();
         expect(`${twice is str[][]} ${twice is str[]}`).toBe("true false");
     });
 
@@ -120,7 +120,7 @@ await describe("a generic function knows its type arguments", async () => {
     });
 
     await it("a caller that cannot say leaves the type unclaimed", async () => {
-        const held: (value: int) => dynamic = filled;
+        const held: (value: int) => unknown = filled;
         expect(ask(held(1))).toBe("false false");
         expect(ask([1, 2].map(filled)[0])).toBe("false false");
     });

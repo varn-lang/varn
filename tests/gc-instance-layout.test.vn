@@ -20,7 +20,7 @@ class GcMixed {
     items: int[]
     flag: bool
     label: str
-    any: dynamic
+    any: unknown
     b: int
     constructor(i: int) {
         this.a = i

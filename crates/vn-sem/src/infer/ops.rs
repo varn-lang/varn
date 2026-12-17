@@ -24,7 +24,7 @@ pub(crate) fn infer_binary(
                 | (_, TypeKind::Primitive(vn_core::LangPrimitive::Str)) => Type::Str,
                 _ => {
                     let (l, r) = adopt_literal_operands(arena, left, right, l, r, table);
-                    numeric_binary_type(&l, &r, table).unwrap_or(Type::Dynamic)
+                    numeric_binary_type(&l, &r, table).unwrap_or(Type::Unknown)
                 }
             }
         }
@@ -32,7 +32,7 @@ pub(crate) fn infer_binary(
             let l = infer_expr_type(left, arena, ctx, table).apparent(table);
             let r = infer_expr_type(right, arena, ctx, table).apparent(table);
             let (l, r) = adopt_literal_operands(arena, left, right, l, r, table);
-            numeric_binary_type(&l, &r, table).unwrap_or(Type::Dynamic)
+            numeric_binary_type(&l, &r, table).unwrap_or(Type::Unknown)
         }
         BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge | BinOp::In => {
             Type::Bool
@@ -45,7 +45,7 @@ pub(crate) fn infer_binary(
                     TypeKind::Primitive(vn_core::LangPrimitive::INT),
                     TypeKind::Primitive(vn_core::LangPrimitive::INT),
                 ) => Type::Int,
-                _ => Type::Dynamic,
+                _ => Type::Unknown,
             }
         }
     }
@@ -69,7 +69,7 @@ pub fn infer_new(
             if vn_core::BuiltinType::identify(*name, origin) == Some(vn_core::BuiltinType::Map) {
                 return Type::generic_atom(
                     *name,
-                    vec![Type::Dynamic, Type::Dynamic],
+                    vec![Type::Unknown, Type::Unknown],
                     origin,
                     table,
                 );
@@ -107,7 +107,7 @@ pub fn infer_new(
             | TypeKind::TypePredicate { .. } => {}
         }
     }
-    Type::Dynamic
+    Type::Unknown
 }
 
 pub(crate) fn infer_object_members(

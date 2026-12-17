@@ -14,7 +14,7 @@ pub enum ForeignForm {
     ObjectType,
     SymbolType,
     AnyType,
-    UnknownType,
+    DynamicType,
     PromiseType,
     FunctionType,
     BoxedObjectType,
@@ -73,7 +73,7 @@ impl ForeignForm {
         ("object", Self::ObjectType),
         ("symbol", Self::SymbolType),
         ("any", Self::AnyType),
-        ("unknown", Self::UnknownType),
+        ("dynamic", Self::DynamicType),
         ("Promise", Self::PromiseType),
         ("Function", Self::FunctionType),
         ("Object", Self::BoxedObjectType),
@@ -168,7 +168,7 @@ impl ForeignForm {
             | Self::ObjectType
             | Self::SymbolType
             | Self::AnyType
-            | Self::UnknownType
+            | Self::DynamicType
             | Self::PromiseType
             | Self::FunctionType
             | Self::BoxedObjectType
@@ -222,9 +222,8 @@ impl ForeignForm {
                 "write the shape as a record type `{ x: int }`, or declare a `struct` or a `class`"
             }
             Self::SymbolType => "use an `enum` for a closed set of keys",
-            Self::AnyType | Self::UnknownType => {
-                "use a union, a generic parameter, or `dynamic` at a host boundary"
-            }
+            Self::AnyType => "use a union, a generic parameter, or `unknown` at a host boundary",
+            Self::DynamicType => "write `unknown`, which takes every value and gives none back without a cast",
             Self::PromiseType => "an async result is `Task<T>`",
             Self::FunctionType => "write the signature, such as `(x: int) => str`",
             Self::BoxedNumberType => "write `int` or `float`",

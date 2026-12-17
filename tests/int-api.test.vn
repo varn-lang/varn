@@ -25,7 +25,7 @@ function kind(f: () => int): str {
 const ten: int = 10
 const one: int = 1
 
-const dyn: dynamic = MIN
+const dyn: unknown = MIN
 await describe("123 int api", async () => {
     await it("group 1 part 1", async () => {
         expect(MAX.wrappingAdd(1)).toBe(MIN);

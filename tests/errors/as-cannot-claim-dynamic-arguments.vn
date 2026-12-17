@@ -1,9 +1,0 @@
-// expect: error[VN3014]
-
-class Box<T> {
-    constructor(public value: T) {}
-}
-
-const loose: dynamic = new Box<str>("a")
-const open = loose as Box<dynamic>
-print(`${open.value}`)

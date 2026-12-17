@@ -24,8 +24,8 @@ const huge: bigint = 99999999999999999999999n
 
 const dec: decimal = 7.9d
 
-const fromDyn: dynamic = 5
-const fromDynF: dynamic = 5.7
+const fromDyn: unknown = 5
+const fromDynF: unknown = 5.7
 
 let i = 0
 let acc = 0
@@ -42,7 +42,7 @@ function bigKind(f: () => bigint): str {
         return "other"
     }
 }
-const dynBig: dynamic = 5n
+const dynBig: unknown = 5n
 await describe("122 numeric conversions", async () => {
     await it("group 1 part 1", async () => {
         expect(f2i(3.9)).toBe(3);

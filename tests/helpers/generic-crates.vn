@@ -1,6 +1,6 @@
 class Hidden<T> {
     held: T[] = []
-    all(): dynamic {
+    all(): unknown {
         const out: T[] = []
         return out
     }

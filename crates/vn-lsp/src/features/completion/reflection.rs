@@ -63,14 +63,14 @@ pub static META_PROPERTIES: &[MetaProperty] = &[
     MetaProperty {
         name: vn_core::MemberKey::Values.name(),
         kind: CompletionItemKind::Method,
-        detail: "Reflection: values() -> dynamic[]",
+        detail: "Reflection: values() -> unknown[]",
         doc: "Returns the property values of this type.",
         snippet: Some("values()$0"),
     },
     MetaProperty {
         name: vn_core::MemberKey::Entries.name(),
         kind: CompletionItemKind::Method,
-        detail: "Reflection: entries() -> [str, dynamic][]",
+        detail: "Reflection: entries() -> [str, unknown][]",
         doc: "Returns key-value pairs of this type.",
         snippet: Some("entries()$0"),
     },
