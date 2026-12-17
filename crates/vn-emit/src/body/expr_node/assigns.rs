@@ -45,6 +45,7 @@ impl<'a> FnEmitter<'a> {
             }
             ExprKind::Assign { op, target, value }
                 if self.is_index_member(*target)
+                    && !self.is_value_field_place(*target)
                     && matches!(
                         &self.ast_arena.expr(*target).kind,
                         ExprKind::Member {
@@ -85,6 +86,7 @@ impl<'a> FnEmitter<'a> {
                 operand,
                 prefix,
             } if self.is_index_member(*operand)
+                && !self.is_value_field_place(*operand)
                 && matches!(
                     &self.ast_arena.expr(*operand).kind,
                     ExprKind::Member {

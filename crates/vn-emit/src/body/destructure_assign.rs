@@ -153,6 +153,7 @@ impl<'a> FnEmitter<'a> {
         {
             self.lower_extension_assign(leaf, value, void, span)
         } else if self.is_index_member(leaf)
+            && !self.is_value_field_place(leaf)
             && let ExprKind::Member {
                 object,
                 property,

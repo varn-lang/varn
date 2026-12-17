@@ -1,10 +1,10 @@
 use super::context::FnEmitter;
 use super::expr_assign::AssignValue;
-use super::small_utils::assign_bin_op;
+use super::small_utils::{assign_bin_op, int_lit};
 use std::sync::Arc;
 use vn_core::ast::operators::AssignOp;
 use vn_core::ast::{ExprId, ExprKind};
-use vn_tir::{BackendTy, Span, TirExpr, TirStmt};
+use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn is_value_field_place(&self, expr: ExprId) -> bool {
@@ -44,10 +44,18 @@ impl<'a> FnEmitter<'a> {
             return;
         };
         let (object, property) = (*object, *property);
-        let name = Self::member_name(self.ast_arena, property, self.m.interner)
-            .expect("a value field place names its member");
         let source = self.lower_expr(object);
-        let updated = self.with_field(source, name, value, span);
+        let updated = match self.ast_arena.expr(property).kind {
+            ExprKind::IntLiteral { value: slot, .. } => {
+                let slot = usize::try_from(slot).expect("a tuple slot is a literal index");
+                self.with_slot(source, slot, value, span)
+            }
+            _ => {
+                let name = Self::member_name(self.ast_arena, property, self.m.interner)
+                    .expect("a value field place names its member");
+                self.with_field(source, name, value, span)
+            }
+        };
         if self.is_value_field_place(object) {
             let updated = self.pin(updated);
             self.store_value_field(object, updated, span);
@@ -119,6 +127,39 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::MetaAccess { .. } => unreachable!(),
         };
         self.pending.push(TirStmt::Expr(assigned));
+    }
+
+    fn with_slot(&mut self, source: TirExpr, slot: usize, value: TirExpr, span: Span) -> TirExpr {
+        let source = self.pin(source);
+        let ty = source.ty;
+        let BackendTy::Tuple(slots) = ty.non_nullable(self.tt) else {
+            unreachable!("a tuple slot place is checked to be a tuple");
+        };
+        let slot_tys = self.tt.get_list(slots).to_vec();
+        let elements = slot_tys
+            .iter()
+            .enumerate()
+            .map(|(at, slot_ty)| {
+                if at == slot {
+                    return value.clone();
+                }
+                TirExpr {
+                    kind: TirExprKind::Index {
+                        object: Box::new(source.clone()),
+                        index: Box::new(int_lit(at as i64)),
+                    },
+                    ty: *slot_ty,
+                    res: Resolution::None,
+                    span,
+                }
+            })
+            .collect();
+        TirExpr {
+            kind: TirExprKind::TupleLit(elements),
+            ty,
+            res: Resolution::None,
+            span,
+        }
     }
 
     fn with_field(

@@ -23,9 +23,6 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) -> bool {
         let arena = self.ast_arena;
-        if self.is_index_access(rec, target, bind) {
-            return false;
-        }
         let ExprKind::Member {
             object,
             optional: false,
@@ -34,12 +31,51 @@ impl<'r> Checker<'r> {
         else {
             return false;
         };
+        let object = *object;
+        if self.is_index_access(rec, target, bind) {
+            let object_ty = self.infer_type(rec, object, bind);
+            if matches!(self.ty_table.get(object_ty.0), TypeKind::Tuple(_)) {
+                self.plan_tuple_slot(rec, target, bind);
+                return true;
+            }
+            return false;
+        }
+        let object = &object;
         let object_ty = self.infer_type(rec, *object, bind);
         if !self.is_value_product(&object_ty, bind) {
             return false;
         }
         self.plan_value_field(rec, target, bind);
         true
+    }
+
+    pub(super) fn plan_tuple_slot(
+        &mut self,
+        rec: &mut Recorder,
+        member: ExprId,
+        bind: &BindResult,
+    ) {
+        let arena = self.ast_arena;
+        let ExprKind::Member {
+            object, property, ..
+        } = &arena.expr(member).kind
+        else {
+            return;
+        };
+        let (object, property) = (*object, *property);
+        let range = arena.expr(member).range;
+        if !matches!(&arena.expr(property).kind, ExprKind::IntLiteral { .. }) {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::NotAssignable,
+                    "a tuple element is updated by a literal index: write `t[0] = v`",
+                )
+                .with_range(range),
+            );
+            return;
+        }
+        rec.desugar.value_field_places.insert(member.index());
+        self.plan_value_root(rec, object, bind);
     }
 
     fn plan_value_field(&mut self, rec: &mut Recorder, member: ExprId, bind: &BindResult) {
@@ -158,15 +194,19 @@ impl<'r> Checker<'r> {
             } => {
                 let (object, property) = (*object, *property);
                 let object_ty = self.infer_type(rec, object, bind);
+                if matches!(self.ty_table.get(object_ty.0), TypeKind::Tuple(_)) {
+                    self.plan_tuple_slot(rec, place, bind);
+                    return;
+                }
                 let container_is_value = matches!(
                     self.ty_table.get(object_ty.0),
-                    TypeKind::Tuple(_) | TypeKind::Primitive(vn_core::LangPrimitive::Str)
+                    TypeKind::Primitive(vn_core::LangPrimitive::Str)
                 ) || self.is_value_product(&object_ty, bind);
                 if container_is_value {
                     self.emit(
                         Diagnostic::error(
                             ErrorCode::NotAssignable,
-                            "cannot update through an element of a tuple, a record or a string: they are values",
+                            "cannot update through an element of a record or a string: they are values indexed by name",
                         )
                         .with_range(range),
                     );

@@ -57,17 +57,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** Kotlin (`val`/`var`), Rust (inmutable por defecto), Swift (la mutabilidad de un struct es la del enlace).
 
-## 4. Tuplas actualizables con `let`
-
-**Hoy:** `let r = { n: 1 }; r.n = 2` compila, pero `let t: [int, int] = [1, 2]; t[0] = 5` da "tuples are immutable".
-
-**Por qué está mal:** los dos son valores estructurales y reciben reglas distintas.
-
-**Regla:**
-- `t[0] = 5` sobre un `let` es azúcar de reemplazar la tupla, igual que en un record.
-- El índice tiene que ser un literal dentro de rango, como en la lectura.
-- Con `const` sigue siendo error (`tuple-is-immutable.vn` usa `const`).
-
 ## 5. `as` numérico: exacto hacia enteros, sin desbordar hacia floats
 
 **Hoy:**
@@ -173,7 +162,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 1. Interfaces nominales en runtime.
 2. (hecho) Parámetros inmutables.
 3. Mutabilidad de campos.
-4. Tuplas actualizables con `let`.
+4. (hecho) Tuplas actualizables con `let`.
 5. `as` numérico.
 6. `for...of`.
 7. `unknown` y `Error`.

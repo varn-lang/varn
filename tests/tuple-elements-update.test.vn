@@ -1,0 +1,58 @@
+import { describe, it, expect } from "std:test";
+
+struct Holder {
+    pair: [int, int];
+}
+
+type Wrapped = { pair: [int, int]; label: str };
+
+function swapped(p: [int, int]): [int, int] {
+    let q = p;
+    const first = q[0];
+    q[0] = q[1];
+    q[1] = first;
+    return q;
+}
+
+await describe("tuples are values updated by slot", async () => {
+    await it("a slot is assigned and compounded", async () => {
+        let t: [int, str] = [1, "a"];
+        t[0] = 5;
+        t[1] = "b";
+        t[0] += 10;
+        t[0]++;
+        expect(t[0]).toBe(16);
+        expect(t[1]).toBe("b");
+    });
+
+    await it("a copy does not follow the original", async () => {
+        let t: [int, int] = [1, 2];
+        let u = t;
+        u[0] = 99;
+        expect(t[0]).toBe(1);
+        expect(u[0]).toBe(99);
+    });
+
+    await it("a parameter tuple is copied before it changes", async () => {
+        const original: [int, int] = [1, 2];
+        const result = swapped(original);
+        expect(result[0]).toBe(2);
+        expect(result[1]).toBe(1);
+        expect(original[0]).toBe(1);
+    });
+
+    await it("a slot of a tuple inside a record or a struct is a place", async () => {
+        let w: Wrapped = { pair: [1, 2], label: "w" };
+        w.pair[1] = 20;
+        expect(w.pair[1]).toBe(20);
+        let h = new Holder(pair: [1, 2]);
+        h.pair[0] = 5;
+        expect(h.pair[0]).toBe(5);
+    });
+
+    await it("a tuple inside a tuple is updated through both slots", async () => {
+        let nested: [[int, int], str] = [[1, 2], "x"];
+        nested[0][1] = 7;
+        expect(nested[0][1]).toBe(7);
+    });
+});

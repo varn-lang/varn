@@ -41,6 +41,12 @@ manda el código (Ley 12).
   `o["content-type"]` con la clave literal, y es el mismo acceso que `.campo`: se
   resuelve al compilar, estrecha y se actualiza igual
   (`quoted-field-names.test.vn`, `quoted-field-of-a-constant.vn`).
+- Una tupla es un valor: `t[0] = v`, `t[0] += v` y `t[0]++` la reemplazan por otra con
+  ese hueco cambiado, igual que `p.x = v` en un record. El índice es un literal y la
+  tupla vive en un `let` (`tuple-elements-update.test.vn`,
+  `tuple-element-index-is-not-a-literal.vn`,
+  `tuple-element-of-a-constant-is-assigned.vn`,
+  `tuple-element-of-a-constant-is-incremented.vn`).
 - Una constante, un `const` de `for` o de `for-in` y un `x++` sobre ellas no se
   reasignan (`increment-of-a-constant.vn`, `for-in-constant-is-reassigned.vn`,
   `for-constant-counter-is-incremented.vn`).

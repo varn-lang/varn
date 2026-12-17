@@ -95,10 +95,12 @@ impl<'r> Checker<'r> {
         let indexed = self.is_index_access(rec, target, bind);
         if indexed && let ExprKind::Member { object, .. } = &arena.expr(target).kind {
             let obj_ty = self.infer_type(rec, *object, bind);
+            if matches!(self.ty_table.get(obj_ty.0), TypeKind::Tuple(_)) {
+                self.plan_tuple_slot(rec, target, bind);
+                return;
+            }
             let immutable = match self.ty_table.get(obj_ty.0) {
-                TypeKind::Tuple(_) => {
-                    Some("cannot assign to a tuple element: tuples are immutable")
-                }
+                TypeKind::Tuple(_) => None,
                 TypeKind::Record(_) => {
                     Some("cannot assign to a field of a record: records are immutable, use `with`")
                 }
