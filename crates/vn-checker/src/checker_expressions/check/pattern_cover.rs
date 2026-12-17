@@ -131,7 +131,7 @@ impl Checker<'_> {
                         return false;
                     }
                     let Some(sub) = &field.pattern else { continue };
-                    let member_ty = found.unwrap_or(Type::Unknown);
+                    let member_ty = found.unwrap_or(Type::Error);
                     if !self.irrefutable_for(sub, &member_ty, bind) {
                         return false;
                     }
@@ -214,7 +214,7 @@ impl Checker<'_> {
         let resolved = self.variant_fields_with_subst(variant, subject_ty, bind);
         let field_type = |checker: &mut Self, at: Option<usize>, name: Option<&str>| {
             let Some((fields, mapping)) = &resolved else {
-                return Type::Unknown;
+                return Type::Error;
             };
             let found = match (at, name) {
                 (Some(i), _) => fields.get(i),
@@ -226,7 +226,7 @@ impl Checker<'_> {
                 Some((_, ty)) => {
                     crate::generic_substitution::map_generics_cached(checker, ty, mapping)
                 }
-                None => Type::Unknown,
+                None => Type::Error,
             }
         };
         match payload {

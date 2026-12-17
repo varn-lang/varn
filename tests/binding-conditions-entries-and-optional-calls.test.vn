@@ -81,7 +81,8 @@ await describe("318 binding conditions, entries and optional calls", async () =>
         }
         expect(joined).toBe("0a1b2c");
         expect(xs.entries().length).toBe(3);
-        expect(([] as int[]).entries().length).toBe(0);
+        const none: int[] = [];
+        expect(none.entries().length).toBe(0);
     });
 
     await it("an optional call yields null for a null callee and calls otherwise", async () => {

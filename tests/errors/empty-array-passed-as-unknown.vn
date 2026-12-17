@@ -1,0 +1,5 @@
+// expect: error[VN3030]
+function show(value: unknown): void {
+    print(value);
+}
+show([]);

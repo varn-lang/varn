@@ -391,9 +391,10 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 
 - Los nombres de los parámetros de tipo son cadenas en el checker; cada uno debería
   ser un identificador resuelto por el binder.
-- Donde la inferencia no llega a un tipo, el checker responde `unknown` en vez de un
-  tipo propio: el error es seguro (pide un cast) pero el mensaje no dice que faltó
-  inferir.
+- El pre-pase de inferencia de `vn-sem` y la inferencia del retorno de cierres y
+  generadores sin anotar responden `unknown` mientras el checker no los refina; no
+  distinguen "aún no inferido" de "el tipo superior". El tipo `Error` del checker ya
+  cubre las inferencias fallidas con diagnóstico.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).
 - Un `equals` propio cambia `==` pero no las colecciones: con
   `struct Tag { name: str; seen: int; equals(o: Tag): bool }` dos valores son

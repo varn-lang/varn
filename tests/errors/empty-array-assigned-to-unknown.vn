@@ -1,0 +1,3 @@
+// expect: error[VN3030]
+const value: unknown = [];
+print(value);

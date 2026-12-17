@@ -16,7 +16,11 @@ impl<'r> Checker<'r> {
     ) {
         let expected = self
             .expected_for(expr)
-            .map(|t| t.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table)));
+            .map(|t| t.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table)))
+            .map(|t| match self.shapes_of(&t, bind).as_slice() {
+                [shape] => *shape,
+                _ => t,
+            });
         let expected_is_nominal = matches!(
             expected.map(|t| self.ty_table.get(t.0)),
             Some(TypeKind::Named(..) | TypeKind::Generic(..))

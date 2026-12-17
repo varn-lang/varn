@@ -122,6 +122,17 @@ impl<'r> Checker<'r> {
             arrays.next().is_none().then_some(first)
         });
 
+        if elements.is_empty() && elem_expected.is_none() {
+            self.emit(
+                Diagnostic::error(
+                    ErrorCode::UntypedEmptyArray,
+                    "an empty array literal has no element type; annotate it, e.g. `let a: int[] = []`",
+                )
+                .with_range(self.ast_arena.expr(expr).range),
+            );
+            rec.adopted_literals.insert(expr.index(), Type::Error);
+        }
+
         for el in elements {
             match el {
                 ArrayEl::Expr(e) => {

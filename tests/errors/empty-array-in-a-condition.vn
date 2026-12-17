@@ -1,0 +1,4 @@
+// expect: error[VN3030]
+if ([]) {
+    print(1);
+}

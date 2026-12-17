@@ -148,7 +148,7 @@ impl<'r> Checker<'r> {
                         self.cursor.current_scope = scope;
                     }
                     let narrowings = self.match_arm_narrowings(rec, subject, case, bind);
-                    let mut ty = Type::Unknown;
+                    let mut ty = Type::Error;
                     self.with_narrowings(&narrowings, |checker| {
                         ty = checker.infer_type(rec, *e, bind);
                     });
@@ -171,7 +171,7 @@ impl<'r> Checker<'r> {
         let non_never: Vec<Type> = tys.iter().filter(|t| !t.is_never()).cloned().collect();
         if non_never.is_empty() {
             if tys.is_empty() {
-                Type::Unknown
+                Type::Error
             } else {
                 Type::Never
             }

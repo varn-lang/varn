@@ -84,7 +84,7 @@ impl<'r> Checker<'r> {
                     let ret = self.ty_table.get_function(fid).return_type;
                     Type::resolved(ret)
                 } else {
-                    Type::Unknown
+                    Type::Error
                 }
             }
             ExprKind::With { object, .. } => self.infer_type(rec, *object, bind),
@@ -297,10 +297,10 @@ impl<'r> Checker<'r> {
             ExprKind::Is { .. } => Type::Bool,
             ExprKind::Sequence { expressions } => match expressions.last() {
                 Some(last) => self.infer_type(rec, *last, bind),
-                None => Type::Unknown,
+                None => Type::Error,
             },
             ExprKind::Yield { .. } => Type::Void,
-            ExprKind::Spread { .. } => Type::Unknown,
+            ExprKind::Spread { .. } => Type::Error,
         }
     }
 }

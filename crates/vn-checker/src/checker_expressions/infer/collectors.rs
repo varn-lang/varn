@@ -23,7 +23,7 @@ pub(crate) fn arrow_body_return_type(
         ArrowBody::Block(block) => {
             let mut returns = Returns::default();
             collect_returns(block, checker, rec, bind, &mut returns);
-            if returns.dynamic {
+            if returns.unknown {
                 return Type::Unknown;
             }
             let mut return_tys = returns.typed;
@@ -48,7 +48,7 @@ pub(crate) fn arrow_body_return_type(
 #[derive(Default)]
 struct Returns {
     typed: Vec<Type>,
-    dynamic: bool,
+    unknown: bool,
 }
 
 fn collect_returns(
@@ -73,7 +73,7 @@ fn collect_returns(
                 None => checker.infer_type(rec, *e, bind),
             };
             if ty.is_error() {
-                out.dynamic = true;
+                out.unknown = true;
             } else {
                 out.typed.push(ty);
             }
