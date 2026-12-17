@@ -75,23 +75,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** Swift (`Int(x)` lanza, `Int(exactly:)`), Rust (`as` silencioso es un error reconocido; `TryFrom`), Kotlin.
 
-## 7. `unknown` como tipo superior, y `Error` interno
-
-**Hoy:**
-- El tipo superior se llama `dynamic`: todo entra y nada sale sin cast.
-- `unknown` se rechaza con una pista hacia `dynamic`.
-- Cuando la inferencia falla, el checker devuelve ese mismo tipo (`if ([])` informa `dynamic[]`).
-
-**Por qué está mal:**
-- En Dart y C#, `dynamic` significa despacho sin comprobar, lo contrario de lo que hace Varn.
-- La semántica de Varn es exactamente la de `unknown` en TS.
-- Usar el tipo superior como resultado de una inferencia fallida mezcla dos hechos (Ley 6).
-
-**Regla:**
-- `dynamic` pasa a llamarse `unknown`. `dynamic` pasa a `ForeignForm`, con la pista hacia `unknown`.
-- Una inferencia fallida produce un tipo `Error` interno: unifica con todo, no se imprime y suprime los diagnósticos en cascada. Ningún mensaje muestra un tipo que el usuario no escribió.
-- `[]` sin tipo esperado es VN3030 en cualquier posición.
-
 ## 8. Datos sin tipo inmutables: `JsonValue`
 
 **Hoy:**
@@ -133,7 +116,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 4. (hecho) Tuplas actualizables con `let`.
 5. `as` numérico.
 6. (hecho) `for...of`.
-7. `unknown` y `Error`.
+7. (hecho) `unknown` y `Error`.
 8. `JsonValue`.
 9. (hecho) Mutadores `void`.
 10. Palabras suaves.

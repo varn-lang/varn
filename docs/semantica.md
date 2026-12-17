@@ -212,6 +212,10 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   solo para la pertenencia de clave en un `Map` (`for-of-collections.test.vn`,
   `for-in-is-not-varn.vn`, `for-of-instance-is-not-iterable.vn`,
   `for-of-record-is-not-iterable.vn`, `for-of-nullable.vn`).
+- Un literal `[]` sin un único tipo de array esperado es VN3030 en cualquier posición,
+  y el literal queda como `Error` para que ningún mensaje nombre un tipo que no se
+  escribió (`empty-array-needs-element-type.vn`, `empty-array-in-a-condition.vn`,
+  `empty-array-passed-as-unknown.vn`, `empty-array-assigned-to-unknown.vn`).
 - Un parámetro es una constante: no se reasigna, ni se actualizan los campos de uno
   que es un valor. Se parte de una copia `let` o se devuelve un valor nuevo con
   `with`; un parámetro de referencia sí deja mutar su objeto
@@ -391,10 +395,6 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
 
 - Los nombres de los parámetros de tipo son cadenas en el checker; cada uno debería
   ser un identificador resuelto por el binder.
-- El pre-pase de inferencia de `vn-sem` y la inferencia del retorno de cierres y
-  generadores sin anotar responden `unknown` mientras el checker no los refina; no
-  distinguen "aún no inferido" de "el tipo superior". El tipo `Error` del checker ya
-  cubre las inferencias fallidas con diagnóstico.
 - Un `is` que siempre es verdadero no se señala (pertenece al linter).
 - Un `equals` propio cambia `==` pero no las colecciones: con
   `struct Tag { name: str; seen: int; equals(o: Tag): bool }` dos valores son
