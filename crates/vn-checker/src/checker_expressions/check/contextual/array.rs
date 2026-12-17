@@ -126,6 +126,7 @@ impl<'r> Checker<'r> {
             match el {
                 ArrayEl::Expr(e) => {
                     self.with_expected(elem_expected, |c| c.check_expr(rec, *e, bind));
+                    self.require_value(rec, *e, bind);
                     if let Some(expected) = &elem_expected {
                         let actual = self.infer_type(rec, *e, bind);
 

@@ -18,6 +18,16 @@ impl<'r> Checker<'r> {
         }
     }
 
+    pub(crate) fn require_value(
+        &mut self,
+        rec: &mut Recorder,
+        expr: vn_core::ast::ExprId,
+        bind: &BindResult,
+    ) {
+        let ty = self.infer_type(rec, expr, bind);
+        self.reject_void_value(&ty, self.ast_arena.expr(expr).range);
+    }
+
     pub(crate) fn check_statement_expr(
         &mut self,
         rec: &mut Recorder,
@@ -122,6 +132,11 @@ impl<'r> Checker<'r> {
 
                 if let Some(ann_ty) = &ann_ty_opt {
                     let init_ty = self.infer_type(rec, init_expr, bind);
+                    if init_ty == Type::Void {
+                        self.reject_void_value(&init_ty, self.ast_arena.expr(init_expr).range);
+                        self.check_pattern(rec, &d.id, ann_ty, bind);
+                        continue;
+                    }
                     let is_empty_array = init_ty.is_error()
                         && matches!(&self.ast_arena.expr(init_expr).kind, ExprKind::Array { elements } if elements.is_empty());
                     let is_compatible =

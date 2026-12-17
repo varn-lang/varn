@@ -23,6 +23,11 @@ impl<'r> Checker<'r> {
     ) {
         let l_ty = self.infer_type(rec, left, bind);
         let r_ty = self.infer_type(rec, right, bind);
+        if l_ty == Type::Void || r_ty == Type::Void {
+            self.reject_void_value(&l_ty, self.ast_arena.expr(left).range);
+            self.reject_void_value(&r_ty, self.ast_arena.expr(right).range);
+            return;
+        }
         if !matches!(op, BinOp::Eq | BinOp::Ne) {
             let left_rejected = self.reject_dynamic_operand(&l_ty, "operate on", range);
             let right_rejected = self.reject_dynamic_operand(&r_ty, "operate on", range);

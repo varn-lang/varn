@@ -157,6 +157,7 @@ impl<'r> Checker<'r> {
             ExprKind::Logical { left, right, op } => {
                 let (left, right) = (*left, *right);
                 self.check_expr(rec, left, bind);
+                self.require_value(rec, left, bind);
                 match op {
                     vn_core::ast::LogicalOp::And | vn_core::ast::LogicalOp::Or => {
                         self.require_condition(rec, left, bind);
@@ -263,6 +264,7 @@ impl<'r> Checker<'r> {
                 for p in parts.clone() {
                     if let TemplatePart::Interpolation(e) = p {
                         self.check_expr(rec, e, bind);
+                        self.require_value(rec, e, bind);
                     }
                 }
             }
@@ -283,6 +285,7 @@ impl<'r> Checker<'r> {
             }
             ExprKind::Spread { argument } => {
                 self.check_expr(rec, *argument, bind);
+                self.require_value(rec, *argument, bind);
                 let spread = self.infer_type(rec, *argument, bind);
                 self.reject_dynamic_operand(&spread, "spread", arena.expr(*argument).range);
             }
