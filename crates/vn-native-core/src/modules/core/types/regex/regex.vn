@@ -16,9 +16,9 @@ export struct RegexMatch {
  * `/pattern/flags` literal builds one per module.
  */
 export declare class Regex {
-    private handle: int;
-    private source: str;
-    private options: str;
+    private mut handle: int;
+    private mut source: str;
+    private mut options: str;
 
     get pattern(): str;
     get flags(): str;

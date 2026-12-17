@@ -4,7 +4,7 @@ interface Source<T> {
     next(): T
 }
 class Counter implements Source<int> {
-    n: int = 0
+    mut n: int = 0
     next(): int {
         this.n += 1;
         return this.n

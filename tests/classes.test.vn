@@ -12,7 +12,7 @@ class IdGen {
     }
 }
 class Temperature {
-    private _celsius: float
+    private mut _celsius: float
     constructor(c: float) {
         this._celsius = c;
     }

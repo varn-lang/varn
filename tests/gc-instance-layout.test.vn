@@ -15,12 +15,12 @@ class GcLeaf {
 // Scalars interleaved with every kind of reference slot.
 class GcMixed {
     a: int
-    leaf: GcLeaf
+    mut leaf: GcLeaf
     f: float
-    items: int[]
+    mut items: int[]
     flag: bool
-    label: str
-    any: unknown
+    mut label: str
+    mut any: unknown
     b: int
     constructor(i: int) {
         this.a = i

@@ -22,27 +22,27 @@ export class Handler {
 }
 
 export class UiFrame {
-    mouseX: int;
-    mouseY: int;
-    left: bool;
-    leftPressed: bool;
-    leftReleased: bool;
-    downX: int;
-    downY: int;
+    mut mouseX: int;
+    mut mouseY: int;
+    mut left: bool;
+    mut leftPressed: bool;
+    mut leftReleased: bool;
+    mut downX: int;
+    mut downY: int;
     keys: int[];
-    pressed: int[];
-    repeated: int[];
-    closed: bool;
-    resized: bool;
-    wheel: int;
-    w: int;
-    h: int;
-    modal: bool;
-    layer: int;
-    modalFrom: int;
-    handlers: Handler[];
+    mut pressed: int[];
+    mut repeated: int[];
+    mut closed: bool;
+    mut resized: bool;
+    mut wheel: int;
+    mut w: int;
+    mut h: int;
+    mut modal: bool;
+    mut layer: int;
+    mut modalFrom: int;
+    mut handlers: Handler[];
     ids: Map<str, int>;
-    lastId: int;
+    mut lastId: int;
     edits: Map<int, TextEdit>;
 
     constructor(w: int, h: int) {

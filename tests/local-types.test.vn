@@ -42,7 +42,7 @@ function ltCounter(n: int): int {
         Two
     }
     class Counter {
-        total: int = 0
+        mut total: int = 0
         add(s: Step): void {
             this.total = this.total + (s == Step.One ? 1 : 2)
         }

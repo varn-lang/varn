@@ -34,7 +34,7 @@ export abstract class Readable<out T> {
 }
 
 export class Signal<T> extends Readable<T> {
-    private _value: T;
+    private mut _value: T;
     private _source: Source = new Source();
     private _equals: ((a: T, b: T) => bool)?;
 
@@ -73,16 +73,16 @@ export class Signal<T> extends Readable<T> {
 }
 
 export class Computed<T> extends Readable<T> implements Observer {
-    sources: Source[] = [];
-    seen: int[] = [];
-    alive: bool = true;
-    cleanups: (() => void)[] = [];
+    mut sources: Source[] = [];
+    mut seen: int[] = [];
+    mut alive: bool = true;
+    mut cleanups: (() => void)[] = [];
     private _derive: () => T;
     private _equals: ((a: T, b: T) => bool)?;
     private _source: Source = new Source();
-    private _cache: T[] = [];
-    private _stale: bool = true;
-    private _computing: bool = false;
+    private mut _cache: T[] = [];
+    private mut _stale: bool = true;
+    private mut _computing: bool = false;
 
     constructor(derive: () => T, equals: ((a: T, b: T) => bool)? = null) {
         super();

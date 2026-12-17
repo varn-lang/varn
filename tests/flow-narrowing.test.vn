@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 
 class Node {
     label: str? = "root";
-    next: Node? = null;
+    mut next: Node? = null;
 }
 
 type Shape = { kind: "circle", radius: int } | { kind: "label", text: str };

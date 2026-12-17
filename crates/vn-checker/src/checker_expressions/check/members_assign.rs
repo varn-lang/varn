@@ -177,13 +177,7 @@ impl<'r> Checker<'r> {
         ) || self.declared_readonly(&obj_ty, prop_name, bind))
             && !self.is_construction_of_own_field(object, prop_name, bind);
         if frozen {
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::NotAssignable,
-                    format!("cannot assign to readonly property '{prop_name}'"),
-                )
-                .with_range(target_range),
-            );
+            self.emit_immutable_field(target_range, &obj_ty, prop_name, bind);
         }
     }
 
@@ -357,7 +351,7 @@ impl<'r> Checker<'r> {
                     entry
                         .members
                         .iter()
-                        .any(|m| m.name.as_ref() == field && !m.is_static)
+                        .any(|m| m.name.as_ref() == field && !m.is_static && m.is_declared_by(entry))
                 })
     }
 }

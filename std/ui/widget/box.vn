@@ -26,10 +26,10 @@ export class BoxNode extends Widget {
     shadow: int;
     shadowBlur: float;
     shadowDy: float;
-    minW: float = -1.0;
-    maxW: float = -1.0;
-    minH: float = -1.0;
-    maxH: float = -1.0;
+    mut minW: float = -1.0;
+    mut maxW: float = -1.0;
+    mut minH: float = -1.0;
+    mut maxH: float = -1.0;
 
     constructor(
         w: float,

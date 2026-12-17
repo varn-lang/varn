@@ -1,0 +1,7 @@
+// expect: error[VN3005]
+class Counter {
+    count: int = 0
+    bump(): void {
+        this.count = this.count + 1
+    }
+}

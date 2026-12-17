@@ -8,7 +8,7 @@ export declare class str {
     @throws(RangeError) static fromCharCode(...codes: int[]): str;
     static join(arr: str[], sep?: str): str;
 
-    readonly length: int;
+    length: int;
     toString(): str;
     toStr(): str; // ALIAS
     valueOf(): str;

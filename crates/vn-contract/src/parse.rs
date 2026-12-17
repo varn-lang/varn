@@ -213,7 +213,7 @@ fn class_members(
                 symbol: interner.resolve(*key).to_string(),
                 kind: if modifiers.is_static {
                     Kind::StaticGetter
-                } else if modifiers.is_readonly {
+                } else if !modifiers.is_mut {
                     Kind::Getter
                 } else {
                     Kind::Property

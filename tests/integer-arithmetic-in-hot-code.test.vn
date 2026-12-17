@@ -87,7 +87,7 @@ function plusEquals(times: int): int {
     return a[0];
 }
 class Counter {
-    x: int = 9223372036854775805;
+    mut x: int = 9223372036854775805;
     bump(times: int): int {
         for(let i = 0; i < times; i = i + 1) {
             this.x += 1;

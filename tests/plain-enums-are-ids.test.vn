@@ -17,9 +17,9 @@ enum Wide {
 }
 
 class Signal {
-    light: Light = Light.Amber;
-    previous: Light? = null;
-    shape: Shape = Shape.Dot;
+    mut light: Light = Light.Amber;
+    mut previous: Light? = null;
+    mut shape: Shape = Shape.Dot;
 }
 
 function describeLight(light: Light): int {

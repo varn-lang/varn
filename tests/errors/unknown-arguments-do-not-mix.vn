@@ -1,7 +1,7 @@
 // expect: error[VN3001]
 
 class Box<T> {
-    constructor(public value: T) {}
+    constructor(public mut value: T) {}
 }
 
 function swap(a: unknown, b: unknown): void {

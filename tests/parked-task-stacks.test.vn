@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { Task as Tasks } from "std:task";
 
 class Mailbox {
-    send: ((v: str) => void)?;
+    mut send: ((v: str) => void)?;
     constructor() {
         this.send = null;
     }

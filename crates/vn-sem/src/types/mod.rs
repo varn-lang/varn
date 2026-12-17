@@ -169,6 +169,10 @@ pub struct ClassMemberInfo {
 }
 
 impl ClassMemberInfo {
+    pub fn is_declared_by(&self, class: &ClassMemberInfo) -> bool {
+        self.offset >= class.offset
+    }
+
     pub fn backfill_effects(&mut self, arena: &SymbolArena) {
         if let Some(sid) = self.symbol_id
             && let Some(sym) = arena.all().get(sid)

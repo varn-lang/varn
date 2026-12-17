@@ -4,8 +4,8 @@ enum Status {
     Ok(200, "OK"),
     Gone(410, "Gone");
 
-    code: int
-    message: str
+    mut code: int
+    mut message: str
 
     constructor(code: int, message: str) {
         this.code = code

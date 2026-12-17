@@ -1,5 +1,5 @@
 export class PriorityQueue<T> {
-    private _heap: T[];
+    private mut _heap: T[];
     private _comparator: (a: T, b: T) => int;
 
     constructor(comparator: (a: T, b: T) => int) {

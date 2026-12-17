@@ -11,7 +11,7 @@ export class UdpSocket {
     private _id: int;
     private _host: str;
     private _port: int;
-    private _isOpen: bool = true;
+    private mut _isOpen: bool = true;
 
     constructor(id: int, host: str, port: int) {
         this._id = id;

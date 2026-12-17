@@ -5,16 +5,16 @@ import { describe, it, expect } from "std:test";
 // never written reads `null`, not whatever a zero-filled payload holds.
 class NrNode {
     value: int
-    next: NrNode?
+    mut next: NrNode?
     constructor(value: int) {
         this.value = value
     }
 }
 
 class NrHolder {
-    node: NrNode?
-    items: int[]?
-    counts: Map<str, int>?
+    mut node: NrNode?
+    mut items: int[]?
+    mut counts: Map<str, int>?
     tags: Set<int>?
     label: str?
 }

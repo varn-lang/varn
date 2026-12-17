@@ -21,7 +21,7 @@ let methodRuns = 0
 let staticRuns = 0
 
 class Touches {
-    value: int
+    mut value: int
     constructor(v: int) {
         ctorRuns = ctorRuns + 1
         this.value = v

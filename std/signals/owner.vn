@@ -19,8 +19,8 @@ export function withOwner<T>(owner: Owner?, body: () => T): T {
 }
 
 export class Scope extends Owner {
-    private _cleanups: (() => void)[] = [];
-    private _alive: bool = true;
+    private mut _cleanups: (() => void)[] = [];
+    private mut _alive: bool = true;
 
     get alive(): bool {
         return this._alive;

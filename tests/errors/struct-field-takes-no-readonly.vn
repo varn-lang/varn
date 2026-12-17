@@ -1,0 +1,5 @@
+// expect: error[VN2002]
+struct Point {
+    readonly x: int;
+    y: int;
+}

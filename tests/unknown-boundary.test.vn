@@ -10,8 +10,8 @@ function failed(f: () => void): bool {
 }
 
 class Holder {
-    name: str = ""
-    on: bool = false
+    mut name: str = ""
+    mut on: bool = false
 }
 
 function declStr(d: unknown): int {
@@ -157,8 +157,8 @@ function optAnimal(d: unknown): bool {
 }
 
 class Reading {
-    count: int = 0
-    ratio: float = 0.0
+    mut count: int = 0
+    mut ratio: float = 0.0
 }
 
 function declInt(d: unknown): int {

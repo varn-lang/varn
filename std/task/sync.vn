@@ -3,7 +3,7 @@ import { monoNanos } from "std:time";
 
 export class Mutex {
     private _lockChannel: Channel<bool>;
-    private _locked: bool;
+    private mut _locked: bool;
 
     constructor() {
         this._lockChannel = channel$<bool>(1);
@@ -40,7 +40,7 @@ export class Mutex {
 export class Semaphore {
     private _permitsChannel: Channel<bool>;
     private _capacity: int;
-    private _available: int;
+    private mut _available: int;
 
     constructor(initialPermits: int) {
         if(initialPermits <= 0) {
@@ -81,9 +81,9 @@ export class Semaphore {
 }
 
 export class WaitGroup {
-    private _counter: int;
+    private mut _counter: int;
     private _waiters: Channel<bool>;
-    private _waiterCount: int;
+    private mut _waiterCount: int;
 
     constructor() {
         this._counter = 0;
@@ -125,9 +125,9 @@ export class WaitGroup {
 
 export class RateLimiter {
     private _capacity: int;
-    private _tokens: float;
+    private mut _tokens: float;
     private _perNs: float;
-    private _last: int;
+    private mut _last: int;
 
     constructor(capacity: int, perSecond: float) {
         if(capacity <= 0) {

@@ -82,10 +82,14 @@ pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
                 s.advance();
             }
             TokenKind::Readonly => {
-                if mods.is_readonly {
-                    reject_repeat(s, "readonly");
+                s.push_error(vn_core::ForeignForm::ReadonlyField.message(), s.range());
+                s.advance();
+            }
+            TokenKind::Mut => {
+                if mods.is_mut {
+                    reject_repeat(s, "mut");
                 }
-                mods.is_readonly = true;
+                mods.is_mut = true;
                 s.advance();
             }
             TokenKind::Declare => {
@@ -228,7 +232,6 @@ pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
             | TokenKind::False
             | TokenKind::Null
             | TokenKind::Native
-            | TokenKind::Mut
             | TokenKind::Out
             | TokenKind::Keyof
             | TokenKind::Infer

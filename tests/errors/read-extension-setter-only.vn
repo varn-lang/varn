@@ -1,6 +1,6 @@
 // expect: error[VN3005]
 class R {
-    value: float = 2.0
+    mut value: float = 2.0
 }
 extension on R {
     set doubled(next: float) {

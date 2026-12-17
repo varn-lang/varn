@@ -4,15 +4,15 @@ import { ParseError } from "std:error";
 const MAX_PORT = 65535;
 
 class Reference {
-    scheme: str = "";
-    hasAuthority: bool = false;
-    userinfo: str = "";
-    host: str = "";
-    port: int? = null;
-    path: str = "";
-    hasQuery: bool = false;
-    query: str = "";
-    fragment: str = "";
+    mut scheme: str = "";
+    mut hasAuthority: bool = false;
+    mut userinfo: str = "";
+    mut host: str = "";
+    mut port: int? = null;
+    mut path: str = "";
+    mut hasQuery: bool = false;
+    mut query: str = "";
+    mut fragment: str = "";
 }
 
 function isSchemeChar(code: int, first: bool): bool {
@@ -190,15 +190,15 @@ function mergePaths(base: Url, relative: str): str {
 }
 
 export class Url {
-    protocol: str = "";
-    userinfo: str = "";
-    host: str = "";
-    port: int? = null;
-    path: str = "";
-    query: Query = new Query();
-    fragment: str = "";
-    private _sourceQuery: str = "";
-    private _sourceNormalized: str = "";
+    mut protocol: str = "";
+    mut userinfo: str = "";
+    mut host: str = "";
+    mut port: int? = null;
+    mut path: str = "";
+    mut query: Query = new Query();
+    mut fragment: str = "";
+    private mut _sourceQuery: str = "";
+    private mut _sourceNormalized: str = "";
 
     static parse(url: str): Url {
         const ref = splitReference(url);

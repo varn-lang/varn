@@ -19,11 +19,11 @@ const MAX_LINE = 8192;
 const MAX_HEAD = 65536;
 
 export class RawRequest {
-    method: HttpMethod? = null;
-    path: str = "";
-    headers: Map<str, str> = new Map<str, str>();
-    body: str = "";
-    payload: Bytes = Bytes.alloc(0);
+    mut method: HttpMethod? = null;
+    mut path: str = "";
+    mut headers: Map<str, str> = new Map<str, str>();
+    mut body: str = "";
+    mut payload: Bytes = Bytes.alloc(0);
 }
 
 export class HttpRejection extends ProtocolError {

@@ -1,6 +1,6 @@
 class Point {
-    x: int;
-    y: int;
+    mut x: int;
+    mut y: int;
 
     constructor(x: int, y: int) {
         this.x = x;

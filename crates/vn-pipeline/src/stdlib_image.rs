@@ -59,6 +59,16 @@ fn lower_checked(
                 "\n  {path}:{}:{}: {}",
                 d.range.start.line, d.range.start.column, d.message
             ));
+            for related in &d.related {
+                msg.push_str(&format!(
+                    "
+    {}: {}:{}:{}",
+                    related.message,
+                    related.file,
+                    related.range.start.line,
+                    related.range.start.column
+                ));
+            }
         }
         return Err(format!("type errors in stdlib module:{msg}"));
     }

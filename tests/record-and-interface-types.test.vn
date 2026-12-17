@@ -72,7 +72,7 @@ await describe("339 record and interface types", async () => {
 })
 
 class Animal {
-    name: str = "animal"
+    mut name: str = "animal"
 }
 class Dog extends Animal {
     constructor() {
@@ -90,7 +90,7 @@ class Pound implements Holder {
     pet: Dog = new Dog()
 }
 class Kennel implements Holder, Slot {
-    pet: Animal = new Animal()
+    mut pet: Animal = new Animal()
 }
 function petOf(h: Holder): str {
     return h.pet.name
@@ -126,7 +126,7 @@ class Counter implements Source<Dog> {
 }
 
 class Log implements Sink<Animal> {
-    seen: int = 0
+    mut seen: int = 0
     put(x: Animal): void {
         this.seen = this.seen + 1
     }

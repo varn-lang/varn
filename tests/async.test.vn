@@ -78,7 +78,7 @@ async function runAsync(): Task<void> {
 }
 
 class AsyncOnlyResource {
-    cleaned: bool;
+    mut cleaned: bool;
     constructor() {
         this.cleaned = false;
     }

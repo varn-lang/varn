@@ -1,5 +1,5 @@
 export declare class Bytes {
-    readonly length: int;
+    length: int;
 
     @throws(RangeError, TypeError) getByte(index: int): u8;
     @throws(RangeError) setByte(index: int, value: u8): void;

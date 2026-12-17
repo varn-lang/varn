@@ -48,15 +48,15 @@ struct Matched {
 }
 
 export class HttpServer {
-    private _port: int = 0;
-    private _listenerId: int = -1;
-    private _isListening: bool = false;
+    private mut _port: int = 0;
+    private mut _listenerId: int = -1;
+    private mut _isListening: bool = false;
     private _staticRoutes: Map<str, Route[]> = new Map<str, Route[]>();
     private _dynamicRoutes: Route[] = [];
     private _middlewares: Middleware[] = [];
     private _fetchHandler: Handler? = null;
-    private _maxContentLength: int = 10485760;
-    private _readTimeoutMs: int = 30000;
+    private mut _maxContentLength: int = 10485760;
+    private mut _readTimeoutMs: int = 30000;
 
     constructor(fetchHandler?: Handler) {
         this._staticRoutes = new Map<str, Route[]>();

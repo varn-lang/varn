@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 class Registry {
-    private constructor(readonly name: str) {}
+    private constructor(public name: str) {}
 
     static open(name: str): Registry {
         return new Registry(name);
@@ -9,7 +9,7 @@ class Registry {
 }
 
 class Base {
-    protected constructor(readonly id: int) {}
+    protected constructor(public id: int) {}
 }
 
 class Derived extends Base {

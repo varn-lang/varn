@@ -30,8 +30,8 @@ enum CustomHttpStatus {
     Ok(200, "OK"),
     NotFound(404, "Not Found");
 
-    code: int
-    message: str
+    mut code: int
+    mut message: str
 
     constructor(code: int, message: str) {
         this.code = code
@@ -98,7 +98,7 @@ function frameName(f: Frame): str {
 
 enum Counter {
     Tick
-    static _n: int = 0
+    static mut _n: int = 0
     static get n(): int {
         return Counter._n;
     }

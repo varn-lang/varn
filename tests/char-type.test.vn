@@ -49,10 +49,10 @@ function writeMark(m: Marked, c: char): void {
     m.mark = c
 }
 class Cell implements Marked {
-    mark: char = '?';
+    mut mark: char = '?';
     flag: bool = false;
     code: int = 0;
-    note: char? = null;
+    mut note: char? = null;
     constructor(mark: char, code: int) {
         this.mark = mark;
         this.code = code;

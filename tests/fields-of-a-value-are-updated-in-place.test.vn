@@ -8,7 +8,7 @@ struct Money {
 }
 
 class Canvas {
-    cursor: Pt = { x: 0, y: 0 }
+    mut cursor: Pt = { x: 0, y: 0 }
     marks: Pt[] = [{ x: 1, y: 1 }, { x: 2, y: 2 }]
     move(dx: int): void {
         this.cursor.x += dx

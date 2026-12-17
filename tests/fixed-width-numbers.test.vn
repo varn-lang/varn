@@ -38,7 +38,7 @@ function mulU64(a: u64, b: u64): u64 {
 }
 
 class Counter {
-    total: u64
+    mut total: u64
     constructor(total: u64) {
         this.total = total
     }
@@ -56,7 +56,7 @@ while(turns < 300) {
 }
 
 class Pixel {
-    r: u8
+    mut r: u8
     g: u8
     constructor(r: u8, g: u8) {
         this.r = r;

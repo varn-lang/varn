@@ -306,10 +306,23 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   `closure-reads-a-field-before-it-is-assigned.vn`,
   `private-method-reads-a-field-before-it-is-assigned.vn`,
   `construction-may-use-assigned-fields.test.vn`).
-- Un campo `readonly` se asigna en el constructor de la clase que lo declara y en
-  ningún otro sitio (`readonly-field-is-set-by-its-constructor.test.vn`,
-  `readonly-field-assigned-outside-constructor.vn`,
-  `readonly-field-assigned-from-outside.vn`).
+- Un campo de `class` es inmutable por defecto y `mut` lo abre. Uno inmutable se asigna
+  en el constructor de la clase que lo declara y en ningún otro sitio, ni siquiera en un
+  constructor derivado (`field-mutability.test.vn`,
+  `field-written-outside-constructor-needs-mut.vn`,
+  `field-written-from-outside-needs-mut.vn`,
+  `field-written-by-a-method-needs-mut.vn`,
+  `field-written-after-construction-needs-mut.vn`).
+- `readonly` ya no es un modificador de campo: ni en una `class`, ni en un parámetro del
+  constructor, ni en un tipo record (`class-readonly-field-is-gone.vn`,
+  `constructor-readonly-parameter-is-gone.vn`, `record-member-takes-no-readonly.vn`).
+  Un parámetro del constructor declara un campo con `public`, `private`, `protected` o
+  `mut`.
+- Un `struct` y un tipo record no llevan modificador de campo: su mutabilidad es la del
+  enlace, `let` o `const` (`struct-field-takes-no-mut.vn`,
+  `struct-field-takes-no-readonly.vn`, `record-member-takes-no-mut.vn`).
+- Un campo `mut` cumple un miembro de interfaz inmutable o `mut`; uno inmutable no cumple
+  un miembro `mut` (`immutable-field-breaks-mut-contract.vn`).
 - `private` y `protected` en un constructor se cumplen: `new` desde fuera y `super(...)`
   hacia un constructor privado son errores
   (`private-constructor-called-outside.vn`, `protected-constructor-called-outside.vn`,

@@ -5,7 +5,7 @@ type Chain = { value: int; next: Chain? }
 
 class Link {
     value: int = 1
-    next: Link? = null
+    mut next: Link? = null
 }
 type Folder = { label: str; kids: Folder[] }
 

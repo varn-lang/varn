@@ -3,7 +3,7 @@ export interface Scheduler {
 }
 
 export class ManualScheduler implements Scheduler {
-    private _jobs: (() => void)[] = [];
+    private mut _jobs: (() => void)[] = [];
 
     get pending(): int {
         return this._jobs.length;

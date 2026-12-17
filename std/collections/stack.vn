@@ -1,5 +1,5 @@
 export class Stack<S> {
-    private items: S[];
+    private mut items: S[];
 
     constructor(initial?: S[]) {
         this.items = initial ?? [];

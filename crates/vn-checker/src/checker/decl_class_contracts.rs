@@ -238,8 +238,7 @@ impl<'r> Checker<'r> {
             | ClassMember::Getter { .. }
             | ClassMember::Setter { .. } => &[],
         })) {
-            let declares_property =
-                param.modifiers.is_readonly || param.modifiers.visibility.is_some();
+            let declares_property = param.modifiers.is_field;
             let vn_core::ast::Pattern::Identifier { name, range, .. } = &param.pattern else {
                 continue;
             };

@@ -5,7 +5,7 @@ struct CacheEntry<V> {
 
 export class LRUCache<V> {
     private _capacity: int;
-    private _entries: CacheEntry<V>[];
+    private mut _entries: CacheEntry<V>[];
 
     constructor(capacity: int) {
         if(capacity <= 0) {

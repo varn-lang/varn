@@ -53,9 +53,9 @@ class ReqContext {
     url: str;
     path: str;
     headers: Map<str, str>;
-    params: Map<str, str>;
+    mut params: Map<str, str>;
     query: Map<str, str>;
-    user: str?;
+    mut user: str?;
 
     constructor(method: str, url: str, headers: Map<str, str>) {
         this.method = method;

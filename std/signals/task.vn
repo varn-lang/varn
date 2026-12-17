@@ -78,7 +78,7 @@ export class Resource<S, T> {
     private _error: Signal<Error?> = signal<Error?>(null);
     private _loading: Signal<bool> = signal<bool>(false);
     private _watcher: Effect;
-    private _generation: int = 0;
+    private mut _generation: int = 0;
     private _source: () => S;
     private _fetch: (given: S) => Task<T>;
 

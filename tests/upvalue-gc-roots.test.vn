@@ -2,10 +2,10 @@ import { describe, it, expect } from "std:test";
 import { spawn, sleep } from "std:task";
 
 class Shared {
-    get: (() => str)?;
-    set: ((v: str) => void)?;
-    extra: (() => int)?;
-    log: str;
+    mut get: (() => str)?;
+    mut set: ((v: str) => void)?;
+    mut extra: (() => int)?;
+    mut log: str;
     constructor() {
         this.get = null;
         this.set = null;

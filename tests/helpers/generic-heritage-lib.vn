@@ -12,8 +12,8 @@ export interface Channel<T> extends Sink<T> {
 }
 
 export class Cell<T> extends Source<T> implements Channel<T> {
-    private held: T;
-    private log: T[] = [];
+    private mut held: T;
+    private mut log: T[] = [];
 
     constructor(initial: T) {
         super();

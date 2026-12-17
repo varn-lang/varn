@@ -314,10 +314,10 @@ impl<'r> Checker<'r> {
                     format!("'{name}' is abstract and cannot have an initializer"),
                 );
             }
-            if modifiers.is_readonly && is_method_like {
+            if modifiers.is_mut && is_method_like {
                 refuse(
                     self,
-                    format!("'{name}' is not a field: `readonly` applies only to fields"),
+                    format!("'{name}' is not a field: `mut` applies only to fields"),
                 );
             }
         }

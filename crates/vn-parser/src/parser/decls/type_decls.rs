@@ -52,6 +52,14 @@ pub fn parse_interface_decl(s: &mut TokenStream) -> PResult<InterfaceDecl> {
     })
 }
 
+fn is_member_modifier(s: &TokenStream, word: TokenKind) -> bool {
+    s.check(word)
+        && !matches!(
+            s.peek_kind(1),
+            TokenKind::Colon | TokenKind::Question | TokenKind::LParen | TokenKind::LAngle
+        )
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum MemberContext {
     Contract,
@@ -63,10 +71,21 @@ pub fn parse_interface_member(
     context: MemberContext,
 ) -> PResult<InterfaceMember> {
     let mem_range = s.range();
-    let (readonly, mutable) = match context {
-        MemberContext::Record => (s.eat(TokenKind::Readonly), false),
+    let mutable = match context {
+        MemberContext::Record => {
+            if is_member_modifier(s, TokenKind::Readonly) || is_member_modifier(s, TokenKind::Mut) {
+                let at = s.range();
+                s.push_error(
+                    "a field of a record type takes no modifier: its mutability is that of the binding, `let` or `const`"
+                        .to_owned(),
+                    at,
+                );
+                s.advance();
+            }
+            false
+        }
         MemberContext::Contract => {
-            if s.check(TokenKind::Readonly) {
+            if is_member_modifier(s, TokenKind::Readonly) {
                 let at = s.range();
                 s.push_error(
                     "interface properties are read-only by default; write `mut` for a writable one"
@@ -75,12 +94,7 @@ pub fn parse_interface_member(
                 );
                 s.advance();
             }
-            let is_modifier = s.check(TokenKind::Mut)
-                && !matches!(
-                    s.peek_kind(1),
-                    TokenKind::Colon | TokenKind::Question | TokenKind::LParen | TokenKind::LAngle
-                );
-            (false, is_modifier && s.eat(TokenKind::Mut))
+            is_member_modifier(s, TokenKind::Mut) && s.eat(TokenKind::Mut)
         }
     };
     let is_async = s.check(TokenKind::Async)
@@ -168,7 +182,7 @@ pub fn parse_interface_member(
         type_ann,
         optional,
         readonly: match context {
-            MemberContext::Record => readonly,
+            MemberContext::Record => false,
             MemberContext::Contract => !mutable,
         },
         range: full_range,

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "std:test";
 
 class Cell {
-    x: int = 0;
-    y: int = 0;
+    mut x: int = 0;
+    mut y: int = 0;
 }
 
 class Point {

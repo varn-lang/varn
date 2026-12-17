@@ -19,8 +19,8 @@ export class BodyTooLargeError extends ProtocolError {
 }
 
 export class ByteBuilder {
-    private data: Bytes;
-    private used: int = 0;
+    private mut data: Bytes;
+    private mut used: int = 0;
 
     constructor(capacity: int = 4096) {
         this.data = Bytes.alloc(capacity);
@@ -66,8 +66,8 @@ export class ByteBuilder {
 export class WireReader {
     private conn: int;
     private buffer: ByteBuilder = new ByteBuilder(READ_SIZE);
-    private cursor: int = 0;
-    private ended: bool = false;
+    private mut cursor: int = 0;
+    private mut ended: bool = false;
 
     constructor(conn: int) {
         this.conn = conn;

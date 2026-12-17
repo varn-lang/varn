@@ -23,7 +23,7 @@ import { delay, TaskGroup, spawn, Task } from 'std:task';
 // are now globally available (prelude) — no import needed.
 // Option/Result are core types: in scope with no import.
 class ResourceImpl implements Disposable {
-    disposed: bool = false;
+    mut disposed: bool = false;
     dispose(): void {
         this.disposed = true;
     }
@@ -214,7 +214,7 @@ async function runComprehensiveTest(): Task<void> {
 
     // 18. std:types
     const partialVar: { x?: int; y?: str } = { x: 42 };
-    const readonlyVar: { readonly a: bool } = { a: true };
+    const readonlyVar: { a: bool } = { a: true };
     const requiredVar: { x: int; y: str } = { x: 10, y: "yes" };
     const mutableVar: { a: bool } = { a: false };
     const recordVar = new Map([["tested", 100]]);

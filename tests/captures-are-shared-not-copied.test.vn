@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { spawn, delay } from "std:task";
 
 class Counter {
-    bump: (() => Task<void>)? = null
+    mut bump: (() => Task<void>)? = null
 }
 
 async function bumpLater(counter: Counter): Task<void> {

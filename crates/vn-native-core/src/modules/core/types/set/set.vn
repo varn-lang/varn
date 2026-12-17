@@ -12,7 +12,7 @@ export declare class Set<T extends Hashable> {
     clear(): void;
     values(): T[];
     @throws(Error) forEach(callback: (value: T, value2: T, s: Set<T>) => void): void;
-    readonly size: int;
+    size: int;
 }
 /**
  * Read-only view of a `Set<T>`.

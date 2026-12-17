@@ -31,7 +31,7 @@ async function readRequest(conn: TcpStream): Task<str> {
 }
 
 class Seen {
-    request: str = "";
+    mut request: str = "";
 }
 
 async function serve(

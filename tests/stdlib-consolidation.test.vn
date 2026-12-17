@@ -36,9 +36,9 @@ function testCli(): void {
 }
 
 class SyncState {
-    counter: int = 0;
-    semCounter: int = 0;
-    wgProgress: int = 0;
+    mut counter: int = 0;
+    mut semCounter: int = 0;
+    mut wgProgress: int = 0;
 }
 
 const syncState = new SyncState();

@@ -30,7 +30,7 @@ async function wrapSettledOne<T>(task: Task<T>): Task<Result<T, Error>> {
 }
 
 class Settled<T> {
-    result: Result<T, Error>? = null;
+    mut result: Result<T, Error>? = null;
 }
 
 async function raceOne<T>(
@@ -48,7 +48,7 @@ async function raceOne<T>(
 }
 
 class Deadline {
-    expired: bool = false;
+    mut expired: bool = false;
 }
 
 async function expire<T>(deadline: Deadline, target: TaskHandle<T>, ms: int): Task<void> {

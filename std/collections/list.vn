@@ -1,5 +1,5 @@
 export class List<T> {
-    private items: T[];
+    private mut items: T[];
 
     constructor(initial?: T[]) {
         this.items = initial ?? [];

@@ -174,13 +174,7 @@ impl<'r> Checker<'r> {
                     ) || self.declared_readonly(&object_ty, field, bind))
                         && !self.is_construction_of_own_field(object, field, bind);
                     if frozen {
-                        self.emit(
-                            Diagnostic::error(
-                                ErrorCode::NotAssignable,
-                                format!("cannot assign to readonly property '{field}'"),
-                            )
-                            .with_range(range),
-                        );
+                        self.emit_immutable_field(range, &object_ty, field, bind);
                     }
                 }
                 self.require_repeatable_place(object, range);

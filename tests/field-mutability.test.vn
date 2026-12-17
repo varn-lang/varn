@@ -1,0 +1,92 @@
+import { describe, it, expect } from "std:test";
+
+interface Identified {
+    id: int
+}
+
+interface Balanced {
+    mut balance: int
+}
+
+class Account implements Identified, Balanced {
+    id: int;
+    mut balance: int = 0;
+
+    constructor(id: int) {
+        this.id = id;
+    }
+
+    deposit(amount: int): void {
+        this.balance = this.balance + amount;
+    }
+}
+
+class Savings extends Account {
+    rate: int;
+
+    constructor(id: int, rate: int) {
+        super(id);
+        this.rate = rate;
+    }
+}
+
+class Ledger implements Identified {
+    get id(): int {
+        return 77;
+    }
+}
+
+function reset(target: Balanced): void {
+    target.balance = 0;
+}
+
+struct Point {
+    x: int;
+    y: int;
+}
+
+await describe("field mutability", async () => {
+    await it("a class field is assigned once by the constructor of its class", async () => {
+        const account = new Account(7);
+        expect(account.id).toBe(7);
+    });
+
+    await it("a mut field changes after construction", async () => {
+        const account = new Account(1);
+        account.deposit(5);
+        account.balance = account.balance + 1;
+        expect(account.balance).toBe(6);
+    });
+
+    await it("a derived class assigns its own immutable fields", async () => {
+        const savings = new Savings(2, 3);
+        savings.deposit(10);
+        expect(savings.id).toBe(2);
+        expect(savings.rate).toBe(3);
+        expect(savings.balance).toBe(10);
+    });
+
+    await it("a mut field satisfies an immutable member and a mut member", async () => {
+        const account = new Account(3);
+        const named: Identified = account;
+        const open: Balanced = account;
+        account.deposit(4);
+        reset(open);
+        expect(named.id).toBe(3);
+        expect(account.balance).toBe(0);
+    });
+
+    await it("a getter satisfies an immutable member", async () => {
+        const named: Identified = new Ledger();
+        expect(named.id).toBe(77);
+    });
+
+    await it("a value type is updated through its binding", async () => {
+        let point = new Point(1, 2);
+        point.x = 10;
+        expect(point.x).toBe(10);
+        const moved = point with { y: 5 };
+        expect(moved.y).toBe(5);
+        expect(point.y).toBe(2);
+    });
+});

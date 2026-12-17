@@ -11,7 +11,7 @@ function* passes(value: unknown): Generator<unknown> {
 }
 
 class Countdown {
-    left: int;
+    mut left: int;
     constructor(from: int) {
         this.left = from;
     }

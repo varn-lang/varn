@@ -17,7 +17,7 @@ class Holder {
     big: bigint = 1n;
     dec: decimal = 1.5d;
     span: Range<int> = 0..3;
-    maybe: [int, int]? = null;
+    mut maybe: [int, int]? = null;
     constructor(n: int) {
         this.pair = [n, "p" + n.toString()];
         this.shade = n % 2 == 0 ? Shade.Dark : Shade.Light;

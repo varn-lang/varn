@@ -20,8 +20,8 @@ export class PaintContext {
     focus: Focus;
     windowClass: WindowClass;
     overlays: Overlay[] = [];
-    keyPath: str = "";
-    keyCount: int = 0;
+    mut keyPath: str = "";
+    mut keyCount: int = 0;
 
     constructor(win: UiWindow, fr: UiFrame, focus: Focus) {
         this.win = win;
@@ -227,12 +227,12 @@ function sameKey(a: float[], b: float[]): bool {
 }
 
 export abstract class Widget {
-    layoutKey: float[] = [];
-    layoutValue: Placement? = null;
+    mut layoutKey: float[] = [];
+    mut layoutValue: Placement? = null;
     w: float = -1.0;
     h: float = -1.0;
-    flex: float = 0.0;
-    fills: bool = false;
+    mut flex: float = 0.0;
+    mut fills: bool = false;
 
     abstract paint(cx: PaintContext, p: Placement, x: float, y: float): void;
 

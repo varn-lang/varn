@@ -41,7 +41,7 @@ struct Square implements Shape {
 }
 
 class Counter {
-    constructor(readonly start: int) {}
+    constructor(public start: int) {}
 }
 
 struct Tagged {

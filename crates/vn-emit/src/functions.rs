@@ -90,7 +90,7 @@ pub(super) fn emit_member_fn(
         }
         let mut b = em.destructure_params(params, &sig_snapshot.params);
         for (i, p) in params.iter().enumerate() {
-            if (p.modifiers.visibility.is_some() || p.modifiers.is_readonly)
+            if p.modifiers.is_field
                 && let Pattern::Identifier { name, .. } = &p.pattern
             {
                 b.push(em.this_param_field_assign(

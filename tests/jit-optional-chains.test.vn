@@ -17,7 +17,7 @@ class OcLeaf {
 }
 
 class OcBox {
-    leaf: OcLeaf?
+    mut leaf: OcLeaf?
 }
 
 function ocCount(b: OcBox): int {

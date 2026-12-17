@@ -19,7 +19,7 @@ export class TcpStream implements AsyncReader, AsyncWriter {
     private _connId: int;
     private _remoteHost: str;
     private _remotePort: int;
-    private _isOpen: bool = true;
+    private mut _isOpen: bool = true;
 
     constructor(connId: int, remoteHost: str = "127.0.0.1", remotePort: int = 0) {
         this._connId = connId;
@@ -173,7 +173,7 @@ export class TcpListener {
     private _listenerId: int;
     private _port: int;
     private _host: str;
-    private _isListening: bool;
+    private mut _isListening: bool;
 
     constructor(listenerId: int, port: int, host: str = "127.0.0.1") {
         this._listenerId = listenerId;

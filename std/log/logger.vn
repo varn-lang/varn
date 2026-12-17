@@ -6,10 +6,10 @@ import { Color } from "std:cli/color";
 
 export class Logger {
     private _name: str;
-    private _minLevel: LogLevel;
-    private _jsonOutput: bool;
-    private _useColors: bool;
-    private _sink: ((line: str) => void)?;
+    private mut _minLevel: LogLevel;
+    private mut _jsonOutput: bool;
+    private mut _useColors: bool;
+    private mut _sink: ((line: str) => void)?;
 
     constructor(
         name: str = "app",

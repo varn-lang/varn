@@ -1,7 +1,7 @@
 import { errorCode$ } from "runtime:error";
 
 export class StdError extends Error {
-    code: str = "";
+    mut code: str = "";
 
     constructor(message: str, cause?: Error) {
         super(message, cause);

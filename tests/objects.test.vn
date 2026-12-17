@@ -15,15 +15,15 @@ class Builder {
 }
 class Node<T> {
     value: T
-    next: Node<T> | null
+    mut next: Node<T> | null
     constructor(v: T) {
         this.value = v;
         this.next = null;
     }
 }
 class LinkedList<T> {
-    private head: Node<T> | null
-    private _size: int
+    private mut head: Node<T> | null
+    private mut _size: int
     constructor() {
         this.head = null;
         this._size = 0;

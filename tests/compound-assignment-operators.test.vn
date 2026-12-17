@@ -11,8 +11,8 @@ struct Money {
 }
 
 class Account {
-    balance: Money = new Money(cents: 1);
-    private held: Money = new Money(cents: 2);
+    mut balance: Money = new Money(cents: 1);
+    private mut held: Money = new Money(cents: 2);
     get saved(): Money {
         return this.held;
     }

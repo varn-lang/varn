@@ -800,7 +800,6 @@ tests/range-limits.test.vn|type parameter|0|0|1
 tests/ranges.test.vn|type parameter|0|0|1
 tests/raw-strings-and-with-expressions.test.vn|interface|7|0|2
 tests/raw-strings-and-with-expressions.test.vn|type parameter|0|0|1
-tests/readonly-field-is-set-by-its-constructor.test.vn|type parameter|0|0|1
 tests/readonly-views.test.vn|type parameter|0|0|1
 tests/record-and-interface-types.test.vn|interface|11|0|5
 tests/record-and-interface-types.test.vn|type parameter|0|0|1

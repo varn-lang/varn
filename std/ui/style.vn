@@ -237,13 +237,13 @@ export class Controls {
 }
 
 export class ThemeState {
-    breakpoints: float[] = [600.0, 840.0];
-    text: TextSizes = new TextSizes();
-    space: Space = new Space();
-    radius: Radius = new Radius();
-    controls: Controls = new Controls();
+    mut breakpoints: float[] = [600.0, 840.0];
+    mut text: TextSizes = new TextSizes();
+    mut space: Space = new Space();
+    mut radius: Radius = new Radius();
+    mut controls: Controls = new Controls();
     private _dark: Signal<bool> = new Signal<bool>(true, null);
-    private _light: Palette = new Palette(
+    private mut _light: Palette = new Palette(
         0xFFF4F5F7,
         0xFFFFFFFF,
         0xFFD0D5DD,
@@ -256,7 +256,7 @@ export class ThemeState {
         0xFFD9DDE3,
         0x26000000,
     );
-    private _darkColors: Palette = new Palette(
+    private mut _darkColors: Palette = new Palette(
         0xFF14161A,
         0xFF1E2128,
         0xFF343A46,

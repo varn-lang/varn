@@ -7,7 +7,7 @@ enum Level {
     Low(-1),
     High(base + 2);
 
-    v: int
+    mut v: int
     constructor(v: int = 7) {
         this.v = v
     }

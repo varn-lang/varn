@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 class C {
-    v: int?
+    mut v: int?
     w: int?
     constructor() {
         this.v = null

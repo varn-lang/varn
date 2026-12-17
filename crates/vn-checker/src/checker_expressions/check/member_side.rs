@@ -215,6 +215,82 @@ impl<'r> Checker<'r> {
         };
         self.emit(Diagnostic::error(ErrorCode::NotAssignable, message).with_range(*range));
     }
+    pub(super) fn emit_immutable_field(
+        &mut self,
+        range: vn_core::SourceRange,
+        owner: &Type,
+        field: &str,
+        bind: &BindResult,
+    ) {
+        let mut diagnostic = Diagnostic::error(
+            ErrorCode::NotAssignable,
+            format!("cannot assign to field '{field}': it is not declared `mut`"),
+        )
+        .with_range(range);
+        if let Some((file, site)) = self.field_declaration(owner, field, bind) {
+            diagnostic = diagnostic.with_related("the field is declared here", file, site);
+        }
+        self.emit(diagnostic);
+    }
+
+    fn field_declaration(
+        &mut self,
+        owner: &Type,
+        field: &str,
+        bind: &BindResult,
+    ) -> Option<(Arc<str>, vn_core::SourceRange)> {
+        let owner = owner.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
+        let (name, origin) = match self.ty_table.get(owner.0) {
+            TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) => (
+                self.resolve_bind_atom(bind, name),
+                origin.map(|o| self.resolve_bind_atom(bind, o)),
+            ),
+            TypeKind::Primitive(_)
+            | TypeKind::Unique(..)
+            | TypeKind::Literal(_)
+            | TypeKind::This
+            | TypeKind::Array(_)
+            | TypeKind::Union(_)
+            | TypeKind::Tuple(_)
+            | TypeKind::Fn(_)
+            | TypeKind::Record(_)
+            | TypeKind::Interface(_)
+            | TypeKind::EnumVariant { .. }
+            | TypeKind::TypePredicate { .. } => return None,
+        };
+        let view = vn_sem::bind::BindView::new(bind, self.resolver);
+        let mut current = (name, origin);
+        for _ in 0..64 {
+            let (name, origin) = &current;
+            if let Some(member) = [
+                vn_sem::types::DeclKind::Class,
+                vn_sem::types::DeclKind::Enum,
+            ]
+            .into_iter()
+            .find_map(|kind| view.type_members(kind, name, origin.as_deref()))
+            .and_then(|members| {
+                    members
+                        .iter()
+                        .find(|m| m.name.as_ref() == field)
+                        .cloned()
+                })
+            {
+                let at = vn_core::source::SourceLocation::new(
+                    member.line + 1,
+                    member.col,
+                    member.offset,
+                );
+                let file = origin
+                    .as_deref()
+                    .map_or_else(|| self.source_file.clone(), Arc::from);
+                return Some((file, vn_core::SourceRange::new(at, at)));
+            }
+            let parent = view.class_parent(name, origin.as_deref())?;
+            current = (parent.name, parent.origin.or_else(|| origin.clone()));
+        }
+        None
+    }
+
     pub(super) fn declared_readonly(
         &mut self,
         owner: &Type,

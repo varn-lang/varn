@@ -33,7 +33,7 @@ function tapEnter(win: UiWindow, fr: UiFrame, focus: Focus, tree: Widget): void 
 }
 
 class ToggleState {
-    on: bool = false
+    mut on: bool = false
 }
 
 await describe("219 widgets", async () => {

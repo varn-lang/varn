@@ -14,7 +14,7 @@ function takes(value: Optional): Optional {
 }
 
 class Box {
-    value: Optional;
+    mut value: Optional;
     constructor(value: Optional) {
         this.value = value;
     }

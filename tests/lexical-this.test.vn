@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 class Counter {
-    count: int = 0;
+    mut count: int = 0;
     onTick: () => void;
 
     constructor(step: int) {

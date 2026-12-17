@@ -22,10 +22,10 @@ for(let i = 0; i < 100000; i = i + 1) {
     people.push(new Person(i, `name_${seed % 5000}`, age, score));
 }
 
-const byAge = people.slice().sort((a: Person, b: Person) => a.age - b.age);
-const byName = people.slice().sort((a: Person, b: Person) =>
+const byAge = people.toSorted((a: Person, b: Person) => a.age - b.age);
+const byName = people.toSorted((a: Person, b: Person) =>
     a.name < b.name ? -1 : (a.name > b.name ? 1 : 0));
-const byScore = people.slice().sort((a: Person, b: Person) =>
+const byScore = people.toSorted((a: Person, b: Person) =>
     b.score > a.score ? 1 : (b.score < a.score ? -1 : 0));
 
 let check = 0;

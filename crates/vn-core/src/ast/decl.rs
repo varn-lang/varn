@@ -197,7 +197,7 @@ impl ClassDecl {
                 is_optional: false,
                 modifiers: Modifiers {
                     visibility: *visibility,
-                    is_readonly: true,
+                    is_field: true,
                     ..Default::default()
                 },
                 range: *range,

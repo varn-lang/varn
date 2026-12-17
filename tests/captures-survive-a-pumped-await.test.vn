@@ -5,7 +5,7 @@ class Box {
     n: int = 7
 }
 class Holder {
-    read: (() => Task<int>)? = null
+    mut read: (() => Task<int>)? = null
 }
 
 async function useHolder(holder: Holder, seen: int[]): Task<void> {

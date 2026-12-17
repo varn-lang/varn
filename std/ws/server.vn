@@ -12,9 +12,9 @@ import { WebSocket, readHttpHead } from "std:ws/client";
 import { ClosedError } from "std:error";
 
 export class WsServer {
-    private _listener: int = -1;
+    private mut _listener: int = -1;
     private _port: int;
-    private _isListening: bool = false;
+    private mut _isListening: bool = false;
 
     constructor(listener: int) {
         this._listener = listener;

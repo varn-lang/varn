@@ -13,16 +13,16 @@ import { currentOwner } from "std:signals/owner";
 import { Scheduler } from "std:signals/scheduler";
 
 export class Effect implements Observer {
-    sources: Source[] = [];
-    seen: int[] = [];
-    alive: bool = true;
-    cleanups: (() => void)[] = [];
+    mut sources: Source[] = [];
+    mut seen: int[] = [];
+    mut alive: bool = true;
+    mut cleanups: (() => void)[] = [];
     private _body: () => void;
     private _scheduler: Scheduler?;
-    private _queued: bool = false;
-    private _running: bool = false;
-    private _again: bool = false;
-    private _ran: bool = false;
+    private mut _queued: bool = false;
+    private mut _running: bool = false;
+    private mut _again: bool = false;
+    private mut _ran: bool = false;
 
     constructor(body: () => void, scheduler: Scheduler? = null) {
         this._body = body;

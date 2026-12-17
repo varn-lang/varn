@@ -6,7 +6,7 @@ interface Counter {
 }
 
 class C0 implements Counter {
-    w: int = 0
+    mut w: int = 0
     twice(): int {
         return this.w * 2
     }
@@ -14,7 +14,7 @@ class C0 implements Counter {
 
 class C1 implements Counter {
     p0: int = 0
-    w: int = 1
+    mut w: int = 1
     twice(): int {
         return this.w * 2
     }
@@ -23,7 +23,7 @@ class C1 implements Counter {
 class C2 implements Counter {
     p0: int = 0
     p1: int = 0
-    w: int = 2
+    mut w: int = 2
     twice(): int {
         return this.w * 2
     }
@@ -33,7 +33,7 @@ class C3 implements Counter {
     p0: int = 0
     p1: int = 0
     p2: int = 0
-    w: int = 3
+    mut w: int = 3
     twice(): int {
         return this.w * 2
     }
@@ -44,14 +44,14 @@ class C4 implements Counter {
     p1: int = 0
     p2: int = 0
     p3: int = 0
-    w: int = 4
+    mut w: int = 4
     twice(): int {
         return this.w * 2
     }
 }
 
 class C5 implements Counter {
-    w: int = 5
+    mut w: int = 5
     twice(): int {
         return this.w * 2
     }
@@ -59,7 +59,7 @@ class C5 implements Counter {
 
 class C6 implements Counter {
     p0: int = 0
-    w: int = 6
+    mut w: int = 6
     twice(): int {
         return this.w * 2
     }
@@ -68,7 +68,7 @@ class C6 implements Counter {
 class C7 implements Counter {
     p0: int = 0
     p1: int = 0
-    w: int = 7
+    mut w: int = 7
     twice(): int {
         return this.w * 2
     }
@@ -78,7 +78,7 @@ class C8 implements Counter {
     p0: int = 0
     p1: int = 0
     p2: int = 0
-    w: int = 8
+    mut w: int = 8
     twice(): int {
         return this.w * 2
     }
@@ -89,14 +89,14 @@ class C9 implements Counter {
     p1: int = 0
     p2: int = 0
     p3: int = 0
-    w: int = 9
+    mut w: int = 9
     twice(): int {
         return this.w * 2
     }
 }
 
 class C10 implements Counter {
-    w: int = 10
+    mut w: int = 10
     twice(): int {
         return this.w * 2
     }
@@ -104,7 +104,7 @@ class C10 implements Counter {
 
 class C11 implements Counter {
     p0: int = 0
-    w: int = 11
+    mut w: int = 11
     twice(): int {
         return this.w * 2
     }

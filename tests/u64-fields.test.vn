@@ -8,9 +8,9 @@ interface Counted {
 }
 
 class Counter implements Counted {
-    n: u64 = 0
+    mut n: u64 = 0
     limit: u64 = 18446744073709551615
-    spare: u64? = null
+    mut spare: u64? = null
 
     add(value: u64): void {
         this.n += value

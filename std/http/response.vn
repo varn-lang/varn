@@ -18,11 +18,11 @@ export struct CookieOptions {
 }
 
 export class RawResponse {
-    status: int = 200;
-    statusText: str = "";
+    mut status: int = 200;
+    mut statusText: str = "";
     headers: Map<str, str> = new Map<str, str>();
     cookies: str[] = [];
-    payload: Bytes = Bytes.alloc(0);
+    mut payload: Bytes = Bytes.alloc(0);
 }
 
 function addHeader(resp: RawResponse, line: str): void {
@@ -161,7 +161,7 @@ export class Response {
     body: str = "";
     headers: Headers = new Headers();
     cookies: str[] = [];
-    bodyStream: AsyncReader? = null;
+    mut bodyStream: AsyncReader? = null;
     payload: Bytes? = null;
     url: str = "";
 

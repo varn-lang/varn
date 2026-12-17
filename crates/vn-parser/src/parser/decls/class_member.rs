@@ -48,13 +48,13 @@ pub fn parse_class_member(
         if mods.is_static
             || mods.is_abstract
             || mods.is_override
-            || mods.is_readonly
+            || mods.is_mut
             || mods.is_async
             || mods.is_generator
         {
             s.push_diagnostic(
                 vn_core::ErrorCode::InvalidStatement,
-                "a constructor takes only a visibility: `static`, `abstract`, `override`, `readonly`, `async` and `*` do not apply to it".to_owned(),
+                "a constructor takes only a visibility: `static`, `abstract`, `override`, `mut`, `async` and `*` do not apply to it".to_owned(),
                 s.range(),
             );
         }

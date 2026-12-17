@@ -24,8 +24,8 @@ async function chunk(round: int): Task<Bytes?> {
 }
 
 class Reader {
-    buf: Bytes = Bytes.alloc(0);
-    notified: int = 0;
+    mut buf: Bytes = Bytes.alloc(0);
+    mut notified: int = 0;
 
     notify(): void {
         this.notified = this.notified + 1

@@ -22,10 +22,10 @@ async function wrapTask<T>(task: Task<T>, group: TaskGroup<T>): Task<T> {
 
 export class TaskGroup<T> {
     tasks: Array<TaskHandle<T>>;
-    isCancelled: bool;
+    mut isCancelled: bool;
     private _finallyCbs: Array<() => void>;
-    private _inflight: Array<TaskHandle<Array<T>>>;
-    private _finalized: bool;
+    private mut _inflight: Array<TaskHandle<Array<T>>>;
+    private mut _finalized: bool;
 
     constructor() {
         this.tasks = [];

@@ -50,7 +50,20 @@ fn parse_param(s: &mut TokenStream) -> PResult<Param> {
                 s.advance();
             }
             TokenKind::Readonly => {
-                mods.is_readonly = true;
+                s.push_error(vn_core::ForeignForm::ReadonlyField.message(), s.range());
+                s.advance();
+            }
+            TokenKind::Mut
+                if !matches!(
+                    s.peek_kind(1),
+                    TokenKind::Colon
+                        | TokenKind::Question
+                        | TokenKind::Comma
+                        | TokenKind::RParen
+                        | TokenKind::Eq
+                ) =>
+            {
+                mods.is_mut = true;
                 s.advance();
             }
             TokenKind::EOF
@@ -236,7 +249,10 @@ fn parse_param(s: &mut TokenStream) -> PResult<Param> {
         default,
         is_rest,
         is_optional,
-        modifiers: mods,
+        modifiers: Modifiers {
+            is_field: mods.visibility.is_some() || mods.is_mut,
+            ..mods
+        },
         range: full_range,
     })
 }

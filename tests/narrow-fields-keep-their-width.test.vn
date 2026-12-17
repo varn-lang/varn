@@ -1,14 +1,14 @@
 import { describe, it, expect } from "std:test";
 
 class Packed {
-    a: i8 = -5;
-    b: i16 = -300;
-    c: i32 = -70000;
-    d: u8 = 200;
-    e: u16 = 60000;
-    f: u32 = 4000000000;
-    maybe: i32? = null;
-    small: u8? = 7;
+    mut a: i8 = -5;
+    mut b: i16 = -300;
+    mut c: i32 = -70000;
+    mut d: u8 = 200;
+    mut e: u16 = 60000;
+    mut f: u32 = 4000000000;
+    mut maybe: i32? = null;
+    mut small: u8? = 7;
 }
 
 function bump(p: Packed): void {

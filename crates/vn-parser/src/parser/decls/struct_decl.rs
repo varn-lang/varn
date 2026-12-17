@@ -56,6 +56,13 @@ pub fn parse_struct_decl(s: &mut TokenStream, decorators: Vec<Decorator>) -> PRe
                         "decorators are not supported on struct fields".to_owned(),
                     ));
                 }
+                if modifiers.is_mut {
+                    s.push_error(
+                        "a field of a struct takes no `mut`: its mutability is that of the binding, `let` or `const`"
+                            .to_owned(),
+                        key_range,
+                    );
+                }
                 let repeated = body
                     .iter()
                     .any(|m| matches!(m, ClassMember::Field { key: other, .. } if *other == key));

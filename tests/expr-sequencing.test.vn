@@ -10,7 +10,7 @@ class Lazy {
 }
 
 class Cell {
-    v: int = 1
+    mut v: int = 1
 }
 class Holder {
     _c: Cell = new Cell();
@@ -114,7 +114,7 @@ function evalOrder(): int {
 }
 
 class Box {
-    x: int = 0
+    mut x: int = 0
 }
 const shared = new Box()
 function boxed(): Box {

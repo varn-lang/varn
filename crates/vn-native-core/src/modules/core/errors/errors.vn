@@ -1,8 +1,8 @@
 export declare class Error {
-    message: str;
-    name: str;
-    stack: str;
-    cause: Error?;
+    mut message: str;
+    mut name: str;
+    mut stack: str;
+    mut cause: Error?;
     constructor(message?: str, cause?: Error);
     toString(): str;
 }

@@ -42,7 +42,7 @@ function testBytesBasics(): void {
 
 class MockChunkReader implements AsyncReader {
     chunks: Bytes[];
-    idx: int = 0;
+    mut idx: int = 0;
 
     constructor(chunks: Bytes[]) {
         this.chunks = chunks;
@@ -60,7 +60,7 @@ class MockChunkReader implements AsyncReader {
 
 class MockChunkWriter implements AsyncWriter {
     received: Bytes[] = [];
-    flushed: bool = false;
+    mut flushed: bool = false;
 
     async write(chunk: Bytes): Task<int> {
         this.received.push(chunk);

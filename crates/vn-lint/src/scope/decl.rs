@@ -43,7 +43,7 @@ impl<'a> Scopes<'a> {
         let function = self.functions;
         self.functions += 1;
         for (position, param) in params.iter().enumerate() {
-            let owned = param.modifiers.visibility.is_some() || param.modifiers.is_readonly;
+            let owned = param.modifiers.is_field;
             self.declare_pattern(
                 &param.pattern,
                 &Declare {

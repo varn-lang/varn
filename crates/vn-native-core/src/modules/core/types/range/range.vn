@@ -1,9 +1,9 @@
 export declare class Range<T> {
-    readonly start: T;
-    readonly end: T;
-    readonly inclusive: bool;
+    start: T;
+    end: T;
+    inclusive: bool;
     @throws(IntegerOverflow) get length(): int;
-    readonly stride: int;
+    stride: int;
 
     toString(): str;
     contains(val: T): bool;

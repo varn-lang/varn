@@ -17,7 +17,7 @@ class Container<T> {
 
 // 5. Computed super compound assignment
 class Parent {
-    _val: int;
+    mut _val: int;
     constructor() {
         this._val = 10;
     }

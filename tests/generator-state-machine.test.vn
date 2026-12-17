@@ -1,8 +1,8 @@
 import { describe, it, expect } from "std:test";
 
 class Tally {
-    label: str = "";
-    total: int = 0;
+    mut label: str = "";
+    mut total: int = 0;
 
     * steps(upTo: int): Generator<str> {
         for(let i = 1; i <= upTo; i = i + 1) {

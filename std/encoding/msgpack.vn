@@ -1,8 +1,8 @@
 import { ParseError } from "std:error";
 // MessagePack binary serialization for Varn (RFC / Official MsgPack Specification)
 class ByteWriter {
-    buf: Bytes;
-    pos: int = 0;
+    mut buf: Bytes;
+    mut pos: int = 0;
 
     constructor(initialCap: int = 256) {
         this.buf = Bytes.alloc(initialCap);
@@ -60,7 +60,7 @@ class ByteWriter {
 
 class ByteReader {
     buf: Bytes;
-    pos: int = 0;
+    mut pos: int = 0;
 
     constructor(buf: Bytes) {
         this.buf = buf;

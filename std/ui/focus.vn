@@ -1,6 +1,6 @@
 export class Focus {
-    private _ids: int[];
-    private _idx: int;
+    private mut _ids: int[];
+    private mut _idx: int;
 
     constructor() {
         this._ids = [];

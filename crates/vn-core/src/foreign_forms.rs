@@ -58,6 +58,7 @@ pub enum ForeignForm {
     TemplateLiteralType,
     OptionalityUtility,
     ReadonlyUtility,
+    ReadonlyField,
     ShapeUtility,
     UnionUtility,
     NonNullableUtility,
@@ -162,6 +163,7 @@ impl ForeignForm {
             Self::ConditionalType => "A extends B ? X : Y",
             Self::InferType => "infer T",
             Self::TemplateLiteralType => "`prefix${T}`",
+            Self::ReadonlyField => "readonly x: T",
             Self::NumberType
             | Self::StringType
             | Self::BooleanType
@@ -279,7 +281,8 @@ impl ForeignForm {
             Self::ConditionalType | Self::InferType => "types are not computed: declare the operation only where it applies, as `extension<U> on U[][]`, and write its result in the signature",
             Self::TemplateLiteralType => "a set of allowed texts is a union of literals or an `enum`",
             Self::OptionalityUtility => "a value is built against its declared type, a field that may be absent is declared `x?: T`, and a changed copy is `value with { field: x }`",
-            Self::ReadonlyUtility => "a read-only view is `readonly T[]` or `ReadonlyMap<K, V>`, and a fixed field is declared `readonly`",
+            Self::ReadonlyUtility => "a read-only view is `readonly T[]` or `ReadonlyMap<K, V>`, and a fixed field is just declared `x: T`",
+            Self::ReadonlyField => "a class field is immutable by default: declare it `x: T`, or `mut x: T` to allow assignment after construction",
             Self::UnionUtility => "write the union you mean, or take it apart with `match`",
             Self::NonNullableUtility => "write the type without `?`, or narrow the value with `x != null`",
             Self::ReturnTypeUtility => "write the result type in the signature",

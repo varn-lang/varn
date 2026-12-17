@@ -1,6 +1,6 @@
 class Node {
     id: int
-    label: str
+    mut label: str
     links: Node[]
     constructor(id: int) {
         this.id = id

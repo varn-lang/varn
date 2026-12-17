@@ -30,7 +30,7 @@ class Hero {
 }
 
 class AppConfig {
-    timeout: int? = null;
+    mut timeout: int? = null;
     retries: int? = null;
 }
 await describe("87 primary constructors nullish assign", async () => {

@@ -8,5 +8,5 @@ class A {
     set v(x: int) {
         this.x = x;
     }
-    x: int = 0;
+    mut x: int = 0;
 }

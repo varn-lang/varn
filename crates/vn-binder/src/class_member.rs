@@ -99,7 +99,7 @@ impl<'r> Binder<'r> {
                 self.push_constructor_entry(params, range, decorators, *visibility, members);
 
                 for p in params {
-                    if p.modifiers.visibility.is_some() || p.modifiers.is_readonly {
+                    if p.modifiers.is_field {
                         let name_str = pattern_lead_name(&p.pattern, &self.interner).to_owned();
                         let key_rc: Arc<str> = Arc::from(name_str.as_str());
                         let key_atom = self.intern_local(&name_str);
@@ -127,7 +127,7 @@ impl<'r> Binder<'r> {
                             members: Vec::new(),
                             visibility: p.modifiers.visibility,
                             is_abstract: false,
-                            is_readonly: p.modifiers.is_readonly,
+                            is_readonly: !p.modifiers.is_mut,
                             is_override: false,
                             has_init: p.default.is_some(),
                             symbol_id: Some(symbol_id),
@@ -186,7 +186,7 @@ impl<'r> Binder<'r> {
                     members: Vec::new(),
                     visibility: modifiers.visibility,
                     is_abstract: false,
-                    is_readonly: modifiers.is_readonly,
+                    is_readonly: !modifiers.is_mut,
                     is_override: modifiers.is_override,
                     has_init: init.is_some(),
                     symbol_id: Some(symbol_id),

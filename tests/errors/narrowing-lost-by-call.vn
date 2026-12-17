@@ -1,6 +1,6 @@
 // expect: error[VN3301]
 class N {
-    v: str? = "x";
+    mut v: str? = "x";
 }
 function clear(n: N): void {
     n.v = null;

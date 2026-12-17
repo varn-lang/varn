@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 class Node {
-    child: Node? = null
+    mut child: Node? = null
     depth(): int {
         return 1
     }

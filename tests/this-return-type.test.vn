@@ -1,7 +1,7 @@
 import { describe, it, expect } from "std:test";
 
 class Builder implements Fluent {
-    parts: int = 0;
+    mut parts: int = 0;
 
     add(): this {
         this.parts = this.parts + 1;

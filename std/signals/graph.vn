@@ -1,6 +1,6 @@
 export class Source {
     observers: Observer[] = [];
-    version: int = 0;
+    mut version: int = 0;
     refresher: (() => void)? = null;
 
     refresh(): void {

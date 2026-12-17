@@ -109,7 +109,7 @@ async function doFetch(
 }
 
 class FetchState {
-    connId: int = -1;
+    mut connId: int = -1;
 }
 
 async function fetchOnce(

@@ -15,7 +15,7 @@ export declare class Map<K extends Hashable, V> {
     values(): V[];
     entries(): [K, V][];
     @throws(Error) forEach(callback: (value: V, key: K, map: Map<K, V>) => void): void;
-    readonly size: int;
+    size: int;
 }
 /**
  * Read-only view of a `Map<K, V>`: invariant in `K`, covariant in `V`.

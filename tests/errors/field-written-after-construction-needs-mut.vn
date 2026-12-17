@@ -1,0 +1,9 @@
+// expect: error[VN3005]
+class Box {
+    value: int
+    constructor(value: int) {
+        this.value = value
+    }
+}
+const box = new Box(1)
+box.value = 2

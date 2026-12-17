@@ -4,7 +4,7 @@
 export declare class Array<T> {
     constructor();
     @throws(RangeError) static filled<U>(length: int, value: U): U[];
-    readonly length: int;
+    length: int;
     @throws(RangeError) push(...items: T[]): void;
     @throws(RangeError) reserve(additional: int): void;
     pop(): T?;

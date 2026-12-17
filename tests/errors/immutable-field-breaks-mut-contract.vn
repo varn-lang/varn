@@ -1,0 +1,7 @@
+// expect: error[VN4117]
+interface Slot {
+    mut value: int
+}
+class Fixed implements Slot {
+    value: int = 1
+}

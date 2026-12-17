@@ -16,7 +16,7 @@ export declare function yieldTask$(): TaskHandle<void>;
 export declare class ChannelClosed extends Error {}
 
 export declare class Sender<in T> {
-    private _chan: int;
+    private mut _chan: int;
     @capability()
     send(msg: T): TaskHandle<void>;
     @capability()
@@ -26,7 +26,7 @@ export declare class Sender<in T> {
 }
 
 export declare class Receiver<out T> {
-    private _chan: int;
+    private mut _chan: int;
     @capability()
     receive(): TaskHandle<T>;
     @capability()
@@ -36,8 +36,8 @@ export declare class Receiver<out T> {
 }
 
 export declare class Channel<T> {
-    tx: Sender<T>;
-    rx: Receiver<T>;
+    mut tx: Sender<T>;
+    mut rx: Receiver<T>;
 }
 
 @capability()

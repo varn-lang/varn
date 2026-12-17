@@ -1,6 +1,6 @@
 export class Queue<Q> {
-    private inbox: Q[];
-    private outbox: Q[];
+    private mut inbox: Q[];
+    private mut outbox: Q[];
 
     constructor() {
         this.inbox = [];

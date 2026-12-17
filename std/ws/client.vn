@@ -83,14 +83,14 @@ function findHeadEnd(buf: Bytes): int {
 }
 
 export class WebSocket implements AsyncReader, AsyncWriter {
-    private _conn: int = -1;
+    private mut _conn: int = -1;
     private _url: str;
-    private _readyState: WebSocketReadyState = WebSocketReadyState.Connecting;
-    private _recvBuf: Bytes = Bytes.alloc(0);
-    private _fragBuf: Bytes? = null;
-    private _fragOp: WsOpcode? = null;
+    private mut _readyState: WebSocketReadyState = WebSocketReadyState.Connecting;
+    private mut _recvBuf: Bytes = Bytes.alloc(0);
+    private mut _fragBuf: Bytes? = null;
+    private mut _fragOp: WsOpcode? = null;
     private _server: bool = false;
-    private _maxMessage: int = DEFAULT_MAX_MESSAGE;
+    private mut _maxMessage: int = DEFAULT_MAX_MESSAGE;
     private _onOpenListeners: Array<() => void> = [];
     private _onMessageListeners: Array<(data: str) => void> = [];
     private _onBytesListeners: Array<(data: Bytes) => void> = [];

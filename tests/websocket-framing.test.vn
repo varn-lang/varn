@@ -5,7 +5,7 @@ import { WebSocket, WsServer } from "std:ws";
 import { ProtocolError } from "std:error";
 
 class Outcome {
-    value: bool = false;
+    mut value: bool = false;
 }
 
 const HANDSHAKE =

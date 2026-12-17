@@ -56,7 +56,7 @@ export function scopeAtMount(definition: int): ComponentScope {
 export class View<T> {
     private _scope: ComponentScope?;
     private _body: Signal<(() => T)?>;
-    private _cell: Computed<T>? = null;
+    private mut _cell: Computed<T>? = null;
 
     constructor(scope: ComponentScope?) {
         this._scope = scope;

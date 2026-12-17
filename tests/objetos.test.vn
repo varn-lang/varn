@@ -11,7 +11,7 @@ struct Punto implements PuntoI {
 }
 
 class Caja {
-    v: int;
+    mut v: int;
     constructor(v: int) {
         this.v = v;
     }

@@ -11,33 +11,9 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 - **`as` es el cast comprobado del lenguaje.** Baja de tipo en clases, sale de `unknown` y entra y sale de `unique`. Si el valor no es del tipo destino, falla en runtime.
 - **Inferencia por unión sin pérdida.** `[1, 2.5]` es `(int | float)[]` y `f(1, "a")` da `T = int | str`.
 - **Interfaces nominales en el checker.** Las cumplen solo las clases y los structs que las declaran con `implements`.
+- **Un campo de `class` es inmutable por defecto y `mut` lo abre.** `struct`, records y tuplas no llevan modificador de campo: manda el enlace. `readonly` queda solo en posición de tipo.
 - **`readonly T[]`, `ReadonlyMap` y `ReadonlySet` son vistas de solo lectura.** No garantizan que otro alias no mute el contenido.
 - **`tokens.json` se genera desde `vn-core`** (`xtask/src/syntax.rs`).
-
-## 3. Mutabilidad de campos
-
-**Hoy:**
-- `interface`: inmutable por defecto, `mut` lo abre y `readonly` es error (VN2002).
-- `class`: mutable por defecto, `readonly` lo cierra y `mut m: int` se lee como una propiedad llamada `mut`.
-- Tipo record: `{ readonly x: int }` existe, pero `p with { x: 5 }` se lo salta.
-- `struct`: `readonly x` se acepta y se ignora (`s.x = 3` compila).
-
-**Por qué está mal:**
-- Son el mismo concepto con dos palabras y valores por defecto opuestos.
-- En un tipo de valor, la mutabilidad de un campo no significa nada: actualizar el campo es reemplazar el valor entero, así que manda el enlace.
-
-**Regla:**
-- **Tipos de valor** (`struct`, records, tuplas): ningún modificador de campo. Su mutabilidad es la del enlace (`let` o `const`). `readonly` y `mut` en sus campos son error.
-- **`class` e `interface`**: inmutable por defecto, y `mut` lo abre.
-  - Un campo inmutable se asigna una vez, en el constructor de la clase que lo declara.
-  - `readonly` como modificador de campo pasa a `ForeignForm`, con la pista "quita `mut`".
-- **Conformidad:**
-  - Un campo `mut` cumple un miembro inmutable, que es covariante.
-  - Uno inmutable no cumple un miembro `mut`.
-  - Un getter cumple un miembro inmutable, y un getter con setter cumple uno `mut`.
-- `readonly` queda solo en posición de tipo, para las vistas (`readonly T[]`).
-
-**Referencia:** Kotlin (`val`/`var`), Rust (inmutable por defecto), Swift (la mutabilidad de un struct es la del enlace).
 
 ## 8. Datos sin tipo inmutables: `JsonValue`
 
@@ -65,7 +41,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 1. (hecho) Interfaces nominales en runtime.
 2. (hecho) Parámetros inmutables.
-3. Mutabilidad de campos.
+3. (hecho) Mutabilidad de campos.
 4. (hecho) Tuplas actualizables con `let`.
 5. (hecho) `as` numérico.
 6. (hecho) `for...of`.
