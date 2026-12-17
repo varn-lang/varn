@@ -51,6 +51,9 @@ pub struct ClassLayout {
 
     #[serde(default)]
     pub is_value: bool,
+
+    #[serde(default)]
+    pub implements: Vec<Arc<str>>,
 }
 
 impl ClassLayout {
@@ -96,6 +99,7 @@ impl ClassLayout {
             members: Vec::new(),
             static_members: Vec::new(),
             is_value: false,
+            implements: Vec::new(),
         }
     }
 

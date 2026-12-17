@@ -94,7 +94,7 @@ impl CellRead {
             | TypeDesc::Union(_)
             | TypeDesc::Args { .. }
             | TypeDesc::Object(_)
-            | TypeDesc::Interface(_)
+            | TypeDesc::Interface { .. }
             | TypeDesc::Enclosing { .. }
             | TypeDesc::Param { .. }
             | TypeDesc::Instance(_) => Cell::Inferred,

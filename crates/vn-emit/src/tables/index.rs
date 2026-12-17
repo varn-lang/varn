@@ -283,6 +283,11 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         &desugar.foreign_inherited_fields,
         &foreign_parent_infos,
     );
+    for (info, name) in classes.iter_mut().zip(&class_names) {
+        if let Some(keys) = desugar.declared_interfaces.get(name) {
+            info.layout.implements = keys.clone();
+        }
+    }
     classes.extend(foreign_parent_infos);
     for (i, f) in foreign_classes_sorted.iter().enumerate() {
         if let Some((name, origin)) = &f.parent {
@@ -303,8 +308,11 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         &names,
         &enum_names,
     );
-    for (info, plain) in enums.iter_mut().zip(&plain) {
+    for ((info, plain), name) in enums.iter_mut().zip(&plain).zip(&enum_names) {
         info.plain = *plain;
+        if let Some(keys) = desugar.declared_interfaces.get(name) {
+            info.implements = keys.clone();
+        }
     }
     enums.extend(foreign.iter().map(|f| {
         tt.open_params(
@@ -357,6 +365,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                     .collect::<Vec<_>>(),
             ),
             plain: false,
+            implements: Vec::new(),
             variants: f
                 .variants
                 .iter()

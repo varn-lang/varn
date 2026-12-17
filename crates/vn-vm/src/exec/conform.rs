@@ -1,4 +1,4 @@
-use crate::exec::advanced::{kind_of_val, type_test};
+use crate::exec::advanced::{declares_interface, kind_of_val, type_test};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
@@ -629,18 +629,7 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
             }
             exact(fields.len() == obj.shape().property_names.len())
         }
-        TypeDesc::Interface(fields) => exact(
-            !v.is_null()
-                && fields.iter().all(|field| {
-                    field.optional
-                        || crate::exec::ops::interface::locate(
-                            heap,
-                            v,
-                            vn_core::layout::selector(&field.name),
-                        )
-                        .is_some()
-                }),
-        ),
+        TypeDesc::Interface { key, .. } => exact(declares_interface(heap, v, key)),
         TypeDesc::Enclosing { up, .. } => {
             let mut target = scope?;
             for _ in 0..*up {

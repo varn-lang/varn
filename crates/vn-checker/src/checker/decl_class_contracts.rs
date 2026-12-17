@@ -312,11 +312,18 @@ impl<'r> Checker<'r> {
         }
     }
 
-    pub(super) fn check_implements(&mut self, c: &vn_core::ast::ClassDecl, bind: &BindResult) {
-        let Some(id) = c.id else {
+    pub(super) fn check_implements(
+        &mut self,
+        id: Option<vn_core::Atom>,
+        implements: &[vn_core::ast::TypeNode],
+        has_type_params: bool,
+        kind: &str,
+        bind: &BindResult,
+    ) {
+        let Some(id) = id else {
             return;
         };
-        if c.implements.is_empty() || !c.type_params.is_empty() {
+        if implements.is_empty() || has_type_params {
             return;
         }
         let class = bind.interner.resolve(id);
@@ -328,7 +335,7 @@ impl<'r> Checker<'r> {
         else {
             return;
         };
-        for promised in &c.implements {
+        for promised in implements {
             let contract = self.resolve_type_node_cached(promised, bind);
             let satisfied = contract.is_error()
                 || match self.class_contract_satisfied(&contract, &instance, bind) {
@@ -342,7 +349,7 @@ impl<'r> Checker<'r> {
             self.emit(
                 Diagnostic::error(
                     ErrorCode::InterfaceNotSatisfied,
-                    format!("class '{class}' declares that it implements '{contract_s}' but does not satisfy it"),
+                    format!("{kind} '{class}' declares that it implements '{contract_s}' but does not satisfy it"),
                 )
                 .with_range(*promised.range()),
             );

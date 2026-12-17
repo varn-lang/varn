@@ -38,7 +38,10 @@ pub enum TypeDesc {
         rest: Option<Box<TypeDesc>>,
     },
     Object(Vec<FieldDesc>),
-    Interface(Vec<FieldDesc>),
+    Interface {
+        key: String,
+        name: String,
+    },
     Enclosing {
         up: u32,
         name: String,
@@ -90,8 +93,8 @@ impl TypeDesc {
             TypeDesc::Union(els) => {
                 TypeDesc::Union(els.iter().map(|el| el.rewrite(replace)).collect())
             }
-            TypeDesc::Object(fields) | TypeDesc::Interface(fields) => {
-                let rewritten = fields
+            TypeDesc::Object(fields) => TypeDesc::Object(
+                fields
                     .iter()
                     .map(|field| FieldDesc {
                         name: field.name.clone(),
@@ -99,13 +102,8 @@ impl TypeDesc {
                         optional: field.optional,
                         readonly: field.readonly,
                     })
-                    .collect();
-                if matches!(self, TypeDesc::Interface(_)) {
-                    TypeDesc::Interface(rewritten)
-                } else {
-                    TypeDesc::Object(rewritten)
-                }
-            }
+                    .collect(),
+            ),
             TypeDesc::Class {
                 witness,
                 name,
@@ -150,6 +148,7 @@ impl TypeDesc {
             | TypeDesc::Callable
             | TypeDesc::Kind(_)
             | TypeDesc::Enum { .. }
+            | TypeDesc::Interface { .. }
             | TypeDesc::Null
             | TypeDesc::Enclosing { .. } => self.clone(),
         }
@@ -164,9 +163,7 @@ impl TypeDesc {
             TypeDesc::Nullable(inner) => reaches(inner),
             TypeDesc::Map(key, value) => reaches(key) || reaches(value),
             TypeDesc::Tuple(els) | TypeDesc::Union(els) => els.iter().any(reaches),
-            TypeDesc::Object(fields) | TypeDesc::Interface(fields) => {
-                fields.iter().any(|field| reaches(&field.ty))
-            }
+            TypeDesc::Object(fields) => fields.iter().any(|field| reaches(&field.ty)),
             TypeDesc::Args { fixed, rest } => {
                 fixed.iter().any(reaches) || rest.as_ref().is_some_and(|r| reaches(r))
             }
@@ -187,6 +184,7 @@ impl TypeDesc {
             | TypeDesc::Kind(_)
             | TypeDesc::Class { .. }
             | TypeDesc::Enum { .. }
+            | TypeDesc::Interface { .. }
             | TypeDesc::Null => false,
         }
     }
@@ -199,9 +197,7 @@ impl TypeDesc {
             }
             TypeDesc::Map(key, value) => key.is_closed() && value.is_closed(),
             TypeDesc::Tuple(els) | TypeDesc::Union(els) => els.iter().all(TypeDesc::is_closed),
-            TypeDesc::Object(fields) | TypeDesc::Interface(fields) => {
-                fields.iter().all(|field| field.ty.is_closed())
-            }
+            TypeDesc::Object(fields) => fields.iter().all(|field| field.ty.is_closed()),
             TypeDesc::Args { fixed, rest } => {
                 fixed.iter().all(TypeDesc::is_closed) && rest.as_ref().is_none_or(|r| r.is_closed())
             }
@@ -219,6 +215,7 @@ impl TypeDesc {
             | TypeDesc::Kind(_)
             | TypeDesc::Class { .. }
             | TypeDesc::Enum { .. }
+            | TypeDesc::Interface { .. }
             | TypeDesc::Null
             | TypeDesc::Enclosing { .. } => true,
         }
@@ -350,13 +347,17 @@ impl TypeDesc {
                     }
                 }
             }
-            TypeDesc::Object(fields) | TypeDesc::Interface(fields) => {
-                out.push(if matches!(self, TypeDesc::Interface(_)) {
-                    'H'
-                } else {
-                    'O'
-                });
+            TypeDesc::Object(fields) => {
+                out.push('O');
                 encode_fields(fields, out);
+            }
+            TypeDesc::Interface { key, name } => {
+                out.push('H');
+                out.push_str(&key.len().to_string());
+                out.push(':');
+                out.push_str(key);
+                out.push_str(name);
+                out.push(';');
             }
         }
     }
@@ -519,13 +520,13 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             }
             TypeDesc::Instance(bindings)
         }
-        marker @ ('O' | 'H') => {
-            let fields = decode_fields(rest)?;
-            if marker == 'H' {
-                TypeDesc::Interface(fields)
-            } else {
-                TypeDesc::Object(fields)
-            }
+        'O' => TypeDesc::Object(decode_fields(rest)?),
+        'H' => {
+            let length: usize = take_until(rest, ':')?.parse().ok()?;
+            let key = rest.get(..length)?.to_string();
+            *rest = &rest[length..];
+            let name = take_until(rest, ';')?.to_string();
+            TypeDesc::Interface { key, name }
         }
         _ => return None,
     })
@@ -558,8 +559,9 @@ impl fmt::Display for TypeDesc {
                 }
                 f.write_str("]")
             }
-            TypeDesc::Class { name, .. } => f.write_str(name),
-            TypeDesc::Enum { name, .. } => f.write_str(name),
+            TypeDesc::Class { name, .. }
+            | TypeDesc::Enum { name, .. }
+            | TypeDesc::Interface { name, .. } => f.write_str(name),
             TypeDesc::Nullable(inner) => write!(f, "{inner}?"),
             TypeDesc::Null => f.write_str("null"),
             TypeDesc::Union(alternatives) => {
@@ -589,7 +591,7 @@ impl fmt::Display for TypeDesc {
             }
             TypeDesc::Enclosing { name, .. } | TypeDesc::Param { name, .. } => f.write_str(name),
             TypeDesc::Instance(_) => f.write_str("instance"),
-            TypeDesc::Object(fields) | TypeDesc::Interface(fields) => {
+            TypeDesc::Object(fields) => {
                 f.write_str("{ ")?;
                 for (i, field) in fields.iter().enumerate() {
                     if i > 0 {

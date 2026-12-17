@@ -300,8 +300,23 @@ impl<'m> Describer<'m> {
                     TypeDesc::Nullable(Box::new(inner))
                 }
             }
-            BackendTy::Record(id) | BackendTy::Dynamic(DynReason::Interface(id)) => {
-                let nominal = matches!(ty, BackendTy::Dynamic(DynReason::Interface(_)));
+            BackendTy::Dynamic(DynReason::Interface(id)) => {
+                match (
+                    self.tir.types.shape_interface(id),
+                    self.tir.types.shape_name(id),
+                ) {
+                    (Some(key), Some(name)) => TypeDesc::Interface {
+                        key: key.to_string(),
+                        name: name.to_string(),
+                    },
+                    (None, _) | (_, None) => {
+                        return Err(OptError::Internal(
+                            "an interface type reached run time without an identity".to_owned(),
+                        ))
+                    }
+                }
+            }
+            BackendTy::Record(id) => {
                 if !self.tir.types.contains_shape(id) {
                     return Ok(TypeDesc::Any);
                 }
@@ -333,11 +348,7 @@ impl<'m> Describer<'m> {
                     })
                     .collect::<Result<_>>()?;
                 self.open.pop();
-                if nominal {
-                    TypeDesc::Interface(fields)
-                } else {
-                    TypeDesc::Object(fields)
-                }
+                TypeDesc::Object(fields)
             }
             BackendTy::Dynamic(DynReason::Union(id)) => self.union(id)?,
             BackendTy::Dynamic(DynReason::Declared) => TypeDesc::Any,
@@ -399,7 +410,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Enum { .. }
                 | required @ TypeDesc::Args { .. }
                 | required @ TypeDesc::Object(_)
-                | required @ TypeDesc::Interface(_)
+                | required @ TypeDesc::Interface { .. }
                 | required @ TypeDesc::Union(_)
                 | required @ TypeDesc::Enclosing { .. }
                     if *defaulted =>
@@ -424,7 +435,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Enum { .. }
                 | required @ TypeDesc::Args { .. }
                 | required @ TypeDesc::Object(_)
-                | required @ TypeDesc::Interface(_)
+                | required @ TypeDesc::Interface { .. }
                 | required @ TypeDesc::Union(_)
                 | required @ TypeDesc::Enclosing { .. } => required,
             })

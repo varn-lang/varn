@@ -1,0 +1,24 @@
+export interface Shape {
+    area(): int
+}
+export interface Solid extends Shape {
+    volume(): int
+}
+export class Cube implements Solid {
+    side: int
+    constructor(side: int) {
+        this.side = side
+    }
+    area(): int {
+        return 6 * this.side * this.side
+    }
+    volume(): int {
+        return this.side * this.side * this.side
+    }
+}
+export class Tile {
+    side: int = 1
+    area(): int {
+        return this.side
+    }
+}

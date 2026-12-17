@@ -1,3 +1,0 @@
-// expect: error[VN3036]
-interface Named { name: str }
-function test(v: unknown): bool { return v is Named }

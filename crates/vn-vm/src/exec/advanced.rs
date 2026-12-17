@@ -110,42 +110,59 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
     if let Some(variant) = heap.enum_view(obj) {
         return variant.class_id == Some(cls.id);
     }
-    if !obj.is_heap() {
-        return false;
-    }
-    let obj_class = match heap.instance(obj.as_heap()) {
-        Some(inst) => ClassObj::find_by_id(inst.class_id),
-        None => match heap.get(obj.as_heap()) {
-            Some(HeapObj::Object(o)) => o.borrow().class().clone(),
-            Some(
-                HeapObj::Str(_)
-                | HeapObj::Array(_)
-                | HeapObj::Tuple(_)
-                | HeapObj::Buffer(_)
-                | HeapObj::Module(_)
-                | HeapObj::FrozenModule(_)
-                | HeapObj::VmClosure(_)
-                | HeapObj::Class(_)
-                | HeapObj::NativeFn(..)
-                | HeapObj::BoundMethod(_)
-                | HeapObj::Map(_)
-                | HeapObj::Set(_)
-                | HeapObj::Task(_)
-                | HeapObj::TaskHandle(_)
-                | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
-                | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
-                | HeapObj::Generator(_)
-                | HeapObj::Spread(_)
-                | HeapObj::Upvalue(_),
-            )
-            | None => return false,
-        },
-    };
-    let mut cur = obj_class;
+    let mut cur = object_class(obj, heap);
     while let Some(c) = cur {
         if c.id == cls.id {
+            return true;
+        }
+        cur = c.superclass.borrow().clone();
+    }
+    false
+}
+
+pub fn object_class(obj: VmValue, heap: &Heap) -> Option<std::rc::Rc<ClassObj>> {
+    if !obj.is_heap() {
+        return None;
+    }
+    if let Some(inst) = heap.instance(obj.as_heap()) {
+        return ClassObj::find_by_id(inst.class_id);
+    }
+    match heap.get(obj.as_heap()) {
+        Some(HeapObj::Object(o)) => o.borrow().class().clone(),
+        Some(
+            HeapObj::Str(_)
+            | HeapObj::Array(_)
+            | HeapObj::Tuple(_)
+            | HeapObj::Buffer(_)
+            | HeapObj::Module(_)
+            | HeapObj::FrozenModule(_)
+            | HeapObj::VmClosure(_)
+            | HeapObj::Class(_)
+            | HeapObj::NativeFn(..)
+            | HeapObj::BoundMethod(_)
+            | HeapObj::Map(_)
+            | HeapObj::Set(_)
+            | HeapObj::Task(_)
+            | HeapObj::TaskHandle(_)
+            | HeapObj::Range(_)
+            | HeapObj::EnumVariant(_)
+            | HeapObj::BigInt(_)
+            | HeapObj::Decimal(_)
+            | HeapObj::Generator(_)
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_),
+        )
+        | None => None,
+    }
+}
+
+pub fn declares_interface(heap: &Heap, obj: VmValue, key: &str) -> bool {
+    let mut cur = match heap.enum_view(obj) {
+        Some(variant) => variant.class_id.and_then(ClassObj::find_by_id),
+        None => object_class(obj, heap),
+    };
+    while let Some(c) = cur {
+        if c.layout.borrow().implements.iter().any(|k| k.as_ref() == key) {
             return true;
         }
         cur = c.superclass.borrow().clone();

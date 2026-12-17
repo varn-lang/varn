@@ -117,6 +117,7 @@ impl Checker<'_> {
                     Some(ResolvedShape {
                         ty,
                         kind,
+                        interface: None,
                         fields,
                         name: Arc::from(
                             ty.display(&self.ty_table, self.ty_table.names())
@@ -268,6 +269,10 @@ impl Checker<'_> {
         Some(ResolvedShape {
             ty,
             kind: ShapeKind::Interface,
+            interface: Some(vn_core::interface_key::interface_key(
+                &owner.source_file,
+                &name,
+            )),
             name: Arc::from(
                 ty.display(&self.ty_table, self.ty_table.names())
                     .to_string(),
@@ -275,6 +280,54 @@ impl Checker<'_> {
             fields,
         })
     }
+    pub(super) fn collect_declared_interfaces(
+        &mut self,
+        bind: &BindResult,
+    ) -> BTreeMap<Arc<str>, Vec<Arc<str>>> {
+        let mut owners: Vec<Arc<str>> = bind.class_interfaces.keys().cloned().collect();
+        owners.sort();
+        let mut declared = BTreeMap::new();
+        for owner in owners {
+            if bind.classify_decl(&owner) == Some(DeclKind::Interface) {
+                continue;
+            }
+            let mut keys = BTreeSet::new();
+            self.close_interfaces(bind, &owner, &mut keys);
+            declared.insert(owner, keys.into_iter().collect());
+        }
+        declared
+    }
+
+    fn close_interfaces(
+        &mut self,
+        owner_bind: &BindResult,
+        owner: &str,
+        keys: &mut BTreeSet<Arc<str>>,
+    ) {
+        for edge in owner_bind.get_class_interfaces(owner).to_vec() {
+            let foreign = match edge
+                .origin
+                .as_deref()
+                .filter(|origin| *origin != owner_bind.source_file.as_ref())
+            {
+                Some(origin) => match self
+                    .resolver
+                    .module_bind(origin)
+                    .or_else(|| self.resolver.stdlib_bind(origin))
+                {
+                    Some(found) => Some(found),
+                    None => continue,
+                },
+                None => None,
+            };
+            let edge_bind = foreign.as_deref().unwrap_or(owner_bind);
+            let key = vn_core::interface_key::interface_key(&edge_bind.source_file, &edge.name);
+            if keys.insert(key) {
+                self.close_interfaces(edge_bind, &edge.name, keys);
+            }
+        }
+    }
+
     fn nominal_alias_target(&mut self, bind: &BindResult, ty: Type) -> Option<Type> {
         let (name, origin, args) = match self.ty_table.get(ty.0) {
             TypeKind::Named(name, origin) => (name, origin, Vec::new()),

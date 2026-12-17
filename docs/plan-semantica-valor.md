@@ -14,24 +14,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 - **`readonly T[]`, `ReadonlyMap` y `ReadonlySet` son vistas de solo lectura.** No garantizan que otro alias no mute el contenido.
 - **`tokens.json` se genera desde `vn-core`** (`xtask/src/syntax.rs`).
 
-## 1. Interfaces nominales también en runtime
-
-**Hoy:**
-- `class B { name: str }`, que no declara `implements Named`, no pasa como `Named` en el checker.
-- Pero `(b as dynamic) as Named` funciona en runtime: `as` comprueba la forma, no la declaración.
-- `is Named` se rechaza (VN3036) con el argumento de que una interfaz no tiene identidad en runtime.
-
-**Por qué está mal:**
-- El checker y el runtime aplican reglas de conformidad distintas, que es justo lo que prohíbe la Ley 23.
-- El argumento de VN3036 es falso: un valor de tipo interfaz es siempre una instancia de clase o struct, y sus `implements` se conocen en runtime.
-
-**Regla:**
-- `x is I` y `x as I` comprueban la conformidad declarada, directa o heredada.
-- Ninguna comprobación de forma decide si un valor cumple una interfaz.
-- VN3036 deja de aplicarse a las interfaces y sigue aplicándose a los records.
-
-**Referencia:** C#, Kotlin, Swift, Dart y Rust (`dyn Trait`) prueban la conformidad declarada.
-
 ## 3. Mutabilidad de campos
 
 **Hoy:**
@@ -81,7 +63,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 ## Orden de ejecución
 
-1. Interfaces nominales en runtime.
+1. (hecho) Interfaces nominales en runtime.
 2. (hecho) Parámetros inmutables.
 3. Mutabilidad de campos.
 4. (hecho) Tuplas actualizables con `let`.

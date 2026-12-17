@@ -1,0 +1,39 @@
+import { describe, it, expect } from "std:test";
+import { Shape, Solid, Cube, Tile } from "./helpers/interface-lib.vn";
+
+interface Shape2 {
+    area(): int
+}
+
+class Square implements Shape {
+    area(): int {
+        return 4
+    }
+}
+class Disc implements Shape2 {
+    area(): int {
+        return 3
+    }
+}
+
+const values: unknown[] = [new Cube(2), new Tile(), new Square(), new Disc()]
+
+await describe("imported interface identity", async () => {
+    await it("an imported class declares an imported interface", async () => {
+        expect(values[0] is Shape).toBe(true)
+        expect(values[0] is Solid).toBe(true)
+        expect((values[0] as Solid).volume()).toBe(8)
+    })
+
+    await it("a local class declares an imported interface", async () => {
+        expect(values[2] is Shape).toBe(true)
+        expect(values[2] is Solid).toBe(false)
+    })
+
+    await it("the same members under another name are another interface", async () => {
+        expect(values[3] is Shape).toBe(false)
+        expect(values[3] is Shape2).toBe(true)
+        expect(values[1] is Shape).toBe(false)
+        expect(values[1] is Shape2).toBe(false)
+    })
+})

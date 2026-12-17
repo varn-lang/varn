@@ -82,10 +82,15 @@ impl<'m> Builder<'m> {
             }
         }
 
-        if let Some(ci) = def.class_id.and_then(|cid| self.tir.class(cid)) {
+        let layout = match (def.class_id.and_then(|cid| self.tir.class(cid)), enum_info) {
+            (Some(ci), _) => Some(ci.layout.clone()),
+            (None, Some(info)) => Some(info.layout()),
+            (None, None) => None,
+        };
+        if let Some(layout) = layout {
             self.emit_effect(SsaOp::DeclareLayout {
                 class: class_v,
-                layout: Arc::new(ci.layout.clone()),
+                layout: Arc::new(layout),
             });
         }
 

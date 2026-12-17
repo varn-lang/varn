@@ -121,6 +121,7 @@ pub struct Desugarings {
     pub inherited_getters: FxHashSet<u32>,
     pub inherited_fields: FxHashSet<u32>,
     pub foreign_classes: Vec<ForeignClass>,
+    pub declared_interfaces: std::collections::BTreeMap<Arc<str>, Vec<Arc<str>>>,
     pub foreign_inherited_fields: std::collections::BTreeMap<Arc<str>, Vec<InheritedField>>,
     pub match_arm_subjects: FxHashMap<vn_core::ast::AstId, Vec<Type>>,
     pub for_of_plans: FxHashMap<vn_core::ast::AstId, ForOfPlan>,
@@ -140,6 +141,7 @@ pub struct ResolvedShape {
     pub ty: Type,
     pub kind: ShapeKind,
     pub name: Arc<str>,
+    pub interface: Option<Arc<str>>,
     pub fields: Vec<ClassMemberInfo>,
 }
 

@@ -21,6 +21,13 @@ impl<'r> Checker<'r> {
         }
 
         self.check_enum_variants(rec, e, bind);
+        self.check_implements(
+            Some(e.id),
+            &e.implements,
+            !e.type_params.is_empty(),
+            "enum",
+            bind,
+        );
 
         for member in &e.body {
             match member {

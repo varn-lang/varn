@@ -6,8 +6,6 @@ export interface AsyncDisposable {
     disposeAsync(): void;
 }
 
-// Standard capabilities (spec §33). Structural: a type satisfies one by
-// having the member, with no `implements` needed.
 export interface Equatable<T> {
     equals(other: T): bool;
 }
@@ -20,8 +18,6 @@ export interface Cloneable<T> {
     clone(): T;
 }
 
-// A class satisfies `Default<T>` through its static `default()`: the class
-// value itself is the factory.
 export interface Default<T> {
     default(): T;
 }

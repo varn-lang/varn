@@ -54,7 +54,13 @@ impl<'r> Checker<'r> {
         self.cursor.declaring_host = false;
         self.check_member_modifiers(c, bind);
         self.check_class_overrides(c, &superclass_members, bind);
-        self.check_implements(c, bind);
+        self.check_implements(
+            c.id,
+            &c.implements,
+            !c.type_params.is_empty(),
+            if c.is_struct { "struct" } else { "class" },
+            bind,
+        );
         self.check_construction_dispatch(c, &superclass_members, bind);
         self.check_member_names(c, bind);
         self.check_abstract_members(c, &superclass_members, bind);

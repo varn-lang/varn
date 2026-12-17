@@ -218,9 +218,35 @@ pub struct EnumInfo {
     pub members: Vec<VtableEntry>,
     pub statics: Vec<StaticInfo>,
     pub plain: bool,
+    pub implements: Vec<Arc<str>>,
 }
 
 impl EnumInfo {
+    pub fn layout(&self) -> ClassLayout {
+        let mut layout = ClassLayout::from_fields(&[]);
+        layout.method_slots = self.members.iter().map(|entry| entry.name.clone()).collect();
+        layout.members = vn_core::layout::member_table(
+            self.fields
+                .iter()
+                .map(|f| (f.name.clone(), f.slot, vn_core::layout::MemberSource::Field))
+                .chain((0u16..).zip(&self.members).map(|(slot, entry)| {
+                    (
+                        entry.name.clone(),
+                        slot,
+                        vn_core::layout::MemberSource::Method,
+                    )
+                })),
+        )
+        .unwrap_or_else(|(a, b)| {
+            panic!(
+                "member selectors of `{a}` and `{b}` collide in enum `{}`",
+                self.name
+            )
+        });
+        layout.implements = self.implements.clone();
+        layout
+    }
+
     pub fn field(&self, name: &str) -> Option<&FieldInfo> {
         self.fields.iter().find(|f| f.name.as_ref() == name)
     }

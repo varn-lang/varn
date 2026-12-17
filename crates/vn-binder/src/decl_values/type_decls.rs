@@ -93,6 +93,7 @@ impl<'r> super::super::Binder<'r> {
         let saved = self.current;
         self.current = child;
         self.bind_type_params(&e.type_params, line);
+        self.record_interfaces(&id_rc, &e.implements);
         let variant_names: Vec<Arc<str>> = e
             .members
             .iter()

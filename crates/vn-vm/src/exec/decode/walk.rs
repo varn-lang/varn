@@ -34,7 +34,7 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
-        | TypeDesc::Interface(_)
+        | TypeDesc::Interface { .. }
         | TypeDesc::Instance(_) => inner_changes(desc),
     }
 }
@@ -99,7 +99,7 @@ pub(super) fn walk(
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
-        | TypeDesc::Interface(_)
+        | TypeDesc::Interface { .. }
         | TypeDesc::Instance(_) => v,
         TypeDesc::Enum { witness, .. } => named_variant(heap, v, *witness, visiting),
         TypeDesc::Num(NumKind::Int(vn_core::IntKind::U64)) => super::to_u64(heap, v).unwrap_or(v),

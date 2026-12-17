@@ -14,22 +14,24 @@ manda el código (Ley 12).
 - Un `T` no es una `Task<T>`: una tarea solo se obtiene de una función `async`
   (`tests/errors/sync-closure-is-not-a-task-closure.vn`).
 - `await` solo acepta una `Task` (`tests/errors/await-of-a-plain-value.vn`).
-- Un literal de struct o interface es exacto: no admite campos que el tipo no
-  tiene ni `...otro` (`struct-literal-has-unknown-field.vn`,
-  `interface-literal-has-unknown-field.vn`, `struct-literal-cannot-spread.vn`).
+- Un literal de struct es exacto: no admite campos que el tipo no tiene ni `...otro`
+  (`struct-literal-has-unknown-field.vn`, `struct-literal-cannot-spread.vn`).
 - Record `{ a: 1 }` y tupla `[1, "x"]` son valores estructurales; `struct` es un
   valor con nombre; `class`, `T[]`, `Map` y `Set` son referencias. `type` solo da
   nombre a un tipo y nunca crea identidad; `interface` es el único contrato y no
   se fusionan dos declaraciones con el mismo nombre (VN4002).
-- Un record cumple una `interface` si tiene al menos sus campos; una clase la
-  cumple solo si la implementa. Un tipo `{ ... }` es exacto
-  (`record-and-interface-types.test.vn`).
+- Una `interface` es nominal, en el checker y en runtime: un struct, una clase o un
+  enum la cumple solo si la declara con `implements`, directa o heredada de su
+  superclase o de otra interfaz (`extends`), y `x is I` y `x as I` comprueban esa
+  declaración, nunca la forma (`interfaces-are-nominal.test.vn`,
+  `imported-interface-identity.test.vn`). Un record no cumple ninguna interfaz, y
+  un tipo `{ ... }` es exacto (`record-and-interface-types.test.vn`).
 - Un record tiene siempre todos los campos de su tipo. Omitir uno opcional en un
   literal o en un documento que se decodifica (`Json.parse<T>`) lo deja en `null`;
   `as` no completa nada y rechaza un objeto al que le falte un campo
   (`record-fields-are-complete.test.vn`).
-- Un `{ ... }` es un literal de struct o interface cuando el tipo esperado
-  es uno de ellos, y un record en cualquier otro caso; en un tipo es siempre un
+- Un `{ ... }` es un literal de struct cuando el tipo esperado es uno, y un record en
+  cualquier otro caso; en un tipo es siempre un
   record. Una clase se construye solo con `new`
   (`records-are-values.test.vn`, `record-is-not-a-map.vn`).
 - Un tipo con miembros nombrados (clase, struct, interface, record, enum) se lee y

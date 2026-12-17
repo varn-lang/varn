@@ -11,6 +11,7 @@ pub struct TyTable {
     pub(super) signature_ids: rustc_hash::FxHashMap<Signature, u32>,
     pub(super) shapes: Vec<Vec<ShapeField>>,
     pub(super) shape_names: Vec<Option<std::sync::Arc<str>>>,
+    pub(super) shape_interfaces: Vec<Option<std::sync::Arc<str>>>,
     pub(super) named_shapes: rustc_hash::FxHashMap<usize, u32>,
     pub(super) unions: Vec<Vec<BackendTy>>,
     pub(super) named_unions: rustc_hash::FxHashMap<std::sync::Arc<str>, u32>,
@@ -125,6 +126,7 @@ impl TyTable {
         }
         self.shapes.push(fields);
         self.shape_names.push(None);
+        self.shape_interfaces.push(None);
         ShapeId(self.shapes.len() as u32 - 1)
     }
 
@@ -132,10 +134,16 @@ impl TyTable {
         self.named_shapes.get(&key).map(|&i| ShapeId(i))
     }
 
-    pub fn reserve_named_shape(&mut self, key: usize, name: std::sync::Arc<str>) -> ShapeId {
+    pub fn reserve_named_shape(
+        &mut self,
+        key: usize,
+        name: std::sync::Arc<str>,
+        interface: Option<std::sync::Arc<str>>,
+    ) -> ShapeId {
         let id = self.shapes.len() as u32;
         self.shapes.push(Vec::new());
         self.shape_names.push(Some(name));
+        self.shape_interfaces.push(interface);
         self.named_shapes.insert(key, id);
         ShapeId(id)
     }
@@ -146,6 +154,10 @@ impl TyTable {
 
     pub fn shape_name(&self, id: ShapeId) -> Option<&std::sync::Arc<str>> {
         self.shape_names.get(id.0 as usize)?.as_ref()
+    }
+
+    pub fn shape_interface(&self, id: ShapeId) -> Option<&std::sync::Arc<str>> {
+        self.shape_interfaces.get(id.0 as usize)?.as_ref()
     }
 
     pub fn get_shape(&self, id: ShapeId) -> &[ShapeField] {

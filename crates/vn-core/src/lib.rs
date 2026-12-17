@@ -18,6 +18,7 @@ pub mod fingerprint;
 pub mod foreign_forms;
 pub mod identifier;
 mod identity_type;
+pub mod interface_key;
 pub mod intrinsic_ops;
 pub mod intrinsics;
 pub mod kinds;

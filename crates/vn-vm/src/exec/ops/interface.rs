@@ -22,11 +22,6 @@ fn core_member(selector: u32) -> Option<MemberKey> {
         .find(|key| vn_core::layout::selector(key.name()) == selector)
 }
 
-pub(crate) fn locate(heap: &Heap, receiver: VmValue, selector: u32) -> Option<InterfaceMember> {
-    let class = crate::exec::props::get_class(receiver, heap);
-    locate_in(heap, receiver, class.as_ref(), selector)
-}
-
 fn record_member(heap: &Heap, receiver: VmValue, selector: u32) -> Option<InterfaceMember> {
     if !receiver.is_heap() {
         return None;

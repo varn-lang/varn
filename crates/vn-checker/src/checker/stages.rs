@@ -82,6 +82,7 @@ pub(super) fn run_pass(
     }
 
     rec.desugar.foreign_inherited_fields = checker.collect_foreign_inherited_fields(bind);
+    rec.desugar.declared_interfaces = checker.collect_declared_interfaces(bind);
     let mut reachable: Vec<vn_sem::types::Type> = rec
         .expr_table
         .values()

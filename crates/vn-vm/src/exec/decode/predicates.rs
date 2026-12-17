@@ -39,7 +39,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
-        | TypeDesc::Interface(_)
+        | TypeDesc::Interface { .. }
         | TypeDesc::Instance(_) => false,
     }
 }
@@ -100,7 +100,7 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }
-        | TypeDesc::Interface(_)
+        | TypeDesc::Interface { .. }
         | TypeDesc::Instance(_) => false,
     }
 }

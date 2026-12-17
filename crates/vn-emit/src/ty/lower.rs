@@ -52,7 +52,7 @@ fn lower_nominal_shape(
     if let Some(id) = tt.named_shape(index) {
         return shape_ty(id);
     }
-    let id = tt.reserve_named_shape(index, shape.name.clone());
+    let id = tt.reserve_named_shape(index, shape.name.clone(), shape.interface.clone());
     let fields = shape
         .fields
         .iter()
