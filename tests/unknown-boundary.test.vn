@@ -364,18 +364,21 @@ await describe("162 unknown boundary", async () => {
         })).toBe("TypeError")
     })
 
-    await it("an int cast takes ints and truncates floats", async () => {
+    await it("an int cast takes ints and whole floats", async () => {
         expect(declInt(7)).toBe(8)
         expect(retInt(9)).toBe(9)
         expect(fieldInt(4)).toBe(4)
         expect(optInt(null)).toBe(-1)
         expect(optInt(5)).toBe(5)
         expect(keepInt(null) == null).toBe(true)
-        expect(keepInt(3.7)).toBe(3)
+        expect(keepInt(3.0)).toBe(3)
+        expect(failed(() => {
+            keepInt(3.7)
+        })).toBe(true)
         expect(failed(() => {
             keepInt("x")
         })).toBe(true)
-        expect(declInt(3.7)).toBe(4)
+        expect(declInt(3.0)).toBe(4)
         expect(failed(() => {
             declInt("7")
         })).toBe(true)
@@ -424,8 +427,12 @@ await describe("162 unknown boundary", async () => {
     })
 
     await it("an explicit numeric cast still converts", async () => {
-        const d: unknown = 3.7
+        const d: unknown = 3.0
         expect(d as int).toBe(3)
+        const fractional: unknown = 3.7
+        expect(failed(() => {
+            fractional as int
+        })).toBe(true)
     })
 
     await it("the failure is a TypeError", async () => {

@@ -47,8 +47,10 @@ natives! {
         trunc(this) => this.trunc(),
         toFloat(this) => f64::from(this),
         toInt(this) => {
-            vn_core::float_to_int(f64::from(this))
-                .ok_or_else(|| NativeError::integer_overflow(format!("integer overflow: {this} does not fit int")))
+            vn_core::float_trunc_to_int(f64::from(this)).map_err(|fault| {
+                let message = fault.describe(this, "int");
+                if fault.is_overflow() { NativeError::integer_overflow(message) } else { NativeError::range_error(message) }
+            })
         },
     }
 }

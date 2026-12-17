@@ -1,0 +1,78 @@
+import { describe, it, expect } from "std:test";
+import { trunc } from "std:math";
+
+function fault(f: () => unknown): str {
+    try {
+        f();
+        return "none"
+    } catch(e) {
+        if(e is IntegerOverflow) {
+            return "overflow"
+        }
+        if(e is RangeError) {
+            return "inexact"
+        }
+        return "other"
+    }
+}
+
+function toInt(x: float): int {
+    return x as int
+}
+function toF32(x: float): f32 {
+    return x as f32
+}
+function bigToFloat(x: bigint): float {
+    return x as float
+}
+function decToInt(x: decimal): int {
+    return x as int
+}
+function decToBig(x: decimal): bigint {
+    return x as bigint
+}
+function floatToBig(x: float): bigint {
+    return x as bigint
+}
+
+const nan = 0.0 / 0.0
+const inf = 1.0 / 0.0
+
+await describe("as numeric is exact", async () => {
+    await it("float to int takes whole values in range", async () => {
+        expect(toInt(7.0)).toBe(7)
+        expect(toInt(-7.0)).toBe(-7)
+        expect(fault(() => toInt(7.5))).toBe("inexact")
+        expect(fault(() => toInt(-0.5))).toBe("inexact")
+        expect(fault(() => toInt(nan))).toBe("overflow")
+        expect(fault(() => toInt(inf))).toBe("overflow")
+        expect(fault(() => toInt(1e19))).toBe("overflow")
+    })
+
+    await it("truncating is written by name", async () => {
+        expect(trunc(7.9) as int).toBe(7)
+        expect(trunc(-7.9) as int).toBe(-7)
+        expect((7.9).toInt()).toBe(7)
+    })
+
+    await it("float to f32 refuses an infinite result from a finite value", async () => {
+        expect(toF32(1.5)).toBe(1.5)
+        expect(fault(() => toF32(1e300))).toBe("overflow")
+        expect(toF32(inf)).toBe(inf as f32)
+    })
+
+    await it("bigint and decimal to float refuse an infinite result", async () => {
+        expect(bigToFloat(12345678901234567890n)).toBe(12345678901234567000.0)
+        expect(fault(() => bigToFloat(10n ** 400n))).toBe("overflow")
+    })
+
+    await it("decimal and float to integers take only whole values", async () => {
+        expect(decToInt(7.0d)).toBe(7)
+        expect(fault(() => decToInt(7.9d))).toBe("inexact")
+        expect(decToBig(7.0d)).toBe(7n)
+        expect(fault(() => decToBig(7.9d))).toBe("inexact")
+        expect(floatToBig(2.0e20)).toBe(200000000000000000000n)
+        expect(fault(() => floatToBig(2.5))).toBe("inexact")
+        expect(fault(() => floatToBig(nan))).toBe("overflow")
+    })
+})

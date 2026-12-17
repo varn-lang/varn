@@ -165,7 +165,11 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
 - **Enteros de ancho fijo: Rust.** Operar es comprobado (`checked_*`), la división
   trunca hacia cero, `%` toma el signo del dividendo y no hay conversión implícita
   entre tipos. Un `as` que estrecha fuera de rango lanza `IntegerOverflow` (Rust
-  envuelve), y `abs(MIN)` y `MIN / -1` también. Una sola salida de Rust: `MIN % -1`
+  envuelve), y `abs(MIN)` y `MIN / -1` también. Hacia un entero, `as` exige un valor
+  exacto: una parte fraccionaria lanza `RangeError` y `NaN` o fuera de rango lanza
+  `IntegerOverflow`; truncar se escribe `trunc(x) as int` (o `x.toInt()`). Hacia un
+  `float` o `f32` se redondea, pero un resultado infinito a partir de un valor finito
+  lanza `IntegerOverflow`. Una sola salida de Rust: `MIN % -1`
   es `0`, porque el valor existe y cabe; Rust lo trata como desbordamiento por
   herencia de `idiv`.
 - **Desplazamientos: Swift.** Desplazar de más descarta los bits (o rellena con el

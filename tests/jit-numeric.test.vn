@@ -1,4 +1,4 @@
-import { abs, sqrt, floor, ceil, round, max, pow } from "std:math";
+import { abs, sqrt, floor, ceil, round, max, pow, trunc } from "std:math";
 import { describe, it, expect } from "std:test";
 
 // `std:math` intrinsics, numeric conversions and pool literals in a compiled
@@ -17,7 +17,7 @@ function nmWindowed(x: float): float {
 }
 
 function nmConvert(x: float, d: unknown): int {
-    const a = x as int
+    const a = trunc(x) as int
     const b = d as int
     return a + b
 }
@@ -68,7 +68,7 @@ await describe("149 jit numeric", async () => {
             const x = (i % 7) as float - 3.25
             expFl = expFl + (sqrt(abs(x)) + floor(x) + ceil(x))
             expWin = expWin + (round(x) + pow(x, 2.0) + max(x, 0.5))
-            expConv = expConv + ((x as int) + i % 5)
+            expConv = expConv + ((trunc(x) as int) + i % 5)
         }
         expect(fl == expFl).toBeTruthy();
         expect(win == expWin).toBeTruthy();

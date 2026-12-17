@@ -57,24 +57,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** Kotlin (`val`/`var`), Rust (inmutable por defecto), Swift (la mutabilidad de un struct es la del enlace).
 
-## 5. `as` numérico: exacto hacia enteros, sin desbordar hacia floats
-
-**Hoy:**
-- `300 as u8` lanza `IntegerOverflow`.
-- `7.5 as int` trunca a `7`.
-- `9007199254740993 as float` redondea.
-- `1e300 as f32` da `Infinity`.
-
-**Por qué está mal:** el mismo operador tiene cuatro políticas, tres de ellas con pérdida silenciosa, en un lenguaje donde `as` es el cast comprobado.
-
-**Regla:**
-- Hacia un tipo entero, el valor tiene que representarse exactamente: sin parte fraccionaria, sin `NaN` y dentro de rango. Si no, falla.
-- Hacia un tipo float, se redondea al más cercano (IEEE 754), pero un resultado infinito a partir de un valor finito falla. Es la misma regla que ya rige los literales `f32`.
-- Truncar se escribe `Math.trunc(x) as int`. Envolver y saturar se piden por nombre, igual que en la aritmética (`wrappingAdd`, `saturatingAdd`).
-- No se añade `as?`: `x is T ? x : null` ya lo expresa para tipos. Para anchos numéricos, que `is` no distingue, el sondeo sin excepción es `T.tryFrom(x): T?`.
-
-**Referencia:** Swift (`Int(x)` lanza, `Int(exactly:)`), Rust (`as` silencioso es un error reconocido; `TryFrom`), Kotlin.
-
 ## 8. Datos sin tipo inmutables: `JsonValue`
 
 **Hoy:**
@@ -103,7 +85,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 2. (hecho) Parámetros inmutables.
 3. Mutabilidad de campos.
 4. (hecho) Tuplas actualizables con `let`.
-5. `as` numérico.
+5. (hecho) `as` numérico.
 6. (hecho) `for...of`.
 7. (hecho) `unknown` y `Error`.
 8. `JsonValue`.

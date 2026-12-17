@@ -15,6 +15,9 @@ function faultOf(f: () => int): str {
         if(e is IntegerOverflow) {
             return "ovf"
         }
+        if(e is RangeError) {
+            return "inexact"
+        }
         return "other"
     }
 }
@@ -22,10 +25,12 @@ function faultOf(f: () => int): str {
 const big: bigint = 42n
 const huge: bigint = 99999999999999999999999n
 
-const dec: decimal = 7.9d
+const dec: decimal = 7.0d
+const fractionalDec: decimal = 7.9d
 
 const fromDyn: unknown = 5
-const fromDynF: unknown = 5.7
+const fromDynF: unknown = 5.0
+const fromDynFraction: unknown = 5.7
 
 let i = 0
 let acc = 0
@@ -39,14 +44,18 @@ function bigKind(f: () => bigint): str {
         if(e is IntegerOverflow) {
             return "ovf"
         }
+        if(e is RangeError) {
+            return "inexact"
+        }
         return "other"
     }
 }
 const dynBig: unknown = 5n
 await describe("122 numeric conversions", async () => {
     await it("group 1 part 1", async () => {
-        expect(f2i(3.9)).toBe(3);
-        expect(f2i(0.0 - 3.9)).toBe(0 - 3);
+        expect(f2i(3.0)).toBe(3);
+        expect(f2i(0.0 - 3.0)).toBe(0 - 3);
+        expect(faultOf(() => f2i(3.9))).toBe("inexact");
         expect(i2f(2)).toBe(2.0);
         expect(i2f(9007199254740993)).toBe(9007199254740992.0);
         expect(faultOf(() => f2i(0.0 / 0.0))).toBe("ovf");
@@ -60,11 +69,14 @@ await describe("122 numeric conversions", async () => {
         expect((dec as int)).toBe(7);
         expect((fromDyn as float)::type).toBe("float");
         expect((fromDynF as int)).toBe(5);
+        expect(faultOf(() => fractionalDec as int)).toBe("inexact");
+        expect(faultOf(() => fromDynFraction as int)).toBe("inexact");
         while(i < 500) {
-            acc = acc + f2i(2.5);
+            acc = acc + f2i(2.0);
             i = i + 1
         }
         expect(acc).toBe(1000);
+        expect(faultOf(() => f2i(2.5))).toBe("inexact");
         expect((bigF as float)).toBe(12345678901234567000.0);
     });
 
@@ -73,7 +85,9 @@ await describe("122 numeric conversions", async () => {
         expect((2.5d as float)).toBe(2.5);
         expect(((0.5) as decimal)).toBe(0.5d);
         expect(((10n) as decimal)).toBe(10.0d);
-        expect(((7.9d) as bigint)).toBe(7n);
+        expect(((7.0d) as bigint)).toBe(7n);
+        expect(bigKind(() => (7.9d) as bigint)).toBe("inexact");
+        expect(bigKind(() => (2.5) as bigint)).toBe("inexact");
         expect(bigKind(() => (0.0 / 0.0) as bigint)).toBe("ovf");
         expect((dynBig as float)).toBe(5.0);
     });

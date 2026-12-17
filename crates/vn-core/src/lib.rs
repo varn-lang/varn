@@ -88,7 +88,7 @@ pub use numeric::{
     ShortDecimal, U64Fault, U64Outcome, FIXED_MAX_DIGITS, INT_MAX, INT_MIN, MAX_ALLOC_BYTES,
     MAX_ARRAY_LEN, MAX_STR_BYTES, SHIFT_MAX,
 };
-pub use numeric_conv::{float_to_int, NumericDomain, ValueConv};
+pub use numeric_conv::{float_to_int_exact, float_trunc_to_int, ExactFault, NumericDomain, ValueConv};
 pub use runtime_kind::{FieldAccess, FieldKind, RuntimeKind};
 pub use term::{chalk, chalk_fmt, Chalk};
 pub use token::{ParsedNumber, Token, TokenKind, WordClass};

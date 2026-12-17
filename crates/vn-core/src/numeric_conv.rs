@@ -209,15 +209,58 @@ impl ValueConv {
                 | Self::NarrowU32
                 | Self::NarrowU64
                 | Self::U64ToBits
+                | Self::NarrowF32
+                | Self::BigIntToFloat
+                | Self::DecimalToFloat
+                | Self::DecimalToBigInt
         )
     }
 }
 
-pub fn float_to_int(f: f64) -> Option<i64> {
-    const TWO_POW_63: f64 = 9_223_372_036_854_775_808.0;
-    let t = f.trunc();
-    if t.is_nan() || !(-TWO_POW_63..TWO_POW_63).contains(&t) {
-        return None;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExactFault {
+    NotANumber,
+    Fractional,
+    OutOfRange,
+}
+
+impl ExactFault {
+    pub fn describe(self, value: impl std::fmt::Display, target: &str) -> String {
+        match self {
+            Self::NotANumber => format!("cannot convert {value} to {target}: it is not a number"),
+            Self::Fractional => format!(
+                "cannot convert {value} to {target} exactly: it has a fractional part, truncate it first with `.trunc()`"
+            ),
+            Self::OutOfRange => format!("integer overflow: {value} does not fit {target}"),
+        }
     }
-    Some(t as i64)
+
+    pub const fn is_overflow(self) -> bool {
+        match self {
+            Self::NotANumber | Self::OutOfRange => true,
+            Self::Fractional => false,
+        }
+    }
+}
+
+pub fn float_to_int_exact(f: f64) -> Result<i64, ExactFault> {
+    const TWO_POW_63: f64 = 9_223_372_036_854_775_808.0;
+    if f.is_nan() {
+        return Err(ExactFault::NotANumber);
+    }
+    if !(-TWO_POW_63..TWO_POW_63).contains(&f) {
+        return Err(ExactFault::OutOfRange);
+    }
+    if f.fract() != 0.0 {
+        return Err(ExactFault::Fractional);
+    }
+    Ok(f as i64)
+}
+
+pub fn float_trunc_to_int(f: f64) -> Result<i64, ExactFault> {
+    if f.is_finite() {
+        float_to_int_exact(f.trunc())
+    } else {
+        float_to_int_exact(f)
+    }
 }
