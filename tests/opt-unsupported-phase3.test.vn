@@ -28,7 +28,7 @@ const myAsyncIterable = new AsyncCounterSource();
 
 async function testForAwait(): Task<int> {
     let sum = 0;
-    for await (let x in myAsyncIterable) {
+    for await (let x of myAsyncIterable) {
         sum = sum + x;
     }
     return sum;

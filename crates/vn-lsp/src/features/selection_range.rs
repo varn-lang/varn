@@ -140,7 +140,7 @@ fn collect_in_stmt(a: &AstArena, stmt: StmtId, line: u32, col: u32, ranges: &mut
         | StmtKind::While { .. }
         | StmtKind::DoWhile { .. }
         | StmtKind::For { .. }
-        | StmtKind::ForIn { .. }
+        | StmtKind::ForOf { .. }
         | StmtKind::Break
         | StmtKind::Continue
         | StmtKind::Throw { .. }

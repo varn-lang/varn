@@ -5,7 +5,7 @@ function table(): Map<str, int> {
 }
 function total(m: Map<str, int>): int {
     let sum = 0
-    for(const [_, v] in m) {
+    for(const [_, v] of m) {
         sum += v
     }
     return sum

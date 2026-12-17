@@ -64,7 +64,7 @@ await describe("307 Bytes indices, values and sizes are checked", async () => {
         b.setByte(1, b.getByte(0));
         expect(b.toString()).toBe("aaa");
         let total: int = 0;
-        for(const value in b) {
+        for(const value of b) {
             total += value as int;
         }
         expect(total).toBe(291);

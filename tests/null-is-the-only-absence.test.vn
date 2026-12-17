@@ -53,7 +53,7 @@ await describe("319 null is the only absent value", async () => {
 
     await it("any type whose next() returns T? is iterable", async () => {
         let out = "";
-        for(const n in new Source()) {
+        for(const n of new Source()) {
             out = out + n.toString();
         }
         expect(out).toBe("321");
@@ -70,7 +70,7 @@ await describe("319 null is the only absent value", async () => {
     await it("arrays of nullable values still iterate every element", async () => {
         const values: (int?)[] = [1, null, 3];
         let seen = 0;
-        for(const _v in values) {
+        for(const _v of values) {
             seen = seen + 1;
         }
         expect(seen).toBe(3);

@@ -55,8 +55,8 @@ manda el código (Ley 12).
   `tuple-element-index-is-not-a-literal.vn`,
   `tuple-element-of-a-constant-is-assigned.vn`,
   `tuple-element-of-a-constant-is-incremented.vn`).
-- Una constante, un `const` de `for` o de `for-in` y un `x++` sobre ellas no se
-  reasignan (`increment-of-a-constant.vn`, `for-in-constant-is-reassigned.vn`,
+- Una constante, un `const` de `for` o de `for-of` y un `x++` sobre ellas no se
+  reasignan (`increment-of-a-constant.vn`, `for-of-constant-is-reassigned.vn`,
   `for-constant-counter-is-incremented.vn`).
 - Una variable guarda su tipo declarado; un `true | false` es un `bool`
   (`boolean-discriminant-narrows.test.vn`).
@@ -205,6 +205,13 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
 
 - Un argumento posicional ocupa su posición y un argumento con nombre no puede
   repetirla (`named-argument-repeats-positional.vn`).
+- `for (const x of it)` es el único bucle sobre valores y recorre arrays, `Set`,
+  `str`, rangos, generadores y lo que implementa el protocolo de iteración; un `Map`
+  da pares `[k, v]`. Una instancia o un record no son iterables: los nombres de sus
+  campos se piden con `Reflect.keys(x)`. `for (... in ...)` no existe y `in` queda
+  solo para la pertenencia de clave en un `Map` (`for-of-collections.test.vn`,
+  `for-in-is-not-varn.vn`, `for-of-instance-is-not-iterable.vn`,
+  `for-of-record-is-not-iterable.vn`, `for-of-nullable.vn`).
 - Un parámetro es una constante: no se reasigna, ni se actualizan los campos de uno
   que es un valor. Se parte de una copia `let` o se devuelve un valor nuevo con
   `with`; un parámetro de referencia sí deja mutar su objeto
@@ -294,7 +301,7 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
 - Una clase es una declaración, no un valor (`class-expression-is-not-varn.vn`).
 - `private` y `protected` se cumplen igual entre módulos que dentro de uno
   (`imported-private-field-read.vn`).
-- El spread y el `for ... in` de una instancia recorren sus campos visibles
+- El spread de una instancia copia sus campos visibles
   (`spread-takes-declared-fields.test.vn`).
 
 ## 6. `match` y enums

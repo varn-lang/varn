@@ -1,6 +1,6 @@
 function sum(nums: int[]): int {
     let total = 0
-    for (const n in nums) {
+    for (const n of nums) {
         total = total + n
     }
     return total

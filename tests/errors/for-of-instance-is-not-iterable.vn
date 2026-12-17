@@ -1,0 +1,7 @@
+// expect: error[VN3029]
+class Point {
+    x: int = 1;
+}
+for (const field of new Point()) {
+    print(field);
+}

@@ -8,7 +8,7 @@ async function* ticks() {
 }
 
 const seen: int[] = []
-for await (const v in ticks()) {
+for await (const v of ticks()) {
     seen.push(v)
 }
 

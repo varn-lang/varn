@@ -29,7 +29,7 @@ await describe("extension methods keep their modifiers", async () => {
 
     await it("a generator extension yields", async () => {
         let total = 0.0;
-        for(const x in new Reading().each()) {
+        for(const x of new Reading().each()) {
             total += x;
         }
         expect(total).toBe(5.0);

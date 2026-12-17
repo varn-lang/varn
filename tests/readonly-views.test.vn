@@ -10,7 +10,7 @@ function count(animals: readonly Animal[]): int {
 }
 function total(xs: readonly int[]): int {
     let sum = 0
-    for(const x in xs) {
+    for(const x of xs) {
         sum += x
     }
     return sum
@@ -56,7 +56,7 @@ await describe("350 read-only views", async () => {
     await it("entries gives the index and the item of a view", async () => {
         const ro: readonly str[] = ["a", "b"]
         let seen = ""
-        for(const [i, v] in ro.entries()) {
+        for(const [i, v] of ro.entries()) {
             seen += `${i}${v}`
         }
         expect(seen).toBe("0a1b")
@@ -113,7 +113,7 @@ await describe("350 read-only views", async () => {
         expect("a" in view).toBe(true)
         expect(view.keys().length).toBe(2)
         let seen = 0
-        for(const [_k, v] in view) {
+        for(const [_k, v] of view) {
             seen += v
         }
         expect(seen).toBe(3)
@@ -122,7 +122,7 @@ await describe("350 read-only views", async () => {
         const items: ReadonlySet<int> = s
         expect(items.has(2)).toBe(true)
         let sum = 0
-        for(const n in items) {
+        for(const n of items) {
             sum += n
         }
         expect(sum).toBe(6)

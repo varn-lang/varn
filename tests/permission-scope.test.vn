@@ -36,7 +36,7 @@ await describe("the sandbox", async () => {
 import { Path } from "std:path"
 const at = import.meta.dirname
 let refused = 0
-for (const attempt in [
+for (const attempt of [
     () => Tar.create(Path.join(at, "inside"), Path.join(at, "a.tar")),
     () => Zip.create(Path.join(at, "inside"), Path.join(at, "a.zip")),
     () => Tar.extract(Path.join(at, "a.tar"), Path.join(at, "outside")),

@@ -9,7 +9,7 @@ extension Tools<T> on readonly T[] {
         return this.at(0)
     }
     has(x: T): bool {
-        for(const v in this) {
+        for(const v of this) {
             if(sameValue(v, x)) {
                 return true
             }
@@ -20,7 +20,7 @@ extension Tools<T> on readonly T[] {
 
 extension Pairs<K extends Hashable, V> on ReadonlyMap<K, V> {
     anyValue(): V? {
-        for(const [_, v] in this) {
+        for(const [_, v] of this) {
             return v
         }
         return null

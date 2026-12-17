@@ -143,7 +143,7 @@ export class BoxNode extends Widget {
         if(click != null) {
             cx.click(UiControlKind.Surface, x, y, w, h, 0, false, click);
         }
-        for(const placed in p.children) {
+        for(const placed of p.children) {
             cx.keyed("child", () => paintPlaced(cx, placed, x, y));
         }
     }
@@ -246,7 +246,7 @@ export class PaddingNode extends Widget {
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {
         const _w = p.size.w;
         const _h = p.size.h;
-        for(const placed in p.children) {
+        for(const placed of p.children) {
             cx.keyed("child", () => paintPlaced(cx, placed, x, y));
         }
     }
@@ -280,7 +280,7 @@ export class SizedBoxNode extends Widget {
     override paint(cx: PaintContext, p: Placement, x: float, y: float): void {
         const _w = p.size.w;
         const _h = p.size.h;
-        for(const placed in p.children) {
+        for(const placed of p.children) {
             cx.keyed("child", () => paintPlaced(cx, placed, x, y));
         }
     }
@@ -404,7 +404,7 @@ export function Card(
     if(title != "") {
         body.push(Title(title));
     }
-    for(let child in children) {
+    for(let child of children) {
         body.push(child);
     }
     const card = new BoxNode(

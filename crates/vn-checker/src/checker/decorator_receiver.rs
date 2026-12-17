@@ -50,7 +50,7 @@ fn stmt_uses_receiver(arena: &AstArena, id: StmtId) -> bool {
                 || update.is_some_and(|u| expr_uses_receiver(arena, u))
                 || stmt_uses_receiver(arena, *body)
         }
-        StmtKind::ForIn {
+        StmtKind::ForOf {
             left, right, body, ..
         } => {
             pattern_default_uses_receiver(arena, left)

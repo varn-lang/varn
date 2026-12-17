@@ -35,19 +35,19 @@ await describe("09 Control Flow", async () => {
 
     await it("for loops", async () => {
         let forOfSum = 0;
-        for(const n in [10, 20, 30]) {
+        for(const n of [10, 20, 30]) {
             forOfSum = forOfSum + n;
         }
         expect(forOfSum).toBe(60);
         let forOfBreak = 0;
-        for(const n in [1, 2, 3, 4, 5]) {
+        for(const n of [1, 2, 3, 4, 5]) {
             if(n == 3) break;
             forOfBreak = forOfBreak + n;
         }
         expect(forOfBreak).toBe(3);
         const obj2 = { x: 1, y: 2, z: 3 };
         let keyCount = 0;
-        for(const _k in obj2) {
+        for(const _k of obj2::keys()) {
             keyCount = keyCount + 1;
         }
         expect(keyCount).toBe(3);

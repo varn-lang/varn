@@ -47,7 +47,7 @@ function* counted(tag: str): Generator<int> {
 }
 
 function firstOf(tag: str): int {
-    for(const v in counted(tag)) {
+    for(const v of counted(tag)) {
         if(v == 2) {
             return v;
         }
@@ -84,7 +84,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
         fresh.close();
         expect(log.join(",")).toBe("a");
         const done = counted("c");
-        for(const _v in done) {}
+        for(const _v of done) {}
         expect(log.join(",")).toBe("a,c");
         done.close();
         expect(log.join(",")).toBe("a,c");
@@ -104,7 +104,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
 
     await it("for-of closes the generator on break, return and throw", async () => {
         log = [];
-        for(const v in counted("break")) {
+        for(const v of counted("break")) {
             if(v == 1) {
                 break;
             }
@@ -113,7 +113,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
         expect(firstOf("return")).toBe(2);
         expect(log.join(",")).toBe("break,return");
         try {
-            for(const v in counted("throw")) {
+            for(const v of counted("throw")) {
                 if(v == 1) {
                     throw new Error("x");
                 }
@@ -127,7 +127,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
     await it("returning from a nested loop closes the inner generator each time", async () => {
         log = [];
         function leaveAtFirst(name: str): void {
-            for(const v in counted(name)) {
+            for(const v of counted(name)) {
                 if(v == 0) {
                     return;
                 }
@@ -170,13 +170,13 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
             }
         }
         const seen: int[] = [];
-        for(const v in outer()) {
+        for(const v of outer()) {
             seen.push(v);
         }
         expect(seen.join(",")).toBe("0,1,2,3,4");
         expect(log.join(",")).toBe("inner,outer");
         log = [];
-        for(const v in outer()) {
+        for(const v of outer()) {
             if(v == 2) {
                 break;
             }
@@ -186,7 +186,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
             yield* [7, 8];
         }
         let text = "";
-        for(const v in fromArray()) {
+        for(const v of fromArray()) {
             text = text + v.toString();
         }
         expect(text).toBe("78");
@@ -202,7 +202,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
                 log.push(tag);
             }
         }
-        for await (const v in ag("break")) {
+        for await (const v of ag("break")) {
             if(v == 1) {
                 break;
             }
@@ -213,7 +213,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
         await g.close();
         expect(log.join(",")).toBe("break,close");
         expect((await g.next()) == null).toBe(true);
-        for await (const v in counted("sync")) {
+        for await (const v of counted("sync")) {
             if(v == 1) {
                 break;
             }
@@ -240,13 +240,13 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
             }
         }
         let text = "";
-        for await (const v in outer()) {
+        for await (const v of outer()) {
             text = text + v.toString();
         }
         expect(text).toBe("012");
         expect(log.join(",")).toBe("inner,outer");
         log = [];
-        for await (const v in outer()) {
+        for await (const v of outer()) {
             if(v == 1) {
                 break;
             }

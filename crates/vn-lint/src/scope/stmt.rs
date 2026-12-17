@@ -53,7 +53,7 @@ impl<'a> Scopes<'a> {
                 self.stmt(*body);
                 self.stack.pop();
             }
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 kind,
                 left,
                 right,

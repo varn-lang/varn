@@ -114,7 +114,7 @@ impl<'r> Checker<'r> {
                     self.da_expr(u, &mut inner, bind);
                 }
             }
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 right, body, left, ..
             } => {
                 let (right, body, left) = (*right, *body, left.clone());

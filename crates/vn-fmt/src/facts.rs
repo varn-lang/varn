@@ -190,7 +190,7 @@ pub fn collect(stream: &TokenStream, program: &Program, arena: &AstArena) -> Fac
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue

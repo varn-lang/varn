@@ -42,7 +42,7 @@ function throughGenerator(): int {
         yield count
     };
     let last = 0;
-    for(const v in gen()) {
+    for(const v of gen()) {
         last = v
     }
     return last * 1000 + count

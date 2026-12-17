@@ -89,7 +89,7 @@ export function parseInlineTokens(text: str, escapeHtml: bool): MarkdownNode[] {
                     linkNode.url = url;
                     linkNode.title = title;
                     const innerTokens = parseInlineTokens(linkText, escapeHtml);
-                    for(let c in innerTokens) {
+                    for(let c of innerTokens) {
                         linkNode.addChild(c);
                     }
                     nodes.push(linkNode);
@@ -126,7 +126,7 @@ export function parseInlineTokens(text: str, escapeHtml: bool): MarkdownNode[] {
                 const strikeContent = text.slice(i + 2, endStrike);
                 const strikeNode = new MarkdownNode(MarkdownNodeKind.Strikethrough);
                 const inner = parseInlineTokens(strikeContent, escapeHtml);
-                for(let c in inner) {
+                for(let c of inner) {
                     strikeNode.addChild(c);
                 }
                 nodes.push(strikeNode);
@@ -144,7 +144,7 @@ export function parseInlineTokens(text: str, escapeHtml: bool): MarkdownNode[] {
                 const boldNode = new MarkdownNode(MarkdownNodeKind.Bold);
                 const italicNode = new MarkdownNode(MarkdownNodeKind.Italic);
                 const inner = parseInlineTokens(content, escapeHtml);
-                for(let c in inner) {
+                for(let c of inner) {
                     italicNode.addChild(c);
                 }
                 boldNode.addChild(italicNode);
@@ -162,7 +162,7 @@ export function parseInlineTokens(text: str, escapeHtml: bool): MarkdownNode[] {
                 const content = text.slice(i + 2, endIdx);
                 const boldNode = new MarkdownNode(MarkdownNodeKind.Bold);
                 const inner = parseInlineTokens(content, escapeHtml);
-                for(let c in inner) {
+                for(let c of inner) {
                     boldNode.addChild(c);
                 }
                 nodes.push(boldNode);
@@ -179,7 +179,7 @@ export function parseInlineTokens(text: str, escapeHtml: bool): MarkdownNode[] {
                 const content = text.slice(i + 1, endIdx);
                 const italicNode = new MarkdownNode(MarkdownNodeKind.Italic);
                 const inner = parseInlineTokens(content, escapeHtml);
-                for(let c in inner) {
+                for(let c of inner) {
                     italicNode.addChild(c);
                 }
                 nodes.push(italicNode);

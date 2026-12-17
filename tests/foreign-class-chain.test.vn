@@ -12,7 +12,7 @@ function asAlias(): AnyShape {
 }
 function describeAll(shapes: Shape[]): str[] {
     const out: str[] = []
-    for(const shape in shapes) {
+    for(const shape of shapes) {
         out.push(shape.describe())
     }
     return out

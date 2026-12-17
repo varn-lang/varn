@@ -75,29 +75,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** Swift (`Int(x)` lanza, `Int(exactly:)`), Rust (`as` silencioso es un error reconocido; `TryFrom`), Kotlin.
 
-## 6. Un solo protocolo de iteración: `for...of`
-
-**Hoy:**
-- `for (x in ...)` da valores sobre arrays, `Set` y `str`.
-- Da pares `[k, v]` sobre `Map`.
-- Da **nombres de campo como `str`** sobre instancias y records.
-- `for...of` se rechaza. `k in m` es la pertenencia de clave en un `Map`.
-
-**Por qué está mal:**
-- Son tres semánticas bajo una misma forma.
-- Recorrer nombres de campo es reflexión por nombre en el bucle del lenguaje.
-- `in` significa "claves" en `k in m` y "valores" en el bucle.
-
-**Regla:**
-- `for (const x of it)` recorre los valores de un iterable, y es la única forma.
-  - `Map` da entradas `[k, v]`, con `keys()` y `values()` disponibles.
-  - Rangos: `for (const i of 0..n)`.
-- Las instancias y los records no son iterables. Sus nombres de campo se piden a `std:reflect`.
-- `for (... in ...)` pasa a `ForeignForm::ForIn`, con la pista "usa `of`".
-- `in` conserva un solo sentido: pertenencia de clave.
-
-**Referencia:** la forma de TS (`of` para valores, `in` para claves), y además la coherencia interna con `k in m`.
-
 ## 7. `unknown` como tipo superior, y `Error` interno
 
 **Hoy:**
@@ -155,7 +132,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 3. Mutabilidad de campos.
 4. (hecho) Tuplas actualizables con `let`.
 5. `as` numérico.
-6. `for...of`.
+6. (hecho) `for...of`.
 7. `unknown` y `Error`.
 8. `JsonValue`.
 9. (hecho) Mutadores `void`.
@@ -165,4 +142,4 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 - Cada punto es un commit atómico (Ley 9).
 - Empieza con un test de integración que falla en `tests/*.test.vn` o en `tests/errors/`.
 - Migra `std`, ejemplos y tests en el mismo commit (Leyes 15 y 18).
-- Corrige `docs/semantica.md`, que hoy contradice al código en la conformidad de interfaces y en `for...in`.
+- Corrige `docs/semantica.md`, que hoy contradice al código en la conformidad de interfaces y en la mutabilidad de campos.

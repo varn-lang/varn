@@ -155,7 +155,7 @@ const progress = computed((): float => {
 
 function nextId(): int {
     let top = 0;
-    for(let t in tasks.value) {
+    for(let t of tasks.value) {
         top = t.id > top ? t.id : top;
     }
     return top + 1;

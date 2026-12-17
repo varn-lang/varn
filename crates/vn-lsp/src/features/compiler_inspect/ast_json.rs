@@ -104,7 +104,7 @@ impl AstJson<'_> {
                 children.push(self.stmt(*body));
                 node("ForStmt".to_string(), "keyword", line, children)
             }
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 left, right, body, ..
             } => node(
                 format!("for {} in", self.text(*left.range())),

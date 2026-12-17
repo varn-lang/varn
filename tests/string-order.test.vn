@@ -8,7 +8,7 @@ function atMost(a: str, b: str): bool {
 }
 function smallest(words: str[]): str {
     let best = words[0]
-    for(const w in words) {
+    for(const w of words) {
         if(w < best) {
             best = w
         }

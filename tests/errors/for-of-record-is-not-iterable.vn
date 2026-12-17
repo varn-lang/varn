@@ -1,0 +1,5 @@
+// expect: error[VN3029]
+const record = { a: 1, b: 2 };
+for (const key of record) {
+    print(key);
+}

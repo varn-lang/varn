@@ -9,7 +9,7 @@ if(seen.length == 0) {
 }
 seen.push(outer);
 
-for(const i in [0]) {
+for(const i of [0]) {
     const outer = 3 + i;
     seen.push(outer);
 }

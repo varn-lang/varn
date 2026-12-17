@@ -27,7 +27,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
 
     if(node.kind == MarkdownNodeKind.Root) {
         let out = "";
-        for(let child in node.children) {
+        for(let child of node.children) {
             out = out + renderAst(child, options);
         }
         return out;
@@ -36,7 +36,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
     if(node.kind == MarkdownNodeKind.Heading) {
         const tag = `h${node.level}`;
         let inner = "";
-        for(let c in node.children) {
+        for(let c of node.children) {
             inner = inner + renderAst(c, options);
         }
         return "<" + tag + ">" + inner + "</" + tag + ">\n";
@@ -44,7 +44,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
 
     if(node.kind == MarkdownNodeKind.Paragraph) {
         let inner = "";
-        for(let c in node.children) {
+        for(let c of node.children) {
             inner = inner + renderAst(c, options);
         }
         if(optBreaks) {
@@ -67,7 +67,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
 
     if(node.kind == MarkdownNodeKind.Blockquote) {
         let inner = "";
-        for(let c in node.children) {
+        for(let c of node.children) {
             inner = inner + renderAst(c, options);
         }
         return "<blockquote>\n" + inner + "</blockquote>\n";
@@ -77,7 +77,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
         const tag = node.ordered ? "ol" : "ul";
         const startAttr = (node.ordered && node.start != 1) ? (` start="${node.start}"`) : "";
         let inner = "";
-        for(let c in node.children) {
+        for(let c of node.children) {
             inner = inner + renderAst(c, options);
         }
         return "<" + tag + startAttr + ">\n" + inner + "</" + tag + ">\n";
@@ -93,7 +93,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
                     : ("<input type=\"checkbox\"" + chk + " disabled> ");
             inner = inputTag;
         }
-        for(let c in node.children) {
+        for(let c of node.children) {
             inner = inner + renderAst(c, options);
         }
         return "<li>" + inner + "</li>\n";
@@ -108,7 +108,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
                 const cell = headRow.children[i];
                 const alignAttr = i < node.align.length ? alignAttribute(node.align[i]) : "";
                 let cellContent = "";
-                for(let c in cell.children) cellContent = cellContent + renderAst(c, options);
+                for(let c of cell.children) cellContent = cellContent + renderAst(c, options);
                 ths = ths + "<th" + alignAttr + ">" + cellContent + "</th>";
             }
             thead = "<thead>\n<tr>" + ths + "</tr>\n</thead>\n";
@@ -122,7 +122,7 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
                 const cell = row.children[i];
                 const alignAttr = i < node.align.length ? alignAttribute(node.align[i]) : "";
                 let cellContent = "";
-                for(let c in cell.children) cellContent = cellContent + renderAst(c, options);
+                for(let c of cell.children) cellContent = cellContent + renderAst(c, options);
                 tds = tds + "<td" + alignAttr + ">" + cellContent + "</td>";
             }
             tbodyRows = tbodyRows + "<tr>" + tds + "</tr>\n";
@@ -147,25 +147,25 @@ export function renderAst(node: MarkdownNode, options?: MarkdownOptions): str {
 
     if(node.kind == MarkdownNodeKind.Bold) {
         let inner = "";
-        for(let c in node.children) inner = inner + renderAst(c, options);
+        for(let c of node.children) inner = inner + renderAst(c, options);
         return "<strong>" + inner + "</strong>";
     }
 
     if(node.kind == MarkdownNodeKind.Italic) {
         let inner = "";
-        for(let c in node.children) inner = inner + renderAst(c, options);
+        for(let c of node.children) inner = inner + renderAst(c, options);
         return "<em>" + inner + "</em>";
     }
 
     if(node.kind == MarkdownNodeKind.Strikethrough) {
         let inner = "";
-        for(let c in node.children) inner = inner + renderAst(c, options);
+        for(let c of node.children) inner = inner + renderAst(c, options);
         return "<del>" + inner + "</del>";
     }
 
     if(node.kind == MarkdownNodeKind.Link) {
         let inner = "";
-        for(let c in node.children) inner = inner + renderAst(c, options);
+        for(let c of node.children) inner = inner + renderAst(c, options);
         const titleAttr =
             node.title.length > 0 ? (" title=\"" + escapeHtmlStr(node.title) + "\"") : "";
         return "<a href=\"" + escapeHtmlStr(node.url) + "\"" + titleAttr + ">" + inner + "</a>";
@@ -194,7 +194,7 @@ export function toPlainText(ast: MarkdownNode): str {
         } else if(n.kind == MarkdownNodeKind.CodeBlock) {
             out.push(n.text + "\n");
         } else {
-            for(let c in n.children) {
+            for(let c of n.children) {
                 walk(c);
             }
             if(
@@ -219,7 +219,7 @@ export function extractHeadings(ast: MarkdownNode): MarkdownHeading[] {
         if(n.kind == MarkdownNodeKind.Heading) {
             list.push(new MarkdownHeading(level: n.level, text: n.text, id: slugifyUtil(n.text)));
         }
-        for(let c in n.children) {
+        for(let c of n.children) {
             walk(c);
         }
     }
@@ -237,7 +237,7 @@ export function extractLinks(ast: MarkdownNode): MarkdownLink[] {
         } else if(n.kind == MarkdownNodeKind.Image) {
             links.push(new MarkdownLink(text: n.text, url: n.url, title: n.title, isImage: true));
         }
-        for(let c in n.children) {
+        for(let c of n.children) {
             walk(c);
         }
     }

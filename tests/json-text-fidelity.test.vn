@@ -22,7 +22,8 @@ await describe("314 JSON keeps its text and its integers exactly", async () => {
 
     await it("string literals process their escapes in object keys too", async () => {
         const keys: str[] = [];
-        for(const k in { "\u00e9": 1, "a\u0041": 2, "\n": 3, "\x41": 4, "\u{1F600}": 5 }) {
+        const record = { "\u00e9": 1, "a\u0041": 2, "\n": 3, "\x41": 4, "\u{1F600}": 5 };
+        for(const k of record::keys()) {
             keys.push(k);
         }
         expect(keys.length).toBe(5);

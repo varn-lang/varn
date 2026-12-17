@@ -234,7 +234,7 @@ fn constant_condition(source: &Source<'_>, arena: &AstArena, found: &mut Vec<Dia
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue

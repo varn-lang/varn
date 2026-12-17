@@ -1,7 +1,7 @@
 // expect: error[VN2007]
 function scan(rows: int[][]): int {
-    for(const row in rows) {
-        for(const cell in row) {
+    for(const row of rows) {
+        for(const cell of row) {
             if(cell == 0) {
                 break found;
             }

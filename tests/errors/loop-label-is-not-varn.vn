@@ -1,8 +1,8 @@
 // expect: error[VN2007]
 // expect: error[VN2007]
 function scan(rows: int[][]): int {
-    outer: for(const row in rows) {
-        for(const cell in row) {
+    outer: for(const row of rows) {
+        for(const cell of row) {
             if(cell == 0) {
                 continue outer;
             }

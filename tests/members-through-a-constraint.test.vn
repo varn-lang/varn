@@ -26,7 +26,7 @@ function measure<T extends Sized>(x: T): int {
 }
 function sum<T extends Sized>(xs: T[]): int {
     let n = 0
-    for(const x in xs) {
+    for(const x of xs) {
         n += x.size()
     }
     return n

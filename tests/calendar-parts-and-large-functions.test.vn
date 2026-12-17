@@ -120,7 +120,7 @@ await describe("321 calendar parts carry the weekday and big functions still com
     });
 
     await it("civil and instant forms round-trip across leap years and century boundaries", async () => {
-        for(const days in [11016, 47482, -25509, -719162, 2932896]) {
+        for(const days of [11016, 47482, -25509, -719162, 2932896]) {
             const date = new Date(days: days);
             expect(Date.parse(date.toString()).days).toBe(days);
             const noon = date.atTime(Time.noon());

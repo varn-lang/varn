@@ -53,7 +53,7 @@ await describe("199 containers are invariant", async () => {
         const tight: Generator<int> = numbers()
         const view: Sized = new Crate()
         let seen = 0
-        for(const _value in tight) {
+        for(const _value of tight) {
             seen = seen + 1
         }
         expect(await maybe).toBe(4)

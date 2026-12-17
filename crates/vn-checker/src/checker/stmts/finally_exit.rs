@@ -29,7 +29,7 @@ impl<'r> Checker<'r> {
             StmtKind::While { body, .. }
             | StmtKind::DoWhile { body, .. }
             | StmtKind::For { body, .. }
-            | StmtKind::ForIn { body, .. } => self.reject_return_in_finally(*body),
+            | StmtKind::ForOf { body, .. } => self.reject_return_in_finally(*body),
             StmtKind::Try {
                 block,
                 catches,

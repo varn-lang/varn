@@ -178,7 +178,7 @@ export class Request {
         if(cookieHdr != null) {
             if(cookieHdr.length > 0) {
                 const pairs = cookieHdr.split(";");
-                for(let p in pairs) {
+                for(let p of pairs) {
                     const eq = p.indexOf("=");
                     if(eq != null) {
                         const ei = eq as int;
@@ -210,7 +210,7 @@ export class Request {
         const res = new Map<str, str>();
         if(this.body.length == 0) return res;
         const pairs = this.body.split("&");
-        for(let p in pairs) {
+        for(let p of pairs) {
             const eq = p.indexOf("=");
             if(eq != null) {
                 const ei = eq as int;

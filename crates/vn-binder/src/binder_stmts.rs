@@ -108,7 +108,7 @@ impl<'r> Binder<'r> {
                 self.bind_stmt(body);
                 self.current = saved;
             }
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 kind,
                 left,
                 right,

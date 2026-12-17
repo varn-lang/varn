@@ -67,7 +67,7 @@ export function isTableSeparator(line: str): bool {
     if(!trimmed.includes("-")) return false;
     const parts = trimmed.split("|");
     let validCols = 0;
-    for(let p in parts) {
+    for(let p of parts) {
         const col = p.trim();
         if(col.length == 0) continue;
         let isSep = true;
@@ -90,7 +90,7 @@ export function isTableSeparator(line: str): bool {
 export function parseTableAlignments(sepLine: str): TableAlign[] {
     const parts = sepLine.trim().split("|");
     const aligns: TableAlign[] = [];
-    for(let p in parts) {
+    for(let p of parts) {
         const col = p.trim();
         if(col.length == 0) continue;
         const left = col.startsWith(":");
@@ -114,7 +114,7 @@ export function splitTableRow(rowLine: str): str[] {
     if(trimmed.endsWith("|")) trimmed = trimmed.slice(0, trimmed.length - 1);
     const cells = trimmed.split("|");
     const res: str[] = [];
-    for(let c in cells) {
+    for(let c of cells) {
         res.push(c.trim());
     }
     return res;

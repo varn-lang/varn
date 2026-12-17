@@ -8,7 +8,7 @@ function compileInto(caches: str[], entry: str): bool {
     const running = caches.map((cache: str) =>
         Process.spawn(Process.currentExe(), ["run", runner, "--", cache, entry]));
     let succeeded = true;
-    for(const child in running) {
+    for(const child of running) {
         succeeded = child.wait().exitCode == 0 && succeeded;
     }
     return succeeded;
@@ -16,9 +16,9 @@ function compileInto(caches: str[], entry: str): bool {
 
 function takePrograms(cache: str): Bytes[] {
     const programs: Bytes[] = [];
-    for(const generation in readDir(`${cache}/bytecode`)) {
-        for(const shard in readDir(`${cache}/bytecode/${generation}`)) {
-            for(const name in readDir(`${cache}/bytecode/${generation}/${shard}`)) {
+    for(const generation of readDir(`${cache}/bytecode`)) {
+        for(const shard of readDir(`${cache}/bytecode/${generation}`)) {
+            for(const name of readDir(`${cache}/bytecode/${generation}/${shard}`)) {
                 programs.push(readBytes(`${cache}/bytecode/${generation}/${shard}/${name}`));
             }
         }

@@ -70,7 +70,7 @@ export namespace Markdown {
         const root = new MarkdownNode(MarkdownNodeKind.Root);
         const rawLines = source.split("\n");
         const lines: str[] = [];
-        for(let l in rawLines) {
+        for(let l of rawLines) {
             if(l.endsWith("\r")) {
                 lines.push(l.slice(0, l.length - 1));
             } else {
@@ -148,7 +148,7 @@ export namespace Markdown {
                 const headingNode = new MarkdownNode(MarkdownNodeKind.Heading, headingText);
                 headingNode.level = headingLevel;
                 const inlines = parseInlineTokens(headingText, optEscape);
-                for(let c in inlines) {
+                for(let c of inlines) {
                     headingNode.addChild(c);
                 }
                 root.addChild(headingNode);
@@ -181,7 +181,7 @@ export namespace Markdown {
                 const quoteContent = quoteLines.join("\n");
                 const blockNode = new MarkdownNode(MarkdownNodeKind.Blockquote);
                 const innerAst = parse(quoteContent, options);
-                for(let c in innerAst.children) {
+                for(let c of innerAst.children) {
                     blockNode.addChild(c);
                 }
                 root.addChild(blockNode);
@@ -195,10 +195,10 @@ export namespace Markdown {
                 tableNode.align = alignments;
 
                 const headRowNode = new MarkdownNode(MarkdownNodeKind.TableRow);
-                for(let cell in headerRow) {
+                for(let cell of headerRow) {
                     const cellNode = new MarkdownNode(MarkdownNodeKind.TableCell, cell);
                     const inlines = parseInlineTokens(cell, optEscape);
-                    for(let c in inlines) {
+                    for(let c of inlines) {
                         cellNode.addChild(c);
                     }
                     headRowNode.addChild(cellNode);
@@ -213,10 +213,10 @@ export namespace Markdown {
                     }
                     const rowCells = splitTableRow(cur);
                     const rowNode = new MarkdownNode(MarkdownNodeKind.TableRow);
-                    for(let cell in rowCells) {
+                    for(let cell of rowCells) {
                         const cellNode = new MarkdownNode(MarkdownNodeKind.TableCell, cell);
                         const inlines = parseInlineTokens(cell, optEscape);
-                        for(let c in inlines) {
+                        for(let c of inlines) {
                             cellNode.addChild(c);
                         }
                         rowNode.addChild(cellNode);
@@ -310,7 +310,7 @@ export namespace Markdown {
 
                     itemNode.text = content;
                     const inlines = parseInlineTokens(content, optEscape);
-                    for(let c in inlines) {
+                    for(let c of inlines) {
                         itemNode.addChild(c);
                     }
                     listNode.addChild(itemNode);
@@ -338,7 +338,7 @@ export namespace Markdown {
             const pText = pLines.join("\n");
             const pNode = new MarkdownNode(MarkdownNodeKind.Paragraph, pText);
             const inlines = parseInlineTokens(pText, optEscape);
-            for(let c in inlines) {
+            for(let c of inlines) {
                 pNode.addChild(c);
             }
             root.addChild(pNode);

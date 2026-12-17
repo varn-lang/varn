@@ -111,7 +111,7 @@ pub(super) fn emit_member_fn(
                 | StmtKind::While { .. }
                 | StmtKind::DoWhile { .. }
                 | StmtKind::For { .. }
-                | StmtKind::ForIn { .. }
+                | StmtKind::ForOf { .. }
                 | StmtKind::Return { .. }
                 | StmtKind::Break
                 | StmtKind::Continue
@@ -381,7 +381,7 @@ fn emit_scoped_function(
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue

@@ -39,7 +39,7 @@ await describe("326 csv keeps what it reads", async () => {
     });
 
     await it("a delimiter that is not one ASCII character is an error", async () => {
-        for(const delimiter in ["§", "ab", "", "\"", "\n"]) {
+        for(const delimiter of ["§", "ab", "", "\"", "\n"]) {
             let rejected = false;
             try {
                 Csv.parse("a,b\n1,2\n", new CsvOptions(delimiter: delimiter));

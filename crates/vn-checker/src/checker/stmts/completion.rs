@@ -69,7 +69,7 @@ fn completes(
         StmtKind::Empty
         | StmtKind::Decl(_)
         | StmtKind::Error
-        | StmtKind::ForIn { .. }
+        | StmtKind::ForOf { .. }
         | StmtKind::Break
         | StmtKind::Continue
         | StmtKind::Using { .. } => true,
@@ -110,7 +110,7 @@ fn breaks(stmt: StmtId, arena: &AstArena) -> bool {
         StmtKind::While { .. }
         | StmtKind::DoWhile { .. }
         | StmtKind::For { .. }
-        | StmtKind::ForIn { .. }
+        | StmtKind::ForOf { .. }
         | StmtKind::Empty
         | StmtKind::Expr { .. }
         | StmtKind::Decl(_)

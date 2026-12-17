@@ -225,7 +225,7 @@ export function assertContainsItem<T>(
     msg: str = "assertContainsItem",
 ): void {
     let found = false;
-    for(let elem in container) {
+    for(let elem of container) {
         if(isEq(elem, item)) {
             found = true;
             break;

@@ -5,7 +5,7 @@ type Pair<T = int> = [T, T]
 
 function total(entries: Entry[]): int {
     let sum = 0
-    for(const entry in entries) {
+    for(const entry of entries) {
         sum = sum + entry.value
     }
     return sum

@@ -116,14 +116,14 @@ function hasIn(a: int, b: int): str {
 function walk(a: int, b: int, inclusive: bool): str {
     let c = 0;
     if(inclusive) {
-        for(const _ in a..=b) {
+        for(const _ of a..=b) {
             c++;
             if(c > 5) {
                 break
             }
         }
     } else {
-        for(const _ in a..b) {
+        for(const _ of a..b) {
             c++;
             if(c > 5) {
                 break

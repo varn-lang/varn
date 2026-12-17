@@ -54,7 +54,7 @@ pub fn first_top_level_effect(
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue

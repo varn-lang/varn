@@ -20,7 +20,7 @@ function parseField(text: str, lo: int, hi: int): bool[] {
         out.push(false);
     }
     const groups = text.split(",");
-    for(let g in groups) {
+    for(let g of groups) {
         let step = 1;
         let range = g;
         const slash = g.indexOf("/");
@@ -81,7 +81,7 @@ function weekdayIndex(day: Weekday): int {
 }
 
 function allSet(flags: bool[]): bool {
-    for(let f in flags) {
+    for(let f of flags) {
         if(!f) {
             return false;
         }
@@ -93,7 +93,7 @@ export namespace Cron {
     export function parse(expr: str): CronSpec {
         const fields = expr.split(" ");
         const clean: str[] = [];
-        for(let f in fields) {
+        for(let f of fields) {
             if(f.length > 0) {
                 clean.push(f);
             }

@@ -175,7 +175,7 @@ fn find_class_at_line<'a>(
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue
@@ -216,7 +216,7 @@ fn find_interface(
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue

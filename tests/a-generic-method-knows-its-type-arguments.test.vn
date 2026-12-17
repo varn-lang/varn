@@ -114,7 +114,7 @@ await describe("a generic method knows its type arguments", async () => {
 
     await it("in a hot loop", async () => {
         let right = 0
-        for(const _i in 0..20000) {
+        for(const _i of 0..20000) {
             if(new Local().outer<int>() == "false true") {
                 right += 1
             }

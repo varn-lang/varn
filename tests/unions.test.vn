@@ -34,7 +34,7 @@ class Circle2 {
 type Shape2 = Square2 | Circle2
 function totalArea(shapes: Shape2[]): float {
     let total = 0.0;
-    for(const s in shapes) {
+    for(const s of shapes) {
         total = total + s.area();
     }
     return total;

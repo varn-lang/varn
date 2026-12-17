@@ -15,7 +15,7 @@ class Tally {
 function* halfComputed(base: str): Generator<str> {
     const parts = [base + "-a", base + "-b", base + "-c"];
     let seen = "";
-    for(const part in parts) {
+    for(const part of parts) {
         const before = seen + "<";
         yield before + part;
         seen = before + part + ">";
@@ -136,7 +136,7 @@ await describe("a generator keeps its state between resumptions", async () => {
 await describe("an async generator keeps its state across await and yield", async () => {
     await it("keeps locals through both kinds of suspension", async () => {
         const out: str[] = [];
-        for await (const v in awaited("p")) {
+        for await (const v of awaited("p")) {
             out.push(v);
         }
         expect(out.join(" ")).toBe("p|p0 p|p1 p|p2 p,p0,p1,p2");

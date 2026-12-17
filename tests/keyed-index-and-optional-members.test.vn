@@ -4,7 +4,7 @@ type Part = { name: str; tag?: str }
 
 function tally(words: str[]): Map<str, int> {
     const seen = new Map<str, int>()
-    for(const w in words) {
+    for(const w of words) {
         seen[w] = (seen[w] ?? 0) + 1
     }
     return seen
@@ -45,9 +45,9 @@ function describeValue(value: str | str[] | null): int {
 }
 function afterContinue(q: Map<str, str | str[]>): int {
     let n = 0
-    for(const [_key, value] in q) {
+    for(const [_key, value] of q) {
         if(value is str[]) {
-            for(const item in value) {
+            for(const item of value) {
                 n = n + size(item)
             }
         } else {

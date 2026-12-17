@@ -58,7 +58,7 @@ await describe("a u64 field keeps its word unboxed", async () => {
             counters.push(counter);
         }
         let total: u64 = 0;
-        for(const counter in counters) {
+        for(const counter of counters) {
             total = total.wrappingAdd(counter.limit - counter.n);
         }
         expect(total.toString()).toBe("199990000");

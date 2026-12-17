@@ -18,7 +18,7 @@ function leaves(tree: Branch): int {
         return 1
     }
     let total = 0
-    for(const kid in tree.kids) {
+    for(const kid of tree.kids) {
         total = total + leaves(kid)
     }
     return total

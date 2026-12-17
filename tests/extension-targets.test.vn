@@ -9,7 +9,7 @@ extension Geometry on { x: int; y: int } {
 extension Sum on int[] {
     total(): int {
         let sum = 0
-        for(const value in this) {
+        for(const value of this) {
             sum = sum + value
         }
         return sum

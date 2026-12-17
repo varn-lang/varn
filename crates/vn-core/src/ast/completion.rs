@@ -30,7 +30,7 @@ pub fn can_complete_normally(stmt: StmtId, arena: &AstArena) -> bool {
         | StmtKind::While { .. }
         | StmtKind::DoWhile { .. }
         | StmtKind::For { .. }
-        | StmtKind::ForIn { .. }
+        | StmtKind::ForOf { .. }
         | StmtKind::Using { .. } => true,
     }
 }

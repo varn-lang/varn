@@ -55,7 +55,7 @@ function readThrough(x: dynamic): str {
 function lengths(x: dynamic): str {
     let out = ""
     if(x is Array) {
-        for(const item in x) {
+        for(const item of x) {
             if(item is str) {
                 out = `${out}${item.length}`
             }

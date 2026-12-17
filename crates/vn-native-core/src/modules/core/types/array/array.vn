@@ -87,8 +87,8 @@ export extension<U> on U[][] {
 export extension<U> on ReadonlyArray<U[]> {
     flat(): ReadonlyArray<U> {
         const out: U[] = [];
-        for(const items in this) {
-            for(const item in items) {
+        for(const items of this) {
+            for(const item of items) {
                 out.push(item);
             }
         }

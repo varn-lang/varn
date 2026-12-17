@@ -33,7 +33,7 @@ function ints(d: dynamic): int {
 function floatSum(d: dynamic): float {
     const xs: float[] = d as float[]
     let total = 0.0
-    for(const x in xs) {
+    for(const x of xs) {
         total = total + x
     }
     return total
@@ -44,7 +44,7 @@ function strs(d: dynamic): str[] {
 function legs(d: dynamic): int {
     const xs: Beast[] = d as Beast[]
     let total = 0
-    for(const b in xs) {
+    for(const b of xs) {
         total = total + b.legs
     }
     return total

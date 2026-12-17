@@ -91,7 +91,7 @@ impl<'r> Checker<'r> {
         self.cursor.loop_depth -= 1;
     }
 
-    pub(super) fn check_for_in_stmt(
+    pub(super) fn check_for_of_stmt(
         &mut self,
         rec: &mut Recorder,
         left: Pattern,
@@ -118,7 +118,7 @@ impl<'r> Checker<'r> {
                 Diagnostic::error(
                     ErrorCode::NotIterable,
                     format!(
-                        "'{shown}' is nullable: narrow it with `if (... != null)` before `for ... in`"
+                        "'{shown}' is nullable: narrow it with `if (... != null)` before `for ... of`"
                     ),
                 )
                 .with_range(self.ast_arena.expr(right).range),
@@ -146,16 +146,17 @@ impl<'r> Checker<'r> {
                 if right_ty.is_error() {
                     Type::Error
                 } else {
-                    self.require_keyed_receiver(rec, right, bind);
-                    let present =
-                        right_ty.non_nullified(&mut *std::sync::Arc::make_mut(&mut self.ty_table));
-                    if let Some(fields) = self.data_fields(&present, bind) {
-                        rec.desugar.iterated_keys.insert(
-                            right.index(),
-                            fields.into_iter().map(|(name, _)| name).collect(),
-                        );
-                    }
-                    Type::Str
+                    let shown = right_ty.display(&self.ty_table, &bind.interner);
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::NotIterable,
+                            format!(
+                                "'{shown}' is not iterable: `for ... of` walks values, and the names of the fields are `Reflect.keys(x)`"
+                            ),
+                        )
+                        .with_range(self.ast_arena.expr(right).range),
+                    );
+                    Type::Error
                 }
             }
         };

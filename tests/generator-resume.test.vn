@@ -78,7 +78,7 @@ async function* awaiting(log: str[]) {
 
 function drain(values: Generator<int>): str {
     let out = ""
-    for(const v in values) {
+    for(const v of values) {
         out = out + `${v};`
     }
     return out
@@ -93,7 +93,7 @@ await describe("generator resumption", async () => {
 
     await it("runs finally when a loop leaves early", async () => {
         const log: str[] = []
-        for(const v in guarded(log)) {
+        for(const v of guarded(log)) {
             if(v == 2) {
                 break
             }
@@ -123,7 +123,7 @@ await describe("generator resumption", async () => {
     await it("awaits and yields from the same loop", async () => {
         const log: str[] = []
         let out = ""
-        for await (const v in awaiting(log)) {
+        for await (const v of awaiting(log)) {
             out = out + `${v};`
         }
         expect(out).toBe("1;3;6;10;")
@@ -132,7 +132,7 @@ await describe("generator resumption", async () => {
 
     await it("closes an async generator left early", async () => {
         const log: str[] = []
-        for await (const v in awaiting(log)) {
+        for await (const v of awaiting(log)) {
             if(v == 3) {
                 break
             }

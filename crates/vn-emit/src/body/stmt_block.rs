@@ -36,7 +36,7 @@ impl<'a> FnEmitter<'a> {
             | StmtKind::While { .. }
             | StmtKind::DoWhile { .. }
             | StmtKind::For { .. }
-            | StmtKind::ForIn { .. }
+            | StmtKind::ForOf { .. }
             | StmtKind::Return { .. }
             | StmtKind::Break
             | StmtKind::Continue
@@ -186,7 +186,7 @@ impl<'a> FnEmitter<'a> {
                 })
             }
 
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 left,
                 right,
                 body,
@@ -195,7 +195,7 @@ impl<'a> FnEmitter<'a> {
             } => {
                 let (right, body, is_await) = (*right, *body, *is_await);
                 self.open_scope();
-                let lowered = self.lower_for_in(left, right, body, is_await);
+                let lowered = self.lower_for_of(left, right, body, is_await);
                 self.close_scope(self.ast_arena.stmt(body).range.end.offset);
                 lowered
             }

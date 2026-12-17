@@ -89,7 +89,7 @@ class EventBus {
         this.handlers.push(h)
     }
     emit(data: str): void {
-        for(const h in this.handlers) h(data)
+        for(const h of this.handlers) h(data)
     }
 }
 await describe("37 complex closures", async () => {

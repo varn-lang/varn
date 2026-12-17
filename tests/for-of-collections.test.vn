@@ -10,21 +10,21 @@ primes.add(5)
 
 function totalAges(): int {
     let total = 0
-    for(const [name, age] in ages) {
+    for(const [name, age] of ages) {
         total = total + age + name.length
     }
     return total
 }
 function sumPrimes(): int {
     let total = 0
-    for(const p in primes) {
+    for(const p of primes) {
         total = total + p
     }
     return total
 }
 function countA(text: str): int {
     let n = 0
-    for(const c in text) {
+    for(const c of text) {
         if(c == 'a') {
             n = n + 1
         }
@@ -33,23 +33,23 @@ function countA(text: str): int {
 }
 function countChars(text: str): int {
     let n = 0
-    for(const _c in text) {
+    for(const _c of text) {
         n = n + 1
     }
     return n
 }
 
-await describe("180 for-in over collections", async () => {
+await describe("180 for-of over collections", async () => {
     await it("a Map yields key/value tuples in insertion order", async () => {
         expect(totalAges()).toBe(39)
         const seen: str[] = []
-        for(const entry in ages) {
+        for(const entry of ages) {
             seen.push(entry::type)
         }
         expect(seen.length).toBe(2)
         expect(seen[0]).toBe("Tuple")
         const names: str[] = []
-        for(const [name, _age] in ages) {
+        for(const [name, _age] of ages) {
             names.push(name)
         }
         expect(names[0]).toBe("ana")
@@ -68,7 +68,7 @@ await describe("180 for-in over collections", async () => {
     await it("a tuple yields its slots", async () => {
         const mixed: [int, str, bool] = [1, "x", true]
         let slots = 0
-        for(const _slot in mixed) {
+        for(const _slot of mixed) {
             slots = slots + 1
         }
         expect(slots).toBe(3)
@@ -77,7 +77,7 @@ await describe("180 for-in over collections", async () => {
     await it("a map built from entries iterates over its entries", async () => {
         const dict = new Map([["x", 1], ["y", 2]])
         let total = 0
-        for(const [_k, v] in dict) {
+        for(const [_k, v] of dict) {
             total = total + v
         }
         expect(total).toBe(3)
@@ -87,7 +87,7 @@ await describe("180 for-in over collections", async () => {
         const live = new Map<str, int>()
         live.set("a", 1)
         let rounds = 0
-        for(const [k, v] in live) {
+        for(const [k, v] of live) {
             live.set(k + "x", v)
             rounds = rounds + 1
         }
@@ -106,7 +106,7 @@ await describe("180 for-in over collections", async () => {
     await it("a union of the same iterable kind walks its members", async () => {
         const xs: Set<int> | ReadonlySet<int> = new Set([1, 2])
         let total = 0
-        for(const x in xs) {
+        for(const x of xs) {
             total = total + x
         }
         expect(total).toBe(3)

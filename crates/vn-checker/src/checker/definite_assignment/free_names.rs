@@ -249,7 +249,7 @@ impl Collector<'_> {
                 }
                 self.stmt(*body);
             }
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 left, right, body, ..
             } => {
                 self.declared.extend(left.bound_names());

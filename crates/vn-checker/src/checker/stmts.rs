@@ -8,7 +8,6 @@ mod exception;
 mod finally_exit;
 mod iteration;
 mod jumps;
-mod keyed_receiver;
 pub(crate) mod reassignment;
 mod resource;
 mod sequence;

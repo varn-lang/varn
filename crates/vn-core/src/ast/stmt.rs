@@ -55,7 +55,7 @@ pub enum StmtKind {
         update: Option<ExprId>,
         body: StmtId,
     },
-    ForIn {
+    ForOf {
         kind: VarKind,
         left: Pattern,
         right: ExprId,

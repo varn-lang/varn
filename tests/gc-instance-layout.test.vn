@@ -47,7 +47,7 @@ const gcMixed: GcMixed[] = []
 
 function gcMixedChecksum(xs: GcMixed[]): int {
     let acc = 0
-    for(const m in xs) {
+    for(const m of xs) {
         acc = acc + m.a + m.leaf.n + m.items[2] + m.b
         if(m.flag) {
             acc = acc + 1
@@ -102,7 +102,7 @@ for(let i = 0; i < 5000; i = i + 1) {
     gcScalars.push(new GcScalars(i))
 }
 gcChurn(60000)
-for(const s in gcScalars) {
+for(const s of gcScalars) {
     gcScalarSum = gcScalarSum + s.a + s.b
 }
 

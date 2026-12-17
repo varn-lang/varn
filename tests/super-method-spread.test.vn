@@ -6,7 +6,7 @@ class Shape {
     }
     total(...xs: int[]): int {
         let t = 0
-        for(const x in xs) {
+        for(const x of xs) {
             t = t + x
         }
         return t

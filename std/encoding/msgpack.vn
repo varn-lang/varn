@@ -203,7 +203,7 @@ function encodeValue(w: ByteWriter, val: MsgPackValue): void {
             w.writeU8(0xDD);
             w.writeU32(len);
         }
-        for(let el in arr) {
+        for(let el of arr) {
             encodeValue(w, el);
         }
         return;
@@ -221,7 +221,7 @@ function encodeValue(w: ByteWriter, val: MsgPackValue): void {
             w.writeU8(0xDF);
             w.writeU32(len);
         }
-        for(const [k, v] in obj) {
+        for(const [k, v] of obj) {
             encodeValue(w, k);
             encodeValue(w, v);
         }

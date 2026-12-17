@@ -67,7 +67,7 @@ impl<'r> Checker<'r> {
                 self.check_for_stmt(rec, init.clone(), *test, *update, *body, range, bind);
             }
 
-            StmtKind::ForIn {
+            StmtKind::ForOf {
                 left,
                 right,
                 body,
@@ -75,7 +75,7 @@ impl<'r> Checker<'r> {
                 ..
             } => {
                 self.forget_loop_assignments(rec, stmt, bind);
-                self.check_for_in_stmt(rec, left.clone(), *right, *body, *is_await, range, bind);
+                self.check_for_of_stmt(rec, left.clone(), *right, *body, *is_await, range, bind);
             }
 
             StmtKind::Try {

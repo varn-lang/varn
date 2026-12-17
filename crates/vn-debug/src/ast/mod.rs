@@ -133,7 +133,7 @@ pub(super) fn print_stmt(
             }
             print_stmt(body, arena, &child_indent, true, interner);
         }
-        StmtKind::ForIn {
+        StmtKind::ForOf {
             left,
             right,
             body,

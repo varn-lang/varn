@@ -31,7 +31,7 @@ function widthOf(v: str | int[]): int {
 }
 function widths(items: (str | int[])[]): int {
     let n = 0
-    for(const item in items) {
+    for(const item of items) {
         if(item is str) {
             n = n + item.length
         } else {

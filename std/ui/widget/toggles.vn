@@ -63,7 +63,7 @@ export class CheckboxNode extends Widget {
             theme().radius.sm - 1.0,
         );
         cx.click(UiControlKind.Surface, x, top, this.size, this.size, 0, false, this.onToggle);
-        for(const placed in p.children) {
+        for(const placed of p.children) {
             cx.keyed("label", () => paintPlaced(cx, placed, x, y));
             cx.click(
                 UiControlKind.Surface,
@@ -127,7 +127,7 @@ export class SwitchNode extends Widget {
             this.on,
             this.onToggle,
         );
-        for(const placed in p.children) {
+        for(const placed of p.children) {
             cx.keyed("label", () => paintPlaced(cx, placed, x, y));
             cx.click(
                 UiControlKind.Surface,

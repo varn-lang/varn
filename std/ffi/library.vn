@@ -18,7 +18,7 @@ export type FfiValue = FfiScalar | Pointer;
 
 function marshal(args: FfiValue[]): FfiScalar[] {
     const out: FfiScalar[] = [];
-    for(let arg in args) {
+    for(let arg of args) {
         if(arg is Pointer) {
             out.push(arg.address);
         } else {
@@ -30,7 +30,7 @@ function marshal(args: FfiValue[]): FfiScalar[] {
 
 function rawTypes(types: FfiType[]): int[] {
     const out: int[] = [];
-    for(let type in types) {
+    for(let type of types) {
         out.push(type.rawValue);
     }
     return out;

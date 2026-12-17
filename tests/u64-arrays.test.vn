@@ -4,7 +4,7 @@ const TOP: u64 = 18446744073709551615
 
 function total(values: u64[]): u64 {
     let sum: u64 = 0
-    for(const value in values) {
+    for(const value of values) {
         sum = sum.wrappingAdd(value)
     }
     return sum

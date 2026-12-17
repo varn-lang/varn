@@ -1,0 +1,5 @@
+// expect: error[VN2007]
+const xs = [1, 2];
+for (const x in xs) {
+    print(x);
+}

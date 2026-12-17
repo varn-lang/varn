@@ -74,7 +74,7 @@ await describe("a generic function is a value of a concrete function type", asyn
         expect(either is str).toBe(false);
         expect(lazy()(3)).toBe(3);
         expect((await later())(9)).toBe(9);
-        for(const run in each()) {
+        for(const run of each()) {
             expect(run(11)).toBe(11);
         }
     });

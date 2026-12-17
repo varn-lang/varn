@@ -244,14 +244,14 @@ pub(super) fn parse_for_stmt(s: &mut TokenStream) -> PResult<StmtId> {
         let head_range = s.range();
         let pat = super::super::patterns::parse_pattern(s)?;
 
-        if s.eat(TokenKind::In) {
+        if s.eat(TokenKind::Of) {
             let right = crate::expressions::parse_expr(s)?;
             s.expect(TokenKind::RParen)?;
             let body = parse_stmt_or_decl_inner(s)?;
             let range = s.span_from(start_range);
             return Ok(s.stmt(
                 range,
-                StmtKind::ForIn {
+                StmtKind::ForOf {
                     kind,
                     left: pat,
                     right,
@@ -260,8 +260,8 @@ pub(super) fn parse_for_stmt(s: &mut TokenStream) -> PResult<StmtId> {
                 },
             ));
         }
-        if s.check(TokenKind::Of) {
-            return Err(ParseError::invalid(vn_core::ForeignForm::ForOf.message()));
+        if s.check(TokenKind::In) {
+            return Err(ParseError::invalid(vn_core::ForeignForm::ForIn.message()));
         }
 
         let decl = super::super::decls::parse_var_decl_after_head(

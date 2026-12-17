@@ -21,7 +21,7 @@ import {
 
 function rects(win: UiWindow): float[][] {
     const out: float[][] = [];
-    for(const cmd in win.drawn()) {
+    for(const cmd of win.drawn()) {
         if(cmd.kind == "rect") {
             out.push([cmd.x, cmd.y, cmd.w, cmd.h]);
         }

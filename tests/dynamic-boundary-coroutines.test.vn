@@ -36,7 +36,7 @@ async function outcome(f: () => Task<dynamic>): Task<str> {
 function sum(d: dynamic): str {
     try {
         let total = 0
-        for(const n in numbers(d)) {
+        for(const n of numbers(d)) {
             total = total + n
         }
         return `sum ${total}`
@@ -48,7 +48,7 @@ function sum(d: dynamic): str {
 async function join(d: dynamic): Task<str> {
     try {
         let text = ""
-        for await (const w in words(d)) {
+        for await (const w of words(d)) {
             text = text + w
         }
         return "text " + text

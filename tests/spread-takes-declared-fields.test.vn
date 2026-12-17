@@ -73,15 +73,4 @@ await describe("a spread of a nominal value", async () => {
         const copy = { ...new Point(1, 2), z: 3 }
         expect(copy.x + copy.y + copy.z).toBe(6)
     })
-
-    await it("is what a for-in walks over", async () => {
-        const keys: str[] = []
-        for(const key in new Account(1)) {
-            keys.push(key)
-        }
-        for(const key in new Point(1, 2)) {
-            keys.push(key)
-        }
-        expect(keys.join(",")).toBe("id,x,y")
-    })
 })

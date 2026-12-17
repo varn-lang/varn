@@ -123,7 +123,7 @@ impl NestedTypes {
                 | StmtKind::While { .. }
                 | StmtKind::DoWhile { .. }
                 | StmtKind::For { .. }
-                | StmtKind::ForIn { .. }
+                | StmtKind::ForOf { .. }
                 | StmtKind::Return { .. }
                 | StmtKind::Break
                 | StmtKind::Continue

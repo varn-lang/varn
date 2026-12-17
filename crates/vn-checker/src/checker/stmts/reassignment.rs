@@ -110,7 +110,7 @@ impl<'r> Checker<'r> {
                 self.forget_field(&name);
             }
         }
-        if targets.runs_code || matches!(self.ast_arena.stmt(stmt).kind, StmtKind::ForIn { .. }) {
+        if targets.runs_code || matches!(self.ast_arena.stmt(stmt).kind, StmtKind::ForOf { .. }) {
             self.forget_all_members();
         }
     }

@@ -30,7 +30,7 @@ class Holder {
 
 function score(hs: Holder[]): int {
     let t = 0;
-    for(const h in hs) {
+    for(const h of hs) {
         t = t + h.pair[0] + h.pick(1);
         if(h.shade == Shade.Dark) {
             t = t + 1
@@ -38,7 +38,7 @@ function score(hs: Holder[]): int {
         if(h.mark != Mark.Dot) {
             t = t + 3
         }
-        for(const i in h.span) {
+        for(const i of h.span) {
             t = t + i
         }
     }

@@ -21,7 +21,7 @@ function differ(a: char, b: char): bool {
 }
 function occurrences(text: str, target: char): int {
     let n = 0
-    for(const c in text.chars()) {
+    for(const c of text.chars()) {
         if(c == target) {
             n = n + 1
         }
@@ -63,7 +63,7 @@ class Cell implements Marked {
 }
 function markedTotal(cells: Cell[]): int {
     let t = 0
-    for(const c in cells) {
+    for(const c of cells) {
         if(c.mark == 'b') {
             t = t + c.code
         }
@@ -139,7 +139,7 @@ await describe("34 char type", async () => {
         // char in loop
         let digitCount = 0
         const sample: char[] = ['1', 'a', '2', 'b', '3']
-        for(const ch in sample) {
+        for(const ch of sample) {
             if(ch.isDigit()) digitCount = digitCount + 1
         }
         expect(digitCount).toBe(3)
@@ -147,7 +147,7 @@ await describe("34 char type", async () => {
         // round-trip: codePoint -> char -> str
         const codes: int[] = [72, 101, 108, 108, 111]
         let built = ""
-        for(const code in codes) {
+        for(const code of codes) {
             built = built + char.fromCode(code).toString()
         }
         expect(built).toBe("Hello")
@@ -207,7 +207,7 @@ await describe("34 char type", async () => {
         for(let i = 0; i < 3000; i = i + 1) {
             cells.push(new Cell(i % 2 == 0 ? 'a' : 'b', i))
         }
-        for(const c in cells) {
+        for(const c of cells) {
             c.bump()
         }
         expect(markedTotal(cells)).toBe(2248500)

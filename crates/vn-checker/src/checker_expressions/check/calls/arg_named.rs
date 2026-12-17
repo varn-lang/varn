@@ -232,7 +232,7 @@ impl<'r> Checker<'r> {
                     Diagnostic::error(
                         ErrorCode::TypeMismatch,
                         format!(
-                            "spread argument must be an array, tuple, Set, Map, string or Range, got '{given}': lazy iterators use for-in or toArray()"
+                            "spread argument must be an array, tuple, Set, Map, string or Range, got '{given}': lazy iterators use `for ... of` or toArray()"
                         ),
                     )
                     .with_range(*range),

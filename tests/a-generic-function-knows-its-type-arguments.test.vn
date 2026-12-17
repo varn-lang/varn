@@ -114,7 +114,7 @@ await describe("a generic function knows its type arguments", async () => {
 
     await it("after suspending", async () => {
         expect(ask(await later<str>())).toBe("true false");
-        for(const value in produced<int>()) {
+        for(const value of produced<int>()) {
             expect(ask(value)).toBe("false true");
         }
     });

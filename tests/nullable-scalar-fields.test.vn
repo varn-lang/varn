@@ -22,7 +22,7 @@ class Probe implements Flagged {
 
 function tally(ps: Probe[]): int {
     let t = 0
-    for(const p in ps) {
+    for(const p of ps) {
         if(p.seen == true) {
             t = t + 1
         }
