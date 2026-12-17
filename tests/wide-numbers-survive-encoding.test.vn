@@ -28,6 +28,6 @@ await describe("numbers wider than int are not lost", async () => {
 await describe("u64 values on both sides of int sort together", async () => {
     await it("sort orders by value", async () => {
         const ys: u64[] = [u64.MAX_VALUE, 1, 9223372036854775808n as u64, 5];
-        expect(ys.sort().join(",")).toBe("1,5,9223372036854775808,18446744073709551615");
+        expect(ys.toSorted().join(",")).toBe("1,5,9223372036854775808,18446744073709551615");
     });
 });

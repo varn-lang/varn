@@ -88,19 +88,19 @@ await describe("135 callback exceptions", async () => {
         expect(raisesBoom(() => {
             (1..4).map(boom)
         })).toBeTruthy();
-        expect([10, 9, 1, 100].sort().join(",")).toBe("1,9,10,100");
+        expect([10, 9, 1, 100].toSorted().join(",")).toBe("1,9,10,100");
     });
 
     await it("group 1 part 3", async () => {
-        expect([2.5, 10.0, 1.0].sort().join(",")).toBe("1.0,2.5,10.0");
-        expect(["b", "a", "c"].sort().join("")).toBe("abc");
+        expect([2.5, 10.0, 1.0].toSorted().join(",")).toBe("1.0,2.5,10.0");
+        expect(["b", "a", "c"].toSorted().join("")).toBe("abc");
         expect(
             ([[1, "a"], [0, "b"], [1, "c"]] as [int, str][])
-                .sort((x: [int, str], y: [int, str]) => x[0] - y[0])
+                .toSorted((x: [int, str], y: [int, str]) => x[0] - y[0])
                 .map((t: [int, str]) => t[1])
                 .join(""),
         ).toBe("bac");
-        expect([new Ver(3), new Ver(1), new Ver(2)].sort().map((v: Ver) => v.n).join(",")).toBe(
+        expect([new Ver(3), new Ver(1), new Ver(2)].toSorted().map((v: Ver) => v.n).join(",")).toBe(
             "1,2,3",
         );
         expect(unsortable()).toBeTruthy();

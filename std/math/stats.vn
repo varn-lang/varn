@@ -1,7 +1,7 @@
 import { sqrt, abs, min as lesser, max as greater } from "std:math/intrinsics";
 
 function sortedCopy(values: float[]): float[] {
-    return values.slice().sort((a: float, b: float): int => a < b ? -1 : a > b ? 1 : 0);
+    return values.toSorted((a: float, b: float): int => a < b ? -1 : a > b ? 1 : 0);
 }
 
 export namespace Stats {

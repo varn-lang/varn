@@ -96,8 +96,8 @@ function fillRanges(): bool {
     c.fill(5, 4, 4);
     ok = ok && c[4] == 13;
     const e = ramp(10);
-    const same = e.fill(1);
-    ok = ok && sameValue(same, e) && e[0] == 1 && e[9] == 1;
+    e.fill(1);
+    ok = ok && e[0] == 1 && e[9] == 1;
     const f: float[] = [1.0, 2.0, 3.0];
     f.fill(0.5, 1);
     ok = ok && f[0] == 1.0 && f[1] == 0.5 && f[2] == 0.5;

@@ -15,7 +15,7 @@ export declare class Array<T> {
     @throws(RangeError) slice(start?: int, end?: int): T[];
     at(index: int): T?;
     @throws(RangeError) concat(...items: T[][]): T[];
-    @throws(RangeError) fill(value: T, start?: int, end?: int): this;
+    @throws(RangeError) fill(value: T, start?: int, end?: int): void;
     @throws(Error) filter(predicate: (item: T, index: int, array: T[]) => bool): T[];
     @throws(Error) find(predicate: (item: T, index: int, array: T[]) => bool): T?;
     @throws(Error) findIndex(predicate: (item: T, index: int, array: T[]) => bool): int?;
@@ -26,9 +26,12 @@ export declare class Array<T> {
         callback: (acc: U, item: T, index: int, array: T[]) => U,
         initial?: U,
     ): U;
-    reverse(): this;
-    @throws(Error) sort(compareFn?: (a: T, b: T) => int): this;
+    reverse(): void;
+    toReversed(): T[];
+    @throws(Error) sort(compareFn?: (a: T, b: T) => int): void;
+    @throws(Error) toSorted(compareFn?: (a: T, b: T) => int): T[];
     splice(start: int, deleteCount?: int, ...items: T[]): T[];
+    toSpliced(start: int, deleteCount?: int, ...items: T[]): T[];
     @throws(Error) every(predicate: (item: T, index: int, array: T[]) => bool): bool;
     @throws(Error) some(predicate: (item: T, index: int, array: T[]) => bool): bool;
     includes(search: T): bool;
@@ -38,13 +41,16 @@ export declare class Array<T> {
 }
 
 /**
- * The members of a view that receive a `T` cannot be members of an `out T` interface.
- * They forward to the array of the same name.
+ * The members of a view that receive a `T` or hand out a mutable copy cannot be members of
+ * an `out T` interface. They forward to the array of the same name.
  */
 export extension<T> on ReadonlyArray<T> {
     declare includes(search: T): bool;
     declare indexOf(search: T): int?;
     declare lastIndexOf(search: T): int?;
+    declare toReversed(): T[];
+    declare toSorted(compareFn?: (a: T, b: T) => int): T[];
+    declare toSpliced(start: int, deleteCount?: int, ...items: T[]): T[];
 }
 
 /**

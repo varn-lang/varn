@@ -38,7 +38,7 @@ await describe("NaN", async () => {
 
     await it("sort puts every NaN last", async () => {
         const nan = 0.0 / 0.0;
-        const sorted = [nan, 1.0, -nan, -1.0, 0.0].sort();
+        const sorted = [nan, 1.0, -nan, -1.0, 0.0].toSorted();
         expect(sorted[0]).toBe(-1.0);
         expect(sorted[2]).toBe(1.0);
         expect(sorted[3] == sorted[3]).toBeFalsy();

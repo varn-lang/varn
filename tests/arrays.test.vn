@@ -44,9 +44,9 @@ await describe("05 Arrays", async () => {
 
     await it("mutation and structure", async () => {
         const strs = ["banana", "apple", "cherry"];
-        const sorted = strs.sort();
-        expect(sorted[0]).toBe("apple");
-        const rev = [1, 2, 3].reverse();
+        strs.sort();
+        expect(strs[0]).toBe("apple");
+        const rev = [1, 2, 3].toReversed();
         expect(rev[0]).toBe(3);
         const labels: str[] = [1, 2].map((_n) => "n");
         expect(labels.length).toBe(2);

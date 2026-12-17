@@ -1,0 +1,3 @@
+// expect: error[VN3022]
+const xs = [0, 0];
+const filled: int[] = xs.fill(1);

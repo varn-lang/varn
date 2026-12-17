@@ -132,15 +132,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** `serde_json::Value`, `Codable` de Swift, `JsonElement` de kotlinx.serialization.
 
-## 9. Mutadores de colecciones devuelven `void`
-
-**Hoy:** `xs.sort()` y `xs.reverse()` mutan y devuelven el mismo array, así que `const s = xs.sort()` es un alias del original.
-
-**Regla:**
-- Un método o muta y devuelve `void`, o devuelve un valor nuevo y no muta.
-- Las operaciones que sacan un elemento (`pop`, `shift`, `remove`) devuelven el elemento o `null`.
-- Las versiones que copian son `toSorted()`, `toReversed()` y `toSpliced()`.
-
 ## 10. Un solo mecanismo de palabras suaves
 
 **Hoy:**
@@ -167,7 +158,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 6. `for...of`.
 7. `unknown` y `Error`.
 8. `JsonValue`.
-9. Mutadores `void`.
+9. (hecho) Mutadores `void`.
 10. Palabras suaves.
 
 **Cómo se trabaja cada punto:**

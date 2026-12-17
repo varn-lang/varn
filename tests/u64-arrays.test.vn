@@ -30,7 +30,7 @@ await describe("a u64[] stores its words unboxed", async () => {
         );
         expect(total(values).toString()).toBe("9223372036854775817");
         expect(values.indexOf(TOP)).toBe(1);
-        expect(`${[...values].sort()}`).toBe(
+        expect(`${[...values].toSorted()}`).toBe(
             "[5, 7, 9223372036854775808, 18446744073709551614, 18446744073709551615]",
         );
     });

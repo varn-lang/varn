@@ -41,6 +41,14 @@ manda el código (Ley 12).
   `o["content-type"]` con la clave literal, y es el mismo acceso que `.campo`: se
   resuelve al compilar, estrecha y se actualiza igual
   (`quoted-field-names.test.vn`, `quoted-field-of-a-constant.vn`).
+- Una llamada `void` no produce un valor: no se enlaza, ni va en una plantilla, un
+  array, un objeto, un spread ni un operando (`void-in-a-template.vn`,
+  `void-in-an-array.vn`, `void-in-an-object.vn`, `void-is-compared.vn`,
+  `void-before-nullish.vn`, `void-with-a-declared-type.vn`).
+- Un método o muta y devuelve `void`, o devuelve un valor nuevo y no muta: `sort`,
+  `reverse` y `fill` cambian el array y no devuelven nada, y `toSorted`, `toReversed` y
+  `toSpliced` devuelven una copia (`array-regex-and-never-union.test.vn`,
+  `sort-returns-nothing.vn`, `reverse-returns-nothing.vn`, `fill-returns-nothing.vn`).
 - Una tupla es un valor: `t[0] = v`, `t[0] += v` y `t[0]++` la reemplazan por otra con
   ese hueco cambiado, igual que `p.x = v` en un record. El índice es un literal y la
   tupla vive en un `let` (`tuple-elements-update.test.vn`,

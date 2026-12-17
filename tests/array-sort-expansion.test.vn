@@ -25,10 +25,10 @@ function sortedEverySize(): bool {
     return ok;
 }
 
-function descendingAndReturnsSelf(): bool {
+function descendingInPlace(): bool {
     const a: int[] = [3, 9, 1, 7, 5];
-    const same = a.sort((x: int, y: int): int => y - x);
-    return sameValue(same, a) && a[0] == 9 && a[1] == 7 && a[4] == 1;
+    a.sort((x: int, y: int): int => y - x);
+    return a[0] == 9 && a[1] == 7 && a[4] == 1;
 }
 
 function stable(): bool {
@@ -106,7 +106,7 @@ await describe("array sort with a literal comparator", async () => {
         expect(sortedEverySize()).toBeTruthy();
     });
     await it("descending order returns the same array", async () => {
-        expect(descendingAndReturnsSelf()).toBeTruthy();
+        expect(descendingInPlace()).toBeTruthy();
     });
     await it("is stable", async () => {
         expect(stable()).toBeTruthy();

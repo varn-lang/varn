@@ -51,18 +51,33 @@ await describe("316 Array construction, regex flags and never in unions", async 
         expect(s + 1).toBe(5);
     });
 
-    await it("fill, reverse and sort return the array they changed", async () => {
+    await it("fill, reverse and sort change the array and return nothing", async () => {
         const a = [3, 1, 2];
-        const sorted = a.sort();
-        sorted.push(9);
+        a.sort();
+        a.push(9);
         expect(a.join(",")).toBe("1,2,3,9");
         const b = [1, 2];
-        b.reverse().push(0);
+        b.reverse();
+        b.push(0);
         expect(b.join(",")).toBe("2,1,0");
         const c = [1, 2, 3];
-        c.fill(7, 1).push(5);
+        c.fill(7, 1);
+        c.push(5);
         expect(c.join(",")).toBe("1,7,7,5");
-        const chained: int[] = [3, 1, 2].sort().reverse();
+    });
+
+    await it("toSorted, toReversed and toSpliced return a copy and leave the array alone", async () => {
+        const a = [3, 1, 2];
+        const sorted = a.toSorted();
+        sorted.push(9);
+        expect(sorted.join(",")).toBe("1,2,3,9");
+        expect(a.join(",")).toBe("3,1,2");
+        const chained: int[] = [3, 1, 2].toSorted().toReversed();
         expect(chained.join(",")).toBe("3,2,1");
+        expect(a.toReversed().join(",")).toBe("2,1,3");
+        expect(a.toSpliced(1, 1, 7, 8).join(",")).toBe("3,7,8,2");
+        expect(a.join(",")).toBe("3,1,2");
+        const descending = a.toSorted((x: int, y: int): int => y - x);
+        expect(descending.join(",")).toBe("3,2,1");
     });
 });
