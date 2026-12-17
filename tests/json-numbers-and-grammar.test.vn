@@ -3,7 +3,7 @@ import { Json } from "std:encoding";
 
 function parses(text: str): bool {
     try {
-        Json.parse(text);
+        Json.parseValue(text);
         return true;
     } catch {
         return false;

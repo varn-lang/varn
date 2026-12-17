@@ -1,6 +1,6 @@
 import { describe, it, expect, AssertionError } from "std:test";
 import { Task } from "std:task";
-import { Json, JsonValue } from "std:encoding";
+import { Json } from "std:encoding";
 import { Instant } from "std:time";
 import { readText, readTextAsync } from "std:fs";
 import {
@@ -138,7 +138,7 @@ await describe("296 error model", async () => {
     await it("natives raise the class that describes the failure", async () => {
         let parse = "";
         try {
-            Json.parse("{");
+            Json.parseValue("{");
         } catch(e: ParseError) {
             parse = e.code;
         }
@@ -223,10 +223,10 @@ await describe("296 error model", async () => {
     });
     await it("an error serializes to JSON with its code and fields", async () => {
         const text = Json.stringify(new FsNotFoundError("/x/y"));
-        const parsed = Json.parse<Map<str, JsonValue>>(text);
-        expect(parsed["code"]).toBe("fs.not_found");
-        expect(parsed["name"]).toBe("FsNotFoundError");
-        expect(parsed["path"]).toBe("/x/y");
+        const parsed = Json.parseValue(text);
+        expect(parsed.get("code")?.asStr()).toBe("fs.not_found");
+        expect(parsed.get("name")?.asStr()).toBe("FsNotFoundError");
+        expect(parsed.get("path")?.asStr()).toBe("/x/y");
     });
 
     await it("a class instance serializes by its declared fields", async () => {

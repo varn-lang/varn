@@ -109,10 +109,10 @@ await describe("73 str charcode json shape", async () => {
         // names. This passed before the cache was snapshotted per object too — it is
         // here to keep it passing, not as evidence that it once failed.
         const doc = "[{\"a\":1,\"b\":2},{\"a\":{\"c\":9,\"d\":8},\"b\":4},{\"a\":5,\"b\":6}]"
-        const back = Json.parse(doc) as unknown[]
-        expect(back.length).toBe(3)
-        expect(Json.stringify(back[0])).toBe("{\"a\":1,\"b\":2}")
-        expect(Json.stringify(back[1])).toBe("{\"a\":{\"c\":9,\"d\":8},\"b\":4}")
-        expect(Json.stringify(back[2])).toBe("{\"a\":5,\"b\":6}")
+        const back = Json.parseValue(doc)
+        expect(back.at(3) == null).toBe(true)
+        expect(Json.stringify(back.at(0))).toBe("{\"a\":1,\"b\":2}")
+        expect(Json.stringify(back.at(1))).toBe("{\"a\":{\"c\":9,\"d\":8},\"b\":4}")
+        expect(Json.stringify(back.at(2))).toBe("{\"a\":5,\"b\":6}")
     });
 });

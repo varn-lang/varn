@@ -62,7 +62,7 @@ await describe("a cast to a type parameter checks the elements", async () => {
     });
 
     await it("decodes into the type argument as a decoding call does", async () => {
-        expect(many<float>(Json.parse("[1, 2.5]"))[0] + 0.5).toBe(1.5);
+        expect(many<float>(Json.parse<(int | float)[]>("[1, 2.5]"))[0] + 0.5).toBe(1.5);
         expect(Csv.parse("a,b\nx,2")[0].get("a")).toBe("x");
     });
 });

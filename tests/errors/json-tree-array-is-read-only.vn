@@ -1,0 +1,7 @@
+// expect: error[VN3004]
+import { Json, JsonValue } from "std:encoding";
+const tree = Json.parseValue("[1]");
+const items = tree.asArray();
+if (items != null) {
+    items.push(JsonValue.Null);
+}

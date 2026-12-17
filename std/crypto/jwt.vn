@@ -13,7 +13,7 @@ function macName(algo: str): str {
 }
 
 export namespace Jwt {
-    export function sign(payload: JsonValue, secret: str, algo: str = "HS256"): str {
+    export function sign<T>(payload: T, secret: str, algo: str = "HS256"): str {
         const hdr = Base64.encodeUrlBytes(
             Bytes.fromString(Json.stringify({ alg: algo, typ: "JWT" })),
         );
@@ -29,7 +29,7 @@ export namespace Jwt {
             return null;
         }
         try {
-            return Json.parse(Base64.decodeUrlBytes(parts[1]).toString());
+            return Json.parseValue(Base64.decodeUrlBytes(parts[1]).toString());
         } catch {
             return null;
         }
@@ -46,18 +46,19 @@ export namespace Jwt {
             return null;
         }
         try {
-            const header = Json.parse(
-                Base64.decodeUrlBytes(parts[0]).toString(),
-            ) as Map<str, JsonValue>;
+            const header = Json.parseValue(Base64.decodeUrlBytes(parts[0]).toString());
             const algorithm = header.get("alg");
-            if(!(algorithm is str)) {
+            if(algorithm == null) {
                 return null;
             }
-            const alg = algorithm as str;
-            if(alg != algo) {
+            const matches = match (algorithm) {
+                JsonValue.Str(alg) => alg == algo,
+                JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Array(_) | JsonValue.Object(_) => false,
+            };
+            if(!matches) {
                 return null;
             }
-            return Json.parse(Base64.decodeUrlBytes(parts[1]).toString());
+            return Json.parseValue(Base64.decodeUrlBytes(parts[1]).toString());
         } catch {
             return null;
         }

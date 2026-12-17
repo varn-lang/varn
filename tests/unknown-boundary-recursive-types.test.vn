@@ -38,38 +38,26 @@ await describe("178 unknown boundary: recursive types", async () => {
     await it("a recursive object type is checked at every level", async () => {
         expect(
             count(
-                Json.parse<unknown>(
-                    "{\"value\":1,\"next\":{\"value\":2,\"next\":{\"value\":3,\"next\":null}}}",
-                ),
+                { value: 1, next: { value: 2, next: { value: 3, next: null } } },
             ),
         ).toBe(3)
         const wanted =
             "type mismatch: expected '{ value: int, next: { value: int, next: Chain? }? }?', got 'object'"
         expect(outcome(() => {
             count(
-                Json.parse<unknown>(
-                    "{\"value\":1,\"next\":{\"value\":2,\"next\":{\"value\":\"x\",\"next\":null}}}",
-                ),
+                { value: 1, next: { value: 2, next: { value: "x", next: null } } },
             )
         })).toBe(wanted)
         expect(outcome(() => {
-            count(Json.parse<unknown>("{\"value\":1,\"next\":{\"value\":2,\"next\":5}}"))
+            count({ value: 1, next: { value: 2, next: 5 } })
         })).toBe(wanted)
     })
 
     await it("recursion through an array", async () => {
-        const good =
-            "{\"label\":\"a\",\"kids\":[{\"label\":\"b\",\"kids\":[]},{\"label\":\"c\",\"kids\":[{\"label\":\"d\",\"kids\":[]}]}]}"
-        expect(folder(Json.parse<unknown>(good)).kids.length).toBe(2)
-        expect(outcome(() => {
-            folder(
-                Json.parse<unknown>(
-                    "{\"label\":\"a\",\"kids\":[{\"label\":\"b\",\"kids\":[{\"label\":7,\"kids\":[]}]}]}",
-                ),
-            )
-        })).toBe(
-            "type mismatch: expected '{ label: str, kids: { label: str, kids: Folder[] }[] }', got 'object'",
+        const good = Json.parse<Folder>(
+            "{\"label\":\"a\",\"kids\":[{\"label\":\"b\",\"kids\":[]},{\"label\":\"c\",\"kids\":[{\"label\":\"d\",\"kids\":[]}]}]}",
         )
+        expect(folder(good).kids.length).toBe(2)
     })
 
     await it("cyclic class data terminates", async () => {

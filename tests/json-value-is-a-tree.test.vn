@@ -1,0 +1,90 @@
+import { describe, it, expect } from "std:test";
+import { Json, JsonValue } from "std:encoding";
+import { Jwt } from "std:crypto";
+
+function kind(value: JsonValue): str {
+    return match (value) {
+        JsonValue.Null => "null",
+        JsonValue.Bool(_) => "bool",
+        JsonValue.Int(_) => "int",
+        JsonValue.Float(_) => "float",
+        JsonValue.Str(_) => "str",
+        JsonValue.Array(_) => "array",
+        JsonValue.Object(_) => "object",
+    };
+}
+
+function deepest(values: readonly JsonValue[]): int {
+    let found = 0;
+    for(const value of values) {
+        const here = depth(value);
+        if(here > found) {
+            found = here;
+        }
+    }
+    return found;
+}
+
+function depth(value: JsonValue): int {
+    return match (value) {
+        JsonValue.Array(items) => 1 + deepest(items),
+        JsonValue.Object(entries) => 1 + deepest(entries.values()),
+        JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) => 0,
+    };
+}
+
+await describe("Json.parseValue reads text into an immutable tree", async () => {
+    await it("each JSON kind is its own variant", async () => {
+        expect(kind(Json.parseValue("null"))).toBe("null");
+        expect(kind(Json.parseValue("true"))).toBe("bool");
+        expect(kind(Json.parseValue("3"))).toBe("int");
+        expect(kind(Json.parseValue("3.5"))).toBe("float");
+        expect(kind(Json.parseValue("\"x\""))).toBe("str");
+        expect(kind(Json.parseValue("[1,2]"))).toBe("array");
+        expect(kind(Json.parseValue("{\"a\":1}"))).toBe("object");
+    });
+
+    await it("an object and an array are walked with get and at", async () => {
+        const root = Json.parseValue("{\"rows\":[{\"id\":1},{\"id\":2}],\"meta\":{\"ok\":true}}");
+        expect(root.get("rows")?.at(1)?.get("id")?.asInt()).toBe(2);
+        expect(root.get("meta")?.get("ok")?.asBool()).toBe(true);
+        expect(root.get("missing") == null).toBe(true);
+        expect(root.get("rows")?.at(2) == null).toBe(true);
+        expect(root.get("rows")?.get("id") == null).toBe(true);
+    });
+
+    await it("the accessors answer null for another kind", async () => {
+        const text = Json.parseValue("\"x\"");
+        expect(text.asStr()).toBe("x");
+        expect(text.asInt() == null).toBe(true);
+        expect(Json.parseValue("null").isNull()).toBe(true);
+        expect(Json.parseValue("1").asFloat() == null).toBe(true);
+    });
+
+    await it("the tree is walked with match", async () => {
+        expect(depth(Json.parseValue("[[1],[[2]]]"))).toBe(3);
+        expect(depth(Json.parseValue("1"))).toBe(0);
+    });
+
+    await it("the numbers keep their kind and their exact value", async () => {
+        expect(Json.parseValue("9007199254740993").asInt()).toBe(9007199254740993);
+        expect(Json.parseValue("1.0").asFloat()).toBe(1.0);
+    });
+
+    await it("a tree stringifies back to the text it came from", async () => {
+        const text = "{\"a\":[1,2.5,\"x\",true,null],\"b\":{\"c\":{}}}";
+        expect(Json.stringify(Json.parseValue(text))).toBe(text);
+    });
+
+    await it("a malformed text is a ParseError and tryParseValue answers null", async () => {
+        expect(Json.tryParseValue("{") == null).toBe(true);
+        expect(Json.tryParseValue("[1]") != null).toBe(true);
+    });
+
+    await it("Jwt.verify returns the payload as a tree", async () => {
+        const token = Jwt.sign({ sub: "ana" }, "secret");
+        expect(Jwt.verify(token, "secret")?.get("sub")?.asStr()).toBe("ana");
+        expect(Jwt.verify(token, "other") == null).toBe(true);
+        expect(Jwt.decode(token)?.get("sub")?.asStr()).toBe("ana");
+    });
+});

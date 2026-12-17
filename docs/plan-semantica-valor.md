@@ -12,25 +12,9 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 - **Inferencia por unión sin pérdida.** `[1, 2.5]` es `(int | float)[]` y `f(1, "a")` da `T = int | str`.
 - **Interfaces nominales en el checker.** Las cumplen solo las clases y los structs que las declaran con `implements`.
 - **Un campo de `class` es inmutable por defecto y `mut` lo abre.** `struct`, records y tuplas no llevan modificador de campo: manda el enlace. `readonly` queda solo en posición de tipo.
+- **`Json.parse<T>` decodifica a un tipo cerrado; `Json.parseValue` lee un árbol `JsonValue`**, un enum inmutable. Ningún texto decodificado nace sin tipo.
 - **`readonly T[]`, `ReadonlyMap` y `ReadonlySet` son vistas de solo lectura.** No garantizan que otro alias no mute el contenido.
 - **`tokens.json` se genera desde `vn-core`** (`xtask/src/syntax.rs`).
-
-## 8. Datos sin tipo inmutables: `JsonValue`
-
-**Hoy:**
-- `Json.parse<dynamic>` produce colecciones mutables sin tipo, que toman el tipo del primer cast.
-- Después de `d as (int | str)[]`, `d as int[]` falla aunque los datos valen para ambos.
-
-**Por qué está mal:**
-- El cast es un efecto secundario: cambia el tipo del objeto para todos sus alias.
-- El resultado depende del orden de los casts.
-
-**Regla:**
-- `Json.parse(text): JsonValue`, un enum inmutable (`Null`, `Bool`, `Number`, `Str`, `Array`, `Object`) que se recorre con `match`.
-- `Json.parse<T>(text): T` valida y construye colecciones nuevas con su tipo exacto.
-- Desaparece el sellado por cast.
-
-**Referencia:** `serde_json::Value`, `Codable` de Swift, `JsonElement` de kotlinx.serialization.
 
 ## Hueco abierto, sin diseño cerrado
 
@@ -46,7 +30,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 5. (hecho) `as` numérico.
 6. (hecho) `for...of`.
 7. (hecho) `unknown` y `Error`.
-8. `JsonValue`.
+8. (hecho) `JsonValue`.
 9. (hecho) Mutadores `void`.
 10. (hecho) Palabras suaves.
 

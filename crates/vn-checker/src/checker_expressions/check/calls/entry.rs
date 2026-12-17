@@ -203,6 +203,15 @@ impl<'r> Checker<'r> {
                         .with_range(*range),
                     );
                 }
+                if self.reaches_unknown(result) {
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::InvalidAsCast,
+                            "decoding cannot produce `unknown`: the data has a shape and the result type must say it; decode into a `type` or a class",
+                        )
+                        .with_range(*range),
+                    );
+                }
                 rec.desugar.decoded_calls.insert(call_id);
             }
             self.check_type_param_constraints(&ft, &mapping, range, bind);

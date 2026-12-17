@@ -94,3 +94,23 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - Sellar una instancia genérica le quita al optimizador la posibilidad de no
   reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.
+
+## Defecto abierto: la identidad de un tipo recursivo depende de la posición
+
+Un contenedor que nace con un tipo recursivo y se prueba contra el mismo tipo
+desenrollado una vez tiene dos identidades distintas, así que `as` lo rechaza:
+
+```varn
+type Folder = { label: str; kids: Folder[] }
+const leaf: Folder[] = []
+const a: Folder = { label: "a", kids: leaf }
+const u: unknown = a
+print((u as Folder).label)
+```
+
+Falla con `type mismatch: expected '{ label: str, kids: { label: str, kids: Folder[] }[] }', got 'object'`.
+El mismo dato decodificado con `Json.parse<Folder>` pasa, porque su identidad se calcula
+bajo el alcance del propio tipo. La identidad de un tipo recursivo tiene que ser una
+sola, la del alias, y no la de su desarrollo hasta la profundidad en que se mire
+(`Canon::of` en `crates/vn-vm/src/exec/reified.rs`, rama `TypeDesc::Enclosing`).
+Es la fase 3 de este plan.

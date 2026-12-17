@@ -13,5 +13,6 @@ for(let i = 0; i < 50000; i = i + 1) {
 const jsonStr = Json.stringify(items);
 print(`Stringify done, len: ${jsonStr.length}`);
 
-const parsed = Json.parse(jsonStr) as unknown[];
+type Item = { id: int, name: str, active: bool, score: float };
+const parsed = Json.parse<Item[]>(jsonStr);
 print(`Parse done, len: ${parsed.length}`);

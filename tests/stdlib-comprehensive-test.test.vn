@@ -2,7 +2,7 @@ import { describe, it, expect } from "std:test";
 import { Span, Date, now } from 'std:time';
 import { List, Stack, Queue } from 'std:collections';
 import { fetch, HttpServer, Request, Response } from 'std:http';
-import { Json, JsonValue } from 'std:encoding';
+import { Json } from 'std:encoding';
 import { uuid, sha256 } from 'std:crypto';
 import {
     writeText as fsWrite,
@@ -52,9 +52,9 @@ async function runComprehensiveTest(): Task<void> {
 
     // 4. std:json
     const serialized = Json.stringify({ test: "json", value: 123 });
-    const parsed = Json.parse<Map<str, JsonValue>>(serialized);
-    expect(parsed["test"]).toBe("json");
-    expect(parsed["value"]).toBe(123);
+    const parsed = Json.parseValue(serialized);
+    expect(parsed.get("test")?.asStr()).toBe("json");
+    expect(parsed.get("value")?.asInt()).toBe(123);
 
     // 5. std:collections
     const list = new List<str>(["A"]);

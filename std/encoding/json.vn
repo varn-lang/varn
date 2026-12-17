@@ -1,6 +1,129 @@
 import { parse$, stringify$ } from "runtime:json";
 
-export type JsonValue = int | float | str | bool | null | JsonValue[] | Map<str, JsonValue>;
+export enum JsonValue {
+    Null
+    Bool(value: bool)
+    Int(value: int)
+    Float(value: float)
+    Str(value: str)
+    Array(items: readonly JsonValue[])
+    Object(entries: ReadonlyMap<str, JsonValue>)
+
+    get(key: str): JsonValue? {
+        return match (this) {
+            JsonValue.Object(entries) => entries.get(key),
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) => null,
+        };
+    }
+
+    at(index: int): JsonValue? {
+        return match (this) {
+            JsonValue.Array(items) => index >= 0 && index < items.length ? items[index] : null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asBool(): bool? {
+        return match (this) {
+            JsonValue.Bool(value) => value,
+            JsonValue.Null | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asInt(): int? {
+        return match (this) {
+            JsonValue.Int(value) => value,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asFloat(): float? {
+        return match (this) {
+            JsonValue.Float(value) => value,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asStr(): str? {
+        return match (this) {
+            JsonValue.Str(value) => value,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asArray(): (readonly JsonValue[])? {
+        return match (this) {
+            JsonValue.Array(items) => items,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asObject(): ReadonlyMap<str, JsonValue>? {
+        return match (this) {
+            JsonValue.Object(entries) => entries,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) => null,
+        };
+    }
+
+    isNull(): bool {
+        return match (this) {
+            JsonValue.Null => true,
+            JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => false,
+        };
+    }
+}
+
+type RawJson = int | float | str | bool | null | RawJson[] | Map<str, RawJson>;
+
+function treeOf(raw: RawJson): JsonValue {
+    if(raw == null) {
+        return JsonValue.Null;
+    }
+    if(raw is bool) {
+        return JsonValue.Bool(raw);
+    }
+    if(raw is int) {
+        return JsonValue.Int(raw);
+    }
+    if(raw is float) {
+        return JsonValue.Float(raw);
+    }
+    if(raw is str) {
+        return JsonValue.Str(raw);
+    }
+    if(raw is RawJson[]) {
+        const items: JsonValue[] = [];
+        for(const item of raw) {
+            items.push(treeOf(item));
+        }
+        return JsonValue.Array(items);
+    }
+    const entries = new Map<str, JsonValue>();
+    for(const [key, item] of raw as Map<str, RawJson>) {
+        entries.set(key, treeOf(item));
+    }
+    return JsonValue.Object(entries);
+}
+
+function rawOf(tree: JsonValue): RawJson {
+    return match (tree) {
+        JsonValue.Null => null,
+        JsonValue.Bool(value) => value,
+        JsonValue.Int(value) => value,
+        JsonValue.Float(value) => value,
+        JsonValue.Str(value) => value,
+        JsonValue.Array(items) => items.map((item: JsonValue): RawJson => rawOf(item)),
+        JsonValue.Object(entries) => objectOf(entries),
+    };
+}
+
+function objectOf(entries: ReadonlyMap<str, JsonValue>): Map<str, RawJson> {
+    const raw = new Map<str, RawJson>();
+    for(const [key, item] of entries) {
+        raw.set(key, rawOf(item));
+    }
+    return raw;
+}
 
 const MAX_INDENT: int = 10;
 
@@ -49,20 +172,24 @@ function indentCompact(compact: str, space: int): str {
 }
 
 export namespace Json {
-    export function parse<T = JsonValue>(text: str): T {
+    export function parse<T>(text: str): T {
         return parse$(text) as T;
     }
 
-    export function tryParse(text: str): JsonValue? {
+    export function parseValue(text: str): JsonValue {
+        return treeOf(parse$(text) as RawJson);
+    }
+
+    export function tryParseValue(text: str): JsonValue? {
         try {
-            return parse$(text) as JsonValue;
+            return parseValue(text);
         } catch {
             return null;
         }
     }
 
     export function stringify<T>(value: T, space?: int): str {
-        const compact = stringify$(value);
+        const compact = stringify$(value is JsonValue ? rawOf(value) : value);
         if(space == null || space == 0) {
             return compact;
         }

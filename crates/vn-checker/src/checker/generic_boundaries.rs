@@ -48,6 +48,21 @@ impl Checker<'_> {
         false
     }
 
+    pub(crate) fn reaches_unknown(&self, ty: Type) -> bool {
+        let mut pending = vec![ty];
+        let mut seen = BTreeSet::new();
+        while let Some(ty) = pending.pop() {
+            if !seen.insert(ty.0) {
+                continue;
+            }
+            if ty == Type::Unknown {
+                return true;
+            }
+            pending.extend(ty.components(&self.ty_table));
+        }
+        false
+    }
+
     pub(crate) fn open_parameters(&self, ty: Type, bind: &BindResult) -> BTreeSet<Atom> {
         let mut pending = vec![ty];
         let mut seen = BTreeSet::new();

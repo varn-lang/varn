@@ -108,8 +108,8 @@ await describe("a container answers for the type it was born with", async () => 
         expect(collectionKind(new Set<int>())).toBe("false false true");
     });
 
-    await it("data that nobody typed takes the first type it is seen as", async () => {
-        const parsed: unknown = Json.parse<unknown>("[]");
+    await it("parsed text is born with the type it is parsed as", async () => {
+        const parsed: unknown = Json.parse<int[]>("[]");
         expect(parsed is int[]).toBe(true);
         expect(parsed is str[]).toBe(false);
     });

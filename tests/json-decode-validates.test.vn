@@ -54,8 +54,8 @@ await describe("260 json decode validates", async () => {
         expect(decodeFails(() => Json.parse<int>("99999999999999999999"))).toBeTruthy();
     });
 
-    await it("tryParse returns null for invalid text", async () => {
-        expect(Json.tryParse("not json {")).toBe(null);
-        expect(Json.tryParse("[1]")).toEqual([1]);
+    await it("tryParseValue returns null for invalid text", async () => {
+        expect(Json.tryParseValue("not json {")).toBe(null);
+        expect(Json.tryParseValue("[1]")?.at(0)?.asInt()).toBe(1);
     });
 });

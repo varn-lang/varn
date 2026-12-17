@@ -1,0 +1,3 @@
+// expect: error[VN3011]
+import { Json } from "std:encoding";
+const data = Json.parse("[1]");

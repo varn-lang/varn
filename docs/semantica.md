@@ -110,8 +110,10 @@ manda el código (Ley 12).
   `is-cannot-test-elements-of-a-type-parameter.vn`).
 - Un `Array`, un `Map` o un `Set` lleva su tipo exacto desde que nace, también
   vacío, y `is` y `as` comparan ese tipo: un `str[]` no es un `int[]` ni un
-  `unknown[]`. Los datos que nadie ha tipado (`Json.parse<unknown>`) toman el
-  primer tipo con el que se miran (`containers-keep-their-type.test.vn`).
+  `unknown[]`. El texto que se decodifica nace con el tipo que se pide
+  (`Json.parse<int[]>`) y nunca sin tipo: `unknown` no es un destino de
+  decodificación (`json-parse-cannot-produce-unknown.vn`,
+  `json-parse-cannot-hold-unknown.vn`, `containers-keep-their-type.test.vn`).
   Por eso `as` e `is` entre dos colecciones de elementos distintos son un error
   (`as-cannot-change-a-collection-element.vn`,
   `is-between-different-collections.vn`).
@@ -415,6 +417,17 @@ Cada forma tiene un `ForeignForm` con la sintaxis rechazada y la forma de Varn.
   tupla enumera sus elementos: `...` dentro de ella es un error
   (`tuple-literal-cannot-spread.vn`), y un patrón de `match` sobre una tupla no
   toma resto (`match-rest-on-a-tuple.vn`).
+
+## JSON
+
+- `Json.parse<T>(text)` decodifica al tipo `T` y lo valida; `T` es obligatorio
+  y no puede contener `unknown` (`json-parse-needs-its-type.vn`).
+- `Json.parseValue(text)` lee un árbol: `JsonValue` es un enum inmutable (`Null`,
+  `Bool`, `Int`, `Float`, `Str`, `Array`, `Object`) con vistas de solo lectura
+  en sus colecciones. Se recorre con `match` o con `get`, `at` y `as*`
+  (`json-value-is-a-tree.test.vn`, `json-tree-array-is-read-only.vn`).
+- `Int` y `Float` van separados porque los números enteros mayores que 2^53 se
+  conservan exactos.
 
 ## Pendiente
 

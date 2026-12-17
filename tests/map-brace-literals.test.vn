@@ -1,5 +1,5 @@
 import { describe, it, expect } from "std:test";
-import { Json, JsonValue } from "std:encoding";
+import { Json } from "std:encoding";
 
 type Tree = int | str | Tree[] | Map<str, Tree>
 
@@ -41,10 +41,9 @@ await describe("map entries", async () => {
         expect(meta.get("depth")).toBe(2);
     });
 
-    await it("JsonValue parameters take a Map", async () => {
-        const text = Json.stringify<JsonValue>(
-            new Map<str,
-            JsonValue>([["id", 7], ["tags", ["a", "b"]], ["ok", true], ["none", null]]),
+    await it("a Map of a union stringifies by its entries", async () => {
+        const text = Json.stringify(
+            new Map<str, int | str[] | bool | null>([["id", 7], ["tags", ["a", "b"]], ["ok", true], ["none", null]]),
         );
         expect(text).toBe("{\"id\":7,\"tags\":[\"a\",\"b\"],\"ok\":true,\"none\":null}");
     });

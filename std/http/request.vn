@@ -202,8 +202,8 @@ export class Request {
     }
 
     json(): JsonValue {
-        if(this.body.length == 0) return null;
-        return Json.parse(this.body);
+        if(this.body.length == 0) return JsonValue.Null;
+        return Json.parseValue(this.body);
     }
 
     formData(): Map<str, str> {

@@ -184,7 +184,7 @@ export class Response {
     }
 
     json(): JsonValue {
-        return Json.parse(this.body);
+        return Json.parseValue(this.body);
     }
 
     setCookie(name: str, value: str, options?: CookieOptions): Response {
