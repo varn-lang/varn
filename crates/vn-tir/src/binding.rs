@@ -68,7 +68,6 @@ fn expr_keeps(e: &TirExpr, local: u32) -> bool {
         | TirExprKind::ObjectRest { .. }
         | TirExprKind::ExtensionCall { .. }
         | TirExprKind::BindExtension { .. }
-        | TirExprKind::ObjectKeys { .. }
         | TirExprKind::Length { .. }
         | TirExprKind::DecimalLit(_)
         | TirExprKind::BigIntLit(_)

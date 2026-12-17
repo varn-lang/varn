@@ -10,10 +10,6 @@ impl ExecCtx {
         crate::exec::collections::object_rest(obj, &owned, &mut self.heap)
     }
 
-    pub fn exec_object_keys(&mut self, obj: VmValue) -> VmResult<VmValue> {
-        crate::exec::collections::object_keys(obj, &mut self.heap)
-    }
-
     pub fn exec_array_length(&mut self, arr: VmValue) -> VmResult<VmValue> {
         crate::exec::collections::array_length(arr, &self.heap)
     }

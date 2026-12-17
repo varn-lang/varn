@@ -309,7 +309,7 @@ impl Coverage {
                 }
                 self.walk_expr(value);
             }
-            TirExprKind::ObjectKeys { operand } | TirExprKind::Length { operand } => {
+            TirExprKind::Length { operand } => {
                 self.walk_expr(operand)
             }
             TirExprKind::SuperCall { args } | TirExprKind::SuperMethodCall { args, .. } => {

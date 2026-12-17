@@ -87,7 +87,6 @@ pub(crate) fn exec_module_op_reg(
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod

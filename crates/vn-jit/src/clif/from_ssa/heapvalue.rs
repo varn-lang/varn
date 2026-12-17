@@ -320,9 +320,6 @@ pub(super) fn emit(
     } else if let SsaOp::ToString { operand } = op {
         let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.to_string)?;
         Out::Boxed(boxed)
-    } else if let SsaOp::ObjectKeys { operand } = op {
-        let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.object_keys)?;
-        Out::Boxed(boxed)
     } else if let SsaOp::IsArray { operand } = op {
         Out::Native(heap::emit_is_array(b, ctx, values, *operand)?)
     } else if let SsaOp::GetEnumName { operand } = op {

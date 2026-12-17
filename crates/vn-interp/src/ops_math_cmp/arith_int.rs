@@ -233,7 +233,6 @@ pub(crate) fn exec_int_arith(
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod

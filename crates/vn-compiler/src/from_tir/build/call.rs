@@ -361,7 +361,6 @@ impl<'m> Builder<'m> {
             | vn_tir::TirExprKind::MakeVariant { .. }
             | vn_tir::TirExprKind::Select { .. }
             | vn_tir::TirExprKind::Seq { .. }
-            | vn_tir::TirExprKind::ObjectKeys { .. }
             | vn_tir::TirExprKind::Length { .. }
             | vn_tir::TirExprKind::SuperCall { .. }
             | vn_tir::TirExprKind::SuperMethodCall { .. }

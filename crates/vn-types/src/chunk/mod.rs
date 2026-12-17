@@ -183,7 +183,6 @@ impl Chunk {
             | OpCode::GetIndex
             | OpCode::SetIndex
             | OpCode::ObjectRest
-            | OpCode::ObjectKeys
             | OpCode::ObjectMerge
             | OpCode::GetProperty
             | OpCode::GetPropertyMaybe

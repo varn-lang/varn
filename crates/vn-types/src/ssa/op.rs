@@ -178,10 +178,6 @@ pub enum SsaOp {
         operand: ValueId,
     },
 
-    ObjectKeys {
-        operand: ValueId,
-    },
-
     BuildStr {
         parts: Vec<ValueId>,
     },

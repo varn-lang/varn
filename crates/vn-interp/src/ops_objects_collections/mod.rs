@@ -143,7 +143,6 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::BuildObject
         | OpCode::BuildObjectWithShape
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::MakeClass
         | OpCode::Inherit

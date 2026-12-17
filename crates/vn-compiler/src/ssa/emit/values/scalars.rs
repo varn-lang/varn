@@ -180,10 +180,6 @@ pub(super) fn emit_bytes_length(chunk: &mut Chunk, d: u8, operand: Value, reg: &
     chunk.emit_rr(OpCode::BytesLength, d, reg[operand.0 as usize], line);
 }
 
-pub(super) fn emit_object_keys(chunk: &mut Chunk, d: u8, operand: Value, reg: &[u8], line: u32) {
-    chunk.emit_rr(OpCode::ObjectKeys, d, reg[operand.0 as usize], line);
-}
-
 pub(super) fn emit_this(chunk: &mut Chunk, d: u8, line: u32) {
     chunk.emit_rr(OpCode::Move, d, 0, line);
 }

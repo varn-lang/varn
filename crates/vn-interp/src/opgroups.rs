@@ -131,7 +131,6 @@ macro_rules! object_ops {
             | OpCode::BuildObject
             | OpCode::BuildObjectWithShape
             | OpCode::ObjectRest
-            | OpCode::ObjectKeys
             | OpCode::ObjectMerge
             | OpCode::WrapSpread
             | OpCode::ArrayLength

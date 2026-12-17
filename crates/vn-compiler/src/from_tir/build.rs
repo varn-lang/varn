@@ -196,11 +196,6 @@ impl<'m> Builder<'m> {
 
             TirExprKind::Length { operand } => self.lower_length(operand, ty),
 
-            TirExprKind::ObjectKeys { operand } => {
-                let o = self.lower_expr(operand)?;
-                Ok(self.emit(SsaOp::ObjectKeys { operand: o }, ty))
-            }
-
             TirExprKind::SuperCall { args }
                 if args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_))) =>
             {

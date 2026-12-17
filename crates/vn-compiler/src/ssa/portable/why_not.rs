@@ -104,7 +104,6 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::BytesLength { .. }
         | other @ SsaOp::This
         | other @ SsaOp::Range { .. }
-        | other @ SsaOp::ObjectKeys { .. }
         | other @ SsaOp::GetSuper { .. }
         | other @ SsaOp::GetSuperSlot { .. }
         | other @ SsaOp::SuperCall { .. }

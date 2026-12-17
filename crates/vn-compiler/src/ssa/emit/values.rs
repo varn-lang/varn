@@ -215,9 +215,6 @@ pub(super) fn emit_value(
         } => {
             access::emit_range(chunk, d, *start, *end, *inclusive, reg, line);
         }
-        SsaOp::ObjectKeys { operand } => {
-            scalars::emit_object_keys(chunk, d, *operand, reg, line);
-        }
 
         SsaOp::GetSuper { name } => {
             access::emit_get_super(chunk, d, name, line);

@@ -201,7 +201,6 @@ impl<'m> Builder<'m> {
             | TirExprKind::MakeVariant { .. }
             | TirExprKind::Select { .. }
             | TirExprKind::Seq { .. }
-            | TirExprKind::ObjectKeys { .. }
             | TirExprKind::Length { .. }
             | TirExprKind::SuperCall { .. }
             | TirExprKind::SuperMethodCall { .. }

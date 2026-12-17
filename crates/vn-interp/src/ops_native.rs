@@ -168,7 +168,6 @@ pub(crate) fn exec_native_op(
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod

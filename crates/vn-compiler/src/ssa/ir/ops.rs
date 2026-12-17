@@ -98,7 +98,6 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::BytesLength { .. }
         | SsaOp::This
         | SsaOp::Range { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::GetSuper { .. }
         | SsaOp::GetSuperSlot { .. }
         | SsaOp::SuperCall { .. }

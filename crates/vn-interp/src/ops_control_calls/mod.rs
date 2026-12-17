@@ -97,7 +97,6 @@ pub(crate) fn exec_control_calls_op(
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod

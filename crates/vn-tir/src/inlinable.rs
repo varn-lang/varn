@@ -107,7 +107,6 @@ impl Census {
             | TirExprKind::ObjectRest { .. }
             | TirExprKind::ExtensionCall { .. }
             | TirExprKind::BindExtension { .. }
-            | TirExprKind::ObjectKeys { .. }
             | TirExprKind::Length { .. }
             | TirExprKind::DecimalLit(_)
             | TirExprKind::BigIntLit(_) => {}

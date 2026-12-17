@@ -230,7 +230,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
                 ));
             }
         }
-        TirExprKind::ObjectKeys { operand } | TirExprKind::Length { operand } => {
+        TirExprKind::Length { operand } => {
             walk_expr(m, f, operand, errors)
         }
         TirExprKind::SuperCall { args } | TirExprKind::SuperMethodCall { args, .. } => {

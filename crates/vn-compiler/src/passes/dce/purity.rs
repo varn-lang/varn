@@ -52,8 +52,7 @@ pub(crate) fn is_pure(kind: &SsaOp) -> bool {
         | Cast { .. }
         | IsArray { .. }
         | GetEnumTag { .. }
-        | GetEnumName { .. }
-        | ObjectKeys { .. } => true,
+        | GetEnumName { .. } => true,
 
         StrLength { .. } | ArrayLength { .. } | BytesLength { .. } => true,
         Convert { conv, .. } => !conv.can_fault(),

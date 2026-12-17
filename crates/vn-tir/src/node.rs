@@ -192,10 +192,6 @@ pub enum TirExprKind {
         value: Box<TirExpr>,
     },
 
-    ObjectKeys {
-        operand: Box<TirExpr>,
-    },
-
     Length {
         operand: Box<TirExpr>,
     },

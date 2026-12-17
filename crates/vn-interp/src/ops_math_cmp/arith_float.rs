@@ -208,7 +208,6 @@ pub(crate) fn exec_float_arith(
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetSlotMethod

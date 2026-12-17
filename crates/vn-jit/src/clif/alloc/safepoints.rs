@@ -95,7 +95,6 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::Await
                     | OpCode::Spawn
                     | OpCode::ObjectRest
-                    | OpCode::ObjectKeys
                     | OpCode::ObjectMerge
                     | OpCode::CallSpread
                     | OpCode::WrapSpread

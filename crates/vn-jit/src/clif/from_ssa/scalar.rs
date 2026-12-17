@@ -299,7 +299,6 @@ pub(super) fn emit_inst(
         | SsaOp::KindOf { .. }
         | SsaOp::TypeTest { .. }
         | SsaOp::ToString { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::BuildArray { .. }
         | SsaOp::BuildMap { .. }

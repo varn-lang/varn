@@ -41,7 +41,6 @@ impl SsaOp {
             | SsaOp::IsArray { operand }
             | SsaOp::GetEnumTag { operand }
             | SsaOp::GetEnumName { operand }
-            | SsaOp::ObjectKeys { operand }
             | SsaOp::ArrayLength { operand }
             | SsaOp::StrLength { operand }
             | SsaOp::BytesLength { operand }
@@ -224,7 +223,6 @@ impl SsaOp {
             | SsaOp::IsArray { operand }
             | SsaOp::GetEnumTag { operand }
             | SsaOp::GetEnumName { operand }
-            | SsaOp::ObjectKeys { operand }
             | SsaOp::ArrayLength { operand }
             | SsaOp::StrLength { operand }
             | SsaOp::BytesLength { operand }

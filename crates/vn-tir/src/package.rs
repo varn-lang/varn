@@ -405,7 +405,6 @@ impl Extractor<'_> {
             | TirExprKind::Closure { .. }
             | TirExprKind::New { .. }
             | TirExprKind::MakeVariant { .. }
-            | TirExprKind::ObjectKeys { .. }
             | TirExprKind::SuperCall { .. }
             | TirExprKind::SuperMethodCall { .. }
             | TirExprKind::SuperField { .. }

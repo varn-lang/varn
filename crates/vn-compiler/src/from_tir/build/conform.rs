@@ -74,7 +74,6 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::MakeVariant { .. }
         | TirExprKind::Select { .. }
         | TirExprKind::Seq { .. }
-        | TirExprKind::ObjectKeys { .. }
         | TirExprKind::Length { .. }
         | TirExprKind::SuperCall { .. }
         | TirExprKind::SuperField { .. }

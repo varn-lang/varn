@@ -234,7 +234,6 @@ pub fn inst_kind(kind: &SsaOp) -> String {
             let op = if *inclusive { "..=" } else { ".." };
             format!("range {}{op}{}", val(*start), val(*end))
         }
-        SsaOp::ObjectKeys { operand } => format!("objectkeys {}", val(*operand)),
         SsaOp::GetSuper { name } => format!("getsuper super.{name}"),
         SsaOp::GetSuperSlot { slot } => format!("getsuperslot super.#{slot}"),
         SsaOp::SuperCall { args } => format!("supercall{}", args_list(args)),

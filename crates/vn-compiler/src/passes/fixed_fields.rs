@@ -124,7 +124,6 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     | SsaOp::BytesLength { .. }
                     | SsaOp::This
                     | SsaOp::Range { .. }
-                    | SsaOp::ObjectKeys { .. }
                     | SsaOp::GetSuper { .. }
                     | SsaOp::GetSuperSlot { .. }
                     | SsaOp::SuperCall { .. }

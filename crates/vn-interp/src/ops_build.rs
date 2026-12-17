@@ -130,14 +130,6 @@ pub(crate) fn exec_build_op(
             cx.stack.unbox_into_reg(base, dest, r)?;
             Ok(Some(ObjectFlow::ContinueInstruction))
         }
-        OpCode::ObjectKeys => {
-            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
-            *ip += 1;
-            let obj = cx.stack.box_reg(base, src);
-            let r = cx.exec_object_keys(obj)?;
-            cx.stack.unbox_into_reg(base, first_reg, r)?;
-            Ok(Some(ObjectFlow::ContinueInstruction))
-        }
         OpCode::ObjectMerge => {
             let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;

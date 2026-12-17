@@ -246,7 +246,6 @@ pub struct JitHelpers {
     pub mul: usize,
     pub negate: usize,
     pub neq: usize,
-    pub object_keys: usize,
     pub object_merge: usize,
     pub object_rest: usize,
     pub object_rest_window: usize,

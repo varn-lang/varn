@@ -189,7 +189,6 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<SsaResume>)>
         | SsaOp::IsArray { .. }
         | SsaOp::GetEnumTag { .. }
         | SsaOp::GetEnumName { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::BuildArray { .. }
         | SsaOp::BuildMap { .. }

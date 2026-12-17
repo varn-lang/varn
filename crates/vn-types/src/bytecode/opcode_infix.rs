@@ -69,7 +69,6 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::GetIndex
         | O::SetIndex
         | O::ObjectRest
-        | O::ObjectKeys
         | O::ObjectMerge
         | O::GetProperty
         | O::GetPropertyMaybe

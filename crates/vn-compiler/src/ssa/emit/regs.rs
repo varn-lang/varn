@@ -238,7 +238,6 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::BytesLength { .. }
         | SsaOp::This
         | SsaOp::Range { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::GetSuper { .. }
         | SsaOp::GetSuperSlot { .. }
         | SsaOp::BuildObjectSpread { .. } => 0,

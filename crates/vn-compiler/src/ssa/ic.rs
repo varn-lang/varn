@@ -197,7 +197,6 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::BytesLength { .. }
         | SsaOp::This
         | SsaOp::Range { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::GetSlotMethod { .. }
         | SsaOp::BindReceiver { .. }
         | SsaOp::GetSuper { .. }

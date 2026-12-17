@@ -41,7 +41,6 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
         Unary { operand, .. }
         | Cast { operand }
         | Checked { operand, .. }
-        | ObjectKeys { operand }
         | Length { operand } => out.push(operand),
         Field { object, .. } => out.push(object),
         Index { object, index } => {

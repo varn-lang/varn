@@ -111,7 +111,6 @@ pub(super) fn keeps_views(ssa: &SsaProto, op: &SsaOp) -> bool {
         | SsaOp::IsArray { .. }
         | SsaOp::GetEnumTag { .. }
         | SsaOp::GetEnumName { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::BuildArray { .. }
         | SsaOp::BuildMap { .. }

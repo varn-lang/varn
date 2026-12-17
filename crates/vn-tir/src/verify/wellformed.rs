@@ -275,7 +275,6 @@ fn check_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Veri
             }
             check_expr(m, f, value, errors);
         }
-        TirExprKind::ObjectKeys { operand } => check_expr(m, f, operand, errors),
         TirExprKind::Length { operand } => {
             if e.ty != BackendTy::INT {
                 errors.push(VerifyError::new(

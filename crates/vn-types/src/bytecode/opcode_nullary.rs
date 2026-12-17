@@ -62,7 +62,6 @@ pub(super) fn implied(op: OpCode) -> Option<&'static str> {
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetPropertyMaybe

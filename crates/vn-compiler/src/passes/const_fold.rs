@@ -172,7 +172,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::BytesLength { .. }
                 | SsaOp::This
                 | SsaOp::Range { .. }
-                | SsaOp::ObjectKeys { .. }
                 | SsaOp::GetSuper { .. }
                 | SsaOp::GetSuperSlot { .. }
                 | SsaOp::SuperCall { .. }
@@ -272,7 +271,6 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::BytesLength { .. }
         | SsaOp::This
         | SsaOp::Range { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::GetSuper { .. }
         | SsaOp::GetSuperSlot { .. }
         | SsaOp::SuperCall { .. }

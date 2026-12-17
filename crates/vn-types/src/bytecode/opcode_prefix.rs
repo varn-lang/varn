@@ -59,7 +59,6 @@ pub(super) fn prefix(op: OpCode) -> Option<&'static str> {
         | OpCode::GetIndex
         | OpCode::SetIndex
         | OpCode::ObjectRest
-        | OpCode::ObjectKeys
         | OpCode::ObjectMerge
         | OpCode::GetProperty
         | OpCode::GetPropertyMaybe

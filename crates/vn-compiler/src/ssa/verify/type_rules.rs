@@ -278,7 +278,6 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::BytesLength { .. }
         | SsaOp::This
         | SsaOp::Range { .. }
-        | SsaOp::ObjectKeys { .. }
         | SsaOp::GetSuper { .. }
         | SsaOp::GetSuperSlot { .. }
         | SsaOp::SuperCall { .. }
