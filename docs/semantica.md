@@ -191,6 +191,12 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
 
 - Un argumento posicional ocupa su posición y un argumento con nombre no puede
   repetirla (`named-argument-repeats-positional.vn`).
+- Un parámetro es una constante: no se reasigna, ni se actualizan los campos de uno
+  que es un valor. Se parte de una copia `let` o se devuelve un valor nuevo con
+  `with`; un parámetro de referencia sí deja mutar su objeto
+  (`parameters-are-constants.test.vn`, `parameter-is-reassigned.vn`,
+  `parameter-is-incremented.vn`, `parameter-array-is-reassigned.vn`,
+  `parameter-field-is-updated.vn`, `parameter-record-field-is-updated.vn`).
 - Una flecha anidada toma el tipo de sus parámetros del tipo de retorno esperado de
   la función que la contiene (`curried-arrow-takes-inner-parameter-types.test.vn`).
 - Cada brazo de un `match` toma el tipo de retorno esperado cuando encaja en él

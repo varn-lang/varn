@@ -2,10 +2,8 @@ import { describe, it, expect } from "std:test";
 
 // 40-named-arguments.Varn
 function describePerson(name: str, age: int, city: str | null = null): str {
-    if(city == null) {
-        city = "Unknown";
-    }
-    return `${name} is ${age.toString()} years old and lives in ${city}`;
+    const place = city ?? "Unknown";
+    return `${name} is ${age.toString()} years old and lives in ${place}`;
 }
 
 // 5. Named arguments in methods

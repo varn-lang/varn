@@ -1,0 +1,7 @@
+// expect: error[VN3005]
+struct Point { x: int; y: int }
+function moved(p: Point): Point {
+    p.x = 9;
+    return p;
+}
+print(moved(new Point(x: 1, y: 2)));

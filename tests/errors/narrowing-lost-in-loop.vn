@@ -1,5 +1,6 @@
 // expect: error[VN3301]
-function f(x: str?): int {
+function f(given: str?): int {
+    let x = given
     if (x == null) { return 0 }
     let n = 0
     while (n < 2) { n = n + x.length; x = null }

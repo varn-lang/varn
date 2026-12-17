@@ -85,9 +85,13 @@ impl<'r> Checker<'r> {
                     .resolve(*name, &bind.scopes)
                     .map(|id| bind.arena.get(id).kind);
                 let refusal = match kind {
-                    Some(SymbolKind::Let | SymbolKind::Var | SymbolKind::Parameter) => None,
+                    Some(SymbolKind::Let | SymbolKind::Var) => None,
                     Some(SymbolKind::Const) => Some(format!(
                         "cannot update a field of constant '{}': it holds a value, declare it with `let` or build a new one with `with`",
+                        bind.interner.resolve(*name)
+                    )),
+                    Some(SymbolKind::Parameter) => Some(format!(
+                        "cannot update a field of parameter '{}': a parameter is a constant, bind a `let` copy or return a new value with `with`",
                         bind.interner.resolve(*name)
                     )),
                     Some(

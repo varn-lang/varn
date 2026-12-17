@@ -52,7 +52,8 @@ function clNested(tag: str): str {
 }
 
 // A captured parameter, written by the closure.
-function clParam(p: int): int {
+function clParam(start: int): int {
+    let p = start
     const twice = (): void => {
         p = p * 2
     }

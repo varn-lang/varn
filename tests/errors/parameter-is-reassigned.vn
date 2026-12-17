@@ -1,0 +1,6 @@
+// expect: error[VN3005]
+function bump(n: int): int {
+    n = n + 1;
+    return n;
+}
+print(bump(1));

@@ -1,0 +1,6 @@
+// expect: error[VN3005]
+function reset(xs: int[]): int {
+    xs = [0];
+    return xs.length;
+}
+print(reset([1, 2]));

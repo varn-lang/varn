@@ -19,8 +19,9 @@ function pickIs(gap: float | Bag<float> = 8.0): float {
     return gap;
 }
 
-function reassign(idx: int = 0): int {
+function reassign(start: int = 0): int {
     const table = [10, 20, 30, 40];
+    let idx = start;
     idx = idx + 1;
     return table[idx];
 }

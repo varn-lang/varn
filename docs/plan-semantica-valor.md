@@ -32,24 +32,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** C#, Kotlin, Swift, Dart y Rust (`dyn Trait`) prueban la conformidad declarada.
 
-## 2. Parámetros inmutables
-
-**Hoy:**
-- `value_update.rs` trata `SymbolKind::Parameter` igual que un `let`.
-- `function f(s: S) { s.x = 9 }` compila, actualiza la copia local y la mutación se pierde.
-- `xs = [0]` sobre un parámetro también compila.
-
-**Por qué está mal:**
-- Es una mutación que compila y no hace nada.
-- Contradice la regla que ya rige `this` en un struct, que es el parámetro implícito y no se puede modificar.
-
-**Regla:**
-- Un parámetro es un enlace `const`.
-- Reasignarlo, o actualizar campos de un parámetro de tipo valor, es un error. La pista es "devuelve un valor nuevo o usa `with`".
-- Un parámetro de referencia permite mutar el objeto (`xs.push(1)`).
-
-**Descartado:** parámetros por referencia (`inout` de Swift, `&mut` de Rust). Abrirían una segunda vía de mutación y exigirían análisis de exclusividad, punteros a lugares y restricciones en closures. Con valores funcionales, `s = step(s)` es la forma coherente.
-
 ## 3. Mutabilidad de campos
 
 **Hoy:**
@@ -189,7 +171,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 ## Orden de ejecución
 
 1. Interfaces nominales en runtime.
-2. Parámetros inmutables.
+2. (hecho) Parámetros inmutables.
 3. Mutabilidad de campos.
 4. Tuplas actualizables con `let`.
 5. `as` numérico.

@@ -1,0 +1,6 @@
+// expect: error[VN3005]
+function moved(p: { x: int }): int {
+    p.x = 9;
+    return p.x;
+}
+print(moved({ x: 1 }));

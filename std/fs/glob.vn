@@ -9,7 +9,9 @@ function segMatch(seg: str, name: str): bool {
     return matchFrom(seg, 0, name, 0);
 }
 
-function matchFrom(seg: str, si: int, name: str, ni: int): bool {
+function matchFrom(seg: str, segStart: int, name: str, nameStart: int): bool {
+    let si = segStart;
+    let ni = nameStart;
     while(si < seg.length) {
         const c = seg[si];
         if(c == "*") {

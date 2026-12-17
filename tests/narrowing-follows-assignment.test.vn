@@ -9,15 +9,18 @@ class Node {
     }
 }
 
-function filled(x: int?): int {
+function filled(given: int?): int {
+    let x = given;
     x ??= 5;
     return x
 }
-function named(x: str?): str {
+function named(given: str?): str {
+    let x = given;
     x ??= "none";
     return x
 }
-function assigned(x: int?): int {
+function assigned(given: int?): int {
+    let x = given;
     x = 7;
     return x + 1
 }
@@ -60,7 +63,8 @@ function name(x: int | str | bool): str {
     }
     return (x + 1).toString()
 }
-function reset(x: str?): int {
+function reset(given: str?): int {
+    let x = given;
     if(x == null) {
         return 0
     }

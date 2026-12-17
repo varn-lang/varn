@@ -1,2 +1,2 @@
 // expect: error[VN3001]
-function f(x: int?, y: int?): int { x ??= y; return x }
+function f(given: int?, y: int?): int { let x = given; x ??= y; return x }

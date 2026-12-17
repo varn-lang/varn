@@ -187,6 +187,7 @@ impl<'r> Checker<'r> {
             let sym = bind.arena.get(id);
             let what = match sym.kind {
                 vn_sem::symbol::SymbolKind::Const => Some("constant"),
+                vn_sem::symbol::SymbolKind::Parameter => Some("parameter"),
                 vn_sem::symbol::SymbolKind::Class => Some("class"),
                 vn_sem::symbol::SymbolKind::Enum => Some("enum"),
                 vn_sem::symbol::SymbolKind::Var
@@ -194,7 +195,6 @@ impl<'r> Checker<'r> {
                 | vn_sem::symbol::SymbolKind::Function
                 | vn_sem::symbol::SymbolKind::Interface
                 | vn_sem::symbol::SymbolKind::TypeAlias
-                | vn_sem::symbol::SymbolKind::Parameter
                 | vn_sem::symbol::SymbolKind::Property
                 | vn_sem::symbol::SymbolKind::Method
                 | vn_sem::symbol::SymbolKind::TypeParameter
@@ -207,8 +207,13 @@ impl<'r> Checker<'r> {
                     Diagnostic::error(
                         ErrorCode::NotAssignable,
                         format!(
-                            "cannot reassign to {what} '{}'",
-                            bind.interner.resolve(name)
+                            "cannot reassign to {what} '{}'{}",
+                            bind.interner.resolve(name),
+                            if sym.kind == vn_sem::symbol::SymbolKind::Parameter {
+                                ": a parameter is a constant, bind a `let` copy or return a new value"
+                            } else {
+                                ""
+                            }
                         ),
                     )
                     .with_range(range),

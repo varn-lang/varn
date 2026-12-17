@@ -1,0 +1,6 @@
+// expect: error[VN3005]
+function count(n: int): int {
+    n++;
+    return n;
+}
+print(count(1));
