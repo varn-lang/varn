@@ -1,0 +1,77 @@
+import { describe, it, expect } from "std:test";
+
+struct Percent {
+    value: int;
+
+    constructor(value: int) {
+        if(value < 0 || value > 100) {
+            throw new RangeError("percent out of range");
+        }
+        this.value = value;
+    }
+
+    plus(other: Percent): Percent {
+        return new Percent(this.value + other.value);
+    }
+}
+
+struct Span {
+    from: Percent;
+    to: Percent;
+}
+
+function build(value: int): str {
+    try {
+        return new Percent(value).value.toString();
+    } catch(e) {
+        return e is RangeError ? "rejected" : "other";
+    }
+}
+
+await describe("a struct that declares its constructor keeps its invariant", async () => {
+    await it("the constructor runs on new", async () => {
+        expect(build(50)).toBe("50");
+        expect(build(101)).toBe("rejected");
+        expect(build(-1)).toBe("rejected");
+    });
+
+    await it("with builds the new value through the constructor", async () => {
+        const half = new Percent(50);
+        expect((half with { value: 60 }).value).toBe(60);
+        expect(() => half with { value: 500 }).toThrow("percent out of range");
+    });
+
+    await it("a field update builds the new value through the constructor", async () => {
+        let level = new Percent(10);
+        level.value = 20;
+        expect(level.value).toBe(20);
+        expect(() => {
+            level.value = 200;
+        }).toThrow("percent out of range");
+        expect(level.value).toBe(20);
+    });
+
+    await it("an object literal of the struct type builds it through the constructor", async () => {
+        const ok: Percent = { value: 5 };
+        expect(ok.value).toBe(5);
+        expect(() => {
+            const bad: Percent = { value: 500 };
+            expect(bad.value).toBe(0);
+        }).toThrow("percent out of range");
+    });
+
+    await it("a nested field update checks the inner struct", async () => {
+        let span = new Span(new Percent(1), new Percent(2));
+        span.to.value = 9;
+        expect(span.to.value).toBe(9);
+        expect(() => {
+            span.to.value = 900;
+        }).toThrow("percent out of range");
+    });
+
+    await it("equality compares the fields and methods build new values", async () => {
+        expect(new Percent(10) == new Percent(10)).toBe(true);
+        expect(new Percent(10).plus(new Percent(5)).value).toBe(15);
+        expect(() => new Percent(60).plus(new Percent(60))).toThrow("percent out of range");
+    });
+});

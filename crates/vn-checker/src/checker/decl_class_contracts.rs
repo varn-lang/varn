@@ -226,6 +226,77 @@ impl<'r> Checker<'r> {
         }
     }
 
+    pub(super) fn check_struct_constructor(
+        &mut self,
+        c: &vn_core::ast::ClassDecl,
+        bind: &BindResult,
+    ) {
+        if !c.is_struct {
+            return;
+        }
+        let Some((params, range)) = c.body.iter().find_map(|member| match member {
+            ClassMember::Constructor { params, range, .. } => Some((params, range)),
+            ClassMember::Field { .. }
+            | ClassMember::Method { .. }
+            | ClassMember::Property { .. }
+            | ClassMember::Getter { .. }
+            | ClassMember::Setter { .. } => None,
+        }) else {
+            return;
+        };
+        let fields: Vec<_> = c
+            .body
+            .iter()
+            .filter_map(|member| match member {
+                ClassMember::Field { key, type_ann, .. } => Some((*key, type_ann)),
+                ClassMember::Constructor { .. }
+                | ClassMember::Method { .. }
+                | ClassMember::Property { .. }
+                | ClassMember::Getter { .. }
+                | ClassMember::Setter { .. } => None,
+            })
+            .collect();
+        let matches_fields = params.len() == fields.len()
+            && params.iter().zip(&fields).all(|(param, (key, field_ty))| {
+                let vn_core::ast::Pattern::Identifier { name, .. } = &param.pattern else {
+                    return false;
+                };
+                *name == *key
+                    && !param.is_rest
+                    && !param.is_optional
+                    && param.default.is_none()
+                    && param.type_ann.as_ref().is_some_and(|ann| {
+                        self.resolve_type_node_cached(ann, bind)
+                            == self.resolve_type_node_cached(field_ty, bind)
+                    })
+            });
+        if matches_fields {
+            return;
+        }
+        let signature = fields
+            .iter()
+            .map(|(key, field_ty)| {
+                let ty = self.resolve_type_node_cached(field_ty, bind);
+                format!(
+                    "{}: {}",
+                    bind.interner.resolve(*key),
+                    ty.display(&self.ty_table, &bind.interner)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::InvalidConstructor,
+                "the constructor of a struct takes its fields, in order and with their types: `with` and field updates call it to build the new value",
+            )
+            .with_range(*range)
+            .with_suggestion(vn_core::Suggestion::new(format!(
+                "write `constructor({signature})`"
+            ))),
+        );
+    }
+
     pub(super) fn check_member_names(&mut self, c: &vn_core::ast::ClassDecl, bind: &BindResult) {
         let mut seen: Vec<(vn_core::Atom, bool, u8)> = Vec::new();
         let positional = c.positional_constructor();

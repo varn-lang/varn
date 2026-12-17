@@ -879,6 +879,8 @@ tests/string-length-chars.test.vn|type parameter|0|0|1
 tests/string-order.test.vn|type parameter|0|0|1
 tests/strings.test.vn|boxed|1|0|0
 tests/strings.test.vn|type parameter|0|0|1
+tests/struct-constructor-keeps-its-invariant.test.vn|runtime|2|0|1
+tests/struct-constructor-keeps-its-invariant.test.vn|type parameter|0|0|1
 tests/struct-literals.test.vn|type parameter|4|0|5
 tests/struct-literals.test.vn|union|2|0|0
 tests/struct.test.vn|interface|1|0|0

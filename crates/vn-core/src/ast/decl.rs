@@ -167,7 +167,12 @@ pub struct PositionalConstructor {
 
 impl ClassDecl {
     pub fn positional_constructor(&self) -> Option<PositionalConstructor> {
-        if !self.is_struct {
+        if !self.is_struct
+            || self
+                .body
+                .iter()
+                .any(|m| matches!(m, ClassMember::Constructor { .. }))
+        {
             return None;
         }
         let mut params = Vec::new();

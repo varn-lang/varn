@@ -13,13 +13,9 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 - **Interfaces nominales en el checker.** Las cumplen solo las clases y los structs que las declaran con `implements`.
 - **Un campo de `class` es inmutable por defecto y `mut` lo abre.** `struct`, records y tuplas no llevan modificador de campo: manda el enlace. `readonly` queda solo en posición de tipo.
 - **`Json.parse<T>` decodifica a un tipo cerrado; `Json.parseValue` lee un árbol `JsonValue`**, un enum inmutable. Ningún texto decodificado nace sin tipo.
+- **Un `struct` puede declarar su constructor** y así proteger un invariante: toma sus campos en orden, y `new`, `with`, la actualización de un campo y el literal con tipo struct lo ejecutan. Decodificar a un struct así es un error.
 - **`readonly T[]`, `ReadonlyMap` y `ReadonlySet` son vistas de solo lectura.** No garantizan que otro alias no mute el contenido.
 - **`tokens.json` se genera desde `vn-core`** (`xtask/src/syntax.rs`).
-
-## Hueco abierto, sin diseño cerrado
-
-- **Un `struct` no puede proteger un invariante.** No tiene constructor, así que no existe un tipo de valor validado (por ejemplo, un porcentaje entre 0 y 100). Swift, Kotlin y C# lo permiten.
-- Cualquier solución tiene que mantener la propiedad de que `with` no puede romper el invariante.
 
 ## Orden de ejecución
 

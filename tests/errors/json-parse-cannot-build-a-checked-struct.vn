@@ -1,0 +1,15 @@
+// expect: error[VN3014]
+import { Json } from "std:encoding";
+struct Percent {
+    value: int;
+    constructor(value: int) {
+        if(value > 100) {
+            throw new RangeError("out of range");
+        }
+        this.value = value;
+    }
+}
+class Gauge {
+    constructor(public level: Percent) {}
+}
+const gauge = Json.parse<Gauge>("{\"level\":{\"value\":500}}");

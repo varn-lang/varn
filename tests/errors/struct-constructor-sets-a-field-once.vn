@@ -1,0 +1,8 @@
+// expect: error[VN3005]
+struct Once {
+    a: int;
+    constructor(a: int) {
+        this.a = a;
+        this.a = a + 1;
+    }
+}

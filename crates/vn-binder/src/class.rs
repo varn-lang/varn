@@ -1,6 +1,6 @@
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
-use vn_core::ast::ClassDecl;
+use vn_core::ast::{ClassDecl, ClassMember};
 use vn_core::{Atom, TypeKind};
 use vn_sem::symbol::{Symbol, SymbolKind};
 use vn_sem::types::DeclKind;
@@ -171,6 +171,10 @@ impl<'r> super::Binder<'r> {
             is_readonly: false,
             is_override: false,
             is_struct: c.is_struct,
+            declares_constructor: c
+                .body
+                .iter()
+                .any(|m| matches!(m, ClassMember::Constructor { .. })),
             symbol_id: None,
             ..Default::default()
         };

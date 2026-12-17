@@ -327,6 +327,16 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   `struct-field-takes-no-readonly.vn`, `record-member-takes-no-mut.vn`).
 - Un campo `mut` cumple un miembro de interfaz inmutable o `mut`; uno inmutable no cumple
   un miembro `mut` (`immutable-field-breaks-mut-contract.vn`).
+- Un `struct` sin constructor propio tiene como constructor sus campos, en orden. Con
+  uno propio protege un invariante: sus parámetros son los campos, en orden y con su
+  tipo, y lo ejecutan `new`, `with`, la actualización de un campo y el literal de tipo
+  struct (`struct-constructor-keeps-its-invariant.test.vn`,
+  `struct-constructor-takes-its-fields-in-order.vn`,
+  `struct-constructor-assigns-every-field.vn`, `struct-constructor-sets-a-field-once.vn`,
+  `struct-constructor-is-public.vn`, `struct-declares-one-constructor.vn`).
+- Decodificar (`Json.parse<T>`, `Csv.parse<T>`) no ejecuta constructores, así que un tipo
+  que contiene un struct con constructor propio no se decodifica: se decodifica el dato
+  y se construye con `new` (`json-parse-cannot-build-a-checked-struct.vn`).
 - `private` y `protected` en un constructor se cumplen: `new` desde fuera y `super(...)`
   hacia un constructor privado son errores
   (`private-constructor-called-outside.vn`, `protected-constructor-called-outside.vn`,

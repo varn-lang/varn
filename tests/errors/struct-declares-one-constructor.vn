@@ -1,0 +1,10 @@
+// expect: error[VN2007]
+struct Twice {
+    a: int;
+    constructor(a: int) {
+        this.a = a;
+    }
+    constructor(a: int) {
+        this.a = a;
+    }
+}

@@ -55,21 +55,37 @@ fn fields_of(class: &ClassDecl, is_static: bool) -> Vec<Field> {
         .body
         .iter()
         .filter_map(|member| {
-            let ClassMember::Property {
-                key,
-                type_ann,
-                init,
-                modifiers,
-                range,
-                ..
-            } = member
-            else {
-                return None;
+            let (key, type_ann, init, modifiers, range) = match member {
+                ClassMember::Property {
+                    key,
+                    type_ann,
+                    init,
+                    modifiers,
+                    range,
+                    ..
+                } => (key, type_ann.as_ref(), init, modifiers.clone(), range),
+                ClassMember::Field {
+                    key,
+                    type_ann,
+                    default,
+                    range,
+                    ..
+                } => (
+                    key,
+                    Some(type_ann),
+                    default,
+                    vn_core::ast::operators::Modifiers::default(),
+                    range,
+                ),
+                ClassMember::Constructor { .. }
+                | ClassMember::Method { .. }
+                | ClassMember::Getter { .. }
+                | ClassMember::Setter { .. } => return None,
             };
             if modifiers.is_static != is_static || modifiers.is_abstract || modifiers.is_declare {
                 return None;
             }
-            let ann: Option<&TypeNode> = type_ann.as_ref();
+            let ann: Option<&TypeNode> = type_ann;
             let required = init.is_none() && ann.is_some_and(|a| !admits_null(&a.kind));
             Some(Field {
                 name: *key,
@@ -90,15 +106,29 @@ impl<'r> Checker<'r> {
         let mut initialized: FxHashSet<Atom> = FxHashSet::default();
         let mut declared: rustc_hash::FxHashMap<Atom, SourceRange> = rustc_hash::FxHashMap::default();
         for member in &class.body {
-            let ClassMember::Property {
-                key,
-                init,
-                modifiers,
-                key_range,
-                ..
-            } = member
-            else {
-                continue;
+            let (key, init, modifiers, key_range) = match member {
+                ClassMember::Property {
+                    key,
+                    init,
+                    modifiers,
+                    key_range,
+                    ..
+                } => (key, init, modifiers.clone(), key_range),
+                ClassMember::Field {
+                    key,
+                    default,
+                    key_range,
+                    ..
+                } => (
+                    key,
+                    default,
+                    vn_core::ast::operators::Modifiers::default(),
+                    key_range,
+                ),
+                ClassMember::Constructor { .. }
+                | ClassMember::Method { .. }
+                | ClassMember::Getter { .. }
+                | ClassMember::Setter { .. } => continue,
             };
             if modifiers.is_static
                 || modifiers.is_abstract
@@ -148,7 +178,10 @@ impl<'r> Checker<'r> {
     }
 
     pub(super) fn check_class_fields(&mut self, class: &ClassDecl, bind: &BindResult) {
-        if class.modifiers.is_declare || class.modifiers.is_native {
+        if class.modifiers.is_declare
+            || class.modifiers.is_native
+            || (class.is_struct && class.positional_constructor().is_some())
+        {
             return;
         }
         let fields = fields_of(class, false);

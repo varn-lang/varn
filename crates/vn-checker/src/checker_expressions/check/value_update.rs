@@ -32,6 +32,9 @@ impl<'r> Checker<'r> {
             return false;
         };
         let object = *object;
+        if self.cursor.in_constructor && matches!(arena.expr(object).kind, ExprKind::This) {
+            return false;
+        }
         if self.is_index_access(rec, target, bind) {
             let object_ty = self.infer_type(rec, object, bind);
             if matches!(self.ty_table.get(object_ty.0), TypeKind::Tuple(_)) {

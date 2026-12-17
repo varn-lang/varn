@@ -1,0 +1,7 @@
+// expect: error[VN2002]
+struct Hidden {
+    a: int;
+    private constructor(a: int) {
+        this.a = a;
+    }
+}

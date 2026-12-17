@@ -100,6 +100,7 @@ crate::named_enum! {
         YieldOutsideGenerator = 4124 => "yield-outside-generator",
         InvalidModifier = 4125 => "invalid-modifier",
         UnreachableCatchClause = 4126 => "unreachable-catch-clause",
+        InvalidConstructor = 4127 => "invalid-constructor",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",

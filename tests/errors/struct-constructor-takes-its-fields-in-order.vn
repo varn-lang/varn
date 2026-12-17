@@ -1,0 +1,9 @@
+// expect: error[VN4127]
+struct Pair {
+    a: int;
+    b: str;
+    constructor(b: str, a: int) {
+        this.a = a;
+        this.b = b;
+    }
+}

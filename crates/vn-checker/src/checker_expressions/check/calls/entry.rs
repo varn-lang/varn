@@ -203,6 +203,15 @@ impl<'r> Checker<'r> {
                         .with_range(*range),
                     );
                 }
+                if self.reaches_checked_struct(result, bind) {
+                    self.emit(
+                        Diagnostic::error(
+                            ErrorCode::InvalidAsCast,
+                            "decoding cannot build a struct that checks its own fields: its constructor would not run; decode the data into a `type` and build the struct with `new`",
+                        )
+                        .with_range(*range),
+                    );
+                }
                 if self.reaches_unknown(result) {
                     self.emit(
                         Diagnostic::error(

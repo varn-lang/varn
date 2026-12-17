@@ -87,10 +87,27 @@ pub fn parse_struct_decl(s: &mut TokenStream, decorators: Vec<Decorator>) -> PRe
                     range: field_range,
                 });
             }
-            ClassMember::Constructor { .. } => {
-                return Err(ParseError::invalid(
-                    "a struct has no constructor: its fields, in order, are its constructor",
-                ));
+            ClassMember::Constructor {
+                visibility,
+                range: constructor_range,
+                ..
+            } if visibility.is_some() => {
+                s.push_error(
+                    "the constructor of a struct is public: `with` and field updates call it"
+                        .to_owned(),
+                    constructor_range,
+                );
+            }
+            constructor @ ClassMember::Constructor { .. } => {
+                if body
+                    .iter()
+                    .any(|m| matches!(m, ClassMember::Constructor { .. }))
+                {
+                    return Err(ParseError::invalid(
+                        "a struct declares at most one constructor".to_owned(),
+                    ));
+                }
+                body.push(constructor);
             }
             ClassMember::Setter { .. } => {
                 return Err(ParseError::invalid(

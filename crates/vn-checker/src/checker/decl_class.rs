@@ -63,6 +63,7 @@ impl<'r> Checker<'r> {
         );
         self.check_construction_dispatch(c, &superclass_members, bind);
         self.check_member_names(c, bind);
+        self.check_struct_constructor(c, bind);
         self.check_abstract_members(c, &superclass_members, bind);
         let outer_super = std::mem::replace(&mut self.cursor.super_reachable, true);
         let injected: Vec<Arc<str>> = c

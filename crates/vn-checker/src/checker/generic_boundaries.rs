@@ -48,6 +48,38 @@ impl Checker<'_> {
         false
     }
 
+    pub(crate) fn reaches_checked_struct(&self, ty: Type, bind: &BindResult) -> bool {
+        use vn_sem::types::{ClassMemberKind, DeclKind, TypeContext};
+        let view = vn_sem::bind::BindView::new(bind, self.resolver);
+        let mut pending = vec![ty];
+        let mut seen = BTreeSet::new();
+        while let Some(ty) = pending.pop() {
+            if !seen.insert(ty.0) {
+                continue;
+            }
+            if let TypeKind::Named(name, origin) | TypeKind::Generic(name, _, origin) =
+                self.ty_table.get(ty.0)
+            {
+                let name = self.resolve_bind_atom(bind, name);
+                let origin = origin.map(|o| self.resolve_bind_atom(bind, o));
+                if let Some(entry) = view.class_entry(&name, origin.as_deref()) {
+                    if entry.is_struct && entry.declares_constructor {
+                        return true;
+                    }
+                    pending.extend(
+                        view.type_members(DeclKind::Class, &name, origin.as_deref())
+                            .into_iter()
+                            .flatten()
+                            .filter(|m| !m.is_static && m.kind == ClassMemberKind::Property)
+                            .map(|m| m.ty),
+                    );
+                }
+            }
+            pending.extend(ty.components(&self.ty_table));
+        }
+        false
+    }
+
     pub(crate) fn reaches_unknown(&self, ty: Type) -> bool {
         let mut pending = vec![ty];
         let mut seen = BTreeSet::new();
