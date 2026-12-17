@@ -241,6 +241,11 @@ pub fn parse_enum_decl(s: &mut TokenStream) -> PResult<EnumDecl> {
                     | TokenKind::Readonly
                     | TokenKind::Mut
                     | TokenKind::Out
+                    | TokenKind::Keyof
+                    | TokenKind::Infer
+                    | TokenKind::Satisfies
+                    | TokenKind::Meta
+                    | TokenKind::Unique
                     | TokenKind::Declare
                     | TokenKind::Native
                     | TokenKind::Extends

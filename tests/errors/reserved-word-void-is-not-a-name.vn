@@ -1,0 +1,2 @@
+// expect: error[VN2001]
+const void = 1;

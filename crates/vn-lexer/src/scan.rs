@@ -154,6 +154,11 @@ fn parse_num_lexeme(kind: vn_core::TokenKind, lexeme: &str) -> Option<vn_core::P
         | TokenKind::Readonly
         | TokenKind::Mut
         | TokenKind::Out
+        | TokenKind::Keyof
+        | TokenKind::Infer
+        | TokenKind::Satisfies
+        | TokenKind::Meta
+        | TokenKind::Unique
         | TokenKind::Declare
         | TokenKind::Native
         | TokenKind::Extends

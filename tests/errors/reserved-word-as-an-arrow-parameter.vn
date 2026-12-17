@@ -1,0 +1,4 @@
+// expect: error[VN2001]
+// expect: error[VN2002]
+// expect: error[VN2002]
+const f = (while: int) => 1;

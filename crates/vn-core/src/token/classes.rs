@@ -1,4 +1,5 @@
 use super::kind::TokenKind;
+use super::word_class::WordClass;
 
 impl TokenKind {
     pub fn angle_pieces(self) -> &'static [TokenKind] {
@@ -19,8 +20,12 @@ impl TokenKind {
         }
     }
 
-    pub fn is_keyword(self) -> bool {
-        (self as u32) >= (TokenKind::Let as u32) && (self as u32) <= (TokenKind::Match as u32)
+    pub const fn is_keyword(self) -> bool {
+        self.word_class().is_some()
+    }
+
+    pub const fn is_reserved(self) -> bool {
+        matches!(self.word_class(), Some(WordClass::Reserved))
     }
 
     pub fn is_literal(self) -> bool {
@@ -83,39 +88,7 @@ impl TokenKind {
         )
     }
 
-    pub fn can_be_identifier(self) -> bool {
-        if self == TokenKind::Identifier {
-            return true;
-        }
-
-        matches!(
-            self,
-            TokenKind::Get
-                | TokenKind::Set
-                | TokenKind::Async
-                | TokenKind::Await
-                | TokenKind::Yield
-                | TokenKind::Type
-                | TokenKind::Of
-                | TokenKind::As
-                | TokenKind::From
-                | TokenKind::Static
-                | TokenKind::Abstract
-                | TokenKind::Override
-                | TokenKind::Readonly
-                | TokenKind::Mut
-                | TokenKind::Out
-                | TokenKind::Declare
-                | TokenKind::Native
-                | TokenKind::Is
-                | TokenKind::On
-                | TokenKind::Namespace
-                | TokenKind::Extension
-                | TokenKind::Constructor
-                | TokenKind::Placeholder
-                | TokenKind::Public
-                | TokenKind::Private
-                | TokenKind::Protected
-        )
+    pub const fn can_be_identifier(self) -> bool {
+        matches!(self, TokenKind::Identifier) || matches!(self.word_class(), Some(WordClass::Soft))
     }
 }

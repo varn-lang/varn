@@ -169,6 +169,11 @@ pub(super) fn parse_match_pattern(s: &mut TokenStream) -> PResult<MatchPattern> 
         | TokenKind::Readonly
         | TokenKind::Mut
         | TokenKind::Out
+        | TokenKind::Keyof
+        | TokenKind::Infer
+        | TokenKind::Satisfies
+        | TokenKind::Meta
+        | TokenKind::Unique
         | TokenKind::Declare
         | TokenKind::Native
         | TokenKind::Extends

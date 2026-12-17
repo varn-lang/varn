@@ -23,7 +23,7 @@ use crate::types::parse_operand_type;
 use arrow_lookahead::could_be_arrow;
 use arrow_parse::try_parse_arrow;
 use vn_core::ast::{ExprId, ExprKind};
-use vn_core::{ContextualKeyword, TokenKind};
+use vn_core::TokenKind;
 
 pub fn parse_expr(s: &mut TokenStream) -> PResult<ExprId> {
     parse_assign_expr(s)
@@ -170,9 +170,7 @@ pub(super) fn parse_binary_expr(s: &mut TokenStream, min_prec: Prec) -> PResult<
             continue;
         }
 
-        if kind == TokenKind::Identifier
-            && ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Satisfies)
-        {
+        if kind == TokenKind::Satisfies {
             return Err(ParseError::invalid(
                 vn_core::ForeignForm::SatisfiesOperator.message(),
             ));

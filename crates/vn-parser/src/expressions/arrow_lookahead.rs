@@ -175,6 +175,11 @@ fn paren_leads_to_arrow(s: &TokenStream) -> bool {
                                 | TokenKind::Readonly
                                 | TokenKind::Mut
                                 | TokenKind::Out
+                                | TokenKind::Keyof
+                                | TokenKind::Infer
+                                | TokenKind::Satisfies
+                                | TokenKind::Meta
+                                | TokenKind::Unique
                                 | TokenKind::Declare
                                 | TokenKind::Native
                                 | TokenKind::Extends
@@ -329,6 +334,11 @@ fn paren_leads_to_arrow(s: &TokenStream) -> bool {
             | TokenKind::Readonly
             | TokenKind::Mut
             | TokenKind::Out
+            | TokenKind::Keyof
+            | TokenKind::Infer
+            | TokenKind::Satisfies
+            | TokenKind::Meta
+            | TokenKind::Unique
             | TokenKind::Declare
             | TokenKind::Native
             | TokenKind::Extends

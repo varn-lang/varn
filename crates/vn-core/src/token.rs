@@ -1,9 +1,9 @@
 mod classes;
-mod contextual;
 mod kind;
 mod lexeme;
 mod table;
+mod word_class;
 
-pub use contextual::ContextualKeyword;
 pub use kind::TokenKind;
 pub use lexeme::{ParsedNumber, Token};
+pub use word_class::WordClass;

@@ -7,7 +7,7 @@ use vn_core::ast::{
     InterfaceDecl, InterfaceMember, NamespaceDecl, QualifiedName, StmtKind, TypeAliasDecl,
     TypeNode, TypeParam,
 };
-use vn_core::{Atom, ContextualKeyword, ErrorCode, LangPrimitive, TokenKind, TypeKind};
+use vn_core::{Atom, ErrorCode, LangPrimitive, TokenKind, TypeKind};
 
 pub fn parse_interface_decl(s: &mut TokenStream) -> PResult<InterfaceDecl> {
     let range = s.range();
@@ -189,9 +189,7 @@ pub fn parse_type_alias_decl(s: &mut TokenStream) -> PResult<Decl> {
 
     s.expect(TokenKind::Eq)?;
 
-    let alias = if ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Unique)
-        && s.peek_kind(1) != TokenKind::Semicolon
-    {
+    let alias = if s.check(TokenKind::Unique) && s.peek_kind(1) != TokenKind::Semicolon {
         parse_unique_base(s, id, &type_params)?
     } else {
         parse_type(s)?

@@ -210,6 +210,11 @@ pub fn parse_stmt_or_decl_inner(s: &mut TokenStream) -> PResult<StmtId> {
         | TokenKind::Readonly
         | TokenKind::Mut
         | TokenKind::Out
+        | TokenKind::Keyof
+        | TokenKind::Infer
+        | TokenKind::Satisfies
+        | TokenKind::Meta
+        | TokenKind::Unique
         | TokenKind::Declare
         | TokenKind::Native
         | TokenKind::Extends

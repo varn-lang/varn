@@ -138,6 +138,11 @@ fn is_type_head(kind: K) -> bool {
             | K::From
             | K::On
             | K::Out
+            | K::Keyof
+            | K::Infer
+            | K::Satisfies
+            | K::Meta
+            | K::Unique
             | K::Mut
             | K::Native
             | K::RAngle

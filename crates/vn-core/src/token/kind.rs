@@ -157,6 +157,16 @@ pub enum TokenKind {
     Mut = 153,
 
     Out = 154,
+
+    Keyof = 155,
+
+    Infer = 156,
+
+    Satisfies = 157,
+
+    Meta = 158,
+
+    Unique = 159,
 }
 
 impl TokenKind {
@@ -313,6 +323,11 @@ impl TokenKind {
             152 => TokenKind::RawStr,
             153 => TokenKind::Mut,
             154 => TokenKind::Out,
+            155 => TokenKind::Keyof,
+            156 => TokenKind::Infer,
+            157 => TokenKind::Satisfies,
+            158 => TokenKind::Meta,
+            159 => TokenKind::Unique,
             _ => TokenKind::Dynamic,
         }
     }

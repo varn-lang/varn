@@ -1,7 +1,7 @@
 use crate::error::{PResult, ParseError};
 use crate::stream::TokenStream;
 use vn_core::ast::{FnTypeParam, NameSegment, QualifiedName, TypeNode};
-use vn_core::{ContextualKeyword, TokenKind, TypeKind};
+use vn_core::{TokenKind, TypeKind};
 
 pub(crate) fn parse_primary_type(
     s: &mut TokenStream,
@@ -14,31 +14,29 @@ pub(crate) fn parse_primary_type(
             super::composite::parse_template_literal_type(s)
         }
 
+        TokenKind::Keyof => {
+            s.advance();
+            let inner = super::suffixes::parse_array_type(s, super::TypeContext::Annotation)?;
+            s.push_error(
+                vn_core::ForeignForm::KeyofType.message(),
+                s.span_from(range),
+            );
+            Ok(inner)
+        }
+
+        TokenKind::Infer if s.peek_kind(1) == TokenKind::Identifier => {
+            s.advance();
+            let name_range = s.range();
+            let name = s.consume_name();
+            let full_range = s.span_from(range);
+            s.push_error(vn_core::ForeignForm::InferType.message(), full_range);
+            Ok(s.type_node(
+                full_range,
+                TypeKind::Named(QualifiedName::single(name, name_range), ()),
+            ))
+        }
+
         TokenKind::Identifier => {
-            if ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Keyof) {
-                s.advance();
-                let inner = super::suffixes::parse_array_type(s, super::TypeContext::Annotation)?;
-                s.push_error(
-                    vn_core::ForeignForm::KeyofType.message(),
-                    s.span_from(range),
-                );
-                return Ok(inner);
-            }
-
-            if ContextualKeyword::of(s.lexeme()) == Some(ContextualKeyword::Infer)
-                && s.peek_kind(1) == TokenKind::Identifier
-            {
-                s.advance();
-                let name_range = s.range();
-                let name = s.consume_name();
-                let full_range = s.span_from(range);
-                s.push_error(vn_core::ForeignForm::InferType.message(), full_range);
-                return Ok(s.type_node(
-                    full_range,
-                    TypeKind::Named(QualifiedName::single(name, name_range), ()),
-                ));
-            }
-
             let mut segments = Vec::new();
             loop {
                 let segment_range = s.range();
@@ -192,6 +190,10 @@ pub(crate) fn parse_primary_type(
         | TokenKind::Readonly
         | TokenKind::Mut
         | TokenKind::Out
+        | TokenKind::Infer
+        | TokenKind::Satisfies
+        | TokenKind::Meta
+        | TokenKind::Unique
         | TokenKind::Native
         | TokenKind::Constructor => {
             let name = s.consume_name();

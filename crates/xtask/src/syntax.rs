@@ -1,16 +1,16 @@
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use vn_core::{ContextualKeyword, TokenKind};
+use vn_core::{TokenKind, WordClass};
 
 const LEXER_PROBE_FILE: &str = "syntax-probe.vn";
 
-fn keywords() -> BTreeSet<&'static str> {
-    TokenKind::KEYWORDS.iter().map(|(_, text)| *text).collect()
-}
-
-fn contextual_keywords() -> BTreeSet<&'static str> {
-    ContextualKeyword::ALL.iter().map(|kw| kw.name()).collect()
+fn words(class: WordClass) -> BTreeSet<&'static str> {
+    TokenKind::KEYWORDS
+        .iter()
+        .filter(|(kind, _)| kind.word_class() == Some(class))
+        .map(|(_, text)| *text)
+        .collect()
 }
 
 fn operators() -> BTreeSet<&'static str> {
@@ -42,8 +42,8 @@ fn lexer_disagreements() -> Vec<String> {
 
 fn table() -> Value {
     json!({
-        "keywords": keywords(),
-        "contextual_keywords": contextual_keywords(),
+        "reserved": words(WordClass::Reserved),
+        "soft": words(WordClass::Soft),
         "operators": operators(),
     })
 }

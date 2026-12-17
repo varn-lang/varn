@@ -140,6 +140,11 @@ pub(super) fn literal_receiver(state: &DocumentState, tok: &TokenRecord) -> Opti
         | TokenKind::Readonly
         | TokenKind::Mut
         | TokenKind::Out
+        | TokenKind::Keyof
+        | TokenKind::Infer
+        | TokenKind::Satisfies
+        | TokenKind::Meta
+        | TokenKind::Unique
         | TokenKind::Declare
         | TokenKind::Native
         | TokenKind::Extends

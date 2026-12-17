@@ -171,6 +171,11 @@ pub fn parse_block(s: &mut TokenStream) -> PResult<StmtId> {
                         | TokenKind::Readonly
                         | TokenKind::Mut
                         | TokenKind::Out
+                        | TokenKind::Keyof
+                        | TokenKind::Infer
+                        | TokenKind::Satisfies
+                        | TokenKind::Meta
+                        | TokenKind::Unique
                         | TokenKind::Native
                         | TokenKind::Extends
                         | TokenKind::Implements

@@ -212,7 +212,7 @@ fn count_external_references(
 
 fn entry_guards(state: &DocumentState) -> Vec<Range> {
     use vn_core::ast::MetaProperty;
-    use vn_core::{ContextualKeyword, TokenKind};
+    use vn_core::TokenKind;
     let tokens = &state.tokens;
     let text = |i: usize| crate::document::token_lexeme(&state.source, &tokens[i]);
     tokens
@@ -221,7 +221,7 @@ fn entry_guards(state: &DocumentState) -> Vec<Range> {
         .filter(|(i, w)| {
             w[0].kind == TokenKind::Import
                 && w[1].kind == TokenKind::Dot
-                && ContextualKeyword::of(text(i + 2)) == Some(ContextualKeyword::Meta)
+                && w[2].kind == TokenKind::Meta
                 && w[3].kind == TokenKind::Dot
                 && MetaProperty::of(text(i + 4)) == Some(MetaProperty::Main)
         })

@@ -24,6 +24,11 @@ pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
                     | TokenKind::Readonly
                     | TokenKind::Mut
                     | TokenKind::Out
+                    | TokenKind::Keyof
+                    | TokenKind::Infer
+                    | TokenKind::Satisfies
+                    | TokenKind::Meta
+                    | TokenKind::Unique
                     | TokenKind::Declare
             )
         {
@@ -225,6 +230,11 @@ pub(super) fn parse_member_mods(s: &mut TokenStream) -> Modifiers {
             | TokenKind::Native
             | TokenKind::Mut
             | TokenKind::Out
+            | TokenKind::Keyof
+            | TokenKind::Infer
+            | TokenKind::Satisfies
+            | TokenKind::Meta
+            | TokenKind::Unique
             | TokenKind::Extends
             | TokenKind::Implements
             | TokenKind::Get

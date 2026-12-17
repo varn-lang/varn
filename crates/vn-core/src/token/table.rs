@@ -1,29 +1,43 @@
 use super::kind::TokenKind;
+use super::word_class::WordClass;
 
 macro_rules! token_table {
     (
-        keywords { $($kw_kind:ident => $kw_text:literal,)* }
+        reserved { $($r_kind:ident => $r_text:literal,)* }
+        soft { $($s_kind:ident => $s_text:literal,)* }
         punctuation { $($p_kind:ident => $p_text:literal,)* }
         named { $($n_kind:ident => $n_text:literal,)* }
         unnamed { $($u_kind:ident,)* }
     ) => {
         impl TokenKind {
-            pub const KEYWORDS: &'static [(TokenKind, &'static str)] =
-                &[$((TokenKind::$kw_kind, $kw_text),)*];
+            pub const KEYWORDS: &'static [(TokenKind, &'static str)] = &[
+                $((TokenKind::$r_kind, $r_text),)*
+                $((TokenKind::$s_kind, $s_text),)*
+            ];
 
             pub const PUNCTUATION: &'static [(TokenKind, &'static str)] =
                 &[$((TokenKind::$p_kind, $p_text),)*];
 
             pub fn keyword(text: &str) -> Option<TokenKind> {
                 match text {
-                    $($kw_text => Some(TokenKind::$kw_kind),)*
+                    $($r_text => Some(TokenKind::$r_kind),)*
+                    $($s_text => Some(TokenKind::$s_kind),)*
                     _ => None,
+                }
+            }
+
+            pub const fn word_class(self) -> Option<WordClass> {
+                match self {
+                    $(TokenKind::$r_kind => Some(WordClass::Reserved),)*
+                    $(TokenKind::$s_kind => Some(WordClass::Soft),)*
+                    $(TokenKind::$p_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
                 }
             }
 
             pub const fn keyword_text(self) -> Option<&'static str> {
                 match self {
-                    $(TokenKind::$kw_kind => Some($kw_text),)*
+                    $(TokenKind::$r_kind => Some($r_text),)*
+                    $(TokenKind::$s_kind => Some($s_text),)*
                     $(TokenKind::$p_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
                 }
             }
@@ -31,13 +45,14 @@ macro_rules! token_table {
             pub const fn punctuation_text(self) -> Option<&'static str> {
                 match self {
                     $(TokenKind::$p_kind => Some($p_text),)*
-                    $(TokenKind::$kw_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
+                    $(TokenKind::$r_kind)|* $(| TokenKind::$s_kind)* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
                 }
             }
 
             pub const fn as_str(self) -> &'static str {
                 match self {
-                    $(TokenKind::$kw_kind => $kw_text,)*
+                    $(TokenKind::$r_kind => $r_text,)*
+                    $(TokenKind::$s_kind => $s_text,)*
                     $(TokenKind::$p_kind => $p_text,)*
                     $(TokenKind::$n_kind => $n_text,)*
                     $(TokenKind::$u_kind)|* => crate::UNKNOWN,
@@ -48,7 +63,7 @@ macro_rules! token_table {
 }
 
 token_table! {
-    keywords {
+    reserved {
         Let => "let",
         Const => "const",
         Var => "var",
@@ -56,11 +71,7 @@ token_table! {
         Class => "class",
         Struct => "struct",
         Interface => "interface",
-        Type => "type",
         Enum => "enum",
-        Namespace => "namespace",
-        Extension => "extension",
-        On => "on",
         If => "if",
         Else => "else",
         Switch => "switch",
@@ -80,40 +91,51 @@ token_table! {
         With => "with",
         Import => "import",
         Export => "export",
-        From => "from",
-        As => "as",
-        Async => "async",
-        Await => "await",
-        Yield => "yield",
         New => "new",
         This => "this",
         Super => "super",
         Delete => "delete",
         In => "in",
-        Of => "of",
         Void => "void",
-        Is => "is",
         True => "true",
         False => "false",
         Null => "null",
-        Public => "public",
-        Private => "private",
-        Protected => "protected",
+        Extends => "extends",
+        Implements => "implements",
+        Match => "match",
+    }
+    soft {
+        Type => "type",
+        Namespace => "namespace",
+        Extension => "extension",
+        On => "on",
+        From => "from",
+        As => "as",
+        Of => "of",
+        Is => "is",
         Static => "static",
         Abstract => "abstract",
         Override => "override",
-        Readonly => "readonly",
         Mut => "mut",
         Out => "out",
         Declare => "declare",
         Native => "native",
-        Extends => "extends",
-        Implements => "implements",
         Get => "get",
         Set => "set",
         Constructor => "constructor",
-        Match => "match",
         Placeholder => "_",
+        Keyof => "keyof",
+        Infer => "infer",
+        Satisfies => "satisfies",
+        Meta => "meta",
+        Unique => "unique",
+        Async => "async",
+        Await => "await",
+        Yield => "yield",
+        Public => "public",
+        Private => "private",
+        Protected => "protected",
+        Readonly => "readonly",
     }
     punctuation {
         LParen => "(",

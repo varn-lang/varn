@@ -92,17 +92,6 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 
 **Referencia:** `serde_json::Value`, `Codable` de Swift, `JsonElement` de kotlinx.serialization.
 
-## 10. Un solo mecanismo de palabras suaves
-
-**Hoy:**
-- Hay dos mecanismos: `ContextualKeyword`, que es un identificador comparado por texto, y 26 palabras clave que `TokenKind::can_be_identifier()` acepta como identificador (`await`, `is`, `as`, `type`, `mut`, `of`...).
-- `tokens.json` llama "keywords" a palabras que no son reservadas.
-
-**Regla:**
-- Cada palabra tiene una sola categoría en la tabla de `vn-core`: reservada, suave o foránea.
-- El lexer, el parser y `tokens.json` leen esa categoría.
-- Test: toda reservada se rechaza como identificador, y toda suave se acepta.
-
 ## Hueco abierto, sin diseño cerrado
 
 - **Un `struct` no puede proteger un invariante.** No tiene constructor, así que no existe un tipo de valor validado (por ejemplo, un porcentaje entre 0 y 100). Swift, Kotlin y C# lo permiten.
@@ -119,7 +108,7 @@ Resultado de una auditoría (2026-12-17) hecha ejecutando `vn` y leyendo el chec
 7. (hecho) `unknown` y `Error`.
 8. `JsonValue`.
 9. (hecho) Mutadores `void`.
-10. Palabras suaves.
+10. (hecho) Palabras suaves.
 
 **Cómo se trabaja cada punto:**
 - Cada punto es un commit atómico (Ley 9).

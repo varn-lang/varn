@@ -170,6 +170,11 @@ pub fn build_signature_help(state: &DocumentState, line: u32, col: u32) -> Optio
             | TokenKind::Readonly
             | TokenKind::Mut
             | TokenKind::Out
+            | TokenKind::Keyof
+            | TokenKind::Infer
+            | TokenKind::Satisfies
+            | TokenKind::Meta
+            | TokenKind::Unique
             | TokenKind::Declare
             | TokenKind::Native
             | TokenKind::Extends

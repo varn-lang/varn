@@ -40,7 +40,7 @@ pub fn resolve_token(state: &DocumentState, tok: &TokenRecord, ctx: &TokenContex
         | Super | Delete | In | Of | Is | Public | Private | Protected | Static | Abstract
         | Override | Readonly | Mut | Out | Declare | Native | Extends | Implements | Get | Set
         | Constructor | Match | At | Hash | Backslash | Newline | Whitespace | Placeholder
-        | RawStr => {}
+        | RawStr | Keyof | Infer | Satisfies | Meta | Unique => {}
     }
 
     if tok.kind == Identifier

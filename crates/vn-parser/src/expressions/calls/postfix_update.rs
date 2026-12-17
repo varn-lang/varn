@@ -173,6 +173,11 @@ pub(super) fn parse_postfix_expr(s: &mut TokenStream) -> PResult<ExprId> {
             | TokenKind::Readonly
             | TokenKind::Mut
             | TokenKind::Out
+            | TokenKind::Keyof
+            | TokenKind::Infer
+            | TokenKind::Satisfies
+            | TokenKind::Meta
+            | TokenKind::Unique
             | TokenKind::Declare
             | TokenKind::Native
             | TokenKind::Extends

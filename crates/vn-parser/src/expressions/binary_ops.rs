@@ -136,6 +136,11 @@ pub(crate) fn token_to_binary_op(kind: TokenKind) -> Option<BinOp> {
         | TokenKind::Readonly
         | TokenKind::Mut
         | TokenKind::Out
+        | TokenKind::Keyof
+        | TokenKind::Infer
+        | TokenKind::Satisfies
+        | TokenKind::Meta
+        | TokenKind::Unique
         | TokenKind::Declare
         | TokenKind::Native
         | TokenKind::Extends

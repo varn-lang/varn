@@ -239,6 +239,11 @@ fn find_rparen_col_on_line(state: &DocumentState, line: u32, after_col: u32) -> 
             | vn_core::TokenKind::Readonly
             | vn_core::TokenKind::Mut
             | vn_core::TokenKind::Out
+            | vn_core::TokenKind::Keyof
+            | vn_core::TokenKind::Infer
+            | vn_core::TokenKind::Satisfies
+            | vn_core::TokenKind::Meta
+            | vn_core::TokenKind::Unique
             | vn_core::TokenKind::Declare
             | vn_core::TokenKind::Native
             | vn_core::TokenKind::Extends

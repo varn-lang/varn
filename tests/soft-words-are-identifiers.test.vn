@@ -1,0 +1,446 @@
+import { describe, it, expect } from "std:test";
+
+function use_get(get: int): int {
+    const copy = get + 1;
+    return copy;
+}
+
+function use_set(set: int): int {
+    const copy = set + 1;
+    return copy;
+}
+
+function use_type(type: int): int {
+    const copy = type + 1;
+    return copy;
+}
+
+function use_of(of: int): int {
+    const copy = of + 1;
+    return copy;
+}
+
+function use_as(as: int): int {
+    const copy = as + 1;
+    return copy;
+}
+
+function use_from(from: int): int {
+    const copy = from + 1;
+    return copy;
+}
+
+function use_static(static: int): int {
+    const copy = static + 1;
+    return copy;
+}
+
+function use_abstract(abstract: int): int {
+    const copy = abstract + 1;
+    return copy;
+}
+
+function use_override(override: int): int {
+    const copy = override + 1;
+    return copy;
+}
+
+function use_mut(mut: int): int {
+    const copy = mut + 1;
+    return copy;
+}
+
+function use_out(out: int): int {
+    const copy = out + 1;
+    return copy;
+}
+
+function use_declare(declare: int): int {
+    const copy = declare + 1;
+    return copy;
+}
+
+function use_native(native: int): int {
+    const copy = native + 1;
+    return copy;
+}
+
+function use_is(is: int): int {
+    const copy = is + 1;
+    return copy;
+}
+
+function use_on(on: int): int {
+    const copy = on + 1;
+    return copy;
+}
+
+function use_namespace(namespace: int): int {
+    const copy = namespace + 1;
+    return copy;
+}
+
+function use_extension(extension: int): int {
+    const copy = extension + 1;
+    return copy;
+}
+
+function use_constructor(constructor: int): int {
+    const copy = constructor + 1;
+    return copy;
+}
+
+function use_keyof(keyof: int): int {
+    const copy = keyof + 1;
+    return copy;
+}
+
+function use_infer(infer: int): int {
+    const copy = infer + 1;
+    return copy;
+}
+
+function use_satisfies(satisfies: int): int {
+    const copy = satisfies + 1;
+    return copy;
+}
+
+function use_meta(meta: int): int {
+    const copy = meta + 1;
+    return copy;
+}
+
+function use_unique(unique: int): int {
+    const copy = unique + 1;
+    return copy;
+}
+
+await describe("a soft word is an identifier", async () => {
+    await it("get names a parameter, a local and a field", async () => {
+        expect(use_get(1)).toBe(2);
+        let get = 5;
+        const next = get + 1;
+        expect(next).toBe(6);
+    });
+    await it("set names a parameter, a local and a field", async () => {
+        expect(use_set(1)).toBe(2);
+        let set = 5;
+        const next = set + 1;
+        expect(next).toBe(6);
+    });
+    await it("type names a parameter, a local and a field", async () => {
+        expect(use_type(1)).toBe(2);
+        let type = 5;
+        const next = type + 1;
+        expect(next).toBe(6);
+    });
+    await it("of names a parameter, a local and a field", async () => {
+        expect(use_of(1)).toBe(2);
+        let of = 5;
+        const next = of + 1;
+        expect(next).toBe(6);
+    });
+    await it("as names a parameter, a local and a field", async () => {
+        expect(use_as(1)).toBe(2);
+        let as = 5;
+        const next = as + 1;
+        expect(next).toBe(6);
+    });
+    await it("from names a parameter, a local and a field", async () => {
+        expect(use_from(1)).toBe(2);
+        let from = 5;
+        const next = from + 1;
+        expect(next).toBe(6);
+    });
+    await it("static names a parameter, a local and a field", async () => {
+        expect(use_static(1)).toBe(2);
+        let static = 5;
+        const next = static + 1;
+        expect(next).toBe(6);
+    });
+    await it("abstract names a parameter, a local and a field", async () => {
+        expect(use_abstract(1)).toBe(2);
+        let abstract = 5;
+        const next = abstract + 1;
+        expect(next).toBe(6);
+    });
+    await it("override names a parameter, a local and a field", async () => {
+        expect(use_override(1)).toBe(2);
+        let override = 5;
+        const next = override + 1;
+        expect(next).toBe(6);
+    });
+    await it("mut names a parameter, a local and a field", async () => {
+        expect(use_mut(1)).toBe(2);
+        let mut = 5;
+        const next = mut + 1;
+        expect(next).toBe(6);
+    });
+    await it("out names a parameter, a local and a field", async () => {
+        expect(use_out(1)).toBe(2);
+        let out = 5;
+        const next = out + 1;
+        expect(next).toBe(6);
+    });
+    await it("declare names a parameter, a local and a field", async () => {
+        expect(use_declare(1)).toBe(2);
+        let declare = 5;
+        const next = declare + 1;
+        expect(next).toBe(6);
+    });
+    await it("native names a parameter, a local and a field", async () => {
+        expect(use_native(1)).toBe(2);
+        let native = 5;
+        const next = native + 1;
+        expect(next).toBe(6);
+    });
+    await it("is names a parameter, a local and a field", async () => {
+        expect(use_is(1)).toBe(2);
+        let is = 5;
+        const next = is + 1;
+        expect(next).toBe(6);
+    });
+    await it("on names a parameter, a local and a field", async () => {
+        expect(use_on(1)).toBe(2);
+        let on = 5;
+        const next = on + 1;
+        expect(next).toBe(6);
+    });
+    await it("namespace names a parameter, a local and a field", async () => {
+        expect(use_namespace(1)).toBe(2);
+        let namespace = 5;
+        const next = namespace + 1;
+        expect(next).toBe(6);
+    });
+    await it("extension names a parameter, a local and a field", async () => {
+        expect(use_extension(1)).toBe(2);
+        let extension = 5;
+        const next = extension + 1;
+        expect(next).toBe(6);
+    });
+    await it("constructor names a parameter, a local and a field", async () => {
+        expect(use_constructor(1)).toBe(2);
+        let constructor = 5;
+        const next = constructor + 1;
+        expect(next).toBe(6);
+    });
+    await it("keyof names a parameter, a local and a field", async () => {
+        expect(use_keyof(1)).toBe(2);
+        let keyof = 5;
+        const next = keyof + 1;
+        expect(next).toBe(6);
+    });
+    await it("infer names a parameter, a local and a field", async () => {
+        expect(use_infer(1)).toBe(2);
+        let infer = 5;
+        const next = infer + 1;
+        expect(next).toBe(6);
+    });
+    await it("satisfies names a parameter, a local and a field", async () => {
+        expect(use_satisfies(1)).toBe(2);
+        let satisfies = 5;
+        const next = satisfies + 1;
+        expect(next).toBe(6);
+    });
+    await it("meta names a parameter, a local and a field", async () => {
+        expect(use_meta(1)).toBe(2);
+        let meta = 5;
+        const next = meta + 1;
+        expect(next).toBe(6);
+    });
+    await it("unique names a parameter, a local and a field", async () => {
+        expect(use_unique(1)).toBe(2);
+        let unique = 5;
+        const next = unique + 1;
+        expect(next).toBe(6);
+    });
+});
+
+await describe("a soft word names a field and a member", async () => {
+    await it("get is an object key, a member and a destructured key", async () => {
+        const holder = { get: 7 };
+        expect(holder.get).toBe(7);
+        const { get: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("set is an object key, a member and a destructured key", async () => {
+        const holder = { set: 7 };
+        expect(holder.set).toBe(7);
+        const { set: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("type is an object key, a member and a destructured key", async () => {
+        const holder = { type: 7 };
+        expect(holder.type).toBe(7);
+        const { type: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("of is an object key, a member and a destructured key", async () => {
+        const holder = { of: 7 };
+        expect(holder.of).toBe(7);
+        const { of: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("as is an object key, a member and a destructured key", async () => {
+        const holder = { as: 7 };
+        expect(holder.as).toBe(7);
+        const { as: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("from is an object key, a member and a destructured key", async () => {
+        const holder = { from: 7 };
+        expect(holder.from).toBe(7);
+        const { from: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("static is an object key, a member and a destructured key", async () => {
+        const holder = { static: 7 };
+        expect(holder.static).toBe(7);
+        const { static: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("abstract is an object key, a member and a destructured key", async () => {
+        const holder = { abstract: 7 };
+        expect(holder.abstract).toBe(7);
+        const { abstract: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("override is an object key, a member and a destructured key", async () => {
+        const holder = { override: 7 };
+        expect(holder.override).toBe(7);
+        const { override: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("mut is an object key, a member and a destructured key", async () => {
+        const holder = { mut: 7 };
+        expect(holder.mut).toBe(7);
+        const { mut: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("out is an object key, a member and a destructured key", async () => {
+        const holder = { out: 7 };
+        expect(holder.out).toBe(7);
+        const { out: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("declare is an object key, a member and a destructured key", async () => {
+        const holder = { declare: 7 };
+        expect(holder.declare).toBe(7);
+        const { declare: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("native is an object key, a member and a destructured key", async () => {
+        const holder = { native: 7 };
+        expect(holder.native).toBe(7);
+        const { native: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("is is an object key, a member and a destructured key", async () => {
+        const holder = { is: 7 };
+        expect(holder.is).toBe(7);
+        const { is: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("on is an object key, a member and a destructured key", async () => {
+        const holder = { on: 7 };
+        expect(holder.on).toBe(7);
+        const { on: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("namespace is an object key, a member and a destructured key", async () => {
+        const holder = { namespace: 7 };
+        expect(holder.namespace).toBe(7);
+        const { namespace: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("extension is an object key, a member and a destructured key", async () => {
+        const holder = { extension: 7 };
+        expect(holder.extension).toBe(7);
+        const { extension: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("constructor is an object key, a member and a destructured key", async () => {
+        const holder = { constructor: 7 };
+        expect(holder.constructor).toBe(7);
+        const { constructor: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("_ is an object key, a member and a destructured key", async () => {
+        const holder = { _: 7 };
+        expect(holder._).toBe(7);
+        const { _: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("keyof is an object key, a member and a destructured key", async () => {
+        const holder = { keyof: 7 };
+        expect(holder.keyof).toBe(7);
+        const { keyof: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("infer is an object key, a member and a destructured key", async () => {
+        const holder = { infer: 7 };
+        expect(holder.infer).toBe(7);
+        const { infer: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("satisfies is an object key, a member and a destructured key", async () => {
+        const holder = { satisfies: 7 };
+        expect(holder.satisfies).toBe(7);
+        const { satisfies: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("meta is an object key, a member and a destructured key", async () => {
+        const holder = { meta: 7 };
+        expect(holder.meta).toBe(7);
+        const { meta: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("unique is an object key, a member and a destructured key", async () => {
+        const holder = { unique: 7 };
+        expect(holder.unique).toBe(7);
+        const { unique: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("async is an object key, a member and a destructured key", async () => {
+        const holder = { async: 7 };
+        expect(holder.async).toBe(7);
+        const { async: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("await is an object key, a member and a destructured key", async () => {
+        const holder = { await: 7 };
+        expect(holder.await).toBe(7);
+        const { await: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("yield is an object key, a member and a destructured key", async () => {
+        const holder = { yield: 7 };
+        expect(holder.yield).toBe(7);
+        const { yield: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("readonly is an object key, a member and a destructured key", async () => {
+        const holder = { readonly: 7 };
+        expect(holder.readonly).toBe(7);
+        const { readonly: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("public is an object key, a member and a destructured key", async () => {
+        const holder = { public: 7 };
+        expect(holder.public).toBe(7);
+        const { public: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("private is an object key, a member and a destructured key", async () => {
+        const holder = { private: 7 };
+        expect(holder.private).toBe(7);
+        const { private: taken } = holder;
+        expect(taken).toBe(7);
+    });
+    await it("protected is an object key, a member and a destructured key", async () => {
+        const holder = { protected: 7 };
+        expect(holder.protected).toBe(7);
+        const { protected: taken } = holder;
+        expect(taken).toBe(7);
+    });
+});

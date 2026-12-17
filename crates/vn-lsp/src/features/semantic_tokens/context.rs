@@ -292,6 +292,11 @@ fn soft_as_identifier(
             | TokenKind::Get
             | TokenKind::Set
             | TokenKind::Out
+            | TokenKind::Keyof
+            | TokenKind::Infer
+            | TokenKind::Satisfies
+            | TokenKind::Meta
+            | TokenKind::Unique
             | TokenKind::Mut
             | TokenKind::Type
             | TokenKind::Declare

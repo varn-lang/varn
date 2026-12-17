@@ -91,7 +91,7 @@ pub use numeric::{
 pub use numeric_conv::{float_to_int, NumericDomain, ValueConv};
 pub use runtime_kind::{FieldAccess, FieldKind, RuntimeKind};
 pub use term::{chalk, chalk_fmt, Chalk};
-pub use token::{ContextualKeyword, ParsedNumber, Token, TokenKind};
+pub use token::{ParsedNumber, Token, TokenKind, WordClass};
 pub use trivia::{Trivia, TriviaKind};
 pub use type_desc::TypeDesc;
 

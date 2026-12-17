@@ -216,6 +216,12 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   y el literal queda como `Error` para que ningún mensaje nombre un tipo que no se
   escribió (`empty-array-needs-element-type.vn`, `empty-array-in-a-condition.vn`,
   `empty-array-passed-as-unknown.vn`, `empty-array-assigned-to-unknown.vn`).
+- Cada palabra tiene una sola categoría en la tabla de `vn-core`: reservada, suave o
+  foránea. Una reservada no nombra nada (`reserved-word-*.vn`); una suave nombra
+  parámetros, variables, campos y miembros, y es palabra clave solo donde el parser
+  la espera (`soft-words-are-identifiers.test.vn`); una foránea es un identificador al
+  que el parser le contesta con la forma de Varn (`ForeignForm`). `tokens.json` se
+  genera de esa tabla.
 - Un parámetro es una constante: no se reasigna, ni se actualizan los campos de uno
   que es un valor. Se parte de una copia `let` o se devuelve un valor nuevo con
   `with`; un parámetro de referencia sí deja mutar su objeto
