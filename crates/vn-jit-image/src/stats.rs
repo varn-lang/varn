@@ -43,6 +43,7 @@ pub struct JitStatsSnapshot {
     pub total_compile_time_ns: u64,
 
     pub backend_time_ns: u64,
+    pub stall_time_ns: u64,
     pub total_code_size_bytes: u64,
     pub jit_runs: u64,
     pub jit_cached: u64,
@@ -107,6 +108,7 @@ pub struct JitStats {
     pub gate_rejected: AtomicU64,
     pub total_compile_time_ns: AtomicU64,
     pub backend_time_ns: AtomicU64,
+    pub stall_time_ns: AtomicU64,
     pub total_code_size_bytes: AtomicU64,
     pub jit_runs: AtomicU64,
     pub jit_cached: AtomicU64,
@@ -123,6 +125,7 @@ impl JitStats {
             gate_rejected: AtomicU64::new(0),
             total_compile_time_ns: AtomicU64::new(0),
             backend_time_ns: AtomicU64::new(0),
+            stall_time_ns: AtomicU64::new(0),
             total_code_size_bytes: AtomicU64::new(0),
             jit_runs: AtomicU64::new(0),
             jit_cached: AtomicU64::new(0),
@@ -138,6 +141,7 @@ impl JitStats {
         self.gate_rejected.store(0, Ordering::Relaxed);
         self.total_compile_time_ns.store(0, Ordering::Relaxed);
         self.backend_time_ns.store(0, Ordering::Relaxed);
+        self.stall_time_ns.store(0, Ordering::Relaxed);
         self.total_code_size_bytes.store(0, Ordering::Relaxed);
         self.jit_runs.store(0, Ordering::Relaxed);
         self.jit_cached.store(0, Ordering::Relaxed);
@@ -153,6 +157,7 @@ impl JitStats {
             gate_rejected: self.gate_rejected.load(Ordering::Relaxed),
             total_compile_time_ns: self.total_compile_time_ns.load(Ordering::Relaxed),
             backend_time_ns: self.backend_time_ns.load(Ordering::Relaxed),
+            stall_time_ns: self.stall_time_ns.load(Ordering::Relaxed),
             total_code_size_bytes: self.total_code_size_bytes.load(Ordering::Relaxed),
             jit_runs: self.jit_runs.load(Ordering::Relaxed),
             jit_cached: self.jit_cached.load(Ordering::Relaxed),

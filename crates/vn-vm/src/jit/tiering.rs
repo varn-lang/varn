@@ -1,8 +1,10 @@
 use crate::closure::VmClosure;
-use crate::exec::engine::Engine;
+use crate::exec::engine::{Engine, Tiered};
 use crate::settings::ExecSettings;
 use vn_types::ssa::CompileKind;
-use vn_types::{FunctionProto, InstalledEntry, LoopsCode, OsrLookup, ResumeCode};
+use vn_types::{
+    CodeState, FunctionProto, InstalledEntry, LoopsCode, OsrLookup, PendingCompile, ResumeCode,
+};
 
 impl VmClosure {
     fn tier_threshold(proto: &FunctionProto, settings: &ExecSettings) -> u32 {
@@ -48,70 +50,96 @@ impl VmClosure {
 
     pub(crate) fn compile_jit(&self, engine: &Engine, settings: &ExecSettings) {
         let epoch = crate::clif_link::current_epoch();
-        if self.proto.jit_failed.get() || epoch == 0 {
+        let proto = &self.proto;
+        if proto.jit_failed.get()
+            || epoch == 0
+            || (proto.jit_entry.get().is_some() && proto.jit_epoch.get() == epoch)
+        {
             return;
         }
-
-        let previous = if self.proto.jit_entry.get().is_some() {
-            if self.proto.jit_epoch.get() == epoch {
-                return;
+        let pending = proto
+            .jit_pending
+            .borrow()
+            .as_ref()
+            .filter(|(at, _)| *at == epoch)
+            .map(|(_, job)| job.clone());
+        if pending.as_ref().is_some_and(|job| job.in_flight()) {
+            return;
+        }
+        match self.tier(engine, settings, CompileKind::Call, pending.as_deref()) {
+            Tiered::Pending(job) => *proto.jit_pending.borrow_mut() = Some((epoch, job)),
+            Tiered::Ready(compiled) => self.publish(compiled, epoch, settings),
+            Tiered::Failed => {
+                proto.jit_pending.take();
+                proto.jit_failed.set(true);
+                if let Some(previous) = self.withdraw() {
+                    crate::clif_link::retire_code(previous.0, previous.1);
+                }
             }
-            let old_epoch = self.proto.jit_epoch.get();
-            self.proto
-                .jit_code
-                .borrow_mut()
-                .take()
-                .map(|code| (old_epoch, code))
-        } else {
-            None
-        };
-        let helpers = super::table_build::build_jit_helpers(settings);
-        let linker = crate::clif_link::CtxLinker;
+        }
+    }
+
+    fn tier(
+        &self,
+        engine: &Engine,
+        settings: &ExecSettings,
+        kind: CompileKind,
+        pending: Option<&dyn PendingCompile>,
+    ) -> Tiered {
         let _compiling = crate::cpu_profile::Activity::compiling();
-        match engine.tiering.compile(
+        let started = std::time::Instant::now();
+        let tiered = engine.tiering.compile(
             &self.proto,
             &self.constants,
-            helpers,
-            &linker,
-            CompileKind::Call,
-        ) {
-            Ok(compiled) => {
-                self.proto.jit_epoch.set(epoch);
-                self.proto.jit_entry.set(Some(compiled.entry));
-                *self.proto.jit_code.borrow_mut() = Some(compiled.code);
+            super::table_build::build_jit_helpers(settings),
+            &crate::clif_link::CtxLinker,
+            kind,
+            pending,
+        );
+        vn_jit_image::JIT_STATS.stall_time_ns.fetch_add(
+            started.elapsed().as_nanos() as u64,
+            std::sync::atomic::Ordering::Relaxed,
+        );
+        tiered
+    }
 
-                self.proto.jit_native_sig.set(compiled.native_sig);
-                self.proto.jit_native.set(compiled.native);
-                self.proto.jit_host.set(compiled.host);
-                crate::clif_link::register_compiled(&self.proto, previous);
-                if let Some(path) = &settings.jit_syms {
-                    use std::io::Write;
-                    if let Ok(mut file) = std::fs::OpenOptions::new()
-                        .create(true)
-                        .append(true)
-                        .open(path)
-                    {
-                        let _ = writeln!(
-                            file,
-                            "{:x} {:x} {:x} {}",
-                            compiled.entry as usize,
-                            compiled.native,
-                            compiled.host,
-                            self.proto.name.as_deref().unwrap_or("<main>")
-                        );
-                    }
-                }
-            }
-            Err(_) => {
-                self.proto.jit_failed.set(true);
-                self.proto.jit_entry.set(None);
-                self.proto.jit_native.set(0);
-                self.proto.jit_native_sig.set(0);
-                self.proto.jit_host.set(0);
-                self.proto.jit_epoch.set(0);
-                if let Some((old_epoch, code)) = previous {
-                    crate::clif_link::retire_code(old_epoch, code);
-                }
+    fn withdraw(&self) -> Option<(u64, std::rc::Rc<dyn std::any::Any>)> {
+        let proto = &self.proto;
+        let epoch = proto.jit_epoch.get();
+        proto.jit_entry.set(None);
+        proto.jit_native.set(0);
+        proto.jit_native_sig.set(0);
+        proto.jit_host.set(0);
+        proto.jit_epoch.set(0);
+        proto.jit_code.borrow_mut().take().map(|code| (epoch, code))
+    }
+
+    fn publish(&self, compiled: vn_jit_image::Compiled, epoch: u64, settings: &ExecSettings) {
+        let previous = self.withdraw();
+        let proto = &self.proto;
+        proto.jit_pending.take();
+        proto.jit_epoch.set(epoch);
+        proto.jit_entry.set(Some(compiled.entry));
+        *proto.jit_code.borrow_mut() = Some(compiled.code);
+        proto.jit_native_sig.set(compiled.native_sig);
+        proto.jit_native.set(compiled.native);
+        proto.jit_host.set(compiled.host);
+        crate::clif_link::register_compiled(proto, previous);
+        if let Some(path) = &settings.jit_syms {
+            use std::io::Write;
+            if let Ok(mut file) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+            {
+                let _ = writeln!(
+                    file,
+                    "{:x} {:x} {:x} {}",
+                    compiled.entry as usize,
+                    compiled.native,
+                    compiled.host,
+                    proto.name.as_deref().unwrap_or("<main>")
+                );
             }
         }
     }
@@ -131,17 +159,25 @@ impl VmClosure {
             .ssa
             .get()
             .is_some_and(|ssa| ssa.is_resume_entry(req.ip));
-        let found = if resume {
-            proto.resume_lookup(req.ip, epoch)
-        } else {
-            proto.loops_lookup(req.ip, epoch)
+        let lookup = || {
+            if resume {
+                proto.resume_lookup(req.ip, epoch)
+            } else {
+                proto.loops_lookup(req.ip, epoch)
+            }
         };
-        match found {
+        let pending = match lookup() {
             OsrLookup::Ready(entry) => return Some(entry),
             OsrLookup::Unavailable => return None,
-            OsrLookup::Uncompiled => {}
-        }
-        if !resume && (proto.is_generator || proto.is_async) {
+            OsrLookup::Uncompiled => None,
+            OsrLookup::Pending(job) => {
+                if job.in_flight() {
+                    return None;
+                }
+                Some(job)
+            }
+        };
+        if pending.is_none() && !resume && (proto.is_generator || proto.is_async) {
             return None;
         }
 
@@ -150,44 +186,45 @@ impl VmClosure {
         } else {
             CompileKind::Loops
         };
-        let helpers = super::table_build::build_jit_helpers(settings);
-        let linker = crate::clif_link::CtxLinker;
-        let _compiling = crate::cpu_profile::Activity::compiling();
-        let compiled = engine
-            .tiering
-            .compile(proto, &self.constants, helpers, &linker, kind)
-            .ok();
-        let entries = compiled.as_ref().map(|c| c.loop_entries.clone());
-        let installed = compiled.map(|c| {
-            debug_assert_eq!(c.native, 0, "osr lowering must not publish a native entry");
-            InstalledEntry {
-                entry: c.entry,
-                code: c.code,
+        let tiered = self.tier(engine, settings, kind, pending.as_deref());
+        let ready = matches!(tiered, Tiered::Ready(_));
+        let state = match tiered {
+            Tiered::Pending(job) => CodeState::Pending(job),
+            Tiered::Failed => CodeState::Failed,
+            Tiered::Ready(compiled) => {
+                debug_assert_eq!(
+                    compiled.native, 0,
+                    "osr lowering must not publish a native entry"
+                );
+                CodeState::Ready((
+                    InstalledEntry {
+                        entry: compiled.entry,
+                        code: compiled.code,
+                    },
+                    compiled.loop_entries,
+                ))
             }
-        });
-        let available = installed.is_some();
+        };
         if resume {
+            let state = match state {
+                CodeState::Pending(job) => CodeState::Pending(job),
+                CodeState::Failed => CodeState::Failed,
+                CodeState::Ready((installed, _)) => CodeState::Ready(installed),
+            };
             proto.remember_resume(ResumeCode {
                 ip: req.ip,
                 epoch,
-                installed,
+                state,
             });
         } else {
-            *proto.jit_loops.borrow_mut() = Some(LoopsCode {
-                epoch,
-                installed: installed.zip(entries),
-            });
+            *proto.jit_loops.borrow_mut() = Some(LoopsCode { epoch, state });
         }
-        if available {
+        if ready {
             crate::clif_link::register_compiled(proto, None);
         }
-        match if resume {
-            proto.resume_lookup(req.ip, epoch)
-        } else {
-            proto.loops_lookup(req.ip, epoch)
-        } {
+        match lookup() {
             OsrLookup::Ready(entry) => Some(entry),
-            OsrLookup::Unavailable | OsrLookup::Uncompiled => None,
+            OsrLookup::Uncompiled | OsrLookup::Pending(_) | OsrLookup::Unavailable => None,
         }
     }
 }

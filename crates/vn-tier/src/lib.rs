@@ -1,10 +1,11 @@
+mod background;
 mod code_cache;
 
 pub use code_cache::{configure, jit_cache_mode, register_code_store, CodeStore};
 
-use vn_jit_image::{Compiled, EpochSource, JitHelpers};
+use vn_jit_image::{EpochSource, JitHelpers};
 use vn_types::{FunctionProto, VmValue};
-use vn_vm::Tiering;
+use vn_vm::{Tiered, Tiering};
 
 pub struct JitTiering;
 
@@ -26,7 +27,8 @@ impl Tiering for JitTiering {
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
         kind: vn_types::ssa::CompileKind,
-    ) -> Result<Compiled, String> {
-        code_cache::compile(proto, constants, helpers, epochs, kind)
+        pending: Option<&dyn vn_types::PendingCompile>,
+    ) -> Tiered {
+        code_cache::compile(proto, constants, helpers, epochs, kind, pending)
     }
 }

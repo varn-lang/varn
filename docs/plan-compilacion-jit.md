@@ -64,43 +64,31 @@ trabajo. El coste de compilación restante lo atacan las fases 2 y 3.
 medible en los tres benchmarks que pierden; ningún benchmark en empate o ganado empeora
 fuera de su banda (`PRACTICAL_BAND = 0.05`).
 
-## Fase 3: compilar en un hilo de fondo
+## Fase 3: compilar en un hilo de fondo (hecha)
 
-**Diseño.** El intérprete sigue ejecutando mientras Cranelift compila; al terminar, la
-función se publica y la siguiente entrada u OSR la usa.
+El hilo de ejecución sigue interpretando mientras un pool compila, e instala el código en
+la siguiente entrada u OSR que lo consulta.
 
-1. **Separar el contenido inmutable del estado mutable del proto.** Hoy `FunctionProto`
-   mezcla bytecode, SSA y constantes con `Cell`/`RefCell`/`Rc` (cachés, contadores,
-   `jit_entry`). Se define `ProtoSnapshot: Send + Sync` con lo que el JIT lee (SSA portable,
-   constantes serializables, `import_layouts`, `param_kinds`, `register_meta`) y se deja
-   el estado mutable solo en el hilo propietario.
-2. **Constantes.** `constants: &[VmValue]` contiene valores del heap. El snapshot lleva
-   una forma portable (índices y literales); lo que requiera dirección del heap se resuelve
-   con relocs (`AbsSym`) al instalar, en el hilo propietario, como ya hace
-   `vn_jit_image::install`.
-3. **Cola de compilación.** Un pool de hilos (tamaño `min(núcleos/4, 4)`, configurable) con
-   cola de prioridad por contador de calentamiento. `lower()` es puro sobre el snapshot y
-   devuelve `CodeImage`; `install` sigue en el hilo de ejecución.
-4. **Publicación.** El hilo de ejecución sondea la cola de resultados en las mismas
-   entradas donde hoy decide compilar (`hot_jit_fn`, `request_osr`) e instala sin bloquear.
-   Mientras no hay código, sigue en el intérprete.
-5. **Épocas y retiro.** El resultado lleva la época con que se pidió; si cambió, se
-   descarta. `retire_code` no cambia.
-6. **Determinismo.** El código generado depende solo del snapshot, no del orden de
-   llegada. Los tests con JIT usan un modo `VN_JIT_SYNC=1` (compilación síncrona, hoy)
-   y la suite corre en ambos.
-7. **Procesos cortos.** Si el programa termina antes de que la cola drene, se descarta sin
-   esperar. Con la caché persistente activa, los resultados se guardan al terminar cada uno.
+- **Snapshot.** El worker recibe el proto serializado con postcard (la misma forma que ya
+  era la clave de la caché), las constantes como bits (`VmValue` es `Copy`; lo que apunta
+  al heap se resuelve con relocs al instalar), los helpers y el tipo de compilación. No se
+  introduce un `ProtoSnapshot` aparte: los bytes del proto ya son esa forma inmutable.
+- **Cola.** `vn-tier/src/background.rs`: `núcleos/4` hilos, entre 1 y 4, orden FIFO.
+- **Handle.** El proto guarda un `Rc<dyn PendingCompile>`; si cambia la época o el proto
+  muere, el handle se suelta y el resultado se descarta. No hay tabla global.
+- **Síncrono.** `VN_JIT_SYNC=1` compila en el hilo de ejecución; `verify` lo corre como
+  cuadrante QY. Las entradas de reanudación (`CompileKind::Resume`) compilan siempre en
+  síncrono.
+- **Caché.** El worker persiste cada imagen al terminarla.
+- **Medida.** `compile in run` pasa a ser el tiempo que el hilo de ejecución gasta
+  compilando e instalando.
 
-**Criterio de aceptación.** `compile in run` en el hilo de ejecución baja a ~0 en
-`http_routing`, `json_api_payloads` y `matrix`; el tiempo de pared baja o empata; sin
-condiciones de carrera (suite repetida, GC stress, `VN_JIT_SYNC=1` y asíncrono dan la
-misma salida).
+**Desviaciones.** La cola no tiene prioridad por calentamiento ni tamaño configurable. Los
+pasos (a)–(c) van en un solo commit: por separado, (a) y (b) no tenían consumidor. El paso
+(d) no cambia umbrales: `VN_JIT_OSR` en 50, 100 y 300 queda dentro del ruido.
 
-**Riesgos.** Es el cambio mayor: toca el modelo de propiedad del proto. Se hace en pasos
-que compilan y pasan tests cada uno: (a) snapshot + `lower` sobre snapshot, aún síncrono;
-(b) cola y pool; (c) publicación asíncrona; (d) ajuste de umbrales de calentamiento, que
-cambian cuando la compilación deja de bloquear.
+**Resultados** (pared p50 frente a la línea base previa al plan): `http_routing` −10 a
+−12 %, `json_api_payloads` −9 %, `task_spawn` −9 %; `matrix` +1 a +2 ms; el resto, ruido.
 
 ## Orden y compromisos
 

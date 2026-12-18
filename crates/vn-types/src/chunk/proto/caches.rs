@@ -3,16 +3,17 @@ use std::sync::Arc;
 
 use super::super::inline_cache::{DirectCallSlot, FeedbackVector, PolyICSlot};
 use super::super::pool::PoolEntry;
-use super::definition::{FunctionProto, OsrLookup, ResumeCode};
+use super::definition::{CodeState, FunctionProto, OsrLookup, ResumeCode};
 
 impl FunctionProto {
     pub fn loops_lookup(&self, ip: usize, epoch: u64) -> OsrLookup {
         match &*self.jit_loops.borrow() {
-            Some(code) if code.epoch == epoch => match &code.installed {
-                Some((installed, ips)) if ips.iter().any(|&at| at as usize == ip) => {
+            Some(code) if code.epoch == epoch => match &code.state {
+                CodeState::Pending(job) => OsrLookup::Pending(job.clone()),
+                CodeState::Ready((installed, ips)) if ips.iter().any(|&at| at as usize == ip) => {
                     OsrLookup::Ready(installed.entry)
                 }
-                Some(_) | None => OsrLookup::Unavailable,
+                CodeState::Ready(_) | CodeState::Failed => OsrLookup::Unavailable,
             },
             Some(_) | None => OsrLookup::Uncompiled,
         }
@@ -23,10 +24,10 @@ impl FunctionProto {
             .borrow()
             .iter()
             .find(|code| code.ip == ip && code.epoch == epoch)
-            .map_or(OsrLookup::Uncompiled, |code| {
-                code.installed
-                    .as_ref()
-                    .map_or(OsrLookup::Unavailable, |i| OsrLookup::Ready(i.entry))
+            .map_or(OsrLookup::Uncompiled, |code| match &code.state {
+                CodeState::Pending(job) => OsrLookup::Pending(job.clone()),
+                CodeState::Failed => OsrLookup::Unavailable,
+                CodeState::Ready(installed) => OsrLookup::Ready(installed.entry),
             })
     }
 

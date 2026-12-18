@@ -14,8 +14,9 @@ pub use lines::{LineEntry, LineMapping};
 pub use literal::Literal;
 pub use pool::PoolEntry;
 pub use proto::{
-    ExceptionRange, FunctionProto, ImportLayout, InstalledEntry, LocalDebug, LocalPlace, LoopsCode,
-    OsrLookup, ParamContract, ResumeCode, SuspendLive, FIRST_RESUME, STATE_DONE, STATE_YIELDED,
+    CodeState, ExceptionRange, FunctionProto, ImportLayout, InstalledEntry, LocalDebug, LocalPlace,
+    LoopsCode, OsrLookup, ParamContract, PendingCompile, ResumeCode, SuspendLive, FIRST_RESUME,
+    STATE_DONE, STATE_YIELDED,
 };
 
 use literal::rc_str_serde;

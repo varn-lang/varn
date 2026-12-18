@@ -50,7 +50,7 @@ impl ExecSplit {
         if jit.compile_success == 0 {
             return None;
         }
-        let compile = Duration::from_nanos(jit.total_compile_time_ns);
+        let compile = Duration::from_nanos(jit.stall_time_ns);
         (compile <= execute).then_some(Self { compile })
     }
 }

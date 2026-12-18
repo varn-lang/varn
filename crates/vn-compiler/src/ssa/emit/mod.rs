@@ -267,6 +267,7 @@ pub(crate) fn emit_function_meta(
         jit_entry_count: Cell::new(0),
         backedge_count: Cell::new(0),
         jit_loops: RefCell::new(None),
+        jit_pending: RefCell::new(None),
         jit_resume: RefCell::new(Vec::new()),
         ssa: ssa_proto,
         suspend_live,

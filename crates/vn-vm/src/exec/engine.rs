@@ -1,6 +1,13 @@
 use crate::exec::driver::FrameDriver;
+use std::rc::Rc;
 use vn_jit_image::{Compiled, EpochSource, JitHelpers};
-use vn_types::{FunctionProto, VmValue};
+use vn_types::{FunctionProto, PendingCompile, VmValue};
+
+pub enum Tiered {
+    Ready(Compiled),
+    Pending(Rc<dyn PendingCompile>),
+    Failed,
+}
 
 pub trait Tiering: Sync {
     fn tiers(&self) -> bool;
@@ -14,7 +21,8 @@ pub trait Tiering: Sync {
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
         kind: vn_types::ssa::CompileKind,
-    ) -> Result<Compiled, String>;
+        pending: Option<&dyn PendingCompile>,
+    ) -> Tiered;
 }
 
 pub struct NoTiering;
@@ -37,8 +45,9 @@ impl Tiering for NoTiering {
         _helpers: JitHelpers,
         _epochs: &dyn EpochSource,
         _kind: vn_types::ssa::CompileKind,
-    ) -> Result<Compiled, String> {
-        Err("this engine does not tier up".to_owned())
+        _pending: Option<&dyn PendingCompile>,
+    ) -> Tiered {
+        Tiered::Failed
     }
 }
 

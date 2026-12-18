@@ -12,9 +12,9 @@
     al inicio (qué corre, qué se omite y por qué) y al final un resumen con el
     tiempo de cada paso.
 
-    Cuadrantes de la suite: Q1 árbol std/ + JIT, Q2 árbol sin JIT, QS binario
+    Cuadrantes de la suite: Q1 árbol std/ + JIT, Q2 árbol sin JIT, QY JIT síncrono, QS binario
     sellado, GC estrés 256 + verificador y Q5 caché JIT tibia de Q1 verificada
-    byte a byte (VN_JIT_CACHE=verify). Cuando corre más de uno, Q1, Q2, QS y GC
+    byte a byte (VN_JIT_CACHE=verify). Cuando corre más de uno, Q1, Q2, QY, QS y GC
     van en paralelo, cada uno con su propio
     VN_HOME/VN_CACHE_DIR y una parte de los cores, y Q5 después sobre la caché
     de Q1.
@@ -143,16 +143,17 @@ $OkPattern = '^\s*(\e\[[\d;]*m)*ok(\e\[[\d;]*m)*\s'
 $FailedPattern = '^\s*(\e\[[\d;]*m)*FAILED(\e\[[\d;]*m)*\s'
 $AlertPattern = '^\s*(\e\[[\d;]*m)*FAILED|panicked|internal compiler error|memory allocation of|stack overflow|STATUS_[A-Z_]+'
 $QuadrantMemoryBudget = 8GB
-$QuadrantEnvKeys = @("VN_STD", "VN_NO_JIT", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
+$QuadrantEnvKeys = @("VN_STD", "VN_NO_JIT", "VN_JIT_SYNC", "VN_JIT_CACHE", "VN_GC_STRESS", "VN_GC_VERIFY")
 
 $Quadrants = [ordered]@{
     Q1 = @{ Name = "1: [arbol std/] + [JIT Habilitado]"; Env = @{}; TimeoutFactor = 1 }
     Q2 = @{ Name = "2: [arbol std/] + [Interprete Pure (VN_NO_JIT=1)]"; Env = @{ "VN_NO_JIT" = "1" }; TimeoutFactor = 1 }
+    QY = @{ Name = "Y: [arbol std/] + [JIT sincrono (VN_JIT_SYNC=1)]"; Env = @{ "VN_JIT_SYNC" = "1" }; TimeoutFactor = 1 }
     QS = @{ Name = "S: [binario sellado] + [JIT Habilitado]"; Env = @{ "VN_STD" = "@sealed" }; TimeoutFactor = 1; Sealed = $true }
     GC = @{ Name = "GC: [estres GC 256] + [verificador de invariantes]"; Env = @{ "VN_GC_STRESS" = "256"; "VN_GC_VERIFY" = "1" }; TimeoutFactor = 2 }
     Q5 = @{ Name = "5: [cache JIT] + [VN_JIT_CACHE=verify]"; Env = @{ "VN_JIT_CACHE" = "verify" }; TimeoutFactor = 1 }
 }
-$FullMatrix = @("Q1", "Q2", "QS", "GC", "Q5")
+$FullMatrix = @("Q1", "Q2", "QY", "QS", "GC", "Q5")
 
 $Reach = @{
     BinaryHost        = "vn-cli"
@@ -373,7 +374,7 @@ function Get-StaticPlan {
     $testsReason = if ($Quick) {
         "solo Q1 (-Quick): correr la matriz completa antes de commitear"
     } elseif ($Fast) {
-        "solo QS, el camino de produccion; Q1, Q2, Q5 y GC los corre el CI (sin banderas al tocar JIT, su cache o el cargador de std)"
+        "solo QS, el camino de produccion; Q1, Q2, QY, Q5 y GC los corre el CI (sin banderas al tocar JIT, su cache o el cargador de std)"
     } else {
         "matriz completa"
     }

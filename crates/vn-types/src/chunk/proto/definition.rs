@@ -91,6 +91,10 @@ pub struct FunctionProto {
 
     #[serde(skip)]
     #[serde(default)]
+    pub jit_pending: RefCell<Option<(u64, Rc<dyn PendingCompile>)>>,
+
+    #[serde(skip)]
+    #[serde(default)]
     pub jit_epoch: std::cell::Cell<u64>,
 
     #[serde(skip)]
@@ -157,21 +161,33 @@ pub struct InstalledEntry {
     pub code: Rc<dyn std::any::Any>,
 }
 
+pub trait PendingCompile: std::any::Any + std::fmt::Debug {
+    fn in_flight(&self) -> bool;
+}
+
+#[derive(Clone, Debug)]
+pub enum CodeState<T> {
+    Pending(Rc<dyn PendingCompile>),
+    Failed,
+    Ready(T),
+}
+
 #[derive(Clone, Debug)]
 pub struct LoopsCode {
     pub epoch: u64,
-    pub installed: Option<(InstalledEntry, Vec<u32>)>,
+    pub state: CodeState<(InstalledEntry, Vec<u32>)>,
 }
 
 #[derive(Clone, Debug)]
 pub struct ResumeCode {
     pub ip: usize,
     pub epoch: u64,
-    pub installed: Option<InstalledEntry>,
+    pub state: CodeState<InstalledEntry>,
 }
 
 pub enum OsrLookup {
     Uncompiled,
+    Pending(Rc<dyn PendingCompile>),
     Unavailable,
     Ready(crate::JitFn),
 }

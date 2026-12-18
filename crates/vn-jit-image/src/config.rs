@@ -8,6 +8,7 @@ pub struct JitConfig {
     pub verify: bool,
     pub opt_level: &'static str,
     pub alloc_slow: bool,
+    pub background: bool,
 }
 
 impl Default for JitConfig {
@@ -25,6 +26,7 @@ impl JitConfig {
             verify: settings.clif_verify,
             opt_level: settings.clif_opt.flag_value(),
             alloc_slow: settings.alloc_slow,
+            background: !settings.jit_sync,
         }
     }
 

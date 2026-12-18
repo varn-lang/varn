@@ -49,6 +49,7 @@ $PWSH -NoProfile -File scripts/seal-check.ps1 -VnBin $BIN -Out /tmp/vn-sealed
 echo "== Quadrant 1 (std tree + JIT)";    timeout 900 $BIN test "tests/*.test.vn"
 echo "== Quadrant 2 (std tree + No-JIT)"; VN_NO_JIT=1 timeout 900 $BIN test "tests/*.test.vn"
 echo "== Quadrant S (sealed binary)";       VN_STD=@sealed timeout 900 /tmp/vn-sealed test "tests/*.test.vn"
+echo "== Quadrant Y (std tree + synchronous JIT)"; VN_JIT_SYNC=1 timeout 900 $BIN test "tests/*.test.vn"
 echo "== Quadrant 5 (JIT cache verify)";    VN_JIT_CACHE=verify timeout 900 $BIN test "tests/*.test.vn"
 echo "== GC (stress 256 + verifier)"; VN_GC_STRESS=256 VN_GC_VERIFY=1 timeout 1800 $BIN test "tests/*.test.vn"
 echo CI_LINUX_OK
