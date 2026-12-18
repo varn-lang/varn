@@ -1,0 +1,48 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+class Box<T> {
+    constructor(public value: T) {}
+}
+
+class Pair<A, B> extends Box<A> {
+    constructor(first: A, public other: B) {
+        super(first);
+    }
+}
+
+await describe("a decoded generic instance carries its type arguments", async () => {
+    await it("answers its own arguments and refuses others", async () => {
+        const box = Json.parse<Box<int>>(`{"value": 3}`);
+        expect(box is Box<int>).toBe(true);
+        expect(box is Box<str>).toBe(false);
+        expect(box.value).toBe(3);
+    });
+
+    await it("keeps a fixed width", async () => {
+        const box = Json.parse<Box<u8>>(`{"value": 3}`);
+        const held: unknown = box.value;
+        expect(box is Box<u8>).toBe(true);
+        expect(box is Box<int>).toBe(false);
+        expect(held is u8).toBe(true);
+    });
+
+    await it("seals nested and listed instances", async () => {
+        const nested = Json.parse<Box<Box<int>>>(`{"value": {"value": 3}}`);
+        expect(nested is Box<Box<int>>).toBe(true);
+        expect(nested.value is Box<int>).toBe(true);
+        const listed = Json.parse<Box<int>[]>(`[{"value": 1}, {"value": 2}]`);
+        expect(listed[1] is Box<int>).toBe(true);
+    });
+
+    await it("answers the arguments of its ancestors", async () => {
+        const pair = Json.parse<Pair<int, str>>(`{"value": 1, "other": "x"}`);
+        expect(pair is Pair<int, str>).toBe(true);
+        expect(pair is Box<int>).toBe(true);
+        expect(pair is Pair<str, str>).toBe(false);
+    });
+
+    await it("rejects data that does not fit the argument", async () => {
+        expect(() => Json.parse<Box<int>>(`{"value": "x"}`)).toThrow();
+    });
+});

@@ -181,9 +181,10 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
             level: ll,
             args: la,
             fields: l,
+            ..
         } => matches!(
             right.desc,
-            TypeDesc::Class { witness: rw, name: rn, level: rl, args: ra, fields: r }
+            TypeDesc::Class { witness: rw, name: rn, level: rl, args: ra, fields: r, .. }
                 if lw == rw
                     && ln == rn
                     && ll == rl

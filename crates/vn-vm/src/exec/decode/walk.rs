@@ -406,6 +406,7 @@ fn build_instance(
         values.push((field.name.as_str(), value));
     }
     let (at, _) = std::ops::DerefMut::deref_mut(heap).alloc_instance(&class);
+    seal_instance(heap, at, desc, scope, visiting.witnesses);
     let class_layout = class.layout();
     for (name, value) in values {
         let Some(slot) = class_layout.get_field(name) else {
@@ -414,6 +415,44 @@ fn build_instance(
         heap.store_field(at, &slot.clone(), value);
     }
     VmValue::from_heap(at)
+}
+
+fn seal_instance(
+    heap: &mut Heap,
+    at: vn_types::HeapRef,
+    desc: &TypeDesc,
+    scope: Option<&Scope>,
+    witnesses: &[VmValue],
+) {
+    let TypeDesc::Class {
+        level,
+        args,
+        heritage,
+        ..
+    } = desc
+    else {
+        return;
+    };
+    let own = (!args.is_empty()).then_some((*level, args.as_slice()));
+    let inherited = heritage
+        .iter()
+        .map(|binding| (binding.owner, binding.args.as_slice()));
+    let mut bindings = Vec::new();
+    for (owner, args) in own.into_iter().chain(inherited) {
+        let args: Vec<TypeDesc> = args
+            .iter()
+            .map(|arg| crate::exec::reified::canonical(heap, arg, scope, witnesses))
+            .collect();
+        if !args.iter().all(TypeDesc::is_closed) {
+            return;
+        }
+        bindings.push(vn_core::type_desc::Binding { owner, args });
+    }
+    if bindings.is_empty() {
+        return;
+    }
+    let type_id = heap.intern_type(TypeDesc::Instance(bindings));
+    heap.set_type_id(at, type_id);
 }
 
 fn named_variant(heap: &Heap, v: VmValue, witness: u32, visiting: &Visiting<'_>) -> VmValue {

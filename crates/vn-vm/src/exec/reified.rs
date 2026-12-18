@@ -122,6 +122,7 @@ fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
             name,
             level,
             args,
+            heritage,
             fields,
         } = node
         {
@@ -131,6 +132,17 @@ fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
                 name: name.clone(),
                 level: *level,
                 args: args.iter().map(|arg| renumber(arg, witness)).collect(),
+                heritage: heritage
+                    .iter()
+                    .map(|binding| Binding {
+                        owner: binding.owner,
+                        args: binding
+                            .args
+                            .iter()
+                            .map(|arg| renumber(arg, witness))
+                            .collect(),
+                    })
+                    .collect(),
                 fields: fields
                     .iter()
                     .map(|field| FieldDesc {
@@ -388,6 +400,7 @@ impl Closing<'_> {
                 name,
                 level,
                 args,
+                heritage,
                 fields,
             } = node
             {
@@ -396,6 +409,13 @@ impl Closing<'_> {
                     name: name.clone(),
                     level: *level,
                     args: args.iter().map(|arg| self.bound(arg)).collect(),
+                    heritage: heritage
+                        .iter()
+                        .map(|binding| Binding {
+                            owner: binding.owner,
+                            args: binding.args.iter().map(|arg| self.bound(arg)).collect(),
+                        })
+                        .collect(),
                     fields: fields.clone(),
                 });
             }
@@ -479,12 +499,20 @@ impl Canon<'_> {
                 name,
                 level,
                 args,
+                heritage,
                 fields,
             } => TypeDesc::Class {
                 witness: self.class_identity(*witness),
                 name: name.clone(),
                 level: *level,
                 args: self.all(args, scope, depth),
+                heritage: heritage
+                    .iter()
+                    .map(|binding| Binding {
+                        owner: binding.owner,
+                        args: self.all(&binding.args, scope, depth),
+                    })
+                    .collect(),
                 fields: fields
                     .iter()
                     .map(|field| FieldDesc {

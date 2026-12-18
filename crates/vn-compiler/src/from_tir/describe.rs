@@ -1,7 +1,7 @@
 use crate::OptError;
 type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
-use vn_core::type_desc::FieldDesc;
+use vn_core::type_desc::{Binding, FieldDesc};
 use vn_core::{RuntimeKind, TypeDesc};
 use vn_tir::{
     BackendTy, DynReason, ParamId, ParamOwner, ShapeId, TirFunction, TirModule, TyId, UnionId,
@@ -415,13 +415,26 @@ impl<'m> Describer<'m> {
                         })
                         .collect::<Result<_>>()?;
                     self.open.pop();
-                    self.substitutions
-                        .truncate(self.substitutions.len() - bound);
+                    let first = self.substitutions.len() - bound;
+                    let chain: Vec<(Arc<str>, Vec<TypeDesc>)> = self.substitutions[first..]
+                        .iter()
+                        .filter(|(of, _)| *of != name)
+                        .cloned()
+                        .collect();
+                    let heritage = chain
+                        .into_iter()
+                        .map(|(of, args)| Binding {
+                            owner: self.level_of(&of),
+                            args,
+                        })
+                        .collect();
+                    self.substitutions.truncate(first);
                     TypeDesc::Class {
                         witness,
                         name: name.to_string(),
                         level,
                         args: described,
+                        heritage,
                         fields,
                     }
                 }

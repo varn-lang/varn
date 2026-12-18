@@ -7,10 +7,7 @@ use crate::value::VmValue;
 use std::sync::Arc;
 use vn_core::TypeDesc;
 
-pub(super) struct Scope<'a> {
-    pub(super) desc: &'a TypeDesc,
-    pub(super) parent: Option<&'a Scope<'a>>,
-}
+pub(super) use crate::exec::conform::Scope;
 
 pub(super) fn rebuild(heap: &mut Heap, layout: &ObjectLayout, values: Vec<VmValue>) -> VmValue {
     if layout.shape.class.is_none() {

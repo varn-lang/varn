@@ -36,6 +36,7 @@ pub enum TypeDesc {
         name: String,
         level: u32,
         args: Vec<TypeDesc>,
+        heritage: Vec<Binding>,
         fields: Vec<FieldDesc>,
     },
     Enum {
@@ -148,12 +149,14 @@ impl TypeDesc {
                 name,
                 level,
                 args,
+                heritage,
                 fields,
             } => TypeDesc::Class {
                 witness: *witness,
                 name: name.clone(),
                 level: *level,
                 args: args.iter().map(|arg| arg.rewrite(replace)).collect(),
+                heritage: rewrite_bindings(heritage, replace),
                 fields: fields
                     .iter()
                     .map(|field| FieldDesc {
@@ -177,15 +180,7 @@ impl TypeDesc {
                 fixed: fixed.iter().map(|el| el.rewrite(replace)).collect(),
                 rest: rest.as_ref().map(|r| Box::new(r.rewrite(replace))),
             },
-            TypeDesc::Instance(bindings) => TypeDesc::Instance(
-                bindings
-                    .iter()
-                    .map(|binding| Binding {
-                        owner: binding.owner,
-                        args: binding.args.iter().map(|a| a.rewrite(replace)).collect(),
-                    })
-                    .collect(),
-            ),
+            TypeDesc::Instance(bindings) => TypeDesc::Instance(rewrite_bindings(bindings, replace)),
             TypeDesc::Any
             | TypeDesc::Param { .. }
             | TypeDesc::Literal(_)
@@ -378,6 +373,7 @@ impl TypeDesc {
                 name,
                 level,
                 args,
+                heritage,
                 fields,
             } => {
                 out.push('C');
@@ -388,6 +384,7 @@ impl TypeDesc {
                 out.push_str(name);
                 out.push(';');
                 encode_args(args, out);
+                encode_bindings(heritage, out);
                 encode_fields(fields, out);
             }
             TypeDesc::Enum {
@@ -448,17 +445,7 @@ impl TypeDesc {
             }
             TypeDesc::Instance(bindings) => {
                 out.push('I');
-                out.push_str(&bindings.len().to_string());
-                out.push(';');
-                for binding in bindings {
-                    out.push_str(&binding.owner.to_string());
-                    out.push(':');
-                    out.push_str(&binding.args.len().to_string());
-                    out.push(';');
-                    for arg in &binding.args {
-                        arg.encode_into(out);
-                    }
-                }
+                encode_bindings(bindings, out);
             }
             TypeDesc::Object(fields) => {
                 out.push('O');
@@ -480,6 +467,40 @@ impl TypeDesc {
         let desc = decode_one(&mut rest)?;
         rest.is_empty().then_some(desc)
     }
+}
+
+fn rewrite_bindings(
+    bindings: &[Binding],
+    replace: &mut dyn FnMut(&TypeDesc) -> Option<TypeDesc>,
+) -> Vec<Binding> {
+    bindings
+        .iter()
+        .map(|binding| Binding {
+            owner: binding.owner,
+            args: binding.args.iter().map(|a| a.rewrite(replace)).collect(),
+        })
+        .collect()
+}
+
+fn encode_bindings(bindings: &[Binding], out: &mut String) {
+    out.push_str(&bindings.len().to_string());
+    out.push(';');
+    for binding in bindings {
+        out.push_str(&binding.owner.to_string());
+        out.push(':');
+        encode_args(&binding.args, out);
+    }
+}
+
+fn decode_bindings(rest: &mut &str) -> Option<Vec<Binding>> {
+    let count: usize = take_until(rest, ';')?.parse().ok()?;
+    let mut bindings = Vec::with_capacity(count);
+    for _ in 0..count {
+        let owner = take_until(rest, ':')?.parse().ok()?;
+        let args = decode_args(rest)?;
+        bindings.push(Binding { owner, args });
+    }
+    Some(bindings)
 }
 
 fn encode_args(args: &[TypeDesc], out: &mut String) {
@@ -615,12 +636,14 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             let level = take_until(rest, ':')?.parse().ok()?;
             let name = take_until(rest, ';')?.to_string();
             let args = decode_args(rest)?;
+            let heritage = decode_bindings(rest)?;
             let fields = decode_fields(rest)?;
             TypeDesc::Class {
                 witness,
                 name,
                 level,
                 args,
+                heritage,
                 fields,
             }
         }
@@ -670,20 +693,7 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             let name = take_until(rest, ';')?.to_string();
             TypeDesc::Param { owner, index, name }
         }
-        'I' => {
-            let count: usize = take_until(rest, ';')?.parse().ok()?;
-            let mut bindings = Vec::with_capacity(count);
-            for _ in 0..count {
-                let owner = take_until(rest, ':')?.parse().ok()?;
-                let arity: usize = take_until(rest, ';')?.parse().ok()?;
-                let mut args = Vec::with_capacity(arity);
-                for _ in 0..arity {
-                    args.push(decode_one(rest)?);
-                }
-                bindings.push(Binding { owner, args });
-            }
-            TypeDesc::Instance(bindings)
-        }
+        'I' => TypeDesc::Instance(decode_bindings(rest)?),
         'O' => TypeDesc::Object(decode_fields(rest)?),
         'H' => {
             let length: usize = take_until(rest, ':')?.parse().ok()?;

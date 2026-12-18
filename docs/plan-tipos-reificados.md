@@ -103,6 +103,8 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    la instancia con la varianza declarada de cada parámetro; los resultados de
    clases genéricas nativas (`channel<int>()`) se sellan al volver. El nombre a
    secas comprueba solo la clase. La identidad de un tipo recursivo es una sola.
+   Lo que `Json.parse<Box<int>>` decodifica se sella con los argumentos de su clase
+   y los de sus ancestros (`heritage` en `TypeDesc::Class`).
 4. **Escalares: hecha.** Anchos fijos y `unique` responden por su tipo exacto
    (`x is u8`, `x is UserId`), también tras `unknown`. `indistinguishable_width`
    y el rechazo de `unique` bajo `is` se borraron. Un literal en una unión de
