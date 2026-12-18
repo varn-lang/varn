@@ -28,9 +28,9 @@ await describe("`is` with a fixed width asks for the exact type of the value", a
         const byte: unknown = 5 as u8;
         const wide: unknown = u64.MAX_VALUE;
         const small: unknown = 5 as u64;
-        expect(`${byte is int} ${byte is u8} ${wide is int} ${wide is bigint} ${small is int} ${small is u64}`).toBe(
-            "false true false false false true",
-        );
+        expect(
+            `${byte is int} ${byte is u8} ${wide is int} ${wide is bigint} ${small is int} ${small is u64}`,
+        ).toBe("false true false false false true");
         expect(tell(7 as u64)).toBe("u64");
         expect(tell(7)).toBe("int");
     });

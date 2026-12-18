@@ -19,8 +19,9 @@ pub fn format_member_sig(
     member: &ResolvedMemberSummary,
 ) -> MemberSig {
     let clean_parent = parent_name.trim().trim_end_matches(['.', ')', '(']);
-    let has_parent =
-        !clean_parent.is_empty() && clean_parent != UNKNOWN_NAME && clean_parent != member.name.as_ref();
+    let has_parent = !clean_parent.is_empty()
+        && clean_parent != UNKNOWN_NAME
+        && clean_parent != member.name.as_ref();
     let name = &member.name;
     let owner = if has_parent {
         clean_parent.to_owned()

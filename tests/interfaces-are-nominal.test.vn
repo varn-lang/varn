@@ -53,7 +53,17 @@ function faults(f: () => unknown): bool {
     }
 }
 
-const people: unknown[] = [new Person("a", 1), new Student("b", 2), new Stranger(), new Point("p"), new Badge(), 5, "x", null, Color.Green]
+const people: unknown[] = [
+    new Person("a", 1),
+    new Student("b", 2),
+    new Stranger(),
+    new Point("p"),
+    new Badge(),
+    5,
+    "x",
+    null,
+    Color.Green,
+]
 
 await describe("interfaces are nominal", async () => {
     await it("is takes the declared conformance, direct or inherited", async () => {
@@ -92,7 +102,7 @@ await describe("interfaces are nominal", async () => {
 
     await it("is narrows to the interface", async () => {
         const first = people[0]
-        if (first is Aged) {
+        if(first is Aged) {
             expect(first.age).toBe(1)
         }
         const mixed: unknown = people[3]

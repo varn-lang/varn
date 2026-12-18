@@ -26,7 +26,7 @@ await describe("tuples are values updated by slot", async () => {
     });
 
     await it("a copy does not follow the original", async () => {
-        let t: [int, int] = [1, 2];
+        const t: [int, int] = [1, 2];
         let u = t;
         u[0] = 99;
         expect(t[0]).toBe(1);

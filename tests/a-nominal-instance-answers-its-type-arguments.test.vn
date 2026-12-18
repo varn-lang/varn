@@ -104,9 +104,9 @@ await describe("a generic instance answers its type arguments", async () => {
         let caught = "";
         try {
             throw new Failure<int>(1);
-        } catch (error: Failure<str>) {
+        } catch(_error: Failure<str>) {
             caught = "str";
-        } catch (error: Failure<int>) {
+        } catch(_error: Failure<int>) {
             caught = "int";
         }
         expect(caught).toBe("int");

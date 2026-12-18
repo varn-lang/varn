@@ -78,11 +78,7 @@ await describe("171 unknown boundary: object types", async () => {
         expect(full.owner.name).toBe("bo")
         expect(full.tags.length).toBe(1)
         expect(full.score).toBe(3.0)
-        expect(
-            card(
-                { owner: { id: 2, name: "bo" }, tags: none, score: null },
-            ).tags.length,
-        ).toBe(0)
+        expect(card({ owner: { id: 2, name: "bo" }, tags: none, score: null }).tags.length).toBe(0)
         const wanted =
             "type mismatch: expected '{ owner: { id: int, name: str }, tags: str[], score?: float }', got 'object'"
         expect(outcome(() => {

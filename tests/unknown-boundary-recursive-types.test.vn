@@ -36,17 +36,11 @@ function folder(d: unknown): Folder {
 
 await describe("178 unknown boundary: recursive types", async () => {
     await it("a recursive object type is checked at every level", async () => {
-        expect(
-            count(
-                { value: 1, next: { value: 2, next: { value: 3, next: null } } },
-            ),
-        ).toBe(3)
+        expect(count({ value: 1, next: { value: 2, next: { value: 3, next: null } } })).toBe(3)
         const wanted =
             "type mismatch: expected '{ value: int, next: { value: int, next: Chain? }? }?', got 'object'"
         expect(outcome(() => {
-            count(
-                { value: 1, next: { value: 2, next: { value: "x", next: null } } },
-            )
+            count({ value: 1, next: { value: 2, next: { value: "x", next: null } } })
         })).toBe(wanted)
         expect(outcome(() => {
             count({ value: 1, next: { value: 2, next: 5 } })

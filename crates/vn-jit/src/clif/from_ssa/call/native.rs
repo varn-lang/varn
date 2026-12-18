@@ -394,8 +394,12 @@ fn emit_stamp(b: &mut FunctionBuilder, value: Value, token: Value) -> Value {
     let carries = b.ins().icmp_imm_u(IntCC::NotEqual, kind_bit, 0);
     let in_range = b.ins().icmp_imm_u(IntCC::UnsignedLessThan, kind, 64);
     let carries = b.ins().band(carries, in_range);
-    let identity = b.ins().band_imm_u(tag, vn_types::vm_value::KIND_MASK as i64);
-    let wide_id = b.ins().ishl_imm_u(token, i64::from(vn_types::vm_value::TYPE_SHIFT));
+    let identity = b
+        .ins()
+        .band_imm_u(tag, vn_types::vm_value::KIND_MASK as i64);
+    let wide_id = b
+        .ins()
+        .ishl_imm_u(token, i64::from(vn_types::vm_value::TYPE_SHIFT));
     let typed_tag = b.ins().bor(identity, wide_id);
     let stamped_tag = b.ins().select(carries, typed_tag, tag);
     let is_heap = b

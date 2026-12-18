@@ -33,14 +33,14 @@ fn op_color(op: OpCode) -> &'static str {
         | NeqChar | StrConcat | StrSlice | AddImm | SubImm | LtImm | LteImm | GtImm | GteImm
         | EqImm | NeqImm => GREEN,
         LoadNull | LoadTrue | LoadFalse | Move | CloseUpvalue | Negate | Not | ToString
-        | BuildTuple | GetIndex | SetIndex | ObjectRest | ObjectMerge
-        | GetProperty | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField
-        | IfaceGet | IfaceSet | GetSuper | AllocInstance | KindOf | IsNull | IsArray
-        | AssertNotNull | StrLength | ArrayLength | ArrayPush | ArrayPop | ArrayExtend
-        | WrapSpread | GetEnumTag | GetEnumName | Await | GenFrame | GenLoad | GenStore
-        | GenSave | GenRestore | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex
-        | ArraySetIndex | BytesGetIndex | BytesSetIndex | CallNativeOp | CallNativeOpSpread
-        | IntrinsicDirect | BuildMap | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
+        | BuildTuple | GetIndex | SetIndex | ObjectRest | ObjectMerge | GetProperty
+        | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField | IfaceGet | IfaceSet
+        | GetSuper | AllocInstance | KindOf | IsNull | IsArray | AssertNotNull | StrLength
+        | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag
+        | GetEnumName | Await | GenFrame | GenLoad | GenStore | GenSave | GenRestore
+        | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex | ArraySetIndex | BytesGetIndex
+        | BytesSetIndex | CallNativeOp | CallNativeOpSpread | IntrinsicDirect | BuildMap
+        | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
     }
 }
 

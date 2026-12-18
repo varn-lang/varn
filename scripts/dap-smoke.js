@@ -52,7 +52,7 @@ function work(): int {
     return total
 }
 
-for (const n in numbers()) {
+for (const n of numbers()) {
     print(n)
 }
 spawn(background(5))

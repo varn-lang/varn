@@ -12,63 +12,81 @@ export enum JsonValue {
     get(key: str): JsonValue? {
         return match (this) {
             JsonValue.Object(entries) => entries.get(key),
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                _,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) => null,
         };
     }
 
     at(index: int): JsonValue? {
         return match (this) {
             JsonValue.Array(items) => index >= 0 && index < items.length ? items[index] : null,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Object(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                _,
+            ) | JsonValue.Str(_) | JsonValue.Object(_) => null,
         };
     }
 
     asBool(): bool? {
         return match (this) {
             JsonValue.Bool(value) => value,
-            JsonValue.Null | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            JsonValue.Null | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(
+                _,
+            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asInt(): int? {
         return match (this) {
             JsonValue.Int(value) => value,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Float(_) | JsonValue.Str(
+                _,
+            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asFloat(): float? {
         return match (this) {
             JsonValue.Float(value) => value,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Str(
+                _,
+            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asStr(): str? {
         return match (this) {
             JsonValue.Str(value) => value,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                _,
+            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asArray(): (readonly JsonValue[])? {
         return match (this) {
             JsonValue.Array(items) => items,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Object(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                _,
+            ) | JsonValue.Str(_) | JsonValue.Object(_) => null,
         };
     }
 
     asObject(): ReadonlyMap<str, JsonValue>? {
         return match (this) {
             JsonValue.Object(entries) => entries,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) => null,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                _,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) => null,
         };
     }
 
     isNull(): bool {
         return match (this) {
             JsonValue.Null => true,
-            JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => false,
+            JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(
+                _,
+            ) | JsonValue.Array(_) | JsonValue.Object(_) => false,
         };
     }
 }

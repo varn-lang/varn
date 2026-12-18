@@ -1,256 +1,256 @@
 import { describe, it, expect } from "std:test";
 
-function use_get(get: int): int {
+function useGet(get: int): int {
     const copy = get + 1;
     return copy;
 }
 
-function use_set(set: int): int {
+function useSet(set: int): int {
     const copy = set + 1;
     return copy;
 }
 
-function use_type(type: int): int {
+function useType(type: int): int {
     const copy = type + 1;
     return copy;
 }
 
-function use_of(of: int): int {
+function useOf(of: int): int {
     const copy = of + 1;
     return copy;
 }
 
-function use_as(as: int): int {
+function useAs(as: int): int {
     const copy = as + 1;
     return copy;
 }
 
-function use_from(from: int): int {
+function useFrom(from: int): int {
     const copy = from + 1;
     return copy;
 }
 
-function use_static(static: int): int {
+function useStatic(static: int): int {
     const copy = static + 1;
     return copy;
 }
 
-function use_abstract(abstract: int): int {
+function useAbstract(abstract: int): int {
     const copy = abstract + 1;
     return copy;
 }
 
-function use_override(override: int): int {
+function useOverride(override: int): int {
     const copy = override + 1;
     return copy;
 }
 
-function use_mut(mut: int): int {
+function useMut(mut: int): int {
     const copy = mut + 1;
     return copy;
 }
 
-function use_out(out: int): int {
+function useOut(out: int): int {
     const copy = out + 1;
     return copy;
 }
 
-function use_declare(declare: int): int {
+function useDeclare(declare: int): int {
     const copy = declare + 1;
     return copy;
 }
 
-function use_native(native: int): int {
+function useNative(native: int): int {
     const copy = native + 1;
     return copy;
 }
 
-function use_is(is: int): int {
+function useIs(is: int): int {
     const copy = is + 1;
     return copy;
 }
 
-function use_on(on: int): int {
+function useOn(on: int): int {
     const copy = on + 1;
     return copy;
 }
 
-function use_namespace(namespace: int): int {
+function useNamespace(namespace: int): int {
     const copy = namespace + 1;
     return copy;
 }
 
-function use_extension(extension: int): int {
+function useExtension(extension: int): int {
     const copy = extension + 1;
     return copy;
 }
 
-function use_constructor(constructor: int): int {
+function useConstructor(constructor: int): int {
     const copy = constructor + 1;
     return copy;
 }
 
-function use_keyof(keyof: int): int {
+function useKeyof(keyof: int): int {
     const copy = keyof + 1;
     return copy;
 }
 
-function use_infer(infer: int): int {
+function useInfer(infer: int): int {
     const copy = infer + 1;
     return copy;
 }
 
-function use_satisfies(satisfies: int): int {
+function useSatisfies(satisfies: int): int {
     const copy = satisfies + 1;
     return copy;
 }
 
-function use_meta(meta: int): int {
+function useMeta(meta: int): int {
     const copy = meta + 1;
     return copy;
 }
 
-function use_unique(unique: int): int {
+function useUnique(unique: int): int {
     const copy = unique + 1;
     return copy;
 }
 
 await describe("a soft word is an identifier", async () => {
     await it("get names a parameter, a local and a field", async () => {
-        expect(use_get(1)).toBe(2);
-        let get = 5;
+        expect(useGet(1)).toBe(2);
+        const get = 5;
         const next = get + 1;
         expect(next).toBe(6);
     });
     await it("set names a parameter, a local and a field", async () => {
-        expect(use_set(1)).toBe(2);
-        let set = 5;
+        expect(useSet(1)).toBe(2);
+        const set = 5;
         const next = set + 1;
         expect(next).toBe(6);
     });
     await it("type names a parameter, a local and a field", async () => {
-        expect(use_type(1)).toBe(2);
-        let type = 5;
+        expect(useType(1)).toBe(2);
+        const type = 5;
         const next = type + 1;
         expect(next).toBe(6);
     });
     await it("of names a parameter, a local and a field", async () => {
-        expect(use_of(1)).toBe(2);
-        let of = 5;
+        expect(useOf(1)).toBe(2);
+        const of = 5;
         const next = of + 1;
         expect(next).toBe(6);
     });
     await it("as names a parameter, a local and a field", async () => {
-        expect(use_as(1)).toBe(2);
-        let as = 5;
+        expect(useAs(1)).toBe(2);
+        const as = 5;
         const next = as + 1;
         expect(next).toBe(6);
     });
     await it("from names a parameter, a local and a field", async () => {
-        expect(use_from(1)).toBe(2);
-        let from = 5;
+        expect(useFrom(1)).toBe(2);
+        const from = 5;
         const next = from + 1;
         expect(next).toBe(6);
     });
     await it("static names a parameter, a local and a field", async () => {
-        expect(use_static(1)).toBe(2);
-        let static = 5;
+        expect(useStatic(1)).toBe(2);
+        const static = 5;
         const next = static + 1;
         expect(next).toBe(6);
     });
     await it("abstract names a parameter, a local and a field", async () => {
-        expect(use_abstract(1)).toBe(2);
-        let abstract = 5;
+        expect(useAbstract(1)).toBe(2);
+        const abstract = 5;
         const next = abstract + 1;
         expect(next).toBe(6);
     });
     await it("override names a parameter, a local and a field", async () => {
-        expect(use_override(1)).toBe(2);
-        let override = 5;
+        expect(useOverride(1)).toBe(2);
+        const override = 5;
         const next = override + 1;
         expect(next).toBe(6);
     });
     await it("mut names a parameter, a local and a field", async () => {
-        expect(use_mut(1)).toBe(2);
-        let mut = 5;
+        expect(useMut(1)).toBe(2);
+        const mut = 5;
         const next = mut + 1;
         expect(next).toBe(6);
     });
     await it("out names a parameter, a local and a field", async () => {
-        expect(use_out(1)).toBe(2);
-        let out = 5;
+        expect(useOut(1)).toBe(2);
+        const out = 5;
         const next = out + 1;
         expect(next).toBe(6);
     });
     await it("declare names a parameter, a local and a field", async () => {
-        expect(use_declare(1)).toBe(2);
-        let declare = 5;
+        expect(useDeclare(1)).toBe(2);
+        const declare = 5;
         const next = declare + 1;
         expect(next).toBe(6);
     });
     await it("native names a parameter, a local and a field", async () => {
-        expect(use_native(1)).toBe(2);
-        let native = 5;
+        expect(useNative(1)).toBe(2);
+        const native = 5;
         const next = native + 1;
         expect(next).toBe(6);
     });
     await it("is names a parameter, a local and a field", async () => {
-        expect(use_is(1)).toBe(2);
-        let is = 5;
+        expect(useIs(1)).toBe(2);
+        const is = 5;
         const next = is + 1;
         expect(next).toBe(6);
     });
     await it("on names a parameter, a local and a field", async () => {
-        expect(use_on(1)).toBe(2);
-        let on = 5;
+        expect(useOn(1)).toBe(2);
+        const on = 5;
         const next = on + 1;
         expect(next).toBe(6);
     });
     await it("namespace names a parameter, a local and a field", async () => {
-        expect(use_namespace(1)).toBe(2);
-        let namespace = 5;
+        expect(useNamespace(1)).toBe(2);
+        const namespace = 5;
         const next = namespace + 1;
         expect(next).toBe(6);
     });
     await it("extension names a parameter, a local and a field", async () => {
-        expect(use_extension(1)).toBe(2);
-        let extension = 5;
+        expect(useExtension(1)).toBe(2);
+        const extension = 5;
         const next = extension + 1;
         expect(next).toBe(6);
     });
     await it("constructor names a parameter, a local and a field", async () => {
-        expect(use_constructor(1)).toBe(2);
-        let constructor = 5;
+        expect(useConstructor(1)).toBe(2);
+        const constructor = 5;
         const next = constructor + 1;
         expect(next).toBe(6);
     });
     await it("keyof names a parameter, a local and a field", async () => {
-        expect(use_keyof(1)).toBe(2);
-        let keyof = 5;
+        expect(useKeyof(1)).toBe(2);
+        const keyof = 5;
         const next = keyof + 1;
         expect(next).toBe(6);
     });
     await it("infer names a parameter, a local and a field", async () => {
-        expect(use_infer(1)).toBe(2);
-        let infer = 5;
+        expect(useInfer(1)).toBe(2);
+        const infer = 5;
         const next = infer + 1;
         expect(next).toBe(6);
     });
     await it("satisfies names a parameter, a local and a field", async () => {
-        expect(use_satisfies(1)).toBe(2);
-        let satisfies = 5;
+        expect(useSatisfies(1)).toBe(2);
+        const satisfies = 5;
         const next = satisfies + 1;
         expect(next).toBe(6);
     });
     await it("meta names a parameter, a local and a field", async () => {
-        expect(use_meta(1)).toBe(2);
-        let meta = 5;
+        expect(useMeta(1)).toBe(2);
+        const meta = 5;
         const next = meta + 1;
         expect(next).toBe(6);
     });
     await it("unique names a parameter, a local and a field", async () => {
-        expect(use_unique(1)).toBe(2);
-        let unique = 5;
+        expect(useUnique(1)).toBe(2);
+        const unique = 5;
         const next = unique + 1;
         expect(next).toBe(6);
     });

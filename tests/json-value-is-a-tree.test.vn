@@ -29,7 +29,9 @@ function depth(value: JsonValue): int {
     return match (value) {
         JsonValue.Array(items) => 1 + deepest(items),
         JsonValue.Object(entries) => 1 + deepest(entries.values()),
-        JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(_) => 0,
+        JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(
+            _,
+        ) => 0,
     };
 }
 

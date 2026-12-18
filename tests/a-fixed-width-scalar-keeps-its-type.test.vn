@@ -26,7 +26,7 @@ await describe("a fixed-width scalar answers its exact type through unknown", as
         const list: unknown[] = [b];
         const map = new Map<str, unknown>();
         map.set("k", b);
-        const picked: unknown = true ? b : 1;
+        const picked: unknown = list.length > 0 ? b : 1;
         const closure = (): unknown => b;
         expect(holder.v is u8).toBe(true);
         expect(rec.x is u8).toBe(true);
@@ -49,12 +49,12 @@ await describe("a fixed-width scalar answers its exact type through unknown", as
 
     await it("under a loop that compiles to native code", async () => {
         const out: unknown[] = [];
-        for (let i = 0; i < 20000; i++) {
+        for(let i = 0; i < 20000; i++) {
             out.push(widen((i % 200) as u8));
         }
         let hits = 0;
-        for (const item of out) {
-            if (item is u8) {
+        for(const item of out) {
+            if(item is u8) {
                 hits++;
             }
         }

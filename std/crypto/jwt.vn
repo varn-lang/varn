@@ -53,7 +53,9 @@ export namespace Jwt {
             }
             const matches = match (algorithm) {
                 JsonValue.Str(alg) => alg == algo,
-                JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Array(_) | JsonValue.Object(_) => false,
+                JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                    _,
+                ) | JsonValue.Array(_) | JsonValue.Object(_) => false,
             };
             if(!matches) {
                 return null;

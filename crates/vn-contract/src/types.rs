@@ -76,7 +76,9 @@ impl ContractTy {
             LangPrimitive::Never => Self::Never,
             LangPrimitive::BigInt => Self::BigInt,
             LangPrimitive::Decimal => Self::Decimal,
-            LangPrimitive::Unknown | LangPrimitive::Undetermined | LangPrimitive::Error => Self::Dynamic,
+            LangPrimitive::Unknown | LangPrimitive::Undetermined | LangPrimitive::Error => {
+                Self::Dynamic
+            }
         }
     }
 }

@@ -134,14 +134,14 @@ impl DocumentState {
                         };
 
                         if let Some(res) = self.db.member_resolutions.get(&tok.offset) {
-                            let clean_parent = if !parent_name.is_empty() && parent_name != UNKNOWN_NAME
-                            {
-                                parent_name
-                            } else {
-                                self.db
-                                    .decl_name(&res.receiver_ty)
-                                    .unwrap_or_else(|| UNKNOWN_NAME.to_string())
-                            };
+                            let clean_parent =
+                                if !parent_name.is_empty() && parent_name != UNKNOWN_NAME {
+                                    parent_name
+                                } else {
+                                    self.db
+                                        .decl_name(&res.receiver_ty)
+                                        .unwrap_or_else(|| UNKNOWN_NAME.to_string())
+                                };
                             return Some(ChainResult::Member {
                                 member: summary_from_resolution(res),
                                 parent_name: clean_parent,
