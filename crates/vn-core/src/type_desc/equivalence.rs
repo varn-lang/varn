@@ -13,6 +13,12 @@ impl<'a> Place<'a> {
             binders: self.binders.clone(),
         }
     }
+
+    fn inside(&self, desc: &'a TypeDesc) -> Place<'a> {
+        let mut binders = self.binders.clone();
+        binders.push(self.desc);
+        Place { desc, binders }
+    }
 }
 
 type Assumed = Vec<(*const TypeDesc, *const TypeDesc)>;
@@ -114,6 +120,7 @@ fn same(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
 
 fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
     let at = |l, r, assumed: &mut Assumed| same(&left.child(l), &right.child(r), assumed);
+    let within = |l, r, assumed: &mut Assumed| same(&left.inside(l), &right.inside(r), assumed);
     match left.desc {
         TypeDesc::Array(l) => {
             matches!(right.desc, TypeDesc::Array(r) if at(l, r, assumed))
@@ -150,7 +157,24 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
                         l.name == r.name
                             && l.optional == r.optional
                             && l.readonly == r.readonly
-                            && at(&l.ty, &r.ty, assumed)
+                            && within(&l.ty, &r.ty, assumed)
+                    })
+        ),
+        TypeDesc::Class {
+            witness: lw,
+            name: ln,
+            fields: l,
+        } => matches!(
+            right.desc,
+            TypeDesc::Class { witness: rw, name: rn, fields: r }
+                if lw == rw
+                    && ln == rn
+                    && l.len() == r.len()
+                    && l.iter().zip(r).all(|(l, r)| {
+                        l.name == r.name
+                            && l.optional == r.optional
+                            && l.readonly == r.readonly
+                            && within(&l.ty, &r.ty, assumed)
                     })
         ),
         TypeDesc::Any
@@ -165,7 +189,6 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
         | TypeDesc::BigInt
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Class { .. }
         | TypeDesc::Enum { .. }
         | TypeDesc::Null
         | TypeDesc::Args { .. }

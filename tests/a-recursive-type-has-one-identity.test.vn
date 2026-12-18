@@ -1,0 +1,51 @@
+import { describe, it, expect } from "std:test";
+
+type Folder = { label: str; kids: Folder[] };
+
+class Node {
+    next: Node | null;
+    constructor(next: Node | null) {
+        this.next = next;
+    }
+}
+
+function accepts(run: () => void): bool {
+    try {
+        run();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+await describe("a recursive type has one identity wherever it is looked at", async () => {
+    await it("accepts a container born under the alias in a literal of the same shape", async () => {
+        const leaf: Folder[] = [];
+        const a: Folder = { label: "a", kids: leaf };
+        const u: unknown = a;
+        expect((u as Folder).label).toBe("a");
+    });
+
+    await it("accepts a nested folder", async () => {
+        const leaf: Folder[] = [];
+        const b: Folder = { label: "b", kids: leaf };
+        const a: Folder = { label: "a", kids: [b] };
+        const u: unknown = a;
+        expect((u as Folder).kids.length).toBe(1);
+    });
+
+    await it("still rejects a container of another element type", async () => {
+        const wrong: str[] = [];
+        const u: unknown = { label: "a", kids: wrong };
+        expect(accepts(() => {
+            u as Folder;
+        })).toBe(false);
+    });
+
+    await it("accepts a recursive class", async () => {
+        const list: unknown = new Node(new Node(null));
+        expect(accepts(() => {
+            list as Node;
+        })).toBe(true);
+    });
+});
