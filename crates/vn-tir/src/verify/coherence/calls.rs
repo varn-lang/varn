@@ -53,7 +53,7 @@ pub(super) fn check_method_call(
     let Resolution::VtableSlot(slot) = &e.res else {
         return;
     };
-    let BackendTy::Class(c) = recv.ty.non_nullable(&m.types) else {
+    let BackendTy::Class(c, _) = recv.ty.non_nullable(&m.types) else {
         return;
     };
     let Some(class_info) = m.class(c) else {
@@ -144,9 +144,9 @@ fn check_args(
             | BackendTy::TaskHandle(_),
         )
         | Some(BackendTy::Tuple(_))
-        | Some(BackendTy::Class(_))
+        | Some(BackendTy::Class(..))
         | Some(BackendTy::Record(_))
-        | Some(BackendTy::Enum(_))
+        | Some(BackendTy::Enum(..))
         | Some(BackendTy::Fn(_))
         | Some(BackendTy::Nullable(_))
         | Some(BackendTy::Void)

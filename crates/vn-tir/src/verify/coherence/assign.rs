@@ -85,7 +85,7 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
             .all(|(x, y)| assignable_with_depth(m, x, y, depth + 1));
     }
 
-    if let (BackendTy::Class(sub), BackendTy::Class(sup)) = (from, to) {
+    if let (BackendTy::Class(sub, _), BackendTy::Class(sup, _)) = (from, to) {
         let mut cur = Some(sub);
         let mut hops = 0;
         while let Some(c) = cur {

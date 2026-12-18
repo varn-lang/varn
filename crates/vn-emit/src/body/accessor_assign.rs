@@ -68,7 +68,7 @@ impl<'a> FnEmitter<'a> {
         };
         let static_class = match class_ty.non_nullable(self.tt) {
             BackendTy::ClassObject(instance) => {
-                if let BackendTy::Enum(id) = self.tt.get(instance) {
+                if let BackendTy::Enum(id, _) = self.tt.get(instance) {
                     self.m.enums.get(id.0 as usize).map(StaticOwner::Enum)
                 } else {
                     self.class_of(self.tt.get(instance)).map(StaticOwner::Class)
@@ -91,9 +91,9 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void

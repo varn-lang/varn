@@ -302,9 +302,9 @@ fn emit_scoped_function(
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Fn(_)
                 | BackendTy::Void
                 | BackendTy::Never => inner,

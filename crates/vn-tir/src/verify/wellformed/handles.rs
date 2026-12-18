@@ -39,8 +39,8 @@ fn check_ty_recursive(
         BackendTy::Record(s) if !m.types.contains_shape(s) => {
             bad(&format!("ShapeId({})", s.0), errors)
         }
-        BackendTy::Class(c) if m.class(c).is_none() => bad(&format!("ClassId({})", c.0), errors),
-        BackendTy::Enum(en) if m.enum_info(en).is_none() => {
+        BackendTy::Class(c, _) if m.class(c).is_none() => bad(&format!("ClassId({})", c.0), errors),
+        BackendTy::Enum(en, _) if m.enum_info(en).is_none() => {
             bad(&format!("EnumId({})", en.0), errors)
         }
         BackendTy::Fn(s) if m.signature(s).is_none() => bad(&format!("SigId({})", s.0), errors),
@@ -90,9 +90,9 @@ fn check_ty_recursive(
         | BackendTy::Bytes
         | BackendTy::Decimal
         | BackendTy::BigInt
-        | BackendTy::Class(_)
+        | BackendTy::Class(..)
         | BackendTy::Record(_)
-        | BackendTy::Enum(_)
+        | BackendTy::Enum(..)
         | BackendTy::Fn(_)
         | BackendTy::Void
         | BackendTy::Never
@@ -107,7 +107,7 @@ pub(super) fn check_res(
     errors: &mut Vec<VerifyError>,
 ) {
     let receiver_class = |recv: &TirExpr| match recv.ty.non_nullable(&m.types) {
-        BackendTy::Class(c) => Some(c),
+        BackendTy::Class(c, _) => Some(c),
         BackendTy::Literal(_)
         | BackendTy::Num(_)
         | BackendTy::Bool
@@ -126,7 +126,7 @@ pub(super) fn check_res(
         | BackendTy::ClassObject(_)
         | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
-        | BackendTy::Enum(_)
+        | BackendTy::Enum(..)
         | BackendTy::Fn(_)
         | BackendTy::Nullable(_)
         | BackendTy::Void
@@ -153,17 +153,17 @@ pub(super) fn check_res(
                     }
                     None => {
                         let ok = match object.ty.non_nullable(&m.types) {
-                            BackendTy::Enum(en) => m
+                            BackendTy::Enum(en, _) => m
                                 .enum_info(en)
                                 .is_some_and(|info| (*slot as usize) < info.fields.len()),
                             BackendTy::Dynamic(DynReason::Param(param)) => {
                                 matches!(m.types.param_bound(param).map(|b| b.non_nullable(&m.types)),
-                                    Some(BackendTy::Class(c))
+                                    Some(BackendTy::Class(c, _))
                                         if m.class(c).and_then(|ci| ci.field_at(*slot)).is_some())
                             }
                             BackendTy::Dynamic(DynReason::Union(union)) => {
                                 m.types.get_union(union).iter().all(|member| {
-                                    matches!(member.non_nullable(&m.types), BackendTy::Class(c)
+                                    matches!(member.non_nullable(&m.types), BackendTy::Class(c, _)
                                         if m.class(c).and_then(|ci| ci.field_at(*slot)).is_some())
                                 })
                             }
@@ -185,7 +185,7 @@ pub(super) fn check_res(
                             | BackendTy::ClassObject(_)
                             | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
-                            | BackendTy::Class(_)
+                            | BackendTy::Class(..)
                             | BackendTy::Fn(_)
                             | BackendTy::Nullable(_)
                             | BackendTy::Void
@@ -222,18 +222,18 @@ pub(super) fn check_res(
                     }
                     None => {
                         let ok = match recv.ty.non_nullable(&m.types) {
-                            BackendTy::Enum(en) => m
+                            BackendTy::Enum(en, _) => m
                                 .enum_info(en)
                                 .and_then(|info| info.member_at(*slot))
                                 .is_some(),
                             BackendTy::Dynamic(DynReason::Param(param)) => {
                                 matches!(m.types.param_bound(param).map(|b| b.non_nullable(&m.types)),
-                                    Some(BackendTy::Class(c))
+                                    Some(BackendTy::Class(c, _))
                                         if m.class(c).and_then(|ci| ci.method_at(*slot)).is_some())
                             }
                             BackendTy::Dynamic(DynReason::Union(union)) => {
                                 m.types.get_union(union).iter().all(|member| {
-                                    matches!(member.non_nullable(&m.types), BackendTy::Class(c)
+                                    matches!(member.non_nullable(&m.types), BackendTy::Class(c, _)
                                         if m.class(c).and_then(|ci| ci.method_at(*slot)).is_some())
                                 })
                             }
@@ -255,7 +255,7 @@ pub(super) fn check_res(
                             | BackendTy::ClassObject(_)
                             | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
-                            | BackendTy::Class(_)
+                            | BackendTy::Class(..)
                             | BackendTy::Fn(_)
                             | BackendTy::Nullable(_)
                             | BackendTy::Void

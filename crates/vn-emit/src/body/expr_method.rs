@@ -137,11 +137,11 @@ impl<'a> FnEmitter<'a> {
         spread_static: bool,
     ) -> Resolution {
         let slotted = match recv_ty.non_nullable(self.tt) {
-            BackendTy::Enum(id) => self.m.enums.get(id.0 as usize).and_then(|info| {
+            BackendTy::Enum(id, _) => self.m.enums.get(id.0 as usize).and_then(|info| {
                 let slot = info.member_slot(name)?;
                 Some((slot, info.member_at(slot)?.sig))
             }),
-            BackendTy::Class(_) => self.class_of(recv_ty).and_then(|ci| {
+            BackendTy::Class(..) => self.class_of(recv_ty).and_then(|ci| {
                 let slot = ci.method_slot(name)?;
                 Some((slot, ci.method_at(slot)?.sig))
             }),

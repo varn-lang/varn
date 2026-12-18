@@ -334,8 +334,8 @@ fn supplied(arg: &TirArg) -> Option<bool> {
         | vn_tir::BackendTy::ClassObject(_)
         | vn_tir::BackendTy::TaskHandle(_)
         | vn_tir::BackendTy::Tuple(_)
-        | vn_tir::BackendTy::Class(_)
-        | vn_tir::BackendTy::Enum(_)
+        | vn_tir::BackendTy::Class(..)
+        | vn_tir::BackendTy::Enum(..)
         | vn_tir::BackendTy::Record(_)
         | vn_tir::BackendTy::Fn(_) => Some(true),
     }

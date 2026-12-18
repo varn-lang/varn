@@ -277,9 +277,9 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::AsyncGenerator(_)
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
                 | BackendTy::Void
@@ -313,7 +313,7 @@ impl<'a> FnEmitter<'a> {
         if let Some((enum_id, tag)) = self.enum_variant_of(&obj, &name) {
             return TirExpr {
                 kind: TirExprKind::MakeVariant { args: vec![] },
-                ty: BackendTy::Enum(enum_id),
+                ty: BackendTy::enumeration(enum_id),
                 res: Resolution::EnumVariant { enum_id, tag },
                 span,
             };

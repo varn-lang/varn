@@ -17,6 +17,10 @@ pub struct LiteralStrId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct TyListId(pub u32);
 
+impl TyListId {
+    pub const NONE: TyListId = TyListId(u32::MAX);
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct ShapeId(pub u32);
 
@@ -96,9 +100,9 @@ pub enum BackendTy {
     Task(TyId),
     TaskHandle(TyId),
     Tuple(TyListId),
-    Class(ClassId),
+    Class(ClassId, TyListId),
     Record(ShapeId),
-    Enum(EnumId),
+    Enum(EnumId, TyListId),
     Fn(SigId),
 
     Nullable(TyId),

@@ -21,7 +21,7 @@ impl<'a> FnEmitter<'a> {
         let hoisted = self.hoist(inner);
         let span = hoisted.span;
 
-        if let (Some(sum), BackendTy::Enum(eid)) = (sum, hoisted.ty.non_nullable(self.tt)) {
+        if let (Some(sum), BackendTy::Enum(eid, _)) = (sum, hoisted.ty.non_nullable(self.tt)) {
             let (fail, pass) = (sum.failure_variant(), sum.success_variant());
             let tags = self.m.enums.get(eid.0 as usize).and_then(|info| {
                 let variant = |name: &str| info.variants.iter().find(|v| v.name.as_ref() == name);

@@ -4,7 +4,7 @@ use vn_tir::{BackendTy, ClassInfo};
 impl<'a> FnEmitter<'a> {
     pub(super) fn class_of(&self, ty: BackendTy) -> Option<&'a ClassInfo> {
         match ty.non_nullable(self.tt) {
-            BackendTy::Class(c) => self.m.classes.get(c.0 as usize),
+            BackendTy::Class(c, _) => self.m.classes.get(c.0 as usize),
             BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
@@ -23,7 +23,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
@@ -83,7 +83,7 @@ impl<'a> FnEmitter<'a> {
             BackendTy::TaskHandle(_) => K::TaskHandle,
             BackendTy::Tuple(_) => K::Tuple,
             BackendTy::Fn(_) => K::Function,
-            BackendTy::Enum(id) => {
+            BackendTy::Enum(id, _) => {
                 return self
                     .m
                     .enums
@@ -93,7 +93,7 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Record(_) => {
                 return Some(vn_core::intrinsics::PLAIN_OBJECT_TYPE_NAME.to_owned());
             }
-            BackendTy::Class(_)
+            BackendTy::Class(..)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never
@@ -151,9 +151,9 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Task(_) => T::Task,
             BackendTy::TaskHandle(_) => T::TaskHandle,
             BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::ClassObject(_)
             | BackendTy::Nullable(_)

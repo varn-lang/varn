@@ -154,7 +154,7 @@ impl<'m> Builder<'m> {
             BackendTy::Num(kind) if exact => ArrayStorage::of_num(kind),
             BackendTy::Char if exact => ArrayStorage::Char,
             BackendTy::Bool if exact => ArrayStorage::Bool,
-            BackendTy::Class(_)
+            BackendTy::Class(..)
             | BackendTy::Array(_)
             | BackendTy::Map(_, _)
             | BackendTy::Set(_)
@@ -172,7 +172,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
             | BackendTy::Array(_)
             | BackendTy::Map(_, _)
@@ -184,7 +184,7 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void

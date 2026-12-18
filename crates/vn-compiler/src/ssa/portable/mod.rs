@@ -69,7 +69,7 @@ fn element_storage(ty: BackendTy, slot: SlotKind) -> ArrayStorage {
         | BackendTy::Bytes
         | BackendTy::Decimal
         | BackendTy::BigInt
-        | BackendTy::Class(_)
+        | BackendTy::Class(..)
         | BackendTy::Record(_)
         | BackendTy::Array(_)
         | BackendTy::Map(_, _)
@@ -81,7 +81,7 @@ fn element_storage(ty: BackendTy, slot: SlotKind) -> ArrayStorage {
         | BackendTy::ClassObject(_)
         | BackendTy::TaskHandle(_)
         | BackendTy::Tuple(_)
-        | BackendTy::Enum(_)
+        | BackendTy::Enum(..)
         | BackendTy::Fn(_)
         | BackendTy::Nullable(_)
         | BackendTy::Void

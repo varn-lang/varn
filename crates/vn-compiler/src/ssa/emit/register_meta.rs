@@ -48,7 +48,7 @@ pub(crate) fn slot_kind_of(
     use vn_types::register_meta::SlotKind;
     match ty {
         BackendTy::Literal(_) => slot_kind_of(ty.representation(), is_plain_enum),
-        BackendTy::Enum(id) if is_plain_enum(id) => SlotKind::Variant,
+        BackendTy::Enum(id, _) if is_plain_enum(id) => SlotKind::Variant,
         BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => SlotKind::U64,
         BackendTy::Num(vn_core::NumKind::Int(_)) => SlotKind::Int,
         BackendTy::Num(vn_core::NumKind::Float(vn_core::FloatKind::F32)) => SlotKind::F32,
@@ -57,7 +57,7 @@ pub(crate) fn slot_kind_of(
         BackendTy::Char => SlotKind::Char,
         BackendTy::Str => SlotKind::Str,
 
-        BackendTy::Class(_)
+        BackendTy::Class(..)
         | BackendTy::Array(_)
         | BackendTy::Bytes
         | BackendTy::Record(_)
@@ -75,7 +75,7 @@ pub(crate) fn slot_kind_of(
         | BackendTy::TaskHandle(_) => SlotKind::Ref,
 
         BackendTy::Nullable(_)
-        | BackendTy::Enum(_)
+        | BackendTy::Enum(..)
         | BackendTy::Void
         | BackendTy::Never
         | BackendTy::ClassObject(_)

@@ -185,8 +185,8 @@ pub(super) fn imported_variants(
 fn declared_type(names: &NameIndex, name: &str) -> Option<BackendTy> {
     names
         .class_id(name)
-        .map(BackendTy::Class)
-        .or_else(|| names.enum_id(name).map(BackendTy::Enum))
+        .map(BackendTy::class)
+        .or_else(|| names.enum_id(name).map(BackendTy::enumeration))
 }
 
 pub(super) fn assign_global_slots(
@@ -260,7 +260,7 @@ pub(super) fn assign_global_slots(
                         .map(|ty| lower_global(&name, ty, &bind.ty_table, interner, types, names))
                         .unwrap_or_else(|| unreachable!("the binder types every module global"));
                     let own_name = |path: &str| path.rsplit("::").next().map(str::to_owned);
-                    let names_itself = if let BackendTy::Enum(id) = lowered {
+                    let names_itself = if let BackendTy::Enum(id, _) = lowered {
                         enums
                             .get(id.0 as usize)
                             .is_some_and(|info| own_name(&info.name) == own_name(&name))
@@ -302,7 +302,7 @@ pub(super) fn assign_global_slots(
     let mut enum_objects: FxHashMap<u32, EnumId> = FxHashMap::default();
     for (slot, held) in globals.iter().enumerate() {
         if let BackendTy::ClassObject(instance) = held
-            && let BackendTy::Enum(id) = types.get(*instance)
+            && let BackendTy::Enum(id, _) = types.get(*instance)
         {
             enum_objects.insert(slot as u32, id);
         }
@@ -318,11 +318,11 @@ pub(super) fn assign_global_slots(
         for variant in &info.variants {
             let global = vn_tir::variant_global(enum_id, &variant.name);
             let held = if variant.payload.is_empty() {
-                BackendTy::Enum(EnumId(id as u32))
+                BackendTy::enumeration(EnumId(id as u32))
             } else {
                 BackendTy::Fn(types.intern_signature(vn_tir::Signature {
                     params: variant.payload.clone(),
-                    return_ty: BackendTy::Enum(EnumId(id as u32)),
+                    return_ty: BackendTy::enumeration(EnumId(id as u32)),
                     has_rest: false,
                 }))
             };

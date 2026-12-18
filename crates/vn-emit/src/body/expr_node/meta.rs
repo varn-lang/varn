@@ -75,7 +75,7 @@ impl<'a> FnEmitter<'a> {
             ExprKind::Super => {
                 let sty = self
                     .this_class
-                    .map(BackendTy::Class)
+                    .map(BackendTy::class)
                     .unwrap_or_else(|| unreachable!("`super` only appears inside a class"));
                 Some(TirExpr {
                     kind: TirExprKind::Var,

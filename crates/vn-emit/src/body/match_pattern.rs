@@ -23,7 +23,7 @@ impl<'a> FnEmitter<'a> {
             MatchPattern::Wildcard => (bool_lit(true), vec![]),
             MatchPattern::Identifier { name, .. } => {
                 let name_str = self.m.interner.resolve(*name);
-                if let BackendTy::Enum(eid) = s.ty.non_nullable(self.tt)
+                if let BackendTy::Enum(eid, _) = s.ty.non_nullable(self.tt)
                     && let Some(info) = self.m.enums.get(eid.0 as usize)
                     && info.variants.iter().any(|v| v.name.as_ref() == name_str)
                 {
@@ -199,7 +199,7 @@ impl<'a> FnEmitter<'a> {
     ) -> (TirExpr, Vec<TirStmt>) {
         let eid = enum_name.and_then(|n| self.m.names.enum_id(n)).or_else(|| {
             match s.ty.non_nullable(self.tt) {
-                BackendTy::Enum(e) => Some(e),
+                BackendTy::Enum(e, _) => Some(e),
                 BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
@@ -218,7 +218,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
@@ -238,12 +238,12 @@ impl<'a> FnEmitter<'a> {
         }) else {
             return (bool_lit(false), Vec::new());
         };
-        let typed_subject = matches!(s.ty.non_nullable(self.tt), BackendTy::Enum(e) if e == eid);
+        let typed_subject = matches!(s.ty.non_nullable(self.tt), BackendTy::Enum(e, _) if e == eid);
         let (guard, subject) = match (typed_subject, enum_name) {
             (true, _) | (false, None) => (bool_lit(true), s.clone()),
             (false, Some(name)) => {
                 let test = self.type_test_of_name(s.clone(), name);
-                (test, self.cast_to(s.clone(), BackendTy::Enum(eid)))
+                (test, self.cast_to(s.clone(), BackendTy::enumeration(eid)))
             }
         };
         let s = &subject;

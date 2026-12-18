@@ -19,7 +19,7 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
             | BackendTy::Map(..)
             | BackendTy::Set(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Char
             | BackendTy::Bytes
@@ -133,9 +133,9 @@ impl<'m> Builder<'m> {
             | BackendTy::AsyncGenerator(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)

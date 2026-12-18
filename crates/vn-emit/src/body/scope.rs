@@ -74,9 +74,9 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::ClassObject(_)
                 | other @ BackendTy::TaskHandle(_)
                 | other @ BackendTy::Tuple(_)
-                | other @ BackendTy::Class(_)
+                | other @ BackendTy::Class(..)
                 | other @ BackendTy::Record(_)
-                | other @ BackendTy::Enum(_)
+                | other @ BackendTy::Enum(..)
                 | other @ BackendTy::Fn(_)
                 | other @ BackendTy::Nullable(_)
                 | other @ BackendTy::Void
@@ -103,9 +103,9 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::ClassObject(_)
                 | other @ BackendTy::TaskHandle(_)
                 | other @ BackendTy::Tuple(_)
-                | other @ BackendTy::Class(_)
+                | other @ BackendTy::Class(..)
                 | other @ BackendTy::Record(_)
-                | other @ BackendTy::Enum(_)
+                | other @ BackendTy::Enum(..)
                 | other @ BackendTy::Fn(_)
                 | other @ BackendTy::Nullable(_)
                 | other @ BackendTy::Void
@@ -197,8 +197,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn this_var(&mut self, span: Span) -> TirExpr {
         let ty = self
             .this_enum
-            .map(BackendTy::Enum)
-            .or_else(|| self.this_class.map(BackendTy::Class))
+            .map(BackendTy::enumeration)
+            .or_else(|| self.this_class.map(BackendTy::class))
             .or(self.this_value)
             .unwrap_or_else(|| unreachable!("the checker types every expression"));
         let res = if self.lexical_this {

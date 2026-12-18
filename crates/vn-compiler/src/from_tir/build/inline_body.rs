@@ -158,7 +158,7 @@ impl<'m> Builder<'m> {
             BackendTy::Str
             | BackendTy::Char
             | BackendTy::Bytes
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Dynamic(_)
             | BackendTy::Decimal
@@ -175,7 +175,7 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
             | BackendTy::Nullable(_) => self.emit(SsaOp::ConstNull, ty),
         }

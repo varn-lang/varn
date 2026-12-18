@@ -240,7 +240,7 @@ impl<'m> Describer<'m> {
                         .collect::<Result<_>>()?,
                 )
             }
-            BackendTy::Class(class) => match self.tir.class(class) {
+            BackendTy::Class(class, _) => match self.tir.class(class) {
                 Some(info) => {
                     let name = info.name.clone();
                     if let Some(at) = self
@@ -281,7 +281,7 @@ impl<'m> Describer<'m> {
                 }
                 None => TypeDesc::Any,
             },
-            BackendTy::Enum(id) => match self.tir.enum_info(id) {
+            BackendTy::Enum(id, _) => match self.tir.enum_info(id) {
                 Some(info) => {
                     let name = info.name.clone();
                     TypeDesc::Enum {

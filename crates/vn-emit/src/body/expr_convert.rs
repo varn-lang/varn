@@ -18,7 +18,7 @@ impl<'a> FnEmitter<'a> {
         } else {
             inner
         };
-        if matches!(inner.ty, BackendTy::Enum(_)) && matches!(ty, BackendTy::INT) {
+        if matches!(inner.ty, BackendTy::Enum(..)) && matches!(ty, BackendTy::INT) {
             return self.field_access(
                 inner,
                 Arc::from(vn_core::MemberKey::RawValue.name()),
@@ -38,7 +38,7 @@ impl<'a> FnEmitter<'a> {
         let from = from.non_nullable(self.tt);
         let to = to.non_nullable(self.tt);
         match (from, to) {
-            (BackendTy::Class(source), BackendTy::Class(target)) => source != target,
+            (BackendTy::Class(source, _), BackendTy::Class(target, _)) => source != target,
             (
                 BackendTy::Dynamic(_),
                 BackendTy::Record(_) | BackendTy::Dynamic(vn_tir::DynReason::Interface(_)),

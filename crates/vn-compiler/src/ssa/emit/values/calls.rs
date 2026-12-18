@@ -65,7 +65,7 @@ pub(super) fn emit_method_call(
     let cs = ic_slot.ok_or(OptError::Unsupported("ssa-emit: cache site without a slot"))?;
     let op = if matches!(
         value_tys.get(recv.0 as usize),
-        Some(BackendTy::Class(_) | BackendTy::Enum(_))
+        Some(BackendTy::Class(..) | BackendTy::Enum(..))
     ) {
         OpCode::InvokeVirtual
     } else {

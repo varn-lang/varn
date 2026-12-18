@@ -78,7 +78,7 @@ impl<'m> Builder<'m> {
             .map(|variant| vn_tir::variant_global(enum_id, &variant.name))
             .ok_or_else(unsupported)?;
         let slot = self.gslot(&global).ok_or_else(unsupported)?;
-        Ok(self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::Enum(enum_id)))
+        Ok(self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::enumeration(enum_id)))
     }
 
     pub(super) fn lower_length(&mut self, operand: &TirExpr, ty: BackendTy) -> Result<Value> {
@@ -108,7 +108,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Bool
             | BackendTy::Char
             | BackendTy::Bytes
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Decimal
             | BackendTy::BigInt
@@ -123,7 +123,7 @@ impl<'m> Builder<'m> {
             | BackendTy::AsyncGenerator(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
             | BackendTy::Nullable(_) => SsaOp::GetProperty {
                 object: obj,

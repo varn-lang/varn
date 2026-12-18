@@ -70,8 +70,8 @@ fn lower_nominal_shape(
 fn resolve_named(name: &str, names: &dyn NameResolver) -> Option<BackendTy> {
     names
         .class_id(name)
-        .map(BackendTy::Class)
-        .or_else(|| names.enum_id(name).map(BackendTy::Enum))
+        .map(BackendTy::class)
+        .or_else(|| names.enum_id(name).map(BackendTy::enumeration))
 }
 
 fn resolve_type_ref(
@@ -87,8 +87,8 @@ fn resolve_type_ref(
     {
         Some(origin) => names
             .foreign_class_id(name, origin)
-            .map(BackendTy::Class)
-            .or_else(|| names.foreign_enum_id(name, origin).map(BackendTy::Enum)),
+            .map(BackendTy::class)
+            .or_else(|| names.foreign_enum_id(name, origin).map(BackendTy::enumeration)),
         None => resolve_named(name, names),
     }
 }
@@ -192,7 +192,7 @@ fn lower_kind(
 
         TypeKind::EnumVariant { enum_name, .. } => names
             .enum_id(interner.resolve(enum_name))
-            .map(BackendTy::Enum)
+            .map(BackendTy::enumeration)
             .unwrap_or_else(interface),
 
         TypeKind::Union(members) => lower_union(members, table, interner, tt, names),

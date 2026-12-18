@@ -72,7 +72,7 @@ pub(super) fn check_field(
 ) {
     match &e.res {
         Resolution::FieldSlot(slot) => {
-            let BackendTy::Class(c) = object.ty.non_nullable(&m.types) else {
+            let BackendTy::Class(c, _) = object.ty.non_nullable(&m.types) else {
                 return;
             };
             let Some(field) = m.class(c).and_then(|ci| ci.field_at(*slot)) else {
@@ -123,7 +123,7 @@ pub(super) fn check_field(
         Resolution::StaticField(slot) => {
             let info = match object.ty.non_nullable(&m.types) {
                 BackendTy::ClassObject(instance) => {
-                    let BackendTy::Class(c) = m.types.get(instance) else {
+                    let BackendTy::Class(c, _) = m.types.get(instance) else {
                         errors.push(VerifyError::new(
                             format!("static field slot {slot} on a class object of no known class"),
                             e.span,
@@ -132,7 +132,7 @@ pub(super) fn check_field(
                     };
                     m.class(c).and_then(|ci| ci.static_at(*slot))
                 }
-                BackendTy::Enum(id) => m.enum_info(id).and_then(|ei| ei.static_at(*slot)),
+                BackendTy::Enum(id, _) => m.enum_info(id).and_then(|ei| ei.static_at(*slot)),
                 BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
@@ -150,7 +150,7 @@ pub(super) fn check_field(
                 | BackendTy::AsyncGenerator(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
@@ -230,7 +230,7 @@ pub(super) fn check_variant_payload(
     field: u16,
     errors: &mut Vec<VerifyError>,
 ) {
-    let BackendTy::Enum(id) = value.ty.non_nullable(&m.types) else {
+    let BackendTy::Enum(id, _) = value.ty.non_nullable(&m.types) else {
         return;
     };
     let Some(info) = m.enum_info(id) else {

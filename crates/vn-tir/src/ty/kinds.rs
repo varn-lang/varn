@@ -6,6 +6,28 @@ impl BackendTy {
     pub const INT: Self = Self::Num(vn_core::NumKind::INT);
     pub const FLOAT: Self = Self::Num(vn_core::NumKind::FLOAT);
 
+    pub const fn class(id: super::ClassId) -> Self {
+        Self::Class(id, super::TyListId::NONE)
+    }
+
+    pub const fn enumeration(id: super::EnumId) -> Self {
+        Self::Enum(id, super::TyListId::NONE)
+    }
+
+    pub const fn class_id(self) -> Option<super::ClassId> {
+        match self {
+            Self::Class(id, _) => Some(id),
+            _ => None,
+        }
+    }
+
+    pub const fn enum_id(self) -> Option<super::EnumId> {
+        match self {
+            Self::Enum(id, _) => Some(id),
+            _ => None,
+        }
+    }
+
     pub fn representation(self) -> Self {
         match self {
             BackendTy::Literal(TypeLiteral::Int(_)) => BackendTy::INT,
@@ -30,8 +52,8 @@ impl BackendTy {
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Record(_)
-            | other @ BackendTy::Class(_)
-            | other @ BackendTy::Enum(_)
+            | other @ BackendTy::Class(..)
+            | other @ BackendTy::Enum(..)
             | other @ BackendTy::Fn(_)
             | other @ BackendTy::Nullable(_)
             | other @ BackendTy::Void
@@ -75,11 +97,11 @@ impl BackendTy {
             BackendTy::Array(_) => Some(T::Array),
             BackendTy::Set(_) => Some(T::Set),
             BackendTy::Map(..) => Some(T::Map),
-            BackendTy::Class(_) => Some(T::Class),
+            BackendTy::Class(..) => Some(T::Class),
             BackendTy::Record(_) => Some(T::Object),
             BackendTy::Tuple(_) => Some(T::Tuple),
-            BackendTy::Enum(id) if types.is_plain_enum(id) => Some(T::Variant),
-            BackendTy::Enum(_) => Some(T::Enum),
+            BackendTy::Enum(id, _) if types.is_plain_enum(id) => Some(T::Variant),
+            BackendTy::Enum(..) => Some(T::Enum),
             BackendTy::Fn(_) => Some(T::Function),
             BackendTy::Range(_) => Some(T::Range),
             BackendTy::Task(_) => Some(T::Task),
@@ -136,8 +158,8 @@ impl BackendTy {
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
             | other @ BackendTy::Record(_)
-            | other @ BackendTy::Class(_)
-            | other @ BackendTy::Enum(_)
+            | other @ BackendTy::Class(..)
+            | other @ BackendTy::Enum(..)
             | other @ BackendTy::Fn(_)
             | other @ BackendTy::Nullable(_)
             | other @ BackendTy::Void

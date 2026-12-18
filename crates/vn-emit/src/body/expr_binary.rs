@@ -108,7 +108,7 @@ impl<'a> FnEmitter<'a> {
                 unary_bool(TirUnOp::Scalar(vn_core::UnOp::Not), other, span)
             };
         }
-        if let (BackendTy::Enum(l), BackendTy::Enum(r)) = (lhs.ty, rhs.ty)
+        if let (BackendTy::Enum(l, _), BackendTy::Enum(r, _)) = (lhs.ty, rhs.ty)
             && l == r
             && self.tags_decide_equality(l, &lhs, &rhs)
         {

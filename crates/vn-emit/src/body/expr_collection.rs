@@ -40,9 +40,9 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::BigInt
             | BackendTy::Array(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Task(_)
             | BackendTy::Generator(_)
@@ -215,7 +215,7 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> Option<TirExpr> {
-        let BackendTy::Class(class) = ty else {
+        let BackendTy::Class(class, _) = ty else {
             return None;
         };
         let info = self.m.classes.get(class.0 as usize)?;
@@ -340,7 +340,7 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
-        if let BackendTy::Class(class) = ty.non_nullable(self.tt)
+        if let BackendTy::Class(class, _) = ty.non_nullable(self.tt)
             && self
                 .m
                 .classes

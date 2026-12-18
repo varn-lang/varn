@@ -71,7 +71,7 @@ impl<'a> FnEmitter<'a> {
                 .iter()
                 .any(|field| field.name == *name)
                 .then(|| Resolution::InterfaceMember(vn_core::layout::selector(name))),
-            BackendTy::Class(_) => {
+            BackendTy::Class(..) => {
                 let ci = self.class_of(bound.non_nullable(self.tt))?;
                 match ci.field(name) {
                     Some(field) => Some(Resolution::FieldSlot(field.slot)),
@@ -96,7 +96,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
@@ -113,7 +113,7 @@ impl<'a> FnEmitter<'a> {
             let member = member.non_nullable(self.tt);
             let res = match member {
                 BackendTy::Record(_) => Resolution::RecordSlot(self.record_slot(member, name)?),
-                BackendTy::Class(_) => {
+                BackendTy::Class(..) => {
                     let ci = self.class_of(member)?;
                     match ci.field(name) {
                         Some(field) => Resolution::FieldSlot(field.slot),
@@ -138,7 +138,7 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::Task(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
                 | BackendTy::Void
@@ -179,13 +179,13 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never => DynReason::CoreMember,
-            BackendTy::Class(_) => {
+            BackendTy::Class(..) => {
                 unreachable!("every member of a class has a field or vtable slot")
             }
         }

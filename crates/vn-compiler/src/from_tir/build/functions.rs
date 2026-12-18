@@ -188,7 +188,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Void
             | BackendTy::Never => return Ok(()),
             BackendTy::Bytes
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Array(_)
@@ -201,7 +201,7 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_) => None,
+            | BackendTy::Class(..) => None,
         };
         let typed = match conv {
             Some(conv) => self.emit(

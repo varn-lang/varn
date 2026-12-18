@@ -11,7 +11,7 @@ impl<'m> Builder<'m> {
         args: &[TirArg],
         call_ty: BackendTy,
     ) -> Result<Option<Value>> {
-        let BackendTy::Class(class) = recv.ty else {
+        let BackendTy::Class(class, _) = recv.ty else {
             return Ok(None);
         };
         if self.mode == crate::from_tir::CompileMode::Debuggable || self.inlining.len() >= 4 {

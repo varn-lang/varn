@@ -21,7 +21,7 @@ impl<'m> Builder<'m> {
                 BackendTy::Str
                 | BackendTy::Char
                 | BackendTy::Bytes
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Fn(_)
                 | BackendTy::Dynamic(_)
                 | BackendTy::Decimal
@@ -38,7 +38,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
                 | BackendTy::Nullable(_) => {
                     Ok(self.emit(SsaOp::IsNull { operand: v }, BackendTy::Bool))
@@ -128,7 +128,7 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_) => Some(self.emit(SsaOp::ConstBool(true), BackendTy::Bool)),
+            | BackendTy::Class(..) => Some(self.emit(SsaOp::ConstBool(true), BackendTy::Bool)),
             BackendTy::Nullable(inner) => match self.tir.types.get(inner) {
                 BackendTy::Literal(_) => None,
                 BackendTy::Num(_)
@@ -143,7 +143,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_) => {
+                | BackendTy::Class(..) => {
                     let absent = self.emit(SsaOp::IsNull { operand: v }, BackendTy::Bool);
                     let slot = self.slot_kind(self.value_ty(absent));
                     let sel = vn_types::ssa::select_un(vn_core::UnOp::Not, slot)?;
@@ -159,7 +159,7 @@ impl<'m> Builder<'m> {
                 | BackendTy::Dynamic(_)
                 | BackendTy::Char
                 | BackendTy::Bytes
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Record(_)
                 | BackendTy::Fn(_)
                 | BackendTy::Decimal
@@ -171,7 +171,7 @@ impl<'m> Builder<'m> {
             BackendTy::Dynamic(_)
             | BackendTy::Char
             | BackendTy::Bytes
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Record(_)
             | BackendTy::Fn(_)
             | BackendTy::Decimal
@@ -243,7 +243,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Str
             | BackendTy::Char
             | BackendTy::Bytes
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Dynamic(_)
             | BackendTy::Decimal
@@ -260,7 +260,7 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
             | BackendTy::Nullable(_) => super::ops::numeric_domain(operand.ty)
                 .filter(|d| matches!(d, D::BigInt | D::Decimal)),

@@ -264,8 +264,8 @@ impl<'a> FnEmitter<'a> {
                             | BackendTy::ClassObject(_)
                             | BackendTy::TaskHandle(_)
                             | BackendTy::Tuple(_)
-                            | BackendTy::Class(_)
-                            | BackendTy::Enum(_)
+                            | BackendTy::Class(..)
+                            | BackendTy::Enum(..)
                             | BackendTy::Nullable(_)
                             | BackendTy::Void
                             | BackendTy::Never => true,

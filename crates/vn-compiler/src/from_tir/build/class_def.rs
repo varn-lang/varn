@@ -54,7 +54,7 @@ impl<'m> Builder<'m> {
                     class: class_v,
                 },
                 def.enum_id
-                    .map_or(BackendTy::Dynamic(DynReason::Runtime), BackendTy::Enum),
+                    .map_or(BackendTy::Dynamic(DynReason::Runtime), BackendTy::enumeration),
             );
             for (slot, init) in &def.field_defaults {
                 let value = self.lower_expr(init)?;

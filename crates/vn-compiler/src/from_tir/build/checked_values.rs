@@ -180,15 +180,15 @@ impl Builder<'_> {
         }
         let decodes_class = kind == vn_tir::CheckKind::Decode;
         match node_ty {
-            vn_tir::BackendTy::Class(_) if decodes_class => {
+            vn_tir::BackendTy::Class(..) if decodes_class => {
                 return self.lower_conform(v, node_ty, ty, kind);
             }
-            vn_tir::BackendTy::Class(class) => {
+            vn_tir::BackendTy::Class(class, _) => {
                 return self.lower_checked_class(v, class, false, ty);
             }
             vn_tir::BackendTy::Nullable(inner) if self.tir.types.contains(inner) => {
                 let inner = self.tir.types.get(inner);
-                if let vn_tir::BackendTy::Class(class) = inner {
+                if let vn_tir::BackendTy::Class(class, _) = inner {
                     if decodes_class {
                         return self.lower_conform(v, node_ty, ty, kind);
                     }
@@ -203,7 +203,7 @@ impl Builder<'_> {
             | vn_tir::BackendTy::Map(..)
             | vn_tir::BackendTy::Set(_)
             | vn_tir::BackendTy::Tuple(_)
-            | vn_tir::BackendTy::Enum(_)
+            | vn_tir::BackendTy::Enum(..)
             | vn_tir::BackendTy::Fn(_)
             | vn_tir::BackendTy::Char
             | vn_tir::BackendTy::Bytes
@@ -262,7 +262,7 @@ impl Builder<'_> {
                     BackendTy::Dynamic(_)
                     | BackendTy::Char
                     | BackendTy::Bytes
-                    | BackendTy::Enum(_)
+                    | BackendTy::Enum(..)
                     | BackendTy::Record(_)
                     | BackendTy::Fn(_)
                     | BackendTy::Decimal
@@ -279,7 +279,7 @@ impl Builder<'_> {
                     | BackendTy::ClassObject(_)
                     | BackendTy::TaskHandle(_)
                     | BackendTy::Tuple(_)
-                    | BackendTy::Class(_)
+                    | BackendTy::Class(..)
                     | BackendTy::Nullable(_) => {
                         return Err(crate::OptError::Unsupported(
                             "from_tir: Checked to an unsupported nullable type",
@@ -295,7 +295,7 @@ impl Builder<'_> {
             BackendTy::Dynamic(_)
             | BackendTy::Char
             | BackendTy::Bytes
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Decimal
             | BackendTy::BigInt
@@ -311,7 +311,7 @@ impl Builder<'_> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_) => {
                 return Err(crate::OptError::Unsupported(
                     "from_tir: Checked to a non-scalar type",

@@ -17,7 +17,7 @@ impl<'a> FnEmitter<'a> {
             checked
         };
         let lowered = crate::ty::lower_type(&value, table, self.m.interner, self.tt, self.m.names);
-        let BackendTy::Enum(enum_id) = lowered else {
+        let BackendTy::Enum(enum_id, _) = lowered else {
             return None;
         };
         self.variant_of(enum_id, variant)
@@ -57,7 +57,7 @@ pub(super) fn make_variant(
 ) -> TirExpr {
     TirExpr {
         kind: TirExprKind::MakeVariant { args },
-        ty: BackendTy::Enum(enum_id),
+        ty: BackendTy::enumeration(enum_id),
         res: Resolution::EnumVariant { enum_id, tag },
         span,
     }

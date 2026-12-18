@@ -120,7 +120,7 @@ impl TyTable {
             BackendTy::Fn(signature) => {
                 Some(BackendTy::Fn(self.import_signature(from, signature)?))
             }
-            BackendTy::Class(_) | BackendTy::Enum(_) | BackendTy::Record(_) => None,
+            BackendTy::Class(..) | BackendTy::Enum(..) | BackendTy::Record(_) => None,
         }
     }
 

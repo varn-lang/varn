@@ -171,7 +171,7 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let source = self.pin(source);
         let ty = source.ty;
-        if let BackendTy::Class(class) = ty.non_nullable(self.tt)
+        if let BackendTy::Class(class, _) = ty.non_nullable(self.tt)
             && self
                 .m
                 .classes

@@ -116,9 +116,9 @@ impl TyTable {
             | BackendTy::AsyncGenerator(_)
             | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Void
             | BackendTy::Never => false,

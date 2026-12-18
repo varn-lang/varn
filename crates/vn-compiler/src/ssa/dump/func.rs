@@ -59,9 +59,9 @@ fn dump_block(out: &mut String, func: &SsaFunc, id: u32, block: &Block) {
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
                 | BackendTy::Void

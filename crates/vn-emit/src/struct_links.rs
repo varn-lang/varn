@@ -42,7 +42,7 @@ pub(super) fn link_constructed(
         let local: Arc<str> = Arc::from(vn_core::linked_names::struct_link(&source, &class.name));
         class.import_binding = Some(local.clone());
         let imported = Arc::from(vn_core::linked_names::struct_export(&class.name));
-        let held = BackendTy::ClassObject(module.types.intern(BackendTy::Class(id)));
+        let held = BackendTy::ClassObject(module.types.intern(BackendTy::class(id)));
         module.globals.push(held);
         module.global_names.push(local.clone());
         module.imports.push(vn_tir::TirImport {

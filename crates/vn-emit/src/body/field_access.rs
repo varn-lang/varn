@@ -83,7 +83,7 @@ impl<'a> FnEmitter<'a> {
         read: bool,
     ) -> TirExpr {
         let recv_ty = obj.ty;
-        if read && let BackendTy::Enum(id) = obj.ty.non_nullable(self.tt) {
+        if read && let BackendTy::Enum(id, _) = obj.ty.non_nullable(self.tt) {
             let getter = vn_core::AccessorKind::Get.key(&name);
             let slot = self
                 .m
@@ -103,7 +103,7 @@ impl<'a> FnEmitter<'a> {
                 };
             }
         }
-        if read && matches!(obj.ty.non_nullable(self.tt), BackendTy::Enum(_)) {
+        if read && matches!(obj.ty.non_nullable(self.tt), BackendTy::Enum(..)) {
             if name.as_ref() == vn_core::MemberKey::RawValue.name() {
                 return TirExpr {
                     kind: TirExprKind::Discriminant {
@@ -295,7 +295,7 @@ impl<'a> FnEmitter<'a> {
                 };
             }
         }
-        if let BackendTy::Enum(id) = obj.ty.non_nullable(self.tt)
+        if let BackendTy::Enum(id, _) = obj.ty.non_nullable(self.tt)
             && let Some(field) = self
                 .m
                 .enums
@@ -316,7 +316,7 @@ impl<'a> FnEmitter<'a> {
                 span,
             };
         }
-        let method = if read && let BackendTy::Class(class) = recv_ty.non_nullable(self.tt) {
+        let method = if read && let BackendTy::Class(class, _) = recv_ty.non_nullable(self.tt) {
             self.m
                 .classes
                 .get(class.0 as usize)

@@ -172,7 +172,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
             }
             if !matches!(
                 value.ty.non_nullable(&m.types),
-                BackendTy::Enum(_) | BackendTy::Dynamic(_)
+                BackendTy::Enum(..) | BackendTy::Dynamic(_)
             ) {
                 errors.push(VerifyError::new(
                     format!("Discriminant of {:?}, which is not an enum", value.ty),
@@ -190,7 +190,7 @@ fn walk_expr(m: &TirModule, f: &TirFunction, e: &TirExpr, errors: &mut Vec<Verif
             }
             if !matches!(
                 value.ty.non_nullable(&m.types),
-                BackendTy::Enum(_) | BackendTy::Dynamic(_)
+                BackendTy::Enum(..) | BackendTy::Dynamic(_)
             ) {
                 errors.push(VerifyError::new(
                     format!("VariantName of {:?}, which is not an enum", value.ty),

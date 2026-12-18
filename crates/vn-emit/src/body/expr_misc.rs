@@ -25,9 +25,9 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
@@ -39,7 +39,7 @@ impl<'a> FnEmitter<'a> {
         if e.ty.representation() == BackendTy::Str {
             return self.cast_to(e, BackendTy::Str);
         }
-        if let BackendTy::Class(id) = e.ty
+        if let BackendTy::Class(id, _) = e.ty
             && self.m.classes.get(id.0 as usize).is_some_and(|info| {
                 info.method_slot(vn_core::MemberKey::ToString.name())
                     .is_some()
@@ -122,7 +122,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Str
             | BackendTy::Bool
             | BackendTy::Num(_)
-            | BackendTy::Class(_) => true,
+            | BackendTy::Class(..) => true,
             BackendTy::Array(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
@@ -133,7 +133,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Char
             | BackendTy::Bytes
@@ -183,7 +183,7 @@ impl<'a> FnEmitter<'a> {
             && matches!(
                 ty.non_nullable(self.tt),
                 BackendTy::Record(_)
-                    | BackendTy::Class(_)
+                    | BackendTy::Class(..)
                     | BackendTy::Dynamic(vn_tir::DynReason::Interface(_))
             )
             && matches!(e.ty, BackendTy::Dynamic(_));

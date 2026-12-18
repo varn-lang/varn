@@ -15,8 +15,8 @@ fn is_concrete_value(ty: BackendTy) -> bool {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Class(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Class(..)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Array(_)
             | BackendTy::Tuple(_)
@@ -264,9 +264,9 @@ impl<'m> Builder<'m> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Class(_)
+            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void

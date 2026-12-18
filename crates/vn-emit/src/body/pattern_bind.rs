@@ -202,9 +202,9 @@ impl<'a> FnEmitter<'a> {
                 | BackendTy::ClassObject(_)
                 | BackendTy::TaskHandle(_)
                 | BackendTy::Tuple(_)
-                | BackendTy::Class(_)
+                | BackendTy::Class(..)
                 | BackendTy::Record(_)
-                | BackendTy::Enum(_)
+                | BackendTy::Enum(..)
                 | BackendTy::Fn(_)
                 | BackendTy::Nullable(_)
                 | BackendTy::Void
@@ -274,7 +274,7 @@ impl<'a> FnEmitter<'a> {
                     None => BackendTy::Dynamic(DynReason::Declared),
                 }
             }
-            BackendTy::Class(c) => self
+            BackendTy::Class(c, _) => self
                 .m
                 .classes
                 .get(c.0 as usize)
@@ -300,7 +300,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
-            | BackendTy::Enum(_)
+            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
@@ -331,9 +331,9 @@ impl<'a> FnEmitter<'a> {
             | t @ BackendTy::ClassObject(_)
             | t @ BackendTy::TaskHandle(_)
             | t @ BackendTy::Tuple(_)
-            | t @ BackendTy::Class(_)
+            | t @ BackendTy::Class(..)
             | t @ BackendTy::Record(_)
-            | t @ BackendTy::Enum(_)
+            | t @ BackendTy::Enum(..)
             | t @ BackendTy::Fn(_)
             | t @ BackendTy::Void
             | t @ BackendTy::Never => BackendTy::Nullable(self.tt.intern(t)),

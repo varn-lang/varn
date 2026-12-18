@@ -41,7 +41,7 @@ impl<'m> Builder<'m> {
         slot: u16,
     ) -> Option<(u32, vn_core::FieldAccess)> {
         match obj_ty.non_nullable(&self.tir.types) {
-            BackendTy::Class(c) => {
+            BackendTy::Class(c, _) => {
                 let f = self
                     .tir
                     .class(c)?
@@ -49,7 +49,7 @@ impl<'m> Builder<'m> {
                     .get_field_by_index(slot as usize)?;
                 Some((f.offset, vn_core::FieldAccess::Compact(f.kind)))
             }
-            BackendTy::Enum(id) => {
+            BackendTy::Enum(id, _) => {
                 let declared = (slot as usize) < self.tir.enum_info(id)?.fields.len();
                 declared.then_some((0, vn_core::FieldAccess::Slot))
             }

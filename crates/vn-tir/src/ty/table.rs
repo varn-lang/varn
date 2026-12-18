@@ -53,6 +53,9 @@ impl TyTable {
     }
 
     pub fn intern_list(&mut self, tys: &[BackendTy]) -> TyListId {
+        if tys.is_empty() {
+            return TyListId::NONE;
+        }
         if let Some(i) = self.lists.iter().position(|l| l.as_slice() == tys) {
             return TyListId(i as u32);
         }
@@ -62,6 +65,9 @@ impl TyTable {
     }
 
     pub fn get_list(&self, id: TyListId) -> &[BackendTy] {
+        if id == TyListId::NONE {
+            return &[];
+        }
         &self.lists[id.0 as usize]
     }
 
@@ -70,7 +76,7 @@ impl TyTable {
     }
 
     pub fn contains_list(&self, id: TyListId) -> bool {
-        (id.0 as usize) < self.lists.len()
+        id == TyListId::NONE || (id.0 as usize) < self.lists.len()
     }
 
     pub fn intern_signature(&mut self, signature: Signature) -> SigId {

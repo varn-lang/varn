@@ -27,7 +27,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
         BackendTy::Bytes => "bytes",
         BackendTy::Decimal => "decimal",
         BackendTy::BigInt => "bigint",
-        BackendTy::Enum(_) => "enum",
+        BackendTy::Enum(..) => "enum",
         BackendTy::Fn(_) => "fn",
         BackendTy::Void => "void",
         BackendTy::Never => "never",
@@ -42,7 +42,7 @@ pub(super) fn ty(t: BackendTy) -> &'static str {
         BackendTy::ClassObject(_) => "class object",
         BackendTy::TaskHandle(_) => "task handle",
         BackendTy::Tuple(_) => "tuple",
-        BackendTy::Class(_) => "class",
+        BackendTy::Class(..) => "class",
         BackendTy::Record(_) => "record",
         BackendTy::Nullable(_) => "nullable",
     }
