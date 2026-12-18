@@ -45,16 +45,13 @@ responde que es `int[]`, admite `push(1)` y queda con un `int` dentro.
 Recomendación: argumentos ocultos, y especializar después los casos calientes como
 optimización. La monomorfización obligaría a quitar métodos genéricos virtuales.
 
-## Por dónde seguir (anotado el 2026-12-17)
+## Cimiento de la palabra `tag` (hecho)
 
-Lo que queda comparte un cimiento: el identificador de tipo en los bits libres
-de `VmValue.tag` (desplazado 32 bits, fuera de la clase y del SSO). Lo necesitan
-los escalares de ancho fijo y `unique` (fase 4) y las variantes sin carga de un
-enum genérico, que son valores inmediatos sin cabecera donde sellar. Requisitos:
-`bits_eq` y el hash ignoran esos bits; los comparadores exactos del JIT
-(`fields/compact.rs`, `props/instance_ic.rs`) enmascaran antes; y un único punto
-del emisor estampa cuando un valor de tipo estático estrecho pasa a `unknown`,
-unión, interfaz o `T` en caja (hoy esa conversión no es un nodo TIR uniforme).
+El identificador de tipo viaja en los bits libres de `VmValue.tag` (desplazado 32
+bits). `bits_eq` y el hash lo ignoran, los comparadores del JIT lo enmascaran y
+un único punto del compilador (`widen_for`) estampa cuando un valor de tipo
+estático estrecho pasa a `unknown`, unión, interfaz o `T` en caja. Los strings
+`unique` se copian a un string de heap sin compartir para poder llevarlo.
 
 ## Fases
 
@@ -78,15 +75,21 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      implementación tiene menos parámetros, `T` queda desconocido, y si tiene
      opcionales de más, ahí se lee `null`.
    - Faltan: métodos de enum y de extensión, funciones o métodos con `rest` o
-     decorador, una genérica pasada como callback (`map(identity)`), closures,
-     structs construidos con literal o `with` y variantes de un enum genérico.
-3. **Instanciaciones nominales: hechas**, salvo las variantes de un enum
-   genérico (`Maybe<int>`), que esperan al cimiento de la fase 4. `x is Box<int>`,
+     decorador, una genérica pasada como callback (`map(identity)`), closures y
+     structs construidos con literal o `with`. Son el origen de los
+     `TypeDesc::Erased` que quedan en `describe.rs` y `reified.rs`.
+3. **Instanciaciones nominales: hechas**, también las variantes de un enum
+   genérico (`Maybe<int>`). `x is Box<int>`,
    `as Box<int>` y `catch (e: Failure<int>)` comparan los argumentos sellados en
    la instancia con la varianza declarada de cada parámetro; los resultados de
    clases genéricas nativas (`channel<int>()`) se sellan al volver. El nombre a
    secas comprueba solo la clase. La identidad de un tipo recursivo es una sola.
-4. Escalares: anchos fijos y `unique`.
+4. **Escalares: hecha.** Anchos fijos y `unique` responden por su tipo exacto
+   (`x is u8`, `x is UserId`), también tras `unknown`. `indistinguishable_width`
+   y el rechazo de `unique` bajo `is` se borraron. Huecos conocidos: un literal
+   en una unión de anchos (`u8 | i16`) queda sin estampar; una tupla declarada
+   `[unknown, int]` no estampa sus elementos; leer un contenedor tipado por una
+   vista `unknown` devuelve el escalar sin estampar.
 5. Closures, tareas, generadores y rangos.
 6. Borrar lo que existe solo por el borrado: `TypeDesc::Erased`, los rechazos
    VN3036 por argumentos y parámetros de tipo, `indistinguishable_width` y el
