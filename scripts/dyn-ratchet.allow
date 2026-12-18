@@ -604,6 +604,9 @@ tests/generator-resume.test.vn|type parameter|0|0|1
 tests/generator-state-machine.test.vn|declared|26|0|0
 tests/generator-state-machine.test.vn|runtime|3|0|3
 tests/generator-state-machine.test.vn|type parameter|0|0|1
+tests/generator-state-survives-resume.test.vn|declared|25|0|0
+tests/generator-state-survives-resume.test.vn|runtime|2|0|1
+tests/generator-state-survives-resume.test.vn|type parameter|0|0|1
 tests/generator-values.test.vn|declared|18|0|0
 tests/generator-values.test.vn|type parameter|0|0|1
 tests/generators-as-frames.test.vn|declared|22|0|1
@@ -826,6 +829,8 @@ tests/json-decode-interface.test.vn|type parameter|3|0|1
 tests/json-decode-validates.test.vn|declared|16|0|0
 tests/json-decode-validates.test.vn|runtime|0|0|1
 tests/json-decode-validates.test.vn|type parameter|12|0|1
+tests/json-escapes-at-every-position.test.vn|declared|4|0|0
+tests/json-escapes-at-every-position.test.vn|type parameter|1|0|1
 tests/json-numbers-and-grammar.test.vn|declared|14|0|0
 tests/json-numbers-and-grammar.test.vn|runtime|0|0|2
 tests/json-numbers-and-grammar.test.vn|type parameter|4|0|1
@@ -871,6 +876,9 @@ tests/lexical-this.test.vn|type parameter|16|0|4
 tests/listen-honours-its-address.test.vn|declared|6|0|0
 tests/listen-honours-its-address.test.vn|runtime|5|0|2
 tests/listen-honours-its-address.test.vn|type parameter|0|0|1
+tests/literal-elements-survive-suspension.test.vn|declared|4|0|0
+tests/literal-elements-survive-suspension.test.vn|runtime|1|0|1
+tests/literal-elements-survive-suspension.test.vn|type parameter|0|0|1
 tests/literal-types.test.vn|declared|8|0|0
 tests/literal-types.test.vn|type parameter|0|0|1
 tests/literals-join-the-sibling-width.test.vn|declared|5|0|0
