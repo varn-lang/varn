@@ -45,11 +45,16 @@ responde que es `int[]`, admite `push(1)` y queda con un `int` dentro.
 Recomendación: argumentos ocultos, y especializar después los casos calientes como
 optimización. La monomorfización obligaría a quitar métodos genéricos virtuales.
 
-## Por dónde seguir (anotado el 2026-12-10)
+## Por dónde seguir (anotado el 2026-12-17)
 
-La fase 3, antes que los casos sueltos que quedan de la 2: es lo que más se nota
-al usar el lenguaje, porque `x is Box<int>` se rechaza aunque la instancia ya
-lleva sus argumentos. Las variantes de un enum genérico todavía no los llevan.
+Lo que queda comparte un cimiento: el identificador de tipo en los bits libres
+de `VmValue.tag` (desplazado 32 bits, fuera de la clase y del SSO). Lo necesitan
+los escalares de ancho fijo y `unique` (fase 4) y las variantes sin carga de un
+enum genérico, que son valores inmediatos sin cabecera donde sellar. Requisitos:
+`bits_eq` y el hash ignoran esos bits; los comparadores exactos del JIT
+(`fields/compact.rs`, `props/instance_ic.rs`) enmascaran antes; y un único punto
+del emisor estampa cuando un valor de tipo estático estrecho pasa a `unknown`,
+unión, interfaz o `T` en caja (hoy esa conversión no es un nodo TIR uniforme).
 
 ## Fases
 
@@ -75,10 +80,12 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    - Faltan: métodos de enum y de extensión, funciones o métodos con `rest` o
      decorador, una genérica pasada como callback (`map(identity)`), closures,
      structs construidos con literal o `with` y variantes de un enum genérico.
-3. Instanciaciones nominales (`Box<int>`, `Maybe<int>`). Hoy `as Box<int>` y
-   `as Box<unknown>` se rechazan y el nombre a secas entrega argumentos
-   desconocidos, que no admiten escrituras. Con la instancia llevando sus
-   argumentos, esas pruebas pasan a ser respondibles.
+3. **Instanciaciones nominales: hechas**, salvo las variantes de un enum
+   genérico (`Maybe<int>`), que esperan al cimiento de la fase 4. `x is Box<int>`,
+   `as Box<int>` y `catch (e: Failure<int>)` comparan los argumentos sellados en
+   la instancia con la varianza declarada de cada parámetro; los resultados de
+   clases genéricas nativas (`channel<int>()`) se sellan al volver. El nombre a
+   secas comprueba solo la clase. La identidad de un tipo recursivo es una sola.
 4. Escalares: anchos fijos y `unique`.
 5. Closures, tareas, generadores y rangos.
 6. Borrar lo que existe solo por el borrado: `TypeDesc::Erased`, los rechazos
@@ -94,23 +101,3 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 - Sellar una instancia genérica le quita al optimizador la posibilidad de no
   reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
 - El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.
-
-## Defecto abierto: la identidad de un tipo recursivo depende de la posición
-
-Un contenedor que nace con un tipo recursivo y se prueba contra el mismo tipo
-desenrollado una vez tiene dos identidades distintas, así que `as` lo rechaza:
-
-```varn
-type Folder = { label: str; kids: Folder[] }
-const leaf: Folder[] = []
-const a: Folder = { label: "a", kids: leaf }
-const u: unknown = a
-print((u as Folder).label)
-```
-
-Falla con `type mismatch: expected '{ label: str, kids: { label: str, kids: Folder[] }[] }', got 'object'`.
-El mismo dato decodificado con `Json.parse<Folder>` pasa, porque su identidad se calcula
-bajo el alcance del propio tipo. La identidad de un tipo recursivo tiene que ser una
-sola, la del alias, y no la de su desarrollo hasta la profundidad en que se mire
-(`Canon::of` en `crates/vn-vm/src/exec/reified.rs`, rama `TypeDesc::Enclosing`).
-Es la fase 3 de este plan.
