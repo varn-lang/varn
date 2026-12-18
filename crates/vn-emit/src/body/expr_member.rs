@@ -262,7 +262,8 @@ impl<'a> FnEmitter<'a> {
                         .and_then(|at| self.tt.get_list(slots).get(at).copied())
                         .unwrap_or(ty)
                 }
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

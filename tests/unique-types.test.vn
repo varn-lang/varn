@@ -5,9 +5,8 @@ function label(id: UserId): str {
 }
 
 function describeKey(key: UserId | str): str {
-    if(key is int) {
-        const kept: UserId = key;
-        return label(kept);
+    if(key is UserId) {
+        return label(key);
     }
     const name: str = key;
     return name;

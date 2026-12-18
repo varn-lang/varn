@@ -516,6 +516,18 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
             }
         }),
         TypeDesc::Num(kind) => exact(num_is(cx, v, *kind)),
+        TypeDesc::Unique { base, .. } => match crate::exec::reified::held_type(heap, v) {
+            0 => {
+                if cx.trust != Trust::Static {
+                    return None;
+                }
+                fit_in(cx, v, base, scope)
+            }
+            id => exact(
+                heap.type_desc(id)
+                    .is_some_and(|stamped| stamped.equivalent(desc)),
+            ),
+        },
         TypeDesc::Bool => exact(v.is_bool()),
         TypeDesc::Str => exact(heap.is_string(v)),
         TypeDesc::Char => exact(kind_is(heap, v, RuntimeKind::Char)),

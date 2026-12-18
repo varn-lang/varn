@@ -68,6 +68,13 @@ impl HeapInner {
         VmValue::from_heap(idx)
     }
 
+    pub(crate) fn alloc_str_unshared(&mut self, s: &str) -> VmValue {
+        if s.len() <= INLINE_STR_CAP {
+            return self.alloc_str_view(HeapStr::inline(s));
+        }
+        self.alloc_str_view(HeapStr::shared(Arc::from(s)))
+    }
+
     pub(crate) fn alloc_str_dynamic(&mut self, s: impl AsRef<str>) -> VmValue {
         let s_ref = s.as_ref();
         if let Some(sso) = VmValue::try_from_sso(s_ref) {

@@ -180,7 +180,8 @@ impl<'m> Builder<'m> {
             BackendTy::Bool => Some(vn_core::ValueConv::ExpectBool),
             BackendTy::Str => Some(vn_core::ValueConv::ExpectStr),
             BackendTy::Char => Some(vn_core::ValueConv::ExpectChar),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Dynamic(_)
             | BackendTy::Nullable(_)
             | BackendTy::Decimal

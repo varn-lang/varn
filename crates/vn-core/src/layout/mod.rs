@@ -155,6 +155,7 @@ impl TypeLayout {
             | RuntimeKind::Tuple
             | RuntimeKind::Range
             | RuntimeKind::Enum
+            | RuntimeKind::Unique
             | RuntimeKind::TaskHandle => Self::of_kind(kind),
         }
     }
@@ -197,7 +198,10 @@ impl TypeLayout {
             | RuntimeKind::Range
             | RuntimeKind::Enum
             | RuntimeKind::TaskHandle => Self::new(8, 8, ScalarRepr::Ref),
-            RuntimeKind::Null | RuntimeKind::Str | RuntimeKind::Opaque => Self::BOXED,
+            RuntimeKind::Null
+            | RuntimeKind::Str
+            | RuntimeKind::Opaque
+            | RuntimeKind::Unique => Self::BOXED,
         }
     }
 }

@@ -186,7 +186,8 @@ impl<'a> FnEmitter<'a> {
             .unwrap_or_else(|| match src.ty.non_nullable(self.tt) {
                 BackendTy::Array(e) => self.tt.get(e),
                 BackendTy::Str => BackendTy::Str,
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char
@@ -282,7 +283,8 @@ impl<'a> FnEmitter<'a> {
                 .map(|f| f.ty)
                 .unwrap_or(BackendTy::Dynamic(DynReason::Declared)),
             BackendTy::Dynamic(reason) => BackendTy::Dynamic(reason),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -312,7 +314,8 @@ impl<'a> FnEmitter<'a> {
         let span = arr.span;
         let read_ty = match elem.ty {
             BackendTy::Nullable(_) | BackendTy::Dynamic(_) => elem.ty,
-            t @ BackendTy::Literal(_)
+            t @ BackendTy::Unique(..)
+            | t @ BackendTy::Literal(_)
             | t @ BackendTy::Num(vn_core::NumKind::Int(_))
             | t @ BackendTy::Num(vn_core::NumKind::Float(_))
             | t @ BackendTy::Bool

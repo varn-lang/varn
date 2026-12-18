@@ -96,7 +96,8 @@ impl<'m> Builder<'m> {
             value_ty
         };
         let kind = match inner {
-            BackendTy::Literal(vn_core::TypeLiteral::Str(_)) => SsaOp::StrLength { operand: obj },
+            BackendTy::Unique(..)
+            | BackendTy::Literal(vn_core::TypeLiteral::Str(_)) => SsaOp::StrLength { operand: obj },
             BackendTy::Str => SsaOp::StrLength { operand: obj },
             BackendTy::Array(_) | BackendTy::Tuple(_) => SsaOp::ArrayLength { operand: obj },
             BackendTy::Literal(

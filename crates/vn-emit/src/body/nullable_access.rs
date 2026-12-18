@@ -5,7 +5,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn keyed_read_ty(&mut self, container: BackendTy, slot: BackendTy) -> BackendTy {
         match container.non_nullable(self.tt) {
             BackendTy::Map(..) => self.nullable_of(slot),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -42,7 +43,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn nullable_of(&mut self, ty: BackendTy) -> BackendTy {
         match ty {
             BackendTy::Nullable(_) | BackendTy::Dynamic(_) | BackendTy::Void => ty,
-            member @ BackendTy::Literal(_)
+            member @ BackendTy::Unique(..)
+            | member @ BackendTy::Literal(_)
             | member @ BackendTy::Num(vn_core::NumKind::Int(_))
             | member @ BackendTy::Num(vn_core::NumKind::Float(_))
             | member @ BackendTy::Bool

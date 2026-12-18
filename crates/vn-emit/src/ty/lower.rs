@@ -143,7 +143,27 @@ fn lower_kind(
     names: &dyn NameResolver,
 ) -> BackendTy {
     match *kind {
-        TypeKind::Primitive(p) | TypeKind::Unique(_, _, p) => lower_primitive(p),
+        TypeKind::Primitive(p) => lower_primitive(p),
+        TypeKind::Unique(name, origin, p) => {
+            let scoped = match origin {
+                Some(origin) if !names.is_local_origin(interner.resolve(origin)) => {
+                    format!(
+                        "{}::{}",
+                        interner.resolve(origin).replace('\\', "/"),
+                        interner.resolve(name)
+                    )
+                }
+                Some(_) | None => interner.resolve(name).to_string(),
+            };
+            let base = match lower_primitive(p) {
+                BackendTy::Num(kind) => vn_tir::UniqueBase::Num(kind),
+                BackendTy::Bool => vn_tir::UniqueBase::Bool,
+                BackendTy::Char => vn_tir::UniqueBase::Char,
+                BackendTy::Str => vn_tir::UniqueBase::Str,
+                other => unreachable!("a unique type is made of a primitive, not of {other:?}"),
+            };
+            BackendTy::Unique(tt.intern_unique(&scoped), base)
+        }
         TypeKind::Literal(l) => BackendTy::Literal(match l {
             vn_core::TypeLiteral::Int(n) => vn_core::TypeLiteral::Int(n),
             vn_core::TypeLiteral::Bool(b) => vn_core::TypeLiteral::Bool(b),

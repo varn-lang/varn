@@ -145,7 +145,8 @@ impl<'a> FnEmitter<'a> {
                 let slot = ci.method_slot(name)?;
                 Some((slot, ci.method_at(slot)?.sig))
             }),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

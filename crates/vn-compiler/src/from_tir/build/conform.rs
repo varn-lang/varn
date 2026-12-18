@@ -138,7 +138,8 @@ impl<'m> Builder<'m> {
         let claimed = match ty {
             BackendTy::Array(el) | BackendTy::Set(el) => !opaque(el),
             BackendTy::Map(key, val) => !opaque(key) && !opaque(val),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -307,16 +308,18 @@ impl<'m> Builder<'m> {
         Ok(self.emit(SsaOp::Cast { operand: stamped }, ty))
     }
 
-    pub(super) fn remember_width(&mut self, value: Value, kind: vn_core::NumKind) -> Value {
-        let token = self.constant_type(&TypeDesc::Num(kind));
-        self.emit(
+    pub(super) fn remember_type(&mut self, value: Value, ty: BackendTy) -> Result<Value> {
+        let mut describer = self.describer();
+        let desc = describer.describe(ty)?;
+        let token = self.constant_type(&desc);
+        Ok(self.emit(
             SsaOp::CallNativeOp {
                 object: value,
                 args: vec![token],
                 op_id: RuntimeOp::Stamp.id(),
             },
             BackendTy::Dynamic(DynReason::Boxed),
-        )
+        ))
     }
 
     fn stamp(&mut self, value: Value, token: Value) -> Value {

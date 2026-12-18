@@ -1,4 +1,6 @@
-use super::{BackendTy, LiteralStrId, ShapeField, ShapeId, SigId, TyId, TyListId, UnionId};
+use super::{
+    BackendTy, LiteralStrId, ShapeField, ShapeId, SigId, TyId, TyListId, UniqueId, UnionId,
+};
 use crate::tables::Signature;
 
 #[derive(Debug, Default, Clone)]
@@ -22,6 +24,7 @@ pub struct TyTable {
     pub(super) params: Vec<super::TypeParamInfo>,
     pub(super) open_params: Vec<super::params::OpenParams>,
     pub(super) param_bounds: rustc_hash::FxHashMap<u32, BackendTy>,
+    pub(super) uniques: Vec<std::sync::Arc<str>>,
 }
 
 impl TyTable {
@@ -119,6 +122,18 @@ impl TyTable {
 
     pub fn leave_alias(&mut self) {
         self.open_aliases.pop();
+    }
+
+    pub fn intern_unique(&mut self, name: &str) -> UniqueId {
+        if let Some(at) = self.uniques.iter().position(|known| known.as_ref() == name) {
+            return UniqueId(at as u32);
+        }
+        self.uniques.push(std::sync::Arc::from(name));
+        UniqueId(self.uniques.len() as u32 - 1)
+    }
+
+    pub fn unique_name(&self, id: UniqueId) -> Option<&str> {
+        self.uniques.get(id.0 as usize).map(|name| name.as_ref())
     }
 
     pub fn intern_shape(&mut self, fields: Vec<ShapeField>) -> ShapeId {

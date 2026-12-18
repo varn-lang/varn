@@ -318,6 +318,7 @@ impl<'m> Builder<'m> {
         self.pop_inline();
 
         let v = res?;
+        let v = self.widen_for(v, ret_expr.ty, call_ty);
         let coerced = self.coerce(v, call_ty);
         Ok(Some(coerced))
     }
@@ -329,8 +330,7 @@ impl<'m> Builder<'m> {
         );
         let precise = match &arg.kind {
             vn_tir::TirExprKind::Cast { operand }
-                if boxed
-                    && !matches!(operand.ty, vn_tir::BackendTy::Num(kind) if !kind.is_default_width()) =>
+                if boxed && !operand.ty.remembers_its_type() =>
             {
                 operand.as_ref()
             }

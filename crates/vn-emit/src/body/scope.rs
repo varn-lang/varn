@@ -58,7 +58,8 @@ impl<'a> FnEmitter<'a> {
                 BackendTy::Generator(yielded) | BackendTy::AsyncGenerator(yielded) => {
                     self.tt.get(yielded)
                 }
-                other @ BackendTy::Literal(_)
+                other @ BackendTy::Unique(..)
+            | other @ BackendTy::Literal(_)
                 | other @ BackendTy::Num(_)
                 | other @ BackendTy::Bool
                 | other @ BackendTy::Char
@@ -86,7 +87,8 @@ impl<'a> FnEmitter<'a> {
         } else if is_async {
             self.return_ty = match declared {
                 BackendTy::Task(result) => self.tt.get(result),
-                other @ BackendTy::Literal(_)
+                other @ BackendTy::Unique(..)
+            | other @ BackendTy::Literal(_)
                 | other @ BackendTy::Num(_)
                 | other @ BackendTy::Bool
                 | other @ BackendTy::Char

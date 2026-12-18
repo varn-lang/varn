@@ -1,0 +1,51 @@
+import { describe, it, expect } from "std:test";
+
+type UserId = unique int;
+type OrderId = unique int;
+type Token = unique str;
+
+class Holder {
+    constructor(public v: unknown) {}
+}
+
+function widen(x: UserId): unknown {
+    return x;
+}
+
+function which(x: int | UserId | OrderId): str {
+    return x is UserId ? "user" : x is OrderId ? "order" : "int";
+}
+
+await describe("a unique type answers its own type through unknown", async () => {
+    await it("tells two uniques over the same base apart", async () => {
+        const user: UserId = 5 as UserId;
+        const order: OrderId = 5 as OrderId;
+        const a: unknown = user;
+        const b: unknown = order;
+        const c: unknown = 5;
+        expect(a is UserId).toBe(true);
+        expect(a is OrderId).toBe(false);
+        expect(b is OrderId).toBe(true);
+        expect(c is UserId).toBe(false);
+        expect(a is int).toBe(false);
+        expect(c is int).toBe(true);
+    });
+
+    await it("keeps the type in fields and returns", async () => {
+        const holder = new Holder(7 as UserId);
+        expect(holder.v is UserId).toBe(true);
+        expect(widen(3 as UserId) is UserId).toBe(true);
+    });
+
+    await it("discriminates inside a union", async () => {
+        expect(which(1 as UserId)).toBe("user");
+        expect(which(1 as OrderId)).toBe("order");
+        expect(which(1)).toBe("int");
+    });
+
+    await it("covers string uniques", async () => {
+        const t: unknown = "abc" as Token;
+        expect(t is Token).toBe(true);
+        expect(t is str).toBe(false);
+    });
+});

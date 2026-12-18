@@ -78,7 +78,8 @@ impl<'a> FnEmitter<'a> {
                     None => ci.method_slot(name).map(Resolution::VtableSlot),
                 }
             }
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -120,7 +121,8 @@ impl<'a> FnEmitter<'a> {
                         None => Resolution::VtableSlot(ci.method_slot(name)?),
                     }
                 }
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char
@@ -161,7 +163,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn by_name_reason(&self, receiver: BackendTy) -> DynReason {
         match receiver.non_nullable(self.tt) {
             BackendTy::Dynamic(reason) => reason,
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

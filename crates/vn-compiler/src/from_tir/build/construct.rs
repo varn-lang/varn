@@ -316,7 +316,8 @@ fn supplied(arg: &TirArg) -> Option<bool> {
         | vn_tir::BackendTy::Dynamic(_)
         | vn_tir::BackendTy::Void
         | vn_tir::BackendTy::Never => None,
-        vn_tir::BackendTy::Literal(_)
+        vn_tir::BackendTy::Unique(..)
+            | BackendTy::Literal(_)
         | vn_tir::BackendTy::Num(_)
         | vn_tir::BackendTy::Bool
         | vn_tir::BackendTy::Char

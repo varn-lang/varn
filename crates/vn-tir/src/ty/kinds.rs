@@ -28,8 +28,41 @@ impl BackendTy {
         }
     }
 
+    pub fn remembers_its_type(self) -> bool {
+        match self {
+            BackendTy::Unique(..) => true,
+            BackendTy::Num(kind) => !kind.is_default_width(),
+            BackendTy::Literal(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(..)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(..)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => false,
+        }
+    }
+
     pub fn representation(self) -> Self {
         match self {
+            BackendTy::Unique(_, base) => base.representation(),
             BackendTy::Literal(TypeLiteral::Int(_)) => BackendTy::INT,
             BackendTy::Literal(TypeLiteral::Str(_)) => BackendTy::Str,
             BackendTy::Literal(TypeLiteral::Bool(_)) => BackendTy::Bool,
@@ -86,7 +119,8 @@ impl BackendTy {
     fn exact_field_kind(self, types: &TyTable) -> Option<vn_core::RuntimeKind> {
         use vn_core::RuntimeKind as T;
         match self {
-            BackendTy::Literal(_) => self.representation().exact_field_kind(types),
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_) => self.representation().exact_field_kind(types),
             BackendTy::Num(k) => Some(T::storage_of_num(k)),
             BackendTy::Bool => Some(T::Bool),
             BackendTy::Str => Some(T::Str),
@@ -139,7 +173,8 @@ impl BackendTy {
             BackendTy::Nullable(inner) if depth < DEPTH_LIMIT && t.contains(inner) => {
                 t.get(inner).non_nullable_with_depth(t, depth + 1)
             }
-            other @ BackendTy::Literal(_)
+            other @ BackendTy::Unique(..)
+            | other @ BackendTy::Literal(_)
             | other @ BackendTy::Num(_)
             | other @ BackendTy::Bool
             | other @ BackendTy::Char

@@ -74,7 +74,8 @@ impl<'a> FnEmitter<'a> {
                     self.class_of(self.tt.get(instance)).map(StaticOwner::Class)
                 }
             }
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

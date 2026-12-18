@@ -65,7 +65,7 @@ impl CellRead {
     };
 
     fn of(desc: &TypeDesc) -> CellRead {
-        let cell = match desc {
+        let cell = match desc.peeled() {
             TypeDesc::Nullable(inner) => {
                 return CellRead {
                     nullable: true,
@@ -80,6 +80,7 @@ impl CellRead {
             TypeDesc::BigInt => Cell::BigInt,
             TypeDesc::Any | TypeDesc::Erased => Cell::Any,
             TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
             | TypeDesc::Char
             | TypeDesc::Bytes
             | TypeDesc::Callable

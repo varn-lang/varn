@@ -200,7 +200,8 @@ impl<'a> FnEmitter<'a> {
         let eid = enum_name.and_then(|n| self.m.names.enum_id(n)).or_else(|| {
             match s.ty.non_nullable(self.tt) {
                 BackendTy::Enum(e, _) => Some(e),
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

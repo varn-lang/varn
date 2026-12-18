@@ -284,7 +284,8 @@ fn emit_scoped_function(
             param_tys.push(match inner {
                 BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
                 _ if p.optional => BackendTy::Nullable(types.intern(inner)),
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

@@ -15,7 +15,8 @@ impl<'m> Builder<'m> {
         let v = self.lower_expr(operand)?;
         match op {
             TirUnOp::IsNull => match self.value_ty(v) {
-                BackendTy::Literal(_) | BackendTy::Num(_) | BackendTy::Bool => {
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_) | BackendTy::Num(_) | BackendTy::Bool => {
                     Ok(self.emit(SsaOp::ConstBool(false), BackendTy::Bool))
                 }
                 BackendTy::Str
@@ -115,7 +116,8 @@ impl<'m> Builder<'m> {
     fn static_truthiness(&mut self, v: Value) -> Option<Value> {
         match self.value_ty(v) {
             BackendTy::Bool => Some(v),
-            BackendTy::Literal(_) => None,
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_) => None,
             BackendTy::Num(_)
             | BackendTy::Str
             | BackendTy::Array(_)
@@ -130,7 +132,8 @@ impl<'m> Builder<'m> {
             | BackendTy::Tuple(_)
             | BackendTy::Class(..) => Some(self.emit(SsaOp::ConstBool(true), BackendTy::Bool)),
             BackendTy::Nullable(inner) => match self.tir.types.get(inner) {
-                BackendTy::Literal(_) => None,
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_) => None,
                 BackendTy::Num(_)
                 | BackendTy::Str
                 | BackendTy::Array(_)
@@ -189,11 +192,8 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         use vn_core::NumericDomain as D;
         let v = self.lower_expr(operand)?;
-        if let BackendTy::Num(kind) = operand.ty
-            && !kind.is_default_width()
-            && matches!(ty, BackendTy::Dynamic(_))
-        {
-            let stamped = self.remember_width(v, kind);
+        if operand.ty.remembers_its_type() && matches!(ty, BackendTy::Dynamic(_)) {
+            let stamped = self.remember_type(v, operand.ty)?;
             return Ok(self.emit(SsaOp::Cast { operand: stamped }, ty));
         }
         if ty == BackendTy::Bool {
@@ -243,7 +243,8 @@ impl<'m> Builder<'m> {
             v
         };
         let from = match self.value_ty(v) {
-            literal @ BackendTy::Literal(_) => super::ops::numeric_domain(literal.representation()),
+            literal @ BackendTy::Unique(..)
+            | literal @ BackendTy::Literal(_) => super::ops::numeric_domain(literal.representation()),
             BackendTy::Num(vn_core::NumKind::Int(_)) => Some(D::Int),
             BackendTy::Num(vn_core::NumKind::Float(_)) => Some(D::Float),
             BackendTy::Bool

@@ -73,6 +73,7 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
         }
         (_, TypeDesc::Union(members)) => members.iter().any(|member| is_subtype(held, member)),
         (TypeDesc::Literal(literal), _) => is_subtype(&base_of(literal), wanted),
+        (TypeDesc::Unique { .. }, _) | (_, TypeDesc::Unique { .. }) => false,
         (
             TypeDesc::Class {
                 witness: held_class,

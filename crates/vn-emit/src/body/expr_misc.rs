@@ -8,7 +8,8 @@ impl<'a> FnEmitter<'a> {
         let lowered = self.lower_expr(e);
         match lowered.ty {
             BackendTy::Bool | BackendTy::Dynamic(_) => lowered,
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Char
             | BackendTy::Str
@@ -118,7 +119,8 @@ impl<'a> FnEmitter<'a> {
         };
         let untyped = untyped_reason(reason);
         match ty.non_nullable(self.tt) {
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Str
             | BackendTy::Bool
             | BackendTy::Num(_)

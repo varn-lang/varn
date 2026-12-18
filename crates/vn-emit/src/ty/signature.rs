@@ -18,7 +18,8 @@ pub fn lower_signature(
             let inner = lower_type(&Type::resolved(param.ty), table, interner, tt, names);
             match inner {
                 BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

@@ -249,7 +249,8 @@ impl<'m> Builder<'m> {
         }
         match ty.representation() {
             BackendTy::Num(_) | BackendTy::Str | BackendTy::Char => self.coerce(value, ty),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Bool
             | BackendTy::Bytes
             | BackendTy::Decimal

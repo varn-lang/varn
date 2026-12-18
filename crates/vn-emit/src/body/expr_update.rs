@@ -20,7 +20,8 @@ impl<'a> FnEmitter<'a> {
         let node_ty = match obj.ty.non_nullable(self.tt) {
             BackendTy::Array(el) => self.tt.get(el),
             BackendTy::Map(_, val) => self.tt.get(val),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

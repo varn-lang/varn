@@ -76,10 +76,12 @@ impl<'m> Builder<'m> {
                 let value = match init {
                     Some(e) => {
                         let v = self.lower_expr(e)?;
+                        let v = self.widen_for(v, e.ty, declared);
                         self.coerce(v, declared)
                     }
                     None => match declared {
-                        BackendTy::Literal(_) => self.zero_value(declared.representation()),
+                        BackendTy::Unique(..)
+            | BackendTy::Literal(_) => self.zero_value(declared.representation()),
                         BackendTy::Num(vn_core::NumKind::Int(_)) => self.int_literal(0, declared),
                         BackendTy::Num(vn_core::NumKind::Float(_)) => {
                             self.emit(SsaOp::ConstFloat(0.0), declared)
@@ -119,8 +121,15 @@ impl<'m> Builder<'m> {
                 }
             }
             TirStmt::Return(v) if self.inlining.last().is_some_and(|f| f.body.is_some()) => {
+                let returned = self.inline_body().map(|body| body.ret_ty);
                 let val = match v {
-                    Some(e) => Some(self.lower_expr(e)?),
+                    Some(e) => {
+                        let value = self.lower_expr(e)?;
+                        Some(match returned {
+                            Some(ty) => self.widen_for(value, e.ty, ty),
+                            None => value,
+                        })
+                    }
                     None => None,
                 };
                 self.leave_inlined(val);
@@ -131,7 +140,7 @@ impl<'m> Builder<'m> {
                     Some(e) => {
                         let value = self.lower_expr(e)?;
                         Some(match returned {
-                            Some(ty) => self.widen_for(value, ty),
+                            Some(ty) => self.widen_for(value, e.ty, ty),
                             None => value,
                         })
                     }

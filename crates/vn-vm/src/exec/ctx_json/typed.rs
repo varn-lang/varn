@@ -14,7 +14,7 @@ impl ExecCtx {
 
 impl FastJsonParser<'_, '_> {
     fn parse_typed(&mut self, desc: &TypeDesc) -> Option<VmValue> {
-        match desc {
+        match desc.peeled() {
             TypeDesc::Any | TypeDesc::Erased => self.parse_value(),
             TypeDesc::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => {
                 let value = self.parse_scalar_number()?;
@@ -65,6 +65,7 @@ impl FastJsonParser<'_, '_> {
             TypeDesc::Array(inner) => self.parse_typed_array(desc, inner),
             TypeDesc::Object(fields) => self.parse_typed_object(desc, fields),
             TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
             | TypeDesc::Char
             | TypeDesc::Bytes
             | TypeDesc::Callable

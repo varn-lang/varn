@@ -35,6 +35,7 @@ pub enum RuntimeKind {
     U16,
     U32,
     Variant,
+    Unique,
 }
 
 impl RuntimeKind {
@@ -101,7 +102,8 @@ impl RuntimeKind {
             | Self::AsyncGenerator
             | Self::U64
             | Self::F32
-            | Self::Variant => None,
+            | Self::Variant
+            | Self::Unique => None,
         }
     }
 
@@ -139,6 +141,7 @@ impl RuntimeKind {
             Self::U16 => "u16",
             Self::U32 => "u32",
             Self::Variant => "enum",
+            Self::Unique => "unique",
         }
     }
 }
@@ -178,11 +181,12 @@ impl RuntimeKind {
             29 => Some(Self::U16),
             30 => Some(Self::U32),
             31 => Some(Self::Variant),
+            32 => Some(Self::Unique),
             _ => None,
         }
     }
 
-    pub const COUNT: usize = Self::Variant as usize + 1;
+    pub const COUNT: usize = Self::Unique as usize + 1;
 
     pub fn named(name: &str) -> Option<Self> {
         (0..Self::COUNT as u8)

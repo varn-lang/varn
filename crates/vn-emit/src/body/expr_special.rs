@@ -207,6 +207,7 @@ impl<'a> FnEmitter<'a> {
             }
             BackendTy::Class(_, args) | BackendTy::Enum(_, args) => args != vn_tir::TyListId::NONE,
             BackendTy::Num(kind) => !kind.is_default_width(),
+            BackendTy::Unique(..) => true,
             BackendTy::Literal(_)
             | BackendTy::Bool
             | BackendTy::Char

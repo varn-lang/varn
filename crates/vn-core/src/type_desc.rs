@@ -8,6 +8,10 @@ pub enum TypeDesc {
     Any,
     Erased,
     Literal(crate::TypeLiteral<String>),
+    Unique {
+        name: String,
+        base: Box<TypeDesc>,
+    },
     Num(crate::NumKind),
     Bool,
     Char,
@@ -154,6 +158,7 @@ impl TypeDesc {
             | TypeDesc::Erased
             | TypeDesc::Param { .. }
             | TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
             | TypeDesc::Num(_)
             | TypeDesc::Bool
             | TypeDesc::Char
@@ -166,6 +171,13 @@ impl TypeDesc {
             | TypeDesc::Interface { .. }
             | TypeDesc::Null
             | TypeDesc::Enclosing { .. } => self.clone(),
+        }
+    }
+
+    pub fn peeled(&self) -> &TypeDesc {
+        match self {
+            TypeDesc::Unique { base, .. } => base.peeled(),
+            other => other,
         }
     }
 
@@ -188,6 +200,7 @@ impl TypeDesc {
             | TypeDesc::Param { .. }
             | TypeDesc::Instance(_)
             | TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
             | TypeDesc::Num(_)
             | TypeDesc::Bool
             | TypeDesc::Char
@@ -222,6 +235,7 @@ impl TypeDesc {
             TypeDesc::Any
             | TypeDesc::Instance(_)
             | TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
             | TypeDesc::Num(_)
             | TypeDesc::Bool
             | TypeDesc::Char
@@ -248,6 +262,13 @@ impl TypeDesc {
             TypeDesc::Any => out.push('*'),
             TypeDesc::Erased => out.push('%'),
             TypeDesc::Literal(value) => literal::encode(value, out),
+            TypeDesc::Unique { name, base } => {
+                out.push('Q');
+                out.push_str(&name.len().to_string());
+                out.push(':');
+                out.push_str(name);
+                base.encode_into(out);
+            }
             TypeDesc::Num(kind) => {
                 out.push('N');
                 out.push_str(kind.name());
@@ -467,6 +488,15 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
         '*' => TypeDesc::Any,
         '%' => TypeDesc::Erased,
         'L' => TypeDesc::Literal(literal::decode(rest)?),
+        'Q' => {
+            let length: usize = take_until(rest, ':')?.parse().ok()?;
+            let name = rest.get(..length)?.to_string();
+            *rest = &rest[length..];
+            TypeDesc::Unique {
+                name,
+                base: Box::new(decode_one(rest)?),
+            }
+        }
         'N' => TypeDesc::Num(crate::NumKind::of(take_until(rest, ';')?)?),
         'b' => TypeDesc::Bool,
         'c' => TypeDesc::Char,
@@ -589,6 +619,7 @@ impl fmt::Display for TypeDesc {
         match self {
             TypeDesc::Any | TypeDesc::Erased => f.write_str("unknown"),
             TypeDesc::Literal(value) => literal::display(value, f),
+            TypeDesc::Unique { name, .. } => f.write_str(name.rsplit("::").next().unwrap_or(name)),
             TypeDesc::Num(kind) => f.write_str(kind.name()),
             TypeDesc::Bool => f.write_str("bool"),
             TypeDesc::Char => f.write_str("char"),

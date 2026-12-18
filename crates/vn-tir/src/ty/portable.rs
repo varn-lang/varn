@@ -50,6 +50,10 @@ impl TyTable {
 
     pub fn import_ty(&mut self, from: &TyTable, ty: BackendTy) -> Option<BackendTy> {
         match ty {
+            BackendTy::Unique(id, base) => {
+                let name = from.unique_name(id)?.to_owned();
+                Some(BackendTy::Unique(self.intern_unique(&name), base))
+            }
             BackendTy::Literal(TypeLiteral::Str(id)) => {
                 let text = from.literal_str(id)?.to_owned();
                 Some(BackendTy::Literal(TypeLiteral::Str(

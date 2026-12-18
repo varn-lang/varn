@@ -246,7 +246,8 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::Boxed
                                 | DynReason::Runtime,
                             ) => false,
-                            BackendTy::Literal(_)
+                            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
                             | BackendTy::Char

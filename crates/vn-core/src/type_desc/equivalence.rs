@@ -72,6 +72,7 @@ fn alternatives<'a>(
         | TypeDesc::Any
         | TypeDesc::Erased
         | TypeDesc::Literal(_)
+        | TypeDesc::Unique { .. }
         | TypeDesc::Num(_)
         | TypeDesc::Bool
         | TypeDesc::Char
@@ -197,6 +198,7 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
         TypeDesc::Any
         | TypeDesc::Erased
         | TypeDesc::Literal(_)
+        | TypeDesc::Unique { .. }
         | TypeDesc::Num(_)
         | TypeDesc::Bool
         | TypeDesc::Char

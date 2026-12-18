@@ -8,10 +8,13 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     if val.is_null() {
         return RuntimeKind::Null.name();
     }
-    if val.type_bits() != 0
-        && let Some(vn_core::TypeDesc::Num(kind)) = heap.type_desc(val.type_bits())
-    {
-        return kind.name();
+    let held = crate::exec::reified::held_type(heap, val);
+    if held != 0 {
+        match heap.type_desc(held) {
+            Some(vn_core::TypeDesc::Num(kind)) => return kind.name(),
+            Some(vn_core::TypeDesc::Unique { .. }) => return RuntimeKind::Unique.name(),
+            Some(_) | None => {}
+        }
     }
     if val.is_bool() {
         return RuntimeKind::Bool.name();

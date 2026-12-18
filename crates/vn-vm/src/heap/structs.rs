@@ -177,7 +177,7 @@ impl HeapInner {
             jit_epoch: crate::clif_link::next_epoch(),
             cells,
             intrinsic_classes: FxHashMap::default(),
-            kind_classes: Default::default(),
+            kind_classes: std::array::from_fn(|_| None),
             string_interner: FxHashMap::default(),
             young_cells: Vec::new(),
             unobserved_rejections: Vec::new(),

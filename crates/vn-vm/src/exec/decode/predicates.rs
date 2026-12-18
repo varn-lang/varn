@@ -5,7 +5,7 @@ use crate::value::VmValue;
 use vn_core::{IntKind, NumKind, TypeDesc};
 
 pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
-    match desc {
+    match desc.peeled() {
         TypeDesc::Num(NumKind::Float(_) | NumKind::Int(IntKind::U64))
         | TypeDesc::Decimal
         | TypeDesc::BigInt
@@ -21,6 +21,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
+        | TypeDesc::Unique { .. }
         | TypeDesc::Num(NumKind::Int(
             IntKind::I8
             | IntKind::I16
@@ -45,7 +46,7 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
 }
 
 pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> bool {
-    match desc {
+    match desc.peeled() {
         TypeDesc::Num(NumKind::Float(_)) => v.is_f64(),
         TypeDesc::Num(NumKind::Int(IntKind::U64)) => v.is_u64(),
         TypeDesc::Nullable(inner) => v.is_null() || projects_as(heap, v, inner, scope),
@@ -80,6 +81,7 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
+        | TypeDesc::Unique { .. }
         | TypeDesc::Num(NumKind::Int(
             IntKind::I8
             | IntKind::I16

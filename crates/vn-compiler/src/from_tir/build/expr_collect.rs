@@ -49,11 +49,11 @@ impl<'m> Builder<'m> {
                 Ok(match array {
                     BackendTy::Array(element) if self.tir.types.contains(element) => {
                         let element = self.tir.types.get(element);
-                        self.widen_for(value, element)
+                        self.widen_for(value, x.ty, element)
                     }
                     BackendTy::Tuple(list) => {
                         match self.tir.types.get_list(list).get(at).copied() {
-                            Some(dest) => self.widen_for(value, dest),
+                            Some(dest) => self.widen_for(value, x.ty, dest),
                             None => value,
                         }
                     }
@@ -188,7 +188,8 @@ impl<'m> Builder<'m> {
             {
                 ArrayStorage::Ref
             }
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -226,7 +227,7 @@ impl<'m> Builder<'m> {
         for (at, x) in xs.iter().enumerate() {
             let value = self.lower_expr(x)?;
             vals.push(match held.get(at) {
-                Some(dest) => self.widen_for(value, *dest),
+                Some(dest) => self.widen_for(value, x.ty, *dest),
                 None => value,
             });
         }
@@ -254,7 +255,7 @@ impl<'m> Builder<'m> {
                     vn_tir::TirObjectEntry::Field { name, value } => {
                         let v = self.lower_expr(value)?;
                         let v = match self.record_field_ty(ty, name) {
-                            Some(dest) => self.widen_for(v, dest),
+                            Some(dest) => self.widen_for(v, value.ty, dest),
                             None => v,
                         };
                         parts.push(vn_types::ssa::SsaObjectSpreadPart {
@@ -278,7 +279,7 @@ impl<'m> Builder<'m> {
                 if let vn_tir::TirObjectEntry::Field { name, value } = entry {
                     let v = self.lower_expr(value)?;
                     let v = match self.record_field_ty(ty, name) {
-                        Some(dest) => self.widen_for(v, dest),
+                        Some(dest) => self.widen_for(v, value.ty, dest),
                         None => v,
                     };
                     pairs.push((name.clone(), v));
@@ -305,7 +306,7 @@ impl<'m> Builder<'m> {
 
     pub(super) fn lower_assign_expr(&mut self, target: &TirExpr, value: &TirExpr) -> Result<Value> {
         let v = self.lower_expr(value)?;
-        let v = self.widen_for(v, target.ty);
+        let v = self.widen_for(v, value.ty, target.ty);
         self.lower_assign(target, v)?;
         Ok(v)
     }

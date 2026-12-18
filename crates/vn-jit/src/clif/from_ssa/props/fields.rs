@@ -85,7 +85,8 @@ fn field_trusts_dest(
         | K::I32
         | K::U8
         | K::U16
-        | K::U32 => false,
+        | K::U32
+        | K::Unique => false,
     }
 }
 

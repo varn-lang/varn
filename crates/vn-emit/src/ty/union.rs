@@ -40,6 +40,10 @@ pub(super) fn lower_union(
             return Some(first);
         }
         let base = first.representation();
+        let distinct = |t: &BackendTy| t.remembers_its_type();
+        if distinct(&first) || rest.iter().any(distinct) {
+            return None;
+        }
         rest.iter()
             .all(|t| t.representation() == base)
             .then_some(base)

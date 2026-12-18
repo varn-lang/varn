@@ -79,8 +79,8 @@ impl<'a> FnEmitter<'a> {
             target,
             BackendTy::FLOAT | BackendTy::Decimal | BackendTy::BigInt
         );
-        let remembers_width = matches!(arg.ty, BackendTy::Num(kind) if !kind.is_default_width())
-            && matches!(target, BackendTy::Dynamic(_));
+        let remembers_width =
+            arg.ty.remembers_its_type() && matches!(target, BackendTy::Dynamic(_));
         if (arg.ty.representation() == BackendTy::INT && wider) || remembers_width {
             self.cast_to(arg, target)
         } else {
@@ -176,6 +176,7 @@ impl<'a> FnEmitter<'a> {
                 Some(self.tt.get_list(slots).to_vec())
             }
             BackendTy::Tuple(_)
+            | BackendTy::Unique(..)
             | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool

@@ -61,6 +61,7 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::BigInt
             | BackendTy::Void
             | BackendTy::Never
+            | BackendTy::Unique(..)
             | BackendTy::Literal(_)
             | BackendTy::Array(_)
             | BackendTy::Map(..)

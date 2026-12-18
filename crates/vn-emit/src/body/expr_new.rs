@@ -91,7 +91,8 @@ impl<'a> FnEmitter<'a> {
         let targs = self.lower_call_args(call_id, args);
         let built = match ty.non_nullable(self.tt) {
             BackendTy::Class(foreign, _) => class.or(Some(foreign)),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

@@ -26,12 +26,16 @@ fn check_ty_recursive(
         ));
     };
     match ty {
+        BackendTy::Unique(id, _) if m.types.unique_name(id).is_none() => {
+            bad(&format!("UniqueId({})", id.0), errors)
+        }
         BackendTy::Literal(vn_core::TypeLiteral::Str(id)) => {
             if m.types.literal_str(id).is_none() {
                 bad(&format!("LiteralStrId({})", id.0), errors);
             }
         }
-        BackendTy::Literal(
+        BackendTy::Unique(..)
+        | BackendTy::Literal(
             vn_core::TypeLiteral::Int(_)
             | vn_core::TypeLiteral::Bool(_)
             | vn_core::TypeLiteral::Char(_),
@@ -108,7 +112,8 @@ pub(super) fn check_res(
 ) {
     let receiver_class = |recv: &TirExpr| match recv.ty.non_nullable(&m.types) {
         BackendTy::Class(c, _) => Some(c),
-        BackendTy::Literal(_)
+        BackendTy::Unique(..)
+            | BackendTy::Literal(_)
         | BackendTy::Num(_)
         | BackendTy::Bool
         | BackendTy::Char
@@ -167,7 +172,8 @@ pub(super) fn check_res(
                                         if m.class(c).and_then(|ci| ci.field_at(*slot)).is_some())
                                 })
                             }
-                            BackendTy::Literal(_)
+                            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
                             | BackendTy::Char
@@ -237,7 +243,8 @@ pub(super) fn check_res(
                                         if m.class(c).and_then(|ci| ci.method_at(*slot)).is_some())
                                 })
                             }
-                            BackendTy::Literal(_)
+                            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
                             | BackendTy::Char

@@ -205,7 +205,8 @@ pub(super) fn emit_extensions(
             .unwrap_or_else(|| unreachable!("the checker resolves every extension target"));
         let this_cid = match recv_ty {
             BackendTy::Class(cid, _) => Some(cid),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

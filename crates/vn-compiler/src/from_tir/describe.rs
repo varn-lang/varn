@@ -232,6 +232,23 @@ impl<'m> Describer<'m> {
 
     fn at(&mut self, ty: BackendTy) -> Result<TypeDesc> {
         Ok(match ty {
+            BackendTy::Unique(id, base) => {
+                let name = self
+                    .tir
+                    .types
+                    .unique_name(id)
+                    .ok_or_else(|| OptError::Internal(format!("from_tir: missing unique {}", id.0)))?
+                    .to_owned();
+                let name = if name.contains("::") {
+                    name
+                } else {
+                    format!("{}::{}", self.tir.source_file.replace('\\', "/"), name)
+                };
+                TypeDesc::Unique {
+                    name,
+                    base: Box::new(self.at(base.representation())?),
+                }
+            }
             BackendTy::Literal(value) => TypeDesc::Literal(match value {
                 vn_core::TypeLiteral::Int(n) => vn_core::TypeLiteral::Int(n),
                 vn_core::TypeLiteral::Bool(b) => vn_core::TypeLiteral::Bool(b),
@@ -448,6 +465,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | TypeDesc::Nullable(_)
                 | TypeDesc::Null => desc,
                 required @ TypeDesc::Literal(_)
+                | required @ TypeDesc::Unique { .. }
                 | required @ TypeDesc::Num(_)
                 | required @ TypeDesc::Bool
                 | required @ TypeDesc::Char
@@ -473,6 +491,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                     TypeDesc::Nullable(Box::new(required))
                 }
                 required @ TypeDesc::Literal(_)
+                | required @ TypeDesc::Unique { .. }
                 | required @ TypeDesc::Num(_)
                 | required @ TypeDesc::Bool
                 | required @ TypeDesc::Char

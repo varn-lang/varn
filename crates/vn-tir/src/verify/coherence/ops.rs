@@ -133,7 +133,8 @@ pub(super) fn check_field(
                     m.class(c).and_then(|ci| ci.static_at(*slot))
                 }
                 BackendTy::Enum(id, _) => m.enum_info(id).and_then(|ei| ei.static_at(*slot)),
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

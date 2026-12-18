@@ -102,6 +102,7 @@ impl TyTable {
                 | DynReason::Boxed
                 | DynReason::Runtime,
             )
+            | BackendTy::Unique(..)
             | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool

@@ -12,7 +12,8 @@ impl<'a> FnEmitter<'a> {
                 }
                 BackendTy::Decimal => TirExprKind::DecimalLit(Arc::from(value.to_string())),
                 BackendTy::BigInt => TirExprKind::BigIntLit(Arc::from(value.to_string())),
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(vn_core::NumKind::Int(_))
                 | BackendTy::Bool
                 | BackendTy::Char
@@ -39,7 +40,8 @@ impl<'a> FnEmitter<'a> {
             }),
             ExprKind::FloatLiteral { value, .. } => Some(TirExprKind::FloatLit(match ty {
                 BackendTy::Num(vn_core::NumKind::Float(kind)) => kind.round(*value),
-                BackendTy::Literal(_)
+                BackendTy::Unique(..)
+            | BackendTy::Literal(_)
                 | BackendTy::Num(vn_core::NumKind::Int(_))
                 | BackendTy::Bool
                 | BackendTy::Char

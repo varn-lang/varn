@@ -31,7 +31,8 @@ impl<'a> FnEmitter<'a> {
             BackendTy::Set(inner) => self.tt.get(inner),
             BackendTy::Str => BackendTy::Char,
             BackendTy::Range(inner) => self.tt.get(inner),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

@@ -13,18 +13,6 @@ impl<'r> Checker<'r> {
         range: SourceRange,
         bind: &BindResult,
     ) {
-        if let Some(name) = self.tested_unique(type_ann, bind) {
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::IsNeedsRuntimeType,
-                    format!(
-                        "`is` cannot test '{name}': a `unique` type is its base type at run time"
-                    ),
-                )
-                .with_range(range),
-            );
-            return;
-        }
         if !self.is_shape_only(type_ann, bind) {
             return;
         }
@@ -91,23 +79,6 @@ impl<'r> Checker<'r> {
             )
             .with_range(range),
         );
-    }
-
-    fn tested_unique(&mut self, type_ann: &TypeNode, bind: &BindResult) -> Option<String> {
-        let ty = self.resolve_type_node_cached(type_ann, bind);
-        let members = if let TypeKind::Union(list) = self.ty_table.get(ty.0) {
-            self.ty_table.get_list(list).to_vec()
-        } else {
-            vec![ty.0]
-        };
-        members
-            .into_iter()
-            .find(|member| matches!(self.ty_table.get(*member), TypeKind::Unique(..)))
-            .map(|member| {
-                Type::resolved(member)
-                    .display(&self.ty_table, &bind.interner)
-                    .to_string()
-            })
     }
 
     fn is_shape_only(&mut self, type_ann: &TypeNode, bind: &BindResult) -> bool {

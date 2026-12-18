@@ -5,7 +5,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn class_of(&self, ty: BackendTy) -> Option<&'a ClassInfo> {
         match ty.non_nullable(self.tt) {
             BackendTy::Class(c, _) => self.m.classes.get(c.0 as usize),
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -64,7 +65,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn static_type_name(&self, ty: BackendTy) -> Option<String> {
         use vn_core::RuntimeKind as K;
         let kind = match ty {
-            BackendTy::Literal(_) => return self.static_type_name(ty.representation()),
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_) => return self.static_type_name(ty.representation()),
             BackendTy::Num(vn_core::NumKind::Int(_)) => K::Int,
             BackendTy::Num(vn_core::NumKind::Float(_)) => K::Float,
             BackendTy::Bool => K::Bool,
@@ -132,7 +134,8 @@ impl<'a> FnEmitter<'a> {
     pub(super) fn core_class_name(&self, ty: BackendTy) -> Option<&'static str> {
         use vn_core::RuntimeKind as T;
         let tag = match ty.non_nullable(self.tt) {
-            literal @ BackendTy::Literal(_) => {
+            literal @ BackendTy::Unique(..)
+            | literal @ BackendTy::Literal(_) => {
                 return self.core_class_name(literal.representation())
             }
             BackendTy::Array(_) => T::Array,

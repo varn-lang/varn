@@ -198,7 +198,8 @@ impl Builder<'_> {
                     return self.lower_conform(v, node_ty, ty, kind);
                 }
             }
-            vn_tir::BackendTy::Literal(_)
+            vn_tir::BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | vn_tir::BackendTy::Array(_)
             | vn_tir::BackendTy::Map(..)
             | vn_tir::BackendTy::Set(_)
@@ -241,7 +242,8 @@ impl Builder<'_> {
             ) => {}
         }
         let conv = match ty {
-            BackendTy::Literal(_) => {
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_) => {
                 return self.lower_conform(v, node_ty, ty.representation(), kind)
             }
             BackendTy::Str => vn_core::ValueConv::ExpectStr,
@@ -249,7 +251,8 @@ impl Builder<'_> {
             BackendTy::Num(width) => vn_core::ValueConv::expect_num(width),
             BackendTy::Nullable(inner) => {
                 let conv = match self.tir.types.get(inner) {
-                    BackendTy::Literal(_) => return self.lower_conform(v, node_ty, ty, kind),
+                    BackendTy::Unique(..)
+            | BackendTy::Literal(_) => return self.lower_conform(v, node_ty, ty, kind),
                     BackendTy::Num(width) if !width.is_default_width() => {
                         return self.lower_conform(v, node_ty, ty, kind)
                     }

@@ -53,7 +53,8 @@ impl<'m> Builder<'m> {
                 let declared = (slot as usize) < self.tir.enum_info(id)?.fields.len();
                 declared.then_some((0, vn_core::FieldAccess::Slot))
             }
-            BackendTy::Literal(_)
+            BackendTy::Unique(..)
+            | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char

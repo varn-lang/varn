@@ -25,6 +25,28 @@ impl TyListId {
 pub struct ShapeId(pub u32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct UniqueId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum UniqueBase {
+    Num(vn_core::NumKind),
+    Bool,
+    Char,
+    Str,
+}
+
+impl UniqueBase {
+    pub fn representation(self) -> BackendTy {
+        match self {
+            UniqueBase::Num(kind) => BackendTy::Num(kind),
+            UniqueBase::Bool => BackendTy::Bool,
+            UniqueBase::Char => BackendTy::Char,
+            UniqueBase::Str => BackendTy::Str,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct UnionId(pub u32);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,6 +104,7 @@ pub enum DynReason {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum BackendTy {
     Literal(TypeLiteral<LiteralStrId>),
+    Unique(UniqueId, UniqueBase),
     Num(vn_core::NumKind),
     Bool,
     Char,

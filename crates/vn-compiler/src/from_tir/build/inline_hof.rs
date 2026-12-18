@@ -302,6 +302,7 @@ impl<'m> Builder<'m> {
         match array_ty {
             BackendTy::Array(id) if self.tir.types.contains(id) => self.tir.types.get(id),
             BackendTy::Array(_)
+            | BackendTy::Unique(..)
             | BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool

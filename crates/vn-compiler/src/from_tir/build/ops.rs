@@ -11,7 +11,8 @@ pub(super) fn is_free_fn_name(name: &str) -> bool {
 pub(super) fn numeric_domain(bt: BackendTy) -> Option<vn_core::NumericDomain> {
     use vn_core::NumericDomain as D;
     Some(match bt {
-        BackendTy::Literal(_) => return numeric_domain(bt.representation()),
+        BackendTy::Unique(..)
+            | BackendTy::Literal(_) => return numeric_domain(bt.representation()),
         BackendTy::Num(vn_core::NumKind::Int(_)) => D::Int,
         BackendTy::Num(vn_core::NumKind::Float(_)) => D::Float,
         BackendTy::BigInt => D::BigInt,

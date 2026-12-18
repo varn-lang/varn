@@ -47,7 +47,8 @@ pub(crate) fn slot_kind_of(
 ) -> vn_types::register_meta::SlotKind {
     use vn_types::register_meta::SlotKind;
     match ty {
-        BackendTy::Literal(_) => slot_kind_of(ty.representation(), is_plain_enum),
+        BackendTy::Unique(..)
+            | BackendTy::Literal(_) => slot_kind_of(ty.representation(), is_plain_enum),
         BackendTy::Enum(id, _) if is_plain_enum(id) => SlotKind::Variant,
         BackendTy::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => SlotKind::U64,
         BackendTy::Num(vn_core::NumKind::Int(_)) => SlotKind::Int,

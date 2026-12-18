@@ -41,21 +41,23 @@ impl<'m> Builder<'m> {
         }
     }
 
-    pub(super) fn widen_for(&mut self, v: Value, dest: BackendTy) -> Value {
-        match self.value_ty(v) {
-            BackendTy::Num(kind)
-                if !kind.is_default_width() && matches!(dest.representation(), BackendTy::Dynamic(_)) =>
-            {
-                let stamped = self.remember_width(v, kind);
-                self.emit(SsaOp::Cast { operand: stamped }, dest.representation())
-            }
-            _ => v,
+    pub(super) fn widen_for(&mut self, v: Value, held: BackendTy, dest: BackendTy) -> Value {
+        if !held.remembers_its_type() || !matches!(dest.representation(), BackendTy::Dynamic(_)) {
+            return v;
+        }
+        match self.remember_type(v, held) {
+            Ok(stamped) => self.emit(SsaOp::Cast { operand: stamped }, dest.representation()),
+            Err(_) => v,
         }
     }
 
     pub(super) fn coerce(&mut self, v: Value, target: BackendTy) -> Value {
-        let v = self.widen_for(v, target);
-        let target = target.representation();
+        let held = self.value_ty(v);
+        let v = self.widen_for(v, held, target);
+        let target = match target {
+            BackendTy::Unique(..) => target,
+            other => other.representation(),
+        };
         let from = self.value_ty(v);
         if from == target || (from.is_boxed() && target.is_boxed()) {
             v

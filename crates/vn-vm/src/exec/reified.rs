@@ -152,7 +152,17 @@ fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
     desc.rewrite(&mut renamed)
 }
 
+pub(crate) fn held_type(heap: &Heap, value: VmValue) -> u32 {
+    if value.carries_type() {
+        return value.type_bits();
+    }
+    heap.heap_ref(value).map_or(0, |at| heap.type_id(at))
+}
+
 pub(crate) fn apart(heap: &mut Heap, value: VmValue) -> VmValue {
+    if let Some(text) = heap.str_owned(value) {
+        return heap.alloc_str_unshared(&text);
+    }
     let Some(at) = heap.heap_ref(value) else {
         return value;
     };
@@ -484,6 +494,7 @@ impl Canon<'_> {
             TypeDesc::Any
             | TypeDesc::Erased
             | TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
             | TypeDesc::Num(_)
             | TypeDesc::Bool
             | TypeDesc::Char

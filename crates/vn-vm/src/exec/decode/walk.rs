@@ -9,7 +9,7 @@ use vn_types::value::ValueMap;
 use vn_types::vm_value::float_of_width;
 
 fn walk_needed(desc: &TypeDesc) -> bool {
-    match desc {
+    match desc.peeled() {
         TypeDesc::Array(_) | TypeDesc::Tuple(_) => true,
         TypeDesc::Nullable(inner) => walk_needed(inner),
         TypeDesc::Num(_)
@@ -23,6 +23,7 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Any
         | TypeDesc::Erased
         | TypeDesc::Literal(_)
+        | TypeDesc::Unique { .. }
         | TypeDesc::Bool
         | TypeDesc::Char
         | TypeDesc::Str
@@ -76,11 +77,12 @@ pub(super) fn walk(
     if crate::frame::native_stack_low(stack_floor) || !walk_needed(desc) {
         return v;
     }
-    match desc {
+    match desc.peeled() {
         TypeDesc::Any
         | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
+        | TypeDesc::Unique { .. }
         | TypeDesc::Num(NumKind::Int(
             vn_core::IntKind::I8
             | vn_core::IntKind::I16
