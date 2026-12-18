@@ -430,7 +430,7 @@ pub(crate) fn store_compact(
             obj_tag,
             obj_payload,
             slot_v,
-            value_tag,
+            raw_value_tag,
             payload,
         ],
     );
