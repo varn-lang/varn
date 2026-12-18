@@ -10,13 +10,7 @@ struct Slots {
     home: BTreeMap<Value, usize>,
 }
 
-pub(super) fn run(
-    func: &mut SsaFunc,
-    frame: Value,
-    survivors: &BTreeSet<Value>,
-    nparams: u16,
-    body: BlockId,
-) {
+pub(super) fn run(func: &mut SsaFunc, frame: Value, survivors: &BTreeSet<Value>, body: BlockId) {
     if survivors.is_empty() {
         return;
     }
@@ -24,7 +18,7 @@ pub(super) fn run(
         frame,
         of: survivors
             .iter()
-            .zip(generator_slot::FIRST_VALUE + nparams..)
+            .zip(generator_slot::FIRST_VALUE..)
             .map(|(&v, slot)| (v, slot))
             .collect(),
         home: definition_blocks(func, survivors),
