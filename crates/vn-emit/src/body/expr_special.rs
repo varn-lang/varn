@@ -57,7 +57,7 @@ impl<'a> FnEmitter<'a> {
         }
     }
 
-    fn type_test(
+    pub(super) fn type_test(
         &mut self,
         v: &TirExpr,
         type_ann: &vn_core::ast::TypeNode,
@@ -206,36 +206,12 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn holds_a_container(&self, ty: BackendTy) -> bool {
-        match ty.non_nullable(self.tt) {
+        let claims_arguments = |ty: BackendTy| match ty {
             BackendTy::Array(_) | BackendTy::Tuple(_) | BackendTy::Map(..) | BackendTy::Set(_) => {
                 true
             }
-            BackendTy::Dynamic(vn_tir::DynReason::Union(id)) => {
-                self.tt.contains_union(id)
-                    && self.tt.get_union(id).iter().any(|member| {
-                        matches!(
-                            member,
-                            BackendTy::Array(_)
-                                | BackendTy::Tuple(_)
-                                | BackendTy::Map(..)
-                                | BackendTy::Set(_)
-                        )
-                    })
-            }
-            BackendTy::Dynamic(
-                vn_tir::DynReason::HostBoundary
-                | vn_tir::DynReason::IndexSignature
-                | vn_tir::DynReason::Declared
-                | vn_tir::DynReason::Opaque
-                | vn_tir::DynReason::Boxed
-                | vn_tir::DynReason::Runtime
-                | vn_tir::DynReason::Generic
-                | vn_tir::DynReason::Param(_)
-                | vn_tir::DynReason::Interface(_)
-                | vn_tir::DynReason::CoreMember
-                | vn_tir::DynReason::Spread,
-            )
-            | BackendTy::Literal(_)
+            BackendTy::Class(_, args) | BackendTy::Enum(_, args) => args != vn_tir::TyListId::NONE,
+            BackendTy::Literal(_)
             | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -249,13 +225,23 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::AsyncGenerator(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
-            | BackendTy::Class(..)
             | BackendTy::Record(_)
-            | BackendTy::Enum(..)
             | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
-            | BackendTy::Never => false,
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => false,
+        };
+        match ty.non_nullable(self.tt) {
+            BackendTy::Dynamic(vn_tir::DynReason::Union(id)) => {
+                self.tt.contains_union(id)
+                    && self
+                        .tt
+                        .get_union(id)
+                        .iter()
+                        .any(|member| claims_arguments(*member))
+            }
+            other => claims_arguments(other),
         }
     }
 

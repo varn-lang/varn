@@ -1,7 +1,0 @@
-// expect: error[VN3036]
-class Box<T> {
-    holds(value: unknown): bool {
-        return value is T
-    }
-}
-print(new Box<int>().holds("a"))

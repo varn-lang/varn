@@ -180,7 +180,7 @@ impl Builder<'_> {
         }
         let decodes_class = kind == vn_tir::CheckKind::Decode;
         match node_ty {
-            vn_tir::BackendTy::Class(..) if decodes_class => {
+            vn_tir::BackendTy::Class(_, args) if decodes_class || args != vn_tir::TyListId::NONE => {
                 return self.lower_conform(v, node_ty, ty, kind);
             }
             vn_tir::BackendTy::Class(class, _) => {
@@ -188,8 +188,8 @@ impl Builder<'_> {
             }
             vn_tir::BackendTy::Nullable(inner) if self.tir.types.contains(inner) => {
                 let inner = self.tir.types.get(inner);
-                if let vn_tir::BackendTy::Class(class, _) = inner {
-                    if decodes_class {
+                if let vn_tir::BackendTy::Class(class, args) = inner {
+                    if decodes_class || args != vn_tir::TyListId::NONE {
                         return self.lower_conform(v, node_ty, ty, kind);
                     }
                     return self.lower_checked_class(v, class, true, ty);

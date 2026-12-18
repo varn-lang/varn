@@ -42,6 +42,21 @@ pub(crate) fn fits_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFn
     }
 }
 
+pub(crate) fn fits_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [value, desc, receiver, token, witnesses @ ..] = args else {
+        return Err(mismatch("fits-in: missing type descriptor".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => {
+            let (text, witnesses) = boundary.close_type(*desc, [*receiver, *token], witnesses)?;
+            boundary
+                .fits(*value, &text, &witnesses)
+                .map(VmValue::from_bool)
+        }
+        None => Err(mismatch("fits-in: this context has no heap".to_string())),
+    }
+}
+
 pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let [value, desc, witnesses @ ..] = args else {
         return Err(mismatch("reify: missing type descriptor".to_string()));
@@ -536,17 +551,33 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                     .all(|k| fit_in(cx, k.0, el, scope).is_some())
             })
         }
-        TypeDesc::Class { witness, .. } => {
+        TypeDesc::Class {
+            witness,
+            level,
+            args,
+            ..
+        } => {
             let class = *witnesses.get(*witness as usize)?;
-            exact(class.is_null() || type_test(v, class, heap))
+            if !(class.is_null() || type_test(v, class, heap)) {
+                return None;
+            }
+            let class_id = class_identity(heap, class);
+            exact(carries_arguments(cx, v, class_id, *level, args, scope))
         }
-        TypeDesc::Enum { witness, name } => {
+        TypeDesc::Enum {
+            witness,
+            name,
+            args,
+        } => {
             let view = heap.enum_view(v)?;
             let class = *witnesses.get(*witness as usize)?;
-            if class.is_null() {
-                return exact(view.def.enum_name.as_ref() == name.as_str());
-            }
-            exact(type_test(v, class, heap))
+            let named = if class.is_null() {
+                view.def.enum_name.as_ref() == name.as_str()
+            } else {
+                type_test(v, class, heap)
+            };
+            let class_id = class_identity(heap, class);
+            exact(named && carries_arguments(cx, v, class_id, 0, args, scope))
         }
         TypeDesc::Nullable(inner) => {
             if v.is_null() {
@@ -649,6 +680,45 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
             outcome
         }
     }
+}
+
+fn class_identity(heap: &Heap, class: VmValue) -> u32 {
+    if let Some(at) = heap.heap_ref(class)
+        && let Some(HeapObj::Class(class)) = heap.get(at)
+    {
+        return class.id;
+    }
+    u32::MAX
+}
+
+fn carries_arguments(
+    cx: &Cx,
+    v: VmValue,
+    class: u32,
+    level: u32,
+    wanted: &[TypeDesc],
+    scope: Option<&Scope>,
+) -> bool {
+    if wanted.is_empty() {
+        return true;
+    }
+    if !wanted.iter().all(TypeDesc::is_closed) {
+        return false;
+    }
+    let Some(at) = cx.heap.heap_ref(v) else {
+        return false;
+    };
+    let Some(TypeDesc::Instance(bindings)) = cx.heap.type_desc(cx.heap.type_id(at)) else {
+        return false;
+    };
+    let Some(held) = bindings.iter().find(|binding| binding.owner == level) else {
+        return false;
+    };
+    let wanted: Vec<TypeDesc> = wanted
+        .iter()
+        .map(|arg| crate::exec::reified::canonical(cx.heap, arg, scope, cx.witnesses))
+        .collect();
+    crate::exec::subtype::arguments_fit(class, &held.args, &wanted)
 }
 
 fn fit_elements(cx: &Cx, arr: &VmArray, el: &TypeDesc, scope: Option<&Scope>) -> bool {

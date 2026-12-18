@@ -1,7 +1,7 @@
 use crate::checker::Checker;
 use vn_core::{BuiltinType, TypeKind};
 use vn_sem::bind::{BindResult, BindView};
-use vn_sem::types::{DeclKind, Type, TypeContext};
+use vn_sem::types::Type;
 
 impl<'r> Checker<'r> {
     pub(crate) fn tested_type(&mut self, held: Type, target: Type, bind: &BindResult) -> Type {
@@ -79,65 +79,6 @@ impl<'r> Checker<'r> {
         }
         ty.builtin_of(&self.ty_table)
             .filter(|_| self.is_structural_generic(ty))
-    }
-
-    pub(crate) fn unproven_instance(
-        &mut self,
-        held: Type,
-        target: Type,
-        bind: &BindResult,
-    ) -> Option<Type> {
-        let declared = self.instances_in(held);
-        self.instances_in(target).into_iter().find(|node| {
-            self.has_erased_arguments(*node, bind) && !self.proves(&declared, *node, bind)
-        })
-    }
-
-    fn proves(&mut self, declared: &[Type], node: Type, bind: &BindResult) -> bool {
-        let name = self.instance_name(node);
-        let same_class: Vec<Type> = declared
-            .iter()
-            .copied()
-            .filter(|other| self.instance_name(*other) == name)
-            .collect();
-        if !same_class.is_empty() {
-            return same_class.iter().all(|other| *other == node);
-        }
-        declared
-            .iter()
-            .any(|other| self.types_compatible_cached(other, &node, Some(bind)))
-    }
-
-    fn has_erased_arguments(&mut self, node: Type, bind: &BindResult) -> bool {
-        let TypeKind::Generic(name, args, origin) = self.ty_table.get(node.0) else {
-            return false;
-        };
-        let unclaimed = self
-            .ty_table
-            .get_list(args)
-            .iter()
-            .all(|arg| *arg == Type::Undetermined.0);
-        let read_only = matches!(
-            node.builtin_of(&self.ty_table),
-            Some(
-                BuiltinType::Task
-                    | BuiltinType::Range
-                    | BuiltinType::Generator
-                    | BuiltinType::AsyncGenerator
-            )
-        ) && self
-            .ty_table
-            .get_list(args)
-            .iter()
-            .all(|arg| *arg == Type::Unknown.0);
-        if unclaimed || read_only || self.is_structural_generic(node) {
-            return false;
-        }
-        let name = self.resolve_bind_atom(bind, name);
-        let origin = origin.map(|o| self.resolve_bind_atom(bind, o));
-        BindView::new(bind, self.resolver)
-            .type_members(DeclKind::Interface, &name, origin.as_deref())
-            .is_none()
     }
 
     fn is_structural_generic(&self, node: Type) -> bool {

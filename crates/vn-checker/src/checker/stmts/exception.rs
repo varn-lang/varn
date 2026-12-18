@@ -37,20 +37,6 @@ impl<'r> Checker<'r> {
                                     .with_range(ann.range),
                                 );
                             }
-                            if let Some(instance) =
-                                checker.unproven_instance(Type::Unknown, declared, bind)
-                            {
-                                let shown = instance.display(&checker.ty_table, &bind.interner);
-                                checker.emit(
-                                    Diagnostic::error(
-                                        ErrorCode::IsNeedsRuntimeType,
-                                        format!(
-                                            "cannot catch '{shown}': type arguments are erased at run time; catch it with `unknown` arguments"
-                                        ),
-                                    )
-                                    .with_range(ann.range),
-                                );
-                            }
                             declared
                         } else {
                             Type::core_error(

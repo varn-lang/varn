@@ -103,6 +103,19 @@ impl<'m> Builder<'m> {
         if !may_hold_an_untyped_container(&e.kind) {
             return Ok(value);
         }
+        if let TirExprKind::Call { .. } = &e.kind
+            && let BackendTy::Class(class, args) = e.ty.non_nullable(&self.tir.types)
+            && args != vn_tir::TyListId::NONE
+            && self
+                .tir
+                .class_origins
+                .get(class.0 as usize)
+                .is_some_and(Option::is_some)
+        {
+            let type_args = self.tir.types.get_list(args).to_vec();
+            self.seal_native_result(value, class, &type_args)?;
+            return Ok(value);
+        }
         self.reify_as(e.ty.representation(), value)
     }
 
@@ -185,12 +198,15 @@ impl<'m> Builder<'m> {
         let Some(sources) = self.type_sources(&describer)? else {
             return Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &[], ty, op_id));
         };
-        if op_id != RuntimeOp::Conform.id() && op_id != RuntimeOp::Decode.id() {
+        let closing = if op_id == RuntimeOp::Conform.id() || op_id == RuntimeOp::Decode.id() {
+            RuntimeOp::DecodeIn.id()
+        } else if op_id == RuntimeOp::Fits.id() {
+            RuntimeOp::FitsIn.id()
+        } else {
             return Err(crate::OptError::Unsupported(
-                "only casts can check against a type parameter",
+                "only casts and tests can check against a type parameter",
             ));
-        }
-        let closing = RuntimeOp::DecodeIn.id();
+        };
         Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &sources, ty, closing))
     }
 
@@ -376,33 +392,99 @@ impl<'m> Builder<'m> {
         type_args: &[BackendTy],
     ) -> Result<()> {
         let mut describer = self.describer();
+        let described: Vec<TypeDesc> = type_args
+            .iter()
+            .map(|arg| describer.describe(*arg))
+            .collect::<Result<_>>()?;
+        self.seal(instance, class, described, &mut describer)
+    }
+
+    pub(super) fn seal_native_result(
+        &mut self,
+        instance: Value,
+        class: ClassId,
+        type_args: &[BackendTy],
+    ) -> Result<()> {
+        let mut describer = self.describer();
+        let described: Vec<TypeDesc> = type_args
+            .iter()
+            .map(|arg| describer.describe(*arg))
+            .collect::<Result<_>>()?;
+        let Some(info) = self.tir.class(class) else {
+            return Ok(());
+        };
+        let held: Vec<(u16, BackendTy)> = info
+            .fields
+            .iter()
+            .filter(|field| info.is_public_field(&field.name))
+            .map(|field| (field.slot, field.ty))
+            .collect();
+        let name = info.name.clone();
+        self.seal(instance, class, described.clone(), &mut describer)?;
+        for (slot, ty) in held {
+            let BackendTy::Class(inner, inner_args) = ty.non_nullable(&self.tir.types) else {
+                continue;
+            };
+            if inner_args == vn_tir::TyListId::NONE {
+                continue;
+            }
+            describer
+                .substitutions
+                .push((name.clone(), described.clone()));
+            let inner_described = describer.arguments(inner_args);
+            describer.substitutions.pop();
+            let loaded = self.emit(
+                SsaOp::GetFixedField {
+                    object: instance,
+                    slot,
+                    offset: 0,
+                    access: vn_core::FieldAccess::Slot,
+                },
+                BackendTy::Dynamic(DynReason::Boxed),
+            );
+            self.seal(loaded, inner, inner_described?, &mut describer)?;
+        }
+        Ok(())
+    }
+
+    fn seal(
+        &mut self,
+        instance: Value,
+        class: ClassId,
+        first: Vec<TypeDesc>,
+        describer: &mut Describer<'m>,
+    ) -> Result<()> {
+        let outer = describer.substitutions.len();
         let mut bindings = Vec::new();
         let mut current = Some(class);
-        let mut args: Vec<BackendTy> = type_args.to_vec();
+        let mut described = first;
         let mut visited = 0;
         while let Some(id) = current
             && visited <= self.tir.classes.len()
             && let Some(info) = self.tir.class(id)
         {
-            let described: Vec<TypeDesc> = args
-                .iter()
-                .map(|arg| describer.describe(*arg))
-                .collect::<Result<_>>()?;
             if !described.is_empty() {
                 bindings.push(Binding {
                     owner: describer.level_of(&info.name),
                     args: described.clone(),
                 });
-                describer.substitutions.push((info.name.clone(), described));
+                describer
+                    .substitutions
+                    .push((info.name.clone(), described.clone()));
             }
-            args = info.parent_args.clone();
+            described = info
+                .parent_args
+                .iter()
+                .map(|arg| describer.describe(*arg))
+                .collect::<Result<_>>()?;
             current = info.parent;
             visited += 1;
         }
+        describer.substitutions.truncate(outer);
         if bindings.is_empty() {
             return Ok(());
         }
-        let token = self.type_token(&describer, TypeDesc::Instance(bindings))?;
+        let token = self.type_token(describer, TypeDesc::Instance(bindings))?;
         self.stamp(instance, token);
         Ok(())
     }

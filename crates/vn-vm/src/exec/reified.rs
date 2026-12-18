@@ -21,6 +21,21 @@ pub(crate) fn identity(
     heap.intern_type(canonical)
 }
 
+pub(crate) fn canonical(
+    heap: &Heap,
+    desc: &TypeDesc,
+    scope: Option<&Scope>,
+    witnesses: &[VmValue],
+) -> TypeDesc {
+    Canon {
+        heap,
+        witnesses,
+        receiver: 0,
+        token: 0,
+    }
+    .of(desc, scope, 0)
+}
+
 pub(crate) fn reify_in(
     heap: &Heap,
     value: VmValue,
@@ -43,6 +58,98 @@ pub(crate) fn reify_in(
     let type_id = born_in(heap, desc, sources, witnesses)?;
     heap.set_type_id(at, if type_id == 0 { UNPROVABLE } else { type_id });
     Ok(value)
+}
+
+pub(crate) fn adopt(heap: &Heap, value: VmValue, classes: &[Option<u32>], desc: &str) {
+    let Some(at) = heap.heap_ref(value) else {
+        return;
+    };
+    let Some(parsed) = TypeDesc::decode(desc) else {
+        return;
+    };
+    let mut missing = false;
+    let resolved = renumber(&parsed, &mut |witness| {
+        let id = classes.get(witness as usize).copied().flatten();
+        missing |= id.is_none();
+        id.unwrap_or(witness)
+    });
+    if !missing {
+        heap.set_type_id(at, heap.intern_type(resolved));
+    }
+}
+
+pub(crate) fn export(
+    heap: &Heap,
+    value: VmValue,
+) -> Option<(Vec<(String, String)>, String)> {
+    let at = heap.heap_ref(value)?;
+    let type_id = heap.type_id(at);
+    if type_id == 0 || type_id == UNPROVABLE {
+        return None;
+    }
+    let desc = heap.type_desc(type_id)?;
+    let mut classes: Vec<(String, String)> = Vec::new();
+    let mut unknown = false;
+    let portable = renumber(&desc, &mut |class_id| {
+        let Some(class) = vn_types::ClassObj::find_by_id(class_id) else {
+            unknown = true;
+            return 0;
+        };
+        let named = (class.module.to_string(), class.name.clone());
+        match classes.iter().position(|known| *known == named) {
+            Some(at) => at as u32,
+            None => {
+                classes.push(named);
+                (classes.len() - 1) as u32
+            }
+        }
+    });
+    (!unknown).then(|| (classes, portable.encode()))
+}
+
+fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
+    let mut renamed = |node: &TypeDesc| -> Option<TypeDesc> {
+        if let TypeDesc::Class {
+            witness: id,
+            name,
+            level,
+            args,
+            fields,
+        } = node
+        {
+            let id = witness(*id);
+            return Some(TypeDesc::Class {
+                witness: id,
+                name: name.clone(),
+                level: *level,
+                args: args.iter().map(|arg| renumber(arg, witness)).collect(),
+                fields: fields
+                    .iter()
+                    .map(|field| FieldDesc {
+                        name: field.name.clone(),
+                        ty: renumber(&field.ty, witness),
+                        optional: field.optional,
+                        readonly: field.readonly,
+                    })
+                    .collect(),
+            });
+        }
+        if let TypeDesc::Enum {
+            witness: id,
+            name,
+            args,
+        } = node
+        {
+            let id = witness(*id);
+            return Some(TypeDesc::Enum {
+                witness: id,
+                name: name.clone(),
+                args: args.iter().map(|arg| renumber(arg, witness)).collect(),
+            });
+        }
+        None
+    };
+    desc.rewrite(&mut renamed)
 }
 
 pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResult {
@@ -197,19 +304,29 @@ impl Closing<'_> {
             if let TypeDesc::Class {
                 witness,
                 name,
+                level,
+                args,
                 fields,
             } = node
             {
                 return Some(TypeDesc::Class {
                     witness: self.witness_for(*witness),
                     name: name.clone(),
+                    level: *level,
+                    args: args.iter().map(|arg| self.bound(arg)).collect(),
                     fields: fields.clone(),
                 });
             }
-            if let TypeDesc::Enum { witness, name } = node {
+            if let TypeDesc::Enum {
+                witness,
+                name,
+                args,
+            } = node
+            {
                 return Some(TypeDesc::Enum {
                     witness: self.witness_for(*witness),
                     name: name.clone(),
+                    args: args.iter().map(|arg| self.bound(arg)).collect(),
                 });
             }
             None
@@ -273,10 +390,14 @@ impl Canon<'_> {
             TypeDesc::Class {
                 witness,
                 name,
+                level,
+                args,
                 fields,
             } => TypeDesc::Class {
                 witness: self.class_identity(*witness),
                 name: name.clone(),
+                level: *level,
+                args: self.all(args, scope, depth),
                 fields: fields
                     .iter()
                     .map(|field| FieldDesc {
@@ -287,9 +408,14 @@ impl Canon<'_> {
                     })
                     .collect(),
             },
-            TypeDesc::Enum { witness, name } => TypeDesc::Enum {
+            TypeDesc::Enum {
+                witness,
+                name,
+                args,
+            } => TypeDesc::Enum {
                 witness: self.class_identity(*witness),
                 name: name.clone(),
+                args: self.all(args, scope, depth),
             },
             TypeDesc::Array(el) => TypeDesc::Array(self.boxed(el, scope, depth)),
             TypeDesc::Set(el) => TypeDesc::Set(self.boxed(el, scope, depth)),

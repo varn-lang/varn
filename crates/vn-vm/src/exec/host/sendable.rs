@@ -7,6 +7,18 @@ pub(super) fn to_sendable(
     ctx: &ExecCtx,
     val: VmValue,
 ) -> Result<vn_types::value::SendValue, String> {
+    let plain = plain_sendable(ctx, val)?;
+    Ok(match crate::exec::reified::export(&ctx.heap, val) {
+        Some((classes, desc)) => vn_types::value::SendValue::Typed {
+            classes,
+            desc,
+            inner: Box::new(plain),
+        },
+        None => plain,
+    })
+}
+
+fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendValue, String> {
     if val.is_null() {
         return Ok(vn_types::value::SendValue::Null);
     }

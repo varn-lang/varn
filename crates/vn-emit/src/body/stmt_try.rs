@@ -107,21 +107,25 @@ impl<'a> FnEmitter<'a> {
             None => vec![TirStmt::Throw(e_var(Span::EMPTY))],
         };
         for c in typed.iter().rev() {
-            let names = self.catch_type_names(c.type_ann.as_ref().unwrap());
-            let cond = names
-                .into_iter()
-                .map(|n| self.type_test_of_name(e_var(Span::EMPTY), &n))
-                .reduce(|a, b| TirExpr {
-                    kind: TirExprKind::Select {
-                        cond: Box::new(a),
-                        then_val: Box::new(bool_lit(true)),
-                        else_val: Box::new(b),
-                    },
-                    ty: BackendTy::Bool,
-                    res: Resolution::None,
-                    span: Span::EMPTY,
-                })
-                .unwrap_or_else(|| bool_lit(true));
+            let annotation = c.type_ann.as_ref().unwrap();
+            let cond = match self.type_test(&e_var(Span::EMPTY), annotation, Span::EMPTY) {
+                Some(test) => test,
+                None => self
+                    .catch_type_names(annotation)
+                    .into_iter()
+                    .map(|n| self.type_test_of_name(e_var(Span::EMPTY), &n))
+                    .reduce(|a, b| TirExpr {
+                        kind: TirExprKind::Select {
+                            cond: Box::new(a),
+                            then_val: Box::new(bool_lit(true)),
+                            else_val: Box::new(b),
+                        },
+                        ty: BackendTy::Bool,
+                        res: Resolution::None,
+                        span: Span::EMPTY,
+                    })
+                    .unwrap_or_else(|| bool_lit(true)),
+            };
             let then_body = lower_clause(self, c);
             chain = vec![TirStmt::If {
                 cond,

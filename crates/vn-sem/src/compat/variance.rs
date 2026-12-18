@@ -2,12 +2,7 @@ use crate::types::{CheckerTyTable, ClassMemberInfo, ClassMemberKind, ObjectTypeM
 use std::sync::Arc;
 use vn_core::{Atom, AtomInterner, TypeKind};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Variance {
-    Invariant,
-    Covariant,
-    Contravariant,
-}
+pub use vn_core::Variance;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Pol {

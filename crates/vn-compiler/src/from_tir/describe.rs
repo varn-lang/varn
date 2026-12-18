@@ -20,11 +20,11 @@ pub(crate) struct Describer<'m> {
     pub uses_type_args: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq)]
 enum OpenScope {
     Shape(ShapeId),
     Union(UnionId),
-    Class(vn_tir::ClassId),
+    Class(vn_tir::ClassId, Vec<TypeDesc>),
 }
 
 impl<'m> Describer<'m> {
@@ -99,7 +99,7 @@ impl<'m> Describer<'m> {
             ParamOwner::Closure(_) | ParamOwner::Extension(_) => return TypeDesc::Erased,
         };
         let (index, name) = (info.index, info.name.to_string());
-        if let Some((_, args)) = self.substitutions.iter().find(|(of, _)| *of == owner) {
+        if let Some((_, args)) = self.substitutions.iter().rev().find(|(of, _)| *of == owner) {
             return args
                 .get(usize::from(index))
                 .cloned()
@@ -118,6 +118,48 @@ impl<'m> Describer<'m> {
 
     pub(crate) fn describe(&mut self, ty: BackendTy) -> Result<TypeDesc> {
         self.at(ty)
+    }
+
+    pub(crate) fn arguments(&mut self, args: vn_tir::TyListId) -> Result<Vec<TypeDesc>> {
+        if !self.tir.types.contains_list(args) {
+            return Ok(Vec::new());
+        }
+        self.tir
+            .types
+            .get_list(args)
+            .to_vec()
+            .into_iter()
+            .map(|arg| self.at(arg))
+            .collect()
+    }
+
+    pub(crate) fn bind_chain(
+        &mut self,
+        class: vn_tir::ClassId,
+        described: &[TypeDesc],
+    ) -> Result<usize> {
+        let before = self.substitutions.len();
+        let mut current = Some(class);
+        let mut args: Vec<TypeDesc> = described.to_vec();
+        let mut visited = 0;
+        while let Some(id) = current
+            && visited <= self.tir.classes.len()
+            && let Some(info) = self.tir.class(id)
+        {
+            let parent_args = info.parent_args.clone();
+            let parent = info.parent;
+            let name = info.name.clone();
+            if !args.is_empty() {
+                self.substitutions.push((name, args));
+            }
+            args = parent_args
+                .into_iter()
+                .map(|arg| self.at(arg))
+                .collect::<Result<_>>()?;
+            current = parent;
+            visited += 1;
+        }
+        Ok(self.substitutions.len() - before)
     }
 
     fn of(&mut self, id: TyId) -> Result<TypeDesc> {
@@ -240,27 +282,34 @@ impl<'m> Describer<'m> {
                         .collect::<Result<_>>()?,
                 )
             }
-            BackendTy::Class(class, _) => match self.tir.class(class) {
+            BackendTy::Class(class, args) => match self.tir.class(class) {
                 Some(info) => {
                     let name = info.name.clone();
-                    if let Some(at) = self
-                        .open
-                        .iter()
-                        .rposition(|open| *open == OpenScope::Class(class))
-                    {
+                    let described = self.arguments(args)?;
+                    let scope = OpenScope::Class(class, described.clone());
+                    if let Some(at) = self.open.iter().rposition(|open| *open == scope) {
                         return Ok(TypeDesc::Enclosing {
                             up: (self.open.len() - 1 - at) as u32,
                             name: name.to_string(),
                         });
                     }
-                    let members: Vec<(Arc<str>, BackendTy)> = info
-                        .fields
+                    let expands = !self
+                        .open
                         .iter()
-                        .filter(|field| info.is_public_field(&field.name))
-                        .map(|field| (field.name.clone(), field.ty))
-                        .collect();
+                        .any(|open| matches!(open, OpenScope::Class(other, _) if *other == class));
+                    let members: Vec<(Arc<str>, BackendTy)> = if expands {
+                        info.fields
+                            .iter()
+                            .filter(|field| info.is_public_field(&field.name))
+                            .map(|field| (field.name.clone(), field.ty))
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
                     let witness = self.witness(&name);
-                    self.open.push(OpenScope::Class(class));
+                    let level = self.level_of(&name);
+                    let bound = self.bind_chain(class, &described)?;
+                    self.open.push(scope);
                     let fields = members
                         .into_iter()
                         .map(|(field, ty)| {
@@ -273,20 +322,26 @@ impl<'m> Describer<'m> {
                         })
                         .collect::<Result<_>>()?;
                     self.open.pop();
+                    self.substitutions
+                        .truncate(self.substitutions.len() - bound);
                     TypeDesc::Class {
                         witness,
                         name: name.to_string(),
+                        level,
+                        args: described,
                         fields,
                     }
                 }
                 None => TypeDesc::Any,
             },
-            BackendTy::Enum(id, _) => match self.tir.enum_info(id) {
+            BackendTy::Enum(id, args) => match self.tir.enum_info(id) {
                 Some(info) => {
                     let name = info.name.clone();
+                    let described = self.arguments(args)?;
                     TypeDesc::Enum {
                         witness: self.witness(&name),
                         name: name.to_string(),
+                        args: described,
                     }
                 }
                 None => TypeDesc::Any,

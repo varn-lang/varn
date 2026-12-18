@@ -48,6 +48,7 @@ pub mod term;
 pub mod text_repr;
 pub mod token;
 pub mod trivia;
+pub mod variance;
 pub mod type_desc;
 pub mod well_known;
 
@@ -94,6 +95,7 @@ pub use runtime_kind::{FieldAccess, FieldKind, RuntimeKind};
 pub use term::{chalk, chalk_fmt, Chalk};
 pub use token::{ParsedNumber, Token, TokenKind, WordClass};
 pub use trivia::{Trivia, TriviaKind};
+pub use variance::Variance;
 pub use type_desc::TypeDesc;
 
 pub const HOST_API_VERSION: u32 = 3;

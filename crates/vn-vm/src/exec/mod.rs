@@ -42,6 +42,7 @@ pub mod props;
 mod reified;
 pub mod scheduler;
 pub mod strings;
+mod subtype;
 pub(crate) mod value_hash;
 pub(crate) mod value_views;
 pub use ctx::ExecCtx;

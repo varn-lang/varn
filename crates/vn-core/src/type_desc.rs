@@ -24,11 +24,14 @@ pub enum TypeDesc {
     Class {
         witness: u32,
         name: String,
+        level: u32,
+        args: Vec<TypeDesc>,
         fields: Vec<FieldDesc>,
     },
     Enum {
         witness: u32,
         name: String,
+        args: Vec<TypeDesc>,
     },
     Nullable(Box<TypeDesc>),
     Null,
@@ -107,10 +110,14 @@ impl TypeDesc {
             TypeDesc::Class {
                 witness,
                 name,
+                level,
+                args,
                 fields,
             } => TypeDesc::Class {
                 witness: *witness,
                 name: name.clone(),
+                level: *level,
+                args: args.iter().map(|arg| arg.rewrite(replace)).collect(),
                 fields: fields
                     .iter()
                     .map(|field| FieldDesc {
@@ -120,6 +127,15 @@ impl TypeDesc {
                         readonly: field.readonly,
                     })
                     .collect(),
+            },
+            TypeDesc::Enum {
+                witness,
+                name,
+                args,
+            } => TypeDesc::Enum {
+                witness: *witness,
+                name: name.clone(),
+                args: args.iter().map(|arg| arg.rewrite(replace)).collect(),
             },
             TypeDesc::Args { fixed, rest } => TypeDesc::Args {
                 fixed: fixed.iter().map(|el| el.rewrite(replace)).collect(),
@@ -147,7 +163,6 @@ impl TypeDesc {
             | TypeDesc::BigInt
             | TypeDesc::Callable
             | TypeDesc::Kind(_)
-            | TypeDesc::Enum { .. }
             | TypeDesc::Interface { .. }
             | TypeDesc::Null
             | TypeDesc::Enclosing { .. } => self.clone(),
@@ -201,6 +216,9 @@ impl TypeDesc {
             TypeDesc::Args { fixed, rest } => {
                 fixed.iter().all(TypeDesc::is_closed) && rest.as_ref().is_none_or(|r| r.is_closed())
             }
+            TypeDesc::Class { args, .. } | TypeDesc::Enum { args, .. } => {
+                args.iter().all(TypeDesc::is_closed)
+            }
             TypeDesc::Any
             | TypeDesc::Instance(_)
             | TypeDesc::Literal(_)
@@ -213,8 +231,6 @@ impl TypeDesc {
             | TypeDesc::BigInt
             | TypeDesc::Callable
             | TypeDesc::Kind(_)
-            | TypeDesc::Class { .. }
-            | TypeDesc::Enum { .. }
             | TypeDesc::Interface { .. }
             | TypeDesc::Null
             | TypeDesc::Enclosing { .. } => true,
@@ -273,21 +289,31 @@ impl TypeDesc {
             TypeDesc::Class {
                 witness,
                 name,
+                level,
+                args,
                 fields,
             } => {
                 out.push('C');
                 out.push_str(&witness.to_string());
                 out.push(':');
+                out.push_str(&level.to_string());
+                out.push(':');
                 out.push_str(name);
                 out.push(';');
+                encode_args(args, out);
                 encode_fields(fields, out);
             }
-            TypeDesc::Enum { witness, name } => {
+            TypeDesc::Enum {
+                witness,
+                name,
+                args,
+            } => {
                 out.push('E');
                 out.push_str(&witness.to_string());
                 out.push(':');
                 out.push_str(name);
                 out.push(';');
+                encode_args(args, out);
             }
             TypeDesc::Nullable(inner) => {
                 out.push('?');
@@ -367,6 +393,23 @@ impl TypeDesc {
         let desc = decode_one(&mut rest)?;
         rest.is_empty().then_some(desc)
     }
+}
+
+fn encode_args(args: &[TypeDesc], out: &mut String) {
+    out.push_str(&args.len().to_string());
+    out.push(';');
+    for arg in args {
+        arg.encode_into(out);
+    }
+}
+
+fn decode_args(rest: &mut &str) -> Option<Vec<TypeDesc>> {
+    let count: usize = take_until(rest, ';')?.parse().ok()?;
+    let mut args = Vec::with_capacity(count);
+    for _ in 0..count {
+        args.push(decode_one(rest)?);
+    }
+    Some(args)
 }
 
 fn encode_fields(fields: &[FieldDesc], out: &mut String) {
@@ -457,18 +500,27 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
         }
         'C' => {
             let witness = take_until(rest, ':')?.parse().ok()?;
+            let level = take_until(rest, ':')?.parse().ok()?;
             let name = take_until(rest, ';')?.to_string();
+            let args = decode_args(rest)?;
             let fields = decode_fields(rest)?;
             TypeDesc::Class {
                 witness,
                 name,
+                level,
+                args,
                 fields,
             }
         }
         'E' => {
             let witness = take_until(rest, ':')?.parse().ok()?;
             let name = take_until(rest, ';')?.to_string();
-            TypeDesc::Enum { witness, name }
+            let args = decode_args(rest)?;
+            TypeDesc::Enum {
+                witness,
+                name,
+                args,
+            }
         }
         '?' => TypeDesc::Nullable(Box::new(decode_one(rest)?)),
         'n' => TypeDesc::Null,
@@ -559,9 +611,21 @@ impl fmt::Display for TypeDesc {
                 }
                 f.write_str("]")
             }
-            TypeDesc::Class { name, .. }
-            | TypeDesc::Enum { name, .. }
-            | TypeDesc::Interface { name, .. } => f.write_str(name),
+            TypeDesc::Class { name, args, .. } | TypeDesc::Enum { name, args, .. } => {
+                f.write_str(name)?;
+                if args.is_empty() {
+                    return Ok(());
+                }
+                f.write_str("<")?;
+                for (i, arg) in args.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "{arg}")?;
+                }
+                f.write_str(">")
+            }
+            TypeDesc::Interface { name, .. } => f.write_str(name),
             TypeDesc::Nullable(inner) => write!(f, "{inner}?"),
             TypeDesc::Null => f.write_str("null"),
             TypeDesc::Union(alternatives) => {

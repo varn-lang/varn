@@ -163,12 +163,17 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
         TypeDesc::Class {
             witness: lw,
             name: ln,
+            level: ll,
+            args: la,
             fields: l,
         } => matches!(
             right.desc,
-            TypeDesc::Class { witness: rw, name: rn, fields: r }
+            TypeDesc::Class { witness: rw, name: rn, level: rl, args: ra, fields: r }
                 if lw == rw
                     && ln == rn
+                    && ll == rl
+                    && la.len() == ra.len()
+                    && la.iter().zip(ra).all(|(l, r)| at(l, r, assumed))
                     && l.len() == r.len()
                     && l.iter().zip(r).all(|(l, r)| {
                         l.name == r.name
@@ -176,6 +181,18 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
                             && l.readonly == r.readonly
                             && within(&l.ty, &r.ty, assumed)
                     })
+        ),
+        TypeDesc::Enum {
+            witness: lw,
+            name: ln,
+            args: la,
+        } => matches!(
+            right.desc,
+            TypeDesc::Enum { witness: rw, name: rn, args: ra }
+                if lw == rw
+                    && ln == rn
+                    && la.len() == ra.len()
+                    && la.iter().zip(ra).all(|(l, r)| at(l, r, assumed))
         ),
         TypeDesc::Any
         | TypeDesc::Erased
@@ -189,7 +206,6 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
         | TypeDesc::BigInt
         | TypeDesc::Callable
         | TypeDesc::Kind(_)
-        | TypeDesc::Enum { .. }
         | TypeDesc::Null
         | TypeDesc::Args { .. }
         | TypeDesc::Param { .. }

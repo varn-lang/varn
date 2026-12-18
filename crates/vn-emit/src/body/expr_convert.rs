@@ -8,6 +8,7 @@ impl<'a> FnEmitter<'a> {
         &mut self,
         expression: ExprId,
         ty: BackendTy,
+        bare: bool,
         span: Span,
     ) -> TirExpr {
         let inner = self.lower_expr(expression);
@@ -26,6 +27,58 @@ impl<'a> FnEmitter<'a> {
                 span,
             );
         }
+        if bare && let Some(named) = self.without_arguments(ty) {
+            let checked = self.lower_as_cast_to(inner, named, span);
+            return TirExpr {
+                kind: TirExprKind::Cast {
+                    operand: Box::new(checked),
+                },
+                ty,
+                res: Resolution::None,
+                span,
+            };
+        }
+        self.lower_as_cast_to(inner, ty, span)
+    }
+
+    fn without_arguments(&self, ty: BackendTy) -> Option<BackendTy> {
+        match ty {
+            BackendTy::Class(class, args) if args != vn_tir::TyListId::NONE => {
+                Some(BackendTy::class(class))
+            }
+            BackendTy::Enum(id, args) if args != vn_tir::TyListId::NONE => {
+                Some(BackendTy::enumeration(id))
+            }
+            BackendTy::Nullable(_)
+            | BackendTy::Class(..)
+            | BackendTy::Enum(..)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Str
+            | BackendTy::Char
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Literal(_)
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Record(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Dynamic(_) => None,
+        }
+    }
+
+    fn lower_as_cast_to(&mut self, inner: TirExpr, ty: BackendTy, _span: Span) -> TirExpr {
         if inner.ty != ty
             && (self.narrows_to_checked_type(inner.ty, ty) || self.checks_structure(inner.ty, ty))
         {

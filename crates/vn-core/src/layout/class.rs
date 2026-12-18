@@ -54,6 +54,9 @@ pub struct ClassLayout {
 
     #[serde(default)]
     pub implements: Vec<Arc<str>>,
+
+    #[serde(default)]
+    pub type_variance: Vec<crate::Variance>,
 }
 
 impl ClassLayout {
@@ -100,6 +103,7 @@ impl ClassLayout {
             static_members: Vec::new(),
             is_value: false,
             implements: Vec::new(),
+            type_variance: Vec::new(),
         }
     }
 

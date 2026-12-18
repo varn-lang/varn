@@ -78,6 +78,10 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         crate::exec::conform::fits_native,
     ),
     (
+        vn_core::runtime_ops::RuntimeOp::FitsIn,
+        crate::exec::conform::fits_in_native,
+    ),
+    (
         vn_core::runtime_ops::RuntimeOp::Reify,
         crate::exec::conform::reify_native,
     ),
@@ -452,6 +456,14 @@ impl Boundary for ExecCtx {
 
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult {
         crate::exec::reified::stamp(&self.heap, value, token)
+    }
+
+    fn adopt_type(&mut self, value: VmValue, classes: &[(String, String)], desc: &str) {
+        let ids: Vec<Option<u32>> = classes
+            .iter()
+            .map(|(module, name)| NativeCtx::find_class_id(self, module, name))
+            .collect();
+        crate::exec::reified::adopt(&self.heap, value, &ids, desc);
     }
 
     fn type_args(

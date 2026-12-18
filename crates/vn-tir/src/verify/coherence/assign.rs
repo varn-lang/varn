@@ -99,6 +99,11 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
             cur = m.class(c).and_then(|ci| ci.parent);
         }
     }
+    if let (BackendTy::Enum(given, _), BackendTy::Enum(taken, _)) = (from, to)
+        && given == taken
+    {
+        return true;
+    }
     if let (BackendTy::Nullable(fi), BackendTy::Nullable(ti)) = (from, to) {
         if !m.types.contains(fi) || !m.types.contains(ti) {
             return true;

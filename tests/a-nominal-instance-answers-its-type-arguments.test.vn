@@ -1,0 +1,114 @@
+import { describe, it, expect } from "std:test";
+
+class Box<T> {
+    constructor(public value: T) {}
+}
+
+class Pair<A, B> {
+    constructor(public first: A, public second: B) {}
+}
+
+abstract class Reader<out T> {
+    abstract get value(): T;
+}
+
+class Fixed<T> extends Reader<T> {
+    private stored: T;
+    constructor(stored: T) {
+        super();
+        this.stored = stored;
+    }
+    override get value(): T {
+        return this.stored;
+    }
+}
+
+class Named extends Box<str> {}
+
+class Failure<T> extends Error {
+    constructor(public detail: T) {
+        super("failure");
+    }
+}
+
+function attempt(run: () => void): bool {
+    try {
+        run();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function holds<T>(value: unknown): bool {
+    return value is Box<T>;
+}
+
+function wrap<T>(value: T): unknown {
+    return new Box<T>(value);
+}
+
+await describe("a generic instance answers its type arguments", async () => {
+    await it("tests the arguments with is", async () => {
+        const held: unknown = new Box<str>("s");
+        expect(held is Box<str>).toBe(true);
+        expect(held is Box<int>).toBe(false);
+        expect(held is Box).toBe(true);
+    });
+
+    await it("checks the arguments of a cast", async () => {
+        const held: unknown = new Box<int>(1);
+        expect((held as Box<int>).value).toBe(1);
+        expect(attempt(() => {
+            held as Box<str>;
+        })).toBe(false);
+    });
+
+    await it("tells apart arguments that nest", async () => {
+        const held: unknown = new Pair<Box<int>, str[]>(new Box<int>(1), []);
+        expect(held is Pair<Box<int>, str[]>).toBe(true);
+        expect(held is Pair<Box<str>, str[]>).toBe(false);
+        expect(held is Pair<Box<int>, int[]>).toBe(false);
+    });
+
+    await it("reads an argument that is unknown as exactly that", async () => {
+        const held: unknown = new Box<unknown>(1);
+        expect(held is Box<unknown>).toBe(true);
+        expect(held is Box<int>).toBe(false);
+    });
+
+    await it("finds the arguments of a parent class", async () => {
+        const held: unknown = new Named("n");
+        expect(held is Box<str>).toBe(true);
+        expect(held is Box<int>).toBe(false);
+        expect(held is Named).toBe(true);
+    });
+
+    await it("follows the declared variance", async () => {
+        const held: unknown = new Fixed<int>(1);
+        expect(held is Reader<int>).toBe(true);
+        expect(held is Reader<int | str>).toBe(true);
+        expect(held is Reader<unknown>).toBe(true);
+        expect(held is Reader<str>).toBe(false);
+    });
+
+    await it("answers inside generic code", async () => {
+        const held: unknown = new Box<int>(1);
+        expect(holds<int>(held)).toBe(true);
+        expect(holds<str>(held)).toBe(false);
+        expect(wrap<int>(1) is Box<int>).toBe(true);
+        expect(wrap<str>("s") is Box<int>).toBe(false);
+    });
+
+    await it("catches by arguments", async () => {
+        let caught = "";
+        try {
+            throw new Failure<int>(1);
+        } catch (error: Failure<str>) {
+            caught = "str";
+        } catch (error: Failure<int>) {
+            caught = "int";
+        }
+        expect(caught).toBe("int");
+    });
+});

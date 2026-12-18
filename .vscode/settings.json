@@ -12,4 +12,5 @@
     "editor.inlayHints.enabled": "off"
   },
   "vn.inlayHints.enabled": false,
+  "editor.inlayHints.enabled": "offUnlessPressed"
 }

@@ -219,6 +219,7 @@ pub struct EnumInfo {
     pub statics: Vec<StaticInfo>,
     pub plain: bool,
     pub implements: Vec<Arc<str>>,
+    pub type_variance: Vec<vn_core::Variance>,
 }
 
 impl EnumInfo {
@@ -244,6 +245,7 @@ impl EnumInfo {
             )
         });
         layout.implements = self.implements.clone();
+        layout.type_variance = self.type_variance.clone();
         layout
     }
 

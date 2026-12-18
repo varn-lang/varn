@@ -95,6 +95,7 @@ pub(super) fn build_enums(
                     .collect(),
                 plain: false,
                 implements: Vec::new(),
+                type_variance: Vec::new(),
             };
             tt.close_params();
             info

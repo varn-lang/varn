@@ -16,6 +16,7 @@ pub trait Boundary {
         witnesses: &[VmValue],
     ) -> Result<(String, Vec<VmValue>), NativeError>;
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult;
+    fn adopt_type(&mut self, value: VmValue, classes: &[(String, String)], desc: &str);
     fn type_args(
         &mut self,
         sources: [VmValue; 2],

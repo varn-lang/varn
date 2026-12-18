@@ -1,7 +1,0 @@
-// expect: error[VN3014]
-class Box<T> {
-    constructor(public value: T) {}
-}
-const held: unknown = new Box<str>("s")
-const box = held as Box<int>
-print(box.value)

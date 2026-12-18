@@ -15,7 +15,13 @@ impl<'a> FnEmitter<'a> {
                 Some(self.require_present(inner, span))
             }
 
-            ExprKind::As { expression, .. } => Some(self.lower_as_cast(*expression, ty, span)),
+            ExprKind::As {
+                expression,
+                type_ann,
+            } => {
+                let bare = matches!(type_ann.kind, vn_core::TypeKind::Named(..));
+                Some(self.lower_as_cast(*expression, ty, bare, span))
+            }
 
             ExprKind::Is {
                 expression,

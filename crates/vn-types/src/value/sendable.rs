@@ -31,6 +31,11 @@ pub enum SendValue {
     Set(Vec<SendValue>),
     Endpoint(super::ChannelEndpoint, u64),
     EnumVariant(Box<SendEnumVariant>),
+    Typed {
+        classes: Vec<(String, String)>,
+        desc: String,
+        inner: Box<SendValue>,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -175,6 +180,17 @@ impl SendValue {
                 ctx.alloc_set(vm_items)
             }
             SendValue::Endpoint(end, id) => end.alloc(ctx, *id).unwrap_or(VmValue::null()),
+            SendValue::Typed {
+                classes,
+                desc,
+                inner,
+            } => {
+                let value = inner.to_value_ctx(ctx)?;
+                if let Some(boundary) = ctx.boundary_mut() {
+                    boundary.adopt_type(value, classes, desc);
+                }
+                value
+            }
             SendValue::EnumVariant(ev) => {
                 let enum_class_id = if ev.enum_module.is_empty() {
                     None

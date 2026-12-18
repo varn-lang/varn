@@ -186,8 +186,17 @@ fn lower_kind(
             }
         }
 
-        TypeKind::Generic(name, _, origin) => {
-            resolve_type_ref(name, origin, interner, names).unwrap_or_else(interface)
+        TypeKind::Generic(name, args, origin) => {
+            match resolve_type_ref(name, origin, interner, names) {
+                Some(BackendTy::Class(class, _)) => {
+                    BackendTy::Class(class, lower_args(args, table, interner, tt, names))
+                }
+                Some(BackendTy::Enum(id, _)) => {
+                    BackendTy::Enum(id, lower_args(args, table, interner, tt, names))
+                }
+                Some(resolved) => resolved,
+                None => interface(),
+            }
         }
 
         TypeKind::EnumVariant { enum_name, .. } => names
@@ -222,6 +231,21 @@ fn lower_kind(
 
         TypeKind::This => BackendTy::Dynamic(DynReason::Generic),
     }
+}
+
+fn lower_args(
+    args: vn_sem::types::TyListId,
+    table: &CheckerTyTable,
+    interner: &AtomInterner,
+    tt: &mut TyTable,
+    names: &dyn NameResolver,
+) -> vn_tir::TyListId {
+    let lowered: Vec<BackendTy> = table
+        .get_list(args)
+        .iter()
+        .map(|arg| lower_type(&Type::resolved(*arg), table, interner, tt, names))
+        .collect();
+    tt.intern_list(&lowered)
 }
 
 fn is_plain_shape(members: &[vn_sem::types::ObjectTypeMember]) -> bool {

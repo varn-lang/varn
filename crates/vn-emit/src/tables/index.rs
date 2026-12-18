@@ -287,6 +287,11 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         if let Some(keys) = desugar.declared_interfaces.get(name) {
             info.layout.implements = keys.clone();
         }
+        info.layout.type_variance = bind
+            .type_param_variance
+            .get(name)
+            .cloned()
+            .unwrap_or_default();
     }
     classes.extend(foreign_parent_infos);
     for (i, f) in foreign_classes_sorted.iter().enumerate() {
@@ -313,6 +318,11 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         if let Some(keys) = desugar.declared_interfaces.get(name) {
             info.implements = keys.clone();
         }
+        info.type_variance = bind
+            .type_param_variance
+            .get(name)
+            .cloned()
+            .unwrap_or_default();
     }
     enums.extend(foreign.iter().map(|f| {
         tt.open_params(
@@ -366,6 +376,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
             ),
             plain: false,
             implements: Vec::new(),
+            type_variance: Vec::new(),
             variants: f
                 .variants
                 .iter()

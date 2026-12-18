@@ -1,6 +1,5 @@
 use crate::checker::recorder::Recorder;
 use crate::checker::Checker;
-use std::sync::Arc;
 use vn_core::ast::{ExprId, TypeNode};
 use vn_core::source::SourceRange;
 use vn_core::{Diagnostic, ErrorCode, TypeKind};
@@ -57,31 +56,6 @@ impl<'r> Checker<'r> {
             return;
         }
         let target = self.tested_type(held, target, bind);
-        if let Some(name) = self.erased_type_param(held, target, bind) {
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::IsNeedsRuntimeType,
-                    format!("`is` cannot test '{name}': a type parameter is erased at run time"),
-                )
-                .with_range(range),
-            );
-            return;
-        }
-        if !self.types_compatible_cached(&target, &held, Some(bind))
-            && let Some(instance) = self.unproven_instance(held, target, bind)
-        {
-            let instance_s = instance.display(&self.ty_table, &bind.interner);
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::IsNeedsRuntimeType,
-                    format!(
-                        "`is` cannot test '{instance_s}': type arguments are erased at run time; test the name without arguments"
-                    ),
-                )
-                .with_range(range),
-            );
-            return;
-        }
         if let Some(other) = self.indistinguishable_width(held, target) {
             let target_s = target.display(&self.ty_table, &bind.interner);
             let other_s = other.display(&self.ty_table, &bind.interner);
@@ -149,42 +123,6 @@ impl<'r> Checker<'r> {
                             == vn_core::RuntimeKind::of_num(tested)
                 })
             })
-    }
-
-    fn erased_type_param(
-        &mut self,
-        held: Type,
-        target: Type,
-        bind: &BindResult,
-    ) -> Option<Arc<str>> {
-        let mut params: Vec<Arc<str>> = self.generics.active_type_params.iter().cloned().collect();
-        params.sort();
-        let name = params
-            .into_iter()
-            .find(|name| self.mentions_type_param(target, name))?;
-        let bare = match self.ty_table.get(target.0) {
-            TypeKind::Named(named, _) => self
-                .generics
-                .active_type_params
-                .contains(&*self.resolve_bind_atom(bind, named)),
-            TypeKind::Primitive(_)
-            | TypeKind::Unique(..)
-            | TypeKind::Literal(_)
-            | TypeKind::This
-            | TypeKind::Array(_)
-            | TypeKind::Union(_)
-            | TypeKind::Tuple(_)
-            | TypeKind::Generic(..)
-            | TypeKind::Fn(_)
-            | TypeKind::Record(_)
-            | TypeKind::Interface(_)
-            | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => false,
-        };
-        let declared = held == target
-            || matches!(self.ty_table.get(held.0), TypeKind::Union(list)
-                if self.ty_table.get_list(list).contains(&target.0));
-        (bare || !declared).then_some(name)
     }
 
     fn tested_unique(&mut self, type_ann: &TypeNode, bind: &BindResult) -> Option<String> {
