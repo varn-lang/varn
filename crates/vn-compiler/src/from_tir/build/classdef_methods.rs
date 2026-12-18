@@ -49,6 +49,11 @@ impl<'m> Builder<'m> {
                 },
                 BackendTy::Dynamic(DynReason::Runtime),
             );
+            if !m.decorators.is_empty()
+                && let Some(method) = self.tir.function(m.func)
+            {
+                mv = self.remember_type(mv, BackendTy::Fn(method.sig))?;
+            }
             for deco in m.decorators.iter().rev() {
                 mv = self.apply_member_decorator(mv, deco, &m.key, m.is_static, m.is_private)?;
             }

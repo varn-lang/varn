@@ -80,7 +80,13 @@ impl BackendTy {
 
     pub fn remembers_its_type(self) -> bool {
         match self {
-            BackendTy::Unique(..) => true,
+            BackendTy::Unique(..)
+            | BackendTy::Range(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Fn(_) => true,
             BackendTy::Num(kind) => !kind.is_default_width(),
             BackendTy::Literal(_)
             | BackendTy::Bool
@@ -92,17 +98,11 @@ impl BackendTy {
             | BackendTy::Array(_)
             | BackendTy::Map(..)
             | BackendTy::Set(_)
-            | BackendTy::Range(_)
             | BackendTy::ClassObject(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::Task(_)
-            | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
             | BackendTy::Class(..)
             | BackendTy::Record(_)
             | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never

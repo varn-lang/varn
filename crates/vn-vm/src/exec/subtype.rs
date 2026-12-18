@@ -57,6 +57,33 @@ pub(crate) fn arguments_fit(class: u32, held: &[TypeDesc], wanted: &[TypeDesc]) 
             })
 }
 
+fn parameters_accept(given: &TypeDesc, accepted: &TypeDesc) -> bool {
+    match (given, accepted) {
+        (
+            TypeDesc::Args {
+                fixed: given_fixed,
+                rest: given_rest,
+            },
+            TypeDesc::Args {
+                fixed: accepted_fixed,
+                rest: accepted_rest,
+            },
+        ) => {
+            given_fixed.len() == accepted_fixed.len()
+                && given_fixed
+                    .iter()
+                    .zip(accepted_fixed)
+                    .all(|(given, accepted)| is_subtype(given, accepted))
+                && match (given_rest, accepted_rest) {
+                    (Some(given), Some(accepted)) => is_subtype(given, accepted),
+                    (None, None) => true,
+                    (Some(_), None) | (None, Some(_)) => false,
+                }
+        }
+        (given, accepted) => given.equivalent(accepted),
+    }
+}
+
 pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
     if held.equivalent(wanted) {
         return true;
@@ -104,6 +131,26 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
             held_enum == wanted_enum
                 && (wanted_args.is_empty() || arguments_fit(*wanted_enum, held_args, wanted_args))
         }
+        (
+            TypeDesc::Callable {
+                params: held_params,
+                ret: held_ret,
+            },
+            TypeDesc::Callable {
+                params: wanted_params,
+                ret: wanted_ret,
+            },
+        ) => parameters_accept(wanted_params, held_params) && is_subtype(held_ret, wanted_ret),
+        (
+            TypeDesc::Handle {
+                kind: held_kind,
+                element: held_element,
+            },
+            TypeDesc::Handle {
+                kind: wanted_kind,
+                element: wanted_element,
+            },
+        ) => held_kind == wanted_kind && is_subtype(held_element, wanted_element),
         (TypeDesc::Class { witness, .. }, TypeDesc::Interface { key, .. }) => {
             implements(*witness, key)
         }
@@ -118,7 +165,8 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
         | (TypeDesc::Bytes, _)
         | (TypeDesc::Decimal, _)
         | (TypeDesc::BigInt, _)
-        | (TypeDesc::Callable, _)
+        | (TypeDesc::Callable { .. }, _)
+        | (TypeDesc::Handle { .. }, _)
         | (TypeDesc::Kind(_), _)
         | (TypeDesc::Any, _)
         | (TypeDesc::Array(_), _)

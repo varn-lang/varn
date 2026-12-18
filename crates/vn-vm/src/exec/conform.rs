@@ -1,4 +1,4 @@
-use crate::exec::advanced::{declares_interface, kind_of_val, type_test};
+use crate::exec::advanced::{declares_interface, held_name, kind_of_val, type_test};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
@@ -126,7 +126,18 @@ pub(crate) fn reify(
     };
     if !matches!(
         heap.get(at),
-        Some(HeapObj::Array(_) | HeapObj::Map(_) | HeapObj::Set(_))
+        Some(
+            HeapObj::Array(_)
+                | HeapObj::Map(_)
+                | HeapObj::Set(_)
+                | HeapObj::VmClosure(_)
+                | HeapObj::NativeFn(..)
+                | HeapObj::BoundMethod(_)
+                | HeapObj::Task(_)
+                | HeapObj::TaskHandle(_)
+                | HeapObj::Range(_)
+                | HeapObj::Generator(_)
+        )
     ) {
         return Ok(value);
     }
@@ -338,7 +349,7 @@ fn conform_to(
         Some(()) => Ok(value),
         None => Err(mismatch(format!(
             "type mismatch: expected '{desc}', got '{}'",
-            kind_of_val(value, heap)
+            held_name(value, heap)
         ))),
     }
 }
@@ -478,6 +489,18 @@ pub(crate) struct Scope<'a> {
 }
 
 impl Cx<'_> {
+    fn sealed(&self, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option<()> {
+        let wanted = crate::exec::reified::canonical(self.heap, desc, scope, self.witnesses);
+        if !wanted.is_closed() {
+            return Some(());
+        }
+        let held = match crate::exec::reified::held_type(self.heap, v) {
+            0 | UNPROVABLE => return exact(self.trust == Trust::Static),
+            type_id => self.heap.type_desc(type_id),
+        };
+        exact(held.is_some_and(|held| crate::exec::subtype::is_subtype(&held, &wanted)))
+    }
+
     fn view(
         &self,
         at: HeapRef,
@@ -547,8 +570,20 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
         TypeDesc::Decimal => exact(kind_is(heap, v, RuntimeKind::Decimal)),
         TypeDesc::BigInt => exact(kind_is(heap, v, RuntimeKind::BigInt)),
         TypeDesc::Kind(kind) => exact(kind_is(heap, v, *kind)),
-        TypeDesc::Callable => {
-            exact(kind_is(heap, v, RuntimeKind::Function) || kind_is(heap, v, RuntimeKind::Class))
+        TypeDesc::Callable { .. } => {
+            if kind_is(heap, v, RuntimeKind::Class) {
+                return Some(());
+            }
+            if !kind_is(heap, v, RuntimeKind::Function) {
+                return None;
+            }
+            cx.sealed(v, desc, scope)
+        }
+        TypeDesc::Handle { kind, .. } => {
+            if !kind_is(heap, v, *kind) {
+                return None;
+            }
+            cx.sealed(v, desc, scope)
         }
         TypeDesc::Array(el) => {
             if !v.is_heap() {

@@ -19,7 +19,14 @@ pub enum TypeDesc {
     Bytes,
     Decimal,
     BigInt,
-    Callable,
+    Callable {
+        params: Box<TypeDesc>,
+        ret: Box<TypeDesc>,
+    },
+    Handle {
+        kind: crate::RuntimeKind,
+        element: Box<TypeDesc>,
+    },
     Kind(crate::RuntimeKind),
     Array(Box<TypeDesc>),
     Map(Box<TypeDesc>, Box<TypeDesc>),
@@ -97,6 +104,14 @@ impl TypeDesc {
         }
         match self {
             TypeDesc::Array(inner) => TypeDesc::Array(Box::new(inner.rewrite(replace))),
+            TypeDesc::Callable { params, ret } => TypeDesc::Callable {
+                params: Box::new(params.rewrite(replace)),
+                ret: Box::new(ret.rewrite(replace)),
+            },
+            TypeDesc::Handle { kind, element } => TypeDesc::Handle {
+                kind: *kind,
+                element: Box::new(element.rewrite(replace)),
+            },
             TypeDesc::Set(inner) => TypeDesc::Set(Box::new(inner.rewrite(replace))),
             TypeDesc::Nullable(inner) => TypeDesc::Nullable(Box::new(inner.rewrite(replace))),
             TypeDesc::Map(key, value) => TypeDesc::Map(
@@ -175,7 +190,6 @@ impl TypeDesc {
             | TypeDesc::Bytes
             | TypeDesc::Decimal
             | TypeDesc::BigInt
-            | TypeDesc::Callable
             | TypeDesc::Kind(_)
             | TypeDesc::Interface { .. }
             | TypeDesc::Null
@@ -196,7 +210,8 @@ impl TypeDesc {
             | TypeDesc::Bytes
             | TypeDesc::Decimal
             | TypeDesc::BigInt
-            | TypeDesc::Callable
+            | TypeDesc::Callable { .. }
+            | TypeDesc::Handle { .. }
             | TypeDesc::Kind(_)
             | TypeDesc::Array(_)
             | TypeDesc::Map(..)
@@ -243,7 +258,8 @@ impl TypeDesc {
             | TypeDesc::Bytes
             | TypeDesc::Decimal
             | TypeDesc::BigInt
-            | TypeDesc::Callable
+            | TypeDesc::Callable { .. }
+            | TypeDesc::Handle { .. }
             | TypeDesc::Kind(_)
             | TypeDesc::Class { .. }
             | TypeDesc::Enum { .. }
@@ -259,6 +275,8 @@ impl TypeDesc {
                 inner.is_closed()
             }
             TypeDesc::Map(key, value) => key.is_closed() && value.is_closed(),
+            TypeDesc::Callable { params, ret } => params.is_closed() && ret.is_closed(),
+            TypeDesc::Handle { element, .. } => element.is_closed(),
             TypeDesc::Tuple(els) | TypeDesc::Union(els) => els.iter().all(TypeDesc::is_closed),
             TypeDesc::Object(fields) => fields.iter().all(|field| field.ty.is_closed()),
             TypeDesc::Args { fixed, rest } => {
@@ -278,7 +296,6 @@ impl TypeDesc {
             | TypeDesc::Bytes
             | TypeDesc::Decimal
             | TypeDesc::BigInt
-            | TypeDesc::Callable
             | TypeDesc::Kind(_)
             | TypeDesc::Interface { .. }
             | TypeDesc::Null
@@ -315,7 +332,17 @@ impl TypeDesc {
             TypeDesc::Bytes => out.push('y'),
             TypeDesc::Decimal => out.push('d'),
             TypeDesc::BigInt => out.push('g'),
-            TypeDesc::Callable => out.push('F'),
+            TypeDesc::Callable { params, ret } => {
+                out.push('F');
+                params.encode_into(out);
+                ret.encode_into(out);
+            }
+            TypeDesc::Handle { kind, element } => {
+                out.push('W');
+                out.push_str(kind.name());
+                out.push(';');
+                element.encode_into(out);
+            }
             TypeDesc::Kind(kind) => {
                 out.push('K');
                 out.push_str(kind.name());
@@ -539,7 +566,24 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
         'y' => TypeDesc::Bytes,
         'd' => TypeDesc::Decimal,
         'g' => TypeDesc::BigInt,
-        'F' => TypeDesc::Callable,
+        'F' => {
+            let params = decode_one(rest)?;
+            let ret = decode_one(rest)?;
+            TypeDesc::Callable {
+                params: Box::new(params),
+                ret: Box::new(ret),
+            }
+        }
+        'W' => {
+            let name = take_until(rest, ';')?;
+            let kind = (0..=u8::MAX)
+                .map_while(crate::RuntimeKind::from_u8)
+                .find(|kind| kind.name() == name)?;
+            TypeDesc::Handle {
+                kind,
+                element: Box::new(decode_one(rest)?),
+            }
+        }
         'K' => {
             let name = take_until(rest, ';')?;
             TypeDesc::Kind(
@@ -662,9 +706,39 @@ impl fmt::Display for TypeDesc {
             TypeDesc::Bytes => f.write_str("bytes"),
             TypeDesc::Decimal => f.write_str("decimal"),
             TypeDesc::BigInt => f.write_str("bigint"),
-            TypeDesc::Callable => f.write_str("function"),
+            TypeDesc::Callable { params, ret } => write!(f, "{params} => {ret}"),
+            TypeDesc::Handle { kind, element } => write!(f, "{}<{element}>", kind.name()),
             TypeDesc::Kind(kind) => f.write_str(kind.name()),
-            TypeDesc::Array(el) => write!(f, "{el}[]"),
+            TypeDesc::Array(el) => match **el {
+                TypeDesc::Union(_) | TypeDesc::Callable { .. } => write!(f, "({el})[]"),
+                TypeDesc::Any
+                | TypeDesc::Erased
+                | TypeDesc::Literal(_)
+                | TypeDesc::Unique { .. }
+                | TypeDesc::Num(_)
+                | TypeDesc::Bool
+                | TypeDesc::Char
+                | TypeDesc::Str
+                | TypeDesc::Bytes
+                | TypeDesc::Decimal
+                | TypeDesc::BigInt
+                | TypeDesc::Handle { .. }
+                | TypeDesc::Kind(_)
+                | TypeDesc::Array(_)
+                | TypeDesc::Map(..)
+                | TypeDesc::Set(_)
+                | TypeDesc::Tuple(_)
+                | TypeDesc::Class { .. }
+                | TypeDesc::Enum { .. }
+                | TypeDesc::Nullable(_)
+                | TypeDesc::Null
+                | TypeDesc::Args { .. }
+                | TypeDesc::Object(_)
+                | TypeDesc::Interface { .. }
+                | TypeDesc::Enclosing { .. }
+                | TypeDesc::Param { .. }
+                | TypeDesc::Instance(_) => write!(f, "{el}[]"),
+            },
             TypeDesc::Map(k, v) => write!(f, "Map<{k}, {v}>"),
             TypeDesc::Set(el) => write!(f, "Set<{el}>"),
             TypeDesc::Tuple(els) => {

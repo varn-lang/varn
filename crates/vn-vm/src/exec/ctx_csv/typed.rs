@@ -83,7 +83,8 @@ impl CellRead {
             | TypeDesc::Unique { .. }
             | TypeDesc::Char
             | TypeDesc::Bytes
-            | TypeDesc::Callable
+            | TypeDesc::Callable { .. }
+            | TypeDesc::Handle { .. }
             | TypeDesc::Kind(_)
             | TypeDesc::Array(_)
             | TypeDesc::Map(..)

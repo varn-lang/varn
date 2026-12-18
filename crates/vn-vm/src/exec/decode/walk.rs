@@ -30,7 +30,8 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Bytes
         | TypeDesc::Decimal
         | TypeDesc::BigInt
-        | TypeDesc::Callable
+        | TypeDesc::Callable { .. }
+        | TypeDesc::Handle { .. }
         | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
@@ -96,7 +97,8 @@ pub(super) fn walk(
         | TypeDesc::Char
         | TypeDesc::Str
         | TypeDesc::Bytes
-        | TypeDesc::Callable
+        | TypeDesc::Callable { .. }
+        | TypeDesc::Handle { .. }
         | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }

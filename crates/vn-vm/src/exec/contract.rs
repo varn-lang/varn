@@ -3,7 +3,7 @@ use super::contract_natives::{
     verify_super_native, verify_super_spread_native,
 };
 use crate::closure::VmClosure;
-use crate::exec::advanced::kind_of_val;
+use crate::exec::advanced::held_name;
 use crate::exec::conform::{fit, mismatch};
 use crate::exec::ctx::ExecCtx;
 use crate::heap::{Heap, HeapObj};
@@ -350,7 +350,7 @@ fn check_args(
             return Err(mismatch(format!(
                 "type mismatch: argument {} expected '{expected}', got '{}'",
                 i + 1,
-                kind_of_val(given.get(i).copied().unwrap_or(*arg), heap)
+                held_name(given.get(i).copied().unwrap_or(*arg), heap)
             )));
         }
     }

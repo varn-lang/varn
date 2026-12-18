@@ -109,7 +109,16 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    en una unión de anchos (`u8 | i16`) queda sin estampar; una tupla declarada
    `[unknown, int]` no estampa sus elementos; leer un contenedor tipado por una
    vista `unknown` devuelve el escalar sin estampar.
-5. Closures, tareas, generadores y rangos.
+5. **Closures, tareas, generadores y rangos: hecha.** `TypeDesc::Callable`
+   lleva parámetros y retorno; `TypeDesc::Handle` lleva la clase y el elemento
+   de `Task`, `TaskHandle`, `Generator`, `AsyncGenerator` y `Range`. Al pasar a
+   `unknown`, unión, interfaz o `T` el valor se sella con su tipo (`remember_type`)
+   y `is`/`as` comparan por subtipado: parámetros contravariantes, retorno y
+   elemento covariantes. Un método decorado se sella antes de entregarlo al
+   decorador. El mensaje de un `is`/`as` fallido nombra el tipo que el valor
+   lleva (`got '(int | str)[]'`, `got '(int) => str'`), no su clase. Una
+   función que ningún tipo estático vio (la que entrega un nativo) no puede
+   probar su firma: `is` dice que no y `as` la rechaza.
 6. Borrar lo que existe solo por el borrado: `TypeDesc::Erased`, los rechazos
    VN3036 por argumentos y parámetros de tipo, `indistinguishable_width` y el
    rechazo de `unique` bajo `is`.
@@ -122,4 +131,3 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
   clase o un enum, los que dependen de un `T` y los contenedores anidados.
 - Sellar una instancia genérica le quita al optimizador la posibilidad de no
   reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
-- El mensaje de un `as` fallido dice `got 'Array'` en vez del tipo que lleva.

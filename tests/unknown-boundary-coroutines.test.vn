@@ -65,7 +65,7 @@ await describe("169 unknown boundary: coroutines", async () => {
         )
         expect(await outcome(async () => (await asInts([1, 2])).length)).toBe("ok 2")
         expect(await outcome(async () => await asInts(["a"]))).toBe(
-            "type mismatch: expected 'int[]', got 'Array'",
+            "type mismatch: expected 'int[]', got 'str[]'",
         )
     })
 

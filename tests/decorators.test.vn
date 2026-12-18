@@ -43,7 +43,7 @@ function logMethod(fn: FunctionRef, ctx: MethodContext): FunctionRef {
     const isStatic = ctx.isStatic;
     return (...args: int[]) => {
         methodLog.push(`${name}:static=${isStatic}`);
-        return (fn as (...args: int[]) => int)(...args);
+        return (fn as (a: int, b: int) => int)(args[0], args[1]);
     };
 }
 class DecoratedCalc {

@@ -80,7 +80,8 @@ fn alternatives<'a>(
         | TypeDesc::Bytes
         | TypeDesc::Decimal
         | TypeDesc::BigInt
-        | TypeDesc::Callable
+        | TypeDesc::Callable { .. }
+        | TypeDesc::Handle { .. }
         | TypeDesc::Kind(_)
         | TypeDesc::Array(_)
         | TypeDesc::Map(..)
@@ -127,6 +128,20 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
             matches!(right.desc, TypeDesc::Array(r) if at(l, r, assumed))
         }
         TypeDesc::Set(l) => matches!(right.desc, TypeDesc::Set(r) if at(l, r, assumed)),
+        TypeDesc::Callable {
+            params: lp,
+            ret: lr,
+        } => matches!(
+            right.desc,
+            TypeDesc::Callable { params: rp, ret: rr } if at(lp, rp, assumed) && at(lr, rr, assumed)
+        ),
+        TypeDesc::Handle {
+            kind: lk,
+            element: le,
+        } => matches!(
+            right.desc,
+            TypeDesc::Handle { kind: rk, element: re } if lk == rk && at(le, re, assumed)
+        ),
         TypeDesc::Map(lk, lv) => matches!(
             right.desc,
             TypeDesc::Map(rk, rv) if at(lk, rk, assumed) && at(lv, rv, assumed)
@@ -206,7 +221,6 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
         | TypeDesc::Bytes
         | TypeDesc::Decimal
         | TypeDesc::BigInt
-        | TypeDesc::Callable
         | TypeDesc::Kind(_)
         | TypeDesc::Null
         | TypeDesc::Args { .. }

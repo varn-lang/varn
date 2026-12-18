@@ -1,0 +1,109 @@
+import { describe, it, expect } from "std:test";
+
+class Animal {}
+class Dog extends Animal {}
+
+class Slot<T> {
+    constructor(public held: T) {}
+}
+
+function erase(value: unknown): unknown {
+    return value
+}
+
+function sizeOf(text: str): int {
+    return text.length
+}
+
+function make<T>(value: T): () => T {
+    return () => value
+}
+
+function* numbers(): Generator<int> {
+    yield 1
+}
+
+function* words(): Generator<str> {
+    yield "a"
+}
+
+async function later(): Task<int> {
+    return 1
+}
+
+async function* ticks(): AsyncGenerator<int> {
+    yield 1
+}
+
+await describe("a closure answers its exact signature", async () => {
+    await it("through unknown", async () => {
+        const twice = (x: int): int => x * 2
+        expect(erase(twice) is (x: int) => int).toBe(true)
+        expect(erase(twice) is (x: str) => int).toBe(false)
+        expect(erase(twice) is (x: int) => str).toBe(false)
+        expect(erase(twice) is (x: int, y: int) => int).toBe(false)
+        expect(erase(sizeOf) is (text: str) => int).toBe(true)
+        expect(erase(sizeOf) is (text: int) => int).toBe(false)
+    })
+
+    await it("with parameters contravariant and the result covariant", async () => {
+        const feed = (_animal: Animal): Dog => new Dog()
+        expect(erase(feed) is (animal: Dog) => Animal).toBe(true)
+        expect(erase(feed) is (animal: Animal) => Dog).toBe(true)
+        expect(erase(feed) is (animal: Animal) => Animal).toBe(true)
+        const pet = (dog: Dog): Animal => dog
+        expect(erase(pet) is (dog: Animal) => Animal).toBe(false)
+    })
+
+    await it("a closure over a type parameter knows its argument", async () => {
+        expect(erase(make<int>(1)) is () => int).toBe(true)
+        expect(erase(make<int>(1)) is () => str).toBe(false)
+        expect(erase(make<str>("a")) is () => str).toBe(true)
+    })
+
+    await it("a cast reports the signature it found", async () => {
+        const twice = (x: int): int => x * 2
+        let message = ""
+        try {
+            const wrong = erase(twice) as (x: str) => str
+            wrong("a")
+        } catch(e: Error) {
+            message = e.message
+        }
+        expect(message).toBe("type mismatch: expected '(str) => str', got '(int) => int'")
+    })
+
+    await it("as an argument of a generic class", async () => {
+        const slot = new Slot<(x: int) => int>((x: int) => x)
+        expect(erase(slot) is Slot<(x: int) => int>).toBe(true)
+        expect(erase(slot) is Slot<(x: str) => int>).toBe(false)
+    })
+})
+
+await describe("a task, a generator and a range answer their element type", async () => {
+    await it("a generator", async () => {
+        expect(erase(numbers()) is Generator<int>).toBe(true)
+        expect(erase(numbers()) is Generator<str>).toBe(false)
+        expect(erase(words()) is Generator<str>).toBe(true)
+        expect(erase(words()) is Generator<int>).toBe(false)
+    })
+
+    await it("a task", async () => {
+        expect(erase(later()) is Task<int>).toBe(true)
+        expect(erase(later()) is Task<str>).toBe(false)
+    })
+
+    await it("an async generator", async () => {
+        expect(erase(ticks()) is AsyncGenerator<int>).toBe(true)
+        expect(erase(ticks()) is AsyncGenerator<str>).toBe(false)
+    })
+
+    await it("a range", async () => {
+        const span = 1..4
+        const letters = 'a'..'d'
+        expect(erase(span) is Range<int>).toBe(true)
+        expect(erase(span) is Range<char>).toBe(false)
+        expect(erase(letters) is Range<char>).toBe(true)
+        expect(erase(letters) is Range<int>).toBe(false)
+    })
+})

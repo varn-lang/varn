@@ -112,6 +112,9 @@ std/ws/client.vn|runtime|5|0|11
 std/ws/client.vn|union|8|0|1
 std/ws/server.vn|runtime|1|0|2
 std/ws/server.vn|union|1|0|0
+tests/a-closure-and-a-handle-answer-their-type.test.vn|declared|87|0|29
+tests/a-closure-and-a-handle-answer-their-type.test.vn|runtime|4|0|1
+tests/a-closure-and-a-handle-answer-their-type.test.vn|type parameter|3|0|5
 tests/a-declaration-shadows-a-core-name.test.vn|interface|3|0|1
 tests/a-declaration-shadows-a-core-name.test.vn|type parameter|0|0|1
 tests/a-fault-happens-where-it-is-written.test.vn|runtime|0|0|3
@@ -446,7 +449,7 @@ tests/gc-instance-layout.test.vn|type parameter|0|0|1
 tests/generator-close-runs-finally.test.vn|declared|18|0|0
 tests/generator-close-runs-finally.test.vn|runtime|24|0|26
 tests/generator-close-runs-finally.test.vn|type parameter|0|0|1
-tests/generator-declared-yield.test.vn|declared|10|0|0
+tests/generator-declared-yield.test.vn|declared|11|0|0
 tests/generator-declared-yield.test.vn|runtime|3|0|3
 tests/generator-declared-yield.test.vn|type parameter|0|0|1
 tests/generator-resume-state.test.vn|declared|12|0|0
@@ -458,7 +461,7 @@ tests/generator-resume.test.vn|type parameter|0|0|1
 tests/generator-state-machine.test.vn|declared|14|0|0
 tests/generator-state-machine.test.vn|runtime|3|0|3
 tests/generator-state-machine.test.vn|type parameter|0|0|1
-tests/generator-values.test.vn|declared|9|0|0
+tests/generator-values.test.vn|declared|10|0|0
 tests/generator-values.test.vn|type parameter|0|0|1
 tests/generators-as-frames.test.vn|declared|13|0|1
 tests/generators-as-frames.test.vn|runtime|5|0|5

@@ -89,7 +89,7 @@ await describe("167 unknown boundary: collections", async () => {
         expect(ints(Json.parse<int[]>("[]"))).toBe(0)
         expect(outcome(() => {
             ints(["a"])
-        })).toBe("type mismatch: expected 'int[]', got 'Array'")
+        })).toBe("type mismatch: expected 'int[]', got 'str[]'")
         expect(outcome(() => {
             ints(5)
         })).toBe("type mismatch: expected 'int[]', got 'int'")
@@ -99,21 +99,21 @@ await describe("167 unknown boundary: collections", async () => {
         expect(strs(["a", "b"]).length).toBe(2)
         expect(outcome(() => {
             strs([1])
-        })).toBe("type mismatch: expected 'str[]', got 'Array'")
+        })).toBe("type mismatch: expected 'str[]', got 'int[]'")
     })
 
     await it("a decoder constructs float elements explicitly", async () => {
         expect(floatSum(Json.parse<float[]>("[1, 2.5]"))).toBe(3.5)
         expect(outcome(() => {
             floatSum(["x"])
-        })).toBe("type mismatch: expected 'float[]', got 'Array'")
+        })).toBe("type mismatch: expected 'float[]', got 'str[]'")
     })
 
     await it("class elements are checked against the class", async () => {
         expect(legs([new Beast(), new Beast()])).toBe(8)
         expect(outcome(() => {
             legs([new Beast(), new Stone()])
-        })).toBe("type mismatch: expected 'Beast[]', got 'Array'")
+        })).toBe("type mismatch: expected 'Beast[]', got '(Beast | Stone)[]'")
     })
 
     await it("maps and sets are checked by key and value", async () => {
@@ -124,16 +124,16 @@ await describe("167 unknown boundary: collections", async () => {
         expect(mapSize(good)).toBe(1)
         expect(outcome(() => {
             mapSize(bad)
-        })).toBe("type mismatch: expected 'Map<str, int>', got 'Map'")
+        })).toBe("type mismatch: expected 'Map<str, int>', got 'Map<str, str>'")
         expect(outcome(() => {
             mapSize([1])
-        })).toBe("type mismatch: expected 'Map<str, int>', got 'Array'")
+        })).toBe("type mismatch: expected 'Map<str, int>', got 'int[]'")
         const numbers = new Set<int>()
         numbers.add(1)
         expect(setSize(numbers)).toBe(1)
         expect(outcome(() => {
             setSize(good)
-        })).toBe("type mismatch: expected 'Set<int>', got 'Map'")
+        })).toBe("type mismatch: expected 'Set<int>', got 'Map<str, int>'")
     })
 
     await it("a tuple is checked by arity and slot", async () => {
@@ -146,14 +146,14 @@ await describe("167 unknown boundary: collections", async () => {
         })).toBe("type mismatch: expected '[int, str]', got 'Tuple'")
         expect(outcome(() => {
             first([1, "a"])
-        })).toBe("type mismatch: expected '[int, str]', got 'Array'")
+        })).toBe("type mismatch: expected '[int, str]', got '(int | str)[]'")
         expect(first(Json.parse<[int, str]>("[7, \"z\"]"))).toBe(7)
         expect(outcome(() => {
             first([1])
-        })).toBe("type mismatch: expected '[int, str]', got 'Array'")
+        })).toBe("type mismatch: expected '[int, str]', got 'int[]'")
         expect(outcome(() => {
             first(["x", "a"])
-        })).toBe("type mismatch: expected '[int, str]', got 'Array'")
+        })).toBe("type mismatch: expected '[int, str]', got 'str[]'")
     })
 
     await it("an enum only accepts its own variants", async () => {
@@ -170,21 +170,21 @@ await describe("167 unknown boundary: collections", async () => {
         expect(apply((x: int) => x * 2)).toBe(4)
         expect(outcome(() => {
             apply(3)
-        })).toBe("type mismatch: expected 'function', got 'int'")
+        })).toBe("type mismatch: expected '(int) => int', got 'int'")
         let rejectedReturns = 0
         for(let i = 0; i < 2000; i = i + 1) {
             if(outcome(() => {
                 if(apply((_x: int) => "wrong") > 0) {
                     throw new Error("unexpected return")
                 }
-            }) == "type mismatch: expected 'int', got 'str'") {
+            }) == "type mismatch: expected '(int) => int', got '(int) => str'") {
                 rejectedReturns = rejectedReturns + 1
             }
             if(outcome(() => {
                 if(apply((_x: int) => true) > 0) {
                     throw new Error("unexpected return")
                 }
-            }) == "type mismatch: expected 'int', got 'bool'") {
+            }) == "type mismatch: expected '(int) => int', got '(int) => bool'") {
                 rejectedReturns = rejectedReturns + 1
             }
         }
@@ -200,14 +200,14 @@ await describe("167 unknown boundary: collections", async () => {
         expect(rows([[1], [2, 3]])).toBe(2)
         expect(outcome(() => {
             rows([[1], ["a"]])
-        })).toBe("type mismatch: expected 'int[][]', got 'Array'")
+        })).toBe("type mismatch: expected 'int[][]', got '(int[] | str[])[]'")
     })
 
     await it("arguments are checked like declarations", async () => {
         expect(passInts([1, 2])).toBe(2)
         expect(outcome(() => {
             passInts(["a"])
-        })).toBe("type mismatch: expected 'int[]', got 'Array'")
+        })).toBe("type mismatch: expected 'int[]', got 'str[]'")
     })
 
     await it("holds in a hot loop", async () => {

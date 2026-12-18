@@ -51,7 +51,18 @@ pub(crate) fn reify_in(
     };
     if !matches!(
         heap.get(at),
-        Some(HeapObj::Array(_) | HeapObj::Map(_) | HeapObj::Set(_))
+        Some(
+            HeapObj::Array(_)
+                | HeapObj::Map(_)
+                | HeapObj::Set(_)
+                | HeapObj::VmClosure(_)
+                | HeapObj::NativeFn(..)
+                | HeapObj::BoundMethod(_)
+                | HeapObj::Task(_)
+                | HeapObj::TaskHandle(_)
+                | HeapObj::Range(_)
+                | HeapObj::Generator(_)
+        )
     ) {
         return Ok(value);
     }
@@ -458,6 +469,14 @@ impl Canon<'_> {
                 args: self.all(args, scope, depth),
             },
             TypeDesc::Array(el) => TypeDesc::Array(self.boxed(el, scope, depth)),
+            TypeDesc::Callable { params, ret } => TypeDesc::Callable {
+                params: self.boxed(params, scope, depth),
+                ret: self.boxed(ret, scope, depth),
+            },
+            TypeDesc::Handle { kind, element } => TypeDesc::Handle {
+                kind: *kind,
+                element: self.boxed(element, scope, depth),
+            },
             TypeDesc::Set(el) => TypeDesc::Set(self.boxed(el, scope, depth)),
             TypeDesc::Map(k, v) => {
                 TypeDesc::Map(self.boxed(k, scope, depth), self.boxed(v, scope, depth))
@@ -518,7 +537,6 @@ impl Canon<'_> {
             | TypeDesc::Bytes
             | TypeDesc::Decimal
             | TypeDesc::BigInt
-            | TypeDesc::Callable
             | TypeDesc::Kind(_)
             | TypeDesc::Interface { .. }
             | TypeDesc::Null => desc.clone(),

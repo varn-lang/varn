@@ -207,7 +207,13 @@ impl<'a> FnEmitter<'a> {
             }
             BackendTy::Class(_, args) | BackendTy::Enum(_, args) => args != vn_tir::TyListId::NONE,
             BackendTy::Num(kind) => !kind.is_default_width(),
-            BackendTy::Unique(..) => true,
+            BackendTy::Unique(..)
+            | BackendTy::Range(_)
+            | BackendTy::Task(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Fn(_) => true,
             BackendTy::Literal(_)
             | BackendTy::Bool
             | BackendTy::Char
@@ -215,14 +221,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Bytes
             | BackendTy::Decimal
             | BackendTy::BigInt
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
             | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
             | BackendTy::Record(_)
-            | BackendTy::Fn(_)
             | BackendTy::Nullable(_)
             | BackendTy::Void
             | BackendTy::Never

@@ -35,7 +35,8 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
         | TypeDesc::Char
         | TypeDesc::Str
         | TypeDesc::Bytes
-        | TypeDesc::Callable
+        | TypeDesc::Callable { .. }
+        | TypeDesc::Handle { .. }
         | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }
@@ -97,7 +98,8 @@ pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Optio
         | TypeDesc::Bytes
         | TypeDesc::Decimal
         | TypeDesc::BigInt
-        | TypeDesc::Callable
+        | TypeDesc::Callable { .. }
+        | TypeDesc::Handle { .. }
         | TypeDesc::Kind(_)
         | TypeDesc::Set(_)
         | TypeDesc::Args { .. }

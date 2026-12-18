@@ -316,14 +316,30 @@ impl<'m> Builder<'m> {
     pub(super) fn remember_type(&mut self, value: Value, ty: BackendTy) -> Result<Value> {
         let mut describer = self.describer();
         let desc = describer.describe(ty)?;
-        let token = self.constant_type(&desc);
-        Ok(self.emit(
-            SsaOp::CallNativeOp {
-                object: value,
-                args: vec![token],
-                op_id: RuntimeOp::Stamp.id(),
-            },
-            BackendTy::Dynamic(DynReason::Boxed),
+        if is_constant(&describer, &desc) {
+            let token = self.constant_type(&desc);
+            return Ok(self.emit(
+                SsaOp::CallNativeOp {
+                    object: value,
+                    args: vec![token],
+                    op_id: RuntimeOp::Stamp.id(),
+                },
+                BackendTy::Dynamic(DynReason::Boxed),
+            ));
+        }
+        let held = self.value_ty(value);
+        let (op, sources) = match self.type_sources(&describer)? {
+            Some(sources) => (RuntimeOp::ReifyIn, sources.to_vec()),
+            None => (RuntimeOp::Reify, Vec::new()),
+        };
+        Ok(self.call_typed_op(
+            value,
+            &[],
+            &desc,
+            &describer.witnesses,
+            &sources,
+            held,
+            op.id(),
         ))
     }
 

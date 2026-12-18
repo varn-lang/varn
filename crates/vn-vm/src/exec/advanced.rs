@@ -4,6 +4,23 @@ use crate::value::VmValue;
 use vn_core::RuntimeKind;
 use vn_types::{ClassObj, NativeCtx};
 
+pub(crate) fn held_name(val: VmValue, heap: &Heap) -> String {
+    let held = crate::exec::reified::held_type(heap, val);
+    if held != 0
+        && let Some(desc) = heap.type_desc(held)
+        && desc.is_closed()
+        && !matches!(
+            desc,
+            vn_core::TypeDesc::Num(_)
+                | vn_core::TypeDesc::Unique { .. }
+                | vn_core::TypeDesc::Instance(_)
+        )
+    {
+        return desc.to_string();
+    }
+    kind_of_val(val, heap).to_string()
+}
+
 pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     if val.is_null() {
         return RuntimeKind::Null.name();

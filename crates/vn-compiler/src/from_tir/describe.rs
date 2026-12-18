@@ -204,6 +204,46 @@ impl<'m> Describer<'m> {
         }
     }
 
+    fn handle(&mut self, kind: RuntimeKind, element: vn_tir::TyId) -> Result<TypeDesc> {
+        if self.is_opaque(element) {
+            return Ok(TypeDesc::Kind(kind));
+        }
+        let element = self.of(element)?;
+        if element.is_any() {
+            return Ok(TypeDesc::Kind(kind));
+        }
+        Ok(TypeDesc::Handle {
+            kind,
+            element: Box::new(element),
+        })
+    }
+
+    fn callable(&mut self, sig: vn_tir::SigId) -> Result<TypeDesc> {
+        let Some(signature) = self.tir.types.signature(sig).cloned() else {
+            return Ok(TypeDesc::Kind(RuntimeKind::Function));
+        };
+        let mut fixed = Vec::with_capacity(signature.params.len());
+        for param in &signature.params {
+            fixed.push(self.at(*param)?);
+        }
+        let rest = match (signature.has_rest, signature.params.last()) {
+            (true, Some(BackendTy::Array(el))) => {
+                fixed.pop();
+                Some(Box::new(self.of(*el)?))
+            }
+            (true, Some(_)) => {
+                fixed.pop();
+                None
+            }
+            (true, None) | (false, _) => None,
+        };
+        let ret = self.at(signature.return_ty)?;
+        Ok(TypeDesc::Callable {
+            params: Box::new(TypeDesc::Args { fixed, rest }),
+            ret: Box::new(ret),
+        })
+    }
+
     fn witness(&mut self, name: &Arc<str>) -> u32 {
         match self.witnesses.iter().position(|w| w == name) {
             Some(at) => at as u32,
@@ -318,12 +358,12 @@ impl<'m> Describer<'m> {
                 TypeDesc::Map(Box::new(key), Box::new(val))
             }
             BackendTy::Set(el) => TypeDesc::Set(Box::new(self.of(el)?)),
-            BackendTy::Range(_) => TypeDesc::Kind(RuntimeKind::Range),
-            BackendTy::Task(_) => TypeDesc::Kind(RuntimeKind::Task),
-            BackendTy::Generator(_) => TypeDesc::Kind(RuntimeKind::Generator),
-            BackendTy::AsyncGenerator(_) => TypeDesc::Kind(RuntimeKind::AsyncGenerator),
+            BackendTy::Range(el) => self.handle(RuntimeKind::Range, el)?,
+            BackendTy::Task(el) => self.handle(RuntimeKind::Task, el)?,
+            BackendTy::Generator(el) => self.handle(RuntimeKind::Generator, el)?,
+            BackendTy::AsyncGenerator(el) => self.handle(RuntimeKind::AsyncGenerator, el)?,
             BackendTy::ClassObject(_) => TypeDesc::Kind(RuntimeKind::Class),
-            BackendTy::TaskHandle(_) => TypeDesc::Kind(RuntimeKind::TaskHandle),
+            BackendTy::TaskHandle(el) => self.handle(RuntimeKind::TaskHandle, el)?,
             BackendTy::Tuple(list) => {
                 if !self.tir.types.contains_list(list) {
                     return Ok(TypeDesc::Any);
@@ -399,7 +439,7 @@ impl<'m> Describer<'m> {
                 }
                 None => TypeDesc::Any,
             },
-            BackendTy::Fn(_) => TypeDesc::Callable,
+            BackendTy::Fn(sig) => self.callable(sig)?,
             BackendTy::Nullable(inner) => {
                 let inner = self.of(inner)?;
                 if inner.is_any() {
@@ -522,7 +562,8 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Bytes
                 | required @ TypeDesc::Decimal
                 | required @ TypeDesc::BigInt
-                | required @ TypeDesc::Callable
+                | required @ TypeDesc::Callable { .. }
+                | required @ TypeDesc::Handle { .. }
                 | required @ TypeDesc::Kind(_)
                 | required @ TypeDesc::Array(_)
                 | required @ TypeDesc::Map(_, _)
@@ -548,7 +589,8 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
                 | required @ TypeDesc::Bytes
                 | required @ TypeDesc::Decimal
                 | required @ TypeDesc::BigInt
-                | required @ TypeDesc::Callable
+                | required @ TypeDesc::Callable { .. }
+                | required @ TypeDesc::Handle { .. }
                 | required @ TypeDesc::Kind(_)
                 | required @ TypeDesc::Array(_)
                 | required @ TypeDesc::Map(_, _)

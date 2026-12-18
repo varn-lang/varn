@@ -59,7 +59,7 @@ await describe("171 unknown boundary: object types", async () => {
     await it("a non-object is rejected", async () => {
         expect(outcome(() => {
             label([1])
-        })).toBe("type mismatch: expected '{ id: int, name: str }', got 'Array'")
+        })).toBe("type mismatch: expected '{ id: int, name: str }', got 'int[]'")
         expect(outcome(() => {
             label(null)
         })).toBe("type mismatch: expected '{ id: int, name: str }', got 'null'")
@@ -96,7 +96,7 @@ await describe("171 unknown boundary: object types", async () => {
         expect(count([{ id: 1, name: "a" }])).toBe(1)
         expect(outcome(() => {
             count([{ id: 1 }])
-        })).toBe("type mismatch: expected '{ id: int, name: str }[]', got 'Array'")
+        })).toBe("type mismatch: expected '{ id: int, name: str }[]', got '{ id: int }[]'")
         expect(missing(null)).toBe(true)
         expect(missing({ id: 1, name: "z" })).toBe(false)
         expect(outcome(() => {
