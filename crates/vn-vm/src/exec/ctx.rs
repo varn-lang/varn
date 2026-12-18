@@ -176,6 +176,7 @@ pub struct ExecCtx {
     pub str_ranges: Vec<(usize, usize)>,
     pub(crate) json_shapes: Vec<super::ctx_json::CacheEntry>,
     pub(crate) json_hints: Vec<usize>,
+    pub(crate) json_scratch: std::cell::RefCell<String>,
     pub(crate) declared_objects:
         rustc_hash::FxHashMap<usize, std::rc::Rc<super::ctx_json::DeclaredObject>>,
     pub(crate) born_types: rustc_hash::FxHashMap<usize, u32>,
@@ -230,6 +231,7 @@ impl ExecCtx {
             str_ranges: Vec::new(),
             json_shapes: Vec::new(),
             json_hints: Vec::new(),
+            json_scratch: Default::default(),
             declared_objects: Default::default(),
             born_types: Default::default(),
             resources: Rc::new(std::cell::UnsafeCell::new(vn_types::ResourceStore::new())),
@@ -406,6 +408,7 @@ impl ExecCtx {
             str_ranges: Vec::new(),
             json_shapes: Vec::new(),
             json_hints: Vec::new(),
+            json_scratch: Default::default(),
             declared_objects: Default::default(),
             born_types: Default::default(),
             resources: Rc::clone(&self.resources),

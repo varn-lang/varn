@@ -8,7 +8,7 @@ use vn_types::NativeCtx;
 
 use fast::fast_parse_json;
 use serde_parse::VmVisitor;
-use stringify::{value_estimate_capacity, write_json_vm};
+use stringify::write_json_vm;
 
 impl ExecCtx {
     pub(crate) fn json_parse(&mut self, text: &str) -> Result<VmValue, String> {
@@ -24,12 +24,13 @@ impl ExecCtx {
     }
 
     pub(crate) fn json_stringify(&self, value: VmValue) -> Result<String, String> {
-        let mut out = String::with_capacity(value_estimate_capacity(self, value));
+        let mut out = self.json_scratch.borrow_mut();
+        out.clear();
         write_json_vm(self, value, &mut out, 0);
         if let Some(fault) = stringify::take_fault() {
             return Err(format!("JSON.stringify: {fault}"));
         }
-        Ok(out)
+        Ok(out.as_str().to_owned())
     }
 }
 

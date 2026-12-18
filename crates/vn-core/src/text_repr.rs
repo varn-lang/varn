@@ -4,7 +4,7 @@ pub fn write_quoted_str(s: &str, out: &mut String) {
     out.push('"');
     let bytes = s.as_bytes();
 
-    if !bytes.iter().any(|&b| b == b'"' || b == b'\\' || b < 0x20) {
+    if !needs_escape(bytes) {
         out.push_str(s);
         out.push('"');
         return;
@@ -39,4 +39,17 @@ pub fn write_quoted_str(s: &str, out: &mut String) {
         out.push_str(&s[start..]);
     }
     out.push('"');
+}
+
+fn needs_escape(bytes: &[u8]) -> bool {
+    const ONES: u64 = u64::from_le_bytes([1; 8]);
+    const HIGHS: u64 = ONES << 7;
+    let below = |word: u64, limit: u8| word.wrapping_sub(ONES * u64::from(limit)) & !word & HIGHS;
+    let (words, tail) = bytes.as_chunks::<8>();
+    words.iter().any(|chunk| {
+        let word = u64::from_le_bytes(*chunk);
+        let quote = below(word ^ (ONES * u64::from(b'"')), 1);
+        let slash = below(word ^ (ONES * u64::from(b'\\')), 1);
+        below(word, 0x20) | quote | slash != 0
+    }) || tail.iter().any(|&b| b == b'"' || b == b'\\' || b < 0x20)
 }

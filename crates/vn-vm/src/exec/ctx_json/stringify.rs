@@ -3,22 +3,6 @@ use vn_core::text_repr::write_quoted_str;
 use super::*;
 use crate::wire_number::{write_finite_float, write_int};
 
-pub(super) fn value_estimate_capacity(ctx: &ExecCtx, val: VmValue) -> usize {
-    if ctx.is_array(val) {
-        ctx.array_len(val) * 80
-    } else if val.is_heap() {
-        if let Some(HeapObj::Object(o)) = ctx.heap.get(val.as_heap()) {
-            o.borrow().len() * 48 + 32
-        } else if let Some(HeapObj::Map(m)) = ctx.heap.get(val.as_heap()) {
-            m.read().len() * 48 + 32
-        } else {
-            128
-        }
-    } else {
-        64
-    }
-}
-
 const MAX_NESTING: usize = 128;
 
 thread_local! {
@@ -78,13 +62,8 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         write_json_float(f, out);
         return;
     }
-    if let Some(variant) = ctx.heap.enum_view(val) {
-        if variant.def.plain {
-            write_quoted_str(variant.def.variant_name.as_ref(), out);
-        } else {
-            raise("an enum variant with data has no JSON form");
-            out.push_str("null");
-        }
+    if val.is_variant() {
+        write_variant(ctx, val, out);
         return;
     }
     if let Some(c) = val.as_char() {
@@ -100,24 +79,6 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         if depth >= MAX_NESTING {
             raise("nesting is deeper than 128 levels or the value contains a cycle");
             out.push_str("null");
-            return;
-        }
-        if let Some(inst) = ctx.heap.instance(val.as_heap())
-            && let Some(class) = vn_types::ClassObj::find_by_id(inst.class_id)
-        {
-            out.push('{');
-            let mut first = true;
-            for field in class.layout().fields.iter().filter(|f| f.public) {
-                if !first {
-                    out.push(',');
-                }
-                first = false;
-                write_quoted_str(field.name.as_ref(), out);
-                out.push(':');
-                let value = inst.read_field(field).unwrap_or_else(VmValue::null);
-                write_json_vm(ctx, value, out, depth + 1);
-            }
-            out.push('}');
             return;
         }
         match ctx.heap.get(val.as_heap()) {
@@ -192,7 +153,10 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 out.push(']');
                 return;
             }
-            Some(HeapObj::EnumVariant(_)) => raise("an enum variant with data has no JSON form"),
+            Some(HeapObj::EnumVariant(_)) => {
+                write_variant(ctx, val, out);
+                return;
+            }
             Some(HeapObj::Buffer(_)) => raise("a buffer has no JSON form"),
             Some(HeapObj::Range(_)) => raise("a range has no JSON form"),
             Some(HeapObj::VmClosure(_) | HeapObj::NativeFn(..) | HeapObj::BoundMethod(_)) => {
@@ -207,9 +171,53 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                 | HeapObj::Generator(_)
                 | HeapObj::Spread(_)
                 | HeapObj::Upvalue(_),
-            )
-            | None => raise("this value has no JSON form"),
+            ) => raise("this value has no JSON form"),
+            None => {
+                if write_instance(ctx, val, out, depth) {
+                    return;
+                }
+                raise("this value has no JSON form");
+            }
         }
     }
     out.push_str("null");
+}
+
+fn write_variant(ctx: &ExecCtx, val: VmValue, out: &mut String) {
+    match ctx.heap.enum_view(val) {
+        Some(variant) if variant.def.plain => {
+            write_quoted_str(variant.def.variant_name.as_ref(), out);
+        }
+        Some(_) => {
+            raise("an enum variant with data has no JSON form");
+            out.push_str("null");
+        }
+        None => {
+            raise("this value has no JSON form");
+            out.push_str("null");
+        }
+    }
+}
+
+fn write_instance(ctx: &ExecCtx, val: VmValue, out: &mut String, depth: usize) -> bool {
+    let Some(inst) = ctx.heap.instance(val.as_heap()) else {
+        return false;
+    };
+    let Some(class) = vn_types::ClassObj::find_by_id(inst.class_id) else {
+        return false;
+    };
+    out.push('{');
+    let mut first = true;
+    for field in class.layout().fields.iter().filter(|f| f.public) {
+        if !first {
+            out.push(',');
+        }
+        first = false;
+        write_quoted_str(field.name.as_ref(), out);
+        out.push(':');
+        let value = inst.read_field(field).unwrap_or_else(VmValue::null);
+        write_json_vm(ctx, value, out, depth + 1);
+    }
+    out.push('}');
+    true
 }
