@@ -3,6 +3,22 @@ use vn_core::text_repr::write_quoted_str;
 use super::*;
 use crate::wire_number::{write_finite_float, write_int};
 
+pub(super) fn value_estimate_capacity(ctx: &ExecCtx, val: VmValue) -> usize {
+    if ctx.is_array(val) {
+        ctx.array_len(val) * 80
+    } else if val.is_heap() {
+        if let Some(HeapObj::Object(o)) = ctx.heap.get(val.as_heap()) {
+            o.borrow().len() * 48 + 32
+        } else if let Some(HeapObj::Map(m)) = ctx.heap.get(val.as_heap()) {
+            m.read().len() * 48 + 32
+        } else {
+            128
+        }
+    } else {
+        64
+    }
+}
+
 const MAX_NESTING: usize = 128;
 
 thread_local! {

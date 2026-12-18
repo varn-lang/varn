@@ -8,7 +8,7 @@ use vn_types::NativeCtx;
 
 use fast::fast_parse_json;
 use serde_parse::VmVisitor;
-use stringify::write_json_vm;
+use stringify::{value_estimate_capacity, write_json_vm};
 
 impl ExecCtx {
     pub(crate) fn json_parse(&mut self, text: &str) -> Result<VmValue, String> {
@@ -26,9 +26,13 @@ impl ExecCtx {
     pub(crate) fn json_stringify(&self, value: VmValue) -> Result<String, String> {
         let mut out = self.json_scratch.borrow_mut();
         out.clear();
+        out.reserve(value_estimate_capacity(self, value));
         write_json_vm(self, value, &mut out, 0);
         if let Some(fault) = stringify::take_fault() {
             return Err(format!("JSON.stringify: {fault}"));
+        }
+        if out.len() > KEPT_SCRATCH {
+            return Ok(std::mem::take(&mut *out));
         }
         Ok(out.as_str().to_owned())
     }
@@ -57,6 +61,7 @@ impl CacheEntry {
     }
 }
 
+const KEPT_SCRATCH: usize = 64 * 1024;
 pub(super) const JSON_SHAPE_CAP: usize = 64;
 pub(super) const INLINE_FIELDS: usize = 16;
 
