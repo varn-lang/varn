@@ -261,6 +261,7 @@ impl<'r> Checker<'r> {
         if let TypeKind::Fn(fid) = effective_kind {
             let params = self.ty_table.get_function(fid).params.clone();
             self.validate_call_arguments(rec, args, &params, range, call_id, bind);
+            self.record_declared_param_types(rec, callee_ty, effective_callee_ty, call_id);
         }
         if !self.errors_since(arguments_mark) {
             for name in &uninferred {

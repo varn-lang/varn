@@ -276,10 +276,17 @@ impl<'m> Builder<'m> {
         };
         for (at, x) in xs.iter().enumerate() {
             let value = self.lower_expr(x)?;
-            vals.push(match held.get(at) {
+            let value = match held.get(at) {
                 Some(dest) => self.widen_for(value, x.ty, *dest),
                 None => value,
-            });
+            };
+            vals.push(
+                if x.ty.remembers_its_type() && matches!(x.ty, BackendTy::Num(_)) {
+                    self.remember_type(value, x.ty)?
+                } else {
+                    value
+                },
+            );
         }
         Ok(self.emit(SsaOp::BuildTuple { elements: vals }, ty))
     }

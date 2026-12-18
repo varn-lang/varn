@@ -160,6 +160,37 @@ fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
     desc.rewrite(&mut renamed)
 }
 
+pub(crate) fn sealed_element(
+    heap: &Heap,
+    container: VmValue,
+    position: usize,
+    value: VmValue,
+) -> VmValue {
+    if !value.carries_type() || value.type_bits() != 0 {
+        return value;
+    }
+    let held = held_type(heap, container);
+    let Some(desc) = heap.type_desc(held) else {
+        return value;
+    };
+    let wanted = match (&desc, position) {
+        (TypeDesc::Map(key, _), 0) => key,
+        (TypeDesc::Map(_, element), _) => element,
+        (TypeDesc::Set(element), _) => element,
+        (_, _) => return value,
+    };
+    let TypeDesc::Num(kind) = **wanted else {
+        return value;
+    };
+    match vn_types::vm_value::NARROW_TYPES
+        .iter()
+        .position(|narrow| *narrow == kind)
+    {
+        Some(at) => value.with_type(at as u32 + 1),
+        None => value,
+    }
+}
+
 pub(crate) fn held_type(heap: &Heap, value: VmValue) -> u32 {
     if value.carries_type() {
         return value.type_bits();

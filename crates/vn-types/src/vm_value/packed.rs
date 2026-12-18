@@ -1,4 +1,25 @@
 use super::{ArrayRepr, CellVec, HeapRef, VmValue};
+use vn_core::{IntKind, NumKind};
+
+pub const NARROW_TYPES: [NumKind; 8] = [
+    NumKind::Int(IntKind::I8),
+    NumKind::Int(IntKind::I16),
+    NumKind::Int(IntKind::I32),
+    NumKind::Int(IntKind::U8),
+    NumKind::Int(IntKind::U16),
+    NumKind::Int(IntKind::U32),
+    NumKind::Int(IntKind::U64),
+    NumKind::Float(vn_core::FloatKind::F32),
+];
+
+const I8_TYPE: u32 = 1;
+const I16_TYPE: u32 = 2;
+const I32_TYPE: u32 = 3;
+const U8_TYPE: u32 = 4;
+const U16_TYPE: u32 = 5;
+const U32_TYPE: u32 = 6;
+const U64_TYPE: u32 = 7;
+const F32_TYPE: u32 = 8;
 
 pub trait Packed: Copy {
     fn pack(value: VmValue) -> Option<Self>;
@@ -28,12 +49,12 @@ impl Packed for i64 {
 impl Packed for u64 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        (value.is_u64() && value.type_bits() == 0).then(|| value.as_u64())
+        (value.is_u64() && matches!(value.type_bits(), 0 | U64_TYPE)).then(|| value.as_u64())
     }
 
     #[inline(always)]
     fn unpack(self) -> VmValue {
-        VmValue::from_u64(self)
+        VmValue::from_u64(self).with_type(U64_TYPE)
     }
 
     #[inline(always)]
@@ -62,12 +83,12 @@ impl Packed for f64 {
 impl Packed for f32 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        (value.is_f32() && value.type_bits() == 0).then(|| value.as_f64() as f32)
+        (value.is_f32() && matches!(value.type_bits(), 0 | F32_TYPE)).then(|| value.as_f64() as f32)
     }
 
     #[inline(always)]
     fn unpack(self) -> VmValue {
-        VmValue::from_f32(self)
+        VmValue::from_f32(self).with_type(F32_TYPE)
     }
 
     #[inline(always)]
@@ -132,16 +153,18 @@ impl Packed for HeapRef {
 }
 
 macro_rules! narrow_int {
-    ($($ty:ty => $variant:ident),* $(,)?) => {$(
+    ($($ty:ty => $variant:ident, $id:path),* $(,)?) => {$(
         impl Packed for $ty {
             #[inline(always)]
             fn pack(value: VmValue) -> Option<Self> {
-                i64::pack(value).and_then(|wide| <$ty>::try_from(wide).ok())
+                (value.is_int() && matches!(value.type_bits(), 0 | $id))
+                    .then(|| value.as_int())
+                    .and_then(|wide| <$ty>::try_from(wide).ok())
             }
 
             #[inline(always)]
             fn unpack(self) -> VmValue {
-                VmValue::from_int(i64::from(self))
+                VmValue::from_int(i64::from(self)).with_type($id)
             }
 
             #[inline(always)]
@@ -152,7 +175,14 @@ macro_rules! narrow_int {
     )*};
 }
 
-narrow_int!(i8 => I8, u8 => U8, i16 => I16, u16 => U16, i32 => I32, u32 => U32);
+narrow_int!(
+    i8 => I8, I8_TYPE,
+    u8 => U8, U8_TYPE,
+    i16 => I16, I16_TYPE,
+    u16 => U16, U16_TYPE,
+    i32 => I32, I32_TYPE,
+    u32 => U32, U32_TYPE,
+);
 
 #[macro_export]
 macro_rules! match_repr {

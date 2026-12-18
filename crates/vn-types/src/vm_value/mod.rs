@@ -477,7 +477,7 @@ mod vm_array_bulk;
 pub use array::{ArrayRepr, BoxedElems};
 pub use cell_vec::CellVec;
 pub use heap_ref::HeapRef;
-pub use packed::Packed;
+pub use packed::{Packed, NARROW_TYPES};
 pub use vm_array::VmArray;
 pub use vm_array_bulk::Found;
 

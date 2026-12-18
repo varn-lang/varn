@@ -120,6 +120,7 @@ impl<'r> Checker<'r> {
                 Some(slot) if nested_sequence => self.infer_expecting(rec, *e, slot, bind),
                 Some(_) | None => self.infer_type(rec, *e, bind),
             };
+            let ty = self.settle_against_expected(rec, slot, *e, ty, bind);
             elem_tys.push(ty);
         }
         let ids: Vec<vn_sem::types::CheckerTyId> = elem_tys.iter().map(|t| t.0).collect();

@@ -406,6 +406,10 @@ pub trait NativeCtx: crate::Buffers {
 
     fn collection_write_barrier(&mut self, _parent: VmValue, _child: VmValue) {}
 
+    fn sealed_element(&self, _container: VmValue, _position: usize, value: VmValue) -> VmValue {
+        value
+    }
+
     fn alloc_obj(&mut self) -> VmValue {
         self.alloc_object()
     }

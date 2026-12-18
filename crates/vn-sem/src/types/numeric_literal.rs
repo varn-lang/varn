@@ -193,15 +193,15 @@ pub fn int_literal_adoption(target: &Type, value: i128, table: &CheckerTyTable) 
             if admits_int {
                 return None;
             }
-            [Type::Float, Type::Decimal, Type::BigInt]
-                .into_iter()
-                .chain(
-                    vn_core::NumKind::ALL
-                        .into_iter()
-                        .filter(|kind| !kind.is_default_width())
-                        .map(Type::num),
-                )
-                .filter(|candidate| members.contains(&candidate.0))
+            members
+                .iter()
+                .map(|member| Type::resolved(*member))
+                .filter(|candidate| {
+                    matches!(
+                        table.get(candidate.0),
+                        TypeKind::Primitive(P::Num(_) | P::Decimal | P::BigInt)
+                    )
+                })
                 .find_map(|candidate| int_literal_adoption(&candidate, value, table))
         }
         TypeKind::Primitive(_)

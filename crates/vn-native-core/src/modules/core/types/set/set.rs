@@ -21,6 +21,7 @@ natives! {
                 let Ok(key) = ctx.map_key(item) else {
                     continue;
                 };
+                let key = vn_types::value::MapKey(ctx.sealed_element(set, 0, key.0));
                 target.write().insert(key);
                 ctx.collection_write_barrier(set, key.0);
             }
@@ -29,6 +30,7 @@ natives! {
         add(ctx, this, value) => {
             if let Some(s) = get_set(ctx, this) {
                 let k = ctx.map_key(value)?;
+                let k = vn_types::value::MapKey(ctx.sealed_element(this, 0, k.0));
                 s.write().insert(k);
 
 

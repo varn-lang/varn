@@ -39,6 +39,10 @@ impl NativeCtx for ExecCtx {
         self.host_str_map_key(s)
     }
 
+    fn sealed_element(&self, container: VmValue, position: usize, value: VmValue) -> VmValue {
+        crate::exec::reified::sealed_element(&self.heap, container, position, value)
+    }
+
     fn collection_write_barrier(&mut self, parent: VmValue, child: VmValue) {
         if parent.is_heap() {
             self.heap.write_barrier(parent.as_heap(), child);

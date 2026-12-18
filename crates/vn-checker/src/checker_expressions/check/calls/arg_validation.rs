@@ -10,6 +10,31 @@ use vn_sem::bind::BindResult;
 use vn_sem::types::{FunctionParam, Type};
 
 impl<'r> Checker<'r> {
+    pub(in super::super) fn record_declared_param_types(
+        &mut self,
+        rec: &mut Recorder,
+        declared: Type,
+        instantiated: Type,
+        call_id: vn_core::ast::AstId,
+    ) {
+        if declared == instantiated {
+            return;
+        }
+        let TypeKind::Fn(declared_id) = self.ty_table.get(declared.0) else {
+            return;
+        };
+        let declared_params = self.ty_table.get_function(declared_id).params.clone();
+        let Some(recorded) = rec.desugar.call_params.get_mut(&call_id) else {
+            return;
+        };
+        if recorded.len() != declared_params.len() {
+            return;
+        }
+        for (recorded, declared) in recorded.iter_mut().zip(&declared_params) {
+            recorded.ty = Type::resolved(declared.ty);
+        }
+    }
+
     pub(in super::super) fn validate_call_arguments(
         &mut self,
         rec: &mut Recorder,

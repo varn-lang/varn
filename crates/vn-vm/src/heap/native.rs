@@ -318,6 +318,10 @@ impl NativeCtx for Heap {
         }
     }
 
+    fn sealed_element(&self, container: VmValue, position: usize, value: VmValue) -> VmValue {
+        crate::exec::reified::sealed_element(self, container, position, value)
+    }
+
     fn collection_write_barrier(&mut self, parent: VmValue, child: VmValue) {
         if parent.is_heap() {
             self.deref_mut().write_barrier(parent.as_heap(), child);

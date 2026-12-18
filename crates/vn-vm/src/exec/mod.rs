@@ -39,7 +39,7 @@ pub(crate) mod module_freeze;
 pub mod modules;
 pub mod ops;
 pub mod props;
-mod reified;
+pub(crate) mod reified;
 pub mod scheduler;
 pub mod strings;
 mod subtype;

@@ -79,6 +79,19 @@ struct TypeTable {
 }
 
 impl TypeTable {
+    fn seeded() -> Self {
+        let mut table = Self::default();
+        for (at, kind) in vn_types::vm_value::NARROW_TYPES.into_iter().enumerate() {
+            let id = table.intern(vn_core::TypeDesc::Num(kind));
+            assert_eq!(
+                id as usize,
+                at + 1,
+                "the narrow scalar types own the first type ids"
+            );
+        }
+        table
+    }
+
     fn intern(&mut self, desc: vn_core::TypeDesc) -> u32 {
         let spelling = desc.encode();
         if let Some(&id) = self.by_spelling.get(&spelling) {
@@ -187,7 +200,7 @@ impl HeapInner {
             major_work: Vec::new(),
             gc_collections: 0,
             gc_time: GcTime::default(),
-            types: Default::default(),
+            types: std::cell::RefCell::new(TypeTable::seeded()),
             gc_total_freed: 0,
             gc_threshold: Self::major_threshold(0, nursery_bytes),
             nursery_bytes,

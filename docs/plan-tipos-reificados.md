@@ -105,10 +105,11 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    secas comprueba solo la clase. La identidad de un tipo recursivo es una sola.
 4. **Escalares: hecha.** Anchos fijos y `unique` responden por su tipo exacto
    (`x is u8`, `x is UserId`), también tras `unknown`. `indistinguishable_width`
-   y el rechazo de `unique` bajo `is` se borraron. Huecos conocidos: un literal
-   en una unión de anchos (`u8 | i16`) queda sin estampar; una tupla declarada
-   `[unknown, int]` no estampa sus elementos; leer un contenedor tipado por una
-   vista `unknown` devuelve el escalar sin estampar.
+   y el rechazo de `unique` bajo `is` se borraron. Un literal en una unión de
+   anchos toma el primero que cabe en el orden de la declaración. Un escalar
+   fijo se estampa al entrar a un parámetro genérico, a un elemento de tupla, a
+   un `Map` y a un `Set`; los arreglos empaquetados lo devuelven estampado al
+   leerlo.
 5. **Closures, tareas, generadores y rangos: hecha.** `TypeDesc::Callable`
    lleva parámetros y retorno; `TypeDesc::Handle` lleva la clase y el elemento
    de `Task`, `TaskHandle`, `Generator`, `AsyncGenerator` y `Range`. Al pasar a

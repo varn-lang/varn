@@ -1,0 +1,58 @@
+import { describe, it, expect } from "std:test";
+
+function typed<A>(value: A): bool {
+    return value is A
+}
+
+function first<A>(pair: [A, str]): unknown {
+    return pair[0]
+}
+
+function lookup<V>(table: Map<str, V>): unknown {
+    return table.get("a")
+}
+
+function front<T>(items: T[]): unknown {
+    return items[0]
+}
+
+await describe("a narrow scalar passed to a generic parameter is that type", async () => {
+    await it("holds", async () => {
+        const byte: u8 = 1
+        expect(typed(byte)).toBe(true)
+    })
+})
+
+await describe("a literal in a union adopts the first width that fits", async () => {
+    await it("holds", async () => {
+        const value: u8 | i16 = 5
+        const held: unknown = value
+        expect(held is u8).toBe(true)
+    })
+})
+
+await describe("a tuple element keeps its type through an unknown slot", async () => {
+    await it("holds", async () => {
+        const byte: u8 = 3
+        const pair: [unknown, int] = [byte, 1]
+        expect(pair[0] is u8).toBe(true)
+    })
+})
+
+await describe("a tuple element keeps its type through a generic read", async () => {
+    await it("holds", async () => {
+        const byte: u8 = 3
+        const pair: [u8, str] = [byte, "a"]
+        expect(first(pair) is u8).toBe(true)
+    })
+})
+
+await describe("a map value and an array element keep their type through a generic read", async () => {
+    await it("holds", async () => {
+        const table = new Map<str, u8>()
+        table.set("a", 1)
+        const bytes: u8[] = [1, 2]
+        expect(lookup(table) is u8).toBe(true)
+        expect(front(bytes) is u8).toBe(true)
+    })
+})
