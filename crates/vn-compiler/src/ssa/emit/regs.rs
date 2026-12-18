@@ -1,4 +1,4 @@
-use super::super::ir::{SsaFunc, SsaVar};
+use super::super::ir::{SsaFunc, SsaVar, Value};
 use crate::OptError;
 use vn_types::ssa::SsaOp;
 
@@ -244,6 +244,42 @@ fn window_size(kind: &SsaOp) -> u32 {
     }
 }
 
+fn window_slots(kind: &SsaOp) -> Vec<(Value, usize)> {
+    let from = |args: &[Value], first: usize| {
+        args.iter()
+            .enumerate()
+            .map(|(i, &v)| (v, first + i))
+            .collect::<Vec<_>>()
+    };
+    if let SsaOp::Call { args, .. } | SsaOp::CallDirect { args, .. } | SsaOp::SelfCall { args } =
+        kind
+    {
+        return from(args, 1);
+    }
+    if let SsaOp::BuildArray { elements, .. } | SsaOp::BuildTuple { elements } = kind {
+        return from(elements, 0);
+    }
+    if let SsaOp::MethodCall { args, .. }
+    | SsaOp::InvokeSlot { args, .. }
+    | SsaOp::InterfaceInvoke { args, .. } = kind
+    {
+        return from(args, 0);
+    }
+    if let SsaOp::BuildObject { pairs } = kind {
+        return pairs.iter().enumerate().map(|(i, p)| (p.1, i)).collect();
+    }
+    if let SsaOp::BuildMap { pairs } = kind {
+        let flat: Vec<Value> = pairs.iter().flat_map(|&(k, v)| [k, v]).collect();
+        return from(&flat, 0);
+    }
+    if let SsaOp::CallNativeOp { object, args, .. } = kind {
+        let mut slots = vec![(*object, 0)];
+        slots.extend(from(args, 1));
+        return slots;
+    }
+    Vec::new()
+}
+
 fn coalesce_window_args(ssa: &SsaFunc, reg: &mut [u8], call_base: u8) {
     let mut uses = vec![0u32; ssa.values.len()];
     for block in &ssa.blocks {
@@ -254,29 +290,23 @@ fn coalesce_window_args(ssa: &SsaFunc, reg: &mut [u8], call_base: u8) {
     }
     for block in &ssa.blocks {
         for (at, inst) in block.insts.iter().enumerate() {
-            let (SsaOp::Call { args, .. }
-            | SsaOp::CallDirect { args, .. }
-            | SsaOp::SelfCall { args }) = &inst.kind
-            else {
-                continue;
-            };
-            for (i, arg) in args.iter().enumerate() {
-                if uses[arg.0 as usize] != 1 {
+            for (value, slot) in window_slots(&inst.kind) {
+                if uses[value.0 as usize] != 1 {
                     continue;
                 }
                 let Some(def_at) = block.insts[..at]
                     .iter()
-                    .rposition(|prior| prior.dest == Some(*arg))
+                    .rposition(|prior| prior.dest == Some(value))
                 else {
                     continue;
                 };
-                if block.insts[def_at + 1..at]
-                    .iter()
-                    .any(|between| window_size(&between.kind) > 0)
-                {
-                    continue;
+                let disturbed = block.insts[def_at + 1..at].iter().any(|between| {
+                    window_size(&between.kind) > 0
+                        || matches!(between.kind, SsaOp::Await { .. } | SsaOp::Yield { .. })
+                });
+                if !disturbed {
+                    reg[value.0 as usize] = call_base + slot as u8;
                 }
-                reg[arg.0 as usize] = call_base + 1 + i as u8;
             }
         }
     }

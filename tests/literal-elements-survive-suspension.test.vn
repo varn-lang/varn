@@ -1,0 +1,31 @@
+import { describe, it, expect } from "std:test";
+
+function* pairs(seed: int): Generator<int> {
+    const first = seed + 1;
+    const second = seed + 2;
+    yield seed;
+    const row = [first, second];
+    const record = { a: first, b: second };
+    yield row[0] * 1000 + row[1] * 100 + record.a * 10 + record.b;
+}
+
+async function later(value: int): Task<int> {
+    return value;
+}
+
+await describe("literal elements across a suspension", async () => {
+    await it("keeps them across yield", async () => {
+        const produced: int[] = [];
+        for(const value of pairs(1)) {
+            produced.push(value);
+        }
+        expect(produced[1]).toBe(2323);
+    });
+
+    await it("keeps them across await", async () => {
+        const seed = 1;
+        const row = [seed + 1, seed + 2, await later(seed), seed + 3];
+        const record = { a: seed + 4, b: await later(seed), c: seed + 5 };
+        expect(row[0] * 1000 + row[1] * 100 + row[3] * 10 + record.a + record.c).toBe(2351);
+    });
+});
