@@ -110,7 +110,6 @@ pub(super) fn lower_decorator_exprs(
                 expr_table,
                 types,
                 out,
-                out.len() as u32,
                 class_id,
                 None,
             );

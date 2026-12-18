@@ -20,6 +20,8 @@ impl<'a> FnEmitter<'a> {
                 ..
             } => {
                 self.open_closure_params(e, type_params);
+                let own_scope =
+                    (!type_params.is_empty()).then(|| vn_tir::ParamOwner::Closure(e.index()));
                 let closure = self.lower_closure(
                     params,
                     ClosureBody::Stmt(*body),
@@ -27,6 +29,7 @@ impl<'a> FnEmitter<'a> {
                     *is_generator,
                     ty,
                     self.expr_table.get(&e.index()).map(|entry| entry.ty),
+                    own_scope,
                     span,
                 );
                 self.tt.close_params();
@@ -46,7 +49,10 @@ impl<'a> FnEmitter<'a> {
                 };
                 let fn_ty = self.expr_table.get(&e.index()).map(|entry| entry.ty);
                 self.open_closure_params(e, type_params);
-                let closure = self.lower_closure(params, cb, *is_async, false, ty, fn_ty, span);
+                let own_scope =
+                    (!type_params.is_empty()).then(|| vn_tir::ParamOwner::Closure(e.index()));
+                let closure =
+                    self.lower_closure(params, cb, *is_async, false, ty, fn_ty, own_scope, span);
                 self.tt.close_params();
                 Some(closure)
             }
@@ -92,6 +98,20 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::With { .. }
             | ExprKind::MetaAccess { .. } => None,
         }
+    }
+
+    pub(in crate::body) fn open_function_params(
+        &mut self,
+        f: &vn_core::ast::FunctionDecl,
+    ) -> Option<vn_tir::ParamOwner> {
+        let name: std::sync::Arc<str> = std::sync::Arc::from(self.m.interner.resolve(f.id));
+        let owner = vn_tir::ParamOwner::Function(name);
+        let names = crate::functions::param_names_of(&f.type_params, self.m.interner);
+        self.tt.open_params(owner.clone(), names);
+        crate::functions::bound_params(self.tt, &f.type_params, &self.m);
+        let takes =
+            vn_core::ast::decorators::takes_type_args(f.into(), self.ast_arena, self.m.interner);
+        (!f.type_params.is_empty() && takes).then_some(owner)
     }
 
     fn open_closure_params(&mut self, e: ExprId, type_params: &[vn_core::ast::TypeParam]) {

@@ -170,7 +170,12 @@ pub fn declares_interface(heap: &Heap, obj: VmValue, key: &str) -> bool {
         None => object_class(obj, heap),
     };
     while let Some(c) = cur {
-        if c.layout.borrow().implements.iter().any(|k| k.as_ref() == key) {
+        if c.layout
+            .borrow()
+            .implements
+            .iter()
+            .any(|k| k.as_ref() == key)
+        {
             return true;
         }
         cur = c.superclass.borrow().clone();

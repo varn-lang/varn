@@ -6,7 +6,9 @@ pub(super) fn fold_convert(conv: vn_core::ValueConv, operand: &SsaOp) -> Option<
     use vn_core::ValueConv::*;
     match (conv, operand) {
         (IntToFloat, SsaOp::ConstInt(n)) => Some(SsaOp::ConstFloat(*n as f64)),
-        (FloatToInt, SsaOp::ConstFloat(f)) => vn_core::float_to_int_exact(*f).ok().map(SsaOp::ConstInt),
+        (FloatToInt, SsaOp::ConstFloat(f)) => {
+            vn_core::float_to_int_exact(*f).ok().map(SsaOp::ConstInt)
+        }
         (BigIntToInt, SsaOp::ConstBigInt(b)) => {
             let b: num_bigint::BigInt = b.parse().ok()?;
             i64::try_from(&b).ok().map(SsaOp::ConstInt)

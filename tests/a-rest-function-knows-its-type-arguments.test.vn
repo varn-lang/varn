@@ -1,0 +1,70 @@
+import { describe, it, expect } from "std:test";
+
+function ask(value: unknown): str {
+    return `${value is str[]} ${value is int[]}`
+}
+
+function gather<T>(...more: int[]): unknown {
+    const out: T[] = []
+    return more.length >= 0 ? out : null
+}
+
+function lead<T>(first: int, ...more: int[]): str {
+    const out: T[] = []
+    return `${ask(out)} ${first + more.length}`
+}
+
+class Shelf {
+    take<T>(...more: int[]): unknown {
+        const out: T[] = []
+        return more.length >= 0 ? out : null
+    }
+
+    static grab<T>(first: int, ...more: int[]): unknown {
+        const out: T[] = []
+        return first + more.length >= 0 ? out : null
+    }
+}
+
+enum Mode {
+    A,
+    B;
+
+    static make<T>(...more: int[]): unknown {
+        const out: T[] = []
+        return more.length >= 0 ? out : null
+    }
+
+    pick<T>(...more: int[]): unknown {
+        const out: T[] = []
+        return more.length >= 0 ? out : null
+    }
+}
+
+await describe("a rest function knows its type arguments", async () => {
+    await it("with none, some or spread rest arguments", async () => {
+        expect(ask(gather<str>())).toBe("true false")
+        expect(ask(gather<int>(1, 2, 3))).toBe("false true")
+        const spread = [4, 5]
+        expect(ask(gather<str>(...spread))).toBe("true false")
+        expect(ask(gather<int>(1, ...spread))).toBe("false true")
+        expect(lead<str>(1)).toBe("true false 1")
+        expect(lead<int>(1, 2, 3)).toBe("false true 3")
+    })
+
+    await it("methods, statics and enum members", async () => {
+        const shelf = new Shelf()
+        expect(ask(shelf.take<str>())).toBe("true false")
+        expect(ask(shelf.take<int>(1, 2))).toBe("false true")
+        expect(ask(Shelf.grab<str>(1, 2))).toBe("true false")
+        expect(ask(Mode.make<int>(1, 2))).toBe("false true")
+        expect(ask(Mode.make<str>())).toBe("true false")
+        expect(ask(Mode.A.pick<int>(3))).toBe("false true")
+        expect(ask(Mode.B.pick<str>())).toBe("true false")
+    })
+
+    await it("a rest function used as a value keeps the type it was instantiated at", async () => {
+        const held: (a: int) => str = lead
+        expect(held(2)).toBe("false false 2")
+    })
+})

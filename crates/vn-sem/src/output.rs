@@ -61,6 +61,7 @@ pub struct ForeignEnumMember {
     pub offset: u32,
     pub is_static: bool,
     pub is_abstract: bool,
+    pub takes_type_args: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -107,6 +108,8 @@ pub struct ForeignClass {
 pub struct Desugarings {
     pub shapes: Vec<ResolvedShape>,
     pub extension_calls: FxHashMap<u32, Arc<str>>,
+    pub typed_extensions: FxHashSet<u32>,
+    pub extension_type_args: FxHashMap<u32, Vec<Type>>,
     pub extension_members: FxHashMap<u32, Arc<str>>,
     pub extension_bound: FxHashMap<u32, Arc<str>>,
     pub extension_set_members: FxHashMap<u32, Arc<str>>,
@@ -128,6 +131,11 @@ pub struct Desugarings {
     pub spread_methods: FxHashMap<u32, vn_core::MemberKey>,
     pub call_type_args: FxHashMap<vn_core::ast::AstId, Vec<Type>>,
     pub typed_calls: FxHashSet<vn_core::ast::AstId>,
+    pub value_instances: FxHashMap<vn_core::ast::AstId, ValueInstance>,
+    pub getter_type_args: FxHashMap<u32, Vec<Type>>,
+    pub setter_type_args: FxHashMap<u32, Vec<Type>>,
+    pub bound_type_args: FxHashMap<u32, Vec<Type>>,
+    pub operator_type_args: FxHashMap<vn_core::ast::AstId, Vec<Type>>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -277,4 +285,10 @@ impl CheckOptions {
             interrupt: Interrupt::default(),
         }
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct ValueInstance {
+    pub ty: Type,
+    pub args: Vec<Type>,
 }

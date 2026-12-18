@@ -13,7 +13,7 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
-        let value = self.lower_expr(callee);
+        let value = self.lower_callee(callee);
         let value = self.pin(value);
         let is_null = TirExpr {
             kind: TirExprKind::Unary {
@@ -117,7 +117,7 @@ impl<'a> FnEmitter<'a> {
             return variant;
         }
         if let Some((name, key)) = self.named_call_target(callee) {
-            let c = self.lower_expr(callee);
+            let c = self.lower_callee(callee);
             let shadowed = matches!(
                 c.res,
                 Resolution::Local(_) | Resolution::Param(_) | Resolution::Upvalue(_)
@@ -133,26 +133,26 @@ impl<'a> FnEmitter<'a> {
                 (target.into_expr(), targs)
             };
             let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
-            let takes_rest = callee_sig
-                .and_then(|sig| self.tt.signature(sig))
-                .is_none_or(|sig| sig.has_rest);
+            let signature = callee_sig.and_then(|sig| self.tt.signature(sig));
+            let takes_rest = signature.is_none_or(|sig| sig.has_rest);
+            let known_signature = signature.is_some();
             let mut targs = targs;
             let known = name
                 .and_then(|atom| self.known_fn(atom))
                 .filter(|_| !shadowed);
-            if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
+            if let Some(known) = known.filter(|_| all_positional && known_signature) {
                 targs = self.complete_known_call(targs, call_id, callee_sig, known);
-            } else if all_positional
-                && !takes_rest
+            } else if known_signature
                 && !matches!(c.res, Resolution::NativeGlobal(_))
                 && !self.m.math_intrinsics.contains_key(key.as_ref())
                 && self.m.desugar.typed_calls.contains(&call_id)
             {
-                targs = self.pass_type_args(targs, call_id, callee_sig);
+                targs = self.pass_type_args(targs, call_id, callee_sig, all_positional);
             }
             let res = match known {
                 Some((fn_id, arity))
                     if all_positional
+                        && !takes_rest
                         && arity as usize == targs.len()
                         && !name.is_some_and(|atom| self.m.decorated_fns.contains(&atom)) =>
                 {
@@ -266,7 +266,27 @@ impl<'a> FnEmitter<'a> {
         if let Some(mangled) = self.m.desugar.extension_calls.get(&span.start).cloned() {
             let recv = self.lower_expr(object);
             let recv = self.held_before_args(call_id, args, recv);
-            let targs = self.lower_call_args(call_id, args);
+            let mut targs = self.lower_call_args(call_id, args);
+            if self.m.desugar.typed_extensions.contains(&span.start)
+                && targs.iter().all(|a| matches!(a, TirArg::Expr(_)))
+            {
+                let callee_sig = self.callee_signature(callee);
+                targs = self.fill_omitted(targs, Some(call_id), callee_sig);
+                if let Some(declared) = callee_sig
+                    .and_then(|sig| self.tt.signature(sig))
+                    .map(|sig| sig.params.len())
+                {
+                    self.pad_to(&mut targs, declared);
+                    let received = self
+                        .m
+                        .desugar
+                        .extension_type_args
+                        .get(&span.start)
+                        .cloned()
+                        .unwrap_or_default();
+                    targs.push(TirArg::Expr(self.type_args_with(call_id, received)));
+                }
+            }
             return TirExpr {
                 kind: TirExprKind::ExtensionCall {
                     func: mangled,
@@ -336,13 +356,22 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn type_args_of(&mut self, call_id: AstId) -> TirExpr {
-        let chosen = self
-            .m
-            .desugar
-            .call_type_args
-            .get(&call_id)
-            .cloned()
-            .unwrap_or_default();
+        self.type_args_with(call_id, Vec::new())
+    }
+
+    fn type_args_with(&mut self, call_id: AstId, mut chosen: Vec<vn_sem::types::Type>) -> TirExpr {
+        chosen.extend(
+            self.m
+                .desugar
+                .call_type_args
+                .get(&call_id)
+                .cloned()
+                .unwrap_or_default(),
+        );
+        self.type_args_of_chosen(chosen)
+    }
+
+    pub(super) fn type_args_of_chosen(&mut self, chosen: Vec<vn_sem::types::Type>) -> TirExpr {
         let args = chosen
             .iter()
             .map(|ty| {
@@ -368,15 +397,19 @@ impl<'a> FnEmitter<'a> {
         targs: Vec<TirArg>,
         call_id: AstId,
         callee_sig: Option<vn_tir::SigId>,
+        positional: bool,
     ) -> Vec<TirArg> {
-        let Some(declared) = callee_sig
+        let Some((declared, has_rest)) = callee_sig
             .and_then(|sig| self.tt.signature(sig))
-            .map(|sig| sig.params.len())
+            .map(|sig| (sig.params.len(), sig.has_rest))
         else {
             return targs;
         };
-        let mut targs = self.fill_omitted(targs, Some(call_id), callee_sig);
-        self.pad_to(&mut targs, declared);
+        let mut targs = targs;
+        if positional {
+            targs = self.fill_omitted(targs, Some(call_id), callee_sig);
+            self.pad_to(&mut targs, declared - usize::from(has_rest));
+        }
         targs.push(TirArg::Expr(self.type_args_of(call_id)));
         targs
     }
@@ -390,12 +423,13 @@ impl<'a> FnEmitter<'a> {
         let Some(call_id) = call else {
             return;
         };
-        if let Some(declared) = callee_sig
+        if let Some((declared, has_rest)) = callee_sig
             .and_then(|sig| self.tt.signature(sig))
-            .filter(|sig| !sig.has_rest)
-            .map(|sig| sig.params.len())
+            .map(|sig| (sig.params.len(), sig.has_rest))
         {
-            self.pad_to(targs, declared);
+            if targs.iter().all(|arg| matches!(arg, TirArg::Expr(_))) {
+                self.pad_to(targs, declared - usize::from(has_rest));
+            }
             targs.push(TirArg::Expr(self.type_args_of(call_id)));
         }
     }
@@ -420,7 +454,11 @@ impl<'a> FnEmitter<'a> {
     ) -> Vec<TirArg> {
         let mut targs = self.fill_omitted(targs, Some(call_id), callee_sig);
         let typed = self.m.typed_fns.contains(&fn_id);
-        while targs.len() + usize::from(typed) < arity as usize {
+        let has_rest = callee_sig
+            .and_then(|sig| self.tt.signature(sig))
+            .is_some_and(|sig| sig.has_rest);
+        let fixed = arity as usize - usize::from(has_rest);
+        while targs.len() + usize::from(typed) < fixed {
             targs.push(TirArg::Expr(TirExpr {
                 kind: TirExprKind::NullLit,
                 ty: crate::ty::NULL_TY,

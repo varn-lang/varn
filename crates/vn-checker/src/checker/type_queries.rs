@@ -25,6 +25,19 @@ impl<'r> Checker<'r> {
         }
 
         let ty = self.infer_type_internal(rec, expr, bind);
+        if self.generic_signature(ty).is_some()
+            && let Some(expected) = self.cursor.expected_type.filter(|t| !t.is_error())
+            && let Some((instance, chosen)) =
+                self.instantiate_function_chosen(ty, expected, &[], bind)
+        {
+            rec.desugar.value_instances.insert(
+                expr.index(),
+                vn_sem::output::ValueInstance {
+                    ty: instance,
+                    args: chosen,
+                },
+            );
+        }
 
         self.infer.infer_cache.insert(key, ty);
         ty

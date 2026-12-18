@@ -354,17 +354,8 @@ pub(super) fn emit_class_members(
                 }
                 if modifiers.is_static {
                     let init_x = init.map(|e| {
-                        let (pre, x) = lower_outer(
-                            e,
-                            ast_arena,
-                            ctx,
-                            expr_table,
-                            types,
-                            out,
-                            out.len() as u32,
-                            class_id,
-                            None,
-                        );
+                        let (pre, x) =
+                            lower_outer(e, ast_arena, ctx, expr_table, types, out, class_id, None);
                         def.prelude.extend(pre);
                         x
                     });

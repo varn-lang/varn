@@ -2,9 +2,7 @@ use super::context::FnEmitter;
 use super::small_utils::{bool_lit, has_continue};
 use std::sync::Arc;
 use vn_core::ast::{ExprId, Pattern, StmtId};
-use vn_tir::{
-    BackendTy, LocalId, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp,
-};
+use vn_tir::{BackendTy, LocalId, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_for(

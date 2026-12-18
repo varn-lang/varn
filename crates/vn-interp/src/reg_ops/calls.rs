@@ -170,7 +170,16 @@ pub(crate) fn exec_call_reg(
                             return Err(vn_vm::frame::call_depth_exceeded());
                         }
                         let alloc = cx.stack.push_frame(&nc.proto);
-                        let rest_idx = arity.saturating_sub(1);
+                        let rest_idx = nc.proto.rest_register();
+                        let mut arg_count = arg_count;
+                        let mut token = VmValue::null();
+                        if nc.proto.type_args && arg_count > 1 {
+                            let last = cx.stack.box_reg(base, arg_start + arg_count - 1);
+                            if last.token_type().is_some() {
+                                token = last;
+                                arg_count -= 1;
+                            }
+                        }
                         let regular_count = arg_count.min(rest_idx);
                         let mut failed: Option<vn_vm::error::RuntimeError> = None;
                         for i in 0..regular_count {
@@ -188,19 +197,28 @@ pub(crate) fn exec_call_reg(
                             }
                         }
                         if failed.is_none() {
-                            let rest_items: Vec<VmValue> = if arg_count > rest_idx {
+                            let passed: Vec<VmValue> = if arg_count > rest_idx {
                                 (rest_idx..arg_count)
                                     .map(|i| cx.stack.box_reg(base, arg_start + i))
-                                    .filter(|v| v.token_type().is_none())
                                     .collect()
                             } else {
                                 vec![]
                             };
+                            let rest_items: Vec<VmValue> = passed
+                                .into_iter()
+                                .filter(|v| v.token_type().is_none())
+                                .collect();
                             let rest_nv = cx.heap.alloc_array_repr(
                                 false,
                                 vn_types::vm_value::ArrayRepr::boxed(rest_items),
                             );
                             if let Err(e) = cx.stack.unbox_into_reg(alloc, rest_idx, rest_nv) {
+                                failed = Some(e);
+                            }
+                            if failed.is_none()
+                                && let Some(register) = nc.proto.type_args_register()
+                                && let Err(e) = cx.stack.unbox_into_reg(alloc, register, token)
+                            {
                                 failed = Some(e);
                             }
                         }
@@ -311,7 +329,16 @@ pub(crate) fn exec_call_self(
             return Err(vn_vm::frame::call_depth_exceeded());
         }
         let alloc = cx.stack.push_frame(&closure_ref.proto);
-        let rest_idx = arity.saturating_sub(1);
+        let rest_idx = closure_ref.proto.rest_register();
+        let mut arg_count = arg_count;
+        let mut token = VmValue::null();
+        if closure_ref.proto.type_args && arg_count > 1 {
+            let last = cx.stack.box_reg(base, arg_start + arg_count - 1);
+            if last.token_type().is_some() {
+                token = last;
+                arg_count -= 1;
+            }
+        }
         let regular_count = arg_count.min(rest_idx);
         let mut failed: Option<vn_vm::error::RuntimeError> = None;
         for i in 1..regular_count {
@@ -329,7 +356,7 @@ pub(crate) fn exec_call_self(
             }
         }
         if failed.is_none() {
-            let rest_items: Vec<VmValue> = if arg_count > rest_idx {
+            let passed: Vec<VmValue> = if arg_count > rest_idx {
                 (rest_idx..arg_count)
                     .map(|i| match i {
                         0 => VmValue::null(),
@@ -339,10 +366,20 @@ pub(crate) fn exec_call_self(
             } else {
                 vec![]
             };
+            let rest_items: Vec<VmValue> = passed
+                .into_iter()
+                .filter(|v| v.token_type().is_none())
+                .collect();
             let rest_nv = cx
                 .heap
                 .alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(rest_items));
             if let Err(e) = cx.stack.unbox_into_reg(alloc, rest_idx, rest_nv) {
+                failed = Some(e);
+            }
+            if failed.is_none()
+                && let Some(register) = closure_ref.proto.type_args_register()
+                && let Err(e) = cx.stack.unbox_into_reg(alloc, register, token)
+            {
                 failed = Some(e);
             }
         }

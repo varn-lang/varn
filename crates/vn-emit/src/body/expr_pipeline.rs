@@ -24,7 +24,7 @@ impl<'a> FnEmitter<'a> {
             if has_placeholder {
                 let lv = self.lower_expr(left);
                 let piped = self.hoist(lv);
-                let c = self.lower_expr(callee);
+                let c = self.lower_callee(callee);
                 let targs: Vec<TirArg> = args
                     .iter()
                     .map(|a| match a {
@@ -37,6 +37,12 @@ impl<'a> FnEmitter<'a> {
                         other @ Arg::Positional(_) | other @ Arg::Spread(_) | other @ Arg::Named { .. } => self.lower_arg(other),
                     })
                     .collect();
+                let callee_sig = self.callee_signature(callee);
+                let targs = if self.m.desugar.typed_calls.contains(&right.index()) {
+                    self.pass_type_args(targs, right.index(), callee_sig, true)
+                } else {
+                    targs
+                };
                 return TirExpr {
                     kind: TirExprKind::Call {
                         callee: Box::new(c),
@@ -69,7 +75,7 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
-        let c = self.lower_expr(callee);
+        let c = self.lower_callee(callee);
         let targs = self.lower_call_args(call_id, args);
         self.call_value(call_id, callee, c, targs, ty, span)
     }

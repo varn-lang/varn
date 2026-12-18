@@ -62,6 +62,15 @@ pub enum TypeDesc {
 }
 
 pub const FUNCTION_BINDING: u32 = u32::MAX - 1;
+pub const MAX_FUNCTION_SCOPES: u32 = 256;
+
+pub const fn function_scope(depth: u32) -> u32 {
+    FUNCTION_BINDING - depth
+}
+
+pub const fn is_function_scope(owner: u32) -> bool {
+    owner > FUNCTION_BINDING - MAX_FUNCTION_SCOPES
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Binding {
@@ -177,7 +186,33 @@ impl TypeDesc {
     pub fn peeled(&self) -> &TypeDesc {
         match self {
             TypeDesc::Unique { base, .. } => base.peeled(),
-            other => other,
+            TypeDesc::Any
+            | TypeDesc::Erased
+            | TypeDesc::Literal(_)
+            | TypeDesc::Num(_)
+            | TypeDesc::Bool
+            | TypeDesc::Char
+            | TypeDesc::Str
+            | TypeDesc::Bytes
+            | TypeDesc::Decimal
+            | TypeDesc::BigInt
+            | TypeDesc::Callable
+            | TypeDesc::Kind(_)
+            | TypeDesc::Array(_)
+            | TypeDesc::Map(..)
+            | TypeDesc::Set(_)
+            | TypeDesc::Tuple(_)
+            | TypeDesc::Class { .. }
+            | TypeDesc::Enum { .. }
+            | TypeDesc::Nullable(_)
+            | TypeDesc::Null
+            | TypeDesc::Union(_)
+            | TypeDesc::Args { .. }
+            | TypeDesc::Object(_)
+            | TypeDesc::Interface { .. }
+            | TypeDesc::Enclosing { .. }
+            | TypeDesc::Param { .. }
+            | TypeDesc::Instance(_) => self,
         }
     }
 

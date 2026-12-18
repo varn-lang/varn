@@ -21,6 +21,7 @@ impl<'a> FnEmitter<'a> {
                         Some(*right),
                         ty,
                         span,
+                        e.index(),
                     ));
                 }
                 Some(self.lower_binary(*op, *left, *right, ty, span))
@@ -34,9 +35,15 @@ impl<'a> FnEmitter<'a> {
                 if let Some(extension) = self.m.desugar.operator_calls.get(&e.index()).cloned()
                     && let Some(method) = vn_core::capability::unary_operator_method(*op)
                 {
-                    return Some(
-                        self.lower_operator_call(method, extension, *operand, None, ty, span),
-                    );
+                    return Some(self.lower_operator_call(
+                        method,
+                        extension,
+                        *operand,
+                        None,
+                        ty,
+                        span,
+                        e.index(),
+                    ));
                 }
                 Some(self.lower_unary(*op, *operand, ty, span))
             }

@@ -26,7 +26,17 @@ pub(crate) fn bound_params(
     type_params: &[vn_core::ast::TypeParam],
     ctx: &ModuleCtx<'_>,
 ) {
+    bound_params_from(types, type_params, 0, ctx);
+}
+
+pub(crate) fn bound_params_from(
+    types: &mut TyTable,
+    type_params: &[vn_core::ast::TypeParam],
+    first: usize,
+    ctx: &ModuleCtx<'_>,
+) {
     for (index, param) in type_params.iter().enumerate() {
+        let index = first + index;
         let Some(constraint) = &param.constraint else {
             continue;
         };
@@ -68,6 +78,7 @@ pub(super) fn emit_member_fn(
         params.len() as u32
     });
     let sig = types.intern_signature(sig_snapshot.clone());
+    let scope_at = types.open_depth().saturating_sub(1);
     let fn_id = vn_tir::FnId(out.len() as u32);
     let base = out.len() as u32 + 1;
     let mut mcls: Vec<TirFunction> = Vec::new();
@@ -81,6 +92,7 @@ pub(super) fn emit_member_fn(
             base,
             param_names,
         );
+        em.type_scope = type_args_param.map(|param| (scope_at, param));
         em.expect_results(sig_snapshot.return_ty, is_async, is_generator);
         if let Some(cid) = this_class {
             em = em.with_this(cid);
@@ -138,6 +150,8 @@ pub(super) fn emit_member_fn(
         has_rest: params.last().is_some_and(|p| p.is_rest),
         force_inline: false,
         type_args_param,
+        type_captures: Vec::new(),
+        type_scopes: Vec::new(),
     });
     out.extend(mcls);
     fn_id
@@ -150,11 +164,10 @@ pub(super) fn lower_outer(
     expr_table: &FxHashMap<AstId, TypeEntry>,
     types: &mut TyTable,
     closures: &mut Vec<TirFunction>,
-    base: u32,
     this_class: Option<vn_tir::ClassId>,
     namespace: Option<&str>,
 ) -> (Vec<TirStmt>, TirExpr) {
-    let mut em = FnEmitter::new(ast_arena, expr_table, types, *ctx, closures, base, vec![]);
+    let mut em = FnEmitter::new(ast_arena, expr_table, types, *ctx, closures, 0, vec![]);
     if let Some(cid) = this_class {
         em = em.with_this(cid);
     }
@@ -285,7 +298,7 @@ fn emit_scoped_function(
                 BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
                 _ if p.optional => BackendTy::Nullable(types.intern(inner)),
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char
@@ -343,6 +356,7 @@ fn emit_scoped_function(
         return_ty,
         has_rest: f.params.last().is_some_and(|p| p.is_rest),
     });
+    let scope_at = types.open_depth().saturating_sub(1);
     let (body, (locals, bindings)) = {
         let mut em = FnEmitter::new(
             ast_arena,
@@ -353,6 +367,7 @@ fn emit_scoped_function(
             closure_base,
             param_names,
         );
+        em.type_scope = type_args_param.map(|param| (scope_at, param));
         em.namespace = ns.map(Arc::from);
         em.expect_results(return_ty, f.modifiers.is_async, f.modifiers.is_generator);
         let runs_in_worker = ns.is_none()
@@ -419,5 +434,7 @@ fn emit_scoped_function(
             )
         }),
         type_args_param,
+        type_captures: Vec::new(),
+        type_scopes: Vec::new(),
     }
 }

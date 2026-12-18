@@ -29,6 +29,7 @@ impl<'a> FnEmitter<'a> {
                 .declared_ty(f.id_offset)
                 .unwrap_or_else(|| unreachable!("the checker types every declaration"));
             let local = self.bind_local(Arc::from(self.m.interner.resolve(f.id)), dyn_ty);
+            let own_scope = self.open_function_params(f);
             let closure = self.lower_closure(
                 &f.params,
                 ClosureBody::Stmt(f.body),
@@ -36,8 +37,10 @@ impl<'a> FnEmitter<'a> {
                 f.modifiers.is_generator,
                 dyn_ty,
                 self.m.declared_types.get(&f.id_offset).copied(),
+                own_scope,
                 Span::EMPTY,
             );
+            self.tt.close_params();
             let mut stmts = vec![TirStmt::Let {
                 local,
                 ty: dyn_ty,
@@ -106,6 +109,7 @@ impl<'a> FnEmitter<'a> {
                     let declared = self
                         .declared_ty(f.id_offset)
                         .unwrap_or_else(|| unreachable!("the checker types every declaration"));
+                    let own_scope = self.open_function_params(f);
                     let closure = self.lower_closure(
                         &f.params,
                         ClosureBody::Stmt(f.body),
@@ -113,8 +117,10 @@ impl<'a> FnEmitter<'a> {
                         f.modifiers.is_generator,
                         declared,
                         self.m.declared_types.get(&f.id_offset).copied(),
+                        own_scope,
                         Span::EMPTY,
                     );
+                    self.tt.close_params();
                     let mut value = closure;
                     for d in f.decorators.iter().rev().filter(|d| {
                         !vn_core::ast::decorators::is_builtin(self.ast_arena, self.m.interner, d)
@@ -247,7 +253,7 @@ impl<'a> FnEmitter<'a> {
                                 | DynReason::Runtime,
                             ) => false,
                             BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                            | BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
                             | BackendTy::Char

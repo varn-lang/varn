@@ -3,6 +3,14 @@ use vn_core::OpCode;
 use super::definition::FunctionProto;
 
 impl FunctionProto {
+    pub fn rest_register(&self) -> usize {
+        self.arity.saturating_sub(1 + usize::from(self.type_args))
+    }
+
+    pub fn type_args_register(&self) -> Option<usize> {
+        self.type_args.then(|| self.arity.saturating_sub(1))
+    }
+
     pub fn loops_enter_mid_run(&self) -> bool {
         !self.is_async && !self.is_generator && self.ssa.get().is_some_and(|ssa| !ssa.guarded_loops)
     }

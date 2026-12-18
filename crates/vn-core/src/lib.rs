@@ -48,8 +48,8 @@ pub mod term;
 pub mod text_repr;
 pub mod token;
 pub mod trivia;
-pub mod variance;
 pub mod type_desc;
+pub mod variance;
 pub mod well_known;
 
 pub use array_storage::ArrayStorage;
@@ -90,13 +90,15 @@ pub use numeric::{
     ShortDecimal, U64Fault, U64Outcome, FIXED_MAX_DIGITS, INT_MAX, INT_MIN, MAX_ALLOC_BYTES,
     MAX_ARRAY_LEN, MAX_STR_BYTES, SHIFT_MAX,
 };
-pub use numeric_conv::{float_to_int_exact, float_trunc_to_int, ExactFault, NumericDomain, ValueConv};
+pub use numeric_conv::{
+    float_to_int_exact, float_trunc_to_int, ExactFault, NumericDomain, ValueConv,
+};
 pub use runtime_kind::{FieldAccess, FieldKind, RuntimeKind};
 pub use term::{chalk, chalk_fmt, Chalk};
 pub use token::{ParsedNumber, Token, TokenKind, WordClass};
 pub use trivia::{Trivia, TriviaKind};
-pub use variance::Variance;
 pub use type_desc::TypeDesc;
+pub use variance::Variance;
 
 pub const HOST_API_VERSION: u32 = 3;
 
@@ -105,3 +107,7 @@ pub const UNKNOWN: &str = "unknown";
 pub const DEEP_STACK_BYTES: usize = 64 << 20;
 
 pub const TYPE_ARGS_BINDING: &str = "$types";
+
+pub fn type_args_scope_binding(scope: usize) -> String {
+    format!("{TYPE_ARGS_BINDING}@{scope}")
+}

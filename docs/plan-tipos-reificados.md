@@ -64,8 +64,9 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      `this`.
    - **Los de una función, propia o importada: hechos.** Cada función genérica tiene un
      parámetro oculto tras los declarados; la llamada le pasa una ficha que el
-     código no puede fabricar. Quien llama sin pasarla (callback, `|>`) deja `T`
-     sin reclamar, nunca equivocado.
+     código no puede fabricar. Quien llama sin pasarla (una función dinámica sin
+     firma conocida) deja `T` sin reclamar, nunca equivocado; un callback y un
+     `|>` la reciben ya atada.
    - **Los de un método de clase, propio o importado: hechos.** Instancia,
      estático, `super` y override. La entrada de la vtable dice si el método los
      recibe, y su cuerpo los combina con los de la clase.
@@ -74,10 +75,28 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      tras los parámetros declarados en la firma que ve quien llama; si la
      implementación tiene menos parámetros, `T` queda desconocido, y si tiene
      opcionales de más, ahí se lee `null`.
-   - Faltan: métodos de enum y de extensión, funciones o métodos con `rest` o
-     decorador, una genérica pasada como callback (`map(identity)`), closures y
-     structs construidos con literal o `with`. Son el origen de los
-     `TypeDesc::Erased` que quedan en `describe.rs` y `reified.rs`.
+   - **Métodos de enum y de extensión: hechos.** Métodos, getters, setters y
+     operadores de extensión reciben, tras los suyos, los argumentos que el
+     receptor fija a los parámetros de la extensión; un método de extensión
+     usado como valor los lleva atados desde que se toma.
+   - **Funciones y métodos con `rest`: hecho.** La ficha va tras el array
+     `rest`; el prototipo lo marca (`type_args`) y los cuatro empaquetadores
+     (VM, intérprete, método, spread) la apartan antes de reunir los
+     sobrantes. Quien llama sin ficha deja `T` sin reclamar.
+   - **Una genérica pasada como callback: hecha.** El checker anota, por
+     expresión, los argumentos con que se instanció contra el tipo esperado
+     (`value_type_args`) y el emisor envuelve la referencia en una closure que
+     añade la ficha (`map(identity)`, `const f: (a: int) => int = id`).
+   - **Closures: hechas.** Una closure lee los argumentos de cada función que la
+     encierra (los captura como `$types@N`) y los suyos propios; el runtime
+     los une con `merge-type-args`, que reubica cada ámbito de función
+     (`function_scope`). Alcanza a funciones locales, flechas y anidamiento.
+   - **Structs con literal o `with`: hechos.** `New` sella la instancia con los
+     argumentos del tipo declarado.
+   - **Decoradores de usuario y `@parallel`: no pueden reenviar la ficha**, porque
+     el decorador sustituye la función por un valor arbitrario. Probar o
+     convertir contra un parámetro de tipo propio de una función así es un
+     error de compilación, no una respuesta que miente.
 3. **Instanciaciones nominales: hechas**, también las variantes de un enum
    genérico (`Maybe<int>`). `x is Box<int>`,
    `as Box<int>` y `catch (e: Failure<int>)` comparan los argumentos sellados en

@@ -73,6 +73,7 @@ fn fn_meta(f: &TirFunction, types: &vn_tir::TyTable) -> FnMeta {
             slot_kind_of(f.body_return_ty(types), |id| types.is_plain_enum(id))
         },
         has_rest: f.has_rest,
+        type_args: f.type_args_param.is_some(),
         is_async: f.is_async,
         is_generator: f.is_generator,
         has_this: f.has_this,

@@ -136,6 +136,7 @@ impl<'r> Checker<'r> {
             return;
         }
         if let Some(resolved) = self.check_binary_capability(rec, op, left, right, range, bind) {
+            self.record_operator_type_args(rec, expr.index(), &resolved, bind);
             rec.desugar
                 .operator_calls
                 .insert(expr.index(), resolved.extension);
@@ -154,13 +155,15 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         self.reject_constant_integer_fault(rec, op, target, value, range, bind);
-        let Some(ResolvedOperator {
-            result, extension, ..
-        }) = self.check_binary_capability(rec, op, target, value, range, bind)
+        let Some(resolved) = self.check_binary_capability(rec, op, target, value, range, bind)
         else {
             self.check_binary_operands(rec, op, target, value, range, bind);
             return;
         };
+        self.record_operator_type_args(rec, value.index(), &resolved, bind);
+        let ResolvedOperator {
+            result, extension, ..
+        } = resolved;
         rec.desugar
             .compound_operator_calls
             .insert(value.index(), extension);

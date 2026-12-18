@@ -144,6 +144,13 @@ impl<'r> Checker<'r> {
         if let Some(mangled) =
             resolve_extension(self, ExtensionKind::Getter, &check_ty, prop_name, bind)
         {
+            if let Some(received) = super::super::members::member_util::extension_site_args(
+                self, bind, &mangled, &check_ty,
+            ) {
+                rec.desugar
+                    .getter_type_args
+                    .insert(property_range.start.offset, received);
+            }
             rec.desugar
                 .extension_members
                 .insert(property_range.start.offset, mangled);
@@ -151,6 +158,13 @@ impl<'r> Checker<'r> {
             resolve_extension(self, ExtensionKind::Method, &check_ty, prop_name, bind)
             && !bind.extensions.forwarded.contains(&mangled)
         {
+            if let Some(received) = super::super::members::member_util::extension_site_args(
+                self, bind, &mangled, &check_ty,
+            ) {
+                rec.desugar
+                    .bound_type_args
+                    .insert(property_range.start.offset, received);
+            }
             rec.desugar
                 .extension_bound
                 .insert(property_range.start.offset, mangled);

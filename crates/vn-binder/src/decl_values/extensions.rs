@@ -141,6 +141,12 @@ impl<'r> super::super::Binder<'r> {
                     sym.has_explicit_type = method.return_type.is_some();
                     sym.is_async = method.modifiers.is_async;
                     sym.is_generator = method.modifiers.is_generator;
+                    sym.takes_type_args = vn_core::ast::decorators::takes_type_args_within(
+                        method.into(),
+                        !e.type_params.is_empty(),
+                        self.ast_arena,
+                        &self.interner,
+                    );
                     self.define_outside(outer, mangled_atom, sym);
                     if method.modifiers.is_declare {
                         self.extensions
@@ -211,6 +217,7 @@ impl<'r> super::super::Binder<'r> {
                     sym.type_params = ext_param_atoms.clone();
                     sym.type_param_constraints = ext_constraints.clone();
                     sym.has_explicit_type = return_type.is_some();
+                    sym.takes_type_args = !e.type_params.is_empty();
                     self.define_outside(outer, mangled_atom, sym);
                     self.record_extension(
                         vn_core::extension_names::ExtensionKind::Getter,
@@ -277,6 +284,7 @@ impl<'r> super::super::Binder<'r> {
                     sym.type_params = ext_param_atoms.clone();
                     sym.type_param_constraints = ext_constraints.clone();
                     sym.has_explicit_type = true;
+                    sym.takes_type_args = !e.type_params.is_empty();
                     self.define_outside(outer, mangled_atom, sym);
                     self.record_extension(
                         vn_core::extension_names::ExtensionKind::Setter,

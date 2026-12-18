@@ -88,7 +88,11 @@ fn resolve_type_ref(
         Some(origin) => names
             .foreign_class_id(name, origin)
             .map(BackendTy::class)
-            .or_else(|| names.foreign_enum_id(name, origin).map(BackendTy::enumeration)),
+            .or_else(|| {
+                names
+                    .foreign_enum_id(name, origin)
+                    .map(BackendTy::enumeration)
+            }),
         None => resolve_named(name, names),
     }
 }
@@ -160,7 +164,31 @@ fn lower_kind(
                 BackendTy::Bool => vn_tir::UniqueBase::Bool,
                 BackendTy::Char => vn_tir::UniqueBase::Char,
                 BackendTy::Str => vn_tir::UniqueBase::Str,
-                other => unreachable!("a unique type is made of a primitive, not of {other:?}"),
+                other @ BackendTy::Literal(_)
+                | other @ BackendTy::Unique(..)
+                | other @ BackendTy::Bytes
+                | other @ BackendTy::Decimal
+                | other @ BackendTy::BigInt
+                | other @ BackendTy::Array(_)
+                | other @ BackendTy::Map(..)
+                | other @ BackendTy::Set(_)
+                | other @ BackendTy::Range(_)
+                | other @ BackendTy::ClassObject(_)
+                | other @ BackendTy::Generator(_)
+                | other @ BackendTy::AsyncGenerator(_)
+                | other @ BackendTy::Task(_)
+                | other @ BackendTy::TaskHandle(_)
+                | other @ BackendTy::Tuple(_)
+                | other @ BackendTy::Class(..)
+                | other @ BackendTy::Record(_)
+                | other @ BackendTy::Enum(..)
+                | other @ BackendTy::Fn(_)
+                | other @ BackendTy::Nullable(_)
+                | other @ BackendTy::Void
+                | other @ BackendTy::Never
+                | other @ BackendTy::Dynamic(_) => {
+                    unreachable!("a unique type is made of a primitive, not of {other:?}")
+                }
             };
             BackendTy::Unique(tt.intern_unique(&scoped), base)
         }

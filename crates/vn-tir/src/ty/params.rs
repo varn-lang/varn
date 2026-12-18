@@ -31,6 +31,25 @@ impl TyTable {
         self.open_params.push(OpenParams { owner, names });
     }
 
+    pub fn open_owner(&self, at: usize) -> Option<&ParamOwner> {
+        self.open_params.get(at).map(|scope| &scope.owner)
+    }
+
+    pub fn open_depth(&self) -> usize {
+        self.open_params.len()
+    }
+
+    pub fn take_outermost_touched(&mut self) -> Option<usize> {
+        self.outermost_touched.take()
+    }
+
+    pub fn restore_outermost_touched(&mut self, at: Option<usize>) {
+        self.outermost_touched = match (self.outermost_touched, at) {
+            (Some(held), Some(restored)) => Some(held.min(restored)),
+            (held, restored) => held.or(restored),
+        };
+    }
+
     pub fn close_params(&mut self) {
         self.open_params.pop();
     }
@@ -56,14 +75,28 @@ impl TyTable {
     }
 
     pub fn param_in_scope(&mut self, name: &str) -> Option<BackendTy> {
-        let found = self.open_params.iter().rev().find_map(|scope| {
-            let at = scope.names.iter().position(|n| n.as_ref() == name)?;
-            Some(TypeParamInfo {
-                owner: scope.owner.clone(),
-                index: at as u16,
-                name: scope.names[at].clone(),
-            })
-        })?;
+        let (scope_at, found) =
+            self.open_params
+                .iter()
+                .enumerate()
+                .rev()
+                .find_map(|(scope_at, scope)| {
+                    let at = scope.names.iter().position(|n| n.as_ref() == name)?;
+                    Some((
+                        scope_at,
+                        TypeParamInfo {
+                            owner: scope.owner.clone(),
+                            index: at as u16,
+                            name: scope.names[at].clone(),
+                        },
+                    ))
+                })?;
+        if !matches!(found.owner, ParamOwner::Type(_)) {
+            self.outermost_touched = Some(
+                self.outermost_touched
+                    .map_or(scope_at, |held| held.min(scope_at)),
+            );
+        }
         Some(BackendTy::Dynamic(DynReason::Param(
             self.intern_param(found),
         )))

@@ -1,5 +1,5 @@
 use super::{
-    BackendTy, LiteralStrId, ShapeField, ShapeId, SigId, TyId, TyListId, UniqueId, UnionId,
+    BackendTy, LiteralStrId, ShapeField, ShapeId, SigId, TyId, TyListId, UnionId, UniqueId,
 };
 use crate::tables::Signature;
 
@@ -23,6 +23,7 @@ pub struct TyTable {
     pub(super) open_aliases: Vec<std::sync::Arc<str>>,
     pub(super) params: Vec<super::TypeParamInfo>,
     pub(super) open_params: Vec<super::params::OpenParams>,
+    pub(super) outermost_touched: Option<usize>,
     pub(super) param_bounds: rustc_hash::FxHashMap<u32, BackendTy>,
     pub(super) uniques: Vec<std::sync::Arc<str>>,
 }

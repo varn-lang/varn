@@ -18,10 +18,13 @@ impl<'a> FnEmitter<'a> {
         is_generator: bool,
         ty: BackendTy,
         fn_ty: Option<vn_sem::types::Type>,
+        own_scope: Option<vn_tir::ParamOwner>,
         span: Span,
     ) -> TirExpr {
         let func_id = vn_tir::FnId(self.closure_base + self.out_closures.len() as u32);
-        let (sig, param_tys, declared) = self.closure_signature(fn_ty, params.len());
+        let depth = self.tt.open_depth();
+        let held = self.tt.take_outermost_touched();
+        let (sig, mut param_tys, declared) = self.closure_signature(fn_ty, params.len());
         self.out_closures.push(TirFunction {
             name: Arc::from("<closure>"),
             sig: SigId(0),
@@ -37,18 +40,28 @@ impl<'a> FnEmitter<'a> {
             has_rest: params.last().is_some_and(|p| p.is_rest),
             force_inline: false,
             type_args_param: None,
+            type_captures: Vec::new(),
+            type_scopes: Vec::new(),
         });
         let slot = self.out_closures.len() - 1;
 
-        let param_names: Vec<Arc<str>> = params
+        let mut param_names: Vec<Arc<str>> = params
             .iter()
             .map(|p| pattern_lead(&p.pattern, self.m.interner))
             .collect();
+        let type_args_param = own_scope.as_ref().map(|_| {
+            let at = param_tys.len() as u32;
+            param_names.push(Arc::from(vn_core::TYPE_ARGS_BINDING));
+            at
+        });
         let mut outer_names = self.outer_names.clone();
         for scope in &self.scopes {
             outer_names.extend(scope.keys().cloned());
         }
         outer_names.extend(self.params.iter().cloned());
+        if let Some((at, _)) = self.type_scope {
+            outer_names.insert(Arc::from(vn_core::type_args_scope_binding(at)));
+        }
         let lexical_this = self.has_own_this() || self.lexical_this;
         if lexical_this {
             outer_names.insert(Arc::from(vn_core::TokenKind::This.as_str()));
@@ -64,6 +77,7 @@ impl<'a> FnEmitter<'a> {
             param_names,
         );
         sub.outer_names = outer_names;
+        sub.type_scope = type_args_param.map(|param| (depth.saturating_sub(1), param));
         sub.lexical_this = lexical_this;
         sub.this_class = self.this_class;
         sub.this_enum = self.this_enum;
@@ -71,6 +85,9 @@ impl<'a> FnEmitter<'a> {
         sub.namespace = self.namespace.clone();
         sub.expect_results(declared, is_async, is_generator);
         let mut stmts = sub.destructure_params(params, &param_tys);
+        if type_args_param.is_some() {
+            param_tys.push(BackendTy::Dynamic(vn_tir::DynReason::Boxed));
+        }
         stmts.extend(match body {
             ClosureBody::Stmt(s) => sub.lower_stmt_as_block(s),
             ClosureBody::Expr(e) => {
@@ -82,6 +99,29 @@ impl<'a> FnEmitter<'a> {
             }
         });
         let (locals, bindings) = sub.take_frame();
+        let inside = sub.tt.take_outermost_touched();
+        sub.tt.restore_outermost_touched(held);
+        sub.tt.restore_outermost_touched(inside);
+        let mut type_scopes: Vec<vn_tir::ParamOwner> = own_scope.iter().cloned().collect();
+        let mut type_captures: Vec<u32> = Vec::new();
+        if let Some(touched) = inside {
+            for at in (touched..depth.saturating_sub(1)).rev() {
+                let binding = vn_core::type_args_scope_binding(at);
+                if !sub.outer_names.contains(binding.as_str()) {
+                    continue;
+                }
+                let (Some(owner), Resolution::Upvalue(index)) =
+                    (sub.tt.open_owner(at).cloned(), sub.resolve_name(&binding))
+                else {
+                    continue;
+                };
+                type_scopes.push(owner);
+                type_captures.push(index);
+            }
+        }
+        if type_captures.is_empty() && own_scope.is_none() {
+            type_scopes.clear();
+        }
         let captures = std::mem::take(&mut sub.captures);
 
         self.out_closures[slot] = TirFunction {
@@ -98,7 +138,9 @@ impl<'a> FnEmitter<'a> {
             is_generator,
             has_rest: params.last().is_some_and(|p| p.is_rest),
             force_inline: false,
-            type_args_param: None,
+            type_args_param,
+            type_captures,
+            type_scopes,
         };
 
         let this_name = vn_core::TokenKind::This.as_str();

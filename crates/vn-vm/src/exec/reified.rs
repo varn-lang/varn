@@ -1,7 +1,7 @@
 use crate::exec::conform::{parse_descriptor, Scope, UNPROVABLE};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
-use vn_core::type_desc::{Binding, FieldDesc, FUNCTION_BINDING};
+use vn_core::type_desc::{Binding, FieldDesc};
 use vn_core::TypeDesc;
 use vn_types::NativeFnResult;
 
@@ -78,10 +78,7 @@ pub(crate) fn adopt(heap: &Heap, value: VmValue, classes: &[Option<u32>], desc: 
     }
 }
 
-pub(crate) fn export(
-    heap: &Heap,
-    value: VmValue,
-) -> Option<(Vec<(String, String)>, String)> {
+pub(crate) fn export(heap: &Heap, value: VmValue) -> Option<(Vec<(String, String)>, String)> {
     let at = heap.heap_ref(value)?;
     let type_id = heap.type_id(at);
     if type_id == 0 || type_id == UNPROVABLE {
@@ -223,6 +220,25 @@ pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
     VmValue::type_token(type_id)
 }
 
+pub(crate) fn merge_type_args(heap: &Heap, outer: VmValue, own: VmValue) -> NativeFnResult {
+    let bindings = |token: VmValue| match token.token_type().and_then(|id| heap.type_desc(id)) {
+        Some(TypeDesc::Instance(bindings)) => bindings,
+        Some(_) | None => Vec::new(),
+    };
+    let mut merged = bindings(own);
+    merged.extend(bindings(outer).into_iter().map(|binding| Binding {
+        owner: if vn_core::type_desc::is_function_scope(binding.owner) {
+            binding.owner - 1
+        } else {
+            binding.owner
+        },
+        args: binding.args,
+    }));
+    Ok(VmValue::type_token(
+        heap.intern_type(TypeDesc::Instance(merged)),
+    ))
+}
+
 pub(crate) fn type_args(
     heap: &Heap,
     sources: [VmValue; 2],
@@ -307,7 +323,7 @@ impl Closing<'_> {
             let TypeDesc::Param { owner, index, .. } = node else {
                 return None;
             };
-            let source = if *owner == FUNCTION_BINDING {
+            let source = if vn_core::type_desc::is_function_scope(*owner) {
                 self.token
             } else {
                 self.receiver
@@ -386,7 +402,7 @@ impl Canon<'_> {
     }
 
     fn bound(&self, owner: u32, index: u32) -> TypeDesc {
-        let source = if owner == FUNCTION_BINDING {
+        let source = if vn_core::type_desc::is_function_scope(owner) {
             self.token
         } else {
             self.receiver

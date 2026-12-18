@@ -19,7 +19,7 @@ pub fn lower_signature(
             match inner {
                 BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

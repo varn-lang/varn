@@ -1,0 +1,44 @@
+import { describe, it, expect } from "std:test";
+
+struct Pair<A, B> {
+    left: A
+    right: B
+}
+
+struct Cell<T> {
+    value: T
+}
+
+function build<T>(value: T): Cell<T> {
+    return { value: value }
+}
+
+function rebuild<T>(cell: Cell<T>): Cell<T> {
+    return cell with { value: cell.value }
+}
+
+function erase(value: unknown): unknown {
+    return value
+}
+
+await describe("a struct built with a literal or `with` answers its type arguments", async () => {
+    await it("a literal is sealed with the arguments of its declared type", async () => {
+        const pair: Pair<int, str> = { left: 1, right: "a" }
+        expect(erase(pair) is Pair<int, str>).toBe(true)
+        expect(erase(pair) is Pair<str, int>).toBe(false)
+    })
+
+    await it("inside a generic function the arguments come from the call", async () => {
+        expect(erase(build<int>(1)) is Cell<int>).toBe(true)
+        expect(erase(build<int>(1)) is Cell<str>).toBe(false)
+        expect(erase(build<str>("a")) is Cell<str>).toBe(true)
+    })
+
+    await it("`with` keeps the arguments of the value it copies", async () => {
+        const copy = rebuild<int>({ value: 1 })
+        expect(erase(copy) is Cell<int>).toBe(true)
+        expect(erase(copy) is Cell<str>).toBe(false)
+        const wider: Cell<int> = { value: 2 }
+        expect(erase(wider with { value: 3 }) is Cell<int>).toBe(true)
+    })
+})

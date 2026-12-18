@@ -57,7 +57,32 @@ impl<'m> Builder<'m> {
                             None => value,
                         }
                     }
-                    _ => value,
+                    BackendTy::Literal(_)
+                    | BackendTy::Unique(..)
+                    | BackendTy::Num(_)
+                    | BackendTy::Bool
+                    | BackendTy::Char
+                    | BackendTy::Str
+                    | BackendTy::Bytes
+                    | BackendTy::Decimal
+                    | BackendTy::BigInt
+                    | BackendTy::Array(_)
+                    | BackendTy::Map(..)
+                    | BackendTy::Set(_)
+                    | BackendTy::Range(_)
+                    | BackendTy::ClassObject(_)
+                    | BackendTy::Generator(_)
+                    | BackendTy::AsyncGenerator(_)
+                    | BackendTy::Task(_)
+                    | BackendTy::TaskHandle(_)
+                    | BackendTy::Class(..)
+                    | BackendTy::Record(_)
+                    | BackendTy::Enum(..)
+                    | BackendTy::Fn(_)
+                    | BackendTy::Nullable(_)
+                    | BackendTy::Void
+                    | BackendTy::Never
+                    | BackendTy::Dynamic(_) => value,
                 })
             }
             vn_tir::TirArrayEl::Spread(x) => self.lower_expr(x),
@@ -222,7 +247,32 @@ impl<'m> Builder<'m> {
         let mut vals = Vec::with_capacity(xs.len());
         let held: Vec<BackendTy> = match ty {
             BackendTy::Tuple(list) => self.tir.types.get_list(list).to_vec(),
-            _ => Vec::new(),
+            BackendTy::Literal(_)
+            | BackendTy::Unique(..)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Class(..)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(..)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => Vec::new(),
         };
         for (at, x) in xs.iter().enumerate() {
             let value = self.lower_expr(x)?;

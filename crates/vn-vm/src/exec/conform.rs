@@ -89,6 +89,18 @@ pub(crate) fn stamp_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
     }
 }
 
+pub(crate) fn merge_type_args_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [outer, own] = args else {
+        return Err(mismatch("merge-type-args: expected two tokens".to_string()));
+    };
+    match ctx.boundary_mut() {
+        Some(boundary) => boundary.merge_type_args(*outer, *own),
+        None => Err(mismatch(
+            "merge-type-args: this context has no heap".to_string(),
+        )),
+    }
+}
+
 pub(crate) fn type_args_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let [receiver, desc, token, witnesses @ ..] = args else {
         return Err(mismatch("type-args: missing type descriptor".to_string()));

@@ -36,6 +36,10 @@ pub struct TirFunction {
     pub force_inline: bool,
 
     pub type_args_param: Option<u32>,
+
+    pub type_captures: Vec<u32>,
+
+    pub type_scopes: Vec<crate::ParamOwner>,
 }
 
 impl TirFunction {

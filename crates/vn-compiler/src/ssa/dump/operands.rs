@@ -16,8 +16,7 @@ pub(super) fn val(v: Value) -> String {
 
 pub(super) fn ty(t: BackendTy) -> &'static str {
     match t {
-        BackendTy::Unique(..)
-            | BackendTy::Literal(_) => ty(t.representation()),
+        BackendTy::Unique(..) | BackendTy::Literal(_) => ty(t.representation()),
         BackendTy::Num(vn_core::NumKind::Int(_)) => vn_core::LangPrimitive::INT.name(),
         BackendTy::Num(vn_core::NumKind::Float(_)) => vn_core::LangPrimitive::FLOAT.name(),
         BackendTy::Bool => vn_core::LangPrimitive::Bool.name(),

@@ -59,7 +59,33 @@ pub(super) fn make_variant(
 ) -> TirExpr {
     let ty = match ty.representation() {
         BackendTy::Enum(id, _) if id == enum_id => ty.representation(),
-        _ => BackendTy::enumeration(enum_id),
+        BackendTy::Literal(_)
+        | BackendTy::Unique(..)
+        | BackendTy::Num(_)
+        | BackendTy::Bool
+        | BackendTy::Char
+        | BackendTy::Str
+        | BackendTy::Bytes
+        | BackendTy::Decimal
+        | BackendTy::BigInt
+        | BackendTy::Array(_)
+        | BackendTy::Map(..)
+        | BackendTy::Set(_)
+        | BackendTy::Range(_)
+        | BackendTy::ClassObject(_)
+        | BackendTy::Generator(_)
+        | BackendTy::AsyncGenerator(_)
+        | BackendTy::Task(_)
+        | BackendTy::TaskHandle(_)
+        | BackendTy::Tuple(_)
+        | BackendTy::Class(..)
+        | BackendTy::Record(_)
+        | BackendTy::Enum(..)
+        | BackendTy::Fn(_)
+        | BackendTy::Nullable(_)
+        | BackendTy::Void
+        | BackendTy::Never
+        | BackendTy::Dynamic(_) => BackendTy::enumeration(enum_id),
     };
     TirExpr {
         kind: TirExprKind::MakeVariant { args },

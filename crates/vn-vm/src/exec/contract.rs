@@ -94,6 +94,10 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         crate::exec::conform::type_args_native,
     ),
     (
+        vn_core::runtime_ops::RuntimeOp::MergeTypeArgs,
+        crate::exec::conform::merge_type_args_native,
+    ),
+    (
         vn_core::runtime_ops::RuntimeOp::ParseCsvTyped,
         crate::exec::conform::parse_csv_typed_native,
     ),
@@ -426,6 +430,10 @@ impl Boundary for ExecCtx {
         witnesses: &[VmValue],
     ) -> Result<(String, Vec<VmValue>), NativeError> {
         crate::exec::reified::close(&self.heap, desc, sources, witnesses)
+    }
+
+    fn merge_type_args(&mut self, outer: VmValue, own: VmValue) -> NativeFnResult {
+        crate::exec::reified::merge_type_args(&self.heap, outer, own)
     }
 
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult {

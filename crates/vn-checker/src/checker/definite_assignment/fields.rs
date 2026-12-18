@@ -104,7 +104,8 @@ impl<'r> Checker<'r> {
         }
         let mut once: FxHashSet<Atom> = FxHashSet::default();
         let mut initialized: FxHashSet<Atom> = FxHashSet::default();
-        let mut declared: rustc_hash::FxHashMap<Atom, SourceRange> = rustc_hash::FxHashMap::default();
+        let mut declared: rustc_hash::FxHashMap<Atom, SourceRange> =
+            rustc_hash::FxHashMap::default();
         for member in &class.body {
             let (key, init, modifiers, key_range) = match member {
                 ClassMember::Property {

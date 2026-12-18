@@ -329,9 +329,7 @@ impl<'m> Builder<'m> {
             vn_tir::BackendTy::Nullable(_) | vn_tir::BackendTy::Dynamic(_)
         );
         let precise = match &arg.kind {
-            vn_tir::TirExprKind::Cast { operand }
-                if boxed && !operand.ty.remembers_its_type() =>
-            {
+            vn_tir::TirExprKind::Cast { operand } if boxed && !operand.ty.remembers_its_type() => {
                 operand.as_ref()
             }
             vn_tir::TirExprKind::IntLit(_)

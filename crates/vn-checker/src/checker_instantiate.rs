@@ -127,6 +127,17 @@ impl Checker<'_> {
         open: &[Arc<str>],
         bind: &BindResult,
     ) -> Option<Type> {
+        self.instantiate_function_chosen(generic, target, open, bind)
+            .map(|(instance, _)| instance)
+    }
+
+    pub(crate) fn instantiate_function_chosen(
+        &mut self,
+        generic: Type,
+        target: Type,
+        open: &[Arc<str>],
+        bind: &BindResult,
+    ) -> Option<(Type, Vec<Type>)> {
         let signature = self.generic_signature(generic)?;
         let expected = self.only_function_member(target)?;
         if !expected.type_params.is_empty() {
@@ -181,6 +192,7 @@ impl Checker<'_> {
                 return None;
             }
         }
+        let chosen: Vec<Type> = names.iter().map(|name| mapping[name]).collect();
         let mut concrete = signature;
         concrete.type_params = Vec::new();
         concrete.type_param_defaults = Vec::new();
@@ -190,6 +202,9 @@ impl Checker<'_> {
         }
         concrete.return_type =
             map_generics_cached(self, &Type::resolved(concrete.return_type), &mapping).0;
-        Some(Type::fn_(concrete, &mut *Arc::make_mut(&mut self.ty_table)))
+        Some((
+            Type::fn_(concrete, &mut *Arc::make_mut(&mut self.ty_table)),
+            chosen,
+        ))
     }
 }

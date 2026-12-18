@@ -25,6 +25,11 @@ function around<T>(value: T): unknown {
     return [value]
 }
 
+function wrapped2<T>(_value: T, _count: int): unknown {
+    const out: T[] = []
+    return out
+}
+
 function relay<U>(): unknown {
     return make<U>()
 }
@@ -119,9 +124,16 @@ await describe("a generic function knows its type arguments", async () => {
         }
     });
 
-    await it("a caller that cannot say leaves the type unclaimed", async () => {
+    await it("a function used as a value is bound to the type it was instantiated at", async () => {
         const held: (value: int) => unknown = filled;
-        expect(ask(held(1))).toBe("false false");
-        expect(ask([1, 2].map(filled)[0])).toBe("false false");
+        expect(ask(held(1))).toBe("false true");
+        expect(ask([1, 2].map(filled)[0])).toBe("false true");
+    });
+
+    await it("a pipeline instantiates the function it feeds", async () => {
+        expect(ask(1 |> around)).toBe("false true")
+        expect(ask("x" |> around)).toBe("true false")
+        expect(ask(1 |> wrapped2(_, 2))).toBe("false true")
+        expect(ask("x" |> wrapped2(_, 2))).toBe("true false")
     });
 });

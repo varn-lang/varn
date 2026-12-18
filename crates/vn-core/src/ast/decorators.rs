@@ -391,9 +391,17 @@ impl<'a> From<&'a super::FunctionDecl> for GenericShape<'a> {
 }
 
 pub fn takes_type_args(shape: GenericShape<'_>, arena: &AstArena, interner: &AtomInterner) -> bool {
-    !shape.type_params.is_empty()
+    takes_type_args_within(shape, false, arena, interner)
+}
+
+pub fn takes_type_args_within(
+    shape: GenericShape<'_>,
+    outer_generic: bool,
+    arena: &AstArena,
+    interner: &AtomInterner,
+) -> bool {
+    (!shape.type_params.is_empty() || outer_generic)
         && !shape.is_declare
-        && !shape.params.iter().any(|p| p.is_rest)
         && shape
             .decorators
             .iter()

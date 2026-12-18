@@ -332,18 +332,34 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         let info = EnumInfo {
             name: f.name.clone(),
             fields: super::enums::enum_fields(
-                f.members
-                    .iter()
-                    .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
+                f.members.iter().map(|m| {
+                    (
+                        m.kind,
+                        &m.name,
+                        &m.ty,
+                        m.offset,
+                        m.is_static,
+                        m.is_abstract,
+                        m.takes_type_args,
+                    )
+                }),
                 &bind.ty_table,
                 &bind.interner,
                 tt,
                 &names,
             ),
             members: super::enums::enum_members(
-                f.members
-                    .iter()
-                    .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
+                f.members.iter().map(|m| {
+                    (
+                        m.kind,
+                        &m.name,
+                        &m.ty,
+                        m.offset,
+                        m.is_static,
+                        m.is_abstract,
+                        m.takes_type_args,
+                    )
+                }),
                 &bind.ty_table,
                 &bind.interner,
                 tt,
@@ -362,7 +378,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
                             name: &m.name,
                             ty: &m.ty,
                             optional: false,
-                            takes_type_args: false,
+                            takes_type_args: m.takes_type_args,
                         }),
                     &bind.ty_table,
                     &bind.interner,

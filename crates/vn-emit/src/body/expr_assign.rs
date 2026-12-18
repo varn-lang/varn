@@ -37,7 +37,8 @@ impl<'a> FnEmitter<'a> {
         if let Some(extension) = extension
             && let Some(method) = vn_core::capability::binary_operator_method(op)
         {
-            return self.operator_call(method, extension, current, Some(v), place, span);
+            let key = source.map(|e| e.index());
+            return self.operator_call(method, extension, current, Some(v), place, span, key);
         }
         let (lhs, rhs, ty) = self.coerce_binary_operands(op, current, v, place);
         TirExpr {
@@ -95,9 +96,15 @@ impl<'a> FnEmitter<'a> {
         ty: BackendTy,
         span: Span,
     ) -> TirExpr {
-        let mangled = self.m.desugar.extension_set_members
-            [&self.ast_arena.expr(target).range.start.offset]
-            .clone();
+        let at = self.ast_arena.expr(target).range.start.offset;
+        let mangled = self.m.desugar.extension_set_members[&at].clone();
+        let token = self
+            .m
+            .desugar
+            .setter_type_args
+            .get(&at)
+            .cloned()
+            .map(|received| TirArg::Expr(self.type_args_of_chosen(received)));
         let recv = self.lower_expr(match &self.ast_arena.expr(target).kind {
             vn_core::ast::ExprKind::Member { object, .. } => *object,
             vn_core::ast::ExprKind::IntLiteral { .. }
@@ -147,7 +154,7 @@ impl<'a> FnEmitter<'a> {
             kind: TirExprKind::ExtensionCall {
                 func: mangled,
                 recv: Box::new(recv),
-                args: vec![TirArg::Expr(v)],
+                args: std::iter::once(TirArg::Expr(v)).chain(token).collect(),
             },
             ty,
             res: Resolution::None,

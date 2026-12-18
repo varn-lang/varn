@@ -215,7 +215,7 @@ impl<'a> FnEmitter<'a> {
             let ty = match param {
                 BackendTy::Nullable(_) | BackendTy::Dynamic(_) => *param,
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

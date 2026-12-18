@@ -268,12 +268,7 @@ impl<'r> Checker<'r> {
             ]
             .into_iter()
             .find_map(|kind| view.type_members(kind, name, origin.as_deref()))
-            .and_then(|members| {
-                    members
-                        .iter()
-                        .find(|m| m.name.as_ref() == field)
-                        .cloned()
-                })
+            .and_then(|members| members.iter().find(|m| m.name.as_ref() == field).cloned())
             {
                 let at = vn_core::source::SourceLocation::new(
                     member.line + 1,

@@ -7,7 +7,6 @@ mod contextual;
 mod control;
 mod data_fields;
 mod destructure_assign;
-mod unknown_use;
 mod erased_args;
 mod exhaustiveness;
 mod is_target;
@@ -22,6 +21,7 @@ mod operator_capability;
 mod ops;
 mod pattern_cover;
 mod pattern_matrix;
+mod unknown_use;
 mod value_update;
 
 use crate::checker::recorder::Recorder;

@@ -187,7 +187,7 @@ impl<'a> FnEmitter<'a> {
                 BackendTy::Array(e) => self.tt.get(e),
                 BackendTy::Str => BackendTy::Str,
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

@@ -198,10 +198,9 @@ impl TypeLayout {
             | RuntimeKind::Range
             | RuntimeKind::Enum
             | RuntimeKind::TaskHandle => Self::new(8, 8, ScalarRepr::Ref),
-            RuntimeKind::Null
-            | RuntimeKind::Str
-            | RuntimeKind::Opaque
-            | RuntimeKind::Unique => Self::BOXED,
+            RuntimeKind::Null | RuntimeKind::Str | RuntimeKind::Opaque | RuntimeKind::Unique => {
+                Self::BOXED
+            }
         }
     }
 }

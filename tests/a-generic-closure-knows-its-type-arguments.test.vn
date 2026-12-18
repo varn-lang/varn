@@ -1,0 +1,83 @@
+import { describe, it, expect } from "std:test";
+
+function ask(value: unknown): str {
+    return `${value is str[]} ${value is int[]}`
+}
+
+function captured<T>(): unknown {
+    const make = (): unknown => {
+        const out: T[] = []
+        return out
+    }
+    return make()
+}
+
+function nested<T>(): unknown {
+    const outer = (): unknown => {
+        const inner = (): unknown => {
+            const out: T[] = []
+            return out
+        }
+        return inner()
+    }
+    return outer()
+}
+
+function both<T>(): str {
+    const pair = <U>(): str => {
+        const left: T[] = []
+        const right: U[] = []
+        return `${ask(left)} ${ask(right)}`
+    }
+    return pair<int>()
+}
+
+function local<T>(): unknown {
+    function build<U>(): unknown {
+        const out: U[] = []
+        return out
+    }
+    return build<T>()
+}
+
+function localRest<T>(...more: int[]): str {
+    function build<U>(..._others: int[]): unknown {
+        const out: U[] = []
+        return out
+    }
+    return `${ask(build<T>(1))} ${more.length}`
+}
+
+const own = <T>(): unknown => {
+    const out: T[] = []
+    return out
+}
+
+const ownRest = <T>(...more: int[]): unknown => {
+    const out: T[] = []
+    return more.length > 0 ? out : null
+}
+
+await describe("a generic closure knows its type arguments", async () => {
+    await it("reads the arguments of the function that encloses it", async () => {
+        expect(ask(captured<str>())).toBe("true false")
+        expect(ask(captured<int>())).toBe("false true")
+        expect(ask(nested<str>())).toBe("true false")
+        expect(ask(nested<int>())).toBe("false true")
+    })
+
+    await it("combines its own arguments with the enclosing ones", async () => {
+        expect(both<str>()).toBe("true false false true")
+        expect(both<int>()).toBe("false true false true")
+    })
+
+    await it("a local generic function and a generic arrow take their own", async () => {
+        expect(ask(local<str>())).toBe("true false")
+        expect(ask(local<int>())).toBe("false true")
+        expect(ask(own<str>())).toBe("true false")
+        expect(ask(own<int>())).toBe("false true")
+        expect(localRest<str>(1, 2)).toBe("true false 2")
+        expect(ask(ownRest<int>(1, 2, 3))).toBe("false true")
+        expect(ask(ownRest<str>(1))).toBe("true false")
+    })
+})

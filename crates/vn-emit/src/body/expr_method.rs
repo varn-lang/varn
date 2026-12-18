@@ -195,6 +195,14 @@ impl<'a> FnEmitter<'a> {
 
     fn hands_type_args(&self, res: &Resolution, recv: BackendTy, call: Option<AstId>) -> bool {
         if let Resolution::VtableSlot(slot) = res {
+            if let BackendTy::Enum(id, _) = recv.non_nullable(self.tt) {
+                return self
+                    .m
+                    .enums
+                    .get(id.0 as usize)
+                    .and_then(|info| info.member_at(*slot))
+                    .is_some_and(|method| method.takes_type_args);
+            }
             return self
                 .class_of(recv)
                 .and_then(|ci| ci.method_at(*slot))
@@ -326,10 +334,11 @@ impl<'a> FnEmitter<'a> {
         arg: Option<ExprId>,
         ty: BackendTy,
         span: Span,
+        key: AstId,
     ) -> TirExpr {
         let recv = self.lower_expr(recv);
         let arg = arg.map(|a| self.lower_expr(a));
-        self.operator_call(method, extension, recv, arg, ty, span)
+        self.operator_call(method, extension, recv, arg, ty, span, Some(key))
     }
 
     pub(super) fn operator_call(
@@ -340,9 +349,17 @@ impl<'a> FnEmitter<'a> {
         arg: Option<TirExpr>,
         ty: BackendTy,
         span: Span,
+        key: Option<AstId>,
     ) -> TirExpr {
         use vn_core::capability::OperatorShape;
-        let args = arg.map(|a| vec![TirArg::Expr(a)]).unwrap_or_default();
+        let mut args: Vec<TirArg> = arg.map(|a| vec![TirArg::Expr(a)]).unwrap_or_default();
+        if extension.is_some()
+            && let Some(received) = key
+                .and_then(|key| self.m.desugar.operator_type_args.get(&key))
+                .cloned()
+        {
+            args.push(TirArg::Expr(self.type_args_of_chosen(received)));
+        }
         let name: Arc<str> = Arc::from(method.method);
         match method.shape {
             OperatorShape::Value => self.operator_member(extension, recv, name, args, ty, span),

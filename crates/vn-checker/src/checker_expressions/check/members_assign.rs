@@ -152,6 +152,13 @@ impl<'r> Checker<'r> {
             prop_name,
             bind,
         ) {
+            if let Some(received) = super::super::members::member_util::extension_site_args(
+                self, bind, &mangled, &non_null,
+            ) {
+                rec.desugar
+                    .setter_type_args
+                    .insert(target_range.start.offset, received);
+            }
             rec.desugar
                 .extension_set_members
                 .insert(target_range.start.offset, mangled);
@@ -348,10 +355,9 @@ impl<'r> Checker<'r> {
                 .as_deref()
                 .and_then(|class| bind.get_class_entry(class))
                 .is_some_and(|entry| {
-                    entry
-                        .members
-                        .iter()
-                        .any(|m| m.name.as_ref() == field && !m.is_static && m.is_declared_by(entry))
+                    entry.members.iter().any(|m| {
+                        m.name.as_ref() == field && !m.is_static && m.is_declared_by(entry)
+                    })
                 })
     }
 }

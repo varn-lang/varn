@@ -113,7 +113,7 @@ pub(super) fn check_res(
     let receiver_class = |recv: &TirExpr| match recv.ty.non_nullable(&m.types) {
         BackendTy::Class(c, _) => Some(c),
         BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+        | BackendTy::Literal(_)
         | BackendTy::Num(_)
         | BackendTy::Bool
         | BackendTy::Char
@@ -173,7 +173,7 @@ pub(super) fn check_res(
                                 })
                             }
                             BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                            | BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
                             | BackendTy::Char
@@ -244,7 +244,7 @@ pub(super) fn check_res(
                                 })
                             }
                             BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                            | BackendTy::Literal(_)
                             | BackendTy::Num(_)
                             | BackendTy::Bool
                             | BackendTy::Char

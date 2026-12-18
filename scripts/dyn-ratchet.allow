@@ -88,14 +88,12 @@ std/ui/responsive.vn|type parameter|12|0|10
 std/ui/responsive.vn|union|1|0|1
 std/ui/state.vn|type parameter|7|0|6
 std/ui/style.vn|type parameter|0|0|1
-std/ui/widget/bound.vn|runtime|2|0|0
 std/ui/widget/bound.vn|type parameter|3|0|3
 std/ui/widget/bound.vn|union|2|0|2
 std/ui/widget/box.vn|type parameter|0|0|4
 std/ui/widget/box.vn|union|1|0|0
 std/ui/widget/choice.vn|type parameter|0|0|4
 std/ui/widget/choice.vn|union|6|0|2
-std/ui/widget/controls.vn|runtime|1|0|0
 std/ui/widget/controls.vn|type parameter|0|0|1
 std/ui/widget/controls.vn|union|3|0|1
 std/ui/widget/data.vn|type parameter|2|0|4
@@ -118,6 +116,9 @@ tests/a-declaration-shadows-a-core-name.test.vn|interface|3|0|1
 tests/a-declaration-shadows-a-core-name.test.vn|type parameter|0|0|1
 tests/a-fault-happens-where-it-is-written.test.vn|runtime|0|0|3
 tests/a-fault-happens-where-it-is-written.test.vn|type parameter|0|0|1
+tests/a-fixed-width-scalar-keeps-its-type.test.vn|declared|37|0|19
+tests/a-fixed-width-scalar-keeps-its-type.test.vn|type parameter|1|0|3
+tests/a-fixed-width-scalar-keeps-its-type.test.vn|union|3|0|1
 tests/a-generic-call-with-an-unknown-target.test.vn|declared|2|0|2
 tests/a-generic-call-with-an-unknown-target.test.vn|interface|6|0|2
 tests/a-generic-call-with-an-unknown-target.test.vn|type parameter|0|0|1
@@ -125,9 +126,11 @@ tests/a-generic-cast-checks-its-type-argument.test.vn|declared|12|0|2
 tests/a-generic-cast-checks-its-type-argument.test.vn|runtime|0|0|1
 tests/a-generic-cast-checks-its-type-argument.test.vn|type parameter|15|0|1
 tests/a-generic-cast-checks-its-type-argument.test.vn|union|2|0|0
-tests/a-generic-function-knows-its-type-arguments.test.vn|declared|43|0|17
+tests/a-generic-closure-knows-its-type-arguments.test.vn|declared|20|0|11
+tests/a-generic-closure-knows-its-type-arguments.test.vn|type parameter|0|0|1
+tests/a-generic-function-knows-its-type-arguments.test.vn|declared|53|0|22
 tests/a-generic-function-knows-its-type-arguments.test.vn|runtime|1|0|1
-tests/a-generic-function-knows-its-type-arguments.test.vn|type parameter|1|0|4
+tests/a-generic-function-knows-its-type-arguments.test.vn|type parameter|3|0|7
 tests/a-generic-method-knows-its-type-arguments.test.vn|declared|14|0|4
 tests/a-generic-method-knows-its-type-arguments.test.vn|type parameter|0|0|1
 tests/a-generic-type-declared-in-a-function.test.vn|declared|7|0|2
@@ -135,13 +138,27 @@ tests/a-generic-type-declared-in-a-function.test.vn|type parameter|4|0|6
 tests/a-hot-loop-hands-back-to-the-interpreter.test.vn|type parameter|0|0|1
 tests/a-loop-entered-midway-keeps-its-bounds.test.vn|runtime|1|0|1
 tests/a-loop-entered-midway-keeps-its-bounds.test.vn|type parameter|0|0|1
+tests/a-nominal-instance-answers-its-type-arguments.test.vn|declared|33|0|13
+tests/a-nominal-instance-answers-its-type-arguments.test.vn|runtime|6|0|2
+tests/a-nominal-instance-answers-its-type-arguments.test.vn|type parameter|13|0|14
 tests/a-parsed-array-keeps-its-element-type.test.vn|declared|3|0|1
 tests/a-parsed-array-keeps-its-element-type.test.vn|runtime|4|0|1
 tests/a-parsed-array-keeps-its-element-type.test.vn|type parameter|2|0|1
+tests/a-recursive-type-has-one-identity.test.vn|declared|4|0|4
+tests/a-recursive-type-has-one-identity.test.vn|runtime|0|0|1
+tests/a-recursive-type-has-one-identity.test.vn|type parameter|0|0|1
+tests/a-rest-function-knows-its-type-arguments.test.vn|declared|21|0|6
+tests/a-rest-function-knows-its-type-arguments.test.vn|type parameter|0|0|1
+tests/a-static-field-can-hold-a-closure.test.vn|type parameter|0|0|1
 tests/a-struct-can-be-built-without-naming-it.test.vn|type parameter|1|0|1
+tests/a-struct-literal-is-sealed-with-its-type-arguments.test.vn|declared|25|0|10
+tests/a-struct-literal-is-sealed-with-its-type-arguments.test.vn|type parameter|8|0|8
 tests/a-template-writes-each-value-once.test.vn|type parameter|0|0|1
 tests/a-type-stamp-in-a-hot-loop.test.vn|declared|10|0|7
 tests/a-type-stamp-in-a-hot-loop.test.vn|type parameter|2|0|4
+tests/a-unique-type-answers-its-own-type.test.vn|declared|15|0|9
+tests/a-unique-type-answers-its-own-type.test.vn|type parameter|0|0|1
+tests/a-unique-type-answers-its-own-type.test.vn|union|5|0|1
 tests/advanced-enums.test.vn|type parameter|2|0|3
 tests/advanced-generics.test.vn|type parameter|43|0|20
 tests/advanced-higher-order.test.vn|declared|1|0|1
@@ -149,6 +166,9 @@ tests/advanced-higher-order.test.vn|type parameter|33|0|18
 tests/algebraic-identities.test.vn|type parameter|0|0|1
 tests/alias-of-imported-class.test.vn|runtime|1|0|0
 tests/alias-of-imported-class.test.vn|type parameter|0|0|1
+tests/an-enum-and-an-extension-know-their-type-arguments.test.vn|boxed|3|0|3
+tests/an-enum-and-an-extension-know-their-type-arguments.test.vn|declared|24|0|12
+tests/an-enum-and-an-extension-know-their-type-arguments.test.vn|type parameter|2|0|3
 tests/an-imported-generic-keeps-its-type-when-inlined.test.vn|declared|7|0|2
 tests/an-imported-generic-keeps-its-type-when-inlined.test.vn|type parameter|4|0|1
 tests/an-inherited-constructor-runs-once.test.vn|type parameter|0|0|1
@@ -366,9 +386,10 @@ tests/extension-async-generator.test.vn|declared|2|0|0
 tests/extension-async-generator.test.vn|runtime|1|0|1
 tests/extension-async-generator.test.vn|type parameter|0|0|1
 tests/extension-constraints.test.vn|type parameter|5|0|3
+tests/extension-method-values.test.vn|boxed|1|0|1
 tests/extension-method-values.test.vn|declared|1|0|0
 tests/extension-method-values.test.vn|runtime|1|0|1
-tests/extension-method-values.test.vn|type parameter|1|0|2
+tests/extension-method-values.test.vn|type parameter|2|0|3
 tests/extension-receiver-patterns.test.vn|type parameter|2|0|2
 tests/extension-targets.test.vn|type parameter|0|0|1
 tests/extensions-across-modules.test.vn|type parameter|0|0|1
@@ -470,7 +491,7 @@ tests/gpu-compute.test.vn|type parameter|0|0|1
 tests/handled-task-rejections.test.vn|runtime|0|0|2
 tests/handled-task-rejections.test.vn|type parameter|0|0|1
 tests/heap-values-are-references.test.vn|type parameter|0|0|1
-tests/higher-order-generics.test.vn|type parameter|11|0|11
+tests/higher-order-generics.test.vn|type parameter|13|0|13
 tests/homonymous-variants.test.vn|type parameter|0|0|1
 tests/http-client-framing.test.vn|type parameter|0|0|1
 tests/http-client-framing.test.vn|union|16|0|0
@@ -563,7 +584,7 @@ tests/is-narrows-a-generic-class.test.vn|runtime|1|0|0
 tests/is-narrows-a-generic-class.test.vn|type parameter|7|0|7
 tests/is-narrows-a-generic-class.test.vn|union|6|0|2
 tests/is-tests-a-number-width.test.vn|boxed|2|0|0
-tests/is-tests-a-number-width.test.vn|declared|16|0|3
+tests/is-tests-a-number-width.test.vn|declared|24|0|7
 tests/is-tests-a-number-width.test.vn|type parameter|0|0|1
 tests/is-tests-a-number-width.test.vn|union|6|0|2
 tests/is-tests-identity.test.vn|declared|10|0|4
@@ -572,7 +593,6 @@ tests/is-tests-identity.test.vn|type parameter|0|0|1
 tests/is-tests-the-whole-type.test.vn|declared|35|0|8
 tests/is-tests-the-whole-type.test.vn|type parameter|0|0|1
 tests/is-tests-the-whole-type.test.vn|union|3|0|1
-tests/is-type-tests.test.vn|runtime|1|0|0
 tests/is-type-tests.test.vn|type parameter|3|0|4
 tests/is-type-tests.test.vn|union|31|0|9
 tests/isolates-load-modules-concurrently.test.vn|type parameter|0|0|1

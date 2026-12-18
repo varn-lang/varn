@@ -202,6 +202,11 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         let mut describer = self.describer();
         let desc = describer.describe(node_ty)?;
+        if describer.unreified_own {
+            return Err(crate::OptError::Unsupported(
+                "a function that a decorator or `@parallel` replaces cannot test or cast against its own type parameter: the call's type arguments do not reach it",
+            ));
+        }
         let Some(sources) = self.type_sources(&describer)? else {
             return Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &[], ty, op_id));
         };
@@ -349,6 +354,18 @@ impl<'m> Builder<'m> {
             .running_function()
             .filter(|function| function.type_args_param.is_some())
             .map(|function| Arc::from(vn_tir::package::declared_name(&function.name)));
+        if let Some(function) = self
+            .running_function()
+            .filter(|function| !function.type_scopes.is_empty())
+        {
+            describer.scopes = function.type_scopes.clone();
+        }
+        describer.untokened = self
+            .running_function()
+            .filter(|function| {
+                function.type_args_param.is_none() && function.type_scopes.is_empty()
+            })
+            .map(|function| Arc::from(vn_tir::package::declared_name(&function.name)));
         describer
     }
 
@@ -361,17 +378,43 @@ impl<'m> Builder<'m> {
         } else {
             self.null_value()
         };
-        let slot = self
-            .running_function()
-            .and_then(|function| function.type_args_param)
-            .filter(|_| describer.uses_type_args);
-        let token = match slot {
-            Some(slot) => self.lower_expr(&vn_tir::TirExpr {
+        let chain: Vec<vn_tir::Resolution> = match self.running_function() {
+            Some(function) if describer.uses_type_args => function
+                .type_args_param
+                .map(vn_tir::Resolution::Param)
+                .into_iter()
+                .chain(
+                    function
+                        .type_captures
+                        .iter()
+                        .copied()
+                        .map(vn_tir::Resolution::Upvalue),
+                )
+                .collect(),
+            Some(_) | None => Vec::new(),
+        };
+        let mut token = None;
+        for res in chain.into_iter().rev() {
+            let own = self.lower_expr(&vn_tir::TirExpr {
                 kind: TirExprKind::Var,
                 ty: BackendTy::Dynamic(DynReason::Boxed),
-                res: vn_tir::Resolution::Param(slot),
+                res,
                 span: vn_tir::Span::EMPTY,
-            })?,
+            })?;
+            token = Some(match token {
+                None => own,
+                Some(outer) => self.emit(
+                    SsaOp::CallNativeOp {
+                        object: outer,
+                        args: vec![own],
+                        op_id: vn_core::runtime_ops::RuntimeOp::MergeTypeArgs.id(),
+                    },
+                    BackendTy::Dynamic(DynReason::Boxed),
+                ),
+            });
+        }
+        let token = match token {
+            Some(token) => token,
             None => self.null_value(),
         };
         Ok(Some([receiver, token]))

@@ -17,14 +17,64 @@ impl BackendTy {
     pub const fn class_id(self) -> Option<super::ClassId> {
         match self {
             Self::Class(id, _) => Some(id),
-            _ => None,
+            Self::Literal(_)
+            | Self::Unique(..)
+            | Self::Num(_)
+            | Self::Bool
+            | Self::Char
+            | Self::Str
+            | Self::Bytes
+            | Self::Decimal
+            | Self::BigInt
+            | Self::Array(_)
+            | Self::Map(..)
+            | Self::Set(_)
+            | Self::Range(_)
+            | Self::ClassObject(_)
+            | Self::Generator(_)
+            | Self::AsyncGenerator(_)
+            | Self::Task(_)
+            | Self::TaskHandle(_)
+            | Self::Tuple(_)
+            | Self::Enum(..)
+            | Self::Record(_)
+            | Self::Fn(_)
+            | Self::Nullable(_)
+            | Self::Void
+            | Self::Never
+            | Self::Dynamic(_) => None,
         }
     }
 
     pub const fn enum_id(self) -> Option<super::EnumId> {
         match self {
             Self::Enum(id, _) => Some(id),
-            _ => None,
+            Self::Literal(_)
+            | Self::Unique(..)
+            | Self::Num(_)
+            | Self::Bool
+            | Self::Char
+            | Self::Str
+            | Self::Bytes
+            | Self::Decimal
+            | Self::BigInt
+            | Self::Array(_)
+            | Self::Map(..)
+            | Self::Set(_)
+            | Self::Range(_)
+            | Self::ClassObject(_)
+            | Self::Generator(_)
+            | Self::AsyncGenerator(_)
+            | Self::Task(_)
+            | Self::TaskHandle(_)
+            | Self::Tuple(_)
+            | Self::Class(..)
+            | Self::Record(_)
+            | Self::Fn(_)
+            | Self::Nullable(_)
+            | Self::Void
+            | Self::Never
+            | Self::Dynamic(_) => None,
         }
     }
 
@@ -119,8 +169,9 @@ impl BackendTy {
     fn exact_field_kind(self, types: &TyTable) -> Option<vn_core::RuntimeKind> {
         use vn_core::RuntimeKind as T;
         match self {
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_) => self.representation().exact_field_kind(types),
+            BackendTy::Unique(..) | BackendTy::Literal(_) => {
+                self.representation().exact_field_kind(types)
+            }
             BackendTy::Num(k) => Some(T::storage_of_num(k)),
             BackendTy::Bool => Some(T::Bool),
             BackendTy::Str => Some(T::Str),

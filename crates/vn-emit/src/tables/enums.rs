@@ -31,7 +31,17 @@ pub(super) fn build_enums(
                         .get(name)
                         .into_iter()
                         .flatten()
-                        .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
+                        .map(|m| {
+                            (
+                                m.kind,
+                                &m.name,
+                                &m.ty,
+                                m.offset,
+                                m.is_static,
+                                m.is_abstract,
+                                m.takes_type_args,
+                            )
+                        }),
                     table,
                     interner,
                     tt,
@@ -43,7 +53,17 @@ pub(super) fn build_enums(
                         .get(name)
                         .into_iter()
                         .flatten()
-                        .map(|m| (m.kind, &m.name, &m.ty, m.offset, m.is_static, m.is_abstract)),
+                        .map(|m| {
+                            (
+                                m.kind,
+                                &m.name,
+                                &m.ty,
+                                m.offset,
+                                m.is_static,
+                                m.is_abstract,
+                                m.takes_type_args,
+                            )
+                        }),
                     table,
                     interner,
                     tt,
@@ -149,6 +169,7 @@ pub(super) fn enum_fields<'a>(
             u32,
             bool,
             bool,
+            bool,
         ),
     >,
     table: &CheckerTyTable,
@@ -157,7 +178,7 @@ pub(super) fn enum_fields<'a>(
     names: &dyn NameResolver,
 ) -> Vec<vn_tir::FieldInfo> {
     let mut ordered: Vec<_> = members
-        .filter(|(kind, _, _, _, is_static, is_abstract)| {
+        .filter(|(kind, _, _, _, is_static, is_abstract, _)| {
             !is_static
                 && !is_abstract
                 && match kind {
@@ -175,7 +196,7 @@ pub(super) fn enum_fields<'a>(
     ordered
         .into_iter()
         .enumerate()
-        .map(|(slot, (_, name, ty, _, _, _))| vn_tir::FieldInfo {
+        .map(|(slot, (_, name, ty, _, _, _, _))| vn_tir::FieldInfo {
             name: name.clone(),
             ty: lower_type(ty, table, interner, tt, names),
             slot: slot as u16,
@@ -205,6 +226,7 @@ pub(super) fn enum_members<'a>(
             u32,
             bool,
             bool,
+            bool,
         ),
     >,
     table: &CheckerTyTable,
@@ -216,18 +238,20 @@ pub(super) fn enum_members<'a>(
     let mut ordered: Vec<_> = members.collect();
     ordered.sort_by_key(|m| m.3);
     let mut out: Vec<VtableEntry> = Vec::new();
-    let push = |key: Arc<str>, sig: vn_tir::SigId, out: &mut Vec<VtableEntry>| {
-        if let Some(entry) = out.iter_mut().find(|e| e.name == key) {
-            entry.sig = sig;
-        } else {
-            out.push(VtableEntry {
-                name: key,
-                sig,
-                takes_type_args: false,
-            });
-        }
-    };
-    for (kind, name, ty, _, is_static, is_abstract) in ordered.iter().copied() {
+    let push =
+        |key: Arc<str>, sig: vn_tir::SigId, takes_type_args: bool, out: &mut Vec<VtableEntry>| {
+            if let Some(entry) = out.iter_mut().find(|e| e.name == key) {
+                entry.sig = sig;
+                entry.takes_type_args = takes_type_args;
+            } else {
+                out.push(VtableEntry {
+                    name: key,
+                    sig,
+                    takes_type_args,
+                });
+            }
+        };
+    for (kind, name, ty, _, is_static, is_abstract, takes_type_args) in ordered.iter().copied() {
         if is_static || is_abstract {
             continue;
         }
@@ -236,6 +260,7 @@ pub(super) fn enum_members<'a>(
                 push(
                     name.clone(),
                     intern_signature(ty, table, interner, tt, names),
+                    takes_type_args,
                     &mut out,
                 );
             }
@@ -246,7 +271,7 @@ pub(super) fn enum_members<'a>(
             | ClassMemberKind::Type(_) => {}
         }
     }
-    for (kind, name, ty, _, is_static, is_abstract) in ordered.iter().copied() {
+    for (kind, name, ty, _, is_static, is_abstract, _) in ordered.iter().copied() {
         if is_static || is_abstract {
             continue;
         }
@@ -255,6 +280,7 @@ pub(super) fn enum_members<'a>(
                 push(
                     Arc::from(AccessorKind::Get.key(name)),
                     accessor_signature(AccessorKind::Get, ty, table, interner, tt, names),
+                    false,
                     &mut out,
                 );
             }
@@ -262,6 +288,7 @@ pub(super) fn enum_members<'a>(
                 push(
                     Arc::from(AccessorKind::Set.key(name)),
                     accessor_signature(AccessorKind::Set, ty, table, interner, tt, names),
+                    false,
                     &mut out,
                 );
             }

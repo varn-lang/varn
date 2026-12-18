@@ -131,7 +131,6 @@ fn emit_class_in_scope(
             expr_table,
             types,
             out,
-            out.len() as u32,
             None,
             class_name.rsplit_once("::").map(|(outer, _)| outer),
         );
@@ -149,7 +148,6 @@ fn emit_class_in_scope(
             expr_table,
             types,
             out,
-            out.len() as u32,
             class_id,
             None,
         );

@@ -16,9 +16,9 @@ impl<'m> Builder<'m> {
         match op {
             TirUnOp::IsNull => match self.value_ty(v) {
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_) | BackendTy::Num(_) | BackendTy::Bool => {
-                    Ok(self.emit(SsaOp::ConstBool(false), BackendTy::Bool))
-                }
+                | BackendTy::Literal(_)
+                | BackendTy::Num(_)
+                | BackendTy::Bool => Ok(self.emit(SsaOp::ConstBool(false), BackendTy::Bool)),
                 BackendTy::Str
                 | BackendTy::Char
                 | BackendTy::Bytes
@@ -116,8 +116,7 @@ impl<'m> Builder<'m> {
     fn static_truthiness(&mut self, v: Value) -> Option<Value> {
         match self.value_ty(v) {
             BackendTy::Bool => Some(v),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_) => None,
+            BackendTy::Unique(..) | BackendTy::Literal(_) => None,
             BackendTy::Num(_)
             | BackendTy::Str
             | BackendTy::Array(_)
@@ -132,8 +131,7 @@ impl<'m> Builder<'m> {
             | BackendTy::Tuple(_)
             | BackendTy::Class(..) => Some(self.emit(SsaOp::ConstBool(true), BackendTy::Bool)),
             BackendTy::Nullable(inner) => match self.tir.types.get(inner) {
-                BackendTy::Unique(..)
-            | BackendTy::Literal(_) => None,
+                BackendTy::Unique(..) | BackendTy::Literal(_) => None,
                 BackendTy::Num(_)
                 | BackendTy::Str
                 | BackendTy::Array(_)
@@ -243,8 +241,9 @@ impl<'m> Builder<'m> {
             v
         };
         let from = match self.value_ty(v) {
-            literal @ BackendTy::Unique(..)
-            | literal @ BackendTy::Literal(_) => super::ops::numeric_domain(literal.representation()),
+            literal @ BackendTy::Unique(..) | literal @ BackendTy::Literal(_) => {
+                super::ops::numeric_domain(literal.representation())
+            }
             BackendTy::Num(vn_core::NumKind::Int(_)) => Some(D::Int),
             BackendTy::Num(vn_core::NumKind::Float(_)) => Some(D::Float),
             BackendTy::Bool

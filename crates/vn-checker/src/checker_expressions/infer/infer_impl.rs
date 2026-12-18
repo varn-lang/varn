@@ -273,6 +273,45 @@ impl<'r> Checker<'r> {
                 let res = self.infer_type(rec, right, bind);
                 self.cursor.in_pipeline_rhs = saved_pipeline;
                 self.cursor.pipeline_value_type = saved_pipe_ty;
+                if let Some(signature) = self.generic_signature(res)
+                    && let Some(first) = signature.params.first()
+                {
+                    let mut mapping: rustc_hash::FxHashMap<std::sync::Arc<str>, Type> =
+                        rustc_hash::FxHashMap::default();
+                    crate::checker_type_inferences::collect_type_inferences(
+                        &Type::resolved(first.ty),
+                        &lhs_ty,
+                        &signature.type_params,
+                        &mut mapping,
+                        &mut *std::sync::Arc::make_mut(&mut self.ty_table),
+                        &bind.interner,
+                    );
+                    let chosen = signature
+                        .type_params
+                        .iter()
+                        .map(|name| {
+                            mapping
+                                .get(name)
+                                .copied()
+                                .filter(|chosen| !chosen.is_error())
+                                .unwrap_or(Type::Undetermined)
+                        })
+                        .collect();
+                    let instance =
+                        crate::generic_substitution::map_generics_cached(self, &res, &mapping);
+                    rec.desugar.value_instances.insert(
+                        right.index(),
+                        vn_sem::output::ValueInstance {
+                            ty: instance,
+                            args: chosen,
+                        },
+                    );
+                    return crate::generic_substitution::map_generics_cached(
+                        self,
+                        &Type::resolved(signature.return_type),
+                        &mapping,
+                    );
+                }
                 match self.ty_table.get(res.0) {
                     TypeKind::Fn(fid) => {
                         Type::resolved(self.ty_table.get_function(fid).return_type)

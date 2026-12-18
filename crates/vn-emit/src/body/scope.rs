@@ -49,6 +49,7 @@ impl<'a> FnEmitter<'a> {
             yield_ty: BackendTy::Void,
             disposables: Vec::new(),
             place_target: false,
+            type_scope: None,
         }
     }
 
@@ -59,7 +60,7 @@ impl<'a> FnEmitter<'a> {
                     self.tt.get(yielded)
                 }
                 other @ BackendTy::Unique(..)
-            | other @ BackendTy::Literal(_)
+                | other @ BackendTy::Literal(_)
                 | other @ BackendTy::Num(_)
                 | other @ BackendTy::Bool
                 | other @ BackendTy::Char
@@ -88,7 +89,7 @@ impl<'a> FnEmitter<'a> {
             self.return_ty = match declared {
                 BackendTy::Task(result) => self.tt.get(result),
                 other @ BackendTy::Unique(..)
-            | other @ BackendTy::Literal(_)
+                | other @ BackendTy::Literal(_)
                 | other @ BackendTy::Num(_)
                 | other @ BackendTy::Bool
                 | other @ BackendTy::Char
@@ -175,8 +176,21 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn lower_expr(&mut self, e: ExprId) -> TirExpr {
+        self.lower_expr_binding(e, true)
+    }
+
+    pub(super) fn lower_callee(&mut self, e: ExprId) -> TirExpr {
+        self.lower_expr_binding(e, false)
+    }
+
+    fn lower_expr_binding(&mut self, e: ExprId, as_value: bool) -> TirExpr {
         let outer = std::mem::take(&mut self.pending);
         let value = self.lower_expr_node(e);
+        let value = if as_value {
+            self.bind_value_type_args(e, value)
+        } else {
+            value
+        };
         let stmts = std::mem::replace(&mut self.pending, outer);
         if stmts.is_empty() {
             return value;

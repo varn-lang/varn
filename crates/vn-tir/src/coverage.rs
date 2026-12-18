@@ -309,9 +309,7 @@ impl Coverage {
                 }
                 self.walk_expr(value);
             }
-            TirExprKind::Length { operand } => {
-                self.walk_expr(operand)
-            }
+            TirExprKind::Length { operand } => self.walk_expr(operand),
             TirExprKind::SuperCall { args } | TirExprKind::SuperMethodCall { args, .. } => {
                 for a in args {
                     self.walk_expr(a.value());

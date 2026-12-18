@@ -63,7 +63,7 @@ fn element_storage(ty: BackendTy, slot: SlotKind) -> ArrayStorage {
         }
         BackendTy::Num(_)
         | BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+        | BackendTy::Literal(_)
         | BackendTy::Bool
         | BackendTy::Char
         | BackendTy::Str

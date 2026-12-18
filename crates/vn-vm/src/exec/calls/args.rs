@@ -8,7 +8,16 @@ pub fn bundle_rest_args(
 ) {
     let arity = proto.arity;
     if proto.has_rest {
-        let rest_idx = arity.saturating_sub(1);
+        let rest_idx = proto.rest_register();
+        let mut token = VmValue::null();
+        if proto.type_args
+            && *arg_count > 0
+            && staging.last().is_some_and(|v| v.token_type().is_some())
+            && let Some(last) = staging.pop()
+        {
+            token = last;
+            *arg_count -= 1;
+        }
         if *arg_count > rest_idx {
             let num_to_bundle = *arg_count - rest_idx;
             let start = staging.len() - num_to_bundle;
@@ -18,19 +27,32 @@ pub fn bundle_rest_args(
                 .collect();
             let nv = heap.alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(items));
             staging.push(nv);
-            *arg_count = rest_idx + 1;
         } else {
             for _ in *arg_count..rest_idx {
                 staging.push(VmValue::null());
             }
             let nv = heap.alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(Vec::new()));
             staging.push(nv);
-            *arg_count = rest_idx + 1;
+        }
+        *arg_count = rest_idx + 1;
+        if proto.type_args {
+            staging.push(token);
+            *arg_count += 1;
         }
     } else if *arg_count < arity {
-        for _ in *arg_count..arity {
+        let mut token = None;
+        if proto.type_args
+            && staging.last().is_some_and(|v| v.token_type().is_some())
+            && let Some(last) = staging.pop()
+        {
+            token = Some(last);
+            *arg_count -= 1;
+        }
+        let target = arity - usize::from(token.is_some());
+        for _ in *arg_count..target {
             staging.push(VmValue::null());
         }
+        staging.extend(token);
         *arg_count = arity;
     }
 }

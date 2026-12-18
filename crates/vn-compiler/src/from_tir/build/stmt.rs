@@ -80,8 +80,9 @@ impl<'m> Builder<'m> {
                         self.coerce(v, declared)
                     }
                     None => match declared {
-                        BackendTy::Unique(..)
-            | BackendTy::Literal(_) => self.zero_value(declared.representation()),
+                        BackendTy::Unique(..) | BackendTy::Literal(_) => {
+                            self.zero_value(declared.representation())
+                        }
                         BackendTy::Num(vn_core::NumKind::Int(_)) => self.int_literal(0, declared),
                         BackendTy::Num(vn_core::NumKind::Float(_)) => {
                             self.emit(SsaOp::ConstFloat(0.0), declared)
@@ -135,7 +136,9 @@ impl<'m> Builder<'m> {
                 self.leave_inlined(val);
             }
             TirStmt::Return(v) => {
-                let returned = self.running_function().map(|f| f.body_return_ty(&self.tir.types));
+                let returned = self
+                    .running_function()
+                    .map(|f| f.body_return_ty(&self.tir.types));
                 let val = match v {
                     Some(e) => {
                         let value = self.lower_expr(e)?;

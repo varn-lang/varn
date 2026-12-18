@@ -263,7 +263,7 @@ impl<'a> FnEmitter<'a> {
                         .unwrap_or(ty)
                 }
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char
@@ -316,7 +316,33 @@ impl<'a> FnEmitter<'a> {
                 kind: TirExprKind::MakeVariant { args: vec![] },
                 ty: match ty.representation() {
                     BackendTy::Enum(id, _) if id == enum_id => ty.representation(),
-                    _ => BackendTy::enumeration(enum_id),
+                    BackendTy::Literal(_)
+                    | BackendTy::Unique(..)
+                    | BackendTy::Num(_)
+                    | BackendTy::Bool
+                    | BackendTy::Char
+                    | BackendTy::Str
+                    | BackendTy::Bytes
+                    | BackendTy::Decimal
+                    | BackendTy::BigInt
+                    | BackendTy::Array(_)
+                    | BackendTy::Map(..)
+                    | BackendTy::Set(_)
+                    | BackendTy::Range(_)
+                    | BackendTy::ClassObject(_)
+                    | BackendTy::Generator(_)
+                    | BackendTy::AsyncGenerator(_)
+                    | BackendTy::Task(_)
+                    | BackendTy::TaskHandle(_)
+                    | BackendTy::Tuple(_)
+                    | BackendTy::Class(..)
+                    | BackendTy::Record(_)
+                    | BackendTy::Enum(..)
+                    | BackendTy::Fn(_)
+                    | BackendTy::Nullable(_)
+                    | BackendTy::Void
+                    | BackendTy::Never
+                    | BackendTy::Dynamic(_) => BackendTy::enumeration(enum_id),
                 },
                 res: Resolution::EnumVariant { enum_id, tag },
                 span,
@@ -339,16 +365,20 @@ impl<'a> FnEmitter<'a> {
         let at = self.ast_arena.expr(property).range.start.offset;
         let desugar = self.m.desugar;
         let kind = if let Some(func) = desugar.extension_members.get(&at) {
+            let args = desugar
+                .getter_type_args
+                .get(&at)
+                .cloned()
+                .map(|received| vec![TirArg::Expr(self.type_args_of_chosen(received))])
+                .unwrap_or_default();
             TirExprKind::ExtensionCall {
                 func: func.clone(),
                 recv: Box::new(recv),
-                args: vec![],
+                args,
             }
         } else {
-            TirExprKind::BindExtension {
-                func: desugar.extension_bound.get(&at)?.clone(),
-                recv: Box::new(recv),
-            }
+            let func = desugar.extension_bound.get(&at)?.clone();
+            return Some(self.bind_extension(property, func, recv, ty, span));
         };
         Some(TirExpr {
             kind,

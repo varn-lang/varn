@@ -130,19 +130,19 @@ impl FnEmitter<'_> {
         };
         let (object, property) = (*object, *property);
         let key = self.namespace_member(object, property)?;
-        let c = self.lower_expr(callee);
+        let c = self.lower_callee(callee);
         let targs = self.lower_call_args(call_id, args);
         let callee_sig = self.callee_signature(callee);
         let (target, targs) =
             self.settle_args(Some(call_id), Callee::Value(c), targs, callee_sig, span);
         let c = target.into_expr();
         let all_positional = targs.iter().all(|a| matches!(a, TirArg::Expr(_)));
-        let takes_rest = callee_sig
-            .and_then(|sig| self.tt.signature(sig))
-            .is_none_or(|sig| sig.has_rest);
+        let signature = callee_sig.and_then(|sig| self.tt.signature(sig));
+        let takes_rest = signature.is_none_or(|sig| sig.has_rest);
+        let known_signature = signature.is_some();
         let known = self.m.scoped_fns.get(&key).copied();
         let mut targs = targs;
-        if let Some(known) = known.filter(|_| all_positional && !takes_rest) {
+        if let Some(known) = known.filter(|_| all_positional && known_signature) {
             targs = self.complete_known_call(targs, call_id, callee_sig, known);
         }
         let native = if all_positional {
@@ -152,15 +152,16 @@ impl FnEmitter<'_> {
         };
         if known.is_none()
             && native.is_none()
-            && all_positional
-            && !takes_rest
+            && known_signature
             && self.m.desugar.typed_calls.contains(&call_id)
         {
-            targs = self.pass_type_args(targs, call_id, callee_sig);
+            targs = self.pass_type_args(targs, call_id, callee_sig, all_positional);
         }
         let res = match (known, native) {
             (_, Some(resolved)) => resolved,
-            (Some((fn_id, arity)), None) if all_positional && arity as usize == targs.len() => {
+            (Some((fn_id, arity)), None)
+                if all_positional && !takes_rest && arity as usize == targs.len() =>
+            {
                 Resolution::DirectFn(vn_tir::FnId(fn_id))
             }
             (Some(_) | None, None) => Resolution::None,

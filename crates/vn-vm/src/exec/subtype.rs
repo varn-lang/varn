@@ -68,9 +68,7 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
         (TypeDesc::Nullable(inner), _) => {
             is_subtype(inner, wanted) && is_subtype(&TypeDesc::Null, wanted)
         }
-        (_, TypeDesc::Nullable(inner)) => {
-            matches!(held, TypeDesc::Null) || is_subtype(held, inner)
-        }
+        (_, TypeDesc::Nullable(inner)) => matches!(held, TypeDesc::Null) || is_subtype(held, inner),
         (_, TypeDesc::Union(members)) => members.iter().any(|member| is_subtype(held, member)),
         (TypeDesc::Literal(literal), _) => is_subtype(&base_of(literal), wanted),
         (TypeDesc::Unique { .. }, _) | (_, TypeDesc::Unique { .. }) => false,

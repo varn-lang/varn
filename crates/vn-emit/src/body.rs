@@ -45,5 +45,6 @@ mod stmt_for_of;
 mod stmt_for_of_protocol;
 mod stmt_match;
 mod stmt_try;
+mod value_instance;
 
 pub(super) use context::{FnEmitter, ModuleCtx};

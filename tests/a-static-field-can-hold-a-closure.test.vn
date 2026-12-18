@@ -1,0 +1,18 @@
+import { describe, it, expect } from "std:test";
+
+type IntFn = (a: int) => int;
+
+const top: IntFn = (a: int) => a + 1;
+
+class Holder {
+    static shared: IntFn = (a: int) => a * 2;
+    static other: IntFn = (a: int) => top(a) + 10;
+}
+
+await describe("a static field initializer may create closures", async () => {
+    await it("after other closures already exist in the module", async () => {
+        expect(top(1)).toBe(2);
+        expect(Holder.shared(4)).toBe(8);
+        expect(Holder.other(1)).toBe(12);
+    });
+});

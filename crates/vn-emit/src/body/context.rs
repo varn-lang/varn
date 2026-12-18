@@ -103,6 +103,8 @@ pub(crate) struct FnEmitter<'a> {
     pub(super) disposables: Vec<Vec<PendingDispose>>,
 
     pub(super) place_target: bool,
+
+    pub(crate) type_scope: Option<(usize, u32)>,
 }
 
 impl ModuleCtx<'_> {

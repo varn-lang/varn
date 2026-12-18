@@ -245,6 +245,7 @@ pub(crate) fn infer_mapping_from_args(
     }
 
     let mut deferred: Vec<(Type, Type)> = Vec::new();
+    let mut deferred_exprs: Vec<vn_core::ast::AstId> = Vec::new();
     for (param, arg) in aligned.iter().copied() {
         if takes_context(arg, checker) {
             continue;
@@ -256,6 +257,11 @@ pub(crate) fn infer_mapping_from_args(
         };
         if checker.generic_signature(arg_ty).is_some() {
             deferred.push((param, arg_ty));
+            deferred_exprs.push(match arg {
+                Arg::Positional(e) => e.index(),
+                Arg::Named { value, .. } => value.index(),
+                Arg::Spread(e) => e.index(),
+            });
             continue;
         }
         let arg_ty = checker.declared_instance(param, arg_ty, bind);
@@ -314,6 +320,20 @@ pub(crate) fn infer_mapping_from_args(
     }
 
     checker.infer_from_generic_values(&deferred, type_params, &mut mapping, bind);
+    for ((param, generic), expr) in deferred.iter().zip(deferred_exprs) {
+        let expected = map_generics_cached(checker, param, &mapping);
+        if let Some((instance, chosen)) =
+            checker.instantiate_function_chosen(*generic, expected, &[], bind)
+        {
+            rec.desugar.value_instances.insert(
+                expr,
+                vn_sem::output::ValueInstance {
+                    ty: instance,
+                    args: chosen,
+                },
+            );
+        }
+    }
 
     mapping
 }

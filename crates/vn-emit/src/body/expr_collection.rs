@@ -268,13 +268,48 @@ impl<'a> FnEmitter<'a> {
         Some(TirExpr {
             kind: TirExprKind::New {
                 class,
-                type_args: Vec::new(),
+                type_args: self.class_type_args(ty),
                 args,
             },
             ty,
             res: Resolution::None,
             span,
         })
+    }
+
+    fn class_type_args(&self, ty: BackendTy) -> Vec<BackendTy> {
+        match ty.non_nullable(self.tt) {
+            BackendTy::Class(_, args) if args != vn_tir::TyListId::NONE => {
+                self.tt.get_list(args).to_vec()
+            }
+            BackendTy::Literal(_)
+            | BackendTy::Unique(..)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(..)
+            | BackendTy::Record(_)
+            | BackendTy::Enum(..)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => Vec::new(),
+        }
     }
 
     fn lower_value_with(
@@ -325,7 +360,7 @@ impl<'a> FnEmitter<'a> {
         TirExpr {
             kind: TirExprKind::New {
                 class,
-                type_args: Vec::new(),
+                type_args: self.class_type_args(ty),
                 args,
             },
             ty,

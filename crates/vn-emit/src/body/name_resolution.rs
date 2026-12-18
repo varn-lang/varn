@@ -122,7 +122,7 @@ impl<'a> FnEmitter<'a> {
                     }
                 }
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char
@@ -202,6 +202,11 @@ impl<'a> FnEmitter<'a> {
         }
         if let Some(i) = self.params.iter().position(|p| p.as_ref() == name) {
             return Resolution::Param(i as u32);
+        }
+        if let Some((at, param)) = self.type_scope
+            && name == vn_core::type_args_scope_binding(at)
+        {
+            return Resolution::Param(param);
         }
         if self.outer_names.contains(name) {
             let idx = match self.captures.iter().position(|c| c.as_ref() == name) {

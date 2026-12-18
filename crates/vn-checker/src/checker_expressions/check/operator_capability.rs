@@ -12,6 +12,7 @@ pub(crate) struct ResolvedOperator {
 
     pub result: Type,
     pub extension: Option<std::sync::Arc<str>>,
+    pub receiver: Type,
 }
 
 impl Checker<'_> {
@@ -61,7 +62,27 @@ impl Checker<'_> {
             param,
             result,
             extension,
+            receiver: *recv,
         })
+    }
+
+    pub(super) fn record_operator_type_args(
+        &mut self,
+        rec: &mut Recorder,
+        key: vn_core::ast::AstId,
+        resolved: &ResolvedOperator,
+        bind: &BindResult,
+    ) {
+        if let Some(mangled) = &resolved.extension
+            && let Some(received) = super::super::members::member_util::extension_site_args(
+                self,
+                bind,
+                mangled,
+                &resolved.receiver,
+            )
+        {
+            rec.desugar.operator_type_args.insert(key, received);
+        }
     }
 
     pub(super) fn check_binary_capability(
@@ -118,6 +139,7 @@ impl Checker<'_> {
         };
         let ty = self.infer_type(rec, operand, bind);
         if let Some(resolved) = self.resolve_operator(&ty, method, bind) {
+            self.record_operator_type_args(rec, expr.index(), &resolved, bind);
             rec.desugar
                 .operator_calls
                 .insert(expr.index(), resolved.extension);

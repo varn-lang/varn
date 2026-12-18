@@ -260,5 +260,7 @@ fn empty_function() -> TirFunction {
         has_rest: false,
         force_inline: false,
         type_args_param: None,
+        type_captures: Vec::new(),
+        type_scopes: Vec::new(),
     }
 }

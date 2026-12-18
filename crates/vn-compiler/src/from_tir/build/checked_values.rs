@@ -180,7 +180,9 @@ impl Builder<'_> {
         }
         let decodes_class = kind == vn_tir::CheckKind::Decode;
         match node_ty {
-            vn_tir::BackendTy::Class(_, args) if decodes_class || args != vn_tir::TyListId::NONE => {
+            vn_tir::BackendTy::Class(_, args)
+                if decodes_class || args != vn_tir::TyListId::NONE =>
+            {
                 return self.lower_conform(v, node_ty, ty, kind);
             }
             vn_tir::BackendTy::Class(class, _) => {
@@ -242,8 +244,7 @@ impl Builder<'_> {
             ) => {}
         }
         let conv = match ty {
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_) => {
+            BackendTy::Unique(..) | BackendTy::Literal(_) => {
                 return self.lower_conform(v, node_ty, ty.representation(), kind)
             }
             BackendTy::Str => vn_core::ValueConv::ExpectStr,
@@ -251,8 +252,9 @@ impl Builder<'_> {
             BackendTy::Num(width) => vn_core::ValueConv::expect_num(width),
             BackendTy::Nullable(inner) => {
                 let conv = match self.tir.types.get(inner) {
-                    BackendTy::Unique(..)
-            | BackendTy::Literal(_) => return self.lower_conform(v, node_ty, ty, kind),
+                    BackendTy::Unique(..) | BackendTy::Literal(_) => {
+                        return self.lower_conform(v, node_ty, ty, kind)
+                    }
                     BackendTy::Num(width) if !width.is_default_width() => {
                         return self.lower_conform(v, node_ty, ty, kind)
                     }

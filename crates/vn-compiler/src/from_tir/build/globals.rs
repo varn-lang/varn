@@ -56,7 +56,32 @@ impl<'m> Builder<'m> {
         let v = self.widen_for(v, held, target);
         let target = match target {
             BackendTy::Unique(..) => target,
-            other => other.representation(),
+            other @ BackendTy::Literal(_)
+            | other @ BackendTy::Num(_)
+            | other @ BackendTy::Bool
+            | other @ BackendTy::Char
+            | other @ BackendTy::Str
+            | other @ BackendTy::Bytes
+            | other @ BackendTy::Decimal
+            | other @ BackendTy::BigInt
+            | other @ BackendTy::Array(_)
+            | other @ BackendTy::Map(..)
+            | other @ BackendTy::Set(_)
+            | other @ BackendTy::Range(_)
+            | other @ BackendTy::ClassObject(_)
+            | other @ BackendTy::Generator(_)
+            | other @ BackendTy::AsyncGenerator(_)
+            | other @ BackendTy::Task(_)
+            | other @ BackendTy::TaskHandle(_)
+            | other @ BackendTy::Tuple(_)
+            | other @ BackendTy::Class(..)
+            | other @ BackendTy::Record(_)
+            | other @ BackendTy::Enum(..)
+            | other @ BackendTy::Fn(_)
+            | other @ BackendTy::Nullable(_)
+            | other @ BackendTy::Void
+            | other @ BackendTy::Never
+            | other @ BackendTy::Dynamic(_) => other.representation(),
         };
         let from = self.value_ty(v);
         if from == target || (from.is_boxed() && target.is_boxed()) {

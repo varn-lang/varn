@@ -34,6 +34,8 @@ impl<'a> FnEmitter<'a> {
             has_rest: sig.has_rest,
             force_inline: false,
             type_args_param: None,
+            type_captures: Vec::new(),
+            type_scopes: Vec::new(),
         });
 
         let local = self.bind_local(Arc::from(vn_core::well_known::BOUND_RECEIVER), receiver_ty);
@@ -114,6 +116,8 @@ impl<'a> FnEmitter<'a> {
             has_rest: sig.has_rest,
             force_inline: false,
             type_args_param: None,
+            type_captures: Vec::new(),
+            type_scopes: Vec::new(),
         };
         let upvalues = captures
             .iter()

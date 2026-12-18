@@ -135,7 +135,7 @@ impl<'a> FnEmitter<'a> {
             class.is_none() && ctor_sig.is_some() && binding.is_some() && binding == reached_by
         });
         let class = class.or(imported);
-        let c = self.lower_expr(callee);
+        let c = self.lower_callee(callee);
         let (target, targs) =
             self.settle_args(Some(call_id), Callee::Value(c), targs, ctor_sig, span);
         match class {

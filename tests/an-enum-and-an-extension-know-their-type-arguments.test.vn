@@ -1,0 +1,112 @@
+import { describe, it, expect } from "std:test";
+
+function ask(value: unknown): str {
+    return `${value is str[]} ${value is int[]}`
+}
+
+class Box<T> {
+    constructor(public v: T) {}
+}
+
+enum Slot {
+    Open,
+    Shut;
+
+    fresh<T>(): unknown {
+        const out: T[] = []
+        return out
+    }
+
+    static empty<T>(): unknown {
+        const out: T[] = []
+        return out
+    }
+}
+
+extension Reach<T> on Box<T> {
+    get empty(): unknown {
+        const out: T[] = []
+        return out
+    }
+
+    set fill(count: int) {
+        sink.push(ask(emptyOf<T>()))
+    }
+
+    own<U>(): unknown {
+        const out: U[] = []
+        return out
+    }
+
+    both<U>(): str {
+        const left: T[] = []
+        const right: U[] = []
+        return `${ask(left)} ${ask(right)}`
+    }
+
+    add(_other: Box<T>): unknown {
+        const out: T[] = []
+        return out
+    }
+
+    isT(value: unknown): bool {
+        return value is T
+    }
+}
+
+extension Plain on int {
+    given<U>(): unknown {
+        const out: U[] = []
+        return out
+    }
+}
+
+const sink: str[] = []
+
+function emptyOf<T>(): unknown {
+    const out: T[] = []
+    return out
+}
+
+await describe("an enum and an extension know their type arguments", async () => {
+    await it("enum members", async () => {
+        expect(ask(Slot.Open.fresh<str>())).toBe("true false")
+        expect(ask(Slot.Shut.fresh<int>())).toBe("false true")
+        expect(ask(Slot.empty<str>())).toBe("true false")
+        expect(ask(Slot.empty<int>())).toBe("false true")
+    })
+
+    await it("extension methods, own and bound to the receiver", async () => {
+        const ints = new Box<int>(1)
+        const strs = new Box<str>("s")
+        expect(ask(ints.own<str>())).toBe("true false")
+        expect(ask(ints.own<int>())).toBe("false true")
+        expect(ints.both<str>()).toBe("false true true false")
+        expect(strs.both<int>()).toBe("true false false true")
+        expect(ask((7).given<str>())).toBe("true false")
+    })
+
+    await it("extension getters, setters and operators", async () => {
+        const ints = new Box<int>(1)
+        const strs = new Box<str>("s")
+        expect(ask(ints.empty)).toBe("false true")
+        expect(ask(strs.empty)).toBe("true false")
+        ints.fill = 1
+        strs.fill = 1
+        expect(sink.length).toBe(2)
+        expect(ask(ints + ints)).toBe("false true")
+        expect(ask(strs + strs)).toBe("true false")
+    })
+
+    await it("an extension method used as a value is bound to its receiver's arguments", async () => {
+        const ints = new Box<int>(1)
+        const strs = new Box<str>("s")
+        const test = ints.isT
+        const other = strs.isT
+        expect(test(5)).toBe(true)
+        expect(test("x")).toBe(false)
+        expect(other("x")).toBe(true)
+        expect(other(5)).toBe(false)
+        expect([1, "a"].map(strs.isT)).toEqual([false, true])
+    })
+})

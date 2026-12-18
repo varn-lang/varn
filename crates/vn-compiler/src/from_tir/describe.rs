@@ -2,7 +2,6 @@ use crate::OptError;
 type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
 use vn_core::type_desc::FieldDesc;
-use vn_core::type_desc::FUNCTION_BINDING;
 use vn_core::{RuntimeKind, TypeDesc};
 use vn_tir::{
     BackendTy, DynReason, ParamId, ParamOwner, ShapeId, TirFunction, TirModule, TyId, UnionId,
@@ -18,6 +17,9 @@ pub(crate) struct Describer<'m> {
     pub uses_receiver: bool,
     pub function: Option<Arc<str>>,
     pub uses_type_args: bool,
+    pub scopes: Vec<ParamOwner>,
+    pub untokened: Option<Arc<str>>,
+    pub unreified_own: bool,
 }
 
 #[derive(Clone, PartialEq)]
@@ -38,6 +40,9 @@ impl<'m> Describer<'m> {
             uses_receiver: false,
             function: None,
             uses_type_args: false,
+            scopes: Vec::new(),
+            untokened: None,
+            unreified_own: false,
         }
     }
 
@@ -65,16 +70,20 @@ impl<'m> Describer<'m> {
         level
     }
 
-    fn own_param(&mut self, running: bool, index: u16, name: &str) -> TypeDesc {
-        if !running {
+    fn own_param(&mut self, scope: Option<usize>, index: u16, name: &str) -> TypeDesc {
+        let Some(scope) = scope else {
             return TypeDesc::Erased;
-        }
+        };
         self.uses_type_args = true;
         TypeDesc::Param {
-            owner: FUNCTION_BINDING,
+            owner: vn_core::type_desc::function_scope(scope as u32),
             index: u32::from(index),
             name: name.to_string(),
         }
+    }
+
+    fn scope_of(&self, owner: &ParamOwner) -> Option<usize> {
+        self.scopes.iter().position(|scope| scope == owner)
     }
 
     fn param(&mut self, id: ParamId) -> TypeDesc {
@@ -84,19 +93,44 @@ impl<'m> Describer<'m> {
         let owner = match &info.owner {
             ParamOwner::Type(owner) => owner.clone(),
             ParamOwner::Function(function) => {
-                let running = self.function.as_deref() == Some(function.as_ref());
-                return self.own_param(running, info.index, &info.name);
+                let scope = self
+                    .scope_of(&info.owner)
+                    .or_else(|| (self.function.as_deref() == Some(function.as_ref())).then_some(0));
+                if scope.is_none() && self.untokened.as_deref() == Some(function.as_ref()) {
+                    self.unreified_own = true;
+                }
+                return self.own_param(scope, info.index, &info.name);
             }
             ParamOwner::Member { of, name } => {
-                let running = self
-                    .function
-                    .as_deref()
-                    .and_then(|function| function.strip_prefix(of.as_ref()))
-                    .and_then(|rest| rest.strip_prefix('.'))
-                    == Some(name.as_ref());
-                return self.own_param(running, info.index, &info.name);
+                let running = self.function.as_deref().is_some_and(|function| {
+                    function
+                        .strip_prefix(of.as_ref())
+                        .and_then(|rest| rest.strip_prefix('.'))
+                        == Some(name.as_ref())
+                        || [
+                            vn_core::extension_names::ExtensionKind::Method,
+                            vn_core::extension_names::ExtensionKind::Getter,
+                            vn_core::extension_names::ExtensionKind::Setter,
+                        ]
+                        .iter()
+                        .any(|kind| function == kind.mangled(of, name))
+                });
+                let scope = self.scope_of(&info.owner).or_else(|| running.then_some(0));
+                let untokened = self.untokened.as_deref().is_some_and(|function| {
+                    function
+                        .strip_prefix(of.as_ref())
+                        .and_then(|rest| rest.strip_prefix('.'))
+                        == Some(name.as_ref())
+                });
+                if scope.is_none() && untokened {
+                    self.unreified_own = true;
+                }
+                return self.own_param(scope, info.index, &info.name);
             }
-            ParamOwner::Closure(_) | ParamOwner::Extension(_) => return TypeDesc::Erased,
+            ParamOwner::Closure(_) | ParamOwner::Extension(_) => {
+                let scope = self.scope_of(&info.owner);
+                return self.own_param(scope, info.index, &info.name);
+            }
         };
         let (index, name) = (info.index, info.name.to_string());
         if let Some((_, args)) = self.substitutions.iter().rev().find(|(of, _)| *of == owner) {
@@ -237,7 +271,9 @@ impl<'m> Describer<'m> {
                     .tir
                     .types
                     .unique_name(id)
-                    .ok_or_else(|| OptError::Internal(format!("from_tir: missing unique {}", id.0)))?
+                    .ok_or_else(|| {
+                        OptError::Internal(format!("from_tir: missing unique {}", id.0))
+                    })?
                     .to_owned();
                 let name = if name.contains("::") {
                     name
@@ -451,10 +487,23 @@ fn global_name(tir: &TirModule, bare: &str) -> ContractWitness {
 pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<ParamContract>> {
     let defaulted = super::build::defaulted_param_mask(&f.body, f.params.len());
     let mut describer = Describer::new(tir);
-    let mut fixed: Vec<TypeDesc> = f
+    let hidden = f.type_args_param.map(|at| at as usize);
+    let declared: Vec<BackendTy> = f
         .params
         .iter()
-        .zip(&defaulted)
+        .enumerate()
+        .filter(|(at, _)| Some(*at) != hidden)
+        .map(|(_, ty)| *ty)
+        .collect();
+    let declared_defaulted: Vec<bool> = defaulted
+        .iter()
+        .enumerate()
+        .filter(|(at, _)| Some(*at) != hidden)
+        .map(|(_, defaulted)| *defaulted)
+        .collect();
+    let mut fixed: Vec<TypeDesc> = declared
+        .iter()
+        .zip(&declared_defaulted)
         .map(|(ty, defaulted)| {
             let desc = describer.describe(*ty)?;
             Ok(match desc {
@@ -515,7 +564,7 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
             })
         })
         .collect::<Result<_>>()?;
-    let rest = match (f.has_rest, f.params.last()) {
+    let rest = match (f.has_rest, declared.last()) {
         (true, Some(BackendTy::Array(el))) => {
             fixed.pop();
             Some(describer.of(*el)?)

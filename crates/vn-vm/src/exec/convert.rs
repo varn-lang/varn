@@ -30,11 +30,7 @@ fn float_to_int(f: f64) -> VmResult<VmValue> {
 fn whole(d: BigDecimal, target: &str) -> VmResult<BigInt> {
     let (digits, exponent) = d.normalized().as_bigint_and_exponent();
     if exponent > 0 {
-        return Err(inexact(
-            vn_core::ExactFault::Fractional,
-            d,
-            target,
-        ));
+        return Err(inexact(vn_core::ExactFault::Fractional, d, target));
     }
     Ok(digits * BigInt::from(10).pow(exponent.unsigned_abs() as u32))
 }

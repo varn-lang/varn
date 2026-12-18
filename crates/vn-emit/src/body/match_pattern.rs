@@ -201,7 +201,7 @@ impl<'a> FnEmitter<'a> {
             match s.ty.non_nullable(self.tt) {
                 BackendTy::Enum(e, _) => Some(e),
                 BackendTy::Unique(..)
-            | BackendTy::Literal(_)
+                | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool
                 | BackendTy::Char

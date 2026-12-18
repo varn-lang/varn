@@ -38,6 +38,25 @@ impl<'r> Checker<'r> {
             bind,
         ) && !bind.extensions.forwarded.contains(&mangled)
         {
+            let takes_type_args = bind
+                .interner
+                .get(mangled.as_ref())
+                .and_then(|atom| {
+                    bind.scopes
+                        .get(bind.global_scope)
+                        .resolve(atom, &bind.scopes)
+                })
+                .is_some_and(|sid| bind.arena.get(sid).takes_type_args);
+            if takes_type_args {
+                rec.desugar.typed_extensions.insert(range.start.offset);
+                let received =
+                    crate::checker_expressions::members::member_util::extension_receiver_args(
+                        self, bind, &mangled, &obj_ty,
+                    );
+                rec.desugar
+                    .extension_type_args
+                    .insert(range.start.offset, received);
+            }
             rec.desugar
                 .extension_calls
                 .insert(range.start.offset, mangled);

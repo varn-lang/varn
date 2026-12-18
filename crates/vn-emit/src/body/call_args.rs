@@ -63,7 +63,8 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn retyped_variant(&self, arg: TirExpr, target: BackendTy) -> TirExpr {
-        if let (TirExprKind::MakeVariant { .. }, BackendTy::Enum(wanted, args)) = (&arg.kind, target)
+        if let (TirExprKind::MakeVariant { .. }, BackendTy::Enum(wanted, args)) =
+            (&arg.kind, target)
             && args != vn_tir::TyListId::NONE
             && matches!(arg.ty, BackendTy::Enum(held, _) if held == wanted)
         {

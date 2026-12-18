@@ -177,26 +177,43 @@ impl ExecCtx {
                 self.stack.pop_frame();
                 return Err(e);
             }
-            let nparams = nc.proto.arity.saturating_sub(1);
-            let rest_idx = nparams.saturating_sub(1);
+            let rest_idx = nc.proto.rest_register().saturating_sub(1);
+            let mut arg_count = arg_count;
+            let mut token = VmValue::null();
+            if nc.proto.type_args && arg_count > 0 {
+                let last = args.get(&self.stack, arg_count - 1);
+                if last.token_type().is_some() {
+                    token = last;
+                    arg_count -= 1;
+                }
+            }
             let regular_count = arg_count.min(rest_idx);
             let mut failed: Option<crate::error::RuntimeError> = None;
             if let Err(e) = args.copy_into(&mut self.stack, alloc, 1, regular_count) {
                 failed = Some(e);
             }
             if failed.is_none() {
-                let rest_items: Vec<VmValue> = if arg_count > rest_idx {
+                let passed: Vec<VmValue> = if arg_count > rest_idx {
                     (rest_idx..arg_count)
                         .map(|i| args.get(&self.stack, i))
-                        .filter(|v| v.token_type().is_none())
                         .collect()
                 } else {
                     vec![]
                 };
+                let rest_items: Vec<VmValue> = passed
+                    .into_iter()
+                    .filter(|v| v.token_type().is_none())
+                    .collect();
                 let rest_nv = self
                     .heap
                     .alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(rest_items));
                 if let Err(e) = self.stack.unbox_into_reg(alloc, 1 + rest_idx, rest_nv) {
+                    failed = Some(e);
+                }
+                if failed.is_none()
+                    && let Some(register) = nc.proto.type_args_register()
+                    && let Err(e) = self.stack.unbox_into_reg(alloc, register, token)
+                {
                     failed = Some(e);
                 }
             }

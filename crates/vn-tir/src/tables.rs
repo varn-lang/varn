@@ -225,7 +225,11 @@ pub struct EnumInfo {
 impl EnumInfo {
     pub fn layout(&self) -> ClassLayout {
         let mut layout = ClassLayout::from_fields(&[]);
-        layout.method_slots = self.members.iter().map(|entry| entry.name.clone()).collect();
+        layout.method_slots = self
+            .members
+            .iter()
+            .map(|entry| entry.name.clone())
+            .collect();
         layout.members = vn_core::layout::member_table(
             self.fields
                 .iter()

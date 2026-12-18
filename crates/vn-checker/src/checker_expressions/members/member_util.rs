@@ -158,6 +158,75 @@ pub(super) fn extension_method_auth(bind: &BindResult, mangled: &Arc<str>) -> Me
     MemberAuth::of(bind, sid)
 }
 
+pub(crate) fn extension_site_args(
+    checker: &mut crate::checker::Checker,
+    bind: &BindResult,
+    mangled: &Arc<str>,
+    receiver: &Type,
+) -> Option<Vec<Type>> {
+    extension_symbol(bind, mangled)
+        .is_some_and(|sym| sym.takes_type_args)
+        .then(|| extension_receiver_args(checker, bind, mangled, receiver))
+}
+
+pub(crate) fn extension_receiver_args(
+    checker: &mut crate::checker::Checker,
+    bind: &BindResult,
+    mangled: &Arc<str>,
+    receiver: &Type,
+) -> Vec<Type> {
+    let Some(sym) = extension_symbol(bind, mangled) else {
+        return Vec::new();
+    };
+    let names: Vec<Arc<str>> = sym
+        .type_params
+        .iter()
+        .map(|atom| Arc::from(bind.interner.resolve(*atom)))
+        .collect();
+    let Some(declared) = sym.ty.and_then(|ty| match checker.ty_table.get(ty.0) {
+        TypeKind::Fn(fid) => checker
+            .ty_table
+            .get_function(fid)
+            .params
+            .first()
+            .map(|p| Type::resolved(p.ty)),
+        TypeKind::Primitive(_)
+        | TypeKind::Literal(_)
+        | TypeKind::This
+        | TypeKind::Array(_)
+        | TypeKind::Union(_)
+        | TypeKind::Tuple(_)
+        | TypeKind::Named(..)
+        | TypeKind::Unique(..)
+        | TypeKind::Generic(..)
+        | TypeKind::Record(_)
+        | TypeKind::Interface(_)
+        | TypeKind::EnumVariant { .. }
+        | TypeKind::TypePredicate { .. } => None,
+    }) else {
+        return Vec::new();
+    };
+    let mut mapping: FxHashMap<Arc<str>, Type> = FxHashMap::default();
+    crate::checker_type_inferences::collect_type_inferences(
+        &declared,
+        receiver,
+        &names,
+        &mut mapping,
+        &mut *std::sync::Arc::make_mut(&mut checker.ty_table),
+        &bind.interner,
+    );
+    names
+        .iter()
+        .map(|name| {
+            mapping
+                .get(name)
+                .copied()
+                .filter(|chosen| !chosen.is_error())
+                .unwrap_or(Type::Undetermined)
+        })
+        .collect()
+}
+
 pub(super) fn extension_signature(
     checker: &mut crate::checker::Checker,
     bind: &BindResult,

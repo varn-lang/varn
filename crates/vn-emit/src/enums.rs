@@ -109,7 +109,6 @@ fn emit_enum_in_scope(
                 expr_table,
                 types,
                 out,
-                out.len() as u32,
                 None,
                 name.rsplit_once("::").map(|(outer, _)| outer),
             );
@@ -169,6 +168,17 @@ fn emit_enum_in_scope(
                     modifiers.is_static,
                     types,
                 );
+                let takes_type_args = info.is_some_and(|info| {
+                    if modifiers.is_static {
+                        info.statics
+                            .iter()
+                            .any(|s| s.name.as_ref() == key_str && s.takes_type_args)
+                    } else {
+                        info.members
+                            .iter()
+                            .any(|m| m.name.as_ref() == key_str && m.takes_type_args)
+                    }
+                });
                 let id = emit_member_fn(
                     Arc::from(format!("{name}.{key_str}")),
                     params,
@@ -179,7 +189,7 @@ fn emit_enum_in_scope(
                     (!modifiers.is_static).then_some(()).and(this_cid),
                     (!modifiers.is_static).then_some(()).and(enum_id),
                     sig,
-                    false,
+                    takes_type_args,
                     ctx,
                     expr_table,
                     types,
@@ -391,7 +401,6 @@ fn emit_enum_in_scope(
                         expr_table,
                         types,
                         out,
-                        out.len() as u32,
                         None,
                         name.rsplit_once("::").map(|(outer, _)| outer),
                     );
@@ -407,7 +416,6 @@ fn emit_enum_in_scope(
                             expr_table,
                             types,
                             out,
-                            out.len() as u32,
                             None,
                             name.rsplit_once("::").map(|(outer, _)| outer),
                         );

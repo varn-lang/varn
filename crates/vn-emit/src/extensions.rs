@@ -268,33 +268,88 @@ pub(super) fn emit_extensions(
                     (false, false, range.start.offset)
                 }
             };
-            let own_params = match member {
-                ExtensionMember::Method(f) if !f.type_params.is_empty() => Some(f),
+            let own_params: Option<(vn_core::Atom, &[vn_core::ast::TypeParam])> = match member {
+                ExtensionMember::Method(f)
+                    if !f.type_params.is_empty() || !ext.type_params.is_empty() =>
+                {
+                    Some((f.id, f.type_params.as_slice()))
+                }
+                ExtensionMember::Getter { key, .. } | ExtensionMember::Setter { key, .. }
+                    if !ext.type_params.is_empty() =>
+                {
+                    Some((*key, &[]))
+                }
                 ExtensionMember::Method(_)
                 | ExtensionMember::Getter { .. }
                 | ExtensionMember::Setter { .. } => None,
             };
-            if let Some(f) = own_params {
+            if let Some((member_name, own)) = own_params {
+                let mut names = super::functions::param_names_of(&ext.type_params, ctx.interner);
+                names.extend(super::functions::param_names_of(own, ctx.interner));
                 types.open_params(
                     vn_tir::ParamOwner::Member {
                         of: Arc::from(label.as_ref()),
-                        name: Arc::from(ctx.interner.resolve(f.id)),
+                        name: Arc::from(ctx.interner.resolve(member_name)),
                     },
-                    super::functions::param_names_of(&f.type_params, ctx.interner),
+                    names,
                 );
-                super::functions::bound_params(types, &f.type_params, ctx);
+                super::functions::bound_params(types, &ext.type_params, ctx);
+                super::functions::bound_params_from(types, own, ext.type_params.len(), ctx);
             }
+            let recv_ty = if own_params.is_some() {
+                ctx.annotation_types
+                    .get(&ext.target.id)
+                    .map(|target| {
+                        super::ty::lower_type(
+                            target,
+                            ctx.checker_table,
+                            ctx.interner,
+                            types,
+                            ctx.names,
+                        )
+                    })
+                    .unwrap_or(recv_ty)
+            } else {
+                recv_ty
+            };
             let sig = member_signature(offset, ctx, types)
                 .unwrap_or_else(|| unreachable!("the checker types every extension member"));
-            let signature = types
+            let mut signature = types
                 .signature(sig)
                 .expect("the member signature was interned")
                 .clone();
+            let mut params = params;
+            let hidden = match member {
+                ExtensionMember::Method(f) => vn_core::ast::decorators::takes_type_args_within(
+                    f.into(),
+                    !ext.type_params.is_empty(),
+                    ast_arena,
+                    ctx.interner,
+                ),
+                ExtensionMember::Getter { .. } | ExtensionMember::Setter { .. } => {
+                    !ext.type_params.is_empty()
+                }
+            };
+            let type_args_param = hidden.then(|| {
+                let at = signature.params.len() as u32;
+                signature
+                    .params
+                    .push(BackendTy::Dynamic(vn_tir::DynReason::Boxed));
+                params.push(Arc::from(vn_core::TYPE_ARGS_BINDING));
+                at
+            });
+            let sig = if hidden {
+                types.intern_signature(signature.clone())
+            } else {
+                sig
+            };
             let base = out.len() as u32 + 1;
             let mut mcls: Vec<TirFunction> = Vec::new();
+            let scope_at = types.open_depth().saturating_sub(1);
             let (body_stmts, (locals, bindings)) = {
                 let mut em =
                     FnEmitter::new(ast_arena, expr_table, types, *ctx, &mut mcls, base, params);
+                em.type_scope = type_args_param.map(|param| (scope_at, param));
                 em.expect_results(signature.return_ty, is_async, is_generator);
                 if let Some(cid) = this_cid {
                     em = em.with_this(cid);
@@ -344,7 +399,9 @@ pub(super) fn emit_extensions(
                 is_generator,
                 has_rest: matches!(member, ExtensionMember::Method(f) if f.params.last().is_some_and(|p| p.is_rest)),
                 force_inline: false,
-                type_args_param: None,
+                type_args_param,
+                type_captures: Vec::new(),
+                type_scopes: Vec::new(),
             });
             out.extend(mcls);
         }

@@ -58,6 +58,7 @@ impl Checker<'_> {
                             offset: m.offset,
                             is_static: m.is_static,
                             is_abstract: m.is_abstract,
+                            takes_type_args: m.takes_type_args,
                         })
                         .collect()
                 })

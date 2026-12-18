@@ -151,8 +151,7 @@ impl<'m> Builder<'m> {
 
     pub(super) fn zero_value(&mut self, ty: BackendTy) -> Value {
         match ty {
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_) => self.zero_value(ty.representation()),
+            BackendTy::Unique(..) | BackendTy::Literal(_) => self.zero_value(ty.representation()),
             BackendTy::Num(vn_core::NumKind::Int(_)) => self.int_literal(0, ty),
             BackendTy::Num(vn_core::NumKind::Float(_)) => self.emit(SsaOp::ConstFloat(0.0), ty),
             BackendTy::Bool => self.emit(SsaOp::ConstBool(false), ty),
