@@ -458,6 +458,8 @@ tests/discard-in-declarations.test.vn|declared|3|0|0
 tests/discard-in-declarations.test.vn|type parameter|0|0|1
 tests/duration-components.test.vn|declared|15|0|0
 tests/duration-components.test.vn|type parameter|0|0|1
+tests/each-loop-of-a-function-enters-compiled-code.test.vn|declared|2|0|0
+tests/each-loop-of-a-function-enters-compiled-code.test.vn|type parameter|0|0|1
 tests/ecma-features-and-meta-reflection.test.vn|declared|64|0|0
 tests/ecma-features-and-meta-reflection.test.vn|type parameter|0|0|1
 tests/ecma-features-and-meta-reflection.test.vn|union|12|0|0
