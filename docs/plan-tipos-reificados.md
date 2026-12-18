@@ -133,7 +133,12 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
 
 - Un tipo que se conoce entero al compilar es una constante del bytecode, que
   la VM resuelve al cargar la función; sellar es escribirlo en la cabecera, en
-  línea en el JIT. Siguen pagando una llamada nativa los tipos que nombran una
-  clase o un enum, los que dependen de un `T` y los contenedores anidados.
-- Sellar una instancia genérica le quita al optimizador la posibilidad de no
-  reservarla: un millón de `new Box<int>` sin escape pasa de unos 18 a 34 ms.
+  línea en el JIT. Siguen pagando una llamada nativa (`type-args`, unos 50 ns)
+  los tipos que nombran una clase o un enum, los que dependen de un `T` y los
+  contenedores anidados: `new Box<Dog>(d)` retenido cuesta unos 10 veces lo de
+  `new Box<int>(i)`. Resolverlos al cargar exige que una clase tenga identidad
+  estable antes de ejecutar su declaración.
+- Una instancia genérica sellada que no escapa se reemplaza por sus campos
+  igual que una sin sellar (`escape.rs` trata el sello como una escritura sobre
+  la propia instancia): un millón de `new Box<int>` sin escape cuesta lo mismo
+  que un millón de `new Plain`.

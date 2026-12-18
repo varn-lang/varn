@@ -1,4 +1,5 @@
 use rustc_hash::{FxHashMap, FxHashSet};
+use vn_core::runtime_ops::RuntimeOp;
 use vn_types::ssa::SsaOp;
 
 use crate::ssa::ir::{SsaFunc, Terminator, Value};
@@ -13,6 +14,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
     let mut sites: FxHashMap<u32, Site> = FxHashMap::default();
     let mut escaped: FxHashSet<u32> = FxHashSet::default();
     let mut reads: Vec<(Value, u32, u16)> = Vec::new();
+    let mut sealed: FxHashMap<u32, u32> = FxHashMap::default();
 
     for (bi, block) in func.blocks.iter().enumerate() {
         let mut read_here: FxHashSet<u32> = FxHashSet::default();
@@ -46,6 +48,25 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     }
                     continue;
                 }
+                (
+                    SsaOp::CallNativeOp {
+                        object,
+                        args,
+                        op_id,
+                    },
+                    Some(d),
+                ) if *op_id == RuntimeOp::Stamp.id()
+                    && args.len() == 1
+                    && sites.contains_key(&object.0) =>
+                {
+                    sealed.insert(d.0, object.0);
+                    continue;
+                }
+                (SsaOp::Cast { operand }, Some(d)) if sealed.contains_key(&operand.0) => {
+                    let site = sealed[&operand.0];
+                    sealed.insert(d.0, site);
+                    continue;
+                }
                 (SsaOp::GetFixedField { object, slot, .. }, Some(d))
                     if sites.contains_key(&object.0) =>
                 {
@@ -74,6 +95,11 @@ pub fn run(func: &mut SsaFunc) -> bool {
             }
             Terminator::Jump { args, .. } => escaped.extend(args.iter().map(|a| a.0)),
             Terminator::Return(_) | Terminator::Unreachable => {}
+        }
+    }
+    for (alias, site) in &sealed {
+        if escaped.contains(alias) {
+            escaped.insert(*site);
         }
     }
     sites.retain(|v, _| !escaped.contains(v));
@@ -118,6 +144,9 @@ pub fn run(func: &mut SsaFunc) -> bool {
             (SsaOp::SetFixedField { object, .. }, _) | (SsaOp::GetFixedField { object, .. }, _) => {
                 !sites.contains_key(&object.0)
             }
+            (SsaOp::CallNativeOp { .. } | SsaOp::Cast { .. }, Some(d)) => sealed
+                .get(&d.0)
+                .is_none_or(|site| !sites.contains_key(site)),
             _ => true,
         });
     }

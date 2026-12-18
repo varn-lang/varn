@@ -1,0 +1,45 @@
+import { describe, it, expect } from "std:test";
+
+class Box<T> {
+    constructor(public value: T) {}
+}
+
+function total(count: int): int {
+    let sum = 0;
+    for(let i = 0; i < count; i++) {
+        const box = new Box<int>(i);
+        sum += box.value;
+    }
+    return sum;
+}
+
+function keepEvery(count: int): Box<int>[] {
+    const kept: Box<int>[] = [];
+    for(let i = 0; i < count; i++) {
+        const box = new Box<int>(i);
+        if(i % 2 == 0) {
+            kept.push(box);
+        }
+    }
+    return kept;
+}
+
+function asUnknown(): unknown {
+    const box = new Box<int>(7);
+    return box;
+}
+
+await describe("a sealed generic instance", async () => {
+    await it("adds up without being allocated", async () => {
+        expect(total(1000)).toBe(499500);
+    });
+
+    await it("stays sealed when it escapes", async () => {
+        const kept = keepEvery(10);
+        expect(kept.length).toBe(5);
+        const held: unknown = kept[2];
+        expect(held is Box<int>).toBe(true);
+        expect(held is Box<str>).toBe(false);
+        expect(asUnknown() is Box<int>).toBe(true);
+    });
+});

@@ -164,6 +164,8 @@ tests/a-rest-function-knows-its-type-arguments.test.vn|type parameter|14|0|1
 tests/a-scalar-keeps-its-type-in-a-union-and-a-container.test.vn|declared|9|0|8
 tests/a-scalar-keeps-its-type-in-a-union-and-a-container.test.vn|type parameter|10|0|2
 tests/a-scalar-keeps-its-type-in-a-union-and-a-container.test.vn|union|1|0|0
+tests/a-sealed-instance-that-does-not-escape-needs-no-allocation.test.vn|declared|4|0|3
+tests/a-sealed-instance-that-does-not-escape-needs-no-allocation.test.vn|type parameter|7|0|3
 tests/a-static-field-can-hold-a-closure.test.vn|declared|3|0|0
 tests/a-static-field-can-hold-a-closure.test.vn|type parameter|0|0|1
 tests/a-struct-can-be-built-without-naming-it.test.vn|declared|7|0|0
