@@ -13,7 +13,6 @@ pub(crate) fn parse_into(
     text: VmValue,
     syntax: CsvSyntax,
     desc: &str,
-    witnesses: &[VmValue],
 ) -> NativeFnResult {
     let source = ctx
         .heap
@@ -31,13 +30,7 @@ pub(crate) fn parse_into(
         ctx.born(rows.value, &descriptor);
         return Ok(rows.value);
     }
-    decode(
-        &mut ctx.heap,
-        ctx.jit.stack_floor,
-        rows.value,
-        desc,
-        witnesses,
-    )
+    decode(&mut ctx.heap, ctx.jit.stack_floor, rows.value, desc)
 }
 
 #[derive(Clone, Copy)]

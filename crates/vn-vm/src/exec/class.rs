@@ -6,7 +6,7 @@ use std::rc::Rc;
 use vn_types::ClassObj;
 
 pub fn op_class(module: &str, name: &str, heap: &mut Heap) -> VmValue {
-    let cls = ClassObj::new_rc(module, name);
+    let cls = ClassObj::new_rc(heap.class_home_id(module, name), module, name);
     VmValue::from_heap(heap.alloc(HeapObj::Class(cls)))
 }
 

@@ -132,7 +132,7 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
             ctx: &mut dyn ::vn_types::NativeCtx,
             _args: &[::vn_types::VmValue],
         ) -> ::core::result::Result<::vn_types::VmValue, ::vn_types::NativeError> {
-            let cls = ::vn_types::value::ClassObj::new_native_rc(#name::NAME);
+            let cls = ::vn_types::value::ClassObj::new_native_rc(ctx.class_home_id(#name::MODULE, #name::NAME), #name::MODULE, #name::NAME);
             for variant in #name::ALL {
                 let def = ::std::sync::Arc::new(::vn_types::value::VariantDef {
                     enum_name: ::std::sync::Arc::from(#name::NAME),

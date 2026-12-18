@@ -47,7 +47,7 @@ fn changed_items<'d>(
     keeps_kind: bool,
     desc_of: impl Fn(usize) -> &'d TypeDesc,
     scope: Option<&Scope>,
-    visiting: &mut Visiting<'_>,
+    visiting: &mut Visiting,
 ) -> Option<Vec<VmValue>> {
     let mut changed: Option<Vec<VmValue>> = (!keeps_kind).then(|| Vec::with_capacity(items.len()));
     for (at, item) in items.iter().enumerate() {
@@ -72,7 +72,7 @@ pub(super) fn walk(
     v: VmValue,
     desc: &TypeDesc,
     scope: Option<&Scope>,
-    visiting: &mut Visiting<'_>,
+    visiting: &mut Visiting,
 ) -> VmValue {
     if crate::frame::native_stack_low(stack_floor) || !walk_needed(desc) {
         return v;
@@ -103,7 +103,7 @@ pub(super) fn walk(
         | TypeDesc::Param { .. }
         | TypeDesc::Interface { .. }
         | TypeDesc::Instance(_) => v,
-        TypeDesc::Enum { witness, .. } => named_variant(heap, v, *witness, visiting),
+        TypeDesc::Enum { class, name, .. } => named_variant(heap, v, class, name),
         TypeDesc::Num(NumKind::Int(vn_core::IntKind::U64)) => super::to_u64(heap, v).unwrap_or(v),
         TypeDesc::BigInt if v.is_int() => heap.alloc_bigint(v.as_int().into()),
         TypeDesc::BigInt if v.is_u64() => heap.alloc_bigint(v.as_u64().into()),
@@ -212,13 +212,17 @@ pub(super) fn walk(
             heap.alloc_map_vm(map)
         }
         TypeDesc::Class {
-            witness, fields, ..
+            class,
+            name,
+            fields,
+            ..
         } => build_instance(
             heap,
             stack_floor,
             v,
             desc,
-            *witness,
+            class,
+            name,
             fields,
             scope,
             visiting,
@@ -338,27 +342,18 @@ fn build_instance(
     stack_floor: u64,
     v: VmValue,
     desc: &TypeDesc,
-    witness: u32,
+    class: &vn_core::ClassRef,
+    name: &str,
     fields: &[vn_core::type_desc::FieldDesc],
     scope: Option<&Scope>,
-    visiting: &mut Visiting<'_>,
+    visiting: &mut Visiting,
 ) -> VmValue {
     let Some(layout) = object_layout(heap, v) else {
         return v;
     };
-    let Some(class_value) = visiting.witnesses.get(witness as usize).copied() else {
-        return v;
-    };
-    let Some(class_id) = heap
-        .heap_ref(class_value)
-        .and_then(|at| match heap.get(at) {
-            Some(HeapObj::Class(class)) => Some(class.id),
-            _ => None,
-        })
+    let Some(class) =
+        crate::exec::reified::class_id(heap, class, name).and_then(vn_types::ClassObj::find_by_id)
     else {
-        return v;
-    };
-    let Some(class) = vn_types::ClassObj::find_by_id(class_id) else {
         return v;
     };
     let names = layout.names();
@@ -393,20 +388,13 @@ fn build_instance(
             enclosing.push(frame.desc);
             outer = frame.parent;
         }
-        if !crate::exec::conform::fits_inside(
-            heap,
-            stack_floor,
-            value,
-            &field.ty,
-            &enclosing,
-            visiting.witnesses,
-        ) {
+        if !crate::exec::conform::fits_inside(heap, stack_floor, value, &field.ty, &enclosing) {
             return v;
         }
         values.push((field.name.as_str(), value));
     }
     let (at, _) = std::ops::DerefMut::deref_mut(heap).alloc_instance(&class);
-    seal_instance(heap, at, desc, scope, visiting.witnesses);
+    seal_instance(heap, at, desc, scope);
     let class_layout = class.layout();
     for (name, value) in values {
         let Some(slot) = class_layout.get_field(name) else {
@@ -417,13 +405,7 @@ fn build_instance(
     VmValue::from_heap(at)
 }
 
-fn seal_instance(
-    heap: &mut Heap,
-    at: vn_types::HeapRef,
-    desc: &TypeDesc,
-    scope: Option<&Scope>,
-    witnesses: &[VmValue],
-) {
+fn seal_instance(heap: &mut Heap, at: vn_types::HeapRef, desc: &TypeDesc, scope: Option<&Scope>) {
     let TypeDesc::Class {
         level,
         args,
@@ -441,7 +423,7 @@ fn seal_instance(
     for (owner, args) in own.into_iter().chain(inherited) {
         let args: Vec<TypeDesc> = args
             .iter()
-            .map(|arg| crate::exec::reified::canonical(heap, arg, scope, witnesses))
+            .map(|arg| crate::exec::reified::canonical(heap, arg, scope))
             .collect();
         if !args.iter().all(TypeDesc::is_closed) {
             return;
@@ -455,14 +437,13 @@ fn seal_instance(
     heap.set_type_id(at, type_id);
 }
 
-fn named_variant(heap: &Heap, v: VmValue, witness: u32, visiting: &Visiting<'_>) -> VmValue {
+fn named_variant(heap: &Heap, v: VmValue, class: &vn_core::ClassRef, enum_name: &str) -> VmValue {
     let Some(name) = heap.str_val(v) else {
         return v;
     };
-    let Some(class_value) = visiting.witnesses.get(witness as usize).copied() else {
-        return v;
-    };
-    let Some(HeapObj::Class(class)) = heap.heap_ref(class_value).and_then(|at| heap.get(at)) else {
+    let Some(class) = crate::exec::reified::class_id(heap, class, enum_name)
+        .and_then(vn_types::ClassObj::find_by_id)
+    else {
         return v;
     };
     match class.get_static(&name) {

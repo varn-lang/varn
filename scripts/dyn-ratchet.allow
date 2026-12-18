@@ -115,6 +115,8 @@ std/ws/client.vn|runtime|5|0|11
 std/ws/client.vn|union|8|0|1
 std/ws/server.vn|runtime|1|0|2
 std/ws/server.vn|union|1|0|0
+tests/a-class-type-argument-is-known-before-the-class-runs.test.vn|declared|12|0|8
+tests/a-class-type-argument-is-known-before-the-class-runs.test.vn|type parameter|10|0|3
 tests/a-closure-and-a-handle-answer-their-type.test.vn|declared|87|0|29
 tests/a-closure-and-a-handle-answer-their-type.test.vn|runtime|4|0|1
 tests/a-closure-and-a-handle-answer-their-type.test.vn|type parameter|34|0|5

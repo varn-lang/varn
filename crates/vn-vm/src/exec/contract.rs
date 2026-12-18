@@ -10,7 +10,6 @@ use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 use std::rc::Rc;
 use vn_core::TypeDesc;
-use vn_types::chunk::ContractWitness;
 use vn_types::value::BoundMethodTarget;
 use vn_types::{Boundary, ClassObj, NativeCtx, NativeError, NativeFn, NativeFnResult};
 
@@ -281,54 +280,6 @@ pub(crate) fn method_callee(ctx: &ExecCtx, recv: VmValue, name: &str) -> VmValue
     NativeCtx::get_field(ctx, recv, name).unwrap_or_else(VmValue::null)
 }
 
-const INLINE_WITNESSES: usize = 4;
-
-struct Witnesses {
-    inline: [VmValue; INLINE_WITNESSES],
-    len: usize,
-    spilled: Vec<VmValue>,
-}
-
-impl Witnesses {
-    fn as_slice(&self) -> &[VmValue] {
-        if self.spilled.is_empty() {
-            &self.inline[..self.len]
-        } else {
-            &self.spilled
-        }
-    }
-}
-
-fn resolve_witnesses(
-    ctx: &ExecCtx,
-    closure: &VmClosure,
-    witnesses: &[ContractWitness],
-) -> Witnesses {
-    let globals = ctx.globals_ref();
-    let resolve = |witness: &ContractWitness| {
-        match witness {
-            ContractWitness::Slot(slot) => {
-                globals.get_by_index(closure.module_base as usize + *slot as usize)
-            }
-            ContractWitness::Name(name) => globals.get_by_name(name),
-        }
-        .unwrap_or_else(VmValue::null)
-    };
-    let mut resolved = Witnesses {
-        inline: [VmValue::null(); INLINE_WITNESSES],
-        len: witnesses.len().min(INLINE_WITNESSES),
-        spilled: Vec::new(),
-    };
-    if witnesses.len() > INLINE_WITNESSES {
-        resolved.spilled = witnesses.iter().map(resolve).collect();
-    } else {
-        for (slot, witness) in witnesses.iter().enumerate() {
-            resolved.inline[slot] = resolve(witness);
-        }
-    }
-    resolved
-}
-
 fn check_args(
     heap: &crate::heap::Heap,
     stack_floor: u64,
@@ -336,7 +287,6 @@ fn check_args(
     given: &[VmValue],
     fixed: &[TypeDesc],
     rest: Option<&TypeDesc>,
-    witnesses: &[VmValue],
 ) -> Result<(), NativeError> {
     for (i, arg) in args.iter().enumerate() {
         let Some(expected) = fixed.get(i).or(rest) else {
@@ -344,9 +294,7 @@ fn check_args(
         };
         let scalar_float = matches!(expected, TypeDesc::Num(vn_core::NumKind::Float(_)))
             || matches!(expected, TypeDesc::Nullable(inner) if matches!(**inner, TypeDesc::Num(vn_core::NumKind::Float(_))));
-        if !(scalar_float && arg.is_int())
-            && fit(heap, stack_floor, *arg, expected, witnesses).is_none()
-        {
+        if !(scalar_float && arg.is_int()) && fit(heap, stack_floor, *arg, expected).is_none() {
             return Err(mismatch(format!(
                 "type mismatch: argument {} expected '{expected}', got '{}'",
                 i + 1,
@@ -385,7 +333,6 @@ pub(crate) fn verify_call(
     let TypeDesc::Args { fixed, rest } = desc else {
         return Ok(());
     };
-    let witnesses = resolve_witnesses(ctx, closure, &contract.witnesses);
     check_args(
         &ctx.heap,
         ctx.jit.stack_floor,
@@ -393,7 +340,6 @@ pub(crate) fn verify_call(
         args,
         fixed,
         rest.as_deref(),
-        witnesses.as_slice(),
     )?;
     Ok(())
 }
@@ -409,27 +355,16 @@ impl Boundary for ExecCtx {
             .map_err(|error| NativeError::type_error(error.to_string()))
     }
 
-    fn reify(&mut self, value: VmValue, desc: VmValue, witnesses: &[VmValue]) -> NativeFnResult {
-        crate::exec::conform::reify(&self.heap, self.jit.stack_floor, value, desc, witnesses)
+    fn reify(&mut self, value: VmValue, desc: VmValue) -> NativeFnResult {
+        crate::exec::conform::reify(&self.heap, self.jit.stack_floor, value, desc)
     }
 
-    fn reify_in(
-        &mut self,
-        value: VmValue,
-        desc: VmValue,
-        sources: [VmValue; 2],
-        witnesses: &[VmValue],
-    ) -> NativeFnResult {
-        crate::exec::reified::reify_in(&self.heap, value, desc, sources, witnesses)
+    fn reify_in(&mut self, value: VmValue, desc: VmValue, sources: [VmValue; 2]) -> NativeFnResult {
+        crate::exec::reified::reify_in(&self.heap, value, desc, sources)
     }
 
-    fn close_type(
-        &mut self,
-        desc: VmValue,
-        sources: [VmValue; 2],
-        witnesses: &[VmValue],
-    ) -> Result<(String, Vec<VmValue>), NativeError> {
-        crate::exec::reified::close(&self.heap, desc, sources, witnesses)
+    fn close_type(&mut self, desc: VmValue, sources: [VmValue; 2]) -> Result<String, NativeError> {
+        crate::exec::reified::close(&self.heap, desc, sources)
     }
 
     fn merge_type_args(&mut self, outer: VmValue, own: VmValue) -> NativeFnResult {
@@ -441,42 +376,28 @@ impl Boundary for ExecCtx {
         crate::exec::reified::stamp(&self.heap, value, token)
     }
 
-    fn adopt_type(&mut self, value: VmValue, classes: &[(String, String)], desc: &str) {
-        let ids: Vec<Option<u32>> = classes
-            .iter()
-            .map(|(module, name)| NativeCtx::find_class_id(self, module, name))
-            .collect();
-        crate::exec::reified::adopt(&self.heap, value, &ids, desc);
+    fn adopt_type(&mut self, value: VmValue, desc: &str) {
+        crate::exec::reified::adopt(&self.heap, value, desc);
     }
 
-    fn type_args(
-        &mut self,
-        sources: [VmValue; 2],
-        desc: VmValue,
-        witnesses: &[VmValue],
-    ) -> NativeFnResult {
-        crate::exec::reified::type_args(&self.heap, sources, desc, witnesses)
+    fn type_args(&mut self, sources: [VmValue; 2], desc: VmValue) -> NativeFnResult {
+        crate::exec::reified::type_args(&self.heap, sources, desc)
     }
 
-    fn conform(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {
-        crate::exec::conform::conform(&mut self.heap, self.jit.stack_floor, value, desc, witnesses)
+    fn conform(&mut self, value: VmValue, desc: &str) -> NativeFnResult {
+        crate::exec::conform::conform(&mut self.heap, self.jit.stack_floor, value, desc)
     }
 
-    fn fits(
-        &mut self,
-        value: VmValue,
-        desc: &str,
-        witnesses: &[VmValue],
-    ) -> Result<bool, NativeError> {
-        crate::exec::conform::fits(&self.heap, self.jit.stack_floor, value, desc, witnesses)
+    fn fits(&mut self, value: VmValue, desc: &str) -> Result<bool, NativeError> {
+        crate::exec::conform::fits(&self.heap, self.jit.stack_floor, value, desc)
     }
 
-    fn decode(&mut self, value: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {
-        crate::exec::conform::decode(&mut self.heap, self.jit.stack_floor, value, desc, witnesses)
+    fn decode(&mut self, value: VmValue, desc: &str) -> NativeFnResult {
+        crate::exec::conform::decode(&mut self.heap, self.jit.stack_floor, value, desc)
     }
 
-    fn parse_typed(&mut self, text: VmValue, desc: &str, witnesses: &[VmValue]) -> NativeFnResult {
-        crate::exec::conform::parse_typed(self, text, desc, witnesses)
+    fn parse_typed(&mut self, text: VmValue, desc: &str) -> NativeFnResult {
+        crate::exec::conform::parse_typed(self, text, desc)
     }
 
     fn parse_csv_typed(
@@ -484,9 +405,8 @@ impl Boundary for ExecCtx {
         text: VmValue,
         syntax: vn_types::str_util::CsvSyntax,
         desc: &str,
-        witnesses: &[VmValue],
     ) -> NativeFnResult {
-        crate::exec::ctx_csv::parse_into(self, text, syntax, desc, witnesses)
+        crate::exec::ctx_csv::parse_into(self, text, syntax, desc)
     }
 
     fn verify_call(&mut self, callee: VmValue, args: &[VmValue]) -> Result<(), NativeError> {

@@ -25,6 +25,7 @@ pub(super) fn build_enums(
             );
             let info = EnumInfo {
                 name: name.clone(),
+                origin: None,
                 fields: enum_fields(
                     bind.type_members
                         .enums

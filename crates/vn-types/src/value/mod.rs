@@ -13,7 +13,7 @@ pub use crate::native::NativeFn;
 pub use alloc::{MapKey, MapRef, ObjRef, RuntimeString, SetRef, ValueMap, ValueSet};
 pub use buffer::VmBuffer;
 pub use channel::{endpoint_id, ChannelEndpoint, CHANNEL_CLOSED_CLASS, ENDPOINT_ID_FIELD};
-pub use class::{find_method_with_owner, ClassObj};
+pub use class::{find_method_with_owner, reserve_class_id, ClassObj};
 pub use instance::{InstanceData, InstanceRef, INST_CLASS_ID_OFF, INST_PAYLOAD_OFF};
 pub use module::{FrozenExport, FrozenModuleObj, ModuleObj};
 pub use object::{ObjData, OBJ_INLINE_LEN_OFF, OBJ_SHAPE_OFF, OBJ_VALUES_OFF};

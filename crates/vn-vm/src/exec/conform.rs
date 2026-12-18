@@ -1,4 +1,4 @@
-use crate::exec::advanced::{declares_interface, held_name, kind_of_val, type_test};
+use crate::exec::advanced::{class_test, declares_interface, held_name, kind_of_val};
 use crate::heap::{Birth, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
@@ -27,7 +27,7 @@ fn descriptor_args(
 pub(crate) fn conform_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let (value, text) = descriptor_args(ctx, args)?;
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.conform(value, &text, &args[2..]),
+        Some(boundary) => boundary.conform(value, &text),
         None => Err(mismatch("conform: this context has no heap".to_string())),
     }
 }
@@ -35,34 +35,30 @@ pub(crate) fn conform_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> Nativ
 pub(crate) fn fits_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let (value, text) = descriptor_args(ctx, args)?;
     match ctx.boundary_mut() {
-        Some(boundary) => boundary
-            .fits(value, &text, &args[2..])
-            .map(VmValue::from_bool),
+        Some(boundary) => boundary.fits(value, &text).map(VmValue::from_bool),
         None => Err(mismatch("fits: this context has no heap".to_string())),
     }
 }
 
 pub(crate) fn fits_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, desc, receiver, token, witnesses @ ..] = args else {
+    let [value, desc, receiver, token] = args else {
         return Err(mismatch("fits-in: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
         Some(boundary) => {
-            let (text, witnesses) = boundary.close_type(*desc, [*receiver, *token], witnesses)?;
-            boundary
-                .fits(*value, &text, &witnesses)
-                .map(VmValue::from_bool)
+            let text = boundary.close_type(*desc, [*receiver, *token])?;
+            boundary.fits(*value, &text).map(VmValue::from_bool)
         }
         None => Err(mismatch("fits-in: this context has no heap".to_string())),
     }
 }
 
 pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, desc, witnesses @ ..] = args else {
+    let [value, desc] = args else {
         return Err(mismatch("reify: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.reify(*value, *desc, witnesses),
+        Some(boundary) => boundary.reify(*value, *desc),
         None => Err(mismatch("reify: this context has no heap".to_string())),
     }
 }
@@ -70,11 +66,11 @@ pub(crate) fn reify_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeF
 pub(crate) use vn_types::cell::TYPE_UNPROVABLE as UNPROVABLE;
 
 pub(crate) fn reify_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, desc, receiver, token, witnesses @ ..] = args else {
+    let [value, desc, receiver, token] = args else {
         return Err(mismatch("reify-in: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.reify_in(*value, *desc, [*receiver, *token], witnesses),
+        Some(boundary) => boundary.reify_in(*value, *desc, [*receiver, *token]),
         None => Err(mismatch("reify-in: this context has no heap".to_string())),
     }
 }
@@ -102,11 +98,11 @@ pub(crate) fn merge_type_args_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) 
 }
 
 pub(crate) fn type_args_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [receiver, desc, token, witnesses @ ..] = args else {
+    let [receiver, desc, token] = args else {
         return Err(mismatch("type-args: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.type_args([*receiver, *token], *desc, witnesses),
+        Some(boundary) => boundary.type_args([*receiver, *token], *desc),
         None => Err(mismatch("type-args: this context has no heap".to_string())),
     }
 }
@@ -116,7 +112,6 @@ pub(crate) fn reify(
     stack_floor: u64,
     value: VmValue,
     desc: VmValue,
-    witnesses: &[VmValue],
 ) -> NativeFnResult {
     let Some(at) = heap
         .heap_ref(value)
@@ -142,7 +137,7 @@ pub(crate) fn reify(
         return Ok(value);
     }
     let text = heap.str_repr_borrowed(desc);
-    let birth = match heap.birth(&text, witnesses, &[]) {
+    let birth = match heap.birth(&text, &[]) {
         Some(birth) => birth,
         None => {
             let parsed = parse_descriptor(&text)?;
@@ -153,13 +148,13 @@ pub(crate) fn reify(
             };
             let birth = Birth {
                 type_id: if born.is_closed() {
-                    crate::exec::reified::identity(heap, born, None, witnesses)
+                    crate::exec::reified::identity(heap, born, None)
                 } else {
                     0
                 },
                 nested: born.holds_collections(),
             };
-            heap.remember_birth(&text, witnesses, &[], birth);
+            heap.remember_birth(&text, &[], birth);
             birth
         }
     };
@@ -169,7 +164,7 @@ pub(crate) fn reify(
     }
     if birth.nested {
         let parsed = parse_descriptor(&text)?;
-        if fit_as(heap, stack_floor, value, &parsed, witnesses, Trust::Static).is_some() {
+        if fit_as(heap, stack_floor, value, &parsed, Trust::Static).is_some() {
             return Ok(value);
         }
     }
@@ -180,19 +175,19 @@ pub(crate) fn reify(
 pub(crate) fn decode_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let (value, text) = descriptor_args(ctx, args)?;
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.decode(value, &text, &args[2..]),
+        Some(boundary) => boundary.decode(value, &text),
         None => Err(mismatch("decode: this context has no heap".to_string())),
     }
 }
 
 pub(crate) fn decode_in_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, desc, receiver, token, witnesses @ ..] = args else {
+    let [value, desc, receiver, token] = args else {
         return Err(mismatch("decode-in: missing type descriptor".to_string()));
     };
     match ctx.boundary_mut() {
         Some(boundary) => {
-            let (text, witnesses) = boundary.close_type(*desc, [*receiver, *token], witnesses)?;
-            boundary.decode(*value, &text, &witnesses)
+            let text = boundary.close_type(*desc, [*receiver, *token])?;
+            boundary.decode(*value, &text)
         }
         None => Err(mismatch("decode-in: this context has no heap".to_string())),
     }
@@ -202,8 +197,7 @@ fn settled_type(
     ctx: &mut dyn NativeCtx,
     desc: VmValue,
     sources: [VmValue; 2],
-    witnesses: &[VmValue],
-) -> Result<(String, Vec<VmValue>), NativeError> {
+) -> Result<String, NativeError> {
     let text = ctx
         .str_owned(desc)
         .ok_or_else(|| mismatch("parse: type descriptor is not a string".to_string()))?;
@@ -211,27 +205,27 @@ fn settled_type(
         .iter()
         .all(|source| source.is_null() && source.token_type().is_none())
     {
-        return Ok((text, witnesses.to_vec()));
+        return Ok(text);
     }
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.close_type(desc, sources, witnesses),
+        Some(boundary) => boundary.close_type(desc, sources),
         None => Err(mismatch("parse: this context has no heap".to_string())),
     }
 }
 
 pub(crate) fn parse_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [source, desc, receiver, token, witnesses @ ..] = args else {
+    let [source, desc, receiver, token] = args else {
         return Err(mismatch("parse: missing type descriptor".to_string()));
     };
-    let (text, witnesses) = settled_type(ctx, *desc, [*receiver, *token], witnesses)?;
+    let text = settled_type(ctx, *desc, [*receiver, *token])?;
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.parse_typed(*source, &text, &witnesses),
+        Some(boundary) => boundary.parse_typed(*source, &text),
         None => Err(mismatch("parse: this context has no heap".to_string())),
     }
 }
 
 pub(crate) fn parse_csv_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [source, delimiter, has_header, trim, desc, receiver, token, witnesses @ ..] = args else {
+    let [source, delimiter, has_header, trim, desc, receiver, token] = args else {
         return Err(mismatch("parse: missing type descriptor".to_string()));
     };
     let delimiter = ctx
@@ -242,9 +236,9 @@ pub(crate) fn parse_csv_typed_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) 
         has_header: has_header.as_bool(),
         trim: trim.as_bool(),
     };
-    let (text, witnesses) = settled_type(ctx, *desc, [*receiver, *token], witnesses)?;
+    let text = settled_type(ctx, *desc, [*receiver, *token])?;
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.parse_csv_typed(*source, syntax, &text, &witnesses),
+        Some(boundary) => boundary.parse_csv_typed(*source, syntax, &text),
         None => Err(mismatch("parse: this context has no heap".to_string())),
     }
 }
@@ -253,7 +247,6 @@ pub(crate) fn parse_typed(
     ctx: &mut crate::exec::ctx::ExecCtx,
     text: VmValue,
     desc: &str,
-    witnesses: &[VmValue],
 ) -> NativeFnResult {
     let source = ctx
         .heap
@@ -266,7 +259,7 @@ pub(crate) fn parse_typed(
     let parsed = ctx
         .json_parse(&source)
         .map_err(|e| NativeError::std(vn_core::StdErrorClass::Parse, e))?;
-    decode(&mut ctx.heap, ctx.jit.stack_floor, parsed, desc, witnesses)
+    decode(&mut ctx.heap, ctx.jit.stack_floor, parsed, desc)
 }
 
 thread_local! {
@@ -295,14 +288,12 @@ pub(crate) fn conform(
     stack_floor: u64,
     value: VmValue,
     text: &str,
-    witnesses: &[VmValue],
 ) -> NativeFnResult {
     conform_to(
         heap,
         stack_floor,
         value,
         &*parse_descriptor(text)?,
-        witnesses,
         Trust::Runtime,
     )
 }
@@ -312,10 +303,9 @@ pub(crate) fn fits(
     stack_floor: u64,
     value: VmValue,
     text: &str,
-    witnesses: &[VmValue],
 ) -> Result<bool, NativeError> {
     let desc = parse_descriptor(text)?;
-    Ok(fit(heap, stack_floor, value, &desc, witnesses).is_some())
+    Ok(fit(heap, stack_floor, value, &desc).is_some())
 }
 
 pub(crate) fn decode(
@@ -323,18 +313,10 @@ pub(crate) fn decode(
     stack_floor: u64,
     value: VmValue,
     text: &str,
-    witnesses: &[VmValue],
 ) -> NativeFnResult {
     let desc = parse_descriptor(text)?;
-    let projected = crate::exec::decode::project(heap, stack_floor, value, &desc, witnesses);
-    conform_to(
-        heap,
-        stack_floor,
-        projected,
-        &desc,
-        witnesses,
-        Trust::Static,
-    )
+    let projected = crate::exec::decode::project(heap, stack_floor, value, &desc);
+    conform_to(heap, stack_floor, projected, &desc, Trust::Static)
 }
 
 fn conform_to(
@@ -342,10 +324,9 @@ fn conform_to(
     stack_floor: u64,
     value: VmValue,
     desc: &TypeDesc,
-    witnesses: &[VmValue],
     trust: Trust,
 ) -> NativeFnResult {
-    match fit_as(heap, stack_floor, value, desc, witnesses, trust) {
+    match fit_as(heap, stack_floor, value, desc, trust) {
         Some(()) => Ok(value),
         None => Err(mismatch(format!(
             "type mismatch: expected '{desc}', got '{}'",
@@ -392,14 +373,8 @@ fn kind_is(heap: &Heap, v: VmValue, kind: RuntimeKind) -> bool {
     kind_of_val(v, heap) == kind.name()
 }
 
-pub(crate) fn fit(
-    heap: &Heap,
-    stack_floor: u64,
-    v: VmValue,
-    desc: &TypeDesc,
-    witnesses: &[VmValue],
-) -> Option<()> {
-    fit_as(heap, stack_floor, v, desc, witnesses, Trust::Runtime)
+pub(crate) fn fit(heap: &Heap, stack_floor: u64, v: VmValue, desc: &TypeDesc) -> Option<()> {
+    fit_as(heap, stack_floor, v, desc, Trust::Runtime)
 }
 
 pub(crate) fn fits_inside(
@@ -408,7 +383,6 @@ pub(crate) fn fits_inside(
     v: VmValue,
     desc: &TypeDesc,
     enclosing: &[&TypeDesc],
-    witnesses: &[VmValue],
 ) -> bool {
     fn nest(
         cx: &Cx,
@@ -432,7 +406,6 @@ pub(crate) fn fits_inside(
         trust: Trust::Static,
         stack_floor,
         heap,
-        witnesses,
         visiting: RefCell::new(Vec::new()),
         views: RefCell::new(Vec::new()),
     };
@@ -451,19 +424,11 @@ enum Trust {
     Runtime,
 }
 
-fn fit_as(
-    heap: &Heap,
-    stack_floor: u64,
-    v: VmValue,
-    desc: &TypeDesc,
-    witnesses: &[VmValue],
-    trust: Trust,
-) -> Option<()> {
+fn fit_as(heap: &Heap, stack_floor: u64, v: VmValue, desc: &TypeDesc, trust: Trust) -> Option<()> {
     let cx = Cx {
         trust,
         stack_floor,
         heap,
-        witnesses,
         visiting: RefCell::new(Vec::new()),
         views: RefCell::new(Vec::new()),
     };
@@ -478,7 +443,6 @@ struct Cx<'a> {
     trust: Trust,
     stack_floor: u64,
     heap: &'a Heap,
-    witnesses: &'a [VmValue],
     visiting: RefCell<Vec<(u64, *const TypeDesc)>>,
     views: RefCell<Vec<(HeapRef, u32)>>,
 }
@@ -490,7 +454,7 @@ pub(crate) struct Scope<'a> {
 
 impl Cx<'_> {
     fn sealed(&self, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option<()> {
-        let wanted = crate::exec::reified::canonical(self.heap, desc, scope, self.witnesses);
+        let wanted = crate::exec::reified::canonical(self.heap, desc, scope);
         if !wanted.is_closed() {
             return Some(());
         }
@@ -511,7 +475,7 @@ impl Cx<'_> {
         if !desc.is_closed() {
             return exact(holds_its_contents());
         }
-        let wanted = crate::exec::reified::identity(self.heap, desc, scope, self.witnesses);
+        let wanted = crate::exec::reified::identity(self.heap, desc, scope);
         let stamped = match self.heap.type_id(at) {
             UNPROVABLE if self.trust == Trust::Static => 0,
             type_id => type_id,
@@ -538,7 +502,6 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
         return None;
     }
     let heap = cx.heap;
-    let witnesses = cx.witnesses;
     match desc {
         TypeDesc::Any | TypeDesc::Param { .. } => Some(()),
         TypeDesc::Instance(_) => None,
@@ -628,31 +591,24 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
             })
         }
         TypeDesc::Class {
-            witness,
+            class,
+            name,
             level,
             args,
             ..
         } => {
-            let class = *witnesses.get(*witness as usize)?;
-            if !(class.is_null() || type_test(v, class, heap)) {
+            let class_id = crate::exec::reified::class_id(heap, class, name)?;
+            let class = vn_types::ClassObj::find_by_id(class_id)?;
+            if !class_test(v, &class, heap) {
                 return None;
             }
-            let class_id = class_identity(heap, class);
             exact(carries_arguments(cx, v, class_id, *level, args, scope))
         }
-        TypeDesc::Enum {
-            witness,
-            name,
-            args,
-        } => {
-            let view = heap.enum_view(v)?;
-            let class = *witnesses.get(*witness as usize)?;
-            let named = if class.is_null() {
-                view.def.enum_name.as_ref() == name.as_str()
-            } else {
-                type_test(v, class, heap)
-            };
-            let class_id = class_identity(heap, class);
+        TypeDesc::Enum { class, name, args } => {
+            heap.enum_view(v)?;
+            let class_id = crate::exec::reified::class_id(heap, class, name)?;
+            let named = vn_types::ClassObj::find_by_id(class_id)
+                .is_some_and(|class| class_test(v, &class, heap));
             exact(named && carries_arguments(cx, v, class_id, 0, args, scope))
         }
         TypeDesc::Nullable(inner) => {
@@ -758,15 +714,6 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
     }
 }
 
-fn class_identity(heap: &Heap, class: VmValue) -> u32 {
-    if let Some(at) = heap.heap_ref(class)
-        && let Some(HeapObj::Class(class)) = heap.get(at)
-    {
-        return class.id;
-    }
-    u32::MAX
-}
-
 fn carries_arguments(
     cx: &Cx,
     v: VmValue,
@@ -793,7 +740,7 @@ fn carries_arguments(
     };
     let wanted: Vec<TypeDesc> = wanted
         .iter()
-        .map(|arg| crate::exec::reified::canonical(cx.heap, arg, scope, cx.witnesses))
+        .map(|arg| crate::exec::reified::canonical(cx.heap, arg, scope))
         .collect();
     crate::exec::subtype::arguments_fit(class, &held.args, &wanted)
 }

@@ -182,15 +182,7 @@ impl<'m> Builder<'m> {
             Some(sources) => (RuntimeOp::ReifyIn, sources.to_vec()),
             None => (RuntimeOp::Reify, Vec::new()),
         };
-        Ok(self.call_typed_op(
-            value,
-            &[],
-            &desc,
-            &describer.witnesses,
-            &sources,
-            held,
-            op.id(),
-        ))
+        Ok(self.call_typed_op(value, &[], &desc, &sources, held, op.id()))
     }
 
     pub(super) fn lower_conform_op(
@@ -208,7 +200,7 @@ impl<'m> Builder<'m> {
             ));
         }
         let Some(sources) = self.type_sources(&describer)? else {
-            return Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &[], ty, op_id));
+            return Ok(self.call_typed_op(v, &[], &desc, &[], ty, op_id));
         };
         let closing = if op_id == RuntimeOp::Conform.id() || op_id == RuntimeOp::Decode.id() {
             RuntimeOp::DecodeIn.id()
@@ -219,7 +211,7 @@ impl<'m> Builder<'m> {
                 "only casts and tests can check against a type parameter",
             ));
         };
-        Ok(self.call_typed_op(v, &[], &desc, &describer.witnesses, &sources, ty, closing))
+        Ok(self.call_typed_op(v, &[], &desc, &sources, ty, closing))
     }
 
     pub(super) fn lower_native_decode(
@@ -238,15 +230,7 @@ impl<'m> Builder<'m> {
         let (first, rest) = args.split_first().ok_or(crate::OptError::Unsupported(
             "a typed decoder reads at least one argument",
         ))?;
-        Ok(self.call_typed_op(
-            *first,
-            rest,
-            &desc,
-            &describer.witnesses,
-            &sources,
-            ty,
-            op_id,
-        ))
+        Ok(self.call_typed_op(*first, rest, &desc, &sources, ty, op_id))
     }
 
     pub(super) fn lower_type_args(&mut self, type_args: &[BackendTy]) -> Result<Value> {
@@ -277,7 +261,6 @@ impl<'m> Builder<'m> {
             receiver,
             &[],
             &desc,
-            &describer.witnesses,
             &[token],
             BackendTy::Dynamic(DynReason::Boxed),
             RuntimeOp::TypeArgs.id(),
@@ -332,15 +315,7 @@ impl<'m> Builder<'m> {
             Some(sources) => (RuntimeOp::ReifyIn, sources.to_vec()),
             None => (RuntimeOp::Reify, Vec::new()),
         };
-        Ok(self.call_typed_op(
-            value,
-            &[],
-            &desc,
-            &describer.witnesses,
-            &sources,
-            held,
-            op.id(),
-        ))
+        Ok(self.call_typed_op(value, &[], &desc, &sources, held, op.id()))
     }
 
     fn stamp(&mut self, value: Value, token: Value) -> Value {
@@ -445,7 +420,6 @@ impl<'m> Builder<'m> {
         v: Value,
         ahead: &[Value],
         desc: &TypeDesc,
-        witnesses: &[Arc<str>],
         leading: &[Value],
         ty: BackendTy,
         op_id: u64,
@@ -454,12 +428,6 @@ impl<'m> Builder<'m> {
         let mut args = ahead.to_vec();
         args.push(text);
         args.extend_from_slice(leading);
-        for name in witnesses {
-            args.push(self.emit(
-                self.global_load(name),
-                BackendTy::Dynamic(DynReason::Runtime),
-            ));
-        }
         let checked = self.emit(
             SsaOp::CallNativeOp {
                 object: v,
@@ -593,7 +561,7 @@ impl<'m> Builder<'m> {
 }
 
 fn depends_on_the_run(describer: &Describer<'_>) -> bool {
-    !describer.witnesses.is_empty() || describer.uses_receiver || describer.uses_type_args
+    describer.uses_receiver || describer.uses_type_args
 }
 
 fn is_constant(describer: &Describer<'_>, desc: &TypeDesc) -> bool {

@@ -176,7 +176,7 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
                     })
         ),
         TypeDesc::Class {
-            witness: lw,
+            class: lc,
             name: ln,
             level: ll,
             args: la,
@@ -184,8 +184,8 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
             ..
         } => matches!(
             right.desc,
-            TypeDesc::Class { witness: rw, name: rn, level: rl, args: ra, fields: r, .. }
-                if lw == rw
+            TypeDesc::Class { class: rc, name: rn, level: rl, args: ra, fields: r, .. }
+                if lc == rc
                     && ln == rn
                     && ll == rl
                     && la.len() == ra.len()
@@ -199,13 +199,13 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
                     })
         ),
         TypeDesc::Enum {
-            witness: lw,
+            class: lc,
             name: ln,
             args: la,
         } => matches!(
             right.desc,
-            TypeDesc::Enum { witness: rw, name: rn, args: ra }
-                if lw == rw
+            TypeDesc::Enum { class: rc, name: rn, args: ra }
+                if lc == rc
                     && ln == rn
                     && la.len() == ra.len()
                     && la.iter().zip(ra).all(|(l, r)| at(l, r, assumed))

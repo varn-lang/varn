@@ -11,6 +11,10 @@ type ClassHome = (Arc<str>, String);
 
 static NEXT_CLASS_ID: AtomicU32 = AtomicU32::new(1);
 
+pub fn reserve_class_id() -> u32 {
+    NEXT_CLASS_ID.fetch_add(1, Ordering::Relaxed)
+}
+
 thread_local! {
     static CLASS_REGISTRY: RefCell<HashMap<u32, std::rc::Weak<ClassObj>>> =
         RefCell::new(HashMap::default());
@@ -47,7 +51,7 @@ pub type CtorRtCacheEntry = (u32, Option<Rc<dyn std::any::Any>>);
 impl ClassObj {
     pub fn new(name: impl Into<String>) -> Self {
         ClassObj {
-            id: NEXT_CLASS_ID.fetch_add(1, Ordering::Relaxed),
+            id: reserve_class_id(),
             module: Arc::from(""),
             name: name.into(),
             is_native: false,
@@ -72,8 +76,9 @@ impl ClassObj {
         cls
     }
 
-    pub fn new_rc(module: &str, name: impl Into<String>) -> Rc<Self> {
+    pub fn new_rc(id: u32, module: &str, name: impl Into<String>) -> Rc<Self> {
         let mut cls = Self::new(name);
+        cls.id = id;
         cls.module = Arc::from(vn_core::paths::portable_path(module));
         let cls = Rc::new(cls);
         cls.init_root_shape();
@@ -100,8 +105,11 @@ impl ClassObj {
         })
     }
 
-    pub fn new_native_rc(name: impl Into<String>) -> Rc<Self> {
-        let cls = Rc::new(Self::new_native(name));
+    pub fn new_native_rc(id: u32, module: &str, name: impl Into<String>) -> Rc<Self> {
+        let mut cls = Self::new_native(name);
+        cls.id = id;
+        cls.module = Arc::from(vn_core::paths::portable_path(module));
+        let cls = Rc::new(cls);
         cls.init_root_shape();
         CLASS_REGISTRY.with(|reg| {
             reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));

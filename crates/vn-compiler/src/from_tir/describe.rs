@@ -2,15 +2,14 @@ use crate::OptError;
 type Result<T> = std::result::Result<T, OptError>;
 use std::sync::Arc;
 use vn_core::type_desc::{Binding, FieldDesc};
-use vn_core::{RuntimeKind, TypeDesc};
+use vn_core::{ClassRef, RuntimeKind, TypeDesc};
 use vn_tir::{
     BackendTy, DynReason, ParamId, ParamOwner, ShapeId, TirFunction, TirModule, TyId, UnionId,
 };
-use vn_types::chunk::{ContractWitness, ParamContract};
+use vn_types::chunk::ParamContract;
 
 pub(crate) struct Describer<'m> {
     tir: &'m TirModule,
-    pub witnesses: Vec<Arc<str>>,
     open: Vec<OpenScope>,
     receiver_class: Option<Arc<str>>,
     pub substitutions: Vec<(Arc<str>, Vec<TypeDesc>)>,
@@ -33,7 +32,6 @@ impl<'m> Describer<'m> {
     pub(crate) fn new(tir: &'m TirModule) -> Self {
         Describer {
             tir,
-            witnesses: Vec::new(),
             open: Vec::new(),
             receiver_class: None,
             substitutions: Vec::new(),
@@ -244,14 +242,8 @@ impl<'m> Describer<'m> {
         })
     }
 
-    fn witness(&mut self, name: &Arc<str>) -> u32 {
-        match self.witnesses.iter().position(|w| w == name) {
-            Some(at) => at as u32,
-            None => {
-                self.witnesses.push(name.clone());
-                self.witnesses.len() as u32 - 1
-            }
-        }
+    fn home(&self, origin: Option<&Arc<str>>) -> ClassRef {
+        ClassRef::Home(origin.unwrap_or(&self.tir.source_file).replace('\\', "/"))
     }
 
     fn is_null(&self, ty: BackendTy) -> bool {
@@ -399,7 +391,12 @@ impl<'m> Describer<'m> {
                     } else {
                         Vec::new()
                     };
-                    let witness = self.witness(&name);
+                    let class_ref = self.home(
+                        self.tir
+                            .class_origins
+                            .get(class.0 as usize)
+                            .and_then(Option::as_ref),
+                    );
                     let level = self.level_of(&name);
                     let bound = self.bind_chain(class, &described)?;
                     self.open.push(scope);
@@ -430,7 +427,7 @@ impl<'m> Describer<'m> {
                         .collect();
                     self.substitutions.truncate(first);
                     TypeDesc::Class {
-                        witness,
+                        class: class_ref,
                         name: name.to_string(),
                         level,
                         args: described,
@@ -445,7 +442,7 @@ impl<'m> Describer<'m> {
                     let name = info.name.clone();
                     let described = self.arguments(args)?;
                     TypeDesc::Enum {
-                        witness: self.witness(&name),
+                        class: self.home(info.origin.as_ref()),
                         name: name.to_string(),
                         args: described,
                     }
@@ -527,13 +524,6 @@ impl<'m> Describer<'m> {
                 | DynReason::Runtime,
             ) => TypeDesc::Any,
         })
-    }
-}
-
-fn global_name(tir: &TirModule, bare: &str) -> ContractWitness {
-    match tir.global_names.iter().position(|n| n.as_ref() == bare) {
-        Some(slot) => ContractWitness::Slot(slot as u32),
-        None => ContractWitness::Name(format!("{}::{}", tir.source_file.replace('\\', "/"), bare)),
     }
 }
 
@@ -638,10 +628,5 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
     };
     Ok(Some(ParamContract {
         desc: desc.encode(),
-        witnesses: describer
-            .witnesses
-            .iter()
-            .map(|name| global_name(tir, name))
-            .collect(),
     }))
 }

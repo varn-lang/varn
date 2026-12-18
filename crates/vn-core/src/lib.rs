@@ -97,7 +97,7 @@ pub use runtime_kind::{FieldAccess, FieldKind, RuntimeKind};
 pub use term::{chalk, chalk_fmt, Chalk};
 pub use token::{ParsedNumber, Token, TokenKind, WordClass};
 pub use trivia::{Trivia, TriviaKind};
-pub use type_desc::TypeDesc;
+pub use type_desc::{ClassRef, TypeDesc};
 pub use variance::Variance;
 
 pub const HOST_API_VERSION: u32 = 3;

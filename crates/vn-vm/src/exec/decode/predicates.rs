@@ -114,7 +114,7 @@ pub(super) fn project_aligned_fields(
     desc: &TypeDesc,
     fields: &[vn_core::type_desc::FieldDesc],
     scope: Option<&Scope>,
-    visiting: &mut Visiting<'_>,
+    visiting: &mut Visiting,
 ) -> Option<bool> {
     if !v.is_heap() {
         return None;

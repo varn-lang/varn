@@ -1,0 +1,51 @@
+import { describe, it, expect } from "std:test";
+import { Leaf, Mid } from "./helpers/deep-hierarchy.vn";
+import { Tone } from "./helpers/enum-slots.vn";
+
+class Box<T> {
+    constructor(public value: T) {}
+}
+
+function early(): unknown {
+    return new Box<Late>(new Late());
+}
+
+function fromAnotherModule(): unknown {
+    return new Box<Leaf>(new Leaf());
+}
+
+function fromAnEnum(): unknown {
+    return new Box<Tone>(Tone.High);
+}
+
+function fromABuiltin(): unknown {
+    return new Box<Error>(new Error("boom"));
+}
+
+class Late {}
+
+await describe("a type argument that names a class", async () => {
+    await it("is sealed before the class declaration has run", async () => {
+        const made = early();
+        expect(made is Box<Late>).toBe(true);
+        expect(made is Box<Box<Late>>).toBe(false);
+    });
+
+    await it("is sealed with a class declared in another module", async () => {
+        const made = fromAnotherModule();
+        expect(made is Box<Leaf>).toBe(true);
+        expect(made is Box<Mid>).toBe(false);
+    });
+
+    await it("is sealed with an enum declared in another module", async () => {
+        const made = fromAnEnum();
+        expect(made is Box<Tone>).toBe(true);
+        expect(made is Box<Late>).toBe(false);
+    });
+
+    await it("is sealed with a class the runtime provides", async () => {
+        const made = fromABuiltin();
+        expect(made is Box<Error>).toBe(true);
+        expect(made is Box<Late>).toBe(false);
+    });
+});

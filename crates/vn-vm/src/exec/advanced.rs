@@ -99,7 +99,10 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
         )
         | None => return false,
     };
+    class_test(obj, cls, heap)
+}
 
+pub fn class_test(obj: VmValue, cls: &ClassObj, heap: &Heap) -> bool {
     if obj.is_heap()
         && heap
             .instance(obj.as_heap())

@@ -322,6 +322,11 @@ impl NativeCtx for Heap {
         crate::exec::reified::sealed_element(self, container, position, value)
     }
 
+    fn class_home_id(&mut self, module: &str, name: &str) -> u32 {
+        let inner: &super::structs::HeapInner = self;
+        inner.class_home_id(module, name)
+    }
+
     fn collection_write_barrier(&mut self, parent: VmValue, child: VmValue) {
         if parent.is_heap() {
             self.deref_mut().write_barrier(parent.as_heap(), child);

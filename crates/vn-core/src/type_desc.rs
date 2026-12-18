@@ -4,6 +4,52 @@ mod equivalence;
 mod literal;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClassRef {
+    Home(String),
+    Id(u32),
+}
+
+impl ClassRef {
+    pub fn id(&self) -> Option<u32> {
+        match self {
+            ClassRef::Id(id) => Some(*id),
+            ClassRef::Home(_) => None,
+        }
+    }
+
+    fn encode_into(&self, out: &mut String) {
+        match self {
+            ClassRef::Home(home) => {
+                out.push('h');
+                out.push_str(&home.len().to_string());
+                out.push(':');
+                out.push_str(home);
+            }
+            ClassRef::Id(id) => {
+                out.push('i');
+                out.push_str(&id.to_string());
+                out.push(':');
+            }
+        }
+    }
+
+    fn decode(rest: &mut &str) -> Option<ClassRef> {
+        let tag = rest.chars().next()?;
+        *rest = &rest[tag.len_utf8()..];
+        match tag {
+            'h' => {
+                let length: usize = take_until(rest, ':')?.parse().ok()?;
+                let home = rest.get(..length)?.to_string();
+                *rest = &rest[length..];
+                Some(ClassRef::Home(home))
+            }
+            'i' => Some(ClassRef::Id(take_until(rest, ':')?.parse().ok()?)),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypeDesc {
     Any,
     Literal(crate::TypeLiteral<String>),
@@ -32,7 +78,7 @@ pub enum TypeDesc {
     Set(Box<TypeDesc>),
     Tuple(Vec<TypeDesc>),
     Class {
-        witness: u32,
+        class: ClassRef,
         name: String,
         level: u32,
         args: Vec<TypeDesc>,
@@ -40,7 +86,7 @@ pub enum TypeDesc {
         fields: Vec<FieldDesc>,
     },
     Enum {
-        witness: u32,
+        class: ClassRef,
         name: String,
         args: Vec<TypeDesc>,
     },
@@ -145,14 +191,14 @@ impl TypeDesc {
                     .collect(),
             ),
             TypeDesc::Class {
-                witness,
+                class,
                 name,
                 level,
                 args,
                 heritage,
                 fields,
             } => TypeDesc::Class {
-                witness: *witness,
+                class: class.clone(),
                 name: name.clone(),
                 level: *level,
                 args: args.iter().map(|arg| arg.rewrite(replace)).collect(),
@@ -167,12 +213,8 @@ impl TypeDesc {
                     })
                     .collect(),
             },
-            TypeDesc::Enum {
-                witness,
-                name,
-                args,
-            } => TypeDesc::Enum {
-                witness: *witness,
+            TypeDesc::Enum { class, name, args } => TypeDesc::Enum {
+                class: class.clone(),
                 name: name.clone(),
                 args: args.iter().map(|arg| arg.rewrite(replace)).collect(),
             },
@@ -369,7 +411,7 @@ impl TypeDesc {
                 }
             }
             TypeDesc::Class {
-                witness,
+                class,
                 name,
                 level,
                 args,
@@ -377,8 +419,7 @@ impl TypeDesc {
                 fields,
             } => {
                 out.push('C');
-                out.push_str(&witness.to_string());
-                out.push(':');
+                class.encode_into(out);
                 out.push_str(&level.to_string());
                 out.push(':');
                 out.push_str(name);
@@ -387,14 +428,9 @@ impl TypeDesc {
                 encode_bindings(heritage, out);
                 encode_fields(fields, out);
             }
-            TypeDesc::Enum {
-                witness,
-                name,
-                args,
-            } => {
+            TypeDesc::Enum { class, name, args } => {
                 out.push('E');
-                out.push_str(&witness.to_string());
-                out.push(':');
+                class.encode_into(out);
                 out.push_str(name);
                 out.push(';');
                 encode_args(args, out);
@@ -632,14 +668,14 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             TypeDesc::Tuple(els)
         }
         'C' => {
-            let witness = take_until(rest, ':')?.parse().ok()?;
+            let class = ClassRef::decode(rest)?;
             let level = take_until(rest, ':')?.parse().ok()?;
             let name = take_until(rest, ';')?.to_string();
             let args = decode_args(rest)?;
             let heritage = decode_bindings(rest)?;
             let fields = decode_fields(rest)?;
             TypeDesc::Class {
-                witness,
+                class,
                 name,
                 level,
                 args,
@@ -648,14 +684,10 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
             }
         }
         'E' => {
-            let witness = take_until(rest, ':')?.parse().ok()?;
+            let class = ClassRef::decode(rest)?;
             let name = take_until(rest, ';')?.to_string();
             let args = decode_args(rest)?;
-            TypeDesc::Enum {
-                witness,
-                name,
-                args,
-            }
+            TypeDesc::Enum { class, name, args }
         }
         '?' => TypeDesc::Nullable(Box::new(decode_one(rest)?)),
         'n' => TypeDesc::Null,

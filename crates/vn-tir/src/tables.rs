@@ -213,6 +213,7 @@ pub fn variant_global(enum_id: crate::EnumId, variant: &str) -> Arc<str> {
 #[derive(Debug, Clone)]
 pub struct EnumInfo {
     pub name: Arc<str>,
+    pub origin: Option<Arc<str>>,
     pub variants: Vec<VariantInfo>,
     pub fields: Vec<FieldInfo>,
     pub members: Vec<VtableEntry>,

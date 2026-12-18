@@ -9,8 +9,7 @@ pub(super) fn to_sendable(
 ) -> Result<vn_types::value::SendValue, String> {
     let plain = plain_sendable(ctx, val)?;
     Ok(match crate::exec::reified::export(&ctx.heap, val) {
-        Some((classes, desc)) => vn_types::value::SendValue::Typed {
-            classes,
+        Some(desc) => vn_types::value::SendValue::Typed {
             desc,
             inner: Box::new(plain),
         },

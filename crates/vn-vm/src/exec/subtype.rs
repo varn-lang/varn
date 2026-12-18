@@ -101,36 +101,41 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
         (TypeDesc::Unique { .. }, _) | (_, TypeDesc::Unique { .. }) => false,
         (
             TypeDesc::Class {
-                witness: held_class,
+                class: held_class,
                 args: held_args,
                 ..
             },
             TypeDesc::Class {
-                witness: wanted_class,
+                class: wanted_class,
                 args: wanted_args,
                 ..
             },
-        ) => {
-            derives(*held_class, *wanted_class)
-                && (wanted_args.is_empty()
-                    || (held_class == wanted_class
-                        && arguments_fit(*wanted_class, held_args, wanted_args)))
-        }
+        ) => match (held_class.id(), wanted_class.id()) {
+            (Some(held), Some(wanted)) => {
+                derives(held, wanted)
+                    && (wanted_args.is_empty()
+                        || (held == wanted && arguments_fit(wanted, held_args, wanted_args)))
+            }
+            (None, _) | (_, None) => false,
+        },
         (
             TypeDesc::Enum {
-                witness: held_enum,
+                class: held_enum,
                 args: held_args,
                 ..
             },
             TypeDesc::Enum {
-                witness: wanted_enum,
+                class: wanted_enum,
                 args: wanted_args,
                 ..
             },
-        ) => {
-            held_enum == wanted_enum
-                && (wanted_args.is_empty() || arguments_fit(*wanted_enum, held_args, wanted_args))
-        }
+        ) => match (held_enum.id(), wanted_enum.id()) {
+            (Some(held), Some(wanted)) => {
+                held == wanted
+                    && (wanted_args.is_empty() || arguments_fit(wanted, held_args, wanted_args))
+            }
+            (None, _) | (_, None) => false,
+        },
         (
             TypeDesc::Callable {
                 params: held_params,
@@ -151,12 +156,10 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
                 element: wanted_element,
             },
         ) => held_kind == wanted_kind && is_subtype(held_element, wanted_element),
-        (TypeDesc::Class { witness, .. }, TypeDesc::Interface { key, .. }) => {
-            implements(*witness, key)
-        }
-        (TypeDesc::Enum { witness, .. }, TypeDesc::Interface { key, .. }) => {
-            implements(*witness, key)
-        }
+        (
+            TypeDesc::Class { class, .. } | TypeDesc::Enum { class, .. },
+            TypeDesc::Interface { key, .. },
+        ) => class.id().is_some_and(|id| implements(id, key)),
         (TypeDesc::Null, _)
         | (TypeDesc::Num(_), _)
         | (TypeDesc::Bool, _)

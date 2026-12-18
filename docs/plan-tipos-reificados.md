@@ -129,15 +129,18 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    y el rechazo de `unique` bajo `is` se borraron antes; VN3036 queda solo para
    un `record`, que no tiene identidad en runtime.
 
-## Pendiente de la fase 1
+## Cierre de la fase 1
 
 - Un tipo que se conoce entero al compilar es una constante del bytecode, que
   la VM resuelve al cargar la función; sellar es escribirlo en la cabecera, en
-  línea en el JIT. Siguen pagando una llamada nativa (`type-args`, unos 50 ns)
-  los tipos que nombran una clase o un enum, los que dependen de un `T` y los
-  contenedores anidados: `new Box<Dog>(d)` retenido cuesta unos 10 veces lo de
-  `new Box<int>(i)`. Resolverlos al cargar exige que una clase tenga identidad
-  estable antes de ejecutar su declaración.
+  línea en el JIT. Una clase o un enum se nombra por su hogar (módulo y
+  nombre, `ClassRef::Home`), y el heap de cada VM reparte el id de clase por
+  hogar (`class_home_id`) antes de que corra la declaración, así que un tipo
+  que nombra una clase también es constante: `new Box<Dog>(d)` retenido cuesta
+  lo mismo que `new Box<int>(i)` (71 ms frente a 70 ms por 2 millones, y
+  antes 158 ms frente a 83 ms). Las clases nativas usan el módulo que las
+  declara. Solo paga la llamada nativa `type-args` un tipo que depende de un
+  `T` del entorno, porque su valor es el de la llamada.
 - Una instancia genérica sellada que no escapa se reemplaza por sus campos
   igual que una sin sellar (`escape.rs` trata el sello como una escritura sobre
   la propia instancia): un millón de `new Box<int>` sin escape cuesta lo mismo

@@ -326,7 +326,7 @@ fn expand_section(
             ) -> ::core::result::Result<::vn_types::VmValue, ::vn_types::NativeError> {
                 let cls = ctx
                     .get_class(#class)
-                    .unwrap_or_else(|| ::vn_types::value::ClassObj::new_native_rc(#class));
+                    .unwrap_or_else(|| ::vn_types::value::ClassObj::new_native_rc(ctx.class_home_id(#module, #class), #module, #class));
                 #superclass_setup
                 #(#setup_calls)*
                 #(#method_setup)*

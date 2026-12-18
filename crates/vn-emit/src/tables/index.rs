@@ -331,6 +331,7 @@ pub fn build(bind: &BindResult, desugar: &vn_sem::output::Desugarings, tt: &mut 
         );
         let info = EnumInfo {
             name: f.name.clone(),
+            origin: Some(f.origin.clone()),
             fields: super::enums::enum_fields(
                 f.members.iter().map(|m| {
                     (

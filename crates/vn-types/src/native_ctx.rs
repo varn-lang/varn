@@ -232,6 +232,9 @@ pub trait NativeCtx: crate::Buffers {
     fn find_class_id(&mut self, _module: &str, _name: &str) -> Option<u32> {
         None
     }
+    fn class_home_id(&mut self, _module: &str, _name: &str) -> u32 {
+        crate::value::reserve_class_id()
+    }
     fn take_worker_entry(&mut self) -> bool {
         false
     }
