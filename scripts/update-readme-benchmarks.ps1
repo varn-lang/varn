@@ -9,7 +9,7 @@
   Called by scripts/verify.ps1 (full run); can also be run by hand.
 
 .PARAMETER Runs
-  Repetitions per benchmark per runtime (default 7, two are warmup).
+  Repetitions per benchmark per runtime (default 10, three are warmup; a verdict needs at least five measured pairs).
 
 .PARAMETER Only
   Restrict to the named benchmarks (for quick manual refreshes).
@@ -19,7 +19,7 @@
 #>
 [CmdletBinding()]
 param(
-    [int]$Runs = 7,
+    [int]$Runs = 10,
     [string[]]$Only,
     [string]$Readme
 )
@@ -73,18 +73,17 @@ foreach ($bench in ($data.benchmarks | Sort-Object name)) {
     $bun = Get-Median $bench.work_stats 'bun'
     $node = Get-Median $bench.work_stats 'node'
     $verdict = [string]$bench.verdict
-    $isComparable = $bench.output_ok -and $null -ne $bench.work_ratio
+    $outcome = if ($null -ne $bench.uncached) { [string]$bench.uncached.outcome } else { $null }
+    $isComparable = $bench.output_ok -and $null -ne $outcome
     if ($isComparable) {
         $comparable++
-        if ($verdict -match 'faster') { $fastest++ }
+        if ($outcome -eq 'Faster') { $fastest++ }
     }
     if (-not $bench.output_ok) {
         $vn = $null; $bun = $null; $node = $null
         $result = 'output mismatch'
-    } elseif ($null -eq $bench.work_ratio) {
+    } elseif ($null -eq $outcome) {
         $result = '—'
-    } elseif ($verdict -eq 'not resolved') {
-        $result = 'tie (within noise)'
     } else {
         $result = $verdict
     }
@@ -92,7 +91,7 @@ foreach ($bench in ($data.benchmarks | Sort-Object name)) {
     $best = if ($times) { ($times | Measure-Object -Minimum).Minimum } else { $null }
     $cells = foreach ($t in @($vn, $bun, $node)) {
         $cell = Format-Ms $t
-        if ($null -ne $t -and $t -eq $best -and $result -notlike 'tie*') { '`' + $cell + '`' } else { $cell }
+        if ($null -ne $t -and $t -eq $best -and $outcome -ne 'Tied') { '`' + $cell + '`' } else { $cell }
     }
     $rows.Add(('| `{0}` | {1} | {2} | {3} | {4} |' -f $bench.name, $cells[0], $cells[1], $cells[2], $result))
 }
