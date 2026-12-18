@@ -153,6 +153,9 @@ fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
 }
 
 pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResult {
+    if value.carries_type() {
+        return Ok(value.with_type(token.token_type().unwrap_or(0)));
+    }
     if let Some(at) = heap
         .heap_ref(value)
         .filter(|&at| matches!(heap.type_id(at), 0 | UNPROVABLE))

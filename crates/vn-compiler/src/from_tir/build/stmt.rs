@@ -126,8 +126,15 @@ impl<'m> Builder<'m> {
                 self.leave_inlined(val);
             }
             TirStmt::Return(v) => {
+                let returned = self.running_function().map(|f| f.body_return_ty(&self.tir.types));
                 let val = match v {
-                    Some(e) => Some(self.lower_expr(e)?),
+                    Some(e) => {
+                        let value = self.lower_expr(e)?;
+                        Some(match returned {
+                            Some(ty) => self.widen_for(value, ty),
+                            None => value,
+                        })
+                    }
                     None => None,
                 };
                 for _ in 0..self.try_depth {

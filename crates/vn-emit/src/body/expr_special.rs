@@ -46,6 +46,12 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let v = self.lower_expr(expression);
         let v = self.pin(v);
+        if let BackendTy::Num(held) = v.ty
+            && !held.is_default_width()
+            && let Some(BackendTy::Num(tested)) = self.annotation_target(type_ann)
+        {
+            return bool_lit_at(held == tested, span);
+        }
         match self.type_test(&v, type_ann, span) {
             Some(test) => test,
             None => {
@@ -101,20 +107,9 @@ impl<'a> FnEmitter<'a> {
         let narrow = self
             .builtin_tag(type_ann)
             .and_then(vn_core::NumKind::of)
-            .filter(|kind| !kind.is_default_width());
-        if let Some(kind) = narrow {
-            let width = TirExpr {
-                kind: TirExprKind::StrLit(Arc::from(kind.name())),
-                ty: BackendTy::Str,
-                res: Resolution::None,
-                span,
-            };
-            return self.call_runtime(
-                vn_core::runtime_ops::RuntimeOp::FitsWidth,
-                vec![v.clone(), width],
-                bool_ty,
-                span,
-            );
+            .is_some_and(|kind| !kind.is_default_width());
+        if narrow && let Some(target) = self.annotation_target(type_ann) {
+            return Some(shape_test(v.clone(), target, span));
         }
         match &type_ann.kind {
             vn_core::TypeKind::Named(path, ()) | vn_core::TypeKind::Generic(path, _, ()) => {
@@ -211,8 +206,8 @@ impl<'a> FnEmitter<'a> {
                 true
             }
             BackendTy::Class(_, args) | BackendTy::Enum(_, args) => args != vn_tir::TyListId::NONE,
+            BackendTy::Num(kind) => !kind.is_default_width(),
             BackendTy::Literal(_)
-            | BackendTy::Num(_)
             | BackendTy::Bool
             | BackendTy::Char
             | BackendTy::Str
@@ -280,6 +275,15 @@ fn shape_test(value: TirExpr, target: BackendTy, span: Span) -> TirExpr {
             value: Box::new(value),
             target,
         },
+        ty: BackendTy::Bool,
+        res: Resolution::None,
+        span,
+    }
+}
+
+fn bool_lit_at(value: bool, span: Span) -> TirExpr {
+    TirExpr {
+        kind: TirExprKind::BoolLit(value),
         ty: BackendTy::Bool,
         res: Resolution::None,
         span,

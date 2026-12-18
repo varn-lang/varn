@@ -8,6 +8,11 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     if val.is_null() {
         return RuntimeKind::Null.name();
     }
+    if val.type_bits() != 0
+        && let Some(vn_core::TypeDesc::Num(kind)) = heap.type_desc(val.type_bits())
+    {
+        return kind.name();
+    }
     if val.is_bool() {
         return RuntimeKind::Bool.name();
     }

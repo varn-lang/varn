@@ -331,6 +331,23 @@ fn conform_to(
     }
 }
 
+fn num_is(cx: &Cx, v: VmValue, kind: NumKind) -> bool {
+    if !num_fits(v, kind) {
+        return false;
+    }
+    match v.type_bits() {
+        0 => {
+            kind.is_default_width()
+                || cx.trust == Trust::Static
+                || (kind == NumKind::Int(IntKind::U64) && v.is_u64())
+        }
+        id => cx
+            .heap
+            .type_desc(id)
+            .is_some_and(|held| held.equivalent(&TypeDesc::Num(kind))),
+    }
+}
+
 pub(crate) fn num_fits(v: VmValue, kind: NumKind) -> bool {
     match kind {
         NumKind::Int(IntKind::U64) => v.is_u64(),
@@ -498,7 +515,7 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
                 heap.is_string(v) && heap.str_repr_borrowed(v).as_ref() == s
             }
         }),
-        TypeDesc::Num(kind) => exact(num_fits(v, *kind)),
+        TypeDesc::Num(kind) => exact(num_is(cx, v, *kind)),
         TypeDesc::Bool => exact(v.is_bool()),
         TypeDesc::Str => exact(heap.is_string(v)),
         TypeDesc::Char => exact(kind_is(heap, v, RuntimeKind::Char)),

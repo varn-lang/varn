@@ -279,6 +279,18 @@ impl<'m> Builder<'m> {
         )
     }
 
+    pub(super) fn remember_width(&mut self, value: Value, kind: vn_core::NumKind) -> Value {
+        let token = self.constant_type(&TypeDesc::Num(kind));
+        self.emit(
+            SsaOp::CallNativeOp {
+                object: value,
+                args: vec![token],
+                op_id: RuntimeOp::Stamp.id(),
+            },
+            BackendTy::Dynamic(DynReason::Boxed),
+        )
+    }
+
     fn stamp(&mut self, value: Value, token: Value) -> Value {
         let held = self.value_ty(value);
         let stamped = self.emit(
@@ -292,7 +304,7 @@ impl<'m> Builder<'m> {
         self.emit(SsaOp::Cast { operand: stamped }, held)
     }
 
-    fn running_function(&self) -> Option<&'m vn_tir::TirFunction> {
+    pub(super) fn running_function(&self) -> Option<&'m vn_tir::TirFunction> {
         let id = match self.inlining.last() {
             Some(frame) => Some(frame.func),
             None => self.self_fn,

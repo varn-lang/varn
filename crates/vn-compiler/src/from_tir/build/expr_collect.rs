@@ -25,11 +25,11 @@ impl<'m> Builder<'m> {
                     value: array,
                     spread: true,
                 }];
-                parts.extend(self.array_chunk_parts(chunk)?);
+                parts.extend(self.array_chunk_parts(chunk, ty)?);
                 array = self.emit(SsaOp::BuildArraySpread { elements: parts }, ty);
             } else {
                 for el in chunk {
-                    let value = self.array_element(el)?;
+                    let value = self.array_element(el, ty, 0)?;
                     self.emit_effect(SsaOp::ArrayPush { array, value });
                 }
             }
@@ -37,9 +37,30 @@ impl<'m> Builder<'m> {
         Ok(array)
     }
 
-    fn array_element(&mut self, el: &vn_tir::TirArrayEl) -> Result<Value> {
+    fn array_element(
+        &mut self,
+        el: &vn_tir::TirArrayEl,
+        array: BackendTy,
+        at: usize,
+    ) -> Result<Value> {
         match el {
-            vn_tir::TirArrayEl::Expr(x) | vn_tir::TirArrayEl::Spread(x) => self.lower_expr(x),
+            vn_tir::TirArrayEl::Expr(x) => {
+                let value = self.lower_expr(x)?;
+                Ok(match array {
+                    BackendTy::Array(element) if self.tir.types.contains(element) => {
+                        let element = self.tir.types.get(element);
+                        self.widen_for(value, element)
+                    }
+                    BackendTy::Tuple(list) => {
+                        match self.tir.types.get_list(list).get(at).copied() {
+                            Some(dest) => self.widen_for(value, dest),
+                            None => value,
+                        }
+                    }
+                    _ => value,
+                })
+            }
+            vn_tir::TirArrayEl::Spread(x) => self.lower_expr(x),
             vn_tir::TirArrayEl::Hole => {
                 Ok(self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed)))
             }
@@ -49,12 +70,14 @@ impl<'m> Builder<'m> {
     fn array_chunk_parts(
         &mut self,
         chunk: &[vn_tir::TirArrayEl],
+        array: BackendTy,
     ) -> Result<Vec<vn_types::ssa::SsaSpread<Value>>> {
         chunk
             .iter()
-            .map(|el| {
+            .enumerate()
+            .map(|(at, el)| {
                 Ok(vn_types::ssa::SsaSpread {
-                    value: self.array_element(el)?,
+                    value: self.array_element(el, array, at)?,
                     spread: matches!(el, vn_tir::TirArrayEl::Spread(_)),
                 })
             })
@@ -68,12 +91,13 @@ impl<'m> Builder<'m> {
         spread: bool,
     ) -> Result<Value> {
         if spread {
-            let parts = self.array_chunk_parts(chunk)?;
+            let parts = self.array_chunk_parts(chunk, ty)?;
             Ok(self.emit(SsaOp::BuildArraySpread { elements: parts }, ty))
         } else {
             let elements = chunk
                 .iter()
-                .map(|el| self.array_element(el))
+                .enumerate()
+                .map(|(at, el)| self.array_element(el, ty, at))
                 .collect::<Result<Vec<_>>>()?;
             let storage = self.array_storage(ty, &elements);
             Ok(self.emit(SsaOp::BuildArray { elements, storage }, ty))
@@ -195,8 +219,16 @@ impl<'m> Builder<'m> {
 
     pub(super) fn lower_tuple_lit(&mut self, xs: &[TirExpr], ty: BackendTy) -> Result<Value> {
         let mut vals = Vec::with_capacity(xs.len());
-        for x in xs {
-            vals.push(self.lower_expr(x)?);
+        let held: Vec<BackendTy> = match ty {
+            BackendTy::Tuple(list) => self.tir.types.get_list(list).to_vec(),
+            _ => Vec::new(),
+        };
+        for (at, x) in xs.iter().enumerate() {
+            let value = self.lower_expr(x)?;
+            vals.push(match held.get(at) {
+                Some(dest) => self.widen_for(value, *dest),
+                None => value,
+            });
         }
         Ok(self.emit(SsaOp::BuildTuple { elements: vals }, ty))
     }
@@ -221,6 +253,10 @@ impl<'m> Builder<'m> {
                 match entry {
                     vn_tir::TirObjectEntry::Field { name, value } => {
                         let v = self.lower_expr(value)?;
+                        let v = match self.record_field_ty(ty, name) {
+                            Some(dest) => self.widen_for(v, dest),
+                            None => v,
+                        };
                         parts.push(vn_types::ssa::SsaObjectSpreadPart {
                             key: Some(name.clone()),
                             value: v,
@@ -241,6 +277,10 @@ impl<'m> Builder<'m> {
             for entry in entries {
                 if let vn_tir::TirObjectEntry::Field { name, value } = entry {
                     let v = self.lower_expr(value)?;
+                    let v = match self.record_field_ty(ty, name) {
+                        Some(dest) => self.widen_for(v, dest),
+                        None => v,
+                    };
                     pairs.push((name.clone(), v));
                 }
             }
@@ -248,8 +288,24 @@ impl<'m> Builder<'m> {
         }
     }
 
+    fn record_field_ty(&self, record: BackendTy, name: &str) -> Option<BackendTy> {
+        let BackendTy::Record(id) = record else {
+            return None;
+        };
+        if !self.tir.types.contains_shape(id) {
+            return None;
+        }
+        self.tir
+            .types
+            .get_shape(id)
+            .iter()
+            .find(|field| &*field.name == name)
+            .map(|field| field.ty)
+    }
+
     pub(super) fn lower_assign_expr(&mut self, target: &TirExpr, value: &TirExpr) -> Result<Value> {
         let v = self.lower_expr(value)?;
+        let v = self.widen_for(v, target.ty);
         self.lower_assign(target, v)?;
         Ok(v)
     }

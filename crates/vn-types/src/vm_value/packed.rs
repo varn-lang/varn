@@ -11,7 +11,7 @@ pub trait Packed: Copy {
 impl Packed for i64 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        value.is_int().then(|| value.as_int())
+        (value.is_int() && value.type_bits() == 0).then(|| value.as_int())
     }
 
     #[inline(always)]
@@ -28,7 +28,7 @@ impl Packed for i64 {
 impl Packed for u64 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        value.is_u64().then(|| value.as_u64())
+        (value.is_u64() && value.type_bits() == 0).then(|| value.as_u64())
     }
 
     #[inline(always)]
@@ -45,7 +45,7 @@ impl Packed for u64 {
 impl Packed for f64 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        (value.kind() == super::KIND_FLOAT).then(|| value.as_f64())
+        (value.kind() == super::KIND_FLOAT && value.type_bits() == 0).then(|| value.as_f64())
     }
 
     #[inline(always)]
@@ -62,7 +62,7 @@ impl Packed for f64 {
 impl Packed for f32 {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        value.is_f32().then(|| value.as_f64() as f32)
+        (value.is_f32() && value.type_bits() == 0).then(|| value.as_f64() as f32)
     }
 
     #[inline(always)]
@@ -79,7 +79,11 @@ impl Packed for f32 {
 impl Packed for char {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        value.as_char()
+        if value.type_bits() == 0 {
+            value.as_char()
+        } else {
+            None
+        }
     }
 
     #[inline(always)]
@@ -96,7 +100,7 @@ impl Packed for char {
 impl Packed for bool {
     #[inline(always)]
     fn pack(value: VmValue) -> Option<Self> {
-        value.is_bool().then(|| value.as_bool())
+        (value.is_bool() && value.type_bits() == 0).then(|| value.as_bool())
     }
 
     #[inline(always)]

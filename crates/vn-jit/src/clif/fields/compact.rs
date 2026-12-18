@@ -312,7 +312,8 @@ pub(crate) fn store_compact(
     let inline = b.create_block();
 
     let (obj_tag, obj_payload) = b.ins().isplit(obj);
-    let (value_tag, payload) = b.ins().isplit(value);
+    let (raw_value_tag, payload) = b.ins().isplit(value);
+    let value_tag = b.ins().band_imm_u(raw_value_tag, emit::KIND_MASK);
     let kind = b.ins().band_imm_u(obj_tag, emit::KIND_MASK);
     let heap_ok = b.ins().icmp_imm_u(IntCC::Equal, kind, KIND_HEAP as i64);
     let heap = b.create_block();

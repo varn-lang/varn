@@ -189,6 +189,13 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         use vn_core::NumericDomain as D;
         let v = self.lower_expr(operand)?;
+        if let BackendTy::Num(kind) = operand.ty
+            && !kind.is_default_width()
+            && matches!(ty, BackendTy::Dynamic(_))
+        {
+            let stamped = self.remember_width(v, kind);
+            return Ok(self.emit(SsaOp::Cast { operand: stamped }, ty));
+        }
         if ty == BackendTy::Bool {
             if let Some(holds) = self.static_truthiness(v) {
                 return Ok(holds);

@@ -24,6 +24,8 @@ pub const KIND_F32: u64 = 8;
 
 pub const KIND_ENUM: u64 = 9;
 
+pub const TYPE_SHIFT: u32 = 32;
+
 const SSO_LEN_SHIFT: u32 = 8;
 
 pub const SSO_TEXT_SHIFT: u32 = 16;
@@ -82,8 +84,46 @@ impl VmValue {
     }
 
     #[inline(always)]
+    pub const fn carries_type(self) -> bool {
+        matches!(
+            self.tag & KIND_MASK,
+            KIND_BOOL | KIND_INT | KIND_FLOAT | KIND_U64 | KIND_F32 | KIND_CHAR | KIND_ENUM
+        )
+    }
+
+    #[inline(always)]
+    pub const fn with_type(self, type_id: u32) -> Self {
+        if self.carries_type() {
+            Self {
+                tag: (self.tag & KIND_MASK) | ((type_id as u64) << TYPE_SHIFT),
+                payload: self.payload,
+            }
+        } else {
+            self
+        }
+    }
+
+    #[inline(always)]
+    pub const fn type_bits(self) -> u32 {
+        if self.carries_type() {
+            (self.tag >> TYPE_SHIFT) as u32
+        } else {
+            0
+        }
+    }
+
+    #[inline(always)]
+    pub const fn identity_tag(self) -> u64 {
+        if self.carries_type() {
+            self.tag & KIND_MASK
+        } else {
+            self.tag
+        }
+    }
+
+    #[inline(always)]
     pub fn bits_eq(self, other: Self) -> bool {
-        self.tag == other.tag && self.payload == other.payload
+        self.identity_tag() == other.identity_tag() && self.payload == other.payload
     }
 
     #[inline(always)]

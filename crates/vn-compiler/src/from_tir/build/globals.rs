@@ -41,7 +41,20 @@ impl<'m> Builder<'m> {
         }
     }
 
+    pub(super) fn widen_for(&mut self, v: Value, dest: BackendTy) -> Value {
+        match self.value_ty(v) {
+            BackendTy::Num(kind)
+                if !kind.is_default_width() && matches!(dest.representation(), BackendTy::Dynamic(_)) =>
+            {
+                let stamped = self.remember_width(v, kind);
+                self.emit(SsaOp::Cast { operand: stamped }, dest.representation())
+            }
+            _ => v,
+        }
+    }
+
     pub(super) fn coerce(&mut self, v: Value, target: BackendTy) -> Value {
+        let v = self.widen_for(v, target);
         let target = target.representation();
         let from = self.value_ty(v);
         if from == target || (from.is_boxed() && target.is_boxed()) {

@@ -12,31 +12,37 @@ function tell(v: u64 | int): str {
     return v is u64 ? "u64" : "int"
 }
 
-await describe("`is` with a fixed width asks whether the value is one", async () => {
-    await it("like `as` does from unknown", async () => {
-        expect(widths(5)).toBe("true true false false");
-        expect(widths(300)).toBe("false true false false");
-        expect(widths(-1)).toBe("false true false false");
+await describe("`is` with a fixed width asks for the exact type of the value", async () => {
+    await it("a value is the type it was declared with", async () => {
+        expect(widths(5)).toBe("false false false false");
+        expect(widths(5 as u8)).toBe("true false false false");
+        expect(widths(300 as i16)).toBe("false true false false");
         expect(widths(u64.MAX_VALUE)).toBe("false false true false");
         expect(widths(5 as u64)).toBe("false false true false");
-        expect(widths(0.5)).toBe("false false false true");
-        expect(widths(0.1)).toBe("false false false false");
+        expect(widths(0.5 as f32)).toBe("false false false true");
+        expect(widths(0.5)).toBe("false false false false");
         expect(widths("5")).toBe("false false false false");
     });
 
-    await it("a u64 is neither an int nor a bigint", async () => {
+    await it("a width is not an int", async () => {
+        const byte: unknown = 5 as u8;
         const wide: unknown = u64.MAX_VALUE;
         const small: unknown = 5 as u64;
-        expect(`${wide is int} ${wide is bigint} ${small is int} ${small is u64}`).toBe(
-            "false false false true",
+        expect(`${byte is int} ${byte is u8} ${wide is int} ${wide is bigint} ${small is int} ${small is u64}`).toBe(
+            "false true false false false true",
         );
         expect(tell(7 as u64)).toBe("u64");
         expect(tell(7)).toBe("int");
     });
 
-    await it("and narrows a union", async () => {
-        expect(describeByte(7)).toBe("byte 7");
+    await it("keeps the width through a union", async () => {
+        expect(describeByte(7 as u8)).toBe("byte 7");
         expect(describeByte("7")).toBe("other");
         expect(describeByte(null)).toBe("other");
+    });
+
+    await it("keeps it through an array and a map of unknown", async () => {
+        const items: unknown[] = [1 as u8, 2, 3 as i16];
+        expect(`${items[0] is u8} ${items[1] is int} ${items[2] is i16}`).toBe("true true true");
     });
 });

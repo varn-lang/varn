@@ -18,7 +18,9 @@ impl ArrayRepr {
         let Some(&first) = items.first() else {
             return ArrayStorage::Boxed;
         };
-        if first.is_int() && items.iter().all(|v| v.is_int()) {
+        if items.iter().any(|v| v.type_bits() != 0) {
+            ArrayStorage::Boxed
+        } else if first.is_int() && items.iter().all(|v| v.is_int()) {
             ArrayStorage::Int
         } else if first.is_u64() && items.iter().all(|v| v.is_u64()) {
             ArrayStorage::U64

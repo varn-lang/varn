@@ -56,20 +56,6 @@ impl<'r> Checker<'r> {
             return;
         }
         let target = self.tested_type(held, target, bind);
-        if let Some(other) = self.indistinguishable_width(held, target) {
-            let target_s = target.display(&self.ty_table, &bind.interner);
-            let other_s = other.display(&self.ty_table, &bind.interner);
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::IsNeedsRuntimeType,
-                    format!(
-                        "`is {target_s}` cannot tell it from '{other_s}': a number carries no width at run time"
-                    ),
-                )
-                .with_range(range),
-            );
-            return;
-        }
         let exact = |checker: &Self, ty: Type| match checker.ty_table.get(ty.0) {
             TypeKind::Primitive(_) | TypeKind::Unique(..) => true,
             TypeKind::Named(..) => checker.is_class_instance(ty, bind),
@@ -105,24 +91,6 @@ impl<'r> Checker<'r> {
             )
             .with_range(range),
         );
-    }
-
-    fn indistinguishable_width(&self, held: Type, target: Type) -> Option<Type> {
-        let tested = target.num_kind()?;
-        let TypeKind::Union(list) = self.ty_table.get(held.0) else {
-            return None;
-        };
-        self.ty_table
-            .get_list(list)
-            .iter()
-            .map(|member| Type::resolved(*member))
-            .find(|member| {
-                member.num_kind().is_some_and(|kind| {
-                    kind != tested
-                        && vn_core::RuntimeKind::of_num(kind)
-                            == vn_core::RuntimeKind::of_num(tested)
-                })
-            })
     }
 
     fn tested_unique(&mut self, type_ann: &TypeNode, bind: &BindResult) -> Option<String> {

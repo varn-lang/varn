@@ -388,6 +388,16 @@ fn emit_stamp(b: &mut FunctionBuilder, value: Value, token: Value) -> Value {
     use cranelift_codegen::ir::MemFlagsData;
     let (tag, cell) = b.ins().isplit(value);
     let kind = b.ins().band_imm_u(tag, 0xff);
+    let carries_mask = b.ins().iconst(types::I64, STAMPABLE_KINDS as i64);
+    let kind_bit = b.ins().ushr(carries_mask, kind);
+    let kind_bit = b.ins().band_imm_u(kind_bit, 1);
+    let carries = b.ins().icmp_imm_u(IntCC::NotEqual, kind_bit, 0);
+    let in_range = b.ins().icmp_imm_u(IntCC::UnsignedLessThan, kind, 64);
+    let carries = b.ins().band(carries, in_range);
+    let identity = b.ins().band_imm_u(tag, vn_types::vm_value::KIND_MASK as i64);
+    let wide_id = b.ins().ishl_imm_u(token, i64::from(vn_types::vm_value::TYPE_SHIFT));
+    let typed_tag = b.ins().bor(identity, wide_id);
+    let stamped_tag = b.ins().select(carries, typed_tag, tag);
     let is_heap = b
         .ins()
         .icmp_imm_u(IntCC::Equal, kind, vn_types::vm_value::KIND_HEAP as i64);
@@ -418,5 +428,13 @@ fn emit_stamp(b: &mut FunctionBuilder, value: Value, token: Value) -> Value {
     b.ins().jump(done_block, &[]);
 
     b.switch_to_block(done_block);
-    value
+    b.ins().iconcat(stamped_tag, cell)
 }
+
+const STAMPABLE_KINDS: u64 = (1 << vn_types::vm_value::KIND_BOOL)
+    | (1 << vn_types::vm_value::KIND_INT)
+    | (1 << vn_types::vm_value::KIND_FLOAT)
+    | (1 << vn_types::vm_value::KIND_CHAR)
+    | (1 << vn_types::vm_value::KIND_U64)
+    | (1 << vn_types::vm_value::KIND_F32)
+    | (1 << vn_types::vm_value::KIND_ENUM);

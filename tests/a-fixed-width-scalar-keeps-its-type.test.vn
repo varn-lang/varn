@@ -1,0 +1,78 @@
+import { describe, it, expect } from "std:test";
+
+class Holder {
+    constructor(public v: unknown) {}
+}
+
+type Rec = { x: unknown };
+
+function widen(x: u8): unknown {
+    return x;
+}
+
+function id<T>(x: T): T {
+    return x;
+}
+
+function pick(v: u8 | i16): str {
+    return v is u8 ? "u8" : "i16";
+}
+
+await describe("a fixed-width scalar answers its exact type through unknown", async () => {
+    await it("in every place a value can be stored", async () => {
+        const b: u8 = 7;
+        const holder = new Holder(b);
+        const rec: Rec = { x: b };
+        const list: unknown[] = [b];
+        const map = new Map<str, unknown>();
+        map.set("k", b);
+        const picked: unknown = true ? b : 1;
+        const closure = (): unknown => b;
+        expect(holder.v is u8).toBe(true);
+        expect(rec.x is u8).toBe(true);
+        expect(list[0] is u8).toBe(true);
+        expect(map.get("k") is u8).toBe(true);
+        expect(picked is u8).toBe(true);
+        expect(closure() is u8).toBe(true);
+        expect(widen(b) is u8).toBe(true);
+        expect(id<unknown>(b) is u8).toBe(true);
+    });
+
+    await it("and is not an int, nor another width", async () => {
+        const b: unknown = 5 as u8;
+        const wide: unknown = 5 as i16;
+        const plain: unknown = 5;
+        expect(`${b is int} ${b is u8} ${b is i16}`).toBe("false true false");
+        expect(`${wide is int} ${wide is i16}`).toBe("false true");
+        expect(`${plain is int} ${plain is u8}`).toBe("true false");
+    });
+
+    await it("under a loop that compiles to native code", async () => {
+        const out: unknown[] = [];
+        for (let i = 0; i < 20000; i++) {
+            out.push(widen((i % 200) as u8));
+        }
+        let hits = 0;
+        for (const item of out) {
+            if (item is u8) {
+                hits++;
+            }
+        }
+        expect(hits).toBe(20000);
+    });
+
+    await it("keeps f32, u64, bool and char apart", async () => {
+        const mixed: unknown[] = [0.5 as f32, 5 as u64, true, "c"];
+        expect(mixed[0] is f32).toBe(true);
+        expect(mixed[0] is float).toBe(false);
+        expect(mixed[1] is u64).toBe(true);
+        expect(mixed[2] is bool).toBe(true);
+    });
+
+    await it("tells the members of a union of widths apart", async () => {
+        const a: u8 = 1;
+        const b: i16 = 1;
+        expect(pick(a)).toBe("u8");
+        expect(pick(b)).toBe("i16");
+    });
+});

@@ -39,7 +39,7 @@ impl std::hash::Hash for VmValue {
                 return (float as i128).hash(state);
             }
         }
-        self.tag.hash(state);
+        self.identity_tag().hash(state);
         self.payload.hash(state);
     }
 }

@@ -68,7 +68,9 @@ impl<'a> FnEmitter<'a> {
             target,
             BackendTy::FLOAT | BackendTy::Decimal | BackendTy::BigInt
         );
-        if arg.ty.representation() == BackendTy::INT && wider {
+        let remembers_width = matches!(arg.ty, BackendTy::Num(kind) if !kind.is_default_width())
+            && matches!(target, BackendTy::Dynamic(_));
+        if (arg.ty.representation() == BackendTy::INT && wider) || remembers_width {
             self.cast_to(arg, target)
         } else {
             arg

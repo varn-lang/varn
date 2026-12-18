@@ -70,10 +70,6 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         adopt_elements_native,
     ),
     (
-        vn_core::runtime_ops::RuntimeOp::FitsWidth,
-        fits_width_native,
-    ),
-    (
         vn_core::runtime_ops::RuntimeOp::Fits,
         crate::exec::conform::fits_native,
     ),
@@ -102,28 +98,6 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         crate::exec::conform::parse_csv_typed_native,
     ),
 ];
-
-fn fits_width_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let [value, width] = args else {
-        return Err(NativeError::type_error(
-            "fits-width: expected a value and a width",
-        ));
-    };
-    let kind = vn_core::NumKind::of(&ctx.str_repr_borrowed(*width));
-    let fits = kind.is_some_and(|kind| match kind {
-        vn_core::NumKind::Int(vn_core::IntKind::U64) => value.is_u64(),
-        vn_core::NumKind::Int(width) => {
-            ctx.is_int(*value) && width.contains(i128::from(ctx.as_int(*value)))
-        }
-        vn_core::NumKind::Float(width) => {
-            value.is_f64() && {
-                let x = value.as_f64();
-                x.is_nan() || width.round(x) == x
-            }
-        }
-    });
-    Ok(VmValue::from_bool(fits))
-}
 
 fn adopt_elements_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
     let [array, storage] = args else {
