@@ -15,6 +15,7 @@ mod native_error;
 pub mod native_provider;
 pub mod register_meta;
 pub mod resource;
+mod sandbox;
 pub mod ssa;
 pub mod str_util;
 pub mod task;
@@ -39,6 +40,7 @@ pub use native_ctx::NativeFnResult;
 pub use native_error::{ErrorValue, NativeError, StdErrorInfo};
 pub use native_provider::NativeGroup;
 pub use resource::ResourceStore;
+pub use sandbox::Sandbox;
 pub use task::{Completion, HostOpen, HostPromise};
 pub use upvalue::UpvalueSource;
 pub use value::{

@@ -224,3 +224,5 @@ impl crate::Buffers for NullCtx {
 pub fn call_static_with(f: NativeFn) -> VmValue {
     (f)(&mut NullCtx, &[]).unwrap_or(VmValue::null())
 }
+
+impl crate::Sandbox for NullCtx {}

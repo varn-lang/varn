@@ -1,5 +1,6 @@
 mod alloc;
 mod buffers;
+mod delegated;
 mod direct_call;
 mod isolate_spawn;
 pub(crate) mod isolates;
@@ -17,14 +18,7 @@ use vn_types::{ClassObj, NativeCtx, NativeFn, ResourceStore};
 
 impl NativeCtx for ExecCtx {
     fn write_stdout(&mut self, text: &str) -> std::io::Result<()> {
-        use std::io::Write;
-        let mut out = std::io::stdout().lock();
-        out.write_all(text.as_bytes())?;
-        out.flush()
-    }
-
-    fn fs_root(&self) -> Option<&std::path::Path> {
-        self.fs_root.as_deref()
+        self.host_write_stdout(text)
     }
 
     fn alloc_str(&mut self, s: &str) -> VmValue {
@@ -48,9 +42,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn collection_write_barrier(&mut self, parent: VmValue, child: VmValue) {
-        if parent.is_heap() {
-            self.heap.write_barrier(parent.as_heap(), child);
-        }
+        self.host_collection_write_barrier(parent, child)
     }
 
     fn alloc_str_owned(&mut self, s: String) -> VmValue {
@@ -102,11 +94,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn is_array(&self, v: VmValue) -> bool {
-        v.is_heap()
-            && matches!(
-                self.heap.get(v.as_heap()),
-                Some(HeapObj::Array(_) | HeapObj::Tuple(_))
-            )
+        self.host_is_array(v)
     }
 
     fn is_tuple(&self, v: VmValue) -> bool {
@@ -138,11 +126,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn array_repack(&mut self, arr: VmValue, storage: vn_core::ArrayStorage) {
-        if arr.is_heap()
-            && let Some(HeapObj::Array(array)) = self.heap.get(arr.as_heap())
-        {
-            array.repack(storage);
-        }
+        self.host_array_repack(arr, storage)
     }
 
     fn array_set(&mut self, arr: VmValue, idx: usize, val: VmValue) {
@@ -254,9 +238,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn enum_variant_name(&self, value: VmValue) -> Option<std::sync::Arc<str>> {
-        self.heap
-            .enum_view(value)
-            .map(|view| view.def.variant_name.clone())
+        self.host_enum_variant_name(value)
     }
 
     fn alloc_range(&mut self, start: i64, end: i64, inclusive: bool) -> VmValue {
@@ -292,10 +274,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn user_to_string(&mut self, value: VmValue) -> Option<VmValue> {
-        let class = crate::exec::props::get_class(value, &self.heap)?;
-        let declared = class.find_method("toString")?;
-        self.heap.closure_of(declared)?;
-        self.bound_method(value, "toString")
+        self.host_user_to_string(value)
     }
 
     fn spawn_vm(&mut self, callee: VmValue, args: &[VmValue]) -> Result<VmValue, String> {
@@ -316,19 +295,11 @@ impl NativeCtx for ExecCtx {
     }
 
     fn alloc_instance_of(&mut self, class_id: u32) -> Option<VmValue> {
-        let class = ClassObj::find_by_id(class_id)?;
-        let instance = std::ops::DerefMut::deref_mut(&mut self.heap)
-            .alloc_instance(&class)
-            .0;
-        Some(VmValue::from_heap(instance))
+        self.host_alloc_instance_of(class_id)
     }
 
     fn find_class_id(&mut self, module: &str, name: &str) -> Option<u32> {
-        if let Some(class) = ClassObj::find_by_home(module, name) {
-            return Some(class.id);
-        }
-        self.load_module(module).ok()?;
-        ClassObj::find_by_home(module, name).map(|class| class.id)
+        self.host_find_class_id(module, name)
     }
 
     fn take_worker_entry(&mut self) -> bool {
@@ -395,35 +366,15 @@ impl NativeCtx for ExecCtx {
     }
 
     fn resume_generator(&mut self, generator: VmValue, closing: bool) -> vn_types::NativeFnResult {
-        let state = self
-            .heap
-            .generator_of(generator)
-            .ok_or_else(|| vn_types::NativeError::type_error("generator.next: invalid receiver"))?;
-        if state.is_async {
-            return Ok(self.step_generator_task(&state));
-        }
-        self.resume_generator(&state, VmValue::from_bool(closing))
-            .map_err(vn_types::NativeError::from)
+        self.host_resume_generator(generator, closing)
     }
 
     fn close_async_generator(&mut self, generator: VmValue) -> VmValue {
-        let Some(state) = self.heap.generator_of(generator) else {
-            return self.host_task_resolved(VmValue::null());
-        };
-        if !state.is_suspended() {
-            state.close();
-            return self.host_task_resolved(VmValue::null());
-        }
-        state.begin_close();
-        self.step_generator_task(&state)
+        self.host_close_async_generator(generator)
     }
 
     fn close_generator(&mut self, generator: VmValue) -> Result<(), vn_types::NativeError> {
-        let Some(state) = self.heap.generator_of(generator) else {
-            return Ok(());
-        };
-        self.close_generator_state(&state)
-            .map_err(vn_types::NativeError::from)
+        self.host_close_generator(generator)
     }
 
     fn as_bigint(&self, v: VmValue) -> Option<num_bigint::BigInt> {
@@ -467,13 +418,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn class_from_value(&self, value: VmValue) -> Option<std::rc::Rc<ClassObj>> {
-        if !value.is_heap() {
-            return None;
-        }
-        match self.heap.get(value.as_heap()) {
-            Some(crate::heap::HeapObj::Class(cls)) => Some(cls.clone()),
-            Some(_) | None => None,
-        }
+        self.host_class_from_value(value)
     }
 
     fn current_source_file(&self) -> Option<String> {
@@ -535,14 +480,6 @@ impl NativeCtx for ExecCtx {
         crate::exec::ctx_csv::stringify_csv(self, value, delimiter)
     }
 
-    fn capabilities(&self) -> &vn_types::capabilities::CapabilitySet {
-        &self.capabilities
-    }
-
-    fn print_silent(&self) -> bool {
-        self.print_silent
-    }
-
     fn define_metadata(&mut self, target: VmValue, key: &str, value: VmValue) {
         self.host_define_metadata(target, key, value)
     }
@@ -553,5 +490,19 @@ impl NativeCtx for ExecCtx {
 
     fn has_metadata(&self, target: VmValue, key: &str) -> bool {
         self.host_has_metadata(target, key)
+    }
+}
+
+impl vn_types::Sandbox for ExecCtx {
+    fn fs_root(&self) -> Option<&std::path::Path> {
+        self.fs_root.as_deref()
+    }
+
+    fn capabilities(&self) -> &vn_types::capabilities::CapabilitySet {
+        &self.capabilities
+    }
+
+    fn print_silent(&self) -> bool {
+        self.print_silent
     }
 }

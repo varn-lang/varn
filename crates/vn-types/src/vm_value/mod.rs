@@ -320,31 +320,6 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub fn try_from_sso(s: &str) -> Option<Self> {
-        let b = s.as_bytes();
-        if b.len() > SSO_MAX_LEN {
-            return None;
-        }
-        let (low, high) = b.split_at(b.len().min(8));
-        Some(Self {
-            tag: KIND_SSO
-                | ((b.len() as u64) << SSO_LEN_SHIFT)
-                | (pack_word(high) << SSO_TEXT_SHIFT),
-            payload: pack_word(low),
-        })
-    }
-
-    #[inline(always)]
-    pub fn from_sso_bits(len: usize, text: u128) -> Self {
-        Self {
-            tag: KIND_SSO
-                | ((len as u64) << SSO_LEN_SHIFT)
-                | (((text >> 64) as u64) << SSO_TEXT_SHIFT),
-            payload: text as u64,
-        }
-    }
-
-    #[inline(always)]
     pub fn sso_bits(self) -> u128 {
         u128::from(self.payload) | (u128::from(self.tag >> SSO_TEXT_SHIFT) << 64)
     }
@@ -367,17 +342,6 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub fn sso_eq_bytes(self, bytes: &[u8]) -> bool {
-        let len = self.sso_len();
-        if bytes.len() != len {
-            return false;
-        }
-        let mut buf = [0u8; SSO_MAX_LEN];
-        self.sso_copy_bytes(&mut buf);
-        &buf[..len] == bytes
-    }
-
-    #[inline(always)]
     pub fn sso_as_str(self, buf: &mut [u8; SSO_MAX_LEN]) -> &str {
         let len = self.sso_copy_bytes(buf);
 
@@ -395,26 +359,6 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub fn int_or_zero(self) -> i64 {
-        if self.is_int() {
-            self.as_int()
-        } else {
-            0
-        }
-    }
-
-    #[inline(always)]
-    pub fn widened_f64(self) -> f64 {
-        if self.is_f64() {
-            self.as_f64()
-        } else if self.is_int() {
-            self.as_int() as f64
-        } else {
-            0.0
-        }
-    }
-
-    #[inline(always)]
     pub fn as_i32(self) -> i32 {
         self.as_int() as i32
     }
@@ -428,40 +372,6 @@ impl VmValue {
     pub fn as_heap(self) -> HeapRef {
         debug_assert!(self.is_heap() && self.payload != 0);
         unsafe { HeapRef::from_addr_unchecked(self.payload) }
-    }
-
-    #[inline(always)]
-    pub fn to_f64(self) -> f64 {
-        if self.is_f64() {
-            self.as_f64()
-        } else if self.is_int() {
-            self.as_int() as f64
-        } else if self.is_bool() {
-            if self.as_bool() {
-                1.0
-            } else {
-                0.0
-            }
-        } else {
-            f64::NAN
-        }
-    }
-
-    #[inline(always)]
-    pub fn to_i32(self) -> i32 {
-        if self.is_int() {
-            self.as_i32()
-        } else if self.is_f64() {
-            self.as_f64() as i32
-        } else if self.is_bool() {
-            if self.as_bool() {
-                1
-            } else {
-                0
-            }
-        } else {
-            0
-        }
     }
 }
 
@@ -480,6 +390,8 @@ pub use heap_ref::HeapRef;
 pub use packed::{Packed, NARROW_TYPES};
 pub use vm_array::VmArray;
 pub use vm_array_bulk::Found;
+mod convert;
+mod sso;
 
 pub fn float_of_width(width: vn_core::FloatKind, value: f64) -> VmValue {
     match width {

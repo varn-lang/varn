@@ -357,3 +357,5 @@ impl vn_types::Buffers for Heap {
             .alloc_vm_buffer(vn_types::VmBuffer::from_bytes(bytes))
     }
 }
+
+impl vn_types::Sandbox for Heap {}

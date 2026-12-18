@@ -2,60 +2,8 @@ use vn_core::OpCode;
 
 use super::operand::{Access, At, Byte, ConstKind, Half, ImmKind, Layout, Operand, RunKind};
 use crate::chunk::PoolEntry;
-
-const fn hi(word: usize) -> Byte {
-    Byte {
-        word,
-        half: Half::Hi,
-    }
-}
-
-const fn lo(word: usize) -> Byte {
-    Byte {
-        word,
-        half: Half::Lo,
-    }
-}
-
-fn r(at: Byte) -> Operand {
-    Operand::Reg {
-        at,
-        access: Access::Read,
-    }
-}
-
-fn w(at: Byte) -> Operand {
-    Operand::Reg {
-        at,
-        access: Access::Write,
-    }
-}
-
-fn k(word: usize, kind: ConstKind) -> Operand {
-    Operand::Const { word, kind }
-}
-
-fn imm(at: Byte, kind: ImmKind) -> Operand {
-    Operand::Imm {
-        at: At::Byte(at),
-        kind,
-    }
-}
-
-fn imm_word(word: usize, kind: ImmKind) -> Operand {
-    Operand::Imm {
-        at: At::Word(word),
-        kind,
-    }
-}
-
-fn run(start: Byte, count: usize, kind: RunKind) -> Operand {
-    Operand::Run { start, count, kind }
-}
-
-fn jump(word: usize, backward: bool) -> Operand {
-    Operand::Jump { word, backward }
-}
+mod helpers;
+use helpers::*;
 
 pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<Layout> {
     use ConstKind as K;
@@ -441,16 +389,4 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         }
     };
     Some(Layout { op, len, operands })
-}
-
-fn fixed_field() -> Operand {
-    imm_word(2, ImmKind::FieldSlot)
-}
-
-fn field_offset() -> Operand {
-    imm_word(3, ImmKind::FieldOffset)
-}
-
-fn tag() -> Operand {
-    imm(lo(1), ImmKind::Tag)
 }
