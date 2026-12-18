@@ -1,0 +1,113 @@
+import { describe, it, expect } from "std:test";
+
+class Holder {
+    base: int;
+
+    constructor(base: int) {
+        this.base = base;
+    }
+
+    *steps(n: int): Generator<int> {
+        for(let i = 0; i < n; i = i + 1) {
+            yield this.base + i;
+        }
+    }
+}
+
+function* typed(a: int, b: float, c: bool, d: str, e: int[]) {
+    yield a;
+    yield a + e[0];
+    yield b > 1.0 && c ? d.length : 0;
+    yield e[1] + a;
+}
+
+function* captured(start: int) {
+    let seen = start;
+    const bump = () => {
+        seen = seen + 1;
+        return start * 10 + seen;
+    };
+    yield bump();
+    yield bump();
+    yield start + seen;
+}
+
+function* defaulted(a: int, b: int = a * 2) {
+    yield a;
+    yield b;
+}
+
+function* spread(first: int, ...others: int[]) {
+    yield first;
+    for(let i = 0; i < others.length; i = i + 1) {
+        yield others[i] + first;
+    }
+}
+
+function* failing(limit: int) {
+    yield limit;
+    throw new Error("over " + `${limit}`);
+}
+
+function drain(source: Generator<int>): int {
+    let total = 0;
+    while(const v = source.next()) {
+        total = total * 31 + v;
+    }
+    return total;
+}
+
+await describe("generator state survives resume", async () => {
+    await it("keeps typed parameters", async () => {
+        const g = typed(5, 2.5, true, "four", [7, 9]);
+        expect(drain(g)).toBe(((5 * 31 + 12) * 31 + 4) * 31 + 14);
+    });
+
+    await it("keeps the receiver", async () => {
+        const h = new Holder(100);
+        expect(drain(h.steps(3))).toBe((100 * 31 + 101) * 31 + 102);
+    });
+
+    await it("keeps captured parameters", async () => {
+        const g = captured(1);
+        expect(g.next()!).toBe(12);
+        expect(g.next()!).toBe(13);
+        expect(g.next()!).toBe(4);
+    });
+
+    await it("fills defaults and rest", async () => {
+        expect(drain(defaulted(3))).toBe(3 * 31 + 6);
+        expect(drain(defaulted(3, 4))).toBe(3 * 31 + 4);
+        expect(drain(spread(2, 10, 20))).toBe((2 * 31 + 12) * 31 + 22);
+    });
+
+    await it("raises from the body and stays closed", async () => {
+        const g = failing(4);
+        expect(g.next()!).toBe(4);
+        let message = "";
+        try {
+            g.next();
+        } catch(e) {
+            message = e is Error ? e.message : "";
+        }
+        expect(message).toBe("over 4");
+        expect(g.next() == null).toBe(true);
+    });
+
+    await it("survives collections between resumes", async () => {
+        let total = 0;
+        for(let round = 0; round < 3000; round = round + 1) {
+            const g = typed(round, 2.5, true, "abc" + `${round}`, [round, 1]);
+            total = total + g.next()! + g.next()! + g.next()! + g.next()!;
+        }
+        expect(total).toBe(expectedTotal());
+    });
+});
+
+function expectedTotal(): int {
+    let total = 0;
+    for(let round = 0; round < 3000; round = round + 1) {
+        total = total + round + 2 * round + `abc${round}`.length + 1 + round;
+    }
+    return total;
+}
