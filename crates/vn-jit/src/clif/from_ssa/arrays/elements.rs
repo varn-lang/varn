@@ -6,7 +6,6 @@ pub(super) trait ElemCodegen {
     fn store(self, b: &mut FunctionBuilder, v: Value, addr: Value);
     fn clif_ty(self) -> types::Type;
     fn unbox_elem(self, b: &mut FunctionBuilder, v: Value) -> Value;
-    fn box_elem(self, b: &mut FunctionBuilder, v: Value) -> Value;
 }
 
 impl ElemCodegen for ArrayStorage {
@@ -101,54 +100,4 @@ impl ElemCodegen for ArrayStorage {
             ArrayStorage::Ref | ArrayStorage::Boxed => v,
         }
     }
-
-    fn box_elem(self, b: &mut FunctionBuilder, v: Value) -> Value {
-        match self {
-            ArrayStorage::Int
-            | ArrayStorage::I8
-            | ArrayStorage::U8
-            | ArrayStorage::I16
-            | ArrayStorage::U16
-            | ArrayStorage::I32
-            | ArrayStorage::U32 => box_int(b, v),
-            ArrayStorage::U64 => box_u64(b, v),
-            ArrayStorage::Float | ArrayStorage::F32 => box_f64(b, v),
-            ArrayStorage::Char => box_char(b, v),
-            ArrayStorage::Bool => box_bool(b, v),
-            ArrayStorage::Ref => {
-                if b.func.dfg.value_type(v) == types::I128 {
-                    v
-                } else {
-                    let tag = b.ins().iconst(types::I64, KIND_HEAP as i64);
-                    b.ins().iconcat(tag, v)
-                }
-            }
-            ArrayStorage::Boxed => v,
-        }
-    }
-}
-
-pub(super) fn unadopted_arm(
-    b: &mut FunctionBuilder,
-    storage: ArrayStorage,
-    disc: Value,
-    key: Value,
-    data: Value,
-    next: impl FnOnce(&mut FunctionBuilder, ArrayStorage, Value),
-) {
-    if !storage.is_narrow() {
-        return;
-    }
-    let wide = storage.widened();
-    let is_wide = b
-        .ins()
-        .icmp_imm_u(IntCC::Equal, disc, i64::from(wide.bits()));
-    let wide_arm = b.create_block();
-    let rest = b.create_block();
-    b.ins().brif(is_wide, wide_arm, &[], rest, &[]);
-    b.switch_to_block(wide_arm);
-    let off = b.ins().ishl_imm_u(key, wide.scale());
-    let addr = b.ins().iadd(data, off);
-    next(b, wide, addr);
-    b.switch_to_block(rest);
 }

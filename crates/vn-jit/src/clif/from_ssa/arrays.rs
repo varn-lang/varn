@@ -4,8 +4,7 @@ use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
 
 use super::super::emit::{
-    array_disc, box_bool, box_char, box_f64, box_int, box_u64, emit_array_payload, unbox_bool,
-    unbox_char, unbox_f64_coerce, unbox_int,
+    array_disc, box_int, emit_array_payload, unbox_bool, unbox_char, unbox_f64_coerce, unbox_int,
 };
 use super::{heap, load_value, Ctx, Out};
 use vn_types::ssa::ValueId;

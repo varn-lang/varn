@@ -45,24 +45,21 @@ cuatro la compilación del `<module>` de `bench_generator` (1194 bloques).
 ~8 ms), pero el tiempo de pared queda empatado o ~1 ms peor: la segunda compilación repetía poco
 trabajo. El coste de compilación restante lo atacan las fases 2 y 3.
 
-## Fase 2: IR más pequeño
+## Fase 2: IR más pequeño (hecha, con alcance menor al previsto)
 
-**Diseño.** Los brazos fríos salen de línea.
+En `get`/`set` de arrays con elemento especializado queda en línea solo el almacenamiento
+declarado; los arrays no adoptados (boxed o anchos) van al helper único en el bloque frío.
+Se borran `unadopted_arm` y `box_elem`. Se hizo después de la fase 3.
 
-1. `emit_get`/`emit_set`/`emit_push` (`from_ssa/arrays/access.rs`): el camino especializado
-   por `SsaValue.elem` queda en línea; los brazos boxed y no adoptado pasan a una llamada
-   a un helper único por operación (`jit_array_get_slow`, etc.), en bloque `cold`.
-2. Igual criterio para el resto de expansiones con brazo raro (conversiones, `CallNativeOp`
-   con ruta genérica).
-3. Medida previa obligatoria: contar instrucciones y bloques por categoría de operación en
-   `run` de `matrix`, `Router.dispatch` de `http_routing` y `<module>` de
-   `json_api_payloads`, para atacar lo que pesa y no lo que parece.
-4. Se mide en dos ejes: tiempo de Cranelift por función y tiempo de estado estable. Si el
-   estado estable empeora más del 2 % en `matrix` o `fib`, el brazo vuelve a línea.
+**Resultados** (compilación síncrona): `matrix` −1,5 ms de pared; el resto de benchmarks,
+ruido. `http_routing` y `json_api_payloads` no bajan: **no se cumple** ahí el criterio de
+aceptación.
 
-**Criterio de aceptación.** Instrucciones emitidas y `backend_time_ns` bajan de forma
-medible en los tres benchmarks que pierden; ningún benchmark en empate o ganado empeora
-fuera de su banda (`PRACTICAL_BAND = 0.05`).
+**Lo que pesa en esos dos y no se saca de línea.** La medida previa da llamadas (~240
+instrucciones), `BuildObject` y `AllocInstance` (~120). En `BuildObject`/`AllocInstance`
+el grueso es la asignación en línea, que es el camino caliente. El camino lento de llamada
+repite la entrada nativa para que la pila no crezca pasando por Rust; meterlo en un helper
+que ejecute el callee añadiría un marco de Rust por nivel de recursión.
 
 ## Fase 3: compilar en un hilo de fondo (hecha)
 

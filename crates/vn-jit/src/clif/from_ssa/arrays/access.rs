@@ -22,7 +22,11 @@ pub(in super::super) fn emit_get(
     }
 
     let matched = b.create_block();
-    let other = b.create_block();
+    let other = if want == ArrayStorage::Boxed {
+        b.create_block()
+    } else {
+        slow
+    };
     let is_match = b
         .ins()
         .icmp_imm_u(IntCC::Equal, disc, i64::from(want.bits()));
@@ -34,8 +38,8 @@ pub(in super::super) fn emit_get(
     let v = want.load(b, addr);
     b.ins().jump(merge, &[v.into()]);
 
-    b.switch_to_block(other);
     if want == ArrayStorage::Boxed {
+        b.switch_to_block(other);
         let is_ref = b
             .ins()
             .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Ref.bits()));
@@ -45,25 +49,6 @@ pub(in super::super) fn emit_get(
         let off = b.ins().ishl_imm_u(key, ArrayStorage::Ref.scale());
         let addr = b.ins().iadd(data, off);
         let v = ArrayStorage::Ref.load(b, addr);
-        b.ins().jump(merge, &[v.into()]);
-    } else {
-        unadopted_arm(b, want, disc, key, data, |b, wide, addr| {
-            let v = wide.load(b, addr);
-            b.ins().jump(merge, &[v.into()]);
-        });
-        let is_boxed = b.ins().icmp_imm_u(IntCC::Equal, disc, 0);
-        let boxed_arm = b.create_block();
-        b.ins().brif(is_boxed, boxed_arm, &[], slow, &[]);
-        b.switch_to_block(boxed_arm);
-        let off = b.ins().ishl_imm_u(key, 4);
-        let addr = b.ins().iadd(data, off);
-        let raw = b.ins().load(
-            types::I128,
-            cranelift_codegen::ir::MemFlagsData::trusted(),
-            addr,
-            0,
-        );
-        let v = want.unbox_elem(b, raw);
         b.ins().jump(merge, &[v.into()]);
     }
 
@@ -127,36 +112,15 @@ pub(in super::super) fn emit_set(
         }
 
         let matched = b.create_block();
-        let other = b.create_block();
         let is_match = b
             .ins()
             .icmp_imm_u(IntCC::Equal, disc, i64::from(src.bits()));
-        b.ins().brif(is_match, matched, &[], other, &[]);
+        b.ins().brif(is_match, matched, &[], slow, &[]);
 
         b.switch_to_block(matched);
         let off = b.ins().ishl_imm_u(key, src.scale());
         let addr = b.ins().iadd(data, off);
         src.store(b, raw, addr);
-        b.ins().jump(merge, &[]);
-
-        b.switch_to_block(other);
-        unadopted_arm(b, src, disc, key, data, |b, wide, addr| {
-            wide.store(b, raw, addr);
-            b.ins().jump(merge, &[]);
-        });
-        let is_boxed = b.ins().icmp_imm_u(IntCC::Equal, disc, 0);
-        let boxed_arm = b.create_block();
-        b.ins().brif(is_boxed, boxed_arm, &[], slow, &[]);
-        b.switch_to_block(boxed_arm);
-        let off = b.ins().ishl_imm_u(key, 4);
-        let addr = b.ins().iadd(data, off);
-        let boxed = src.box_elem(b, raw);
-        b.ins().store(
-            cranelift_codegen::ir::MemFlagsData::trusted(),
-            boxed,
-            addr,
-            0,
-        );
         b.ins().jump(merge, &[]);
     } else {
         b.ins().jump(slow, &[]);
