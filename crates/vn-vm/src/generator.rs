@@ -21,7 +21,7 @@ enum Status {
 
 struct Body {
     closure: Rc<VmClosure>,
-    args: Vec<VmValue>,
+    receiver: VmValue,
     current_class: Option<Rc<vn_types::ClassObj>>,
 }
 
@@ -50,12 +50,18 @@ impl GenState {
     ) -> Rc<Self> {
         let is_async = closure.proto.is_async;
         let size = closure.proto.state_size.max(generator_slot::FIRST_VALUE);
+        let slots: Box<[Cell<VmValue>]> = (0..size).map(|_| Cell::new(VmValue::null())).collect();
+        let nparams = closure.proto.arity.saturating_sub(1);
+        let params = slots.iter().skip(usize::from(generator_slot::FIRST_VALUE));
+        for (slot, value) in params.take(nparams).zip(args.iter().skip(1)) {
+            slot.set(*value);
+        }
         Rc::new(GenState {
             status: Cell::new(Status::Fresh),
-            slots: (0..size).map(|_| Cell::new(VmValue::null())).collect(),
+            slots,
             body: RefCell::new(Some(Body {
                 closure,
-                args,
+                receiver: args.first().copied().unwrap_or_else(VmValue::null),
                 current_class,
             })),
             homes: RefCell::new(Vec::new()),
@@ -106,7 +112,7 @@ impl GenState {
         let Some(body) = &*body else {
             return;
         };
-        body.args.iter().for_each(|&v| value(v));
+        value(body.receiver);
         for upvalue in &body.closure.upvalues {
             value(upvalue.as_value());
         }
@@ -173,8 +179,7 @@ impl ExecCtx {
                 return Ok(Entry::Done(VmValue::null()));
             };
             let alloc = self.stack.push_frame(&body.closure.proto);
-            self.stack
-                .adopt_values(alloc, 0, &body.args, body.args.len());
+            self.stack.adopt_values(alloc, 0, &[body.receiver], 1);
             let mut frame = CallFrame::new_owned(Rc::clone(&body.closure), alloc);
             frame.current_class = body.current_class.clone();
             self.frames.push(frame);
