@@ -3,51 +3,51 @@ use std::sync::Arc;
 
 use super::super::inline_cache::{DirectCallSlot, FeedbackVector, PolyICSlot};
 use super::super::pool::PoolEntry;
-use super::definition::FunctionProto;
+use super::definition::{FunctionProto, OsrLookup, ResumeCode};
 
 impl FunctionProto {
-    pub fn osr_lookup(
-        &self,
-        ip: usize,
-        mode: crate::ssa::OsrMode,
-        epoch: u64,
-    ) -> Option<Option<crate::JitFn>> {
-        self.jit_osr_entries
+    pub fn loops_lookup(&self, ip: usize, epoch: u64) -> OsrLookup {
+        match &*self.jit_loops.borrow() {
+            Some(code) if code.epoch == epoch => match &code.installed {
+                Some((installed, ips)) if ips.iter().any(|&at| at as usize == ip) => {
+                    OsrLookup::Ready(installed.entry)
+                }
+                Some(_) | None => OsrLookup::Unavailable,
+            },
+            Some(_) | None => OsrLookup::Uncompiled,
+        }
+    }
+
+    pub fn resume_lookup(&self, ip: usize, epoch: u64) -> OsrLookup {
+        self.jit_resume
             .borrow()
             .iter()
-            .find_map(|e| (e.ip == ip && e.mode == mode && e.epoch == epoch).then_some(e.entry))
+            .find(|code| code.ip == ip && code.epoch == epoch)
+            .map_or(OsrLookup::Uncompiled, |code| {
+                code.installed
+                    .as_ref()
+                    .map_or(OsrLookup::Unavailable, |i| OsrLookup::Ready(i.entry))
+            })
     }
 
-    pub fn osr_failed(&self, ip: usize, mode: crate::ssa::OsrMode, epoch: u64) -> bool {
-        matches!(self.osr_lookup(ip, mode, epoch), Some(None))
+    pub fn remember_resume(&self, code: ResumeCode) {
+        let mut entries = self.jit_resume.borrow_mut();
+        entries.retain(|e| e.ip != code.ip);
+        entries.push(code);
     }
 
-    pub fn osr_remember(
-        &self,
-        ip: usize,
-        mode: crate::ssa::OsrMode,
-        epoch: u64,
-        entry: Option<(crate::JitFn, Rc<dyn std::any::Any>)>,
-    ) {
-        let mut entries = self.jit_osr_entries.borrow_mut();
-        entries.retain(|e| !(e.ip == ip && e.mode == mode));
-        let (ptr, code) = match entry {
-            Some((ptr, code)) => (Some(ptr), Some(code)),
-            None => (None, None),
-        };
-        entries.push(super::definition::OsrCacheEntry {
-            ip,
-            mode,
-            epoch,
-            entry: ptr,
-            code,
+    pub fn osr_invalidate(&self, epoch: u64) -> bool {
+        let mut dropped = false;
+        let mut loops = self.jit_loops.borrow_mut();
+        if loops.as_ref().is_some_and(|c| c.epoch == epoch) {
+            *loops = None;
+            dropped = true;
+        }
+        self.jit_resume.borrow_mut().retain(|e| {
+            dropped |= e.epoch == epoch;
+            e.epoch != epoch
         });
-    }
-
-    pub fn osr_invalidate(&self, epoch: u64) {
-        self.jit_osr_entries
-            .borrow_mut()
-            .retain(|e| e.epoch != epoch);
+        dropped
     }
 
     pub fn frame_layout(&self) -> Rc<crate::register_meta::FrameLayout> {

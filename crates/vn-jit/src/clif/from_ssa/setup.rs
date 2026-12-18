@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use cranelift_codegen::ir::{types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
-use vn_types::ssa::{OsrRequest, SsaEntryKind, SsaOp, SsaProto, SsaSecondaryEntry};
+use vn_types::ssa::{CompileKind, SsaEntryKind, SsaOp, SsaProto};
 use vn_types::FunctionProto;
 
 use super::super::homes::Homes;
@@ -21,20 +21,13 @@ pub(super) struct EntryFlags {
     pub abi_params: usize,
 }
 
-pub(super) fn prepare<'s>(
+pub(super) fn prepare(
     proto: &FunctionProto,
-    ssa: &'s SsaProto,
-    osr_req: Option<OsrRequest>,
+    ssa: &SsaProto,
+    kind: CompileKind,
     activation: Activation,
-) -> Result<(Option<&'s SsaSecondaryEntry>, EntryFlags), String> {
-    let osr = match osr_req {
-        None => None,
-        Some(req) => Some(
-            ssa.secondary_at(req.ip)
-                .ok_or_else(|| format!("from_ssa: no secondary entry at ip {}", req.ip))?,
-        ),
-    };
-    if osr.is_some() && activation == Activation::Native {
+) -> Result<EntryFlags, String> {
+    if kind != CompileKind::Call && activation == Activation::Native {
         return Err(super::NEEDS_ACTIVATION.into());
     }
     let nparams = proto.arity.saturating_sub(1);
@@ -68,15 +61,16 @@ pub(super) fn prepare<'s>(
                 || matches!(blk.term, vn_types::ssa::SsaTerm::Throw(_))
         }));
     let frame_aware = activation == Activation::Framed || !frameless;
-    let abi_params = if osr.is_some() { 0 } else { nparams };
-    Ok((
-        osr,
-        EntryFlags {
-            frameless,
-            frame_aware,
-            abi_params,
-        },
-    ))
+    let abi_params = if kind == CompileKind::Call {
+        nparams
+    } else {
+        0
+    };
+    Ok(EntryFlags {
+        frameless,
+        frame_aware,
+        abi_params,
+    })
 }
 
 pub(super) type LandingLive = BTreeMap<usize, Vec<vn_types::ssa::ValueId>>;
@@ -141,13 +135,8 @@ pub(super) struct Reach {
     pub full_entry_stacks: Vec<Vec<usize>>,
 }
 
-pub(super) fn reachability(
-    ssa: &SsaProto,
-    start: usize,
-    with_full: bool,
-    exits: &super::osr::Exits<'_>,
-) -> Result<Reach, String> {
-    let rpo = super::cfg::order(ssa, start, |b| exits.contains_key(&b));
+pub(super) fn reachability(ssa: &SsaProto) -> Result<Reach, String> {
+    let rpo = super::cfg::order(ssa, ssa.entry.0 as usize);
     let preds = super::cfg::predecessors(ssa);
     let mut rpo_pos = vec![0usize; ssa.blocks.len()];
     let mut reached = vec![false; ssa.blocks.len()];
@@ -155,16 +144,7 @@ pub(super) fn reachability(
         rpo_pos[blk] = pos;
         reached[blk] = true;
     }
-    let full_rpo = if with_full {
-        super::cfg::order(ssa, ssa.entry.0 as usize, |_| false)
-    } else {
-        rpo.clone()
-    };
-    let mut full_reached = vec![false; ssa.blocks.len()];
-    for &blk in &full_rpo {
-        full_reached[blk] = true;
-    }
-    let full_entry_stacks = super::try_stacks::try_entry_stacks(ssa, &full_rpo, &full_reached)
+    let full_entry_stacks = super::try_stacks::try_entry_stacks(ssa, &rpo, &reached)
         .ok_or_else(|| "from_ssa: inconsistent try stacks".to_owned())?;
     Ok(Reach {
         rpo,

@@ -20,9 +20,9 @@ pub fn compile(
     constants: &[VmValue],
     helpers: JitHelpers,
     epochs: &dyn EpochSource,
-    osr_req: Option<vn_types::ssa::OsrRequest>,
+    kind: vn_types::ssa::CompileKind,
 ) -> Result<Compiled, String> {
-    let image = lower(proto, constants, helpers, osr_req)?;
+    let image = lower(proto, constants, helpers, kind)?;
     install(&image, proto, constants, helpers, epochs)
 }
 
@@ -30,13 +30,13 @@ pub fn lower(
     proto: &FunctionProto,
     constants: &[VmValue],
     helpers: JitHelpers,
-    osr_req: Option<vn_types::ssa::OsrRequest>,
+    kind: vn_types::ssa::CompileKind,
 ) -> Result<CodeImage, String> {
     if clif::enabled()
         && let Ok(isa) = clif::shared_isa()
     {
         let start = std::time::Instant::now();
-        let res = clif::lower::try_compile(proto, constants, &helpers, isa, osr_req, None);
+        let res = clif::lower::try_compile(proto, constants, &helpers, isa, kind, None);
         let elapsed = start.elapsed().as_nanos() as u64;
         let words = proto.chunk.code.len();
         match &res {

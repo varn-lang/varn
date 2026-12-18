@@ -20,6 +20,8 @@ macro_rules! fill_tail {
                 + std::mem::offset_of!(ctx::JitState, generator_frame),
             jit_error_flag_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, error_flag),
+            jit_osr_ip_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, osr_ip),
             jit_leave_at_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, leave_at),
             jit_site_ip_offset: std::mem::offset_of!(ctx::ExecCtx, frames)

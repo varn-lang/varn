@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use cranelift_codegen::ir::{Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::ssa::{SsaOp, SsaProto, ValueId};
+use vn_types::FunctionProto;
 
 use super::{arrays, heap, Ctx};
 
@@ -125,6 +126,21 @@ pub(super) fn compute(
         prefill,
         bodies: pinned_bodies,
     }
+}
+
+pub(super) fn trace_pins(proto: &FunctionProto, pins: &BTreeMap<usize, Vec<ValueId>>) {
+    if !super::super::trace() || pins.is_empty() {
+        return;
+    }
+    let flat: Vec<String> = pins
+        .iter()
+        .map(|(pre, objects)| format!("{pre}:{objects:?}"))
+        .collect();
+    eprintln!(
+        "clif: pins {} [{}]",
+        proto.name.as_deref().unwrap_or("<module>"),
+        flat.join(" ")
+    );
 }
 
 pub(super) fn refill(

@@ -50,11 +50,11 @@ fn failure_value(ctx: &mut ExecCtx, err: crate::error::RuntimeError) -> VmValue 
     crate::exec::exceptions::thrown_value_for(&err, ctx)
 }
 
-pub(crate) fn request_osr(ctx: &mut ExecCtx, mode: vn_types::ssa::OsrMode) {
+pub(crate) fn request_osr(ctx: &mut ExecCtx) {
     if let Some(frame) = ctx.frames.last()
         && frame.ip != 0
     {
-        ctx.jit.osr_request = Some(vn_types::ssa::OsrRequest { ip: frame.ip, mode });
+        ctx.jit.osr_request = Some(vn_types::ssa::OsrRequest { ip: frame.ip });
     }
 }
 
@@ -102,7 +102,7 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
             ctx.reject_awaiter(cell.value());
         }
     } else if resumed {
-        request_osr(&mut ctx, vn_types::ssa::OsrMode::Resume);
+        request_osr(&mut ctx);
     }
     if let Some(state) = &step
         && ctx.running_generators.is_empty()

@@ -182,14 +182,15 @@ pub struct SsaSecondaryEntry {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OsrMode {
-    Resume,
+pub struct OsrRequest {
+    pub ip: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OsrRequest {
-    pub ip: usize,
-    pub mode: OsrMode,
+pub enum CompileKind {
+    Call,
+    Loops,
+    Resume(usize),
 }
 
 impl SsaProto {

@@ -20,10 +20,7 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
         (!is_first_entry
             && proto.is_async
             && proto.ssa.get().is_some_and(|ssa| ssa.is_resume_entry(ip)))
-        .then_some(vn_types::ssa::OsrRequest {
-            ip,
-            mode: vn_types::ssa::OsrMode::Resume,
-        })
+        .then_some(vn_types::ssa::OsrRequest { ip })
     });
     let osr_fn = match pending_osr {
         Some(req) if req.ip == ctx.frames[frame_idx].ip => {
@@ -31,20 +28,20 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
             let f = jit_on
                 .then(|| closure.osr_jit_fn(req, ctx.engine, &ctx.settings))
                 .flatten();
-            match (f, req.mode) {
-                (Some(f), _) => Some(f),
-                (None, vn_types::ssa::OsrMode::Resume) => {
-                    if ctx.jit.error_flag != 0 {
-                        ctx.jit.error_flag = 0;
-                        let thrown = ctx.jit.native_result;
-                        match crate::exec::exceptions::raise(ctx, thrown, depth) {
-                            Ok(()) => return Entry::NextFrame,
-                            Err(err) => return Entry::Done(Err(err)),
-                        }
-                    } else {
-                        None
+            match f {
+                Some(f) => {
+                    ctx.jit.osr_ip = req.ip as u64;
+                    Some(f)
+                }
+                None if ctx.jit.error_flag != 0 => {
+                    ctx.jit.error_flag = 0;
+                    let thrown = ctx.jit.native_result;
+                    match crate::exec::exceptions::raise(ctx, thrown, depth) {
+                        Ok(()) => return Entry::NextFrame,
+                        Err(err) => return Entry::Done(Err(err)),
                     }
                 }
+                None => None,
             }
         }
         Some(_) | None => None,

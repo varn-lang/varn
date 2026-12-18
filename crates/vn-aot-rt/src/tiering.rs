@@ -28,10 +28,10 @@ impl Tiering for ImageTiering {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        osr: Option<vn_types::ssa::OsrRequest>,
+        kind: vn_types::ssa::CompileKind,
     ) -> Result<Compiled, String> {
         let bytes = postcard::to_allocvec(proto).map_err(|e| e.to_string())?;
-        let key = image_key(&bytes, osr.map(|req| req.ip));
+        let key = image_key(&bytes, kind);
         let image = self.images.get(&key).ok_or_else(|| {
             let message = format!(
                 "no AOT image for {} ({})",

@@ -5,7 +5,7 @@ use vn_core::ModuleId;
 use vn_jit_image::image_key;
 use vn_types::capabilities::CapabilitySet;
 use vn_types::chunk::{Literal, PoolEntry};
-use vn_types::ssa::{OsrMode, OsrRequest, SsaEntryKind};
+use vn_types::ssa::{CompileKind, SsaEntryKind};
 use vn_types::{CompiledProgram, FunctionProto};
 use vn_vm::loader::ModuleLoader;
 use vn_vm::LoweringEnv;
@@ -147,15 +147,17 @@ impl TreeLower<'_> {
         let helpers = self.env.helpers();
         let name = proto.name.as_deref().unwrap_or("<module>");
 
-        let main = vn_jit::clif::lower::lower_ungated(proto, &constants, &helpers, isa, None)
-            .map_err(|reason| format!("AOT: cannot compile {name} of {module}: {reason}"))?;
+        let main =
+            vn_jit::clif::lower::lower_ungated(proto, &constants, &helpers, isa, CompileKind::Call)
+                .map_err(|reason| format!("AOT: cannot compile {name} of {module}: {reason}"))?;
         self.stats.push(ImageStat {
             module: module.to_owned(),
             function: name.to_owned(),
             resume: false,
             code_bytes: main.code_len(),
         });
-        self.images.insert(image_key(&bytes, None), main);
+        self.images
+            .insert(image_key(&bytes, CompileKind::Call), main);
 
         if (proto.is_async || proto.is_generator)
             && let Some(ssa) = proto.ssa.get()
@@ -166,16 +168,12 @@ impl TreeLower<'_> {
                 .filter(|e| e.kind == SsaEntryKind::Resume)
             {
                 let ip = entry.ip as usize;
-                let request = OsrRequest {
-                    ip,
-                    mode: OsrMode::Resume,
-                };
                 let image = vn_jit::clif::lower::lower_ungated(
                     proto,
                     &constants,
                     &helpers,
                     isa,
-                    Some(request),
+                    CompileKind::Resume(ip),
                 )
                 .map_err(|reason| {
                     format!("AOT: cannot compile {name} of {module} at resume {ip}: {reason}")
@@ -186,7 +184,8 @@ impl TreeLower<'_> {
                     resume: true,
                     code_bytes: image.code_len(),
                 });
-                self.images.insert(image_key(&bytes, Some(ip)), image);
+                self.images
+                    .insert(image_key(&bytes, CompileKind::Resume(ip)), image);
             }
         }
 

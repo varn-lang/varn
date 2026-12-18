@@ -1,6 +1,7 @@
 use std::sync::OnceLock;
 
 use vn_core::env::JitCacheMode;
+use vn_types::ssa::CompileKind;
 use vn_types::{FunctionProto, VmValue};
 
 pub trait CodeStore: Send + Sync {
@@ -27,14 +28,11 @@ pub fn jit_cache_mode() -> JitCacheMode {
 fn key(
     proto: &FunctionProto,
     helpers: &vn_jit_image::JitHelpers,
-    osr: Option<vn_types::ssa::OsrRequest>,
+    kind: CompileKind,
 ) -> Option<u64> {
     let mut bytes = postcard::to_allocvec(proto).ok()?;
     bytes.extend_from_slice(&helpers.layout_hash().to_le_bytes());
-    if let Some(req) = osr {
-        bytes.extend_from_slice(&(req.ip as u64).to_le_bytes());
-    }
-    Some(vn_core::fingerprint::fingerprint(&bytes))
+    Some(vn_jit_image::image_key(&bytes, kind))
 }
 
 pub fn compile(
@@ -42,28 +40,28 @@ pub fn compile(
     constants: &[VmValue],
     helpers: vn_jit_image::JitHelpers,
     epochs: &dyn vn_jit_image::EpochSource,
-    osr: Option<vn_types::ssa::OsrRequest>,
+    kind: CompileKind,
 ) -> Result<vn_jit_image::Compiled, String> {
     let store = match (STORE.get(), jit_cache_mode()) {
         (Some(store), JitCacheMode::On | JitCacheMode::Verify) => *store,
         (None, _) | (_, JitCacheMode::Off) => {
-            return vn_jit::compile(proto, constants, helpers, epochs, osr)
+            return vn_jit::compile(proto, constants, helpers, epochs, kind)
         }
     };
     let generation = vn_jit::isa_identity();
-    let key = key(proto, &helpers, osr);
+    let key = key(proto, &helpers, kind);
     let cached = key
         .and_then(|k| store.load(generation, k))
         .and_then(|bytes| postcard::from_bytes::<vn_jit_image::CodeImage>(&bytes).ok());
     if let Some(image) = cached {
         if jit_cache_mode() == JitCacheMode::Verify {
-            verify(proto, constants, helpers, osr, &image);
+            verify(proto, constants, helpers, kind, &image);
         }
         if let Ok(compiled) = vn_jit_image::install(&image, proto, constants, helpers, epochs) {
             return Ok(compiled);
         }
     }
-    let image = vn_jit::lower(proto, constants, helpers, osr)?;
+    let image = vn_jit::lower(proto, constants, helpers, kind)?;
     if let Some(k) = key
         && image.persistable()
         && let Ok(bytes) = postcard::to_allocvec(&image)
@@ -77,10 +75,10 @@ fn verify(
     proto: &FunctionProto,
     constants: &[VmValue],
     helpers: vn_jit_image::JitHelpers,
-    osr: Option<vn_types::ssa::OsrRequest>,
+    kind: CompileKind,
     cached: &vn_jit_image::CodeImage,
 ) {
-    let fresh = vn_jit::lower(proto, constants, helpers, osr)
+    let fresh = vn_jit::lower(proto, constants, helpers, kind)
         .ok()
         .and_then(|image| postcard::to_allocvec(&image).ok());
     let cached = postcard::to_allocvec(cached).ok();

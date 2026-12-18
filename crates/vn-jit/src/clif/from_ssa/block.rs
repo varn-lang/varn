@@ -14,7 +14,7 @@ pub(super) fn lower_block(
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     view: &[Option<Block>],
-    hoisted: &mut std::collections::BTreeMap<(usize, u32), Value>,
+    hoisted: &mut std::collections::BTreeSet<(usize, u32)>,
     shared: &Shared<'_>,
     job: BlockJob,
 ) -> Result<(), String> {
@@ -113,12 +113,12 @@ pub(super) fn lower_block(
             }
         }
         if let (Some(d), vn_types::ssa::SsaOp::LoadGlobalIdx(slot)) = (inst.def(), &inst.op) {
-            let mut best: Option<(Value, usize)> = None;
-            for ((h, s), v) in hoisted.iter() {
-                if *s != *slot {
+            let mut best: Option<((usize, u32), usize)> = None;
+            for &(h, s) in hoisted.iter() {
+                if s != *slot {
                     continue;
                 }
-                let Some(bd) = shared.loop_bodies.get(h) else {
+                let Some(bd) = shared.loop_bodies.get(&h) else {
                     continue;
                 };
                 if !bd.contains(&job.ssa_idx) {
@@ -126,10 +126,11 @@ pub(super) fn lower_block(
                 }
                 match &best {
                     Some((_, bs)) if *bs <= bd.len() => {}
-                    _ => best = Some((*v, bd.len())),
+                    _ => best = Some(((h, s), bd.len())),
                 }
             }
-            if let Some((v, _)) = best {
+            if let Some((key, _)) = best {
+                let v = b.use_var(shared.hoist_vars[&key]);
                 store::land(b, ctx, values, Some(d), store::Out::Boxed(v))?;
                 continue;
             }
@@ -185,7 +186,7 @@ pub(super) fn lower_block(
             let g = 0x8000_0000u32 | slot;
             fwd.retain(|k, _| k.0 .0 != g);
             ctx.views.invalidate_global(b, *slot);
-            hoisted.retain(|(_, s), _| s != slot);
+            hoisted.retain(|(_, s)| s != slot);
         } else if !matches!(&inst.op, vn_types::ssa::SsaOp::LoadGlobalIdx(..))
             && !super::view_invalidation::keeps_views(shared.ssa, &inst.op)
         {
@@ -208,11 +209,12 @@ pub(super) fn lower_block(
         && ctx.frame.is_some()
     {
         for (h, slot) in hh {
-            if hoisted.contains_key(&(*h, *slot)) {
+            if hoisted.contains(&(*h, *slot)) {
                 continue;
             }
             let v = globals::emit_load(b, ctx, *slot, globals::Region::Module)?;
-            hoisted.insert((*h, *slot), v);
+            b.def_var(shared.hoist_vars[&(*h, *slot)], v);
+            hoisted.insert((*h, *slot));
         }
     }
 

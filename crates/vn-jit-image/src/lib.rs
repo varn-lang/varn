@@ -38,6 +38,7 @@ pub struct Compiled {
     pub native: usize,
     pub native_sig: u64,
     pub host: usize,
+    pub loop_entries: Vec<u32>,
     pub code: Rc<dyn Any>,
 }
 
@@ -63,6 +64,7 @@ pub fn install(
         native,
         native_sig,
         host: if native != 0 { art.host_entry() } else { 0 },
+        loop_entries: image.loop_entries.clone(),
         code: Rc::new(art) as Rc<dyn Any>,
     })
 }

@@ -13,7 +13,7 @@ pub trait Tiering: Sync {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        osr: Option<vn_types::ssa::OsrRequest>,
+        kind: vn_types::ssa::CompileKind,
     ) -> Result<Compiled, String>;
 }
 
@@ -36,7 +36,7 @@ impl Tiering for NoTiering {
         _constants: &[VmValue],
         _helpers: JitHelpers,
         _epochs: &dyn EpochSource,
-        _osr: Option<vn_types::ssa::OsrRequest>,
+        _kind: vn_types::ssa::CompileKind,
     ) -> Result<Compiled, String> {
         Err("this engine does not tier up".to_owned())
     }

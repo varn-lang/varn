@@ -12,6 +12,7 @@ mod closures;
 mod context;
 mod drive;
 mod dynop;
+mod entry_plan;
 mod exceptions;
 mod extra;
 mod frame_policy;

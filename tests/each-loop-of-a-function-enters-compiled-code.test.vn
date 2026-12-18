@@ -1,0 +1,50 @@
+import { describe, it, expect } from "std:test";
+
+function phases(n: int): int {
+    const values: int[] = [];
+    for(let i = 0; i < n; i = i + 1) {
+        values.push(i % 10);
+    }
+    const scale = values.length / n + 1;
+    let total = 0;
+    for(let row = 0; row < n; row = row + 1) {
+        for(let k = 0; k < 40; k = k + 1) {
+            total = total + values[(row + k) % n] * scale;
+        }
+    }
+    const label = `n=${n}`;
+    let tail = 0;
+    let j = 0;
+    while(j < n) {
+        tail = tail + values[j] + label.length;
+        j = j + 1;
+    }
+    return total + tail;
+}
+
+function expected(n: int): int {
+    let total = 0;
+    let row = 0;
+    while(row < n) {
+        let k = 0;
+        while(k < 40) {
+            total = total + ((row + k) % n) % 10 * 2;
+            k = k + 1;
+        }
+        row = row + 1;
+    }
+    let tail = 0;
+    let j = 0;
+    while(j < n) {
+        tail = tail + j % 10 + `n=${n}`.length;
+        j = j + 1;
+    }
+    return total + tail;
+}
+
+await describe("each loop of a function enters compiled code", async () => {
+    await it("agrees across loops entered at different headers", async () => {
+        expect(phases(20000)).toBe(expected(20000));
+        expect(phases(37)).toBe(expected(37));
+    });
+});

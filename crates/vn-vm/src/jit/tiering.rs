@@ -1,7 +1,8 @@
 use crate::closure::VmClosure;
 use crate::exec::engine::Engine;
 use crate::settings::ExecSettings;
-use vn_types::FunctionProto;
+use vn_types::ssa::CompileKind;
+use vn_types::{FunctionProto, InstalledEntry, LoopsCode, OsrLookup, ResumeCode};
 
 impl VmClosure {
     fn tier_threshold(proto: &FunctionProto, settings: &ExecSettings) -> u32 {
@@ -67,10 +68,13 @@ impl VmClosure {
         let helpers = super::table_build::build_jit_helpers(settings);
         let linker = crate::clif_link::CtxLinker;
         let _compiling = crate::cpu_profile::Activity::compiling();
-        match engine
-            .tiering
-            .compile(&self.proto, &self.constants, helpers, &linker, None)
-        {
+        match engine.tiering.compile(
+            &self.proto,
+            &self.constants,
+            helpers,
+            &linker,
+            CompileKind::Call,
+        ) {
             Ok(compiled) => {
                 self.proto.jit_epoch.set(epoch);
                 self.proto.jit_entry.set(Some(compiled.entry));
@@ -123,49 +127,67 @@ impl VmClosure {
         if epoch == 0 {
             return None;
         }
-        if let Some(hit) = proto.osr_lookup(req.ip, req.mode, epoch) {
-            return hit;
-        }
-
-        let allowed = match req.mode {
-            vn_types::ssa::OsrMode::Resume => {
-                if proto.is_generator || proto.is_async {
-                    proto
-                        .ssa
-                        .get()
-                        .is_some_and(|ssa| ssa.is_resume_entry(req.ip))
-                } else {
-                    true
-                }
-            }
+        let resume = proto
+            .ssa
+            .get()
+            .is_some_and(|ssa| ssa.is_resume_entry(req.ip));
+        let found = if resume {
+            proto.resume_lookup(req.ip, epoch)
+        } else {
+            proto.loops_lookup(req.ip, epoch)
         };
-        if !allowed {
-            proto.osr_remember(req.ip, req.mode, epoch, None);
+        match found {
+            OsrLookup::Ready(entry) => return Some(entry),
+            OsrLookup::Unavailable => return None,
+            OsrLookup::Uncompiled => {}
+        }
+        if !resume && (proto.is_generator || proto.is_async) {
             return None;
         }
 
+        let kind = if resume {
+            CompileKind::Resume(req.ip)
+        } else {
+            CompileKind::Loops
+        };
         let helpers = super::table_build::build_jit_helpers(settings);
         let linker = crate::clif_link::CtxLinker;
         let _compiling = crate::cpu_profile::Activity::compiling();
-        match engine
+        let compiled = engine
             .tiering
-            .compile(proto, &self.constants, helpers, &linker, Some(req))
-        {
-            Ok(compiled) => {
-                let entry = compiled.entry;
-                debug_assert_eq!(
-                    compiled.native, 0,
-                    "osr lowering must not publish a native entry"
-                );
-                proto.osr_remember(req.ip, req.mode, epoch, Some((entry, compiled.code)));
-
-                crate::clif_link::register_compiled(proto, None);
-                Some(entry)
+            .compile(proto, &self.constants, helpers, &linker, kind)
+            .ok();
+        let entries = compiled.as_ref().map(|c| c.loop_entries.clone());
+        let installed = compiled.map(|c| {
+            debug_assert_eq!(c.native, 0, "osr lowering must not publish a native entry");
+            InstalledEntry {
+                entry: c.entry,
+                code: c.code,
             }
-            Err(_) => {
-                proto.osr_remember(req.ip, req.mode, epoch, None);
-                None
-            }
+        });
+        let available = installed.is_some();
+        if resume {
+            proto.remember_resume(ResumeCode {
+                ip: req.ip,
+                epoch,
+                installed,
+            });
+        } else {
+            *proto.jit_loops.borrow_mut() = Some(LoopsCode {
+                epoch,
+                installed: installed.zip(entries),
+            });
+        }
+        if available {
+            crate::clif_link::register_compiled(proto, None);
+        }
+        match if resume {
+            proto.resume_lookup(req.ip, epoch)
+        } else {
+            proto.loops_lookup(req.ip, epoch)
+        } {
+            OsrLookup::Ready(entry) => Some(entry),
+            OsrLookup::Unavailable | OsrLookup::Uncompiled => None,
         }
     }
 }

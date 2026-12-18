@@ -56,7 +56,7 @@ pub(super) fn loop_may_collect(
     })
 }
 
-pub(super) fn order(ssa: &SsaProto, entry: usize, leaf: impl Fn(usize) -> bool) -> Vec<usize> {
+pub(super) fn order(ssa: &SsaProto, entry: usize) -> Vec<usize> {
     let n = ssa.blocks.len();
     let mut visited = vec![false; n];
     let mut post = Vec::with_capacity(n);
@@ -64,11 +64,6 @@ pub(super) fn order(ssa: &SsaProto, entry: usize, leaf: impl Fn(usize) -> bool) 
     visited[entry] = true;
     while let Some(&(b, stage)) = stack.last() {
         stack.last_mut().unwrap().1 += 1;
-        if leaf(b) {
-            post.push(b);
-            stack.pop();
-            continue;
-        }
         let mut succs: Vec<usize> = match &ssa.blocks[b].term {
             SsaTerm::Jump { target, .. } => vec![target.0 as usize],
             SsaTerm::Branch {
@@ -100,6 +95,32 @@ pub(super) fn order(ssa: &SsaProto, entry: usize, leaf: impl Fn(usize) -> bool) 
         }
     }
     post.into_iter().rev().collect()
+}
+
+pub(super) fn closure_of(
+    ssa: &SsaProto,
+    roots: &[usize],
+    leaf: impl Fn(usize) -> bool,
+) -> Vec<bool> {
+    let mut seen = vec![false; ssa.blocks.len()];
+    let mut stack = roots.to_vec();
+    while let Some(b) = stack.pop() {
+        if b >= seen.len() || std::mem::replace(&mut seen[b], true) {
+            continue;
+        }
+        if leaf(b) {
+            continue;
+        }
+        stack.extend(normal_succs(ssa, b));
+        for inst in &ssa.blocks[b].insts {
+            if let Some(landing) = inst.try_landing()
+                && let Some(e) = ssa.catch_at(landing.ip as usize)
+            {
+                stack.push(e.block.0 as usize);
+            }
+        }
+    }
+    seen
 }
 
 pub(super) fn check_block_args(ssa: &SsaProto) -> Result<(), String> {
@@ -177,19 +198,6 @@ pub(super) fn loop_body(
     body
 }
 
-pub(super) fn def_blocks(ssa: &SsaProto) -> Vec<Option<usize>> {
-    let mut def = vec![None; ssa.values.len()];
-    for (b, blk) in ssa.blocks.iter().enumerate() {
-        for &p in &blk.params {
-            def[p.0 as usize] = Some(b);
-        }
-        for d in blk.insts.iter().filter_map(|i| i.def()) {
-            def[d.0 as usize] = Some(b);
-        }
-    }
-    def
-}
-
 pub(super) fn normal_succs(ssa: &SsaProto, b: usize) -> Vec<usize> {
     match &ssa.blocks[b].term {
         SsaTerm::Jump { target, .. } => vec![target.0 as usize],
@@ -197,5 +205,29 @@ pub(super) fn normal_succs(ssa: &SsaProto, b: usize) -> Vec<usize> {
             then_blk, else_blk, ..
         } => vec![then_blk.0 as usize, else_blk.0 as usize],
         SsaTerm::Return(_) | SsaTerm::Throw(_) | SsaTerm::Unreachable => Vec::new(),
+    }
+}
+
+pub(super) fn dump(ssa: &SsaProto) {
+    let name = &*ssa.name;
+    eprintln!(
+        "clif: ssa {name} entry={} nvalues={}",
+        ssa.entry,
+        ssa.values.len()
+    );
+    for (i, blk) in ssa.blocks.iter().enumerate() {
+        eprintln!(
+            "clif: ssa {name} b{i} params={:?} term={:?}",
+            blk.params, blk.term
+        );
+        for inst in &blk.insts {
+            let op = format!("{:?}", inst.op);
+            let cut = op
+                .char_indices()
+                .nth(160)
+                .map(|(j, _)| &op[..j])
+                .unwrap_or(&op);
+            eprintln!("clif: ssa {name} b{i} v{:?} = {cut}", inst.dest);
+        }
     }
 }

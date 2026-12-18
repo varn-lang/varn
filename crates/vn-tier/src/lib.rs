@@ -25,8 +25,8 @@ impl Tiering for JitTiering {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        osr: Option<vn_types::ssa::OsrRequest>,
+        kind: vn_types::ssa::CompileKind,
     ) -> Result<Compiled, String> {
-        code_cache::compile(proto, constants, helpers, epochs, osr)
+        code_cache::compile(proto, constants, helpers, epochs, kind)
     }
 }

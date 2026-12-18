@@ -101,7 +101,14 @@ pub fn inspect(
     isa: &OwnedTargetIsa,
 ) -> ClifInspection {
     let mut sink = ClifDebugSink::default();
-    let result = try_compile(proto, constants, helpers, isa, None, Some(&mut sink));
+    let result = try_compile(
+        proto,
+        constants,
+        helpers,
+        isa,
+        vn_types::ssa::CompileKind::Call,
+        Some(&mut sink),
+    );
     let (route, frame_aware, framed) = match &result {
         Ok(image) => (
             Ok(()),

@@ -26,7 +26,8 @@ pub mod wake;
 pub use boundary::Boundary;
 pub use buffers::Buffers;
 pub use chunk::{
-    Chunk, FunctionProto, Literal, PoolEntry, FIRST_RESUME, STATE_DONE, STATE_YIELDED,
+    Chunk, FunctionProto, InstalledEntry, Literal, LoopsCode, OsrLookup, PoolEntry, ResumeCode,
+    FIRST_RESUME, STATE_DONE, STATE_YIELDED,
 };
 pub use jit_fn::JitFn;
 pub use marshal::{FromVm, IntoVm, VnArray, VnStr};

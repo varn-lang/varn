@@ -255,6 +255,7 @@ pub struct CodeImage {
     pub unwind: Vec<UnwindRecord>,
     pub activation: Activation,
     pub frameless: bool,
+    pub loop_entries: Vec<u32>,
     #[serde(skip)]
     pub pinned: bool,
 }

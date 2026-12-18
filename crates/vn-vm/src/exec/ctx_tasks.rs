@@ -95,13 +95,13 @@ impl ExecCtx {
 
     pub(crate) fn resolve_awaiter(&mut self, dest_reg: u16, value: VmValue) {
         self.resume_with_awaited(dest_reg, value);
-        super::scheduler::request_osr(self, vn_types::ssa::OsrMode::Resume);
+        super::scheduler::request_osr(self);
     }
 
     pub(crate) fn reject_awaiter(&mut self, thrown: VmValue) {
         self.jit.native_result = thrown;
         self.jit.error_flag = 1;
-        super::scheduler::request_osr(self, vn_types::ssa::OsrMode::Resume);
+        super::scheduler::request_osr(self);
     }
 
     pub(crate) fn trace_event(

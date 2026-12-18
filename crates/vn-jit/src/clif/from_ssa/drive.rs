@@ -2,8 +2,8 @@ use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
 use super::{
-    block, call, cfg, context, exceptions, hoist, induction, osr, pinned, ranges, self_entry,
-    setup, stack_exit, versions, Ctx, Lowered,
+    block, call, cfg, context, entry_plan, exceptions, hoist, induction, osr, pinned, ranges,
+    self_entry, setup, stack_exit, versions, Ctx, Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -14,49 +14,24 @@ use cranelift_codegen::isa::OwnedTargetIsa;
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;
-use vn_types::ssa::{OsrRequest, SsaProto};
+use vn_types::ssa::{CompileKind, SsaProto};
 use vn_types::{FunctionProto, VmValue};
-fn dump_ssa_trace(ssa: &SsaProto) {
-    let name = &*ssa.name;
-    eprintln!(
-        "clif: ssa {name} entry={} nvalues={}",
-        ssa.entry,
-        ssa.values.len()
-    );
-    for (i, blk) in ssa.blocks.iter().enumerate() {
-        eprintln!(
-            "clif: ssa {name} b{i} params={:?} term={:?}",
-            blk.params, blk.term
-        );
-        for inst in &blk.insts {
-            let op = format!("{:?}", inst.op);
-            let cut = op
-                .char_indices()
-                .nth(160)
-                .map(|(j, _)| &op[..j])
-                .unwrap_or(&op);
-            eprintln!("clif: ssa {name} b{i} v{:?} = {cut}", inst.dest);
-        }
-    }
-}
-
 pub(in crate::clif) fn try_lower(
     proto: &FunctionProto,
     ssa: &SsaProto,
     constants: &[VmValue],
     helpers: &JitHelpers,
     isa: &OwnedTargetIsa,
-    osr_req: Option<OsrRequest>,
+    kind: CompileKind,
     activation: Activation,
     mut debug: Option<&mut super::super::debug::ClifDebugSink>,
 ) -> Result<Lowered, String> {
     if super::super::trace() {
-        dump_ssa_trace(ssa);
+        cfg::dump(ssa);
     }
-    let (osr, flags) = setup::prepare(proto, ssa, osr_req, activation)?;
+    let flags = setup::prepare(proto, ssa, kind, activation)?;
     let entry = ssa.entry.0 as usize;
-    let call_entry = osr.is_none().then_some(entry);
-    let start = osr.map_or(entry, |h| h.block.0 as usize);
+    let call_entry = (kind == CompileKind::Call).then_some(entry);
 
     let (landing_live, landing_error) = setup::landing_maps(ssa)?;
 
@@ -64,7 +39,7 @@ pub(in crate::clif) fn try_lower(
     let shape = NativeShape::of_proto(proto);
     let self_body = flags.frameless
         && activation == Activation::Native
-        && osr.is_none()
+        && kind == CompileKind::Call
         && ssa.blocks.iter().any(|blk| {
             blk.insts
                 .iter()
@@ -89,21 +64,13 @@ pub(in crate::clif) fn try_lower(
 
     let (blocks, entry_blk) = setup::create_blocks(&mut b, ssa, call_entry, &landing_live)?;
 
-    let exits = match osr {
-        Some(entry) => osr::region_exits(ssa, entry)?,
-        None => Default::default(),
-    };
-    let mut reach = setup::reachability(ssa, start, osr.is_some(), &exits)?;
-    if osr.is_some() {
-        osr::expand_resume(
-            ssa,
-            &reach.full_entry_stacks,
-            start,
-            &mut reach.rpo,
-            &mut reach.rpo_pos,
-            &mut reach.reached,
-        );
-    }
+    let reach = setup::reachability(ssa)?;
+    let entry_plan::EntryPlan {
+        entries,
+        exits,
+        emitting,
+        order,
+    } = entry_plan::build(ssa, kind, &reach)?;
 
     b.switch_to_block(entry_blk);
     let est = setup::enter(
@@ -119,26 +86,30 @@ pub(in crate::clif) fn try_lower(
         self_body,
     )?;
     let scratch = call::ScratchWin::create(&mut b, call::scratch_max(ssa));
-    let (no_overflow, version_plans) = if osr.is_some() {
-        let whole = setup::reachability(ssa, entry, false, &Default::default())?;
-        let (no_overflow, mut plans) =
-            ranges::analyze(ssa, &whole.preds, &whole.rpo_pos, &whole.reached);
-        plans.retain(|plan| reach.reached[plan.header] && reach.reached[plan.preheader]);
-        for plan in &mut plans {
-            plan.entered_midway =
-                cfg::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, plan.header)
-                    .contains(&start);
-        }
-        (no_overflow, plans)
-    } else {
-        ranges::analyze(ssa, &reach.preds, &reach.rpo_pos, &reach.reached)
-    };
+    let (no_overflow, mut version_plans) =
+        ranges::analyze(ssa, &reach.preds, &reach.rpo_pos, &reach.reached);
+    version_plans.retain(|plan| emitting[plan.header] && emitting[plan.preheader]);
+    for plan in &mut version_plans {
+        let body = cfg::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, plan.header);
+        plan.entered_midway = entries.iter().any(|e| body.contains(&(e.block.0 as usize)));
+    }
+    let mut carried = Default::default();
+    osr::carried(&mut b, ssa, &entries, &exits, &mut carried);
+    osr::versioned(
+        &mut b,
+        ssa,
+        &version_plans,
+        &reach.preds,
+        &reach.rpo_pos,
+        &reach.reached,
+        &mut carried,
+    );
     let redundant_self_guards = if self_body {
         self_entry::redundant_guards(ssa, &reach)
     } else {
         Default::default()
     };
-    let entry_stacks = reach.full_entry_stacks;
+    let entry_stacks = reach.full_entry_stacks.clone();
     let mut clif_map: std::collections::BTreeMap<usize, Block> = Default::default();
     for h in landing_live.keys() {
         if let Some(cb) = blocks[*h] {
@@ -208,17 +179,7 @@ pub(in crate::clif) fn try_lower(
         home_addrs: Default::default(),
         natives: Default::default(),
         scratch,
-        carried: match osr {
-            Some(h) => osr::carried(&mut b, ssa, h, &reach.reached),
-            None => osr::versioned(
-                &mut b,
-                ssa,
-                &version_plans,
-                &reach.preds,
-                &reach.rpo_pos,
-                &reach.reached,
-            ),
-        },
+        carried,
         fused_awaits: super::extra::fused_await_calls(ssa, &try_live),
         try_live,
         pure_try: Default::default(),
@@ -236,7 +197,7 @@ pub(in crate::clif) fn try_lower(
     if let Some(frame) = &ctx.frame {
         stack_exit::publish(&mut b, helpers, frame.exec_ctx);
     }
-    if osr.is_none()
+    if !matches!(kind, CompileKind::Resume(_))
         && let Some(frame) = &ctx.frame
     {
         let zero = b.ins().iconst(types::I64, 0);
@@ -248,29 +209,15 @@ pub(in crate::clif) fn try_lower(
         );
     }
     let mut values: Vec<Option<Value>> = vec![None; ssa.values.len()];
-    if let Some(h) = osr {
-        let header = blocks[h.block.0 as usize].expect("block created");
-        osr::emit_entry(&mut b, &ctx, &mut values, h, header)?;
-    }
-    let pins = match osr {
-        Some(_) => std::collections::BTreeMap::new(),
-        None => {
+    let pins = match kind {
+        CompileKind::Resume(_) => std::collections::BTreeMap::new(),
+        CompileKind::Call | CompileKind::Loops => {
             let plan = pinned::compute(ssa, &reach.preds, &reach.rpo_pos, &reach.reached);
             *ctx.pinned_bodies.borrow_mut() = plan.bodies;
             plan.prefill
         }
     };
-    if super::super::trace() && !pins.is_empty() {
-        let mut flat: Vec<String> = Vec::new();
-        for (pre, objs) in &pins {
-            flat.push(format!("{pre}:{objs:?}"));
-        }
-        eprintln!(
-            "clif: pins {} [{}]",
-            proto.name.as_deref().unwrap_or("<module>"),
-            flat.join(" ")
-        );
-    }
+    super::pinned::trace_pins(proto, &pins);
 
     let global_src = hoist::global_sources(ssa);
 
@@ -284,8 +231,20 @@ pub(in crate::clif) fn try_lower(
         &loop_bodies,
         ctx.frame.is_some(),
     );
-    let mut hoisted: std::collections::BTreeMap<(usize, u32), Value> =
-        std::collections::BTreeMap::new();
+    let mut hoist_vars = std::collections::BTreeMap::new();
+    for &(h, slot) in hoist_at.values().flatten() {
+        hoist_vars.entry((h, slot)).or_insert_with(|| {
+            let var = b.declare_var(types::I128);
+            b.declare_var_needs_stack_map(var);
+            var
+        });
+    }
+    let mut hoisted: std::collections::BTreeSet<(usize, u32)> = Default::default();
+    let state = osr::LoopState {
+        loop_bodies: &loop_bodies,
+        hoist_vars: &hoist_vars,
+    };
+    osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &blocks, &state)?;
 
     let plans = version_plans;
     let mut plan_by_pre: std::collections::BTreeMap<usize, usize> =
@@ -316,18 +275,19 @@ pub(in crate::clif) fn try_lower(
     let shared = context::Shared {
         ssa,
         preds: &reach.preds,
-        rpo: &reach.rpo,
+        rpo: &order,
         rpo_pos: &reach.rpo_pos,
         shape: &shape,
         global_src: &global_src,
         pins: &pins,
         hoist_at: &hoist_at,
+        hoist_vars: &hoist_vars,
         loop_bodies: &loop_bodies,
         landing_live: &landing_live,
         blocks: &blocks,
     };
 
-    for (n, i) in reach.rpo.iter().enumerate() {
+    for (n, i) in order.iter().enumerate() {
         let i = *i;
         if emitted[i] {
             continue;
@@ -384,7 +344,7 @@ pub(in crate::clif) fn try_lower(
     }
 
     for (i, cb) in blocks.iter().enumerate() {
-        if !reach.reached[i] {
+        if !emitting[i] {
             b.switch_to_block(cb.expect("block created"));
             b.ins()
                 .trap(cranelift_codegen::ir::TrapCode::user(1).expect("non-zero trap code"));
@@ -409,5 +369,10 @@ pub(in crate::clif) fn try_lower(
         self_body,
         natives: ctx.natives.take(),
         frameless,
+        loop_entries: if kind == CompileKind::Loops {
+            entries.iter().map(|e| e.ip).collect()
+        } else {
+            Vec::new()
+        },
     })
 }

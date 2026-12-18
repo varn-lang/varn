@@ -124,7 +124,11 @@ pub struct FunctionProto {
 
     #[serde(skip)]
     #[serde(default)]
-    pub jit_osr_entries: std::cell::RefCell<Vec<OsrCacheEntry>>,
+    pub jit_loops: std::cell::RefCell<Option<LoopsCode>>,
+
+    #[serde(skip)]
+    #[serde(default)]
+    pub jit_resume: std::cell::RefCell<Vec<ResumeCode>>,
 
     #[serde(default)]
     pub ssa: crate::ssa::PortableSsa,
@@ -148,12 +152,28 @@ fn slot_kind_dynamic() -> crate::register_meta::SlotKind {
 }
 
 #[derive(Clone, Debug)]
-pub struct OsrCacheEntry {
-    pub ip: usize,
-    pub mode: crate::ssa::OsrMode,
+pub struct InstalledEntry {
+    pub entry: crate::JitFn,
+    pub code: Rc<dyn std::any::Any>,
+}
+
+#[derive(Clone, Debug)]
+pub struct LoopsCode {
     pub epoch: u64,
-    pub entry: Option<crate::JitFn>,
-    pub code: Option<Rc<dyn std::any::Any>>,
+    pub installed: Option<(InstalledEntry, Vec<u32>)>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ResumeCode {
+    pub ip: usize,
+    pub epoch: u64,
+    pub installed: Option<InstalledEntry>,
+}
+
+pub enum OsrLookup {
+    Uncompiled,
+    Unavailable,
+    Ready(crate::JitFn),
 }
 
 fn proto_ic_default() -> Rc<RefCell<Vec<PolyICSlot>>> {

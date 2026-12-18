@@ -1,4 +1,5 @@
 use cranelift_codegen::isa::OwnedTargetIsa;
+use vn_types::ssa::CompileKind;
 use vn_types::{FunctionProto, VmValue};
 
 use super::abi::{build_host_thunk, build_wrapper};
@@ -70,7 +71,7 @@ pub fn try_compile(
     constants: &[VmValue],
     helpers: &JitHelpers,
     isa: &OwnedTargetIsa,
-    osr_req: Option<vn_types::ssa::OsrRequest>,
+    kind: CompileKind,
     debug: Option<&mut ClifDebugSink>,
 ) -> Result<CodeImage, String> {
     if let Some(reason) = gate_reason(proto) {
@@ -96,7 +97,7 @@ pub fn try_compile(
         );
     }
 
-    lower_proto(proto, constants, helpers, isa, osr_req, debug)
+    lower_proto(proto, constants, helpers, isa, kind, debug)
 }
 
 pub fn lower_ungated(
@@ -104,9 +105,9 @@ pub fn lower_ungated(
     constants: &[VmValue],
     helpers: &JitHelpers,
     isa: &OwnedTargetIsa,
-    osr_req: Option<vn_types::ssa::OsrRequest>,
+    kind: CompileKind,
 ) -> Result<CodeImage, String> {
-    lower_proto(proto, constants, helpers, isa, osr_req, None)
+    lower_proto(proto, constants, helpers, isa, kind, None)
 }
 
 fn lower_proto(
@@ -114,7 +115,7 @@ fn lower_proto(
     constants: &[VmValue],
     helpers: &JitHelpers,
     isa: &OwnedTargetIsa,
-    osr_req: Option<vn_types::ssa::OsrRequest>,
+    kind: CompileKind,
     mut debug: Option<&mut ClifDebugSink>,
 ) -> Result<CodeImage, String> {
     super::reloc::reset_pinned_address();
@@ -138,7 +139,7 @@ fn lower_proto(
         constants,
         helpers,
         isa,
-        osr_req,
+        kind,
         Activation::Native,
         debug.as_deref_mut(),
     ) {
@@ -150,7 +151,7 @@ fn lower_proto(
                 constants,
                 helpers,
                 isa,
-                osr_req,
+                kind,
                 Activation::Framed,
                 debug.as_deref_mut(),
             )
@@ -161,15 +162,20 @@ fn lower_proto(
     match lowered {
         Ok((lowered, activation)) => {
             if super::trace() {
-                let osr_tag = osr_req.map_or(String::new(), |req| format!(" osr@{}", req.ip));
+                let kind_tag = match kind {
+                    CompileKind::Call => String::new(),
+                    CompileKind::Loops => " loops".to_owned(),
+                    CompileKind::Resume(ip) => format!(" resume@{ip}"),
+                };
                 eprintln!(
                     "clif: from_ssa {}{} ({activation:?}{})",
                     proto.name.as_deref().unwrap_or("<module>"),
-                    osr_tag,
+                    kind_tag,
                     if lowered.frameless { ", frameless" } else { "" }
                 );
             }
-            let wrapper = build_wrapper(proto, helpers, isa, activation, osr_req.is_some())?;
+            let wrapper =
+                build_wrapper(proto, helpers, isa, activation, kind != CompileKind::Call)?;
             let host = native_callable(proto, activation)
                 .then(|| build_host_thunk(proto, isa))
                 .transpose()?;
@@ -326,6 +332,7 @@ fn assemble_image(
         locations,
         activation,
         frameless: lowered.frameless,
+        loop_entries: lowered.loop_entries,
         pinned: super::reloc::pinned_address(),
     }
 }

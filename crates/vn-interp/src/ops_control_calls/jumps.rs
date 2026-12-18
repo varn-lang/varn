@@ -29,10 +29,11 @@ pub(crate) fn note_backedge(
 #[cold]
 #[inline(never)]
 fn request_osr(cx: &mut ExecCtx, header_ip: usize, frame_idx: usize, closure: &VmClosure) -> bool {
-    if closure.proto.osr_failed(
-        header_ip,
-        vn_types::ssa::OsrMode::Resume,
-        vn_vm::clif_link::current_epoch(),
+    if matches!(
+        closure
+            .proto
+            .loops_lookup(header_ip, vn_vm::clif_link::current_epoch()),
+        vn_types::OsrLookup::Unavailable
     ) {
         return false;
     }
@@ -47,10 +48,7 @@ fn request_osr(cx: &mut ExecCtx, header_ip: usize, frame_idx: usize, closure: &V
 
     debug_assert_eq!(frame_idx, cx.frames.len() - 1);
     cx.frames[frame_idx].ip = header_ip;
-    cx.jit.osr_request = Some(vn_types::ssa::OsrRequest {
-        ip: header_ip,
-        mode: vn_types::ssa::OsrMode::Resume,
-    });
+    cx.jit.osr_request = Some(vn_types::ssa::OsrRequest { ip: header_ip });
     true
 }
 

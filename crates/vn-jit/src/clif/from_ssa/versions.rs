@@ -102,13 +102,16 @@ pub(super) fn lower_versioned(
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     emitted: &mut [bool],
-    hoisted: &mut BTreeMap<(usize, u32), Value>,
+    hoisted: &mut std::collections::BTreeSet<(usize, u32)>,
     shared: &Shared<'_>,
     sel: VersionSel<'_>,
 ) -> Result<(), String> {
     emitted[sel.i] = true;
     let gobjs: Vec<ValueId> = sel.plans[sel.pi].guards.iter().map(|(o, _)| *o).collect();
-    if !gobjs.iter().all(|o| values[o.0 as usize].is_some()) {
+    if !gobjs
+        .iter()
+        .all(|o| values[o.0 as usize].is_some() || ctx.carried.contains_key(o))
+    {
         let cb = shared.blocks[sel.i].expect("block created");
         return lower_block(
             b,

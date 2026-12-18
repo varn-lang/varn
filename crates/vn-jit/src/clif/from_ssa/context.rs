@@ -105,6 +105,7 @@ pub(super) struct Shared<'a> {
     pub global_src: &'a BTreeMap<ValueId, u32>,
     pub pins: &'a BTreeMap<usize, Vec<ValueId>>,
     pub hoist_at: &'a BTreeMap<usize, Vec<(usize, u32)>>,
+    pub hoist_vars: &'a BTreeMap<(usize, u32), cranelift_frontend::Variable>,
     pub loop_bodies: &'a FxHashMap<usize, FxHashSet<usize>>,
     pub landing_live: &'a LandingLive,
     pub blocks: &'a [Option<Block>],
@@ -155,6 +156,8 @@ pub(in crate::clif) struct Lowered {
     pub natives: Vec<u64>,
 
     pub frameless: bool,
+
+    pub loop_entries: Vec<u32>,
 }
 
 impl Ctx<'_> {
