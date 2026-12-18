@@ -104,3 +104,21 @@ Hoy Varn pierde 4 de 15 (`generator`, `http_routing`, `json_api_payloads`, `matr
 las tres fases, esos cuatro se vuelven a medir con `xtask compare`; lo que siga perdiendo
 se diagnostica con su causa real (GC del nursery en `http_routing`, reconstrucción de
 frames en `generator`) y entra como plan propio.
+
+### Medida de cierre (2026-12-18, 41 corridas, pared en ms)
+
+| Benchmark | vn | vn con caché JIT | bun | vn frente a bun |
+|---|--:|--:|--:|---|
+| `matrix` | 11,8 | 8,0 | 6,4 | 1,92x más lento |
+| `http_routing` | 132,5 | 119,3 | 105,8 | 1,27x más lento |
+| `json_api_payloads` | 18,8 | 14,9 | 11,9 | 1,56x más lento |
+| `generator` | 10,8 | 8,7 | 5,7 | 1,89x más lento |
+
+Los cuatro siguen perdiendo. Hay dos causas separadas:
+
+1. **Latencia hasta tener código** (diferencia entre `vn` y `vn` con caché: 2 a 13 ms).
+   Compilar en segundo plano quita el bloqueo, pero el programa interpreta mientras espera.
+2. **Ejecución** (con caché siguen por detrás). En `http_routing` una recolección menor
+   ocupa ~16 ms de ~115. En los otros tres la causa **no está diagnosticada**; la
+   reconstrucción de frames de `generator` sigue siendo hipótesis.
+
