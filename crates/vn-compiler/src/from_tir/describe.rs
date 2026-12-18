@@ -72,7 +72,7 @@ impl<'m> Describer<'m> {
 
     fn own_param(&mut self, scope: Option<usize>, index: u16, name: &str) -> TypeDesc {
         let Some(scope) = scope else {
-            return TypeDesc::Erased;
+            return TypeDesc::unclaimed(u32::from(index), name);
         };
         self.uses_type_args = true;
         TypeDesc::Param {
@@ -88,7 +88,7 @@ impl<'m> Describer<'m> {
 
     fn param(&mut self, id: ParamId) -> TypeDesc {
         let Some(info) = self.tir.types.param(id) else {
-            return TypeDesc::Erased;
+            return TypeDesc::unclaimed(0, "?");
         };
         let owner = match &info.owner {
             ParamOwner::Type(owner) => owner.clone(),
@@ -137,10 +137,10 @@ impl<'m> Describer<'m> {
             return args
                 .get(usize::from(index))
                 .cloned()
-                .unwrap_or(TypeDesc::Erased);
+                .unwrap_or_else(|| TypeDesc::unclaimed(u32::from(index), &name));
         }
         if self.receiver_class.as_ref() != Some(&owner) {
-            return TypeDesc::Erased;
+            return TypeDesc::unclaimed(u32::from(index), &name);
         }
         self.uses_receiver = true;
         TypeDesc::Param {
@@ -200,7 +200,7 @@ impl<'m> Describer<'m> {
         if self.tir.types.contains(id) {
             self.at(self.tir.types.get(id))
         } else {
-            Ok(TypeDesc::Erased)
+            Ok(TypeDesc::Any)
         }
     }
 
@@ -512,7 +512,7 @@ impl<'m> Describer<'m> {
                 | DynReason::Opaque
                 | DynReason::Boxed
                 | DynReason::Runtime,
-            ) => TypeDesc::Erased,
+            ) => TypeDesc::Any,
         })
     }
 }
@@ -548,7 +548,6 @@ pub(crate) fn param_contract(tir: &TirModule, f: &TirFunction) -> Result<Option<
             let desc = describer.describe(*ty)?;
             Ok(match desc {
                 TypeDesc::Any
-                | TypeDesc::Erased
                 | TypeDesc::Param { .. }
                 | TypeDesc::Instance(_)
                 | TypeDesc::Nullable(_)

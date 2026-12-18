@@ -78,7 +78,7 @@ impl CellRead {
             TypeDesc::Bool => Cell::Bool,
             TypeDesc::Decimal => Cell::Decimal,
             TypeDesc::BigInt => Cell::BigInt,
-            TypeDesc::Any | TypeDesc::Erased => Cell::Any,
+            TypeDesc::Any => Cell::Any,
             TypeDesc::Literal(_)
             | TypeDesc::Unique { .. }
             | TypeDesc::Char

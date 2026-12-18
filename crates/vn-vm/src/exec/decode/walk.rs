@@ -21,7 +21,6 @@ fn walk_needed(desc: &TypeDesc) -> bool {
         | TypeDesc::Object(_)
         | TypeDesc::Enclosing { .. }
         | TypeDesc::Any
-        | TypeDesc::Erased
         | TypeDesc::Literal(_)
         | TypeDesc::Unique { .. }
         | TypeDesc::Bool
@@ -80,7 +79,6 @@ pub(super) fn walk(
     }
     match desc.peeled() {
         TypeDesc::Any
-        | TypeDesc::Erased
         | TypeDesc::Null
         | TypeDesc::Literal(_)
         | TypeDesc::Unique { .. }

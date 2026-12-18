@@ -120,9 +120,12 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    lleva (`got '(int | str)[]'`, `got '(int) => str'`), no su clase. Una
    función que ningún tipo estático vio (la que entrega un nativo) no puede
    probar su firma: `is` dice que no y `as` la rechaza.
-6. Borrar lo que existe solo por el borrado: `TypeDesc::Erased`, los rechazos
-   VN3036 por argumentos y parámetros de tipo, `indistinguishable_width` y el
-   rechazo de `unique` bajo `is`.
+6. **Borrado: hecho.** `TypeDesc::Erased` ya no existe: lo que el compilador no
+   puede nombrar es `unknown`, y un parámetro de tipo fuera de alcance es un
+   `Param` sin dueño (`UNCLAIMED_OWNER`) que queda abierto y no se comprueba. El
+   rechazo VN3036 por argumentos y parámetros de tipo, `indistinguishable_width`
+   y el rechazo de `unique` bajo `is` se borraron antes; VN3036 queda solo para
+   un `record`, que no tiene identidad en runtime.
 
 ## Pendiente de la fase 1
 

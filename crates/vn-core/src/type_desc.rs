@@ -6,7 +6,6 @@ mod literal;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypeDesc {
     Any,
-    Erased,
     Literal(crate::TypeLiteral<String>),
     Unique {
         name: String,
@@ -69,6 +68,7 @@ pub enum TypeDesc {
 }
 
 pub const FUNCTION_BINDING: u32 = u32::MAX - 1;
+pub const UNCLAIMED_OWNER: u32 = u32::MAX;
 pub const MAX_FUNCTION_SCOPES: u32 = 256;
 
 pub const fn function_scope(depth: u32) -> u32 {
@@ -94,8 +94,16 @@ pub struct FieldDesc {
 }
 
 impl TypeDesc {
+    pub fn unclaimed(index: u32, name: &str) -> TypeDesc {
+        TypeDesc::Param {
+            owner: UNCLAIMED_OWNER,
+            index,
+            name: name.to_string(),
+        }
+    }
+
     pub fn is_any(&self) -> bool {
-        matches!(self, TypeDesc::Any | TypeDesc::Erased)
+        matches!(self, TypeDesc::Any)
     }
 
     pub fn rewrite(&self, replace: &mut dyn FnMut(&TypeDesc) -> Option<TypeDesc>) -> TypeDesc {
@@ -179,7 +187,6 @@ impl TypeDesc {
                     .collect(),
             ),
             TypeDesc::Any
-            | TypeDesc::Erased
             | TypeDesc::Param { .. }
             | TypeDesc::Literal(_)
             | TypeDesc::Unique { .. }
@@ -201,7 +208,6 @@ impl TypeDesc {
         match self {
             TypeDesc::Unique { base, .. } => base.peeled(),
             TypeDesc::Any
-            | TypeDesc::Erased
             | TypeDesc::Literal(_)
             | TypeDesc::Num(_)
             | TypeDesc::Bool
@@ -246,7 +252,6 @@ impl TypeDesc {
             }
             TypeDesc::Enclosing { .. } => true,
             TypeDesc::Any
-            | TypeDesc::Erased
             | TypeDesc::Param { .. }
             | TypeDesc::Instance(_)
             | TypeDesc::Literal(_)
@@ -270,7 +275,7 @@ impl TypeDesc {
 
     pub fn is_closed(&self) -> bool {
         match self {
-            TypeDesc::Erased | TypeDesc::Param { .. } => false,
+            TypeDesc::Param { .. } => false,
             TypeDesc::Array(inner) | TypeDesc::Set(inner) | TypeDesc::Nullable(inner) => {
                 inner.is_closed()
             }
@@ -312,7 +317,6 @@ impl TypeDesc {
     fn encode_into(&self, out: &mut String) {
         match self {
             TypeDesc::Any => out.push('*'),
-            TypeDesc::Erased => out.push('%'),
             TypeDesc::Literal(value) => literal::encode(value, out),
             TypeDesc::Unique { name, base } => {
                 out.push('Q');
@@ -548,7 +552,6 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
     *rest = &rest[tag.len_utf8()..];
     Some(match tag {
         '*' => TypeDesc::Any,
-        '%' => TypeDesc::Erased,
         'L' => TypeDesc::Literal(literal::decode(rest)?),
         'Q' => {
             let length: usize = take_until(rest, ':')?.parse().ok()?;
@@ -696,7 +699,7 @@ fn decode_one(rest: &mut &str) -> Option<TypeDesc> {
 impl fmt::Display for TypeDesc {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            TypeDesc::Any | TypeDesc::Erased => f.write_str("unknown"),
+            TypeDesc::Any => f.write_str("unknown"),
             TypeDesc::Literal(value) => literal::display(value, f),
             TypeDesc::Unique { name, .. } => f.write_str(name.rsplit("::").next().unwrap_or(name)),
             TypeDesc::Num(kind) => f.write_str(kind.name()),
@@ -712,7 +715,6 @@ impl fmt::Display for TypeDesc {
             TypeDesc::Array(el) => match **el {
                 TypeDesc::Union(_) | TypeDesc::Callable { .. } => write!(f, "({el})[]"),
                 TypeDesc::Any
-                | TypeDesc::Erased
                 | TypeDesc::Literal(_)
                 | TypeDesc::Unique { .. }
                 | TypeDesc::Num(_)

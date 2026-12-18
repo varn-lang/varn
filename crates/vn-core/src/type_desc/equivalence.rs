@@ -70,7 +70,6 @@ fn alternatives<'a>(
         TypeDesc::Object(_)
         | TypeDesc::Interface { .. }
         | TypeDesc::Any
-        | TypeDesc::Erased
         | TypeDesc::Literal(_)
         | TypeDesc::Unique { .. }
         | TypeDesc::Num(_)
@@ -211,7 +210,6 @@ fn same_shape(left: &Place, right: &Place, assumed: &mut Assumed) -> bool {
                     && la.iter().zip(ra).all(|(l, r)| at(l, r, assumed))
         ),
         TypeDesc::Any
-        | TypeDesc::Erased
         | TypeDesc::Literal(_)
         | TypeDesc::Unique { .. }
         | TypeDesc::Num(_)

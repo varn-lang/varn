@@ -90,7 +90,7 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
     }
     match (held, wanted) {
         (_, TypeDesc::Any) => true,
-        (TypeDesc::Erased, _) | (_, TypeDesc::Erased) => false,
+        (TypeDesc::Any, _) => false,
         (TypeDesc::Union(members), _) => members.iter().all(|member| is_subtype(member, wanted)),
         (TypeDesc::Nullable(inner), _) => {
             is_subtype(inner, wanted) && is_subtype(&TypeDesc::Null, wanted)
@@ -168,7 +168,6 @@ pub(crate) fn is_subtype(held: &TypeDesc, wanted: &TypeDesc) -> bool {
         | (TypeDesc::Callable { .. }, _)
         | (TypeDesc::Handle { .. }, _)
         | (TypeDesc::Kind(_), _)
-        | (TypeDesc::Any, _)
         | (TypeDesc::Array(_), _)
         | (TypeDesc::Map(..), _)
         | (TypeDesc::Set(_), _)

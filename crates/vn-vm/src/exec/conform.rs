@@ -540,7 +540,7 @@ fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option
     let heap = cx.heap;
     let witnesses = cx.witnesses;
     match desc {
-        TypeDesc::Any | TypeDesc::Erased | TypeDesc::Param { .. } => Some(()),
+        TypeDesc::Any | TypeDesc::Param { .. } => Some(()),
         TypeDesc::Instance(_) => None,
         TypeDesc::Literal(value) => exact(match value {
             vn_core::TypeLiteral::Int(n) => v.is_int() && v.as_int() == *n,

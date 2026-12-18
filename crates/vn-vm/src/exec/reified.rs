@@ -371,13 +371,13 @@ impl Closing<'_> {
                 self.receiver
             };
             let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(source) else {
-                return Some(TypeDesc::Erased);
+                return None;
             };
             let bound = bindings
                 .into_iter()
                 .find(|binding| binding.owner == *owner)
-                .and_then(|binding| binding.args.into_iter().nth(*index as usize));
-            Some(bound.map_or(TypeDesc::Erased, |bound| self.bound(&bound)))
+                .and_then(|binding| binding.args.into_iter().nth(*index as usize))?;
+            Some(self.bound(&bound))
         })
     }
 
@@ -443,20 +443,25 @@ impl Canon<'_> {
         u32::MAX
     }
 
-    fn bound(&self, owner: u32, index: u32) -> TypeDesc {
+    fn bound(&self, owner: u32, index: u32, name: &str) -> TypeDesc {
+        let unbound = || TypeDesc::Param {
+            owner,
+            index,
+            name: name.to_string(),
+        };
         let source = if vn_core::type_desc::is_function_scope(owner) {
             self.token
         } else {
             self.receiver
         };
         let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(source) else {
-            return TypeDesc::Erased;
+            return unbound();
         };
         bindings
             .into_iter()
             .find(|binding| binding.owner == owner)
             .and_then(|binding| binding.args.into_iter().nth(index as usize))
-            .unwrap_or(TypeDesc::Erased)
+            .unwrap_or_else(unbound)
     }
 
     fn all(&self, descs: &[TypeDesc], scope: Option<&Scope>, depth: u32) -> Vec<TypeDesc> {
@@ -544,10 +549,10 @@ impl Canon<'_> {
                 }
                 match target {
                     Some(target) => self.of(target.desc, target.parent, 0),
-                    None => TypeDesc::Erased,
+                    None => desc.clone(),
                 }
             }
-            TypeDesc::Param { owner, index, .. } => self.bound(*owner, *index),
+            TypeDesc::Param { owner, index, name } => self.bound(*owner, *index, name),
             TypeDesc::Instance(bindings) => TypeDesc::Instance(
                 bindings
                     .iter()
@@ -558,7 +563,6 @@ impl Canon<'_> {
                     .collect(),
             ),
             TypeDesc::Any
-            | TypeDesc::Erased
             | TypeDesc::Literal(_)
             | TypeDesc::Unique { .. }
             | TypeDesc::Num(_)
