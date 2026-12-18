@@ -35,3 +35,28 @@ Descartado con medida: `VN_CLIF_OPT=none` no cambia la pared en ningún benchmar
    límites, multiplicaciones del índice y recarga de vistas.
 
 Cada frente: medir, cambiar, medir con corridas alternadas, un commit.
+
+## Frente 1: estado de la investigación (2026-12-18)
+
+Microbenchmark de 20 millones de `next()` sobre un generador sin argumentos: **~33 ns por
+reanudación en Varn y ~10 ns en bun** (pared, arranque incluido).
+
+No hay un punto caliente único. El perfil da el 50 % a `jit_generator_leave` y
+`leave_generator`, funciones de pocas líneas; la atribución no es fiable y los contadores
+de ciclos por tramo pesan más que lo que miden. El coste es el protocolo de frame entero:
+`push_frame`, copia de argumentos, `CallFrame` con sus `Rc`, dos llamadas a Rust y el
+desmontaje.
+
+Diseño: reanudación sin frame, con el mismo concepto que las llamadas `NATIVE_FRAMELESS`.
+
+1. El cuerpo compilado de un generador no lee registros del frame: argumentos y `this`
+   pasan a ranuras del estado al crear el generador.
+2. El JIT emite la reanudación en el sitio de llamada: comprueba el estado, escribe el
+   punto de reanudación, llama a la entrada con el puntero al estado y cierra si no hubo
+   `yield`. `GenState` pasa a tener un layout fijo que el código compilado lee.
+3. Los cuerpos con valores de heap o llamadas siguen necesitando frame; la elegibilidad es
+   la que ya usan las funciones.
+
+Riesgos a cubrir con tests antes de cambiar: excepción dentro del cuerpo, reentrada
+(`generator is already running`), `close` con `finally`, recursión al límite y estrés de GC.
+
