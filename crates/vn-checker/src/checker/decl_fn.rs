@@ -23,9 +23,15 @@ impl<'r> Checker<'r> {
             self.record_scope_span(rec, f.range.start.offset, f.range.end.offset, fn_scope);
         }
         let mut injected_tps = Vec::new();
+        let forwards_type_args =
+            vn_core::ast::decorators::takes_type_args(f.into(), self.ast_arena, &bind.interner);
+        let unforwarded_before = self.generics.unforwarded_type_params.len();
         for tp in &f.type_params {
             let tp_name: Arc<str> = Arc::from(bind.interner.resolve(tp.name));
             self.generics.active_type_params.insert(tp_name.clone());
+            if !forwards_type_args && !f.modifiers.is_declare {
+                self.generics.unforwarded_type_params.push(tp_name.clone());
+            }
             injected_tps.push(tp_name);
         }
         self.cursor.expected_return_type = f.return_type.as_ref().map(|rt| {
@@ -129,6 +135,9 @@ impl<'r> Checker<'r> {
         for tp in &injected_tps {
             self.generics.active_type_params.remove(tp.as_ref());
         }
+        self.generics
+            .unforwarded_type_params
+            .truncate(unforwarded_before);
         if !f.decorators.is_empty() {
             let name = bind.interner.resolve(f.id);
             self.cursor.declaring_host = f.modifiers.is_declare;

@@ -93,10 +93,13 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
      (`function_scope`). Alcanza a funciones locales, flechas y anidamiento.
    - **Structs con literal o `with`: hechos.** `New` sella la instancia con los
      argumentos del tipo declarado.
-   - **Decoradores de usuario y `@parallel`: no pueden reenviar la ficha**, porque
-     el decorador sustituye la función por un valor arbitrario. Probar o
-     convertir contra un parámetro de tipo propio de una función así es un
-     error de compilación, no una respuesta que miente.
+   - **Decoradores de usuario: no pueden reenviar la ficha**, porque el
+     decorador sustituye la función por un valor arbitrario que no la conoce.
+     Probar o convertir contra un parámetro de tipo propio de una función o
+     método así es el error VN3045 del checker, con su posición, y no una
+     respuesta que miente; el parámetro de la clase sí llega, porque viaja con
+     el receptor. `@parallel` ya rechaza una función genérica (VN2013): el
+     worker recibe una lista fija de valores.
 3. **Instanciaciones nominales: hechas**, también las variantes de un enum
    genérico (`Maybe<int>`). `x is Box<int>`,
    `as Box<int>` y `catch (e: Failure<int>)` comparan los argumentos sellados en

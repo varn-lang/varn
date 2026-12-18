@@ -1,0 +1,7 @@
+// expect: error[VN3045]
+import { FunctionRef } from "std:reflect";
+function keep(fn: FunctionRef, _ctx: MethodContext): FunctionRef { return fn }
+class Holder {
+    @keep
+    pick<T>(x: unknown): T { return x as T }
+}

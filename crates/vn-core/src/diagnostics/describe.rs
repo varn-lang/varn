@@ -72,6 +72,7 @@ impl ErrorCode {
             | ErrorCode::ConstantIntegerFault
             | ErrorCode::IsNeverTrue
             | ErrorCode::ImportCycle
+            | ErrorCode::TypeArgumentsNotForwarded
             | ErrorCode::StructLiteralCannotSpread
             | ErrorCode::UnknownNeedsCast
             | ErrorCode::TypeArgInferenceFailed
@@ -180,6 +181,7 @@ impl ErrorCode {
             ErrorCode::IsNeedsRuntimeType => "The `is` operator was given a type with nothing to test at run time: a record, a `unique` type or an erased type parameter.",
             ErrorCode::NotHashable => "A type that cannot be compared by value or by identity is used as the key of a Map or the element of a Set.",
             ErrorCode::InvalidWithReceiver => "A `with` expression copies a value whose fields are not a record: collections, primitives, tuples and functions have no fields to replace.",
+            ErrorCode::TypeArgumentsNotForwarded => "A function replaced by a user decorator or `@parallel` tests or casts against its own type parameter: the decorator hands back an arbitrary value, so the call's type arguments never reach the function.",
             ErrorCode::ImportCycle => "Two or more modules import each other, directly or through others, so none of them can be initialised first.",
             ErrorCode::IsNeverTrue => "An `is` test between two types that share no value: it can never be true.",
             ErrorCode::ConstantIntegerFault => "An integer operation whose literal operands always fail at runtime: division or modulo by zero, a negative integer exponent.",

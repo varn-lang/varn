@@ -7,6 +7,34 @@ use vn_sem::bind::{BindResult, BindView};
 use vn_sem::types::{Type, TypeContext};
 
 impl<'r> Checker<'r> {
+    pub(super) fn check_type_args_reach(
+        &mut self,
+        type_ann: &TypeNode,
+        range: SourceRange,
+        bind: &BindResult,
+    ) {
+        if self.generics.unforwarded_type_params.is_empty() {
+            return;
+        }
+        let target = self.resolve_type_node_cached(type_ann, bind);
+        let names = self.generics.unforwarded_type_params.clone();
+        let Some(name) = names
+            .iter()
+            .find(|name| self.mentions_type_param(target, name))
+        else {
+            return;
+        };
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::TypeArgumentsNotForwarded,
+                format!(
+                    "this function is replaced by a decorator or `@parallel`, so the call's type arguments never reach it and '{name}' cannot be tested or cast against: take the check out of the decorated function"
+                ),
+            )
+            .with_range(range),
+        );
+    }
+
     pub(super) fn check_is_target(
         &mut self,
         type_ann: &TypeNode,

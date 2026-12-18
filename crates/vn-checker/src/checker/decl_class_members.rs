@@ -80,6 +80,7 @@ impl<'r> Checker<'r> {
                     self.cursor.current_scope = saved_scope;
                 }
                 ClassMember::Method {
+                    type_params,
                     params,
                     return_type,
                     body: Some(body),
@@ -88,6 +89,24 @@ impl<'r> Checker<'r> {
                     ..
                 } => {
                     let body = *body;
+                    let unforwarded_before = self.generics.unforwarded_type_params.len();
+                    let forwards_type_args = vn_core::ast::decorators::takes_type_args(
+                        vn_core::ast::decorators::GenericShape {
+                            type_params,
+                            params,
+                            decorators,
+                            is_declare: c.modifiers.is_declare || modifiers.is_declare,
+                        },
+                        self.ast_arena,
+                        &bind.interner,
+                    );
+                    if !forwards_type_args && !c.modifiers.is_declare && !modifiers.is_declare {
+                        for tp in type_params {
+                            let name: std::sync::Arc<str> =
+                                std::sync::Arc::from(bind.interner.resolve(tp.name));
+                            self.generics.unforwarded_type_params.push(name);
+                        }
+                    }
                     let saved_scope = self.cursor.current_scope;
                     let body_range = self.ast_arena.stmt(body).range;
                     if let Some(m_scope) = self.next_child_scope(bind) {
@@ -135,6 +154,9 @@ impl<'r> Checker<'r> {
                     self.cursor.current_scope = saved_scope;
                     self.cursor.expected_return_type = saved_expected;
                     self.cursor.declared_yield = old_declared_yield;
+                    self.generics
+                        .unforwarded_type_params
+                        .truncate(unforwarded_before);
                 }
                 ClassMember::Getter {
                     return_type,

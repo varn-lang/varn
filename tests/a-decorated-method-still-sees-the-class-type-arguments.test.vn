@@ -1,0 +1,21 @@
+import { describe, it, expect } from "std:test";
+import { FunctionRef } from "std:reflect";
+
+function keep(fn: FunctionRef, _ctx: MethodContext): FunctionRef {
+    return fn;
+}
+
+class Holder<T> {
+    @keep
+    holds(x: unknown): bool {
+        return x is T;
+    }
+}
+
+await describe("a decorated method of a generic class", async () => {
+    await it("tests against the class type argument", async () => {
+        const ints = new Holder<int>();
+        expect(ints.holds(3)).toBe(true);
+        expect(ints.holds("three")).toBe(false);
+    });
+});

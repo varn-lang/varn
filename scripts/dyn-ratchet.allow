@@ -125,6 +125,9 @@ tests/a-declaration-shadows-a-core-name.test.vn|interface|3|0|1
 tests/a-declaration-shadows-a-core-name.test.vn|type parameter|0|0|1
 tests/a-decoded-instance-knows-its-type-arguments.test.vn|declared|1|0|1
 tests/a-decoded-instance-knows-its-type-arguments.test.vn|type parameter|24|0|7
+tests/a-decorated-method-still-sees-the-class-type-arguments.test.vn|declared|3|0|1
+tests/a-decorated-method-still-sees-the-class-type-arguments.test.vn|interface|1|0|2
+tests/a-decorated-method-still-sees-the-class-type-arguments.test.vn|type parameter|2|0|1
 tests/a-fault-happens-where-it-is-written.test.vn|declared|18|0|0
 tests/a-fault-happens-where-it-is-written.test.vn|runtime|0|0|3
 tests/a-fault-happens-where-it-is-written.test.vn|type parameter|0|0|1

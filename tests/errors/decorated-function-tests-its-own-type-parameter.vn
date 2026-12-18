@@ -1,0 +1,4 @@
+// expect: error[VN3045]
+function keep(f: (x: int) => bool): (x: int) => bool { return f }
+@keep
+function pick<T>(x: unknown): bool { return x is T }

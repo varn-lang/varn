@@ -83,6 +83,7 @@ pub(crate) struct GenericState {
     pub(crate) symbol_type_params_cache: FxHashMap<(Arc<str>, u8), Vec<Arc<str>>>,
     pub(crate) map_generics_cache: FxHashMap<GenericsKey, Type>,
     pub(crate) active_type_params: FxHashSet<Arc<str>>,
+    pub(crate) unforwarded_type_params: Vec<Arc<str>>,
     pub(crate) static_hidden_type_params: FxHashSet<Arc<str>>,
     pub(crate) abstract_classes: FxHashSet<Arc<str>>,
 }
@@ -93,6 +94,7 @@ impl GenericState {
             symbol_type_params_cache: FxHashMap::default(),
             map_generics_cache: FxHashMap::default(),
             active_type_params: FxHashSet::default(),
+            unforwarded_type_params: Vec::new(),
             static_hidden_type_params: FxHashSet::default(),
             abstract_classes: FxHashSet::default(),
         }
