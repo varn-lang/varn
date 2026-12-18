@@ -62,8 +62,19 @@ impl<'a> FnEmitter<'a> {
         }))
     }
 
+    pub(super) fn retyped_variant(&self, arg: TirExpr, target: BackendTy) -> TirExpr {
+        if let (TirExprKind::MakeVariant { .. }, BackendTy::Enum(wanted, args)) = (&arg.kind, target)
+            && args != vn_tir::TyListId::NONE
+            && matches!(arg.ty, BackendTy::Enum(held, _) if held == wanted)
+        {
+            return TirExpr { ty: target, ..arg };
+        }
+        arg
+    }
+
     pub(super) fn widened(&mut self, arg: TirExpr, param: BackendTy) -> TirExpr {
         let target = param.non_nullable(self.tt);
+        let arg = self.retyped_variant(arg, target);
         let wider = matches!(
             target,
             BackendTy::FLOAT | BackendTy::Decimal | BackendTy::BigInt

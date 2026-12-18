@@ -112,3 +112,31 @@ await describe("a generic instance answers its type arguments", async () => {
         expect(caught).toBe("int");
     });
 });
+
+enum Maybe<T> {
+    Some(value: T),
+    Nothing,
+}
+
+function describeMaybe(value: unknown): str {
+    return `${value is Maybe<int>} ${value is Maybe<str>} ${value is Maybe}`;
+}
+
+await describe("a generic enum variant answers its type arguments", async () => {
+    await it("with a payload", async () => {
+        expect(describeMaybe(Maybe.Some(1))).toBe("true false true");
+        expect(describeMaybe(Maybe.Some("s"))).toBe("false true true");
+    });
+
+    await it("without one, when the type says which instantiation it is", async () => {
+        const none: Maybe<int> = Maybe.Nothing;
+        const other: Maybe<str> = Maybe.Nothing;
+        expect(describeMaybe(none)).toBe("true false true");
+        expect(describeMaybe(other)).toBe("false true true");
+    });
+
+    await it("does not claim arguments nothing declared", async () => {
+        const bare: unknown = Maybe.Nothing;
+        expect(describeMaybe(bare)).toBe("false false true");
+    });
+});

@@ -272,7 +272,10 @@ impl<'a> FnEmitter<'a> {
                         })
                         .or_else(|| init.as_ref().map(|e| e.ty))
                         .unwrap_or_else(|| unreachable!("the checker types every declaration"));
-                    let init = init.map(|e| self.guard_dynamic(e, ty));
+                    let init = init.map(|e| {
+                        let e = self.retyped_variant(e, ty.non_nullable(self.tt));
+                        self.guard_dynamic(e, ty)
+                    });
                     out.extend(std::mem::take(&mut self.pending));
 
                     if self.at_module_scope()

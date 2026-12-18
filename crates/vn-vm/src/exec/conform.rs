@@ -722,10 +722,11 @@ fn carries_arguments(
     if !wanted.iter().all(TypeDesc::is_closed) {
         return false;
     }
-    let Some(at) = cx.heap.heap_ref(v) else {
-        return false;
+    let sealed = match cx.heap.heap_ref(v) {
+        Some(at) => cx.heap.type_id(at),
+        None => v.type_bits(),
     };
-    let Some(TypeDesc::Instance(bindings)) = cx.heap.type_desc(cx.heap.type_id(at)) else {
+    let Some(TypeDesc::Instance(bindings)) = cx.heap.type_desc(sealed) else {
         return false;
     };
     let Some(held) = bindings.iter().find(|binding| binding.owner == level) else {

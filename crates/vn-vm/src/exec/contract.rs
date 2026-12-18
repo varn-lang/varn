@@ -429,6 +429,7 @@ impl Boundary for ExecCtx {
     }
 
     fn stamp(&mut self, value: VmValue, token: VmValue) -> NativeFnResult {
+        let value = crate::exec::reified::apart(&mut self.heap, value);
         crate::exec::reified::stamp(&self.heap, value, token)
     }
 

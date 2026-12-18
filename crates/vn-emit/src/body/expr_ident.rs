@@ -16,7 +16,7 @@ impl<'a> FnEmitter<'a> {
         if matches!(res, Resolution::ByName { .. })
             && let Some((enum_id, tag)) = self.bare_variant(e, name_str)
         {
-            return make_variant(enum_id, tag, Vec::new(), span);
+            return make_variant(enum_id, tag, Vec::new(), ty, span);
         }
         let ty = if let Resolution::Local(id) = res
             && matches!(ty, BackendTy::Dynamic(vn_tir::DynReason::Declared))

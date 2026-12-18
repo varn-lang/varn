@@ -28,6 +28,7 @@ impl<'a> FnEmitter<'a> {
         call_id: AstId,
         callee: ExprId,
         args: &[Arg],
+        ty: BackendTy,
         span: Span,
     ) -> Option<TirExpr> {
         let ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind else {
@@ -39,7 +40,7 @@ impl<'a> FnEmitter<'a> {
         }
         let (enum_id, tag) = self.bare_variant(callee, variant)?;
         let args = self.lower_call_args(call_id, args);
-        Some(make_variant(enum_id, tag, args, span))
+        Some(make_variant(enum_id, tag, args, ty, span))
     }
 
     fn variant_of(&self, enum_id: EnumId, variant: &str) -> Option<(EnumId, i64)> {
@@ -53,11 +54,16 @@ pub(super) fn make_variant(
     enum_id: EnumId,
     tag: i64,
     args: Vec<vn_tir::TirArg>,
+    ty: BackendTy,
     span: Span,
 ) -> TirExpr {
+    let ty = match ty.representation() {
+        BackendTy::Enum(id, _) if id == enum_id => ty.representation(),
+        _ => BackendTy::enumeration(enum_id),
+    };
     TirExpr {
         kind: TirExprKind::MakeVariant { args },
-        ty: BackendTy::enumeration(enum_id),
+        ty,
         res: Resolution::EnumVariant { enum_id, tag },
         span,
     }

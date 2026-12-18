@@ -48,6 +48,7 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::New { .. }
         | TirExprKind::Await { .. }
         | TirExprKind::Cast { .. }
+        | TirExprKind::MakeVariant { .. }
         | TirExprKind::Checked { .. } => true,
         TirExprKind::IntLit(_)
         | TirExprKind::FloatLit(_)
@@ -71,7 +72,6 @@ fn may_hold_an_untyped_container(kind: &TirExprKind) -> bool {
         | TirExprKind::ShapeTest { .. }
         | TirExprKind::DynamicTypeTest { .. }
         | TirExprKind::Closure { .. }
-        | TirExprKind::MakeVariant { .. }
         | TirExprKind::Select { .. }
         | TirExprKind::Seq { .. }
         | TirExprKind::Length { .. }
@@ -102,6 +102,12 @@ impl<'m> Builder<'m> {
     pub(super) fn reify_container(&mut self, e: &vn_tir::TirExpr, value: Value) -> Result<Value> {
         if !may_hold_an_untyped_container(&e.kind) {
             return Ok(value);
+        }
+        if let TirExprKind::MakeVariant { .. } = &e.kind
+            && let BackendTy::Enum(_, args) = e.ty.non_nullable(&self.tir.types)
+            && args != vn_tir::TyListId::NONE
+        {
+            return self.stamp_enum(e.ty, value);
         }
         if let TirExprKind::Call { .. } = &e.kind
             && let BackendTy::Class(class, args) = e.ty.non_nullable(&self.tir.types)
@@ -277,6 +283,28 @@ impl<'m> Builder<'m> {
             SsaOp::ConstType(Arc::from(desc.encode())),
             BackendTy::Dynamic(DynReason::Boxed),
         )
+    }
+
+    fn stamp_enum(&mut self, ty: BackendTy, value: Value) -> Result<Value> {
+        let BackendTy::Enum(_, args) = ty.non_nullable(&self.tir.types) else {
+            return Ok(value);
+        };
+        let mut describer = self.describer();
+        let described = describer.arguments(args)?;
+        let desc = TypeDesc::Instance(vec![Binding {
+            owner: 0,
+            args: described,
+        }]);
+        let token = self.type_token(&describer, desc)?;
+        let stamped = self.emit(
+            SsaOp::CallNativeOp {
+                object: value,
+                args: vec![token],
+                op_id: RuntimeOp::Stamp.id(),
+            },
+            BackendTy::Dynamic(DynReason::Boxed),
+        );
+        Ok(self.emit(SsaOp::Cast { operand: stamped }, ty))
     }
 
     pub(super) fn remember_width(&mut self, value: Value, kind: vn_core::NumKind) -> Value {

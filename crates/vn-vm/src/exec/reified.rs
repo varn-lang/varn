@@ -152,6 +152,17 @@ fn renumber(desc: &TypeDesc, witness: &mut dyn FnMut(u32) -> u32) -> TypeDesc {
     desc.rewrite(&mut renamed)
 }
 
+pub(crate) fn apart(heap: &mut Heap, value: VmValue) -> VmValue {
+    let Some(at) = heap.heap_ref(value) else {
+        return value;
+    };
+    let copy = match heap.get(at) {
+        Some(HeapObj::EnumVariant(data)) if data.def.fields.is_empty() => (**data).clone(),
+        _ => return value,
+    };
+    heap.variant_value(copy)
+}
+
 pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResult {
     if value.carries_type() {
         return Ok(value.with_type(token.token_type().unwrap_or(0)));

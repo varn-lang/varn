@@ -313,7 +313,10 @@ impl<'a> FnEmitter<'a> {
         if let Some((enum_id, tag)) = self.enum_variant_of(&obj, &name) {
             return TirExpr {
                 kind: TirExprKind::MakeVariant { args: vec![] },
-                ty: BackendTy::enumeration(enum_id),
+                ty: match ty.representation() {
+                    BackendTy::Enum(id, _) if id == enum_id => ty.representation(),
+                    _ => BackendTy::enumeration(enum_id),
+                },
                 res: Resolution::EnumVariant { enum_id, tag },
                 span,
             };

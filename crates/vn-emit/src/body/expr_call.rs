@@ -113,7 +113,7 @@ impl<'a> FnEmitter<'a> {
             }
         }
 
-        if let Some(variant) = self.bare_variant_call(call_id, callee, args, span) {
+        if let Some(variant) = self.bare_variant_call(call_id, callee, args, ty, span) {
             return variant;
         }
         if let Some((name, key)) = self.named_call_target(callee) {
@@ -282,7 +282,7 @@ impl<'a> FnEmitter<'a> {
         let recv = self.lower_expr(object);
         if let Some((enum_id, tag)) = self.enum_variant_of(&recv, &name) {
             let vargs = self.lower_call_args(call_id, args);
-            return super::enum_variant::make_variant(enum_id, tag, vargs, span);
+            return super::enum_variant::make_variant(enum_id, tag, vargs, ty, span);
         }
         if optional {
             let recv = self.pin(recv);
