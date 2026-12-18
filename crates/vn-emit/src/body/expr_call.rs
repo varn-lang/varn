@@ -3,54 +3,10 @@ use super::context::FnEmitter;
 use std::sync::Arc;
 use vn_core::ast::{Arg, AstId, ExprId, ExprKind};
 use vn_tir::{BackendTy, Resolution, Span, TirArg, TirExpr, TirExprKind, TirUnOp};
+mod optional;
+mod type_args;
 
 impl<'a> FnEmitter<'a> {
-    pub(super) fn lower_optional_call(
-        &mut self,
-        call_id: AstId,
-        callee: ExprId,
-        args: &[Arg],
-        ty: BackendTy,
-        span: Span,
-    ) -> TirExpr {
-        let value = self.lower_callee(callee);
-        let value = self.pin(value);
-        let is_null = TirExpr {
-            kind: TirExprKind::Unary {
-                op: TirUnOp::IsNull,
-                operand: Box::new(value.clone()),
-            },
-            ty: BackendTy::Bool,
-            res: Resolution::None,
-            span,
-        };
-        let present = TirExpr {
-            ty: value.ty.non_nullable(self.tt),
-            ..value
-        };
-        let mark = self.pending.len();
-        let targs = self.lower_call_args(call_id, args);
-        let callee_sig = self.callee_signature(callee);
-        let (target, targs) = self.settle_args(
-            Some(call_id),
-            Callee::Value(present),
-            targs,
-            callee_sig,
-            span,
-        );
-        let call = TirExpr {
-            kind: TirExprKind::Call {
-                callee: Box::new(target.into_expr()),
-                args: targs,
-            },
-            ty: ty.non_nullable(self.tt),
-            res: Resolution::None,
-            span,
-        };
-        let call = self.sealed_since(mark, call);
-        self.null_or(is_null, call, span)
-    }
-
     pub(super) fn lower_call(
         &mut self,
         call_id: AstId,
@@ -371,49 +327,6 @@ impl<'a> FnEmitter<'a> {
         self.type_args_of_chosen(chosen)
     }
 
-    pub(super) fn type_args_of_chosen(&mut self, chosen: Vec<vn_sem::types::Type>) -> TirExpr {
-        let args = chosen
-            .iter()
-            .map(|ty| {
-                crate::ty::lower_type(
-                    ty,
-                    self.m.checker_table,
-                    self.m.interner,
-                    self.tt,
-                    self.m.names,
-                )
-            })
-            .collect();
-        TirExpr {
-            kind: TirExprKind::TypeArgs(args),
-            ty: BackendTy::Dynamic(vn_tir::DynReason::Boxed),
-            res: Resolution::None,
-            span: Span::EMPTY,
-        }
-    }
-
-    pub(super) fn pass_type_args(
-        &mut self,
-        targs: Vec<TirArg>,
-        call_id: AstId,
-        callee_sig: Option<vn_tir::SigId>,
-        positional: bool,
-    ) -> Vec<TirArg> {
-        let Some((declared, has_rest)) = callee_sig
-            .and_then(|sig| self.tt.signature(sig))
-            .map(|sig| (sig.params.len(), sig.has_rest))
-        else {
-            return targs;
-        };
-        let mut targs = targs;
-        if positional {
-            targs = self.fill_omitted(targs, Some(call_id), callee_sig);
-            self.pad_to(&mut targs, declared - usize::from(has_rest));
-        }
-        targs.push(TirArg::Expr(self.type_args_of(call_id)));
-        targs
-    }
-
     pub(super) fn push_type_args(
         &mut self,
         targs: &mut Vec<TirArg>,
@@ -443,32 +356,5 @@ impl<'a> FnEmitter<'a> {
                 span: Span::EMPTY,
             }));
         }
-    }
-
-    pub(super) fn complete_known_call(
-        &mut self,
-        targs: Vec<TirArg>,
-        call_id: AstId,
-        callee_sig: Option<vn_tir::SigId>,
-        (fn_id, arity): (u32, u32),
-    ) -> Vec<TirArg> {
-        let mut targs = self.fill_omitted(targs, Some(call_id), callee_sig);
-        let typed = self.m.typed_fns.contains(&fn_id);
-        let has_rest = callee_sig
-            .and_then(|sig| self.tt.signature(sig))
-            .is_some_and(|sig| sig.has_rest);
-        let fixed = arity as usize - usize::from(has_rest);
-        while targs.len() + usize::from(typed) < fixed {
-            targs.push(TirArg::Expr(TirExpr {
-                kind: TirExprKind::NullLit,
-                ty: crate::ty::NULL_TY,
-                res: Resolution::None,
-                span: Span::EMPTY,
-            }));
-        }
-        if typed {
-            targs.push(TirArg::Expr(self.type_args_of(call_id)));
-        }
-        targs
     }
 }

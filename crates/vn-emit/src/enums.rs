@@ -1,34 +1,16 @@
+mod members;
+
 use super::body::ModuleCtx;
 use super::enum_sigs::{accessor_sig, enum_member_sig, method_sig, EnumScope};
 use super::functions::{emit_member_fn, lower_outer};
 use super::ty::NameResolver;
+pub(super) use members::emit_enum;
+use members::{constructor_arity, shared_fields_of};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use vn_core::ast::{AstArena, AstId};
 use vn_sem::output::TypeEntry;
 use vn_tir::{BackendTy, TirFunction, TyTable};
-pub(super) fn emit_enum(
-    en: &vn_core::ast::EnumDecl,
-    ast_arena: &AstArena,
-    ctx: &ModuleCtx<'_>,
-    bind: &vn_sem::bind::BindResult,
-    expr_table: &FxHashMap<AstId, TypeEntry>,
-    types: &mut TyTable,
-    out: &mut Vec<TirFunction>,
-) -> vn_tir::TirClassDef {
-    types.open_params(
-        vn_tir::ParamOwner::Type(crate::namespace_scope::declared_name(
-            ctx.type_names,
-            en.ast_id,
-            ctx.interner.resolve(en.id),
-        )),
-        super::functions::param_names_of(&en.type_params, ctx.interner),
-    );
-    super::functions::bound_params(types, &en.type_params, ctx);
-    let def = emit_enum_in_scope(en, ast_arena, ctx, bind, expr_table, types, out);
-    types.close_params();
-    def
-}
 
 fn emit_enum_in_scope(
     en: &vn_core::ast::EnumDecl,
@@ -52,21 +34,7 @@ fn emit_enum_in_scope(
         ..Default::default()
     };
 
-    let shared_fields: Vec<&str> = en
-        .body
-        .iter()
-        .filter_map(|member| match member {
-            ClassMember::Property { key, modifiers, .. } if !modifiers.is_static => {
-                Some(ctx.interner.resolve(*key))
-            }
-            ClassMember::Property { .. }
-            | ClassMember::Constructor { .. }
-            | ClassMember::Method { .. }
-            | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. }
-            | ClassMember::Field { .. } => None,
-        })
-        .collect();
+    let shared_fields = shared_fields_of(en, ctx);
     let info = enum_id.and_then(|id| ctx.enums.get(id.0 as usize));
     for (position, m) in en.members.iter().enumerate() {
         let member_name = ctx.interner.resolve(m.id);
@@ -87,14 +55,7 @@ fn emit_enum_in_scope(
             )
             .map(Arc::from)
             .collect();
-        let arity = en.body.iter().find_map(|member| match member {
-            ClassMember::Constructor { params, .. } => Some(params.len()),
-            ClassMember::Method { .. }
-            | ClassMember::Property { .. }
-            | ClassMember::Field { .. }
-            | ClassMember::Getter { .. }
-            | ClassMember::Setter { .. } => None,
-        });
+        let arity = constructor_arity(en);
         let mut const_args = Vec::new();
         let values = m
             .args

@@ -4,6 +4,10 @@ use super::union::lower_union;
 use vn_core::{AtomInterner, BuiltinType, LangPrimitive, TypeKind};
 use vn_sem::types::{CheckerTyTable, Type};
 use vn_tir::{BackendTy, DynReason, TyTable};
+mod builtin;
+pub use builtin::*;
+mod shapes;
+use shapes::*;
 
 pub(super) const NEVER_TY: vn_tir::TyId = vn_tir::TyId(0);
 
@@ -35,36 +39,6 @@ fn interface() -> BackendTy {
 
 fn interface_shape(shape: vn_tir::ShapeId) -> BackendTy {
     BackendTy::Dynamic(DynReason::Interface(shape))
-}
-
-fn lower_nominal_shape(
-    index: usize,
-    shape: &vn_sem::output::ResolvedShape,
-    table: &CheckerTyTable,
-    interner: &AtomInterner,
-    tt: &mut TyTable,
-    names: &dyn NameResolver,
-) -> BackendTy {
-    let shape_ty: fn(vn_tir::ShapeId) -> BackendTy = match shape.kind {
-        vn_sem::output::ShapeKind::Interface => interface_shape,
-        vn_sem::output::ShapeKind::Record => BackendTy::Record,
-    };
-    if let Some(id) = tt.named_shape(index) {
-        return shape_ty(id);
-    }
-    let id = tt.reserve_named_shape(index, shape.name.clone(), shape.interface.clone());
-    let fields = shape
-        .fields
-        .iter()
-        .map(|p| vn_tir::ShapeField {
-            name: p.name.clone(),
-            ty: lower_type(&p.ty, table, interner, tt, names),
-            optional: p.is_optional,
-            readonly: p.is_readonly,
-        })
-        .collect();
-    tt.fill_named_shape(id, fields);
-    shape_ty(id)
 }
 
 fn resolve_named(name: &str, names: &dyn NameResolver) -> Option<BackendTy> {
@@ -294,166 +268,4 @@ fn lower_args(
         .map(|arg| lower_type(&Type::resolved(*arg), table, interner, tt, names))
         .collect();
     tt.intern_list(&lowered)
-}
-
-fn is_plain_shape(members: &[vn_sem::types::ObjectTypeMember]) -> bool {
-    use vn_sem::types::ObjectTypeMember as Member;
-    members.iter().all(|m| match m {
-        Member::Property { .. } | Member::Method { .. } => true,
-        Member::Callable { .. } => false,
-    })
-}
-
-fn shape_fields(
-    members: &[vn_sem::types::ObjectTypeMember],
-    table: &CheckerTyTable,
-    interner: &AtomInterner,
-    tt: &mut TyTable,
-    names: &dyn NameResolver,
-) -> Vec<vn_tir::ShapeField> {
-    use vn_sem::types::ObjectTypeMember as Member;
-    let mut fields = Vec::with_capacity(members.len());
-    for member in members {
-        match member {
-            Member::Property {
-                name,
-                ty,
-                optional,
-                readonly,
-            } => fields.push(vn_tir::ShapeField {
-                name: name.clone(),
-                ty: lower_type(&Type::resolved(*ty), table, interner, tt, names),
-                optional: *optional,
-                readonly: *readonly,
-            }),
-            Member::Method {
-                name,
-                params,
-                return_type,
-                optional,
-                ..
-            } => fields.push(vn_tir::ShapeField {
-                name: name.clone(),
-                ty: BackendTy::Fn(lower_signature(
-                    params,
-                    *return_type,
-                    table,
-                    interner,
-                    tt,
-                    names,
-                )),
-                optional: *optional,
-                readonly: true,
-            }),
-            Member::Callable { .. } => {}
-        }
-    }
-    fields
-}
-
-fn lower_shape(
-    members: &[vn_sem::types::ObjectTypeMember],
-    table: &CheckerTyTable,
-    interner: &AtomInterner,
-    tt: &mut TyTable,
-    names: &dyn NameResolver,
-    shape_ty: fn(vn_tir::ShapeId) -> BackendTy,
-) -> BackendTy {
-    if !is_plain_shape(members) {
-        return BackendTy::Dynamic(DynReason::IndexSignature);
-    }
-    let fields = shape_fields(members, table, interner, tt, names);
-    shape_ty(tt.intern_shape(fields))
-}
-
-pub fn lower_primitive(p: LangPrimitive) -> BackendTy {
-    match p {
-        LangPrimitive::Num(k) => BackendTy::Num(k),
-        LangPrimitive::Bool => BackendTy::Bool,
-        LangPrimitive::Char => BackendTy::Char,
-        LangPrimitive::Str => BackendTy::Str,
-        LangPrimitive::Decimal => BackendTy::Decimal,
-        LangPrimitive::BigInt => BackendTy::BigInt,
-        LangPrimitive::Void => BackendTy::Void,
-        LangPrimitive::Never => BackendTy::Never,
-        LangPrimitive::Null => NULL_TY,
-        LangPrimitive::Unknown => BackendTy::Dynamic(DynReason::Declared),
-        LangPrimitive::Undetermined => BackendTy::Dynamic(DynReason::Opaque),
-        LangPrimitive::Error => unreachable!("a module with type errors never reaches emission"),
-    }
-}
-
-fn lower_builtin(
-    b: BuiltinType,
-    ty: &Type,
-    table: &CheckerTyTable,
-    interner: &AtomInterner,
-    tt: &mut TyTable,
-    names: &dyn NameResolver,
-) -> BackendTy {
-    let args: Vec<Type> = match table.get(ty.0) {
-        TypeKind::Generic(_, list, _) => table
-            .get_list(list)
-            .iter()
-            .map(|&id| Type::resolved(id))
-            .collect(),
-        TypeKind::Array(el) => vec![Type::resolved(el)],
-        TypeKind::Named(..)
-        | TypeKind::Primitive(_)
-        | TypeKind::Unique(..)
-        | TypeKind::Literal(_)
-        | TypeKind::This
-        | TypeKind::Union(_)
-        | TypeKind::Tuple(_)
-        | TypeKind::Fn(_)
-        | TypeKind::Record(_)
-        | TypeKind::Interface(_)
-        | TypeKind::EnumVariant { .. }
-        | TypeKind::TypePredicate { .. } => vec![],
-    };
-    let lower = |t: &Type, tt: &mut TyTable| {
-        let lowered = lower_type(t, table, interner, tt, names);
-        tt.intern(lowered)
-    };
-    match (b, args.as_slice()) {
-        (BuiltinType::Map | BuiltinType::ReadonlyMap, [k, v]) => {
-            BackendTy::Map(lower(k, tt), lower(v, tt))
-        }
-        (BuiltinType::Map | BuiltinType::ReadonlyMap, _) => {
-            let d = tt.intern(bare());
-            BackendTy::Map(d, d)
-        }
-        (BuiltinType::Set | BuiltinType::ReadonlySet, [el]) => BackendTy::Set(lower(el, tt)),
-        (BuiltinType::Set | BuiltinType::ReadonlySet, _) => BackendTy::Set(tt.intern(bare())),
-        (BuiltinType::Array | BuiltinType::ReadonlyArray, [el]) => BackendTy::Array(lower(el, tt)),
-        (BuiltinType::Task, [result]) => BackendTy::Task(lower(result, tt)),
-        (BuiltinType::Generator, [yielded]) => BackendTy::Generator(lower(yielded, tt)),
-        (BuiltinType::AsyncGenerator, [yielded]) => BackendTy::AsyncGenerator(lower(yielded, tt)),
-        (BuiltinType::TaskHandle, [result]) => BackendTy::TaskHandle(lower(result, tt)),
-        (BuiltinType::Range, [bound]) => BackendTy::Range(lower(bound, tt)),
-        (BuiltinType::Class, [instance]) => BackendTy::ClassObject(lower(instance, tt)),
-        (BuiltinType::Bytes, _) => BackendTy::Bytes,
-        (
-            BuiltinType::Array
-            | BuiltinType::ReadonlyArray
-            | BuiltinType::Range
-            | BuiltinType::Task
-            | BuiltinType::TaskHandle
-            | BuiltinType::Generator
-            | BuiltinType::AsyncGenerator
-            | BuiltinType::Class,
-            _,
-        ) => bare(),
-    }
-}
-
-pub fn prime(tt: &mut TyTable) {
-    let id = tt.intern(BackendTy::Never);
-    debug_assert_eq!(id, NEVER_TY);
-    let empty = tt.intern_signature(vn_tir::Signature {
-        params: vec![],
-        return_ty: BackendTy::Void,
-        has_rest: false,
-    });
-    debug_assert_eq!(empty, vn_tir::SigId(0));
 }

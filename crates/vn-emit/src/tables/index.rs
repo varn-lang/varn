@@ -6,6 +6,7 @@ use std::sync::Arc;
 use vn_sem::bind::BindResult;
 use vn_tir::{BackendTy, ClassId, EnumId};
 use vn_tir::{ClassInfo, EnumInfo, TyTable, VariantInfo};
+mod names;
 
 #[derive(Default)]
 pub struct NameIndex {
@@ -18,40 +19,6 @@ pub struct NameIndex {
     type_params: rustc_hash::FxHashSet<Arc<str>>,
     declared_params: FxHashMap<Arc<str>, Vec<Arc<str>>>,
     shapes: FxHashMap<vn_sem::types::Type, (usize, vn_sem::output::ResolvedShape)>,
-}
-
-impl NameResolver for NameIndex {
-    fn class_id(&self, name: &str) -> Option<ClassId> {
-        self.classes.get(name).copied()
-    }
-    fn enum_id(&self, name: &str) -> Option<EnumId> {
-        self.enums.get(name).copied()
-    }
-    fn foreign_enum_id(&self, name: &str, origin: &str) -> Option<EnumId> {
-        self.foreign_enums
-            .get(&(Arc::from(name), Arc::from(origin)))
-            .copied()
-    }
-    fn foreign_class_id(&self, name: &str, origin: &str) -> Option<ClassId> {
-        self.foreign_classes
-            .get(&(Arc::from(name), Arc::from(origin)))
-            .copied()
-    }
-    fn is_local_origin(&self, origin: &str) -> bool {
-        origin == self.module.as_ref()
-    }
-    fn alias(&self, name: &str) -> Option<vn_sem::types::Type> {
-        self.aliases.get(name).copied()
-    }
-    fn is_type_param(&self, name: &str) -> bool {
-        self.type_params.contains(name)
-    }
-    fn nominal_shape(
-        &self,
-        ty: vn_sem::types::Type,
-    ) -> Option<(usize, &vn_sem::output::ResolvedShape)> {
-        self.shapes.get(&ty).map(|(index, shape)| (*index, shape))
-    }
 }
 
 impl NameIndex {
