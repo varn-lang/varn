@@ -71,11 +71,6 @@ pub(super) struct Ctx<'a> {
 
     pub elide: std::cell::Cell<bool>,
 
-    pub pinned_bodies:
-        std::cell::RefCell<std::collections::BTreeMap<ValueId, std::collections::BTreeSet<usize>>>,
-
-    pub emitting_block: std::cell::Cell<usize>,
-
     pub site_ip: std::cell::Cell<u32>,
 
     pub carried: FxHashMap<ValueId, cranelift_frontend::Variable>,
@@ -104,10 +99,6 @@ pub(super) struct Shared<'a> {
     pub rpo_pos: &'a [usize],
     pub shape: &'a NativeShape,
     pub global_src: &'a BTreeMap<ValueId, u32>,
-    pub pins: &'a BTreeMap<usize, Vec<ValueId>>,
-    pub hoist_at: &'a BTreeMap<usize, Vec<(usize, u32)>>,
-    pub hoist_vars: &'a BTreeMap<(usize, u32), cranelift_frontend::Variable>,
-    pub loop_bodies: &'a FxHashMap<usize, FxHashSet<usize>>,
     pub landing_live: &'a LandingLive,
     pub blocks: &'a [Option<Block>],
 }
@@ -120,9 +111,7 @@ pub(super) struct BlockJob {
     pub ssa_idx: usize,
     pub clif_blk: Block,
     pub is_call_entry: bool,
-    pub do_prefill: bool,
     pub elide_flag: bool,
-    pub is_clone: bool,
     pub skip_term: bool,
     pub rpo_n: usize,
     pub keep_defs: bool,

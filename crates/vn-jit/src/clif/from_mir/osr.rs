@@ -3,8 +3,7 @@ use rustc_hash::FxHashMap;
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, MemFlagsData, TrapCode, Value};
 use cranelift_frontend::{FunctionBuilder, Variable};
-use std::collections::BTreeMap;
-use vn_types::mir::{CompileKind, MirEntryKind, MirProto, MirSecondaryEntry};
+use vn_types::mir::{CompileKind, MirEntryKind, MirOp, MirProto, MirSecondaryEntry};
 use vn_types::ssa::SsaOp;
 
 use super::entry_plan::Exits;
@@ -53,7 +52,8 @@ pub(super) fn carried(
         .chain(exits.values())
         .flat_map(|e| e.live.iter().copied())
         .collect();
-    for v in live {
+    let hoisted = entries.first().map(|_| mir.hoisted.iter().copied());
+    for v in live.into_iter().chain(hoisted.into_iter().flatten()) {
         declare(b, mir, v, carried);
     }
 }
@@ -100,11 +100,6 @@ pub(super) fn versioned(
     }
 }
 
-pub(super) struct LoopState<'a> {
-    pub loop_bodies: &'a FxHashMap<usize, rustc_hash::FxHashSet<usize>>,
-    pub hoist_vars: &'a BTreeMap<(usize, u32), Variable>,
-}
-
 pub(super) fn emit_stubs(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -112,7 +107,6 @@ pub(super) fn emit_stubs(
     kind: CompileKind,
     entries: &[&MirSecondaryEntry],
     blocks: &[Option<Block>],
-    state: &LoopState<'_>,
 ) -> Result<(), String> {
     if entries.is_empty() {
         return Ok(());
@@ -127,7 +121,7 @@ pub(super) fn emit_stubs(
     for (entry, stub) in entries.iter().zip(stubs) {
         b.switch_to_block(stub);
         let header = blocks[entry.block.0 as usize].expect("block created");
-        emit_entry(b, ctx, values, entry, header, state)?;
+        emit_entry(b, ctx, values, entry, header)?;
     }
     Ok(())
 }
@@ -162,7 +156,6 @@ fn emit_entry(
     values: &mut [Option<Value>],
     header: &MirSecondaryEntry,
     header_blk: Block,
-    state: &LoopState<'_>,
 ) -> Result<(), String> {
     let mir = ctx.mir;
     let consts: FxHashMap<ValueId, &vn_types::mir::MirInst> = mir
@@ -171,8 +164,8 @@ fn emit_entry(
         .flat_map(|blk| blk.insts.iter())
         .filter(|inst| {
             matches!(
-                inst.op,
-                SsaOp::ConstInt(_) | SsaOp::ConstFloat(_) | SsaOp::ConstBool(_)
+                inst.op.source(),
+                Some(SsaOp::ConstInt(_) | SsaOp::ConstFloat(_) | SsaOp::ConstBool(_))
             )
         })
         .filter_map(|inst| Some((inst.def()?, inst)))
@@ -192,32 +185,41 @@ fn emit_entry(
         check_resume_error(b, ctx, header);
     }
     let block = header.block.0 as usize;
-    for (&(h, slot), &var) in state.hoist_vars {
-        if state
-            .loop_bodies
-            .get(&h)
-            .is_some_and(|body| body.contains(&block))
-        {
-            let v = super::globals::emit_load(b, ctx, slot, super::globals::Region::Module)?;
-            b.def_var(var, v);
-        }
-    }
-    let pinned: Vec<ValueId> = ctx
-        .pinned_bodies
-        .borrow()
-        .iter()
-        .filter(|(_, body)| body.contains(&block))
-        .map(|(object, _)| *object)
-        .collect();
-    if !pinned.is_empty() {
-        super::pinned::prefill(b, ctx, values, &pinned)?;
-    }
+    rematerialize(b, ctx, values, block)?;
     let mut args = Vec::new();
     for &p in &mir.blocks[block].params {
         let arg = load_home_value(b, ctx, mir.reg(p), mir.value_ty(p))?;
         args.push(BlockArg::from(arg));
     }
     b.ins().jump(header_blk, &args);
+    Ok(())
+}
+
+fn rematerialize(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &mut [Option<Value>],
+    entry: usize,
+) -> Result<(), String> {
+    let mir = ctx.mir;
+    let across = super::cfg::values_used_across_blocks(mir);
+    for block in super::cfg::order(mir, mir.entry.0 as usize) {
+        if block == entry || !super::cfg::dominates(mir, block, entry) {
+            continue;
+        }
+        for inst in &mir.blocks[block].insts {
+            let Some(dest) = inst.def() else {
+                continue;
+            };
+            let view = matches!(inst.op, MirOp::ArrayView { .. }) && across.contains(&dest);
+            if !view && !mir.hoisted.contains(&dest) {
+                continue;
+            }
+            if let Some(out) = super::scalar::emit_inst(b, ctx, values, inst)? {
+                land(b, ctx, values, Some(dest), out)?;
+            }
+        }
+    }
     Ok(())
 }
 

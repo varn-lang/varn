@@ -1,0 +1,175 @@
+use rustc_hash::FxHashMap;
+use vn_core::ArrayStorage;
+use vn_types::mir::{MirInst, MirOp, MirProto, MirTy, MirValue, ViewKind};
+use vn_types::ssa::{SsaOp, SsaTerm, ValueId};
+
+mod loops;
+
+use loops::Loops;
+
+pub(crate) fn place_views(mir: &mut MirProto) -> Result<(), crate::OptError> {
+    let loops = Loops::find(mir)?;
+    let mut defined_in = definition_blocks(mir);
+    hoist_invariants(mir, &loops, &mut defined_in);
+    let mut placed: FxHashMap<(usize, ValueId, ViewKind), ValueId> = FxHashMap::default();
+    let mut appended: Vec<(usize, MirInst)> = Vec::new();
+    for block in 0..mir.blocks.len() {
+        let insts = std::mem::take(&mut mir.blocks[block].insts);
+        let mut available: FxHashMap<(ValueId, ViewKind), ValueId> = FxHashMap::default();
+        let mut out = Vec::with_capacity(insts.len());
+        for mut inst in insts {
+            if let Some((array, kind)) = access(mir, &inst) {
+                let hoist_to = loops.preheader_for(block, defined_in[array.0 as usize]);
+                let view = match hoist_to {
+                    Some(preheader) => {
+                        *placed.entry((preheader, array, kind)).or_insert_with(|| {
+                            let view = new_view(mir, kind);
+                            appended.push((preheader, view_inst(view, array, kind, &inst)));
+                            view
+                        })
+                    }
+                    None => *available.entry((array, kind)).or_insert_with(|| {
+                        let view = new_view(mir, kind);
+                        out.push(view_inst(view, array, kind, &inst));
+                        view
+                    }),
+                };
+                inst.op = decomposed(&inst.op, view);
+            }
+            if !mir.keeps_views(&inst.op) {
+                available.clear();
+            }
+            out.push(inst);
+        }
+        mir.blocks[block].insts = out;
+    }
+    for (block, inst) in appended {
+        mir.blocks[block].insts.push(inst);
+    }
+    Ok(())
+}
+
+fn access(mir: &MirProto, inst: &MirInst) -> Option<(ValueId, ViewKind)> {
+    let op = inst.op.source()?;
+    let integer = |index: ValueId| mir.value_ty(index) == vn_types::register_meta::SlotKind::Int;
+    if let SsaOp::ArrayGetIndex { object, index } = op {
+        let storage = inst
+            .dest
+            .map_or(ArrayStorage::Boxed, |dest| mir.elem_storage(dest));
+        integer(*index).then_some((*object, ViewKind::Array(storage)))
+    } else if let SsaOp::ArraySetIndex {
+        object,
+        index,
+        value,
+    } = op
+    {
+        let storage = mir.elem_storage(*value);
+        (integer(*index) && storage.stores_without_barrier())
+            .then_some((*object, ViewKind::Array(storage)))
+    } else if let SsaOp::BytesGetIndex { object, index } = op {
+        integer(*index).then_some((*object, ViewKind::Bytes))
+    } else if let SsaOp::BytesSetIndex {
+        object,
+        index,
+        value,
+    } = op
+    {
+        let byte = mir.value_ty(*value) == vn_types::register_meta::SlotKind::Int;
+        (integer(*index) && byte).then_some((*object, ViewKind::Bytes))
+    } else {
+        None
+    }
+}
+
+fn decomposed(op: &MirOp, view: ValueId) -> MirOp {
+    match op.source() {
+        Some(SsaOp::ArrayGetIndex { object, index } | SsaOp::BytesGetIndex { object, index }) => {
+            MirOp::ElementLoad {
+                view,
+                array: *object,
+                index: *index,
+            }
+        }
+        Some(
+            SsaOp::ArraySetIndex {
+                object,
+                index,
+                value,
+            }
+            | SsaOp::BytesSetIndex {
+                object,
+                index,
+                value,
+            },
+        ) => MirOp::ElementStore {
+            view,
+            array: *object,
+            index: *index,
+            value: *value,
+        },
+        Some(_) | None => op.clone(),
+    }
+}
+
+fn new_view(mir: &mut MirProto, kind: ViewKind) -> ValueId {
+    let view = ValueId(mir.values.len() as u32);
+    mir.values.push(MirValue {
+        ty: MirTy::View(kind),
+    });
+    view
+}
+
+fn view_inst(view: ValueId, array: ValueId, kind: ViewKind, at: &MirInst) -> MirInst {
+    MirInst {
+        dest: Some(view),
+        op: MirOp::ArrayView { array, kind },
+        line: at.line,
+        ip: at.ip,
+        cache: None,
+        resume: None,
+    }
+}
+
+fn definition_blocks(mir: &MirProto) -> Vec<usize> {
+    let mut blocks = vec![mir.entry.0 as usize; mir.values.len()];
+    for (block, body) in mir.blocks.iter().enumerate() {
+        let defs = body
+            .params
+            .iter()
+            .copied()
+            .chain(body.insts.iter().filter_map(MirInst::def));
+        for value in defs {
+            blocks[value.0 as usize] = block;
+        }
+    }
+    blocks
+}
+
+fn hoist_invariants(mir: &mut MirProto, loops: &Loops, defined_in: &mut [usize]) {
+    if loops.has_try() {
+        return;
+    }
+    for block in 0..mir.blocks.len() {
+        let insts = std::mem::take(&mut mir.blocks[block].insts);
+        let mut kept = Vec::with_capacity(insts.len());
+        for inst in insts {
+            let target = inst
+                .def()
+                .zip(loops.hoist_target(mir, block, &inst, defined_in));
+            match target {
+                Some((dest, preheader)) => {
+                    defined_in[dest.0 as usize] = preheader;
+                    mir.hoisted.push(dest);
+                    mir.blocks[preheader].insts.push(inst);
+                }
+                None => kept.push(inst),
+            }
+        }
+        let moved = std::mem::replace(&mut mir.blocks[block].insts, kept);
+        mir.blocks[block].insts.extend(moved);
+    }
+}
+
+pub(super) fn jumps_to(term: &SsaTerm, header: usize) -> bool {
+    matches!(term, SsaTerm::Jump { target, .. } if target.0 as usize == header)
+}

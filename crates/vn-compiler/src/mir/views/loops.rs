@@ -1,0 +1,126 @@
+use rustc_hash::FxHashSet;
+use vn_types::mir::{MirInst, MirProto};
+use vn_types::ssa::SsaOp;
+
+use super::jumps_to;
+use crate::ssa::dom::DomTree;
+
+struct Loop {
+    header: usize,
+    preheader: usize,
+    body: FxHashSet<usize>,
+    stored_globals: FxHashSet<u32>,
+}
+
+pub(super) struct Loops {
+    invariant: Vec<Loop>,
+    has_try: bool,
+}
+
+impl Loops {
+    pub(super) fn find(mir: &MirProto) -> Result<Self, crate::OptError> {
+        let successors: Vec<Vec<usize>> = mir
+            .blocks
+            .iter()
+            .map(crate::mir::verify::successors)
+            .collect();
+        let mut preds: Vec<Vec<usize>> = vec![Vec::new(); successors.len()];
+        for (block, out) in successors.iter().enumerate() {
+            for &target in out {
+                preds[target].push(block);
+            }
+        }
+        let dom = DomTree::of_graph(&successors, mir.entry.0 as usize)?;
+        let has_try = mir
+            .blocks
+            .iter()
+            .flat_map(|b| &b.insts)
+            .any(|i| matches!(i.op.source(), Some(SsaOp::Try { .. })));
+        let mut invariant = Vec::new();
+        for header in 0..mir.blocks.len() {
+            let latches: Vec<usize> = preds[header]
+                .iter()
+                .copied()
+                .filter(|&p| dom.reachable(p) && dom.dominates(header, p))
+                .collect();
+            if latches.is_empty() {
+                continue;
+            }
+            let mut body = FxHashSet::default();
+            body.insert(header);
+            let mut stack = latches;
+            while let Some(block) = stack.pop() {
+                if body.insert(block) {
+                    stack.extend(preds[block].iter().copied());
+                }
+            }
+            let outside: Vec<usize> = preds[header]
+                .iter()
+                .copied()
+                .filter(|p| !body.contains(p) && dom.reachable(*p))
+                .collect();
+            let [preheader] = outside[..] else {
+                continue;
+            };
+            if !jumps_to(&mir.blocks[preheader].term, header) {
+                continue;
+            }
+            let insts = || body.iter().flat_map(|&b| &mir.blocks[b].insts);
+            if insts().any(|i| !mir.keeps_views(&i.op)) {
+                continue;
+            }
+            let stored_globals = insts()
+                .filter_map(|i| match i.op.source() {
+                    Some(SsaOp::StoreGlobalIdx { slot, .. }) => Some(*slot),
+                    Some(_) | None => None,
+                })
+                .collect();
+            invariant.push(Loop {
+                header,
+                preheader,
+                body,
+                stored_globals,
+            });
+        }
+        invariant.sort_by_key(|l| (std::cmp::Reverse(l.body.len()), l.header));
+        Ok(Self { invariant, has_try })
+    }
+
+    pub(super) fn has_try(&self) -> bool {
+        self.has_try
+    }
+
+    pub(super) fn preheader_for(&self, block: usize, operand_block: usize) -> Option<usize> {
+        self.invariant
+            .iter()
+            .find(|l| l.body.contains(&block) && !l.body.contains(&operand_block))
+            .map(|l| l.preheader)
+    }
+
+    pub(super) fn hoist_target(
+        &self,
+        mir: &MirProto,
+        block: usize,
+        inst: &MirInst,
+        defined_in: &[usize],
+    ) -> Option<usize> {
+        let op = inst.op.source()?;
+        self.invariant
+            .iter()
+            .find(|l| {
+                if !l.body.contains(&block) {
+                    return false;
+                }
+                if let SsaOp::LoadGlobalIdx(slot) = op {
+                    !l.stored_globals.contains(slot)
+                } else if let SsaOp::ArrayLength { operand } = op {
+                    block == l.header
+                        && !l.body.contains(&defined_in[operand.0 as usize])
+                        && mir.value_ty(*operand) == vn_types::register_meta::SlotKind::Ref
+                } else {
+                    false
+                }
+            })
+            .map(|l| l.preheader)
+    }
+}

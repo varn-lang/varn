@@ -2,18 +2,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use cranelift_codegen::ir::{types, InstBuilder};
 use cranelift_frontend::{FunctionBuilder, Variable};
-use vn_types::mir::MirProto;
+use vn_types::mir::{MirOp, MirProto};
 use vn_types::ssa::{SsaOp, ValueId};
 
 #[derive(Clone, Copy)]
-pub(crate) struct View {
+pub(crate) struct ElementView {
     pub data: Variable,
     pub len: Variable,
     pub disc: Variable,
 }
 
 pub(crate) struct Views {
-    by_value: BTreeMap<ValueId, View>,
+    elements: BTreeMap<ValueId, ElementView>,
     instance_by_canon: BTreeMap<u32, Variable>,
     global_src: BTreeMap<ValueId, u32>,
     this_values: BTreeSet<ValueId>,
@@ -22,60 +22,53 @@ pub(crate) struct Views {
 pub(crate) const GLOBAL_CANON_BIT: u32 = 0x8000_0000;
 pub(crate) const THIS_CANON: u32 = 0x4000_0000;
 
+pub(super) fn global_sources(mir: &MirProto) -> BTreeMap<ValueId, u32> {
+    let mut sources = BTreeMap::new();
+    for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
+        if let (Some(d), Some(SsaOp::LoadGlobalIdx(slot))) = (inst.def(), inst.op.source()) {
+            sources.insert(d, *slot);
+        }
+    }
+    sources
+}
+
 impl Views {
     pub(super) fn declare(b: &mut FunctionBuilder, mir: &MirProto) -> Self {
-        let mut global_src = BTreeMap::new();
         let mut this_values = BTreeSet::new();
+        let mut elements = BTreeMap::new();
         for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
-            if let (Some(d), SsaOp::LoadGlobalIdx(slot)) = (inst.def(), &inst.op) {
-                global_src.insert(d, *slot);
-            }
-            if let (Some(d), SsaOp::This) = (inst.def(), &inst.op) {
+            if let (Some(d), Some(SsaOp::This)) = (inst.def(), inst.op.source()) {
                 this_values.insert(d);
             }
-        }
-        let canon = |o: ValueId| -> u32 {
-            if this_values.contains(&o) {
-                return THIS_CANON;
+            if let (Some(d), MirOp::ArrayView { .. }) = (inst.def(), &inst.op) {
+                elements.insert(
+                    d,
+                    ElementView {
+                        data: b.declare_var(types::I64),
+                        len: b.declare_var(types::I64),
+                        disc: b.declare_var(types::I64),
+                    },
+                );
             }
-            global_src
-                .get(&o)
-                .map(|s| GLOBAL_CANON_BIT | s)
-                .unwrap_or(o.0)
+        }
+        let mut views = Views {
+            elements,
+            instance_by_canon: BTreeMap::new(),
+            global_src: global_sources(mir),
+            this_values,
         };
-        let mut by_value = BTreeMap::new();
-        let mut instance_by_canon = BTreeMap::new();
         for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
-            if let SsaOp::GetFixedField { object, .. } | SsaOp::SetFixedField { object, .. } =
-                &inst.op
+            if let Some(SsaOp::GetFixedField { object, .. } | SsaOp::SetFixedField { object, .. }) =
+                inst.op.source()
             {
-                let c = canon(*object);
-                instance_by_canon
-                    .entry(c)
+                let canon = views.canon(*object);
+                views
+                    .instance_by_canon
+                    .entry(canon)
                     .or_insert_with(|| b.declare_var(types::I64));
             }
         }
-        for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
-            let (SsaOp::ArrayGetIndex { object, .. }
-            | SsaOp::BytesGetIndex { object, .. }
-            | SsaOp::ArraySetIndex { object, .. }
-            | SsaOp::BytesSetIndex { object, .. }) = &inst.op
-            else {
-                continue;
-            };
-            by_value.entry(*object).or_insert_with(|| View {
-                data: b.declare_var(types::I64),
-                len: b.declare_var(types::I64),
-                disc: b.declare_var(types::I64),
-            });
-        }
-        let views = Views {
-            by_value,
-            instance_by_canon,
-            global_src,
-            this_values,
-        };
-        views.clear(b);
+        views.clear_all_instances(b);
         views
     }
 
@@ -87,6 +80,10 @@ impl Views {
             .get(&object)
             .map(|s| GLOBAL_CANON_BIT | s)
             .unwrap_or(object.0)
+    }
+
+    pub(super) fn element(&self, view: ValueId) -> Option<ElementView> {
+        self.elements.get(&view).copied()
     }
 
     pub(crate) fn instance_var(&self, canon: u32) -> Option<Variable> {
@@ -101,28 +98,10 @@ impl Views {
         }
     }
 
-    pub(super) fn of(&self, object: ValueId) -> Option<View> {
-        self.by_value.get(&object).copied()
-    }
-
-    pub(super) fn forget(&self, b: &mut FunctionBuilder, value: ValueId) {
-        if let Some(view) = self.by_value.get(&value) {
-            let zero = b.ins().iconst(types::I64, 0);
-            b.def_var(view.data, zero);
-            b.def_var(view.len, zero);
-            b.def_var(view.disc, zero);
-        }
-    }
-
-    pub(super) fn clear(&self, b: &mut FunctionBuilder) {
-        if self.by_value.is_empty() {
-            return;
-        }
+    fn clear_all_instances(&self, b: &mut FunctionBuilder) {
         let zero = b.ins().iconst(types::I64, 0);
-        for view in self.by_value.values() {
-            b.def_var(view.data, zero);
-            b.def_var(view.len, zero);
-            b.def_var(view.disc, zero);
+        for var in self.instance_by_canon.values() {
+            b.def_var(*var, zero);
         }
     }
 
@@ -140,10 +119,5 @@ impl Views {
             let zero = b.ins().iconst(types::I64, 0);
             b.def_var(*var, zero);
         }
-    }
-
-    pub(super) fn clear_all(&self, b: &mut FunctionBuilder) {
-        self.clear(b);
-        self.clear_instances(b);
     }
 }

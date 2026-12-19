@@ -14,7 +14,10 @@ pub(super) fn emit(
     values: &mut [Option<Value>],
     inst: &vn_types::mir::MirInst,
 ) -> Result<Option<Option<Out>>, String> {
-    let (op, dest) = (&inst.op, inst.dest);
+    let Some(op) = inst.op.source() else {
+        return Ok(None);
+    };
+    let dest = inst.dest;
     if let SsaOp::SetIndex {
         object,
         index,

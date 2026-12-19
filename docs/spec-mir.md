@@ -149,11 +149,20 @@ El bucle interno de `matrix` cuesta 50 instrucciones por vuelta medidas (no ~27)
 
 La tabla de efectos describe lo que hoy hace cada emisor (`removable`, `keeps_globals`, `views`, `stores_in_place`). Pasa a los conjuntos de lectura y escritura de la sección 3.3 cuando las instrucciones se descompongan en la fase 2.
 
-### Fase 2: lo aprendido
+### Fases 2 y 3: accesos a arrays y bytes
 
-La fase 2 no puede entrar sin la 3. Las pasadas de rango, versionado, `pinned` y `views` del traductor leen `ArrayGetIndex` y `ArraySetIndex`; al descomponer esas instrucciones dejan de ver los accesos, así que sus sustitutas sobre el MIR tienen que llegar en el mismo cambio.
+Hechas juntas, porque las pasadas del traductor leían las instrucciones compuestas. `MirOp` añade `ArrayView` (datos y longitud, o cero si el valor no coincide), `ElementLoad` y `ElementStore`; el acceso cuesta una comparación y lleva su ruta lenta dentro. `mir::place_views` saca de los bucles las vistas, las cargas de globales y las longitudes invariantes, y sustituye a `pinned`, `hoist`, `bytes` y la caché de vistas.
 
-Probado y descartado: que la vista de un array deje `data = len = 0` cuando el almacenamiento no coincide, para que una sola comparación cubra nulo, almacenamiento y rango. La suite pasó en las seis configuraciones y la ejecución mejoró en `array_ops` (~20 %) y `gpu_matmul` (~8 %), pero `matrix` empeoró (~8 % con n=150, ~14 % con n=500) con menos instrucciones por vuelta y sin llamadas a helpers en el perfil. Causa sin identificar; no se integra.
+| Programa (`execute` p50) | Cambio |
+|---|--:|
+| matrix, matrix_local | −33 a −37 % |
+| gpu_matmul | −11 % |
+| class_fields, dto_local, array_ops | −7 % |
+| http_routing | +1,5 % (dentro del margen) |
+
+La suite de integración no detecta que una función deje de compilar: con `ArrayView` rechazado pasaba en las seis configuraciones mientras `matrix` corría interpretado. Cada cambio del traductor se comprueba además con `vn inspect machine` sobre los benchmarks y los tests (cero rechazos).
+
+Falta de la fase 3: las pasadas de rango, redundancia y versionado siguen en el traductor; los campos siguen compuestos.
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 

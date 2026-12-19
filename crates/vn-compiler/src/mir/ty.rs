@@ -81,6 +81,7 @@ fn nullable(ty: MirTy) -> MirTy {
         | MirTy::Bool
         | MirTy::Char
         | MirTy::Variant
+        | MirTy::View(_)
         | MirTy::Boxed => MirTy::Boxed,
     }
 }

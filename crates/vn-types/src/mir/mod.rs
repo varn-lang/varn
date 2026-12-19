@@ -3,9 +3,11 @@ use serde::{Deserialize, Serialize};
 use crate::register_meta::{SlotClass, SlotKind};
 use crate::ssa::{BlockId, SsaOp, SsaTerm, SsaVar, ValueId};
 
+mod op;
 mod portable;
 mod ty;
 
+pub use op::{MirOp, ViewKind};
 pub use portable::PortableMir;
 pub use ty::{MirTy, RefShape};
 
@@ -31,7 +33,7 @@ pub struct MirBlock {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MirInst {
     pub dest: Option<ValueId>,
-    pub op: SsaOp,
+    pub op: MirOp,
     pub line: u32,
     pub ip: u32,
     pub cache: Option<u16>,
@@ -61,7 +63,7 @@ impl MirInst {
     }
 
     pub fn try_landing(&self) -> Option<&MirResume> {
-        if matches!(self.op, SsaOp::Try { .. }) {
+        if matches!(self.op, MirOp::Source(SsaOp::Try { .. })) {
             self.resume.as_ref()
         } else {
             None
@@ -98,6 +100,8 @@ pub struct MirProto {
     pub closure_sites: Vec<(u32, u32)>,
 
     pub guarded_loops: bool,
+
+    pub hoisted: Vec<ValueId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

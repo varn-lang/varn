@@ -3,7 +3,7 @@ use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
 use super::super::super::emit::unbox_int;
-use super::super::arrays;
+use super::super::element;
 use super::super::heap::{boxed_parts, boxed_value, exec_ctx};
 use super::super::{Ctx, Out};
 use vn_types::ssa::ValueId;
@@ -18,7 +18,7 @@ pub(crate) fn emit_array_length(
     let merge = b.create_block();
     b.append_block_param(merge, types::I64);
 
-    let (_data, len, _disc) = arrays::view(b, ctx, values, operand, slow)?;
+    let len = element::emit_length(b, ctx, values, operand, slow)?;
     b.ins().jump(merge, &[len.into()]);
 
     b.switch_to_block(slow);

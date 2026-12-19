@@ -21,7 +21,7 @@ fn def_map(mir: &MirProto) -> Vec<Option<&SsaOp>> {
     for blk in &mir.blocks {
         for inst in &blk.insts {
             if let Some(d) = inst.def() {
-                def[d.0 as usize] = Some(&inst.op);
+                def[d.0 as usize] = inst.op.source();
             }
         }
     }
@@ -241,7 +241,9 @@ pub(super) fn analyze(
                 }
             }
             for inst in &blk.insts {
-                let (Some(d), SsaOp::Binary { op, lhs, rhs }) = (inst.def(), &inst.op) else {
+                let (Some(d), Some(SsaOp::Binary { op, lhs, rhs })) =
+                    (inst.def(), inst.op.source())
+                else {
                     continue;
                 };
                 if mir.value_ty(d) != SlotKind::Int {

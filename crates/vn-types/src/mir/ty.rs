@@ -13,6 +13,7 @@ pub enum MirTy {
     Text { nullable: bool },
     Ref { shape: RefShape, nullable: bool },
     Boxed,
+    View(super::ViewKind),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +44,7 @@ impl MirTy {
             MirTy::Float(FloatKind::F32) => SlotKind::F32,
             MirTy::Float(FloatKind::F64) => SlotKind::Float,
             MirTy::Bool => SlotKind::Bool,
+            MirTy::View(_) => SlotKind::Int,
             MirTy::Char => SlotKind::Char,
             MirTy::Variant => SlotKind::Variant,
             MirTy::Text { nullable: false } => SlotKind::Str,
@@ -64,6 +66,7 @@ impl MirTy {
             | MirTy::Variant
             | MirTy::Text { .. }
             | MirTy::Ref { .. }
+            | MirTy::View(_)
             | MirTy::Boxed => None,
         };
         narrow

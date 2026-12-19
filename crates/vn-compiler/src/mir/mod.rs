@@ -12,11 +12,13 @@ mod entries;
 mod lower;
 mod ty;
 mod verify;
+mod views;
 mod why_not;
 
 use lower::project_inst;
 
 pub(crate) use verify::verify;
+pub(crate) use views::place_views;
 
 pub(crate) struct Emitted<'a> {
     pub reg: &'a [u8],
@@ -177,6 +179,7 @@ pub(crate) fn project(
         call_sites,
         closure_sites,
         guarded_loops: entries::guarded_loops(ssa, &emitted),
+        hoisted: Vec::new(),
     })
 }
 

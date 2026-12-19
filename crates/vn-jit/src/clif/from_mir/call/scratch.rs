@@ -73,7 +73,7 @@ pub(crate) fn scratch_max(mir: &MirProto) -> usize {
     let mut max = 0usize;
     for blk in &mir.blocks {
         for inst in &blk.insts {
-            let need = scratch_need(&inst.op);
+            let need = inst.op.source().map_or(0, scratch_need);
             max = max.max(need);
         }
     }

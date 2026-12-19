@@ -121,7 +121,7 @@ impl SsaOp {
             | SsaOp::This
             | SsaOp::BuildTuple { .. }
             | SsaOp::Range { .. } => Effects::new(true, false, Views::Lost, false),
-            SsaOp::LoadGlobalIdx(_) => Effects::new(true, true, Views::Lost, true),
+            SsaOp::LoadGlobalIdx(_) => Effects::new(true, true, Views::Kept, true),
             SsaOp::BytesGetIndex { .. }
             | SsaOp::LoadCaptured { .. }
             | SsaOp::Cast { .. }
@@ -130,7 +130,7 @@ impl SsaOp {
             | SsaOp::BytesSetIndex { .. }
             | SsaOp::MapSetIndex { .. } => Effects::new(false, true, Views::Kept, false),
             SsaOp::IntrinsicCall { .. } => Effects::new(false, false, Views::IfPlainMath, false),
-            SsaOp::StoreGlobalIdx { .. } => Effects::new(false, false, Views::Lost, true),
+            SsaOp::StoreGlobalIdx { .. } => Effects::new(false, false, Views::Kept, true),
             SsaOp::StoreCaptured { .. }
             | SsaOp::StoreGlobal { .. }
             | SsaOp::AssertNotNull { .. } => Effects::new(false, false, Views::Kept, false),

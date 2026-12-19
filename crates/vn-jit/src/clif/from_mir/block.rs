@@ -5,7 +5,7 @@ use vn_types::register_meta::SlotKind;
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::context::{BlockJob, Shared};
 use super::frame_policy::may_push_frame;
-use super::{cfg, exceptions, globals, heap, scalar, store, term, Ctx};
+use super::{cfg, exceptions, heap, scalar, store, term, Ctx};
 use vn_jit_image::Activation;
 use vn_types::ssa::{BlockId, ValueId};
 
@@ -14,13 +14,11 @@ pub(super) fn lower_block(
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     view: &[Option<Block>],
-    hoisted: &mut std::collections::BTreeSet<(usize, u32)>,
     shared: &Shared<'_>,
     job: BlockJob,
 ) -> Result<(), String> {
     let blk = &shared.mir.blocks[job.ssa_idx];
     exceptions::set_block_stack(ctx, job.ssa_idx);
-    ctx.emitting_block.set(job.ssa_idx);
     let saved = if shared.landing_live.contains_key(&job.ssa_idx) {
         Some(values.to_vec())
     } else {
@@ -60,7 +58,6 @@ pub(super) fn lower_block(
             params[k]
         };
         store::define(b, ctx, values, p, pv);
-        ctx.views.forget(b, p);
     }
     if shared.landing_live.contains_key(&job.ssa_idx) {
         let err_val = ctx
@@ -101,55 +98,29 @@ pub(super) fn lower_block(
             ),
     );
     for inst in &blk.insts {
-        if let vn_types::ssa::SsaOp::GetFixedField { object, slot, .. } = &inst.op {
+        if let Some(vn_types::ssa::SsaOp::GetFixedField { object, slot, .. }) = inst.op.source() {
             let k = (canon(*object), *slot);
             if let (Some(d), Some(&src)) = (inst.def(), fwd.get(&k))
                 && ctx.mir.value_ty(d) == ctx.mir.value_ty(src)
             {
                 let v = store::load_value(b, ctx, values, src)?;
-                ctx.views.forget(b, d);
                 store::define(b, ctx, values, d, v);
                 continue;
             }
         }
-        if let (Some(d), vn_types::ssa::SsaOp::LoadGlobalIdx(slot)) = (inst.def(), &inst.op) {
-            let mut best: Option<((usize, u32), usize)> = None;
-            for &(h, s) in hoisted.iter() {
-                if s != *slot {
-                    continue;
-                }
-                let Some(bd) = shared.loop_bodies.get(&h) else {
-                    continue;
-                };
-                if !bd.contains(&job.ssa_idx) {
-                    continue;
-                }
-                match &best {
-                    Some((_, bs)) if *bs <= bd.len() => {}
-                    _ => best = Some(((h, s), bd.len())),
-                }
-            }
-            if let Some((key, _)) = best {
-                let v = b.use_var(shared.hoist_vars[&key]);
-                store::land(b, ctx, values, Some(d), store::Out::Boxed(v))?;
-                continue;
-            }
-        }
-        if let (vn_types::ssa::SsaOp::Call { .. }, Some(d)) = (&inst.op, inst.def())
+        if let (Some(vn_types::ssa::SsaOp::Call { .. }), Some(d)) = (inst.op.source(), inst.def())
             && ctx.fused_awaits.contains_key(&d)
         {
             continue;
         }
-        if let (vn_types::ssa::SsaOp::CallDirect { .. }, Some(d)) = (&inst.op, inst.def())
+        if let (Some(vn_types::ssa::SsaOp::CallDirect { .. }), Some(d)) =
+            (inst.op.source(), inst.def())
             && ctx.fused_awaits.contains_key(&d)
         {
             continue;
         }
-        if matches!(inst.op, vn_types::ssa::SsaOp::CatchParam) {
+        if matches!(inst.op.source(), Some(vn_types::ssa::SsaOp::CatchParam)) {
             continue;
-        }
-        if let Some(d) = inst.def() {
-            ctx.views.forget(b, d);
         }
         ctx.site_ip.set(inst.ip);
         b.set_srcloc(cranelift_codegen::ir::SourceLoc::new(inst.ip));
@@ -158,7 +129,7 @@ pub(super) fn lower_block(
         }
         match scalar::emit_inst(b, ctx, values, inst)? {
             Some(out) => store::land(b, ctx, values, inst.def(), out)?,
-            None if inst.def().is_some() => {
+            None if inst.def().is_some() && inst.op.source().is_some() => {
                 return Err(format!("from_mir: {:?} defines no value", inst.op));
             }
             None => {}
@@ -170,32 +141,25 @@ pub(super) fn lower_block(
             let boxed = heap::boxed_value(b, ctx, values, d)?;
             store::home_store(b, ctx, ctx.mir.reg(d), boxed)?;
         }
-        if let vn_types::ssa::SsaOp::GetFixedField { object, slot, .. } = &inst.op {
+        if let Some(vn_types::ssa::SsaOp::GetFixedField { object, slot, .. }) = inst.op.source() {
             if let Some(d) = inst.def() {
                 fwd.insert((canon(*object), *slot), d);
             }
-        } else if let vn_types::ssa::SsaOp::SetFixedField {
+        } else if let Some(vn_types::ssa::SsaOp::SetFixedField {
             object,
             value,
             slot,
             ..
-        } = &inst.op
+        }) = inst.op.source()
         {
             fwd.insert((canon(*object), *slot), *value);
-        } else if let vn_types::ssa::SsaOp::StoreGlobalIdx { slot, .. } = &inst.op {
+        } else if let Some(vn_types::ssa::SsaOp::StoreGlobalIdx { slot, .. }) = inst.op.source() {
             let g = 0x8000_0000u32 | slot;
             fwd.retain(|k, _| k.0 .0 != g);
             ctx.views.invalidate_global(b, *slot);
-            hoisted.retain(|(_, s)| s != slot);
-        } else if !matches!(&inst.op, vn_types::ssa::SsaOp::LoadGlobalIdx(..))
-            && !super::view_invalidation::keeps_views(shared.mir, &inst.op)
-        {
+        } else if !shared.mir.keeps_views(&inst.op) {
             fwd.clear();
             ctx.views.clear_instances(b);
-            hoisted.clear();
-        }
-        if !super::view_invalidation::keeps_views(shared.mir, &inst.op) {
-            ctx.views.clear(b);
         }
         if may_push_frame(ctx, &inst.op) {
             store::drop_home_addrs(ctx);
@@ -204,25 +168,6 @@ pub(super) fn lower_block(
     ctx.elide.set(old_elide);
     ctx.fuse_ok.set(false);
 
-    if !job.is_clone
-        && let Some(hh) = shared.hoist_at.get(&job.ssa_idx)
-        && ctx.frame.is_some()
-    {
-        for (h, slot) in hh {
-            if hoisted.contains(&(*h, *slot)) {
-                continue;
-            }
-            let v = globals::emit_load(b, ctx, *slot, globals::Region::Module)?;
-            b.def_var(shared.hoist_vars[&(*h, *slot)], v);
-            hoisted.insert((*h, *slot));
-        }
-    }
-
-    if job.do_prefill
-        && let Some(objects) = shared.pins.get(&job.ssa_idx)
-    {
-        super::pinned::prefill(b, ctx, values, objects)?;
-    }
     if !job.skip_term {
         term::emit_term(b, ctx, view, values, &blk.term, polls)?;
     }

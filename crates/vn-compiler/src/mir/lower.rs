@@ -2,7 +2,7 @@ use super::{Captured, Site};
 use crate::ssa::ir::Inst;
 use vn_tir::BackendTy;
 use vn_types::chunk::Chunk;
-use vn_types::mir::{MirInst, MirResume};
+use vn_types::mir::{MirInst, MirOp, MirResume};
 use vn_types::ssa::{SsaOp, SsaUpvalue, ValueId};
 
 pub(super) fn project_inst(
@@ -17,7 +17,7 @@ pub(super) fn project_inst(
         live.sort_unstable_by_key(|v| v.0);
         return Some(MirInst {
             dest: inst.dest,
-            op: SsaOp::Try { handler: *handler },
+            op: MirOp::Source(SsaOp::Try { handler: *handler }),
             line: inst.line,
             ip: site.next_ip,
             cache: None,
@@ -44,7 +44,7 @@ pub(super) fn project_inst(
     let (cache, resume) = annotate(&op, &site)?;
     Some(MirInst {
         dest: inst.dest,
-        op,
+        op: MirOp::Source(op),
         line: inst.line,
         ip: site.next_ip,
         cache,

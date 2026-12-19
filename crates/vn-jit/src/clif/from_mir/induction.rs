@@ -20,7 +20,7 @@ pub(super) fn in_range_steps(
     let mut def: Vec<Option<&SsaOp>> = vec![None; mir.values.len()];
     for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
         if let Some(d) = inst.def() {
-            def[d.0 as usize] = Some(&inst.op);
+            def[d.0 as usize] = inst.op.source();
         }
     }
     let is_one = |v: ValueId| matches!(def[v.0 as usize], Some(SsaOp::ConstInt(1)));
@@ -104,7 +104,9 @@ pub(super) fn in_range_steps(
         }
         for &b in body.iter().filter(|&&b| b != header) {
             for inst in &mir.blocks[b].insts {
-                let (Some(d), SsaOp::Binary { op, lhs, rhs }) = (inst.def(), &inst.op) else {
+                let (Some(d), Some(SsaOp::Binary { op, lhs, rhs })) =
+                    (inst.def(), inst.op.source())
+                else {
                     continue;
                 };
                 let proven = match op {

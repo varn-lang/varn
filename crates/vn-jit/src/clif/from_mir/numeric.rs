@@ -2,9 +2,8 @@ use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::condcodes::FloatCC;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
-use vn_core::intrinsic_ops::math::{MathArity, MathOp};
-use vn_core::{IntKind, NumKind, ValueConv};
-use vn_types::mir::MirProto;
+use vn_core::intrinsic_ops::math::MathOp;
+use vn_core::{IntKind, ValueConv};
 use vn_types::register_meta::SlotKind;
 
 use super::super::emit::{box_f64, box_int, call_helper_f64};
@@ -13,17 +12,6 @@ use vn_types::ssa::ValueId;
 
 fn exec_ctx(ctx: &Ctx<'_>) -> Value {
     heap::exec_ctx(ctx)
-}
-
-pub(super) fn numeric_math(mir: &MirProto, args: &[ValueId], wire: u8) -> Option<MathOp> {
-    let op = MathOp::of_wire(wire)?;
-    let arity_fits = match op.arity() {
-        MathArity::One => args.len() == 1,
-        MathArity::Two => args.len() == 2,
-        MathArity::AtLeastOne => !args.is_empty(),
-    };
-    let all_float = args.iter().all(|arg| mir.value_ty(*arg) == SlotKind::Float);
-    (arity_fits && all_float).then_some(op)
 }
 
 fn round_half_away(b: &mut FunctionBuilder, x: Value) -> Value {
@@ -78,7 +66,7 @@ pub(super) fn emit_intrinsic(
     wire: u8,
     dest: Option<ValueId>,
 ) -> Result<Out, String> {
-    if let Some(op) = numeric_math(ctx.mir, args, wire) {
+    if let Some(op) = ctx.mir.plain_math(args, wire) {
         let mut operands = Vec::with_capacity(args.len());
         for arg in args {
             operands.push(load_value(b, ctx, values, *arg)?);
@@ -107,36 +95,6 @@ pub(super) fn emit_intrinsic(
         ctx.helpers,
         ectx,
     )))
-}
-
-pub(super) fn is_inline_convert(mir: &MirProto, operand: ValueId, conv: ValueConv) -> bool {
-    conv == ValueConv::IntToFloat && mir.value_ty(operand) == SlotKind::Int
-}
-
-fn inline_narrow(mir: &MirProto, operand: ValueId, conv: ValueConv) -> Option<IntKind> {
-    if mir.value_ty(operand) != SlotKind::Int {
-        return None;
-    }
-    match conv.narrowed()? {
-        NumKind::Int(kind @ (IntKind::I8 | IntKind::I16 | IntKind::I32)) => Some(kind),
-        NumKind::Int(kind @ (IntKind::U8 | IntKind::U16 | IntKind::U32)) => Some(kind),
-        NumKind::Int(IntKind::U64) => Some(IntKind::U64),
-        NumKind::Int(IntKind::I64) | NumKind::Float(_) => None,
-    }
-}
-
-pub(super) fn keeps_heap_views(mir: &MirProto, operand: ValueId, conv: ValueConv) -> bool {
-    is_inline_convert(mir, operand, conv)
-        || reinterprets(mir, operand, conv)
-        || inline_narrow(mir, operand, conv).is_some()
-}
-
-fn reinterprets(mir: &MirProto, operand: ValueId, conv: ValueConv) -> bool {
-    matches!(
-        (conv, mir.value_ty(operand)),
-        (ValueConv::U64ToBits | ValueConv::NarrowU64, SlotKind::U64)
-            | (ValueConv::U64FromBits, SlotKind::Int)
-    )
 }
 
 fn emit_narrow(
@@ -177,14 +135,14 @@ pub(super) fn emit_convert(
     operand: ValueId,
     conv: ValueConv,
 ) -> Result<Out, String> {
-    if is_inline_convert(ctx.mir, operand, conv) {
+    if ctx.mir.is_inline_convert(operand, conv) {
         let a = load_value(b, ctx, values, operand)?;
         return Ok(Out::Native(b.ins().fcvt_from_sint(types::F64, a)));
     }
-    if reinterprets(ctx.mir, operand, conv) {
+    if ctx.mir.reinterprets(operand, conv) {
         return Ok(Out::Native(load_value(b, ctx, values, operand)?));
     }
-    if let Some(kind) = inline_narrow(ctx.mir, operand, conv) {
+    if let Some(kind) = ctx.mir.inline_narrow(operand, conv) {
         let a = load_value(b, ctx, values, operand)?;
         return Ok(Out::Native(emit_narrow(b, ctx, a, kind, conv)?));
     }

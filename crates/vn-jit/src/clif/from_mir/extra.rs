@@ -20,7 +20,10 @@ pub(super) fn try_emit(
     values: &mut [Option<Value>],
     inst: &vn_types::mir::MirInst,
 ) -> Result<Option<Option<Out>>, String> {
-    let (op, dest) = (&inst.op, inst.dest);
+    let Some(op) = inst.op.source() else {
+        return Ok(None);
+    };
+    let dest = inst.dest;
     if let SsaOp::LoadGlobal(name) = op {
         modules::load_global(b, ctx, name)
     } else if let SsaOp::StoreGlobal { name, value } = op {

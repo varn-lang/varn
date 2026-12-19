@@ -126,9 +126,9 @@ fn edges(term: &SsaTerm) -> Vec<(BlockId, usize)> {
     }
 }
 
-fn successors(block: &MirBlock) -> Vec<usize> {
+pub(super) fn successors(block: &MirBlock) -> Vec<usize> {
     let handlers = block.insts.iter().filter_map(|inst| {
-        if let SsaOp::Try { handler } = &inst.op {
+        if let Some(SsaOp::Try { handler }) = inst.op.source() {
             Some(*handler)
         } else {
             None

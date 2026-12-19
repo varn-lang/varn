@@ -1,0 +1,309 @@
+use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
+use cranelift_frontend::FunctionBuilder;
+use vn_core::ArrayStorage;
+use vn_types::mir::{MirTy, ViewKind};
+use vn_types::register_meta::SlotKind;
+use vn_types::ssa::ValueId;
+
+use super::super::emit::{array_disc, box_int, emit_array_payload, HEAP_KIND, KIND_MASK};
+use super::arrays::ElemCodegen;
+use super::{exceptions, heap, load_value, Ctx, Out};
+use crate::clif::emit::cold_block;
+
+struct Target {
+    data: Value,
+    len: Value,
+    disc: Value,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Access {
+    pub view: ValueId,
+    pub array: ValueId,
+    pub index: ValueId,
+}
+
+fn kind_of(ctx: &Ctx<'_>, view: ValueId) -> Result<ViewKind, String> {
+    if let MirTy::View(kind) = ctx.mir.values[view.0 as usize].ty {
+        Ok(kind)
+    } else {
+        Err(format!("from_mir: v{} is not a view", view.0))
+    }
+}
+
+pub(super) fn emit_view(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    view: ValueId,
+    array: ValueId,
+) -> Result<(), String> {
+    let kind = kind_of(ctx, view)?;
+    let vars = ctx
+        .views
+        .element(view)
+        .ok_or("from_mir: view without variables")?;
+    let obj = heap::boxed_value(b, ctx, values, array)?;
+    let absent = cold_block(b);
+    let done = b.create_block();
+    for _ in 0..3 {
+        b.append_block_param(done, types::I64);
+    }
+    let target = match kind {
+        ViewKind::Array(storage) => array_target(b, ctx, obj, storage, absent),
+        ViewKind::Bytes => bytes_target(b, ctx, obj, absent),
+    };
+    b.ins().jump(
+        done,
+        &[target.data.into(), target.len.into(), target.disc.into()],
+    );
+    b.switch_to_block(absent);
+    let zero = b.ins().iconst(types::I64, 0);
+    b.ins().jump(done, &[zero.into(), zero.into(), zero.into()]);
+    b.switch_to_block(done);
+    let params = b.block_params(done).to_vec();
+    b.def_var(vars.data, params[0]);
+    b.def_var(vars.len, params[1]);
+    b.def_var(vars.disc, params[2]);
+    Ok(())
+}
+
+fn array_target(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    obj: Value,
+    want: ArrayStorage,
+    absent: Block,
+) -> Target {
+    let lay = &ctx.helpers.array_layout;
+    let payload = emit_array_payload(b, obj, lay, absent);
+    let m = MemFlagsData::trusted();
+    let data = b
+        .ins()
+        .load(types::I64, m, payload, lay.elems_ptr_off as i32);
+    let len = b
+        .ins()
+        .load(types::I64, m, payload, lay.elems_len_off as i32);
+    let disc = array_disc(b, payload, lay);
+    let mut fits = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, disc, i64::from(want.bits()));
+    if want == ArrayStorage::Boxed {
+        let is_ref = b
+            .ins()
+            .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Ref.bits()));
+        fits = b.ins().bor(fits, is_ref);
+    }
+    let zero = b.ins().iconst(types::I64, 0);
+    Target {
+        data: b.ins().select(fits, data, zero),
+        len: b.ins().select(fits, len, zero),
+        disc,
+    }
+}
+
+fn bytes_target(b: &mut FunctionBuilder, ctx: &Ctx<'_>, obj: Value, absent: Block) -> Target {
+    let lay = ctx.helpers.buffer_layout;
+    let kind_off = ctx.helpers.array_layout.kind_off as i32;
+    let m = MemFlagsData::trusted();
+    let (tag, slot) = b.ins().isplit(obj);
+    let kind = b.ins().band_imm_u(tag, KIND_MASK);
+    let is_heap = b.ins().icmp_imm_u(IntCC::Equal, kind, HEAP_KIND);
+    let check = b.create_block();
+    b.ins().brif(is_heap, check, &[], absent, &[]);
+    b.switch_to_block(check);
+    let cell = b.ins().uload8(types::I64, m, slot, kind_off);
+    let is_buffer = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, cell, lay.buffer_tag as i64);
+    let buffer = b.create_block();
+    b.ins().brif(is_buffer, buffer, &[], absent, &[]);
+    b.switch_to_block(buffer);
+    let base = lay.payload_off as i32;
+    let rc = b
+        .ins()
+        .load(types::I64, m, slot, base + lay.buf_rc_off as i32);
+    let rc_off = b.ins().iconst(types::I64, lay.rc_value_off as i64);
+    let vec = b.ins().iadd(rc, rc_off);
+    let start = b.ins().load(types::I64, m, vec, lay.vec_ptr_off as i32);
+    let offset = b.ins().uload32(m, slot, base + lay.buf_offset_off as i32);
+    let len = b.ins().uload32(m, slot, base + lay.buf_len_off as i32);
+    Target {
+        data: b.ins().iadd(start, offset),
+        len,
+        disc: b.ins().iconst(types::I64, 0),
+    }
+}
+
+fn address(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    access: Access,
+    key: Value,
+    miss: Block,
+) -> Result<(Value, Value), String> {
+    let vars = ctx
+        .views
+        .element(access.view)
+        .ok_or("from_mir: access without view")?;
+    let data = b.use_var(vars.data);
+    let disc = b.use_var(vars.disc);
+    let proven = ctx.elide.get() && ctx.fast_bounds.contains(&access.index);
+    if !proven {
+        let len = b.use_var(vars.len);
+        let inside = b.ins().icmp(IntCC::UnsignedLessThan, key, len);
+        let hit = b.create_block();
+        b.ins().brif(inside, hit, &[], miss, &[]);
+        b.switch_to_block(hit);
+    }
+    Ok((data, disc))
+}
+
+pub(super) fn emit_load(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    access: Access,
+    dest: Option<ValueId>,
+) -> Result<Out, String> {
+    let kind = kind_of(ctx, access.view)?;
+    let want = kind.element();
+    let exec_ctx = heap::exec_ctx(ctx);
+    let key = load_value(b, ctx, values, access.index)?;
+    let slow = cold_block(b);
+    let merge = b.create_block();
+    b.append_block_param(merge, want.widened_ty());
+
+    let (data, disc) = address(b, ctx, access, key, slow)?;
+    if want == ArrayStorage::Boxed {
+        let wide = b.create_block();
+        let by_ref = b.create_block();
+        let is_boxed = b
+            .ins()
+            .icmp_imm_u(IntCC::Equal, disc, i64::from(want.bits()));
+        b.ins().brif(is_boxed, wide, &[], by_ref, &[]);
+        for (block, storage) in [(wide, want), (by_ref, ArrayStorage::Ref)] {
+            b.switch_to_block(block);
+            let offset = b.ins().ishl_imm_u(key, storage.scale());
+            let at = b.ins().iadd(data, offset);
+            let value = storage.load(b, at);
+            b.ins().jump(merge, &[value.into()]);
+        }
+    } else {
+        let offset = b.ins().ishl_imm_u(key, want.scale());
+        let at = b.ins().iadd(data, offset);
+        let value = want.load(b, at);
+        b.ins().jump(merge, &[value.into()]);
+    }
+
+    b.switch_to_block(slow);
+    let obj = heap::boxed_value(b, ctx, values, access.array)?;
+    let (ot, op) = b.ins().isplit(obj);
+    let boxed_key = box_int(b, key);
+    let (kt, kp) = b.ins().isplit(boxed_key);
+    exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.jit_array_get_fast,
+        &[exec_ctx, ot, op, kt, kp],
+    )?;
+    let result = crate::clif::emit::load_native_result(b, ctx.helpers, exec_ctx);
+    let result = want.unbox_elem(b, result);
+    super::store::drop_home_addrs(ctx);
+    b.ins().jump(merge, &[result.into()]);
+
+    b.switch_to_block(merge);
+    let loaded = b.block_params(merge)[0];
+    Ok(match kind {
+        ViewKind::Array(ArrayStorage::Ref | ArrayStorage::Boxed) => Out::Boxed(loaded),
+        ViewKind::Array(
+            ArrayStorage::Int
+            | ArrayStorage::Float
+            | ArrayStorage::Char
+            | ArrayStorage::Bool
+            | ArrayStorage::I8
+            | ArrayStorage::U8
+            | ArrayStorage::I16
+            | ArrayStorage::U16
+            | ArrayStorage::I32
+            | ArrayStorage::U32
+            | ArrayStorage::F32
+            | ArrayStorage::U64,
+        ) => Out::Native(loaded),
+        ViewKind::Bytes => {
+            if dest.is_some_and(|d| ctx.mir.value_ty(d) == SlotKind::Int) {
+                Out::Native(loaded)
+            } else {
+                Out::Boxed(box_int(b, loaded))
+            }
+        }
+    })
+}
+
+pub(super) fn emit_store(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    access: Access,
+    value: ValueId,
+) -> Result<(), String> {
+    let want = kind_of(ctx, access.view)?.element();
+    let key = load_value(b, ctx, values, access.index)?;
+    let raw = load_value(b, ctx, values, value)?;
+    let slow = cold_block(b);
+    let merge = b.create_block();
+    let (data, _) = address(b, ctx, access, key, slow)?;
+    let offset = b.ins().ishl_imm_u(key, want.scale());
+    let at = b.ins().iadd(data, offset);
+    want.store(b, raw, at);
+    b.ins().jump(merge, &[]);
+
+    b.switch_to_block(slow);
+    store_through_helper(b, ctx, values, access.array, key, value)?;
+    super::store::drop_home_addrs(ctx);
+    b.ins().jump(merge, &[]);
+
+    b.switch_to_block(merge);
+    Ok(())
+}
+
+pub(super) fn store_through_helper(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    array: ValueId,
+    key: Value,
+    value: ValueId,
+) -> Result<(), String> {
+    let exec_ctx = heap::exec_ctx(ctx);
+    let obj = heap::boxed_value(b, ctx, values, array)?;
+    let (ot, op) = b.ins().isplit(obj);
+    let boxed_key = box_int(b, key);
+    let (kt, kp) = b.ins().isplit(boxed_key);
+    let (vt, vp) = heap::boxed_parts(b, ctx, values, value)?;
+    exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.jit_array_set_fast,
+        &[exec_ctx, ot, op, kt, kp, vt, vp],
+    )?;
+    Ok(())
+}
+
+pub(super) fn emit_length(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    array: ValueId,
+    slow: Block,
+) -> Result<Value, String> {
+    let lay = &ctx.helpers.array_layout;
+    let obj = heap::boxed_value(b, ctx, values, array)?;
+    let payload = emit_array_payload(b, obj, lay, slow);
+    Ok(b.ins().load(
+        types::I64,
+        MemFlagsData::trusted(),
+        payload,
+        lay.elems_len_off as i32,
+    ))
+}

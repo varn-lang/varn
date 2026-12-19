@@ -1,6 +1,6 @@
 use super::range_math::{add_range, apply_cap, header_check, mul_range, sub_range, Check, I64_HI};
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_types::mir::MirProto;
+use vn_types::mir::{MirOp, MirProto};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaTerm};
@@ -13,8 +13,8 @@ pub(super) struct VersionPlan {
     pub entered_midway: bool,
 }
 
-pub(super) fn version_op_ok(mir: &MirProto, op: &SsaOp) -> bool {
-    super::view_invalidation::keeps_views(mir, op) || op.effects().stores_in_place
+fn version_op_ok(mir: &MirProto, op: &MirOp) -> bool {
+    mir.keeps_views(op) || op.source().is_some_and(|op| op.effects().stores_in_place)
 }
 
 pub(super) fn version_plans(
@@ -52,7 +52,9 @@ pub(super) fn version_plans(
                 }
                 let blk = &mir.blocks[b];
                 for inst in &blk.insts {
-                    let (Some(d), SsaOp::Binary { op, lhs, rhs }) = (inst.def(), &inst.op) else {
+                    let (Some(d), Some(SsaOp::Binary { op, lhs, rhs })) =
+                        (inst.def(), inst.op.source())
+                    else {
                         continue;
                     };
                     if mir.value_ty(d) != SlotKind::Int {
@@ -172,14 +174,12 @@ pub(super) fn version_plans(
                     ok = false;
                     break;
                 }
-                if matches!(inst.op, SsaOp::StoreGlobalIdx { .. }) {
+                if matches!(inst.op.source(), Some(SsaOp::StoreGlobalIdx { .. })) {
                     ok = false;
                     break;
                 }
-                if let SsaOp::ArrayGetIndex { object, index }
-                | SsaOp::BytesGetIndex { object, index }
-                | SsaOp::ArraySetIndex { object, index, .. }
-                | SsaOp::BytesSetIndex { object, index, .. } = &inst.op
+                if let MirOp::ElementLoad { view, index, .. }
+                | MirOp::ElementStore { view, index, .. } = &inst.op
                 {
                     if mir.value_ty(*index) != SlotKind::Int {
                         ok = false;
@@ -197,13 +197,13 @@ pub(super) fn version_plans(
                         ok = false;
                         break;
                     }
-                    if dblk[object.0 as usize].is_none_or(|db| body.contains(&db)) {
+                    if dblk[view.0 as usize].is_none_or(|db| body.contains(&db)) {
                         ok = false;
                         break;
                     }
                     elide.insert(*index);
                     arrays
-                        .entry(*object)
+                        .entry(*view)
                         .and_modify(|m| *m = (*m).max(hi + 1))
                         .or_insert(hi + 1);
                 }

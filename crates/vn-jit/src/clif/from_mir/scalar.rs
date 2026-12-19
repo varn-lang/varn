@@ -1,12 +1,13 @@
 use super::scalar_ops::{emit_bin, emit_un};
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
+use vn_types::mir::MirOp;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaUnOp};
 
 use super::{
-    arrays, bytes, call, closures, dynop, exceptions, globals, heap, heapvalue, is_heap,
-    load_value, numeric, Ctx, Out,
+    call, closures, dynop, element, exceptions, globals, heap, heapvalue, is_heap, load_value,
+    numeric, Ctx, Out,
 };
 
 pub(super) fn emit_inst(
@@ -15,7 +16,37 @@ pub(super) fn emit_inst(
     values: &mut [Option<Value>],
     inst: &vn_types::mir::MirInst,
 ) -> Result<Option<Out>, String> {
-    let (op, dest) = (&inst.op, inst.dest);
+    let dest = inst.dest;
+    let op = match &inst.op {
+        MirOp::Source(op) => op,
+        MirOp::ArrayView { array, .. } => {
+            let view = dest.ok_or("from_mir: view without value")?;
+            element::emit_view(b, ctx, values, view, *array)?;
+            return Ok(None);
+        }
+        MirOp::ElementLoad { view, array, index } => {
+            let access = element::Access {
+                view: *view,
+                array: *array,
+                index: *index,
+            };
+            return Ok(Some(element::emit_load(b, ctx, values, access, dest)?));
+        }
+        MirOp::ElementStore {
+            view,
+            array,
+            index,
+            value,
+        } => {
+            let access = element::Access {
+                view: *view,
+                array: *array,
+                index: *index,
+            };
+            element::emit_store(b, ctx, values, access, *value)?;
+            return Ok(None);
+        }
+    };
     if let Some(out) = heapvalue::emit(b, ctx, values, inst)? {
         return Ok(out);
     }
@@ -35,31 +66,22 @@ pub(super) fn emit_inst(
                 b, ctx, values, *operand, *conv,
             )?))
         }
-        SsaOp::ArrayGetIndex { object, index } => {
-            return Ok(Some(arrays::emit_get(
-                b, ctx, values, *object, *index, dest,
-            )?))
-        }
-        SsaOp::BytesGetIndex { object, index } => {
-            return Ok(Some(bytes::emit_get(
-                b, ctx, values, *object, *index, dest,
-            )?))
-        }
         SsaOp::ArraySetIndex {
             object,
             index,
             value,
-        } => {
-            arrays::emit_set(b, ctx, values, *object, *index, *value)?;
-            return Ok(None);
         }
-        SsaOp::BytesSetIndex {
+        | SsaOp::BytesSetIndex {
             object,
             index,
             value,
         } => {
-            bytes::emit_set(b, ctx, values, *object, *index, *value)?;
+            let key = load_value(b, ctx, values, *index)?;
+            element::store_through_helper(b, ctx, values, *object, key, *value)?;
             return Ok(None);
+        }
+        SsaOp::ArrayGetIndex { .. } | SsaOp::BytesGetIndex { .. } => {
+            return Err("from_mir: element load left undecomposed".into())
         }
         SsaOp::IntrinsicCall { object, args, wire } => {
             return Ok(Some(numeric::emit_intrinsic(

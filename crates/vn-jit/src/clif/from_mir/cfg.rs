@@ -232,3 +232,29 @@ pub(super) fn dump(mir: &MirProto) {
         }
     }
 }
+
+pub(super) fn dominates(mir: &MirProto, dominator: usize, block: usize) -> bool {
+    !closure_of(mir, &[mir.entry.0 as usize], |b| b == dominator)[block]
+}
+
+pub(super) fn values_used_across_blocks(mir: &MirProto) -> FxHashSet<ValueId> {
+    let mut defined = vec![None; mir.values.len()];
+    for (b, blk) in mir.blocks.iter().enumerate() {
+        for inst in &blk.insts {
+            if let Some(d) = inst.def() {
+                defined[d.0 as usize] = Some(b);
+            }
+        }
+    }
+    let mut across = FxHashSet::default();
+    for (b, blk) in mir.blocks.iter().enumerate() {
+        for inst in &blk.insts {
+            inst.for_each_use(|v| {
+                if defined[v.0 as usize].is_some_and(|at| at != b) {
+                    across.insert(v);
+                }
+            });
+        }
+    }
+    across
+}

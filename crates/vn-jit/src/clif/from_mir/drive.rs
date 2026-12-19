@@ -2,8 +2,8 @@ use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
 use super::{
-    block, call, cfg, context, entry_plan, exceptions, hoist, induction, osr, pinned, ranges,
-    self_entry, setup, stack_exit, versions, Ctx, Lowered,
+    block, call, cfg, context, entry_plan, exceptions, induction, osr, ranges, self_entry, setup,
+    stack_exit, versions, views, Ctx, Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -43,7 +43,7 @@ pub(in crate::clif) fn try_lower(
         && mir.blocks.iter().any(|blk| {
             blk.insts
                 .iter()
-                .any(|i| matches!(i.op, vn_types::ssa::SsaOp::SelfCall { .. }))
+                .any(|i| matches!(i.op.source(), Some(vn_types::ssa::SsaOp::SelfCall { .. })))
         });
     let signature = match (activation, self_body) {
         (Activation::Native, true) => shape.self_signature(),
@@ -135,8 +135,8 @@ pub(in crate::clif) fn try_lower(
             .blocks
             .iter()
             .flat_map(|blk| &blk.insts)
-            .filter_map(|inst| match (inst.def(), &inst.op) {
-                (Some(d), vn_types::ssa::SsaOp::ConstStr(text)) => {
+            .filter_map(|inst| match (inst.def(), inst.op.source()) {
+                (Some(d), Some(vn_types::ssa::SsaOp::ConstStr(text))) => {
                     VmValue::try_from_sso(text).map(|v| {
                         (
                             d,
@@ -174,8 +174,6 @@ pub(in crate::clif) fn try_lower(
         no_overflow,
         fast_bounds: rustc_hash::FxHashSet::default(),
         elide: std::cell::Cell::new(false),
-        pinned_bodies: Default::default(),
-        emitting_block: std::cell::Cell::new(usize::MAX),
         home_addrs: Default::default(),
         natives: Default::default(),
         scratch,
@@ -209,42 +207,9 @@ pub(in crate::clif) fn try_lower(
         );
     }
     let mut values: Vec<Option<Value>> = vec![None; mir.values.len()];
-    let pins = match kind {
-        CompileKind::Resume(_) => std::collections::BTreeMap::new(),
-        CompileKind::Call | CompileKind::Loops => {
-            let plan = pinned::compute(mir, &reach.preds, &reach.rpo_pos, &reach.reached);
-            *ctx.pinned_bodies.borrow_mut() = plan.bodies;
-            plan.prefill
-        }
-    };
-    super::pinned::trace_pins(proto, &pins);
+    let global_src = views::global_sources(mir);
 
-    let global_src = hoist::global_sources(mir);
-
-    let (loop_headers, loop_bodies) =
-        ranges::loop_sets(mir, &reach.preds, &reach.rpo_pos, &reach.reached);
-    let hoist_at = hoist::plan_hoists(
-        mir,
-        &reach.preds,
-        &reach.reached,
-        &loop_headers,
-        &loop_bodies,
-        ctx.frame.is_some(),
-    );
-    let mut hoist_vars = std::collections::BTreeMap::new();
-    for &(h, slot) in hoist_at.values().flatten() {
-        hoist_vars.entry((h, slot)).or_insert_with(|| {
-            let var = b.declare_var(types::I128);
-            b.declare_var_needs_stack_map(var);
-            var
-        });
-    }
-    let mut hoisted: std::collections::BTreeSet<(usize, u32)> = Default::default();
-    let state = osr::LoopState {
-        loop_bodies: &loop_bodies,
-        hoist_vars: &hoist_vars,
-    };
-    osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &blocks, &state)?;
+    osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &blocks)?;
 
     let plans = version_plans;
     let mut plan_by_pre: std::collections::BTreeMap<usize, usize> =
@@ -253,11 +218,10 @@ pub(in crate::clif) fn try_lower(
         plan_by_pre.entry(pl.preheader).or_insert(idx);
         ctx.fast_bounds.extend(pl.elide.iter().copied());
     }
-    if super::super::trace() && (!plans.is_empty() || !hoist_at.is_empty()) {
+    if super::super::trace() && !plans.is_empty() {
         eprintln!(
-            "clif: versions {} hoists {:?} fn={}",
+            "clif: versions {} fn={}",
             plans.len(),
-            hoist_at,
             proto.name.as_deref().unwrap_or("<module>")
         );
     }
@@ -279,10 +243,6 @@ pub(in crate::clif) fn try_lower(
         rpo_pos: &reach.rpo_pos,
         shape: &shape,
         global_src: &global_src,
-        pins: &pins,
-        hoist_at: &hoist_at,
-        hoist_vars: &hoist_vars,
-        loop_bodies: &loop_bodies,
         landing_live: &landing_live,
         blocks: &blocks,
     };
@@ -305,7 +265,6 @@ pub(in crate::clif) fn try_lower(
                 &ctx,
                 &mut values,
                 &mut emitted,
-                &mut hoisted,
                 &shared,
                 context::VersionSel {
                     plans: &plans,
@@ -325,15 +284,12 @@ pub(in crate::clif) fn try_lower(
             &ctx,
             &mut values,
             &blocks,
-            &mut hoisted,
             &shared,
             context::BlockJob {
                 ssa_idx: i,
                 clif_blk: cb,
                 is_call_entry,
-                do_prefill: true,
                 elide_flag: false,
-                is_clone: false,
                 skip_term: false,
                 rpo_n: n,
                 keep_defs: false,

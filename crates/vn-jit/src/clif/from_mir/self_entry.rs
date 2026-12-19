@@ -60,7 +60,7 @@ pub(super) fn redundant_guards(mir: &MirProto, reach: &Reach) -> FxHashSet<u32> 
     let calls_self = |blk: &vn_types::mir::MirBlock| {
         blk.insts
             .iter()
-            .any(|i| matches!(i.op, SsaOp::SelfCall { .. }))
+            .any(|i| matches!(i.op.source(), Some(SsaOp::SelfCall { .. })))
     };
     let has_call: Vec<bool> = mir.blocks.iter().map(calls_self).collect();
     let mut guarded_in = vec![true; mir.blocks.len()];
@@ -88,7 +88,7 @@ pub(super) fn redundant_guards(mir: &MirProto, reach: &Reach) -> FxHashSet<u32> 
     for &blk in &reach.rpo {
         let mut guarded = guarded_in[blk];
         for inst in &mir.blocks[blk].insts {
-            if matches!(inst.op, SsaOp::SelfCall { .. }) {
+            if matches!(inst.op.source(), Some(SsaOp::SelfCall { .. })) {
                 if guarded {
                     redundant.insert(inst.ip);
                 }

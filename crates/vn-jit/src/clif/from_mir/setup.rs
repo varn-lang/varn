@@ -58,7 +58,7 @@ pub(super) fn prepare(
         || mir.blocks.iter().any(|blk| {
             blk.insts
                 .iter()
-                .any(|i| matches!(i.op, SsaOp::This) || needs_frame(mir, &i.op))
+                .any(|i| matches!(i.op.source(), Some(SsaOp::This)) || needs_frame(mir, &i.op))
                 || matches!(blk.term, vn_types::ssa::SsaTerm::Throw(_))
         }));
     let frame_aware = activation == Activation::Framed || !frameless;
@@ -87,7 +87,7 @@ pub(super) fn landing_maps(mir: &MirProto) -> Result<(LandingLive, LandingError)
     }
     for (h, blk) in mir.blocks.iter().enumerate() {
         for inst in &blk.insts {
-            if let vn_types::ssa::SsaOp::CatchParam = &inst.op {
+            if let Some(vn_types::ssa::SsaOp::CatchParam) = inst.op.source() {
                 let value = inst.dest.ok_or("from_mir: catch value without dest")?;
                 landing_error.insert(h, value);
             }

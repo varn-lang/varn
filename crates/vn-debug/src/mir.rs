@@ -2,7 +2,7 @@ use std::fmt::Write;
 
 use vn_compiler::dump::{inst_kind, terminator};
 use vn_types::chunk::PoolEntry;
-use vn_types::mir::MirProto;
+use vn_types::mir::{MirOp, MirProto};
 use vn_types::FunctionProto;
 
 pub fn render_mir(entry: &FunctionProto) -> String {
@@ -36,7 +36,22 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
             .collect();
         let _ = writeln!(out, "  b{index}({}):", params.join(", "));
         for inst in &block.insts {
-            let text = inst_kind(&inst.op);
+            let text = match &inst.op {
+                MirOp::Source(op) => inst_kind(op),
+                MirOp::ArrayView { array, kind } => format!("view v{} {kind:?}", array.0),
+                MirOp::ElementLoad { view, array, index } => {
+                    format!("load v{}[v{}] of v{}", view.0, index.0, array.0)
+                }
+                MirOp::ElementStore {
+                    view,
+                    array,
+                    index,
+                    value,
+                } => format!(
+                    "store v{}[v{}] = v{} of v{}",
+                    view.0, index.0, value.0, array.0
+                ),
+            };
             let _ = match inst.dest {
                 Some(dest) => writeln!(
                     out,

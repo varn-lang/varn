@@ -1,9 +1,11 @@
-use super::numeric;
 use super::Ctx;
-use vn_types::mir::MirProto;
+use vn_types::mir::{MirOp, MirProto};
 use vn_types::ssa::SsaOp;
 
-pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &SsaOp) -> bool {
+pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &MirOp) -> bool {
+    let Some(op) = op.source() else {
+        return false;
+    };
     if let SsaOp::SelfCall { .. } = op {
         return ctx.frame.is_some();
     }
@@ -37,7 +39,12 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &SsaOp) -> bool {
     )
 }
 
-pub(super) fn needs_frame(mir: &MirProto, op: &SsaOp) -> bool {
+pub(super) fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
+    let op = match op {
+        MirOp::Source(op) => op,
+        MirOp::ArrayView { .. } => return false,
+        MirOp::ElementLoad { .. } | MirOp::ElementStore { .. } => return true,
+    };
     matches!(
         op,
         SsaOp::Call { .. }
@@ -91,5 +98,5 @@ pub(super) fn needs_frame(mir: &MirProto, op: &SsaOp) -> bool {
             | SsaOp::GenSave
             | SsaOp::GenRestore
     ) || matches!(op, SsaOp::Convert { operand, conv }
-        if !numeric::is_inline_convert(mir, *operand, *conv))
+        if !mir.is_inline_convert(*operand, *conv))
 }

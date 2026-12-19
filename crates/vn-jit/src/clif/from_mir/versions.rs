@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::mir::MirProto;
-use vn_types::ssa::{SsaTerm, ValueId};
+use vn_types::ssa::SsaTerm;
 
 use super::block::lower_block;
 use super::context::{BlockJob, Shared, VersionSel};
@@ -70,10 +70,10 @@ pub(super) fn emit_version_guard(
 ) -> Result<(), String> {
     use cranelift_codegen::ir::condcodes::IntCC;
     let mut ok = b.ins().iconst(types::I64, 1);
-    for (object, need) in &plan.guards {
+    for (view, need) in &plan.guards {
         let view = ctx
             .views
-            .of(*object)
+            .element(*view)
             .ok_or("from_mir: version guard without array view")?;
         let len_v = b.use_var(view.len);
         let need_v = b.ins().iconst(types::I64, *need as i64);
@@ -103,61 +103,28 @@ pub(super) fn lower_versioned(
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     emitted: &mut [bool],
-    hoisted: &mut std::collections::BTreeSet<(usize, u32)>,
     shared: &Shared<'_>,
     sel: VersionSel<'_>,
 ) -> Result<(), String> {
     emitted[sel.i] = true;
-    let gobjs: Vec<ValueId> = sel.plans[sel.pi].guards.iter().map(|(o, _)| *o).collect();
-    if !gobjs
-        .iter()
-        .all(|o| values[o.0 as usize].is_some() || ctx.carried.contains_key(o))
-    {
-        let cb = shared.blocks[sel.i].expect("block created");
-        return lower_block(
-            b,
-            ctx,
-            values,
-            shared.blocks,
-            hoisted,
-            shared,
-            BlockJob {
-                ssa_idx: sel.i,
-                clif_blk: cb,
-                is_call_entry: sel.i == sel.entry,
-                do_prefill: true,
-                elide_flag: false,
-                is_clone: false,
-                skip_term: false,
-                rpo_n: sel.n,
-                keep_defs: false,
-            },
-        )
-        .map_err(|e| format!("{e} [bloque {}]", sel.i));
-    }
     let cb = shared.blocks[sel.i].expect("block created");
     lower_block(
         b,
         ctx,
         values,
         shared.blocks,
-        hoisted,
         shared,
         BlockJob {
             ssa_idx: sel.i,
             clif_blk: cb,
             is_call_entry: sel.i == sel.entry,
-            do_prefill: true,
             elide_flag: false,
-            is_clone: false,
             skip_term: true,
             rpo_n: sel.n,
             keep_defs: true,
         },
     )
     .map_err(|e| format!("{e} [preheader {} del plan {}]", sel.i, sel.pi))?;
-    super::pinned::prefill(b, ctx, values, &gobjs)
-        .map_err(|e| format!("{e} [prefill del plan {}]", sel.pi))?;
     emit_version_guard(
         b,
         ctx,
@@ -181,15 +148,12 @@ pub(super) fn lower_versioned(
             ctx,
             &mut fast_values,
             &sel.vmaps[sel.pi].fast_view,
-            hoisted,
             shared,
             BlockJob {
                 ssa_idx: ssa_b,
                 clif_blk: fast_blk,
                 is_call_entry: false,
-                do_prefill: false,
                 elide_flag: true,
-                is_clone: true,
                 skip_term: false,
                 rpo_n: sel.n,
                 keep_defs: false,
@@ -212,15 +176,12 @@ pub(super) fn lower_versioned(
             ctx,
             &mut slow_values,
             &sel.vmaps[sel.pi].slow_view,
-            hoisted,
             shared,
             BlockJob {
                 ssa_idx: ssa_b,
                 clif_blk: slow_blk,
                 is_call_entry: false,
-                do_prefill: false,
                 elide_flag: false,
-                is_clone: true,
                 skip_term: false,
                 rpo_n: sel.n,
                 keep_defs: false,

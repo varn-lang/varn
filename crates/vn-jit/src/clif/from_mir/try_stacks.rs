@@ -30,10 +30,10 @@ fn replay_try_inst(
     stack: &mut Vec<usize>,
     inst: &vn_types::mir::MirInst,
 ) -> Option<()> {
-    if let vn_types::ssa::SsaOp::Try { .. } = &inst.op {
+    if let Some(vn_types::ssa::SsaOp::Try { .. }) = inst.op.source() {
         let e = mir.catch_at(inst.try_landing()?.ip as usize)?;
         stack.push(e.block.0 as usize);
-    } else if matches!(&inst.op, vn_types::ssa::SsaOp::PopTry) {
+    } else if matches!(inst.op.source(), Some(vn_types::ssa::SsaOp::PopTry)) {
         stack.pop()?;
     }
     Some(())
