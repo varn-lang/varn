@@ -162,7 +162,13 @@ Hechas juntas, porque las pasadas del traductor leían las instrucciones compues
 
 La suite de integración no detecta que una función deje de compilar: con `ArrayView` rechazado pasaba en las seis configuraciones mientras `matrix` corría interpretado. Cada cambio del traductor se comprueba además con `vn inspect machine` sobre los benchmarks y los tests (cero rechazos).
 
-Falta de la fase 3: las pasadas de rango, redundancia y versionado siguen en el traductor; los campos siguen compuestos.
+Las pasadas de rango, pasos acotados y versionado ya se calculan en `vn-compiler/src/mir/ranges` y viajan en `MirProto.facts`. El reenvío de lecturas de campo es `mir::forward_fields` (`MirOp::Forward`); al moverlo se vio que el anterior devolvía el valor viejo cuando la escritura llegaba por otro alias de la instancia.
+
+Medido y descartado: sacar aritmética invariante de los bucles en el MIR no cambia el código, porque Cranelift ya lo hace.
+
+El bucle interno de `matrix` queda en 23 instrucciones, no en 12. Sobra el tráfico a pila que introducen las entradas OSR (cada stub añade una segunda definición a las variables del bucle) y la suma comprobada: Cranelift funde la bandera con el salto en `uadd`, `umul` y `smul`, pero no en `sadd` ni `ssub`.
+
+Falta de la fase 3: los campos siguen compuestos (la base de la instancia se cachea en el traductor).
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
