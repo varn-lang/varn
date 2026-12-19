@@ -1,6 +1,6 @@
 # Spec: MIR, el IR tipado entre el compilador y el backend
 
-Estado: propuesta. Base: `cf37564e4`. Medidas: [auditoria-jit.md](auditoria-jit.md).
+Estado: en curso en la rama `mir`. Base: `cf37564e4`. Medidas: [auditoria-jit.md](auditoria-jit.md).
 
 ## 1. Problema
 
@@ -127,3 +127,32 @@ Go, Dart, .NET (RyuJIT), Swift (SIL) y Rust (MIR) representan las comprobaciones
 ## 8. Independiente de esta spec
 
 `sealed_element` clona un `TypeDesc` en cada operación de `Map`/`Set` (`vn-vm/src/heap/structs.rs:122`). Se arregla aparte, ya.
+
+## 9. Avance
+
+| Hecho | Commit |
+|---|---|
+| `sealed_element` comparte el descriptor (`word_freq` ~39 → ~32 ms) | `perf(vn-vm)` |
+| Fase 0: el "% compilado" del perfil cuenta los prólogos (`fib` 52 → 100 %) | `fix(vn-jit-image)` |
+| Fase 1: tabla única de efectos, `SsaOp::effects()`; bytecode y código máquina idénticos | `refactor(ssa)` |
+
+Falta de la fase 0: `vn inspect mir` e instrucciones por bucle. Falta de la fase 1: tipos completos, `MirProto` en lugar de `SsaProto` y verificador.
+
+La tabla de efectos describe lo que hoy hace cada emisor (`removable`, `keeps_globals`, `views`, `stores_in_place`). Pasa a los conjuntos de lectura y escritura de la sección 3.3 cuando las instrucciones se descompongan en la fase 2.
+
+### Línea base (instrucciones de máquina, `vn inspect machine`)
+
+| Programa | Funciones | Instrucciones | Bytes |
+|---|--:|--:|--:|
+| http_routing | 29 | 39 784 | 222 592 |
+| str_ops | 15 | 19 233 | 108 704 |
+| generator | 9 | 9 931 | 55 392 |
+| json_api_payloads | 1 | 4 848 | 29 584 |
+| polymorphism | 10 | 3 668 | 20 752 |
+| dto | 3 | 2 690 | 15 360 |
+| matrix | 2 | 2 738 | 15 712 |
+| class_fields | 2 | 758 | 4 288 |
+
+### Decisión sobre la pregunta 3
+
+El MIR se genera al compilar y se serializa donde hoy va `SsaProto`: la clave de la caché y el compilador en segundo plano ya trabajan sobre esos bytes.
