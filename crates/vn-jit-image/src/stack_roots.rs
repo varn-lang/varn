@@ -50,7 +50,7 @@ pub fn locate(address: usize) -> Option<CodeLocation> {
     }
     let offset = (address - start) as u32;
     let at = range.locations.partition_point(|(from, _)| *from <= offset);
-    let (_, ip) = range.locations.get(at.checked_sub(1)?)?;
+    let (_, ip) = range.locations.get(at.saturating_sub(1))?;
     Some(CodeLocation {
         owner: range.owner,
         ip: *ip,
