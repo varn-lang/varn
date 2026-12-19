@@ -18,7 +18,7 @@ function drive(): int {
     const q = new Cell(1)
     const cells: Cell[] = [p, p, q]
     let total = 0
-    for (let i = 0; i < 20000; i++) {
+    for(let i = 0; i < 20000; i++) {
         p.x = 1
         total = writeThroughAlias(cells[i % 2], cells[1 - (i % 2)])
     }
