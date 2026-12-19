@@ -24,20 +24,28 @@ pub(crate) fn block_successors(block: &Block) -> Vec<BlockId> {
     succs
 }
 
-pub(crate) fn reverse_postorder(func: &SsaFunc) -> Vec<BlockId> {
-    let n = func.blocks.len();
-    let succs: Vec<Vec<BlockId>> = func.blocks.iter().map(block_successors).collect();
-    let mut visited = vec![false; n];
-    let mut post: Vec<BlockId> = Vec::with_capacity(n);
-    let mut stack: Vec<(BlockId, usize)> = vec![(func.entry, 0)];
-    visited[func.entry.0 as usize] = true;
+fn successor_table(func: &SsaFunc) -> Vec<Vec<usize>> {
+    func.blocks
+        .iter()
+        .map(|block| {
+            block_successors(block)
+                .into_iter()
+                .map(|b| b.0 as usize)
+                .collect()
+        })
+        .collect()
+}
+
+fn order(succs: &[Vec<usize>], entry: usize) -> Vec<usize> {
+    let mut visited = vec![false; succs.len()];
+    let mut post = Vec::with_capacity(succs.len());
+    let mut stack = vec![(entry, 0)];
+    visited[entry] = true;
     while let Some((block, next)) = stack.pop() {
-        let out = &succs[block.0 as usize];
-        if next < out.len() {
+        if let Some(&succ) = succs[block].get(next) {
             stack.push((block, next + 1));
-            let succ = out[next];
-            if !visited[succ.0 as usize] {
-                visited[succ.0 as usize] = true;
+            if !visited[succ] {
+                visited[succ] = true;
                 stack.push((succ, 0));
             }
         } else {
@@ -49,17 +57,17 @@ pub(crate) fn reverse_postorder(func: &SsaFunc) -> Vec<BlockId> {
 }
 
 fn intersect(
-    idom: &[Option<BlockId>],
+    idom: &[Option<usize>],
     rpo_index: &[usize],
-    mut a: BlockId,
-    mut b: BlockId,
-) -> Option<BlockId> {
+    mut a: usize,
+    mut b: usize,
+) -> Option<usize> {
     while a != b {
-        while rpo_index[a.0 as usize] > rpo_index[b.0 as usize] {
-            a = idom[a.0 as usize]?;
+        while rpo_index[a] > rpo_index[b] {
+            a = idom[a]?;
         }
-        while rpo_index[b.0 as usize] > rpo_index[a.0 as usize] {
-            b = idom[b.0 as usize]?;
+        while rpo_index[b] > rpo_index[a] {
+            b = idom[b]?;
         }
     }
     Some(a)
@@ -67,24 +75,34 @@ fn intersect(
 
 impl DomTree {
     pub(crate) fn compute(func: &SsaFunc) -> Result<Self, crate::OptError> {
-        let n = func.blocks.len();
-        let rpo = reverse_postorder(func);
+        Self::of_graph(&successor_table(func), func.entry.0 as usize)
+    }
+
+    pub(crate) fn of_graph(succs: &[Vec<usize>], entry: usize) -> Result<Self, crate::OptError> {
+        let n = succs.len();
+        let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for (block, out) in succs.iter().enumerate() {
+            for &succ in out {
+                preds[succ].push(block);
+            }
+        }
+        let rpo = order(succs, entry);
         let mut rpo_index = vec![usize::MAX; n];
         for (i, &b) in rpo.iter().enumerate() {
-            rpo_index[b.0 as usize] = i;
+            rpo_index[b] = i;
         }
-        let mut idom: Vec<Option<BlockId>> = vec![None; n];
-        idom[func.entry.0 as usize] = Some(func.entry);
+        let mut idom: Vec<Option<usize>> = vec![None; n];
+        idom[entry] = Some(entry);
         let mut changed = true;
         while changed {
             changed = false;
             for &b in &rpo {
-                if b == func.entry {
+                if b == entry {
                     continue;
                 }
-                let mut candidate: Option<BlockId> = None;
-                for &p in &func.blocks[b.0 as usize].preds {
-                    if idom[p.0 as usize].is_none() {
+                let mut candidate: Option<usize> = None;
+                for &p in &preds[b] {
+                    if idom[p].is_none() {
                         continue;
                     }
                     candidate = Some(match candidate {
@@ -98,25 +116,25 @@ impl DomTree {
                         }
                     });
                 }
-                if candidate.is_some() && idom[b.0 as usize] != candidate {
-                    idom[b.0 as usize] = candidate;
+                if candidate.is_some() && idom[b] != candidate {
+                    idom[b] = candidate;
                     changed = true;
                 }
             }
         }
         let mut children: Vec<Vec<u32>> = vec![Vec::new(); n];
         for (b, parent) in idom.iter().enumerate() {
-            if let Some(parent) = parent
-                && parent.0 as usize != b
+            if let Some(parent) = *parent
+                && parent != b
             {
-                children[parent.0 as usize].push(b as u32);
+                children[parent].push(b as u32);
             }
         }
         let mut tin = vec![UNREACHED; n];
         let mut tout = vec![UNREACHED; n];
         let mut clock = 0u32;
-        let mut stack: Vec<(u32, usize)> = vec![(func.entry.0, 0)];
-        tin[func.entry.0 as usize] = clock;
+        let mut stack: Vec<(u32, usize)> = vec![(entry as u32, 0)];
+        tin[entry] = clock;
         clock += 1;
         while let Some((block, next)) = stack.pop() {
             if let Some(&child) = children[block as usize].get(next) {

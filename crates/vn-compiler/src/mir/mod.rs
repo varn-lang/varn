@@ -11,9 +11,12 @@ use vn_types::ssa::{SsaTerm, ValueId};
 mod entries;
 mod lower;
 mod ty;
+mod verify;
 mod why_not;
 
 use lower::project_inst;
+
+pub(crate) use verify::verify;
 
 pub(crate) struct Emitted<'a> {
     pub reg: &'a [u8],
