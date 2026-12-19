@@ -39,6 +39,9 @@ pub enum MirOp {
         index: ValueId,
         value: ValueId,
     },
+    Forward {
+        value: ValueId,
+    },
 }
 
 impl MirOp {
@@ -46,9 +49,10 @@ impl MirOp {
     pub fn source(&self) -> Option<&SsaOp> {
         match self {
             MirOp::Source(op) => Some(op),
-            MirOp::ArrayView { .. } | MirOp::ElementLoad { .. } | MirOp::ElementStore { .. } => {
-                None
-            }
+            MirOp::ArrayView { .. }
+            | MirOp::ElementLoad { .. }
+            | MirOp::ElementStore { .. }
+            | MirOp::Forward { .. } => None,
         }
     }
 
@@ -56,6 +60,7 @@ impl MirOp {
         match self {
             MirOp::Source(op) => op.for_each_use(f),
             MirOp::ArrayView { array, .. } => f(*array),
+            MirOp::Forward { value } => f(*value),
             MirOp::ElementLoad { view, array, index } => {
                 f(*view);
                 f(*array);
@@ -97,9 +102,10 @@ impl MirProto {
                     }
                 }
             },
-            MirOp::ArrayView { .. } | MirOp::ElementLoad { .. } | MirOp::ElementStore { .. } => {
-                true
-            }
+            MirOp::ArrayView { .. }
+            | MirOp::ElementLoad { .. }
+            | MirOp::ElementStore { .. }
+            | MirOp::Forward { .. } => true,
         }
     }
 

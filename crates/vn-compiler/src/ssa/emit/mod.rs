@@ -206,6 +206,7 @@ pub(crate) fn emit_function_meta(
     let mir_proto = match crate::mir::project(&ssa, &emitted, f.has_this, &f.name, &scope.tir.types)
     {
         Ok(mut p) => {
+            crate::mir::forward_fields(&mut p);
             crate::mir::place_views(&mut p)?;
             crate::mir::prove(&mut p);
             crate::mir::verify(&p).map_err(|why| {

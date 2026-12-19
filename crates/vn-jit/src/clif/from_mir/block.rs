@@ -7,7 +7,7 @@ use super::context::{BlockJob, Shared};
 use super::frame_policy::may_push_frame;
 use super::{cfg, exceptions, heap, scalar, store, term, Ctx};
 use vn_jit_image::Activation;
-use vn_types::ssa::{BlockId, ValueId};
+use vn_types::ssa::BlockId;
 
 pub(super) fn lower_block(
     b: &mut FunctionBuilder,
@@ -76,14 +76,6 @@ pub(super) fn lower_block(
     }
 
     let old_elide = ctx.elide.replace(job.elide_flag);
-    let mut fwd: std::collections::BTreeMap<(ValueId, u16), ValueId> = Default::default();
-    let canon = |o: ValueId| -> ValueId {
-        shared
-            .global_src
-            .get(&o)
-            .map(|s| ValueId(0x8000_0000u32 | s))
-            .unwrap_or(o)
-    };
     let polls = |target: BlockId| {
         shared.rpo_pos[target.0 as usize] <= shared.rpo_pos[job.ssa_idx]
             && cfg::loop_may_collect(shared.mir, shared.preds, target.0 as usize, job.ssa_idx)
@@ -98,16 +90,6 @@ pub(super) fn lower_block(
             ),
     );
     for inst in &blk.insts {
-        if let Some(vn_types::ssa::SsaOp::GetFixedField { object, slot, .. }) = inst.op.source() {
-            let k = (canon(*object), *slot);
-            if let (Some(d), Some(&src)) = (inst.def(), fwd.get(&k))
-                && ctx.mir.value_ty(d) == ctx.mir.value_ty(src)
-            {
-                let v = store::load_value(b, ctx, values, src)?;
-                store::define(b, ctx, values, d, v);
-                continue;
-            }
-        }
         if let (Some(vn_types::ssa::SsaOp::Call { .. }), Some(d)) = (inst.op.source(), inst.def())
             && ctx.fused_awaits.contains_key(&d)
         {
@@ -127,6 +109,12 @@ pub(super) fn lower_block(
         if super::frame_policy::may_push_frame(ctx, &inst.op) {
             super::exceptions::note_site(b, ctx);
         }
+        if let vn_types::mir::MirOp::Forward { value } = inst.op {
+            let forwarded = store::load_value(b, ctx, values, value)?;
+            if let Some(dest) = inst.def() {
+                store::define(b, ctx, values, dest, forwarded);
+            }
+        }
         match scalar::emit_inst(b, ctx, values, inst)? {
             Some(out) => store::land(b, ctx, values, inst.def(), out)?,
             None if inst.def().is_some() && inst.op.source().is_some() => {
@@ -141,24 +129,9 @@ pub(super) fn lower_block(
             let boxed = heap::boxed_value(b, ctx, values, d)?;
             store::home_store(b, ctx, ctx.mir.reg(d), boxed)?;
         }
-        if let Some(vn_types::ssa::SsaOp::GetFixedField { object, slot, .. }) = inst.op.source() {
-            if let Some(d) = inst.def() {
-                fwd.insert((canon(*object), *slot), d);
-            }
-        } else if let Some(vn_types::ssa::SsaOp::SetFixedField {
-            object,
-            value,
-            slot,
-            ..
-        }) = inst.op.source()
-        {
-            fwd.insert((canon(*object), *slot), *value);
-        } else if let Some(vn_types::ssa::SsaOp::StoreGlobalIdx { slot, .. }) = inst.op.source() {
-            let g = 0x8000_0000u32 | slot;
-            fwd.retain(|k, _| k.0 .0 != g);
+        if let Some(vn_types::ssa::SsaOp::StoreGlobalIdx { slot, .. }) = inst.op.source() {
             ctx.views.invalidate_global(b, *slot);
         } else if !shared.mir.keeps_views(&inst.op) {
-            fwd.clear();
             ctx.views.clear_instances(b);
         }
         if may_push_frame(ctx, &inst.op) {

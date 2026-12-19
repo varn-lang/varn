@@ -19,6 +19,7 @@ pub(super) fn emit_inst(
     let dest = inst.dest;
     let op = match &inst.op {
         MirOp::Source(op) => op,
+        MirOp::Forward { .. } => return Ok(None),
         MirOp::ArrayView { array, .. } => {
             let view = dest.ok_or("from_mir: view without value")?;
             element::emit_view(b, ctx, values, view, *array)?;

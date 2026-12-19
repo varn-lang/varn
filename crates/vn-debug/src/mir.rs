@@ -38,6 +38,7 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
         for inst in &block.insts {
             let text = match &inst.op {
                 MirOp::Source(op) => inst_kind(op),
+                MirOp::Forward { value } => format!("forward v{}", value.0),
                 MirOp::ArrayView { array, kind } => format!("view v{} {kind:?}", array.0),
                 MirOp::ElementLoad { view, array, index } => {
                     format!("load v{}[v{}] of v{}", view.0, index.0, array.0)

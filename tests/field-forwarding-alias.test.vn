@@ -1,0 +1,32 @@
+import { describe, it, expect } from "std:test";
+
+class Cell {
+    mut x: int
+    constructor(x: int) {
+        this.x = x
+    }
+}
+
+function writeThroughAlias(a: Cell, b: Cell): int {
+    const first = a.x
+    b.x = first + 1
+    return a.x * 100 + first
+}
+
+function drive(): int {
+    const p = new Cell(1)
+    const q = new Cell(1)
+    const cells: Cell[] = [p, p, q]
+    let total = 0
+    for (let i = 0; i < 20000; i++) {
+        p.x = 1
+        total = writeThroughAlias(cells[i % 2], cells[1 - (i % 2)])
+    }
+    return total
+}
+
+await describe("field forwarding", async () => {
+    await it("sees a write through every alias of the instance", async () => {
+        expect(drive()).toBe(201);
+    });
+});

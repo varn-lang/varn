@@ -1,7 +1,6 @@
 use cranelift_codegen::ir::{Block, FuncRef, Value};
 use cranelift_codegen::isa::CallConv;
 use rustc_hash::{FxHashMap, FxHashSet};
-use std::collections::BTreeMap;
 use vn_types::mir::MirProto;
 use vn_types::register_meta::FrameLayout;
 use vn_types::ssa::ValueId;
@@ -105,7 +104,6 @@ pub(super) struct Shared<'a> {
     pub rpo: &'a [usize],
     pub rpo_pos: &'a [usize],
     pub shape: &'a NativeShape,
-    pub global_src: &'a BTreeMap<ValueId, u32>,
     pub landing_live: &'a LandingLive,
     pub blocks: &'a [Option<Block>],
 }

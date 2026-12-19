@@ -22,7 +22,7 @@ pub(crate) struct Views {
 pub(crate) const GLOBAL_CANON_BIT: u32 = 0x8000_0000;
 pub(crate) const THIS_CANON: u32 = 0x4000_0000;
 
-pub(super) fn global_sources(mir: &MirProto) -> BTreeMap<ValueId, u32> {
+fn global_sources(mir: &MirProto) -> BTreeMap<ValueId, u32> {
     let mut sources = BTreeMap::new();
     for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
         if let (Some(d), Some(SsaOp::LoadGlobalIdx(slot))) = (inst.def(), inst.op.source()) {

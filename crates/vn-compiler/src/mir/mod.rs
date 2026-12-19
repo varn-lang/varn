@@ -9,6 +9,7 @@ use vn_types::mir::{MirBlock, MirProto, MirValue};
 use vn_types::ssa::{SsaTerm, ValueId};
 
 mod entries;
+mod forward;
 mod lower;
 mod ranges;
 mod ty;
@@ -18,6 +19,7 @@ mod why_not;
 
 use lower::project_inst;
 
+pub(crate) use forward::forward_fields;
 pub(crate) use ranges::prove;
 pub(crate) use verify::verify;
 pub(crate) use views::place_views;

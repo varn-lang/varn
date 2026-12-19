@@ -4,7 +4,7 @@ use super::super::piece::compile_piece;
 use super::context::VersionPlan;
 use super::{
     block, call, cfg, context, entry_plan, exceptions, osr, self_entry, setup, stack_exit,
-    versions, views, Ctx, Lowered,
+    versions, Ctx, Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -214,7 +214,6 @@ pub(in crate::clif) fn try_lower(
         );
     }
     let mut values: Vec<Option<Value>> = vec![None; mir.values.len()];
-    let global_src = views::global_sources(mir);
 
     osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &blocks)?;
 
@@ -249,7 +248,6 @@ pub(in crate::clif) fn try_lower(
         rpo: &order,
         rpo_pos: &reach.rpo_pos,
         shape: &shape,
-        global_src: &global_src,
         landing_live: &landing_live,
         blocks: &blocks,
     };
