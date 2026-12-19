@@ -149,6 +149,12 @@ El bucle interno de `matrix` cuesta 50 instrucciones por vuelta medidas (no ~27)
 
 La tabla de efectos describe lo que hoy hace cada emisor (`removable`, `keeps_globals`, `views`, `stores_in_place`). Pasa a los conjuntos de lectura y escritura de la sección 3.3 cuando las instrucciones se descompongan en la fase 2.
 
+### Fase 2: lo aprendido
+
+La fase 2 no puede entrar sin la 3. Las pasadas de rango, versionado, `pinned` y `views` del traductor leen `ArrayGetIndex` y `ArraySetIndex`; al descomponer esas instrucciones dejan de ver los accesos, así que sus sustitutas sobre el MIR tienen que llegar en el mismo cambio.
+
+Probado y descartado: que la vista de un array deje `data = len = 0` cuando el almacenamiento no coincide, para que una sola comparación cubra nulo, almacenamiento y rango. La suite pasó en las seis configuraciones y la ejecución mejoró en `array_ops` (~20 %) y `gpu_matmul` (~8 %), pero `matrix` empeoró (~8 % con n=150, ~14 % con n=500) con menos instrucciones por vuelta y sin llamadas a helpers en el perfil. Causa sin identificar; no se integra.
+
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
 | Programa | Funciones | Instrucciones | Bytes |
