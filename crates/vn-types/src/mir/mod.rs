@@ -4,19 +4,20 @@ use crate::register_meta::{SlotClass, SlotKind};
 use crate::ssa::{BlockId, SsaOp, SsaTerm, SsaVar, ValueId};
 
 mod portable;
+mod ty;
 
 pub use portable::PortableMir;
+pub use ty::{MirTy, RefShape};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirValue {
-    pub ty: SlotKind,
-    pub elem: vn_core::ArrayStorage,
+    pub ty: MirTy,
 }
 
 impl MirValue {
     #[inline]
     pub fn class(&self) -> SlotClass {
-        SlotClass::of_kind(self.ty)
+        SlotClass::of_kind(self.ty.slot_kind())
     }
 }
 
@@ -167,12 +168,12 @@ impl MirProto {
 
     #[inline]
     pub fn value_ty(&self, v: ValueId) -> SlotKind {
-        self.values[v.0 as usize].ty
+        self.values[v.0 as usize].ty.slot_kind()
     }
 
     #[inline]
     pub fn elem_storage(&self, v: ValueId) -> vn_core::ArrayStorage {
-        self.values[v.0 as usize].elem
+        self.values[v.0 as usize].ty.element_storage()
     }
 
     #[inline]

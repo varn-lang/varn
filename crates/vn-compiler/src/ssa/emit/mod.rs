@@ -203,7 +203,8 @@ pub(crate) fn emit_function_meta(
         inst_next: &inst_next,
         liveness: &liveness,
     };
-    let mir_proto = match crate::mir::project(&ssa, &emitted, f.has_this, &f.name) {
+    let mir_proto = match crate::mir::project(&ssa, &emitted, f.has_this, &f.name, &scope.tir.types)
+    {
         Ok(p) => vn_types::mir::PortableMir::Available(std::sync::Arc::new(p)),
         Err(why) => vn_types::mir::PortableMir::Unavailable(Arc::from(why)),
     };

@@ -1,7 +1,5 @@
 use std::sync::Arc;
-use vn_core::ArrayStorage;
 use vn_tir::BackendTy;
-use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaOp;
 
 use crate::ssa::ir::{SsaFunc, SsaVar, Terminator};
@@ -12,6 +10,7 @@ use vn_types::ssa::{SsaTerm, ValueId};
 
 mod entries;
 mod lower;
+mod ty;
 mod why_not;
 
 use lower::project_inst;
@@ -57,46 +56,12 @@ impl Captured {
     }
 }
 
-fn element_storage(ty: BackendTy, slot: SlotKind) -> ArrayStorage {
-    match ty {
-        BackendTy::Num(kind) if ArrayStorage::of_num(kind).is_narrow() => {
-            ArrayStorage::of_num(kind)
-        }
-        BackendTy::Num(_)
-        | BackendTy::Unique(..)
-        | BackendTy::Literal(_)
-        | BackendTy::Bool
-        | BackendTy::Char
-        | BackendTy::Str
-        | BackendTy::Bytes
-        | BackendTy::Decimal
-        | BackendTy::BigInt
-        | BackendTy::Class(..)
-        | BackendTy::Record(_)
-        | BackendTy::Array(_)
-        | BackendTy::Map(_, _)
-        | BackendTy::Set(_)
-        | BackendTy::Range(_)
-        | BackendTy::Task(_)
-        | BackendTy::Generator(_)
-        | BackendTy::AsyncGenerator(_)
-        | BackendTy::ClassObject(_)
-        | BackendTy::TaskHandle(_)
-        | BackendTy::Tuple(_)
-        | BackendTy::Enum(..)
-        | BackendTy::Fn(_)
-        | BackendTy::Nullable(_)
-        | BackendTy::Void
-        | BackendTy::Never
-        | BackendTy::Dynamic(_) => slot.array_storage(),
-    }
-}
-
 pub(crate) fn project(
     ssa: &SsaFunc,
     emitted: &Emitted<'_>,
     has_this: bool,
     name: &Arc<str>,
+    types: &vn_tir::TyTable,
 ) -> Result<MirProto, String> {
     let value_tys: Vec<BackendTy> = ssa.values.iter().map(|v| v.ty).collect();
 
@@ -183,12 +148,8 @@ pub(crate) fn project(
     let values = ssa
         .values
         .iter()
-        .map(|v| {
-            let ty = ssa.slot_of_ty(v.ty);
-            MirValue {
-                ty,
-                elem: element_storage(v.ty, ty),
-            }
+        .map(|v| MirValue {
+            ty: ty::mir_ty(v.ty, types, |id| ssa.plain_enums.contains(&id.0)),
         })
         .collect();
 

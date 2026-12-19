@@ -51,7 +51,7 @@ pub(super) fn prepare(
                 | SlotKind::Variant
         )
     };
-    let frameless = !(mir.values.iter().any(|v| is_heap(v.ty))
+    let frameless = !(mir.values.iter().any(|v| is_heap(v.ty.slot_kind()))
         || !proto.param_kinds.iter().all(|k| scalar(*k))
         || !scalar(proto.return_kind)
         || proto.upvalue_count > 0
