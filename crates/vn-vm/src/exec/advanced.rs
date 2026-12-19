@@ -10,7 +10,7 @@ pub(crate) fn held_name(val: VmValue, heap: &Heap) -> String {
         && let Some(desc) = heap.type_desc(held)
         && desc.is_closed()
         && !matches!(
-            desc,
+            *desc,
             vn_core::TypeDesc::Num(_)
                 | vn_core::TypeDesc::Unique { .. }
                 | vn_core::TypeDesc::Instance(_)
@@ -27,7 +27,7 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
     }
     let held = crate::exec::reified::held_type(heap, val);
     if held != 0 {
-        match heap.type_desc(held) {
+        match heap.type_desc(held).as_deref() {
             Some(vn_core::TypeDesc::Num(kind)) => return kind.name(),
             Some(vn_core::TypeDesc::Unique { .. }) => return RuntimeKind::Unique.name(),
             Some(_) | None => {}

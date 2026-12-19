@@ -82,13 +82,14 @@ impl Canon<'_> {
         } else {
             self.receiver
         };
-        let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(source) else {
+        let source = self.heap.type_desc(source);
+        let Some(TypeDesc::Instance(bindings)) = source.as_deref() else {
             return unbound();
         };
         bindings
-            .into_iter()
+            .iter()
             .find(|binding| binding.owner == owner)
-            .and_then(|binding| binding.args.into_iter().nth(index as usize))
+            .and_then(|binding| binding.args.get(index as usize).cloned())
             .unwrap_or_else(unbound)
     }
 

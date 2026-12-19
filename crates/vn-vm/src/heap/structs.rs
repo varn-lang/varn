@@ -75,7 +75,7 @@ type Births = Vec<(Vec<u64>, Birth)>;
 struct TypeTable {
     births: FxHashMap<Box<str>, Births>,
     by_spelling: FxHashMap<String, u32>,
-    distinct: Vec<vn_core::TypeDesc>,
+    distinct: Vec<std::rc::Rc<vn_core::TypeDesc>>,
     homes: FxHashMap<(Box<str>, Box<str>), u32>,
 }
 
@@ -101,7 +101,7 @@ impl TypeTable {
         let at = match self.distinct.iter().position(|d| d.equivalent(&desc)) {
             Some(at) => at,
             None => {
-                self.distinct.push(desc);
+                self.distinct.push(std::rc::Rc::new(desc));
                 self.distinct.len() - 1
             }
         };
@@ -119,7 +119,7 @@ impl Drop for HeapInner {
 }
 
 impl HeapInner {
-    pub(crate) fn type_desc(&self, type_id: u32) -> Option<vn_core::TypeDesc> {
+    pub(crate) fn type_desc(&self, type_id: u32) -> Option<std::rc::Rc<vn_core::TypeDesc>> {
         let at = (type_id as usize).checked_sub(1)?;
         self.types.borrow().distinct.get(at).cloned()
     }

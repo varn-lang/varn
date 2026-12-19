@@ -141,7 +141,7 @@ pub(crate) fn sealed_element(
     let Some(desc) = heap.type_desc(held) else {
         return value;
     };
-    let wanted = match (&desc, position) {
+    let wanted = match (&*desc, position) {
         (TypeDesc::Map(key, _), 0) => key,
         (TypeDesc::Map(_, element), _) => element,
         (TypeDesc::Set(element), _) => element,
@@ -230,8 +230,12 @@ pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
 }
 
 pub(crate) fn merge_type_args(heap: &Heap, outer: VmValue, own: VmValue) -> NativeFnResult {
-    let bindings = |token: VmValue| match token.token_type().and_then(|id| heap.type_desc(id)) {
-        Some(TypeDesc::Instance(bindings)) => bindings,
+    let bindings = |token: VmValue| match token
+        .token_type()
+        .and_then(|id| heap.type_desc(id))
+        .as_deref()
+    {
+        Some(TypeDesc::Instance(bindings)) => bindings.clone(),
         Some(_) | None => Vec::new(),
     };
     let mut merged = bindings(own);
@@ -285,13 +289,14 @@ impl Closing<'_> {
             } else {
                 self.receiver
             };
-            let Some(TypeDesc::Instance(bindings)) = self.heap.type_desc(source) else {
+            let source = self.heap.type_desc(source);
+            let Some(TypeDesc::Instance(bindings)) = source.as_deref() else {
                 return None;
             };
             bindings
-                .into_iter()
+                .iter()
                 .find(|binding| binding.owner == *owner)
-                .and_then(|binding| binding.args.into_iter().nth(*index as usize))
+                .and_then(|binding| binding.args.get(*index as usize).cloned())
         })
     }
 }

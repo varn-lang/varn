@@ -235,7 +235,8 @@ pub(super) fn carries_arguments(
         Some(at) => cx.heap.type_id(at),
         None => v.type_bits(),
     };
-    let Some(TypeDesc::Instance(bindings)) = cx.heap.type_desc(sealed) else {
+    let sealed = cx.heap.type_desc(sealed);
+    let Some(TypeDesc::Instance(bindings)) = sealed.as_deref() else {
         return false;
     };
     let Some(held) = bindings.iter().find(|binding| binding.owner == level) else {
