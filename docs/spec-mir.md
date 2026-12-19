@@ -1,0 +1,129 @@
+# Spec: MIR, el IR tipado entre el compilador y el backend
+
+Estado: propuesta. Base: `cf37564e4`. Medidas: [auditoria-jit.md](auditoria-jit.md).
+
+## 1. Problema
+
+El JIT no recibe el SSA del compilador, sino una proyección hecha después de emitir el bytecode (`vn-compiler/src/ssa/portable`, `SsaProto`). Esa proyección tiene tres defectos:
+
+1. **Aplana los tipos.** `BackendTy` (clase, elemento, nulabilidad) se reduce a `SlotKind`, diez clases de registro, más `ArrayStorage`.
+2. **Esconde el trabajo.** `ArrayGetIndex { object, index }` incluye nulidad, comprobación de almacenamiento, límites y carga. Ningún pass puede sacar del bucle lo que no ve.
+3. **Obliga al JIT a optimizar.** `vn-jit/src/clif/from_ssa` tiene rangos, inducción, hoisting, versionado y vistas (~1 900 líneas) atados a Cranelift.
+
+Además, "qué efectos tiene esta instrucción" se responde en cuatro sitios que pueden discrepar: `dce::is_pure`, `licm::is_transparent`, `view_invalidation::keeps_views` y `range_versioning::version_op_ok`.
+
+## 2. Objetivo
+
+El backend recibe un IR en el que **cada comprobación, carga y llamada es una instrucción tipada con efectos declarados**, ya optimizada. El backend solo traduce, asigna registros y emite.
+
+Promesa verificable: Varn no entrega al backend ninguna comprobación ni conversión que el tipo estático permita eliminar. No se promete igualar a un compilador con vectorización.
+
+### Fuera de alcance
+
+El intérprete y el bytecode, el GC, los generadores sin frame, JSON/CSV y el cambio de backend.
+
+## 3. Diseño
+
+```
+TIR → SSA alto → [passes de alto nivel] ─┬→ bytecode (intérprete)
+                                         └→ lowering → MIR → [passes MIR] → backend
+```
+
+- Los passes actuales sobre SSA alto (`const_fold`, `monomorphize`, `escape`, `fixed_fields`, `generator`, `await_split`) se quedan.
+- `MirProto` **sustituye** a `SsaProto`: datos en `vn-types/src/mir`, lowering y passes en `vn-compiler/src/mir`. No conviven.
+- Se conservan `ip`, registros del intérprete, `secondary_entries` (OSR, resume, catch) y los puntos de resume.
+
+### 3.1 Tipos
+
+```
+MirTy = Int(IntKind) | Float(FloatKind) | Bool | Char
+      | Ref { shape: RefShape, nullable: bool }
+      | Ptr(Elem)          // derivado, nunca raíz de GC
+      | Len
+      | Boxed              // solo lo que el tipo estático no determina
+
+RefShape = Instance(LayoutId) | Array(ArrayStorage) | Str | Bytes
+         | Map | Set | Closure(ShapeId) | Any
+```
+
+`LayoutId` indexa una tabla local del proto, descrita con nombres portables y offsets (Ley 2).
+
+### 3.2 Instrucciones
+
+| Familia | Instrucciones |
+|---|---|
+| Comprobación | `NullCheck`, `BoundsCheck`, `StorageGuard`, `ShapeGuard`, `AddOv`/`SubOv`/`MulOv`, `DivCheck` |
+| Memoria | `ArrayData`, `ArrayLen`, `Load`, `Store`, `WriteBarrier` |
+| Asignación | `Alloc`, `InitField` |
+| Control de runtime | `Safepoint`, `CallDirect`, `CallVirtual`, `CallClosure`, `CallHelper` |
+| Representación | `Box`, `Unbox` |
+
+Una comprobación que falla salta a un bloque frío explícito, compartido por función.
+
+### 3.3 Efectos
+
+Una sola tabla, `MirOp::effects()`, con `match` exhaustivo (Ley 7):
+
+```
+Effects { reads: MemSet, writes: MemSet, may_gc, may_throw, may_resize }
+MemSet ⊂ { Globals, Fields(LayoutId), Elements(ArrayStorage), ArrayHeader, Captured }
+```
+
+Todos los passes la consultan. Sustituye a los cuatro predicados de la sección 1.
+
+### 3.4 Invariantes del verificador
+
+Se ejecuta tras cada pass en builds de prueba y con `VN_CLIF_VERIFY`.
+
+1. Todo uso está dominado por su definición y los tipos cuadran en cada instrucción.
+2. Un `Ptr` o `Len` no vive a través de una instrucción con `may_gc` o `may_resize`; se vuelve a derivar.
+3. Un `Load`/`Store` indexado tiene un `BoundsCheck` que lo domina, o la prueba del pass que lo quitó.
+4. Toda `Ref` viva en un `Safepoint` o llamada está en el stack map.
+5. Determinismo: mismo fuente, mismos bytes de MIR (Ley 4).
+
+### 3.5 Passes
+
+En este orden, hasta punto fijo: simplificación de CFG, inlining, GVN, eliminación de redundancias (`NullCheck`, `StorageGuard`, `ShapeGuard`), rangos y eliminación de `BoundsCheck`/desbordamiento, LICM, reducción de fuerza, versionado de bucles, DCE.
+
+## 4. Fases
+
+Cada fase deja un solo camino. La 1 cambia el contenedor sin cambiar el comportamiento; las siguientes descomponen una familia de instrucciones por commit y borran en ese commit la lógica equivalente del JIT.
+
+| # | Entrega | Se borra | Aceptación |
+|---|---|---|---|
+| 0 | Instrumentos: `vn inspect mir`, instrucciones por bucle, corregir el "% compilado" del perfil en recursión | — | Línea base registrada |
+| 1 | `MirProto` con tipos completos, tabla de efectos y verificador; ops aún de alto nivel | `SsaProto`, `portable/`, los cuatro predicados | Bytecode idéntico; suite verde; sin regresión |
+| 2 | Arrays, bytes y campos descompuestos | Los emisores compuestos de `from_ssa` | Sin regresión; el MIR muestra cada comprobación |
+| 3 | Passes de redundancia, rangos, LICM y versionado sobre MIR | `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned`, `branch_facts` | Bucle interno de `matrix`: de ~27 a ≤ 12 instrucciones |
+| 4 | Llamadas, asignación y caminos fríos en MIR | Lógica de llamada duplicada; `convert` y `jit_note_slow_call` en línea | `http_routing`: −30 % de instrucciones y de tiempo de compilación |
+| 5 | Inlining sobre MIR | El inlining de `from_tir` si queda cubierto | `class_fields` y `polymorphism` con mejora medida |
+| 6 | Construcción de cadenas y `push` en línea | `jit_build_str`, `jit_array_push` | `gc_alloc`, `dto`: mejora medida; si no la hay, no entra (Ley 22) |
+
+### Verificación de cada commit
+
+- `vn test "tests/*.test.vn"` con y sin JIT, `VN_GC_STRESS=64`, `VN_JIT_SYNC=1 VN_JIT_TIER=1 VN_JIT_OSR=2` y `VN_JIT_CACHE=verify`.
+- Benchmarks con binarios alternados; ninguno empeora más de un 2 % sin explicación.
+- Al cerrar cada fase, `verify.ps1` completo.
+- Archivos de menos de 400 líneas.
+
+## 5. Coste y riesgos
+
+- **Tamaño:** toca la mayor parte de `from_ssa` (~10 800 líneas). Es el refactor más grande del backend.
+- **Formatos:** cambian la caché de código, los artefactos y la std sellada; se sube su versión.
+- **Compilación:** un IR más explícito es más largo y hay un nivel más. Se mide en cada fase; el límite es no superar el tiempo de compilación de la línea base.
+- **GC:** un `Ptr` mal tratado corrompe memoria. El invariante 2 se implementa en la fase 1, antes de que exista el primer `Ptr`.
+
+## 6. Preguntas a resolver en la fase 0
+
+1. ¿Qué operaciones mueven o redimensionan memoria que hoy asume `views`?
+2. ¿Qué parte de las ICs (formas no conocidas estáticamente) queda como `CallHelper`?
+3. ¿El lowering se hace al compilar y se serializa el MIR, o se serializa el SSA alto y se baja en el hilo del JIT?
+4. ¿Cuánto del versionado actual sigue siendo necesario tras la eliminación de rangos?
+
+## 7. Referencia en otros compiladores
+
+Go, Dart, .NET (RyuJIT), Swift (SIL) y Rust (MIR) representan las comprobaciones de límites o de nulidad como operaciones propias del IR y las eliminan con passes. Se adopta eso, sin copiar sus modelos de objetos.
+
+## 8. Independiente de esta spec
+
+`sealed_element` clona un `TypeDesc` en cada operación de `Map`/`Set` (`vn-vm/src/heap/structs.rs:122`). Se arregla aparte, ya.
