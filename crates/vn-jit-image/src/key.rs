@@ -1,4 +1,4 @@
-use vn_types::ssa::CompileKind;
+use vn_types::mir::CompileKind;
 
 pub fn image_key(proto_bytes: &[u8], kind: CompileKind) -> u64 {
     let mut bytes = Vec::with_capacity(proto_bytes.len() + 9);

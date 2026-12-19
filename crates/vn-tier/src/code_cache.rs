@@ -1,7 +1,7 @@
 use std::sync::OnceLock;
 
 use vn_core::env::JitCacheMode;
-use vn_types::ssa::CompileKind;
+use vn_types::mir::CompileKind;
 use vn_types::{FunctionProto, VmValue};
 use vn_vm::Tiered;
 

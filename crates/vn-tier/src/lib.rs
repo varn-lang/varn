@@ -26,7 +26,7 @@ impl Tiering for JitTiering {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        kind: vn_types::ssa::CompileKind,
+        kind: vn_types::mir::CompileKind,
         pending: Option<&dyn vn_types::PendingCompile>,
     ) -> Tiered {
         code_cache::compile(proto, constants, helpers, epochs, kind, pending)

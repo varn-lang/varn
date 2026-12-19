@@ -38,7 +38,7 @@ pub(crate) struct Builder<'m> {
     pub(super) known_closures: FxHashMap<SsaVar, KnownClosure>,
     pub(super) inline_scopes: Vec<vn_types::chunk::InlineScope>,
     pub(super) inline_scope_stack: Vec<u32>,
-    pub(super) call_shapes: Vec<vn_types::ssa::CallShape>,
+    pub(super) call_shapes: Vec<vn_types::mir::CallShape>,
 }
 
 pub(super) struct InlineFrame {

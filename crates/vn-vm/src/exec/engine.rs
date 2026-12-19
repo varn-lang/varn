@@ -20,7 +20,7 @@ pub trait Tiering: Sync {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        kind: vn_types::ssa::CompileKind,
+        kind: vn_types::mir::CompileKind,
         pending: Option<&dyn PendingCompile>,
     ) -> Tiered;
 }
@@ -44,7 +44,7 @@ impl Tiering for NoTiering {
         _constants: &[VmValue],
         _helpers: JitHelpers,
         _epochs: &dyn EpochSource,
-        _kind: vn_types::ssa::CompileKind,
+        _kind: vn_types::mir::CompileKind,
         _pending: Option<&dyn PendingCompile>,
     ) -> Tiered {
         Tiered::Failed

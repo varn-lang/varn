@@ -8,6 +8,7 @@ mod jit_fn;
 pub mod loop_analysis;
 pub mod marshal;
 pub mod memory;
+pub mod mir;
 pub mod module_graph;
 pub mod native;
 pub mod native_ctx;

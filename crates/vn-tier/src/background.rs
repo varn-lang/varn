@@ -5,7 +5,7 @@ use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use vn_jit_image::{CodeImage, JitHelpers};
-use vn_types::ssa::CompileKind;
+use vn_types::mir::CompileKind;
 use vn_types::{FunctionProto, PendingCompile, VmValue};
 
 use crate::CodeStore;

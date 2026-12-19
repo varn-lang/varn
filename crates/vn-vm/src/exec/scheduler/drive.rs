@@ -54,7 +54,7 @@ pub(crate) fn request_osr(ctx: &mut ExecCtx) {
     if let Some(frame) = ctx.frames.last()
         && frame.ip != 0
     {
-        ctx.jit.osr_request = Some(vn_types::ssa::OsrRequest { ip: frame.ip });
+        ctx.jit.osr_request = Some(vn_types::mir::OsrRequest { ip: frame.ip });
     }
 }
 

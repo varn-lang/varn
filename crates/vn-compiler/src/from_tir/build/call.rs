@@ -178,7 +178,7 @@ impl<'m> Builder<'m> {
         let rest = if signature.has_rest {
             let rest_ty = *signature.params.last()?;
             let given = &args[args.len().min(fixed)..];
-            Some(vn_types::ssa::CallRest {
+            Some(vn_types::mir::CallRest {
                 fixed: u16::try_from(fixed).ok()?,
                 storage: self.array_storage(rest_ty, given),
             })
@@ -195,7 +195,7 @@ impl<'m> Builder<'m> {
             let null = self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed));
             args.push(null);
         }
-        let shape = vn_types::ssa::CallShape { params, ret, rest };
+        let shape = vn_types::mir::CallShape { params, ret, rest };
         let index = self
             .call_shapes
             .iter()

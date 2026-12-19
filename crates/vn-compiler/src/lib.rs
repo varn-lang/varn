@@ -1,6 +1,7 @@
 pub use vn_types::chunk::FunctionProto;
 
 mod from_tir;
+mod mir;
 mod passes;
 mod regalloc;
 mod ssa;

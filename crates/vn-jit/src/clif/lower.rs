@@ -1,5 +1,5 @@
 use cranelift_codegen::isa::OwnedTargetIsa;
-use vn_types::ssa::CompileKind;
+use vn_types::mir::CompileKind;
 use vn_types::{FunctionProto, VmValue};
 
 use super::abi::{build_host_thunk, build_wrapper};
@@ -121,21 +121,21 @@ fn lower_proto(
     super::reloc::reset_pinned_address();
     super::reloc::bind_helpers(helpers);
 
-    if let Some(why) = proto.ssa.unavailable() {
+    if let Some(why) = proto.mir.unavailable() {
         if super::trace() {
             eprintln!(
-                "clif: from_ssa unavailable {}: {why}",
+                "clif: from_mir unavailable {}: {why}",
                 proto.name.as_deref().unwrap_or("<module>")
             );
         }
-        return Err(format!("clif: from_ssa unavailable: {why}"));
+        return Err(format!("clif: from_mir unavailable: {why}"));
     }
-    let Some(ssa) = proto.ssa.get() else {
-        return Err("clif: from_ssa unavailable".into());
+    let Some(mir) = proto.mir.get() else {
+        return Err("clif: from_mir unavailable".into());
     };
-    let lowered = match super::from_ssa::try_lower(
+    let lowered = match super::from_mir::try_lower(
         proto,
-        ssa,
+        mir,
         constants,
         helpers,
         isa,
@@ -144,10 +144,10 @@ fn lower_proto(
         debug.as_deref_mut(),
     ) {
         Ok(lowered) => Ok((lowered, Activation::Native)),
-        Err(reason) if reason.starts_with(super::from_ssa::NEEDS_ACTIVATION) => {
-            super::from_ssa::try_lower(
+        Err(reason) if reason.starts_with(super::from_mir::NEEDS_ACTIVATION) => {
+            super::from_mir::try_lower(
                 proto,
-                ssa,
+                mir,
                 constants,
                 helpers,
                 isa,
@@ -168,7 +168,7 @@ fn lower_proto(
                     CompileKind::Resume(ip) => format!(" resume@{ip}"),
                 };
                 eprintln!(
-                    "clif: from_ssa {}{} ({activation:?}{})",
+                    "clif: from_mir {}{} ({activation:?}{})",
                     proto.name.as_deref().unwrap_or("<module>"),
                     kind_tag,
                     if lowered.frameless { ", frameless" } else { "" }
@@ -186,7 +186,7 @@ fn lower_proto(
         Err(reason) => {
             if super::trace() {
                 eprintln!(
-                    "clif: from_ssa bail {}: {reason}",
+                    "clif: from_mir bail {}: {reason}",
                     proto.name.as_deref().unwrap_or("<module>")
                 );
             }
@@ -196,7 +196,7 @@ fn lower_proto(
 }
 
 fn assemble_image(
-    lowered: super::from_ssa::Lowered,
+    lowered: super::from_mir::Lowered,
     wrapper: super::piece::CompiledPiece,
     host: Option<super::piece::CompiledPiece>,
     activation: Activation,

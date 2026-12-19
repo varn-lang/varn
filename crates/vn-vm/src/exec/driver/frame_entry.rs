@@ -19,8 +19,8 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
         let proto = &closure.proto;
         (!is_first_entry
             && proto.is_async
-            && proto.ssa.get().is_some_and(|ssa| ssa.is_resume_entry(ip)))
-        .then_some(vn_types::ssa::OsrRequest { ip })
+            && proto.mir.get().is_some_and(|ssa| ssa.is_resume_entry(ip)))
+        .then_some(vn_types::mir::OsrRequest { ip })
     });
     let osr_fn = match pending_osr {
         Some(req) if req.ip == ctx.frames[frame_idx].ip => {

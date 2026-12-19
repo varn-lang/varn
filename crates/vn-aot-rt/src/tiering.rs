@@ -20,7 +20,7 @@ impl ImageTiering {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        kind: vn_types::ssa::CompileKind,
+        kind: vn_types::mir::CompileKind,
     ) -> Result<Compiled, String> {
         let bytes = postcard::to_allocvec(proto).map_err(|e| e.to_string())?;
         let key = image_key(&bytes, kind);
@@ -50,7 +50,7 @@ impl Tiering for ImageTiering {
         constants: &[VmValue],
         helpers: JitHelpers,
         epochs: &dyn EpochSource,
-        kind: vn_types::ssa::CompileKind,
+        kind: vn_types::mir::CompileKind,
         _pending: Option<&dyn vn_types::PendingCompile>,
     ) -> Tiered {
         self.load(proto, constants, helpers, epochs, kind)

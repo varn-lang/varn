@@ -23,7 +23,8 @@ pub struct ClifDebugSink {
 }
 
 use vn_jit_image::{AbsSym, CodeImage};
-use vn_types::ssa::{SsaProto, ValueId};
+use vn_types::mir::MirProto;
+use vn_types::ssa::ValueId;
 
 use cranelift_codegen::ir::Function;
 
@@ -33,31 +34,31 @@ pub(super) fn capture_ir(debug: &mut Option<&mut ClifDebugSink>, func: &Function
     }
 }
 
-pub(super) fn capture_kinds_ssa(debug: &mut Option<&mut ClifDebugSink>, ssa: &SsaProto) {
+pub(super) fn capture_kinds_ssa(debug: &mut Option<&mut ClifDebugSink>, mir: &MirProto) {
     if let Some(sink) = debug.as_deref_mut() {
-        let blocks = ssa
+        let blocks = mir
             .blocks
             .iter()
             .enumerate()
             .filter_map(|(i, blk)| {
-                let mut vals: Vec<String> = blk.params.iter().map(|v| val_class(ssa, *v)).collect();
+                let mut vals: Vec<String> = blk.params.iter().map(|v| val_class(mir, *v)).collect();
                 vals.extend(
                     blk.insts
                         .iter()
-                        .filter_map(|inst| inst.def().map(|v| val_class(ssa, v))),
+                        .filter_map(|inst| inst.def().map(|v| val_class(mir, v))),
                 );
                 (!vals.is_empty()).then_some((i, vals))
             })
             .collect();
         sink.kinds = Some(KindReport {
-            nregs: ssa.register_count as usize,
+            nregs: mir.register_count as usize,
             blocks,
         });
     }
 }
 
-fn val_class(ssa: &SsaProto, v: ValueId) -> String {
-    format!("v{v}:{:?}", ssa.value_ty(v))
+fn val_class(mir: &MirProto, v: ValueId) -> String {
+    format!("v{v}:{:?}", mir.value_ty(v))
 }
 
 pub(super) fn capture_code(debug: &mut Option<&mut ClifDebugSink>, image: &CodeImage) {
@@ -106,7 +107,7 @@ pub fn inspect(
         constants,
         helpers,
         isa,
-        vn_types::ssa::CompileKind::Call,
+        vn_types::mir::CompileKind::Call,
         Some(&mut sink),
     );
     let (route, frame_aware, framed) = match &result {

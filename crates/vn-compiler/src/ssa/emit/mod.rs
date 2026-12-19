@@ -191,7 +191,7 @@ pub(crate) fn emit_function_meta(
         )));
     }
 
-    let emitted = super::portable::Emitted {
+    let emitted = crate::mir::Emitted {
         reg: &reg,
         register_count,
         nparams,
@@ -203,9 +203,9 @@ pub(crate) fn emit_function_meta(
         inst_next: &inst_next,
         liveness: &liveness,
     };
-    let ssa_proto = match super::portable::project(&ssa, &emitted, f.has_this, &f.name) {
-        Ok(p) => vn_types::ssa::PortableSsa::Available(std::sync::Arc::new(p)),
-        Err(why) => vn_types::ssa::PortableSsa::Unavailable(Arc::from(why)),
+    let mir_proto = match crate::mir::project(&ssa, &emitted, f.has_this, &f.name) {
+        Ok(p) => vn_types::mir::PortableMir::Available(std::sync::Arc::new(p)),
+        Err(why) => vn_types::mir::PortableMir::Unavailable(Arc::from(why)),
     };
 
     let generator_homes = if f.is_generator {
@@ -269,7 +269,7 @@ pub(crate) fn emit_function_meta(
         jit_loops: RefCell::new(None),
         jit_pending: RefCell::new(None),
         jit_resume: RefCell::new(Vec::new()),
-        ssa: ssa_proto,
+        mir: mir_proto,
         suspend_live,
         generator_homes,
         param_contract: None,

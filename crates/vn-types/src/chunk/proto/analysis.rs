@@ -12,7 +12,7 @@ impl FunctionProto {
     }
 
     pub fn loops_enter_mid_run(&self) -> bool {
-        !self.is_async && !self.is_generator && self.ssa.get().is_some_and(|ssa| !ssa.guarded_loops)
+        !self.is_async && !self.is_generator && self.mir.get().is_some_and(|ssa| !ssa.guarded_loops)
     }
 
     pub fn has_backedge(&self) -> bool {

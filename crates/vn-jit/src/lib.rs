@@ -20,7 +20,7 @@ pub fn compile(
     constants: &[VmValue],
     helpers: JitHelpers,
     epochs: &dyn EpochSource,
-    kind: vn_types::ssa::CompileKind,
+    kind: vn_types::mir::CompileKind,
 ) -> Result<Compiled, String> {
     let image = lower(proto, constants, helpers, kind)?;
     install(&image, proto, constants, helpers, epochs)
@@ -30,7 +30,7 @@ pub fn lower(
     proto: &FunctionProto,
     constants: &[VmValue],
     helpers: JitHelpers,
-    kind: vn_types::ssa::CompileKind,
+    kind: vn_types::mir::CompileKind,
 ) -> Result<CodeImage, String> {
     if clif::enabled()
         && let Ok(isa) = clif::shared_isa()

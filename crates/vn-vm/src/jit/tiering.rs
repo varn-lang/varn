@@ -1,7 +1,7 @@
 use crate::closure::VmClosure;
 use crate::exec::engine::{Engine, Tiered};
 use crate::settings::ExecSettings;
-use vn_types::ssa::CompileKind;
+use vn_types::mir::CompileKind;
 use vn_types::{
     CodeState, FunctionProto, InstalledEntry, LoopsCode, OsrLookup, PendingCompile, ResumeCode,
 };
@@ -146,7 +146,7 @@ impl VmClosure {
 
     pub(crate) fn osr_jit_fn(
         &self,
-        req: vn_types::ssa::OsrRequest,
+        req: vn_types::mir::OsrRequest,
         engine: &Engine,
         settings: &ExecSettings,
     ) -> Option<vn_jit_image::JitFn> {
@@ -156,7 +156,7 @@ impl VmClosure {
             return None;
         }
         let resume = proto
-            .ssa
+            .mir
             .get()
             .is_some_and(|ssa| ssa.is_resume_entry(req.ip));
         let lookup = || {

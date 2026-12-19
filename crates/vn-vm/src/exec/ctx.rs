@@ -38,7 +38,7 @@ pub struct JitState {
     pub frameless_depth: usize,
     pub exit: vn_jit_image::stack_roots::JitExit,
     pub exits_saved: Vec<vn_jit_image::stack_roots::JitExit>,
-    pub osr_request: Option<vn_types::ssa::OsrRequest>,
+    pub osr_request: Option<vn_types::mir::OsrRequest>,
     pub generator_frame: *const std::cell::Cell<VmValue>,
 }
 

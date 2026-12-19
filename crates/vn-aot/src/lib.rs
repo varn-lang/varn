@@ -5,7 +5,7 @@ use vn_core::ModuleId;
 use vn_jit_image::image_key;
 use vn_types::capabilities::CapabilitySet;
 use vn_types::chunk::{Literal, PoolEntry};
-use vn_types::ssa::{CompileKind, SsaEntryKind};
+use vn_types::mir::{CompileKind, MirEntryKind};
 use vn_types::{CompiledProgram, FunctionProto};
 use vn_vm::loader::ModuleLoader;
 use vn_vm::LoweringEnv;
@@ -160,12 +160,12 @@ impl TreeLower<'_> {
             .insert(image_key(&bytes, CompileKind::Call), main);
 
         if (proto.is_async || proto.is_generator)
-            && let Some(ssa) = proto.ssa.get()
+            && let Some(ssa) = proto.mir.get()
         {
             for entry in ssa
                 .secondary_entries
                 .iter()
-                .filter(|e| e.kind == SsaEntryKind::Resume)
+                .filter(|e| e.kind == MirEntryKind::Resume)
             {
                 let ip = entry.ip as usize;
                 let image = vn_jit::clif::lower::lower_ungated(

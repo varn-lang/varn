@@ -1,0 +1,125 @@
+use std::collections::BTreeMap;
+
+use vn_types::mir::{CompileKind, MirEntryKind, MirProto, MirSecondaryEntry};
+use vn_types::ssa::BlockId;
+
+use super::setup::Reach;
+
+pub(super) struct EntryPlan<'s> {
+    pub entries: Vec<&'s MirSecondaryEntry>,
+    pub exits: Exits<'s>,
+    pub emitting: Vec<bool>,
+    pub order: Vec<usize>,
+}
+
+pub(super) fn build<'s>(
+    mir: &'s MirProto,
+    kind: CompileKind,
+    reach: &Reach,
+) -> Result<EntryPlan<'s>, String> {
+    let entries = entries(mir, kind, &reach.full_entry_stacks, &reach.reached)?;
+    let exits = region_exits(mir, &entries, reach);
+    let emitting = if entries.is_empty() {
+        reach.reached.clone()
+    } else {
+        let roots: Vec<usize> = entries
+            .iter()
+            .flat_map(|e| {
+                let block = e.block.0 as usize;
+                std::iter::once(block).chain(reach.full_entry_stacks[block].iter().copied())
+            })
+            .collect();
+        super::cfg::closure_of(mir, &roots, |b| exits.contains_key(&b))
+    };
+    let order = reach.rpo.iter().copied().filter(|&i| emitting[i]).collect();
+    Ok(EntryPlan {
+        entries,
+        exits,
+        emitting,
+        order,
+    })
+}
+
+pub(super) type Exits<'s> = BTreeMap<usize, &'s MirSecondaryEntry>;
+
+fn region_exits<'s>(
+    mir: &'s MirProto,
+    entries: &[&MirSecondaryEntry],
+    reach: &super::setup::Reach,
+) -> Exits<'s> {
+    let whole_rest = Exits::new();
+    if entries.iter().any(|e| e.kind != MirEntryKind::Loop) {
+        return whole_rest;
+    }
+    let loops: Vec<_> = reach
+        .rpo
+        .iter()
+        .map(|&header| super::cfg::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, header))
+        .collect();
+    let mut region = rustc_hash::FxHashSet::default();
+    for entry in entries {
+        let start = entry.block.0 as usize;
+        let Some(body) = loops
+            .iter()
+            .filter(|body| body.contains(&start))
+            .max_by_key(|body| body.len())
+        else {
+            return whole_rest;
+        };
+        region.extend(body.iter().copied());
+    }
+    let in_try = |b: usize| !reach.full_entry_stacks[b].is_empty();
+    let mut exits = Exits::new();
+    for (b, blk) in mir.blocks.iter().enumerate() {
+        if !region.contains(&b) {
+            continue;
+        }
+        if in_try(b) || blk.insts.iter().any(|i| i.try_landing().is_some()) {
+            return whole_rest;
+        }
+        for target in super::cfg::normal_succs(mir, b) {
+            if region.contains(&target) {
+                continue;
+            }
+            match mir.loop_exit(BlockId(target as u32)) {
+                Some(exit) if !in_try(target) => exits.insert(target, exit),
+                Some(_) | None => return whole_rest,
+            };
+        }
+    }
+    exits
+}
+
+fn entries<'s>(
+    mir: &'s MirProto,
+    kind: CompileKind,
+    entry_stacks: &[Vec<usize>],
+    reached: &[bool],
+) -> Result<Vec<&'s MirSecondaryEntry>, String> {
+    let found: Vec<&MirSecondaryEntry> = match kind {
+        CompileKind::Call => return Ok(Vec::new()),
+        CompileKind::Resume(ip) => mir
+            .secondary_entries
+            .iter()
+            .filter(|e| e.kind == MirEntryKind::Resume && e.ip as usize == ip)
+            .take(1)
+            .collect(),
+        CompileKind::Loops => {
+            let mut seen = std::collections::BTreeSet::new();
+            mir.secondary_entries
+                .iter()
+                .filter(|e| {
+                    let block = e.block.0 as usize;
+                    e.kind == MirEntryKind::Loop
+                        && reached[block]
+                        && entry_stacks[block].is_empty()
+                        && seen.insert(e.ip)
+                })
+                .collect()
+        }
+    };
+    if found.is_empty() {
+        return Err(format!("from_mir: no secondary entry for {kind:?}"));
+    }
+    Ok(found)
+}

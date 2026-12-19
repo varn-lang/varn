@@ -1,0 +1,154 @@
+use cranelift_codegen::ir::{types, InstBuilder, StackSlotData, StackSlotKind, Value};
+use cranelift_frontend::FunctionBuilder;
+use vn_types::ssa::{SsaUpvalue, SsaVar};
+use vn_types::UpvalueSource;
+
+use super::{heap, home_load, home_store, Ctx};
+use vn_types::ssa::ValueId;
+
+fn captured_reg(ctx: &Ctx<'_>, var: SsaVar) -> Result<u32, String> {
+    ctx.frame_for("closure op")?
+        .base
+        .ok_or(super::NEEDS_ACTIVATION)?;
+    ctx.mir
+        .captured_reg(var)
+        .ok_or_else(|| format!("from_mir: captured variable {var:?} has no register"))
+}
+
+pub(super) fn emit_make_closure(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    proto: u32,
+    upvalues: &[SsaUpvalue],
+) -> Result<Value, String> {
+    let frame = ctx.frame_for("closure op")?;
+    let words = upvalues
+        .iter()
+        .map(|src| {
+            Ok(match src {
+                SsaUpvalue::Captured(var) => {
+                    UpvalueSource::Local(captured_reg(ctx, *var)?).to_word()
+                }
+                SsaUpvalue::Inherited(idx) => UpvalueSource::Inherited(*idx).to_word(),
+            })
+        })
+        .collect::<Result<Vec<u64>, String>>()?;
+    let descs = if words.is_empty() {
+        b.ins().iconst(types::I64, 0)
+    } else {
+        let slot = b.create_sized_stack_slot(StackSlotData::new(
+            StackSlotKind::ExplicitSlot,
+            (words.len() * 8) as u32,
+            3,
+        ));
+        let addr = b.ins().stack_addr(types::I64, slot, 0);
+        for (i, w) in words.iter().enumerate() {
+            let w = b.ins().iconst(types::I64, *w as i64);
+            b.ins().store(
+                cranelift_codegen::ir::MemFlagsData::trusted(),
+                w,
+                addr,
+                (i * 8) as i32,
+            );
+        }
+        addr
+    };
+    let base = match frame.base {
+        Some(base) => base,
+        None => b.ins().iconst(types::I64, 0),
+    };
+    let proto_v = b.ins().iconst(types::I64, i64::from(proto));
+    let count = b.ins().iconst(types::I64, words.len() as i64);
+    crate::clif::from_mir::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.make_closure_window,
+        &[frame.exec_ctx, frame.closure, base, proto_v, descs, count],
+    )?;
+    Ok(crate::clif::emit::load_native_result(
+        b,
+        ctx.helpers,
+        frame.exec_ctx,
+    ))
+}
+
+pub(super) fn emit_load_captured(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    var: SsaVar,
+) -> Result<Value, String> {
+    home_load(b, ctx, captured_reg(ctx, var)?)
+}
+
+pub(super) fn emit_store_captured(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    var: SsaVar,
+    value: ValueId,
+) -> Result<(), String> {
+    let boxed = heap::boxed_value(b, ctx, values, value)?;
+    home_store(b, ctx, captured_reg(ctx, var)?, boxed)
+}
+
+pub(super) fn emit_load_upvalue(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    index: u32,
+) -> Result<Value, String> {
+    let frame = ctx.frame_for("closure op")?;
+    let idx = b.ins().iconst(types::I64, i64::from(index));
+    crate::clif::from_mir::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.load_upvalue,
+        &[frame.exec_ctx, frame.closure, idx],
+    )?;
+    Ok(crate::clif::emit::load_native_result(
+        b,
+        ctx.helpers,
+        frame.exec_ctx,
+    ))
+}
+
+pub(super) fn emit_store_upvalue(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    index: u32,
+    value: ValueId,
+) -> Result<(), String> {
+    let frame = ctx.frame_for("closure op")?;
+    let (tag, payload) = heap::boxed_parts(b, ctx, values, value)?;
+    let idx = b.ins().iconst(types::I64, i64::from(index));
+    crate::clif::from_mir::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.store_upvalue,
+        &[frame.exec_ctx, frame.closure, idx, tag, payload],
+    )?;
+    Ok(())
+}
+
+pub(super) fn emit_close_upvalues(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    vars: &[SsaVar],
+) -> Result<(), String> {
+    let frame = ctx.frame_for("closure op")?;
+    let lowest = vars
+        .iter()
+        .map(|v| captured_reg(ctx, *v))
+        .collect::<Result<Vec<u32>, String>>()?
+        .into_iter()
+        .min()
+        .ok_or("from_mir: closing no upvalues")?;
+    let lowest = b.ins().iconst(types::I64, i64::from(lowest));
+    crate::clif::from_mir::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.close_upvalue,
+        &[frame.exec_ctx, lowest],
+    )?;
+    Ok(())
+}

@@ -19,7 +19,7 @@ pub struct SsaFunc {
 
     pub inline_scopes: Vec<vn_types::chunk::InlineScope>,
 
-    pub call_shapes: Vec<vn_types::ssa::CallShape>,
+    pub call_shapes: Vec<vn_types::mir::CallShape>,
 
     pub plain_enums: std::sync::Arc<rustc_hash::FxHashSet<u32>>,
 }

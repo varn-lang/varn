@@ -175,7 +175,7 @@ fn optimize_function_inner(proto: &mut FunctionProto) {
 
     proto.register_count = new_register_count;
 
-    if let Some(ssa) = proto.ssa.get_mut() {
+    if let Some(ssa) = proto.mir.get_mut() {
         ssa.map_registers(|r| {
             let old = r as u8;
             mapping.get(&old).copied().unwrap_or(old) as u32

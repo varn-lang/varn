@@ -135,7 +135,7 @@ pub struct FunctionProto {
     pub jit_resume: std::cell::RefCell<Vec<ResumeCode>>,
 
     #[serde(default)]
-    pub ssa: crate::ssa::PortableSsa,
+    pub mir: crate::mir::PortableMir,
 
     #[serde(default)]
     pub suspend_live: Vec<super::records::SuspendLive>,
