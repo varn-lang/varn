@@ -1,0 +1,196 @@
+use super::{SsaBinOp, SsaOp, SsaUnOp};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Views {
+    Kept,
+    Lost,
+    IfPlainMath,
+    IfPlainConvert,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Effects {
+    pub removable: bool,
+    pub keeps_globals: bool,
+    pub views: Views,
+    pub stores_in_place: bool,
+}
+
+impl Effects {
+    const fn new(
+        removable: bool,
+        keeps_globals: bool,
+        views: Views,
+        stores_in_place: bool,
+    ) -> Self {
+        Self {
+            removable,
+            keeps_globals,
+            views,
+            stores_in_place,
+        }
+    }
+}
+
+impl SsaOp {
+    pub fn effects(&self) -> Effects {
+        match self {
+            SsaOp::Binary { op, .. } => binary(*op),
+            SsaOp::Unary { op, .. } => unary(*op),
+            SsaOp::ConstInt(_)
+            | SsaOp::ConstU64(_)
+            | SsaOp::ConstF32(_)
+            | SsaOp::ConstFloat(_)
+            | SsaOp::ConstBool(_)
+            | SsaOp::ConstNull
+            | SsaOp::ArrayGetIndex { .. }
+            | SsaOp::MapGetIndex { .. }
+            | SsaOp::ArrayLength { .. }
+            | SsaOp::StrLength { .. }
+            | SsaOp::BytesLength { .. }
+            | SsaOp::GetFixedField { .. }
+            | SsaOp::LoadGlobal(_) => Effects::new(true, true, Views::Kept, false),
+            SsaOp::ConstStr(_)
+            | SsaOp::ConstChar(_)
+            | SsaOp::ConstBigInt(_)
+            | SsaOp::ConstDecimal(_)
+            | SsaOp::ConstType(_)
+            | SsaOp::LoadNativeGlobalIdx(_)
+            | SsaOp::MakeClosure { .. }
+            | SsaOp::LoadUpvalue(_)
+            | SsaOp::IsNull { .. }
+            | SsaOp::TypeTest { .. }
+            | SsaOp::KindOf { .. }
+            | SsaOp::IsArray { .. }
+            | SsaOp::GetEnumTag { .. }
+            | SsaOp::GetEnumName { .. } => Effects::new(true, true, Views::Lost, false),
+            SsaOp::SelfCall { .. }
+            | SsaOp::Call { .. }
+            | SsaOp::CallDirect { .. }
+            | SsaOp::Try { .. }
+            | SsaOp::PopTry
+            | SsaOp::CatchParam
+            | SsaOp::CloseUpvalues { .. }
+            | SsaOp::ToString { .. }
+            | SsaOp::BuildStr { .. }
+            | SsaOp::GetProperty { .. }
+            | SsaOp::GetSlotMethod { .. }
+            | SsaOp::InterfaceGet { .. }
+            | SsaOp::InterfaceSet { .. }
+            | SsaOp::InterfaceInvoke { .. }
+            | SsaOp::BindReceiver { .. }
+            | SsaOp::SetProperty { .. }
+            | SsaOp::GetIndex { .. }
+            | SsaOp::SetIndex { .. }
+            | SsaOp::MethodCall { .. }
+            | SsaOp::InvokeSlot { .. }
+            | SsaOp::CallNativeOp { .. }
+            | SsaOp::ArrayPush { .. }
+            | SsaOp::MakeClass { .. }
+            | SsaOp::FreezeClass { .. }
+            | SsaOp::DeclareLayout { .. }
+            | SsaOp::DefineMember { .. }
+            | SsaOp::GetSuper { .. }
+            | SsaOp::GetSuperSlot { .. }
+            | SsaOp::BuildArraySpread { .. }
+            | SsaOp::BuildObjectSpread { .. }
+            | SsaOp::ObjectMerge { .. }
+            | SsaOp::ObjectRest { .. }
+            | SsaOp::GetPropertyMaybe { .. }
+            | SsaOp::SuperCall { .. }
+            | SsaOp::SuperMethodCall { .. }
+            | SsaOp::SuperInvokeSlot { .. }
+            | SsaOp::ExtensionCall { .. }
+            | SsaOp::CallNativeSpread { .. }
+            | SsaOp::CallSpread { .. }
+            | SsaOp::LoadModule { .. }
+            | SsaOp::StoreModuleSlot { .. }
+            | SsaOp::Await { .. }
+            | SsaOp::Spawn { .. }
+            | SsaOp::Yield { .. }
+            | SsaOp::GenFrame
+            | SsaOp::GenLoad { .. }
+            | SsaOp::GenStore { .. }
+            | SsaOp::GenSave
+            | SsaOp::GenRestore => Effects::new(false, false, Views::Lost, false),
+            SsaOp::AllocInstance { .. }
+            | SsaOp::MakeEnumVariant { .. }
+            | SsaOp::BuildArray { .. }
+            | SsaOp::BuildMap { .. }
+            | SsaOp::BuildObject { .. }
+            | SsaOp::This
+            | SsaOp::BuildTuple { .. }
+            | SsaOp::Range { .. } => Effects::new(true, false, Views::Lost, false),
+            SsaOp::LoadGlobalIdx(_) => Effects::new(true, true, Views::Lost, true),
+            SsaOp::BytesGetIndex { .. }
+            | SsaOp::LoadCaptured { .. }
+            | SsaOp::Cast { .. }
+            | SsaOp::ModuleSlot { .. } => Effects::new(true, false, Views::Kept, false),
+            SsaOp::ArraySetIndex { .. }
+            | SsaOp::BytesSetIndex { .. }
+            | SsaOp::MapSetIndex { .. } => Effects::new(false, true, Views::Kept, false),
+            SsaOp::IntrinsicCall { .. } => Effects::new(false, false, Views::IfPlainMath, false),
+            SsaOp::StoreGlobalIdx { .. } => Effects::new(false, false, Views::Lost, true),
+            SsaOp::StoreCaptured { .. }
+            | SsaOp::StoreGlobal { .. }
+            | SsaOp::AssertNotNull { .. } => Effects::new(false, false, Views::Kept, false),
+            SsaOp::StoreUpvalue { .. } => Effects::new(false, true, Views::Lost, false),
+            SsaOp::Convert { conv, .. } => {
+                Effects::new(!conv.can_fault(), false, Views::IfPlainConvert, false)
+            }
+            SsaOp::SetFixedField { .. } => Effects::new(false, true, Views::Lost, true),
+        }
+    }
+}
+
+fn binary(op: SsaBinOp) -> Effects {
+    match op {
+        SsaBinOp::IntEq
+        | SsaBinOp::IntNe
+        | SsaBinOp::IntLt
+        | SsaBinOp::IntLe
+        | SsaBinOp::IntGt
+        | SsaBinOp::IntGe
+        | SsaBinOp::IntAnd
+        | SsaBinOp::IntOr
+        | SsaBinOp::IntXor
+        | SsaBinOp::FloatAdd
+        | SsaBinOp::FloatSub
+        | SsaBinOp::FloatMul
+        | SsaBinOp::FloatDiv
+        | SsaBinOp::FloatEq
+        | SsaBinOp::FloatNe
+        | SsaBinOp::FloatLt
+        | SsaBinOp::FloatLe
+        | SsaBinOp::FloatGt
+        | SsaBinOp::FloatGe
+        | SsaBinOp::StrEq
+        | SsaBinOp::StrNe
+        | SsaBinOp::BitsEq
+        | SsaBinOp::BitsNe => Effects::new(true, true, Views::Kept, false),
+        SsaBinOp::FloatMod | SsaBinOp::FloatPow | SsaBinOp::StrConcat => {
+            Effects::new(true, true, Views::Lost, false)
+        }
+        SsaBinOp::IntAdd
+        | SsaBinOp::IntSub
+        | SsaBinOp::IntMul
+        | SsaBinOp::IntShl
+        | SsaBinOp::IntShr
+        | SsaBinOp::IntUshr => Effects::new(false, true, Views::Kept, false),
+        SsaBinOp::IntDiv
+        | SsaBinOp::IntMod
+        | SsaBinOp::IntPow
+        | SsaBinOp::U64(_)
+        | SsaBinOp::Dyn(_) => Effects::new(false, true, Views::Lost, false),
+    }
+}
+
+fn unary(op: SsaUnOp) -> Effects {
+    match op {
+        SsaUnOp::NegFloat | SsaUnOp::Not | SsaUnOp::BitNotInt => {
+            Effects::new(true, true, Views::Kept, false)
+        }
+        SsaUnOp::NegInt => Effects::new(false, true, Views::Kept, false),
+        SsaUnOp::Dyn(_) => Effects::new(false, true, Views::Lost, false),
+    }
+}

@@ -80,10 +80,10 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
             if let Some(d) = inst.dest {
                 def_in_loop[d.0 as usize] = true;
             }
-            if !is_transparent(&inst.kind) {
+            if !inst.kind.effects().keeps_globals {
                 facts.globals_stable = false;
             }
-            if !super::dce::is_pure(&inst.kind) {
+            if !inst.kind.effects().removable {
                 facts.memory_stable = false;
             }
         }
@@ -179,47 +179,6 @@ fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
         return upvalues.is_empty();
     }
     false
-}
-
-fn is_transparent(kind: &SsaOp) -> bool {
-    matches!(
-        kind,
-        SsaOp::ConstInt(_)
-            | SsaOp::ConstU64(_)
-            | SsaOp::ConstF32(_)
-            | SsaOp::ConstFloat(_)
-            | SsaOp::ConstBool(_)
-            | SsaOp::ConstStr(_)
-            | SsaOp::ConstChar(_)
-            | SsaOp::ConstDecimal(_)
-            | SsaOp::ConstType(_)
-            | SsaOp::ConstBigInt(_)
-            | SsaOp::ConstNull
-            | SsaOp::Binary { .. }
-            | SsaOp::Unary { .. }
-            | SsaOp::KindOf { .. }
-            | SsaOp::LoadGlobal(_)
-            | SsaOp::LoadGlobalIdx(_)
-            | SsaOp::LoadNativeGlobalIdx(_)
-            | SsaOp::LoadUpvalue(_)
-            | SsaOp::StoreUpvalue { .. }
-            | SsaOp::GetFixedField { .. }
-            | SsaOp::SetFixedField { .. }
-            | SsaOp::ArrayGetIndex { .. }
-            | SsaOp::ArraySetIndex { .. }
-            | SsaOp::BytesSetIndex { .. }
-            | SsaOp::MapGetIndex { .. }
-            | SsaOp::MapSetIndex { .. }
-            | SsaOp::IsNull { .. }
-            | SsaOp::TypeTest { .. }
-            | SsaOp::IsArray { .. }
-            | SsaOp::StrLength { .. }
-            | SsaOp::ArrayLength { .. }
-            | SsaOp::BytesLength { .. }
-            | SsaOp::GetEnumTag { .. }
-            | SsaOp::GetEnumName { .. }
-            | SsaOp::MakeClosure { .. }
-    )
 }
 
 fn operands(kind: &SsaOp) -> Vec<crate::ssa::ir::Value> {

@@ -13,13 +13,7 @@ pub(super) struct VersionPlan {
 }
 
 pub(super) fn version_op_ok(ssa: &SsaProto, op: &SsaOp) -> bool {
-    if super::view_invalidation::keeps_views(ssa, op) {
-        return true;
-    }
-    matches!(
-        op,
-        SsaOp::SetFixedField { .. } | SsaOp::LoadGlobalIdx(_) | SsaOp::StoreGlobalIdx { .. }
-    )
+    super::view_invalidation::keeps_views(ssa, op) || op.effects().stores_in_place
 }
 
 pub(super) fn version_plans(

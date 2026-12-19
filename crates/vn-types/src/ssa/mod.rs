@@ -2,12 +2,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::register_meta::{SlotClass, SlotKind};
 
+mod effects;
 mod op;
 mod operands;
 mod operators;
 mod portable;
 mod uses;
 
+pub use effects::{Effects, Views};
 pub use op::SsaOp;
 pub use operands::{SsaObjectSpreadPart, SsaSpread, SsaUpvalue, SsaVar};
 pub use operators::{opcode_of_bin, select_bin, select_un, DynBinOp, DynUnOp, SsaBinOp, SsaUnOp};

@@ -61,7 +61,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
         let mut table: FxHashMap<(Key, BackendTy), Value> = FxHashMap::default();
 
         for inst in &block.insts {
-            if !super::dce::is_pure(&inst.kind) {
+            if !inst.kind.effects().removable {
                 table.retain(|(k, _), _| !k.reads_memory());
                 continue;
             }
@@ -110,7 +110,7 @@ pub fn run_global(func: &mut SsaFunc) -> bool {
     for b in 0..func.blocks.len() {
         for inst in &func.blocks[b].insts {
             let Some(dest) = inst.dest else { continue };
-            if !super::dce::is_pure(&inst.kind) {
+            if !inst.kind.effects().removable {
                 continue;
             }
             let Some(key) = key_of(&inst.kind, &|v| resolve(&rewrites, v)) else {
