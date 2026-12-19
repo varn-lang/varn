@@ -170,6 +170,10 @@ El bucle interno de `matrix` queda en 23 instrucciones, no en 12. Sobra el tráf
 
 Campos: en una instancia de tipo estático la base es una suma constante, así que `GetFixedField` ya es la operación primitiva y no se descompone. El caché de base del traductor solo servía a objetos no estáticos, no cambiaba ningún benchmark y se borró.
 
+### Fase 4: primera medición
+
+`http_routing` tiene 39 756 instrucciones. Sin las llamadas a `jit_note_slow_call` de las rutas frías quedan 38 043 (−4,3 %). Es diagnóstico de `vn bench -v`, así que quitarlo de línea exige que el registro lo haga el helper lento o que el compilador sepa si hay perfilado. Por sí solo no llega al −30 % de la aceptación.
+
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
 | Programa | Funciones | Instrucciones | Bytes |
