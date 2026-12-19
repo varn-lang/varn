@@ -1,6 +1,7 @@
 use vn_jit::clif::debug::{ClifInspection, CodeBytes};
 use vn_jit_image::{AbsSym, JitHelpers};
 
+use crate::loops::shortest_iterations;
 use crate::machine::{header, CompiledFunction};
 use crate::provenance::{annotate_calls, Location, Step, Value};
 
@@ -63,6 +64,16 @@ fn render_code(
         body.len(),
         body.iter().filter(|decoded| decoded.is_call).count()
     ));
+    let steps: Vec<&Step> = body.iter().map(|decoded| &decoded.step).collect();
+    for cost in shortest_iterations(&steps) {
+        let line = location_at(&code.locations, cost.header)
+            .and_then(|ip| function.source_line(ip))
+            .map_or_else(|| "-".to_owned(), |line| line.to_string());
+        out.push_str(&format!(
+            "  ; loop at {:04x}, line {line}: {} instructions per iteration at least\n",
+            cost.header, cost.instructions
+        ));
+    }
     out.push_str("  ; function body\n");
     push_instructions(function, &code.locations, &body, source, out);
     if listing.with_wrapper {

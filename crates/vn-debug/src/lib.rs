@@ -11,6 +11,7 @@ pub mod flags;
 pub mod fmt;
 pub mod layout;
 pub mod loop_diagnostics;
+mod loops;
 pub mod machine;
 pub mod modules;
 pub mod phase;
