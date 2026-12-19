@@ -10,6 +10,7 @@ use vn_types::ssa::{SsaTerm, ValueId};
 
 mod entries;
 mod lower;
+mod ranges;
 mod ty;
 mod verify;
 mod views;
@@ -17,6 +18,7 @@ mod why_not;
 
 use lower::project_inst;
 
+pub(crate) use ranges::prove;
 pub(crate) use verify::verify;
 pub(crate) use views::place_views;
 
@@ -180,6 +182,7 @@ pub(crate) fn project(
         closure_sites,
         guarded_loops: entries::guarded_loops(ssa, &emitted),
         hoisted: Vec::new(),
+        facts: Default::default(),
     })
 }
 

@@ -3,10 +3,12 @@ use serde::{Deserialize, Serialize};
 use crate::register_meta::{SlotClass, SlotKind};
 use crate::ssa::{BlockId, SsaOp, SsaTerm, SsaVar, ValueId};
 
+mod graph;
 mod op;
 mod portable;
 mod ty;
 
+pub use graph::{loop_body, FlowGraph};
 pub use op::{MirOp, ViewKind};
 pub use portable::PortableMir;
 pub use ty::{MirTy, RefShape};
@@ -102,6 +104,23 @@ pub struct MirProto {
     pub guarded_loops: bool,
 
     pub hoisted: Vec<ValueId>,
+
+    pub facts: ArithFacts,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ArithFacts {
+    pub no_overflow: Vec<ValueId>,
+    pub in_range: Vec<ValueId>,
+    pub versions: Vec<VersionPlan>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct VersionPlan {
+    pub header: u32,
+    pub preheader: u32,
+    pub guards: Vec<(ValueId, i64)>,
+    pub elide: Vec<ValueId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -137,14 +137,12 @@ pub(super) struct Reach {
 }
 
 pub(super) fn reachability(mir: &MirProto) -> Result<Reach, String> {
-    let rpo = super::cfg::order(mir, mir.entry.0 as usize);
-    let preds = super::cfg::predecessors(mir);
-    let mut rpo_pos = vec![0usize; mir.blocks.len()];
-    let mut reached = vec![false; mir.blocks.len()];
-    for (pos, &blk) in rpo.iter().enumerate() {
-        rpo_pos[blk] = pos;
-        reached[blk] = true;
-    }
+    let vn_types::mir::FlowGraph {
+        rpo,
+        rpo_pos,
+        reached,
+        preds,
+    } = vn_types::mir::FlowGraph::of(mir);
     let full_entry_stacks = super::try_stacks::try_entry_stacks(mir, &rpo, &reached)
         .ok_or_else(|| "from_mir: inconsistent try stacks".to_owned())?;
     Ok(Reach {

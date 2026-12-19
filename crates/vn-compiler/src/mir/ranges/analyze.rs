@@ -1,10 +1,9 @@
-use super::branch_facts::{per_block_facts, refine};
-use super::range_math::{
-    add_range, header_check, is_one, mul_range, sub_range, Check, I64_HI, I64_LO,
-};
-use super::range_versioning::{version_plans, VersionPlan};
+use super::facts::{per_block_facts, refine};
+use super::math::{add_range, header_check, is_one, mul_range, sub_range, Check, I64_HI, I64_LO};
+use super::versioning::version_plans;
 use rustc_hash::{FxHashMap, FxHashSet};
 use vn_types::mir::MirProto;
+use vn_types::mir::VersionPlan;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{BlockId, ValueId};
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaTerm};
@@ -43,7 +42,7 @@ fn def_block(mir: &MirProto) -> Vec<Option<usize>> {
     def
 }
 
-pub(super) fn loop_sets(
+fn loop_sets(
     mir: &MirProto,
     preds: &[Vec<usize>],
     rpo_pos: &[usize],
@@ -55,7 +54,7 @@ pub(super) fn loop_sets(
         if !reached[header] {
             continue;
         }
-        if super::cfg::loop_body(preds, rpo_pos, reached, header).is_empty() {
+        if vn_types::mir::loop_body(preds, rpo_pos, reached, header).is_empty() {
             continue;
         }
         let blk = &mir.blocks[header];
@@ -68,7 +67,7 @@ pub(super) fn loop_sets(
         else {
             continue;
         };
-        let body = super::cfg::loop_body(preds, rpo_pos, reached, header);
+        let body = vn_types::mir::loop_body(preds, rpo_pos, reached, header);
         if !body.contains(&(then_blk.0 as usize)) || body.contains(&(else_blk.0 as usize)) {
             continue;
         }
@@ -88,7 +87,7 @@ pub(super) fn loop_sets(
     }
     let bodies: FxHashMap<usize, rustc_hash::FxHashSet<usize>> = headers
         .iter()
-        .map(|&h| (h, super::cfg::loop_body(preds, rpo_pos, reached, h)))
+        .map(|&h| (h, vn_types::mir::loop_body(preds, rpo_pos, reached, h)))
         .collect();
     (headers, bodies)
 }
@@ -327,15 +326,6 @@ pub(super) fn analyze(
         Vec::new()
     };
 
-    if super::super::trace() {
-        eprintln!(
-            "clif: ranges headers={} known={} no_overflow={} versions={}",
-            headers.len(),
-            ranges.len(),
-            no_overflow.len(),
-            plans.len()
-        );
-    }
     (no_overflow, plans)
 }
 

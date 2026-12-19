@@ -54,7 +54,9 @@ fn region_exits<'s>(
     let loops: Vec<_> = reach
         .rpo
         .iter()
-        .map(|&header| super::cfg::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, header))
+        .map(|&header| {
+            vn_types::mir::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, header)
+        })
         .collect();
     let mut region = rustc_hash::FxHashSet::default();
     for entry in entries {

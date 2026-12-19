@@ -1,17 +1,9 @@
-use super::range_math::{add_range, apply_cap, header_check, mul_range, sub_range, Check, I64_HI};
+use super::math::{add_range, apply_cap, header_check, mul_range, sub_range, Check, I64_HI};
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_types::mir::{MirOp, MirProto};
+use vn_types::mir::{MirOp, MirProto, VersionPlan};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaTerm};
-
-pub(super) struct VersionPlan {
-    pub header: usize,
-    pub preheader: usize,
-    pub guards: Vec<(ValueId, i128)>,
-    pub elide: FxHashSet<ValueId>,
-    pub entered_midway: bool,
-}
 
 fn version_op_ok(mir: &MirProto, op: &MirOp) -> bool {
     mir.keeps_views(op) || op.source().is_some_and(|op| op.effects().stores_in_place)
@@ -27,7 +19,6 @@ pub(super) fn version_plans(
     headers: &[usize],
     ranges: &FxHashMap<ValueId, (i128, i128)>,
 ) -> Vec<VersionPlan> {
-    let _ = def;
     let mut narrowed: FxHashMap<ValueId, (i128, i128)> = ranges.clone();
     let mut checks: FxHashMap<(usize, ValueId), Check> = FxHashMap::default();
     let mut nconverged = false;
@@ -230,12 +221,21 @@ pub(super) fn version_plans(
         ) {
             continue;
         }
+        let mut guards: Vec<(ValueId, i64)> = Vec::with_capacity(arrays.len());
+        for (view, need) in arrays {
+            let Ok(need) = i64::try_from(need) else {
+                continue;
+            };
+            guards.push((view, need));
+        }
+        guards.sort_unstable_by_key(|(view, _)| view.0);
+        let mut elide: Vec<ValueId> = elide.into_iter().collect();
+        elide.sort_unstable_by_key(|value| value.0);
         plans.push(VersionPlan {
-            header: h,
-            preheader: pre,
-            guards: arrays.into_iter().collect(),
+            header: h as u32,
+            preheader: pre as u32,
+            guards,
             elide,
-            entered_midway: false,
         });
     }
     plans

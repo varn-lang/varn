@@ -1,4 +1,4 @@
-use super::range_math::{I64_HI, I64_LO};
+use super::math::{I64_HI, I64_LO};
 use vn_types::mir::MirProto;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;

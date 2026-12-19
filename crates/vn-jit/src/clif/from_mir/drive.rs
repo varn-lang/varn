@@ -1,9 +1,10 @@
 use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
+use super::context::VersionPlan;
 use super::{
-    block, call, cfg, context, entry_plan, exceptions, induction, osr, ranges, self_entry, setup,
-    stack_exit, versions, views, Ctx, Lowered,
+    block, call, cfg, context, entry_plan, exceptions, osr, self_entry, setup, stack_exit,
+    versions, views, Ctx, Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -86,13 +87,24 @@ pub(in crate::clif) fn try_lower(
         self_body,
     )?;
     let scratch = call::ScratchWin::create(&mut b, call::scratch_max(mir));
-    let (no_overflow, mut version_plans) =
-        ranges::analyze(mir, &reach.preds, &reach.rpo_pos, &reach.reached);
-    version_plans.retain(|plan| emitting[plan.header] && emitting[plan.preheader]);
-    for plan in &mut version_plans {
-        let body = cfg::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, plan.header);
-        plan.entered_midway = entries.iter().any(|e| body.contains(&(e.block.0 as usize)));
-    }
+    let version_plans: Vec<VersionPlan> = mir
+        .facts
+        .versions
+        .iter()
+        .filter(|plan| emitting[plan.header as usize] && emitting[plan.preheader as usize])
+        .map(|plan| {
+            let header = plan.header as usize;
+            let body =
+                vn_types::mir::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, header);
+            VersionPlan {
+                header,
+                preheader: plan.preheader as usize,
+                guards: plan.guards.clone(),
+                elide: plan.elide.clone(),
+                entered_midway: entries.iter().any(|e| body.contains(&(e.block.0 as usize))),
+            }
+        })
+        .collect();
     let mut carried = Default::default();
     osr::carried(&mut b, mir, &entries, &exits, &mut carried);
     osr::versioned(
@@ -165,13 +177,8 @@ pub(in crate::clif) fn try_lower(
         this: est.this,
         has_round: super::super::floats::has_round_support(isa),
         views: est.views,
-        in_range_steps: induction::in_range_steps(
-            mir,
-            &reach.preds,
-            &reach.rpo_pos,
-            &reach.reached,
-        ),
-        no_overflow,
+        in_range_steps: mir.facts.in_range.iter().copied().collect(),
+        no_overflow: mir.facts.no_overflow.iter().copied().collect(),
         fast_bounds: rustc_hash::FxHashSet::default(),
         elide: std::cell::Cell::new(false),
         home_addrs: Default::default(),

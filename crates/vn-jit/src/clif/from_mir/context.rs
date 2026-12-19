@@ -10,12 +10,19 @@ use vn_types::{FunctionProto, VmValue};
 use super::super::native_abi::NativeShape;
 use super::super::piece::CompiledPiece;
 use super::call;
-use super::range_versioning::VersionPlan;
 use super::setup::LandingLive;
 use super::versions::VersionClones;
 use super::views;
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;
+
+pub(super) struct VersionPlan {
+    pub header: usize,
+    pub preheader: usize,
+    pub guards: Vec<(ValueId, i64)>,
+    pub elide: Vec<ValueId>,
+    pub entered_midway: bool,
+}
 
 pub(super) struct FrameIo {
     pub exec_ctx: Value,

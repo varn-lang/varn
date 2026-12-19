@@ -6,9 +6,9 @@ use vn_types::mir::MirProto;
 use vn_types::ssa::SsaTerm;
 
 use super::block::lower_block;
+use super::context::VersionPlan;
 use super::context::{BlockJob, Shared, VersionSel};
-use super::range_versioning::VersionPlan;
-use super::{cfg, store, Ctx};
+use super::{store, Ctx};
 
 pub(super) struct VersionClones {
     fast: BTreeMap<usize, Block>,
@@ -28,7 +28,7 @@ pub(super) fn build_clones(
 ) -> Result<Vec<VersionClones>, String> {
     let mut vmaps: Vec<VersionClones> = Vec::new();
     for pl in plans {
-        let body = cfg::loop_body(preds, rpo_pos, reached, pl.header);
+        let body = vn_types::mir::loop_body(preds, rpo_pos, reached, pl.header);
         let mut fast = BTreeMap::new();
         let mut slow = BTreeMap::new();
         for s in &body {
@@ -76,7 +76,7 @@ pub(super) fn emit_version_guard(
             .element(*view)
             .ok_or("from_mir: version guard without array view")?;
         let len_v = b.use_var(view.len);
-        let need_v = b.ins().iconst(types::I64, *need as i64);
+        let need_v = b.ins().iconst(types::I64, *need);
         let c = b
             .ins()
             .icmp(IntCC::UnsignedGreaterThanOrEqual, len_v, need_v);

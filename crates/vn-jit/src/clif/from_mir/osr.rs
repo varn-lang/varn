@@ -79,14 +79,14 @@ fn declare(
 pub(super) fn versioned(
     b: &mut FunctionBuilder,
     mir: &MirProto,
-    plans: &[super::range_versioning::VersionPlan],
+    plans: &[super::context::VersionPlan],
     preds: &[Vec<usize>],
     rpo_pos: &[usize],
     reached: &[bool],
     carried: &mut FxHashMap<ValueId, Variable>,
 ) {
     for plan in plans {
-        for blk in super::cfg::loop_body(preds, rpo_pos, reached, plan.header) {
+        for blk in vn_types::mir::loop_body(preds, rpo_pos, reached, plan.header) {
             let blk = &mir.blocks[blk];
             let defined = blk
                 .params
@@ -203,7 +203,7 @@ fn rematerialize(
 ) -> Result<(), String> {
     let mir = ctx.mir;
     let across = super::cfg::values_used_across_blocks(mir);
-    for block in super::cfg::order(mir, mir.entry.0 as usize) {
+    for block in vn_types::mir::FlowGraph::of(mir).rpo {
         if block == entry || !super::cfg::dominates(mir, block, entry) {
             continue;
         }

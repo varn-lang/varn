@@ -95,7 +95,7 @@ pub(super) fn in_range_steps(
         if !in_header || !blk.params.contains(&k) {
             continue;
         }
-        let body = super::cfg::loop_body(preds, rpo_pos, reached, header);
+        let body = vn_types::mir::loop_body(preds, rpo_pos, reached, header);
         if body.is_empty()
             || !body.contains(&(then_blk.0 as usize))
             || body.contains(&(else_blk.0 as usize))

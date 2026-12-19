@@ -207,6 +207,7 @@ pub(crate) fn emit_function_meta(
     {
         Ok(mut p) => {
             crate::mir::place_views(&mut p)?;
+            crate::mir::prove(&mut p);
             crate::mir::verify(&p).map_err(|why| {
                 crate::OptError::Internal(format!("mir verify failed for {}: {why}", f.name))
             })?;
