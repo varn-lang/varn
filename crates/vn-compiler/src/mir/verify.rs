@@ -1,3 +1,6 @@
+mod types;
+mod views;
+
 use crate::ssa::dom::DomTree;
 use vn_types::mir::{MirBlock, MirProto};
 use vn_types::ssa::{BlockId, SsaOp, SsaTerm, ValueId};
@@ -47,6 +50,7 @@ pub(crate) fn verify(mir: &MirProto) -> Result<(), String> {
                 outcome = std::mem::replace(&mut outcome, Ok(())).and(check(value, b, i + 1));
             });
             outcome?;
+            types::instruction(mir, inst)?;
         }
         let end = block.insts.len() + 1;
         match &block.term {
@@ -78,8 +82,9 @@ pub(crate) fn verify(mir: &MirProto) -> Result<(), String> {
                 ));
             }
         }
+        types::terminator(mir, &block.term)?;
     }
-    Ok(())
+    views::fresh_at_every_use(mir, &successors)
 }
 
 fn definitions(mir: &MirProto) -> Result<Vec<Option<Def>>, String> {
