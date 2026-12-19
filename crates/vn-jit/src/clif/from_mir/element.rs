@@ -1,5 +1,7 @@
+use std::collections::BTreeMap;
+
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
-use cranelift_frontend::FunctionBuilder;
+use cranelift_frontend::{FunctionBuilder, Variable};
 use vn_core::ArrayStorage;
 use vn_types::mir::{MirTy, ViewKind};
 use vn_types::register_meta::SlotKind;
@@ -9,6 +11,42 @@ use super::super::emit::{array_disc, box_int, emit_array_payload, HEAP_KIND, KIN
 use super::arrays::ElemCodegen;
 use super::{exceptions, heap, load_value, Ctx, Out};
 use crate::clif::emit::cold_block;
+
+use vn_types::mir::{MirOp, MirProto};
+
+#[derive(Clone, Copy)]
+pub(crate) struct ElementView {
+    pub data: Variable,
+    pub len: Variable,
+    pub disc: Variable,
+}
+
+pub(crate) struct Views {
+    elements: BTreeMap<ValueId, ElementView>,
+}
+
+impl Views {
+    pub(super) fn declare(b: &mut FunctionBuilder, mir: &MirProto) -> Self {
+        let mut elements = BTreeMap::new();
+        for inst in mir.blocks.iter().flat_map(|blk| &blk.insts) {
+            if let (Some(d), MirOp::ArrayView { .. }) = (inst.def(), &inst.op) {
+                elements.insert(
+                    d,
+                    ElementView {
+                        data: b.declare_var(types::I64),
+                        len: b.declare_var(types::I64),
+                        disc: b.declare_var(types::I64),
+                    },
+                );
+            }
+        }
+        Views { elements }
+    }
+
+    pub(super) fn element(&self, view: ValueId) -> Option<ElementView> {
+        self.elements.get(&view).copied()
+    }
+}
 
 struct Target {
     data: Value,

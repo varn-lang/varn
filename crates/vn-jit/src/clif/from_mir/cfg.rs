@@ -22,12 +22,8 @@ pub(super) fn loop_may_collect(
         body.push(b);
         stack.extend(preds[b].iter().copied());
     }
-    body.iter().any(|&b| {
-        mir.blocks[b]
-            .insts
-            .iter()
-            .any(|i| super::view_invalidation::may_collect(mir, &i.op))
-    })
+    body.iter()
+        .any(|&b| mir.blocks[b].insts.iter().any(|i| mir.may_collect(&i.op)))
 }
 
 pub(super) fn closure_of(

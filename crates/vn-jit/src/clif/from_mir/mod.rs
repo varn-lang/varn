@@ -33,8 +33,6 @@ mod store;
 mod term;
 mod try_stacks;
 mod u64_ops;
-mod view_invalidation;
-mod views;
 
 use context::{Ctx, FrameIo};
 use store::{home_load, home_store, is_heap, load_value, Out};

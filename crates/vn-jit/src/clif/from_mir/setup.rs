@@ -9,9 +9,9 @@ use vn_types::FunctionProto;
 
 use super::super::homes::Homes;
 use super::super::native_abi::NativeShape;
+use super::element::Views;
 use super::frame_policy::needs_frame;
 use super::store::{clif_ty, is_heap};
-use super::views::Views;
 use super::FrameIo;
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;

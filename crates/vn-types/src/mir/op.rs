@@ -148,6 +148,21 @@ impl MirProto {
         }
     }
 
+    pub fn may_collect(&self, op: &MirOp) -> bool {
+        let allocation_free = matches!(
+            op.source(),
+            Some(
+                SsaOp::ConstStr(_)
+                    | SsaOp::ConstChar(_)
+                    | SsaOp::ConstBigInt(_)
+                    | SsaOp::ConstDecimal(_)
+                    | SsaOp::ConstType(_)
+                    | SsaOp::This
+            )
+        );
+        !allocation_free && !self.keeps_views(op)
+    }
+
     pub fn plain_math(&self, args: &[ValueId], wire: u8) -> Option<MathOp> {
         let op = MathOp::of_wire(wire)?;
         let arity_fits = match op.arity() {

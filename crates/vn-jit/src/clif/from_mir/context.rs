@@ -10,7 +10,6 @@ use super::super::native_abi::NativeShape;
 use super::super::piece::CompiledPiece;
 use super::call;
 use super::setup::LandingLive;
-use super::views;
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;
 
@@ -58,7 +57,7 @@ pub(super) struct Ctx<'a> {
 
     pub has_round: bool,
 
-    pub views: views::Views,
+    pub views: super::element::Views,
 
     pub in_range_steps: FxHashSet<ValueId>,
 
