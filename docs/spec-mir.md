@@ -135,8 +135,17 @@ Go, Dart, .NET (RyuJIT), Swift (SIL) y Rust (MIR) representan las comprobaciones
 | `sealed_element` comparte el descriptor (`word_freq` ~39 → ~32 ms) | `perf(vn-vm)` |
 | Fase 0: el "% compilado" del perfil cuenta los prólogos (`fib` 52 → 100 %) | `fix(vn-jit-image)` |
 | Fase 1: tabla única de efectos, `SsaOp::effects()`; bytecode y código máquina idénticos | `refactor(ssa)` |
+| Fase 0: `vn inspect machine` informa las instrucciones por vuelta de cada bucle | `feat(vn-debug)` |
+| Fase 1: `MirProto` sale de `vn_types::ssa`; lowering en `vn-compiler/src/mir` | `refactor(mir)` |
+| Fase 1: cada valor lleva `MirTy` (ancho, nulabilidad, forma); bytecode y código máquina idénticos | `refactor(mir)` |
+| Fase 1: verificador (rangos, definición única, dominancia, aridad) | `feat(mir)` |
+| Fase 0: `vn inspect mir` | `feat(cli)` |
 
-Falta de la fase 0: `vn inspect mir` e instrucciones por bucle. Falta de la fase 1: tipos completos, `MirProto` en lugar de `SsaProto` y verificador.
+Las fases 0 y 1 están hechas. Pasa a la fase 2, porque necesitan las instrucciones descompuestas: `LayoutId` y la tabla de layouts, los tipos `Ptr` y `Len`, la invariante de `Ptr` a través de un GC y las reglas de tipo por instrucción.
+
+Entre esas reglas: hoy hay aristas que pasan un valor `Boxed` a un parámetro `Text` o `Ref` no nulo sin conversión (`HttpServer.cors`, y el nivel de módulo con decoradores). La fase 2 las hace explícitas con `Unbox`.
+
+El bucle interno de `matrix` cuesta 50 instrucciones por vuelta medidas (no ~27); es la cifra contra la que se acepta la fase 3.
 
 La tabla de efectos describe lo que hoy hace cada emisor (`removable`, `keeps_globals`, `views`, `stores_in_place`). Pasa a los conjuntos de lectura y escritura de la sección 3.3 cuando las instrucciones se descompongan en la fase 2.
 
