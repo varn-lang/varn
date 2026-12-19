@@ -168,7 +168,7 @@ Medido y descartado: sacar aritmética invariante de los bucles en el MIR no cam
 
 El bucle interno de `matrix` queda en 23 instrucciones, no en 12. Sobra el tráfico a pila que introducen las entradas OSR (cada stub añade una segunda definición a las variables del bucle) y la suma comprobada: Cranelift funde la bandera con el salto en `uadd`, `umul` y `smul`, pero no en `sadd` ni `ssub`.
 
-Falta de la fase 3: los campos siguen compuestos (la base de la instancia se cachea en el traductor).
+Campos: en una instancia de tipo estático la base es una suma constante, así que `GetFixedField` ya es la operación primitiva y no se descompone. El caché de base del traductor solo servía a objetos no estáticos, no cambiaba ningún benchmark y se borró.
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
