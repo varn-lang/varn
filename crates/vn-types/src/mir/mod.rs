@@ -112,15 +112,6 @@ pub struct MirProto {
 pub struct ArithFacts {
     pub no_overflow: Vec<ValueId>,
     pub in_range: Vec<ValueId>,
-    pub versions: Vec<VersionPlan>,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct VersionPlan {
-    pub header: u32,
-    pub preheader: u32,
-    pub guards: Vec<(ValueId, i64)>,
-    pub elide: Vec<ValueId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -21,6 +21,7 @@ pub(super) struct Access {
     pub view: ValueId,
     pub array: ValueId,
     pub index: ValueId,
+    pub checked: bool,
 }
 
 fn kind_of(ctx: &Ctx<'_>, view: ValueId) -> Result<ViewKind, String> {
@@ -148,8 +149,7 @@ fn address(
         .ok_or("from_mir: access without view")?;
     let data = b.use_var(vars.data);
     let disc = b.use_var(vars.disc);
-    let proven = ctx.elide.get() && ctx.fast_bounds.contains(&access.index);
-    if !proven {
+    if access.checked {
         let len = b.use_var(vars.len);
         let inside = b.ins().icmp(IntCC::UnsignedLessThan, key, len);
         let hit = b.create_block();
@@ -306,4 +306,24 @@ pub(super) fn emit_length(
         payload,
         lay.elems_len_off as i32,
     ))
+}
+
+pub(super) fn emit_covers(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    guards: &[(ValueId, i64)],
+) -> Result<Value, String> {
+    let mut covered = b.ins().iconst(types::I64, 1);
+    for (view, need) in guards {
+        let view = ctx
+            .views
+            .element(*view)
+            .ok_or("from_mir: guard without array view")?;
+        let len = b.use_var(view.len);
+        let need = b.ins().iconst(types::I64, *need);
+        let holds = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, len, need);
+        let holds = b.ins().uextend(types::I64, holds);
+        covered = b.ins().band(covered, holds);
+    }
+    Ok(covered)
 }

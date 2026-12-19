@@ -10,18 +10,9 @@ use super::super::native_abi::NativeShape;
 use super::super::piece::CompiledPiece;
 use super::call;
 use super::setup::LandingLive;
-use super::versions::VersionClones;
 use super::views;
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;
-
-pub(super) struct VersionPlan {
-    pub header: usize,
-    pub preheader: usize,
-    pub guards: Vec<(ValueId, i64)>,
-    pub elide: Vec<ValueId>,
-    pub entered_midway: bool,
-}
 
 pub(super) struct FrameIo {
     pub exec_ctx: Value,
@@ -73,10 +64,6 @@ pub(super) struct Ctx<'a> {
 
     pub no_overflow: FxHashSet<ValueId>,
 
-    pub fast_bounds: FxHashSet<ValueId>,
-
-    pub elide: std::cell::Cell<bool>,
-
     pub site_ip: std::cell::Cell<u32>,
 
     pub carried: FxHashMap<ValueId, cranelift_frontend::Variable>,
@@ -101,11 +88,9 @@ pub(in crate::clif) const NEEDS_ACTIVATION: &str = "from_mir: body needs a Frame
 pub(super) struct Shared<'a> {
     pub mir: &'a MirProto,
     pub preds: &'a [Vec<usize>],
-    pub rpo: &'a [usize],
     pub rpo_pos: &'a [usize],
     pub shape: &'a NativeShape,
     pub landing_live: &'a LandingLive,
-    pub blocks: &'a [Option<Block>],
 }
 
 /// Per-block varying inputs for `lower_block`: indices, the entry block and
@@ -116,22 +101,7 @@ pub(super) struct BlockJob {
     pub ssa_idx: usize,
     pub clif_blk: Block,
     pub is_call_entry: bool,
-    pub elide_flag: bool,
-    pub skip_term: bool,
     pub rpo_n: usize,
-    pub keep_defs: bool,
-}
-
-/// Version selection for `lower_versioned`: which plan and block of it to
-/// lower, over the shared inputs above.
-#[derive(Clone, Copy)]
-pub(super) struct VersionSel<'a> {
-    pub plans: &'a [VersionPlan],
-    pub vmaps: &'a [VersionClones],
-    pub pi: usize,
-    pub i: usize,
-    pub n: usize,
-    pub entry: usize,
 }
 
 #[derive(Default)]

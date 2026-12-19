@@ -76,30 +76,6 @@ fn declare(
     }
 }
 
-pub(super) fn versioned(
-    b: &mut FunctionBuilder,
-    mir: &MirProto,
-    plans: &[super::context::VersionPlan],
-    preds: &[Vec<usize>],
-    rpo_pos: &[usize],
-    reached: &[bool],
-    carried: &mut FxHashMap<ValueId, Variable>,
-) {
-    for plan in plans {
-        for blk in vn_types::mir::loop_body(preds, rpo_pos, reached, plan.header) {
-            let blk = &mir.blocks[blk];
-            let defined = blk
-                .params
-                .iter()
-                .copied()
-                .chain(blk.insts.iter().filter_map(|inst| inst.def()));
-            for v in defined {
-                declare(b, mir, v, carried);
-            }
-        }
-    }
-}
-
 pub(super) fn emit_stubs(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

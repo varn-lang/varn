@@ -75,20 +75,16 @@ pub(super) fn lower_block(
         store::define(b, ctx, values, err_val, err_param);
     }
 
-    let old_elide = ctx.elide.replace(job.elide_flag);
     let polls = |target: BlockId| {
         shared.rpo_pos[target.0 as usize] <= shared.rpo_pos[job.ssa_idx]
             && cfg::loop_may_collect(shared.mir, shared.preds, target.0 as usize, job.ssa_idx)
     };
     *ctx.pending_cmp.borrow_mut() = None;
-    ctx.fuse_ok.set(
-        !job.skip_term
-            && matches!(
-                &blk.term,
-                vn_types::ssa::SsaTerm::Branch { then_blk, else_blk, .. }
-                    if !polls(*then_blk) && !polls(*else_blk)
-            ),
-    );
+    ctx.fuse_ok.set(matches!(
+        &blk.term,
+        vn_types::ssa::SsaTerm::Branch { then_blk, else_blk, .. }
+            if !polls(*then_blk) && !polls(*else_blk)
+    ));
     for inst in &blk.insts {
         if let (Some(vn_types::ssa::SsaOp::Call { .. }), Some(d)) = (inst.op.source(), inst.def())
             && ctx.fused_awaits.contains_key(&d)
@@ -133,15 +129,10 @@ pub(super) fn lower_block(
             store::drop_home_addrs(ctx);
         }
     }
-    ctx.elide.set(old_elide);
     ctx.fuse_ok.set(false);
 
-    if !job.skip_term {
-        term::emit_term(b, ctx, view, values, &blk.term, polls)?;
-    }
-    if !job.keep_defs
-        && let Some(saved) = saved
-    {
+    term::emit_term(b, ctx, view, values, &blk.term, polls)?;
+    if let Some(saved) = saved {
         for (slot, cur) in values.iter_mut().enumerate() {
             if saved[slot].is_some() {
                 *cur = saved[slot];

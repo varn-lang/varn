@@ -2,6 +2,7 @@ mod analyze;
 mod facts;
 mod induction;
 mod math;
+mod version_loops;
 mod versioning;
 
 use vn_types::mir::{ArithFacts, FlowGraph, MirProto};
@@ -15,8 +16,8 @@ pub(crate) fn prove(mir: &mut MirProto) {
     mir.facts = ArithFacts {
         no_overflow: sorted(no_overflow),
         in_range: sorted(in_range),
-        versions,
     };
+    version_loops::version_loops(mir, &versions);
 }
 
 fn sorted(set: impl IntoIterator<Item = ValueId>) -> Vec<ValueId> {

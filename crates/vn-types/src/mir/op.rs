@@ -32,12 +32,17 @@ pub enum MirOp {
         view: ValueId,
         array: ValueId,
         index: ValueId,
+        checked: bool,
     },
     ElementStore {
         view: ValueId,
         array: ValueId,
         index: ValueId,
         value: ValueId,
+        checked: bool,
+    },
+    Covers {
+        guards: Vec<(ValueId, i64)>,
     },
     Forward {
         value: ValueId,
@@ -52,7 +57,36 @@ impl MirOp {
             MirOp::ArrayView { .. }
             | MirOp::ElementLoad { .. }
             | MirOp::ElementStore { .. }
+            | MirOp::Covers { .. }
             | MirOp::Forward { .. } => None,
+        }
+    }
+
+    pub fn for_each_use_mut(&mut self, mut f: impl FnMut(&mut ValueId)) {
+        match self {
+            MirOp::Source(op) => op.for_each_use_mut(f),
+            MirOp::ArrayView { array, .. } => f(array),
+            MirOp::ElementLoad {
+                view, array, index, ..
+            } => {
+                f(view);
+                f(array);
+                f(index);
+            }
+            MirOp::ElementStore {
+                view,
+                array,
+                index,
+                value,
+                ..
+            } => {
+                f(view);
+                f(array);
+                f(index);
+                f(value);
+            }
+            MirOp::Covers { guards } => guards.iter_mut().for_each(|(view, _)| f(view)),
+            MirOp::Forward { value } => f(value),
         }
     }
 
@@ -61,7 +95,10 @@ impl MirOp {
             MirOp::Source(op) => op.for_each_use(f),
             MirOp::ArrayView { array, .. } => f(*array),
             MirOp::Forward { value } => f(*value),
-            MirOp::ElementLoad { view, array, index } => {
+            MirOp::Covers { guards } => guards.iter().for_each(|(view, _)| f(*view)),
+            MirOp::ElementLoad {
+                view, array, index, ..
+            } => {
                 f(*view);
                 f(*array);
                 f(*index);
@@ -71,6 +108,7 @@ impl MirOp {
                 array,
                 index,
                 value,
+                ..
             } => {
                 f(*view);
                 f(*array);
@@ -105,6 +143,7 @@ impl MirProto {
             MirOp::ArrayView { .. }
             | MirOp::ElementLoad { .. }
             | MirOp::ElementStore { .. }
+            | MirOp::Covers { .. }
             | MirOp::Forward { .. } => true,
         }
     }

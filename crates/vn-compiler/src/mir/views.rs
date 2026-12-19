@@ -88,6 +88,7 @@ fn decomposed(op: &MirOp, view: ValueId) -> MirOp {
                 view,
                 array: *object,
                 index: *index,
+                checked: true,
             }
         }
         Some(
@@ -106,6 +107,7 @@ fn decomposed(op: &MirOp, view: ValueId) -> MirOp {
             array: *object,
             index: *index,
             value: *value,
+            checked: true,
         },
         Some(_) | None => op.clone(),
     }

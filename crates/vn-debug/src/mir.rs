@@ -40,18 +40,33 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
                 MirOp::Source(op) => inst_kind(op),
                 MirOp::Forward { value } => format!("forward v{}", value.0),
                 MirOp::ArrayView { array, kind } => format!("view v{} {kind:?}", array.0),
-                MirOp::ElementLoad { view, array, index } => {
-                    format!("load v{}[v{}] of v{}", view.0, index.0, array.0)
-                }
+                MirOp::ElementLoad {
+                    view,
+                    array,
+                    index,
+                    checked,
+                } => format!(
+                    "load v{}[v{}] of v{}{}",
+                    view.0,
+                    index.0,
+                    array.0,
+                    unchecked_mark(*checked)
+                ),
                 MirOp::ElementStore {
                     view,
                     array,
                     index,
                     value,
+                    checked,
                 } => format!(
-                    "store v{}[v{}] = v{} of v{}",
-                    view.0, index.0, value.0, array.0
+                    "store v{}[v{}] = v{} of v{}{}",
+                    view.0,
+                    index.0,
+                    value.0,
+                    array.0,
+                    unchecked_mark(*checked)
                 ),
+                MirOp::Covers { guards } => format!("covers {}", covers(guards)),
             };
             let _ = match inst.dest {
                 Some(dest) => writeln!(
@@ -65,4 +80,20 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
         let _ = writeln!(out, "    {}", terminator(&block.term));
     }
     out.push('\n');
+}
+
+fn unchecked_mark(checked: bool) -> &'static str {
+    if checked {
+        ""
+    } else {
+        " unchecked"
+    }
+}
+
+fn covers(guards: &[(vn_types::ssa::ValueId, i64)]) -> String {
+    guards
+        .iter()
+        .map(|(view, need)| format!("v{} >= {need}", view.0))
+        .collect::<Vec<_>>()
+        .join(", ")
 }

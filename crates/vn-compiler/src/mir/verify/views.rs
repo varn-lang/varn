@@ -10,9 +10,15 @@ pub(super) fn fresh_at_every_use(mir: &MirProto, successors: &[Vec<usize>]) -> R
     while let Some(block) = work.pop() {
         let mut stale = stale_in[block].clone();
         for inst in &mir.blocks[block].insts {
-            if let MirOp::ElementLoad { view, .. } | MirOp::ElementStore { view, .. } = &inst.op
-                && stale.contains(view)
-            {
+            let mut invalid = None;
+            if !matches!(inst.op, MirOp::Source(_)) {
+                inst.op.for_each_use(|value| {
+                    if stale.contains(&value) {
+                        invalid = Some(value);
+                    }
+                });
+            }
+            if let Some(view) = invalid {
                 return Err(format!(
                     "{}: view v{} is used in b{block} after it was invalidated",
                     mir.name, view.0

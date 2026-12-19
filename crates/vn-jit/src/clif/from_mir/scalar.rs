@@ -25,8 +25,17 @@ pub(super) fn emit_inst(
             element::emit_view(b, ctx, values, view, *array)?;
             return Ok(None);
         }
-        MirOp::ElementLoad { view, array, index } => {
+        MirOp::Covers { guards } => {
+            return Ok(Some(Out::Native(element::emit_covers(b, ctx, guards)?)));
+        }
+        MirOp::ElementLoad {
+            view,
+            array,
+            index,
+            checked,
+        } => {
             let access = element::Access {
+                checked: *checked,
                 view: *view,
                 array: *array,
                 index: *index,
@@ -38,8 +47,10 @@ pub(super) fn emit_inst(
             array,
             index,
             value,
+            checked,
         } => {
             let access = element::Access {
+                checked: *checked,
                 view: *view,
                 array: *array,
                 index: *index,

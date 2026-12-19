@@ -1,10 +1,9 @@
 use super::super::abi::raw_signature;
 use super::super::native_abi::NativeShape;
 use super::super::piece::compile_piece;
-use super::context::VersionPlan;
 use super::{
-    block, call, cfg, context, entry_plan, exceptions, osr, self_entry, setup, stack_exit,
-    versions, Ctx, Lowered,
+    block, call, cfg, context, entry_plan, exceptions, osr, self_entry, setup, stack_exit, Ctx,
+    Lowered,
 };
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
@@ -87,35 +86,8 @@ pub(in crate::clif) fn try_lower(
         self_body,
     )?;
     let scratch = call::ScratchWin::create(&mut b, call::scratch_max(mir));
-    let version_plans: Vec<VersionPlan> = mir
-        .facts
-        .versions
-        .iter()
-        .filter(|plan| emitting[plan.header as usize] && emitting[plan.preheader as usize])
-        .map(|plan| {
-            let header = plan.header as usize;
-            let body =
-                vn_types::mir::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, header);
-            VersionPlan {
-                header,
-                preheader: plan.preheader as usize,
-                guards: plan.guards.clone(),
-                elide: plan.elide.clone(),
-                entered_midway: entries.iter().any(|e| body.contains(&(e.block.0 as usize))),
-            }
-        })
-        .collect();
     let mut carried = Default::default();
     osr::carried(&mut b, mir, &entries, &exits, &mut carried);
-    osr::versioned(
-        &mut b,
-        mir,
-        &version_plans,
-        &reach.preds,
-        &reach.rpo_pos,
-        &reach.reached,
-        &mut carried,
-    );
     let redundant_self_guards = if self_body {
         self_entry::redundant_guards(mir, &reach)
     } else {
@@ -134,7 +106,7 @@ pub(in crate::clif) fn try_lower(
         None
     };
     let try_live = exceptions::try_live_set(mir);
-    let mut ctx = Ctx {
+    let ctx = Ctx {
         cc,
         helpers,
         mir,
@@ -179,8 +151,6 @@ pub(in crate::clif) fn try_lower(
         views: est.views,
         in_range_steps: mir.facts.in_range.iter().copied().collect(),
         no_overflow: mir.facts.no_overflow.iter().copied().collect(),
-        fast_bounds: rustc_hash::FxHashSet::default(),
-        elide: std::cell::Cell::new(false),
         home_addrs: Default::default(),
         natives: Default::default(),
         scratch,
@@ -217,39 +187,14 @@ pub(in crate::clif) fn try_lower(
 
     osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &blocks)?;
 
-    let plans = version_plans;
-    let mut plan_by_pre: std::collections::BTreeMap<usize, usize> =
-        std::collections::BTreeMap::new();
-    for (idx, pl) in plans.iter().enumerate() {
-        plan_by_pre.entry(pl.preheader).or_insert(idx);
-        ctx.fast_bounds.extend(pl.elide.iter().copied());
-    }
-    if super::super::trace() && !plans.is_empty() {
-        eprintln!(
-            "clif: versions {} fn={}",
-            plans.len(),
-            proto.name.as_deref().unwrap_or("<module>")
-        );
-    }
-    let vmaps = versions::build_clones(
-        &mut b,
-        mir,
-        &plans,
-        &reach.preds,
-        &reach.rpo_pos,
-        &reach.reached,
-        &blocks,
-    )?;
     let mut emitted = vec![false; mir.blocks.len()];
 
     let shared = context::Shared {
         mir,
         preds: &reach.preds,
-        rpo: &order,
         rpo_pos: &reach.rpo_pos,
         shape: &shape,
         landing_live: &landing_live,
-        blocks: &blocks,
     };
 
     for (n, i) in order.iter().enumerate() {
@@ -264,24 +209,6 @@ pub(in crate::clif) fn try_lower(
             emitted[i] = true;
             continue;
         }
-        if let Some(&pi) = plan_by_pre.get(&i) {
-            versions::lower_versioned(
-                &mut b,
-                &ctx,
-                &mut values,
-                &mut emitted,
-                &shared,
-                context::VersionSel {
-                    plans: &plans,
-                    vmaps: &vmaps,
-                    pi,
-                    i,
-                    n,
-                    entry,
-                },
-            )?;
-            continue;
-        }
         let cb = blocks[i].expect("block created");
         let is_call_entry = Some(i) == call_entry;
         block::lower_block(
@@ -294,10 +221,7 @@ pub(in crate::clif) fn try_lower(
                 ssa_idx: i,
                 clif_blk: cb,
                 is_call_entry,
-                elide_flag: false,
-                skip_term: false,
                 rpo_n: n,
-                keep_defs: false,
             },
         )
         .map_err(|e| format!("{e} [bloque {i}]"))?;

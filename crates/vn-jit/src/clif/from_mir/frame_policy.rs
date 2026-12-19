@@ -42,7 +42,7 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &MirOp) -> bool {
 pub(super) fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
     let op = match op {
         MirOp::Source(op) => op,
-        MirOp::ArrayView { .. } | MirOp::Forward { .. } => return false,
+        MirOp::ArrayView { .. } | MirOp::Covers { .. } | MirOp::Forward { .. } => return false,
         MirOp::ElementLoad { .. } | MirOp::ElementStore { .. } => return true,
     };
     matches!(

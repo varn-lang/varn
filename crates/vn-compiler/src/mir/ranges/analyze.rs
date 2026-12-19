@@ -1,9 +1,8 @@
 use super::facts::{per_block_facts, refine};
 use super::math::{add_range, header_check, is_one, mul_range, sub_range, Check, I64_HI, I64_LO};
-use super::versioning::version_plans;
+use super::versioning::{version_plans, VersionPlan};
 use rustc_hash::{FxHashMap, FxHashSet};
 use vn_types::mir::MirProto;
-use vn_types::mir::VersionPlan;
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{BlockId, ValueId};
 use vn_types::ssa::{SsaBinOp, SsaOp, SsaTerm};
