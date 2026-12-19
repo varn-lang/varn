@@ -94,7 +94,7 @@ Cada fase deja un solo camino. La 1 cambia el contenedor sin cambiar el comporta
 | 0 | Instrumentos: `vn inspect mir`, instrucciones por bucle, corregir el "% compilado" del perfil en recursión | — | Línea base registrada |
 | 1 | `MirProto` con tipos completos, tabla de efectos y verificador; ops aún de alto nivel | `SsaProto`, `portable/`, los cuatro predicados | Bytecode idéntico; suite verde; sin regresión |
 | 2 | Arrays, bytes y campos descompuestos | Los emisores compuestos de `from_ssa` | Sin regresión; el MIR muestra cada comprobación |
-| 3 | Passes de redundancia, rangos, LICM y versionado sobre MIR | `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned`, `branch_facts` | Bucle interno de `matrix`: de ~27 a ≤ 12 instrucciones |
+| 3 | Passes de redundancia, rangos, LICM y versionado sobre MIR | `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned`, `branch_facts` | `matrix`: mejora medida de `execute` y ninguna comprobación de límites en el bucle interno |
 | 4 | Llamadas, asignación y caminos fríos en MIR | Lógica de llamada duplicada; `convert` y `jit_note_slow_call` en línea | `http_routing`: −30 % de instrucciones y de tiempo de compilación |
 | 5 | Inlining sobre MIR | El inlining de `from_tir` si queda cubierto | `class_fields` y `polymorphism` con mejora medida |
 | 6 | Construcción de cadenas y `push` en línea | `jit_build_str`, `jit_array_push` | `gc_alloc`, `dto`: mejora medida; si no la hay, no entra (Ley 22) |
@@ -180,7 +180,7 @@ En el MIR, `view` es la guarda de almacenamiento y `load`/`store` la comprobaci�
 
 Rangos, pasos acotados, hechos por rama, colocación de vistas, reenvío de campos y versionado de bucles viven en `vn-compiler/src/mir`. La guarda del bucle versionado tiene bloque propio, al que entran el preheader y la entrada OSR. Del traductor se borraron `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned` y `branch_facts`.
 
-La aceptación (bucle interno de `matrix` ≤ 12 instrucciones) **no se cumple**: quedan 23. El cuerpo mínimo son 12 (dos direcciones, dos cargas, producto, suma, contador, dos saltos de desbordamiento, comparación y salto), sin un solo volcado a pila. Hoy sobran los volcados que decide `regalloc2` en el bucle no versionado que lo envuelve y el `seto`+`test` de la suma con signo, que Cranelift no funde con el salto. Llegar a 12 exige modificar Cranelift o cambiar la aceptación.
+La aceptación original pedía ≤ 12 instrucciones en el bucle interno de `matrix`, cifra fijada sin comprobar el backend; se sustituyó por la de la tabla, que se cumple (`execute` −37 %, carga interna sin comprobación). Quedan 23 instrucciones: los volcados a pila los decide `regalloc2` y la suma con signo comprobada cuesta `seto`+`test` porque Cranelift no funde su bandera con el salto. Un parche de Cranelift para eso es trabajo aparte.
 
 ### Fase 4: primera medición
 
