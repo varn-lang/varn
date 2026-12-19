@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use vn_types::mir::{FlowGraph, MirBlock, MirInst, MirOp, MirProto, MirValue};
+use vn_types::mir::{FlowGraph, MirBlock, MirEntryKind, MirInst, MirOp, MirProto, MirValue};
 use vn_types::ssa::{BlockId, SsaTerm, ValueId};
 
 use super::versioning::VersionPlan;
@@ -99,13 +99,9 @@ fn apply(mir: &mut MirProto, plan: &VersionPlan, found: &Loop) {
 }
 
 fn duplicate(mir: &mut MirProto, value: ValueId) -> ValueId {
-    let copy = ValueId(mir.values.len() as u32);
     let ty = mir.values[value.0 as usize].ty;
-    mir.values.push(MirValue { ty });
     let reg = mir.reg(value);
-    mir.regs.resize(copy.0 as usize, reg);
-    mir.regs.push(reg);
-    copy
+    fresh(mir, ty, reg)
 }
 
 fn copy_facts(mir: &mut MirProto, values: &BTreeMap<ValueId, ValueId>) {
@@ -254,41 +250,60 @@ fn rename_outside(
 }
 
 fn guard(mir: &mut MirProto, plan: &VersionPlan, clones: &BTreeMap<usize, BlockId>) {
-    let covered = ValueId(mir.values.len() as u32);
-    mir.values.push(MirValue {
-        ty: vn_types::mir::MirTy::Bool,
-    });
-    let reg = mir.blocks[plan.header]
-        .params
-        .first()
-        .map_or(0, |&param| mir.reg(param));
-    mir.regs.resize(covered.0 as usize, reg);
-    mir.regs.push(reg);
-    let preheader = &mut mir.blocks[plan.preheader];
-    let SsaTerm::Jump { target, args } = preheader.term.clone() else {
+    let guard = BlockId(mir.blocks.len() as u32);
+    let header = BlockId(plan.header as u32);
+    let SsaTerm::Jump { args, .. } = mir.blocks[plan.preheader].term.clone() else {
         return;
     };
-    let (line, ip) = preheader
+    let (line, ip) = mir.blocks[plan.preheader]
         .insts
         .last()
         .map_or((0, 0), |inst| (inst.line, inst.ip));
-    preheader.insts.push(MirInst {
-        dest: Some(covered),
-        op: MirOp::Covers {
-            guards: plan.guards.clone(),
+    let params: Vec<ValueId> = mir.blocks[plan.header]
+        .params
+        .clone()
+        .into_iter()
+        .map(|value| duplicate(mir, value))
+        .collect();
+    let reg = params.first().map_or(0, |&param| mir.reg(param));
+    let covered = fresh(mir, vn_types::mir::MirTy::Bool, reg);
+    mir.blocks.push(MirBlock {
+        params: params.clone(),
+        insts: vec![MirInst {
+            dest: Some(covered),
+            op: MirOp::Covers {
+                guards: plan.guards.clone(),
+            },
+            line,
+            ip,
+            cache: None,
+            resume: None,
+        }],
+        term: SsaTerm::Branch {
+            cond: covered,
+            then_blk: clones[&plan.header],
+            then_args: params.clone(),
+            else_blk: header,
+            else_args: params,
         },
-        line,
-        ip,
-        cache: None,
-        resume: None,
     });
-    preheader.term = SsaTerm::Branch {
-        cond: covered,
-        then_blk: clones[&plan.header],
-        then_args: args.clone(),
-        else_blk: target,
-        else_args: args,
+    mir.blocks[plan.preheader].term = SsaTerm::Jump {
+        target: guard,
+        args,
     };
+    for entry in &mut mir.secondary_entries {
+        if entry.block == header && entry.kind == MirEntryKind::Loop {
+            entry.block = guard;
+        }
+    }
+}
+
+fn fresh(mir: &mut MirProto, ty: vn_types::mir::MirTy, reg: u32) -> ValueId {
+    let value = ValueId(mir.values.len() as u32);
+    mir.values.push(MirValue { ty });
+    mir.regs.resize(value.0 as usize, reg);
+    mir.regs.push(reg);
+    value
 }
 
 fn definitions(block: &MirBlock) -> impl Iterator<Item = ValueId> + '_ {

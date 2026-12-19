@@ -61,14 +61,27 @@ fn region_exits<'s>(
     let mut region = rustc_hash::FxHashSet::default();
     for entry in entries {
         let start = entry.block.0 as usize;
-        let Some(body) = loops
-            .iter()
-            .filter(|body| body.contains(&start))
-            .max_by_key(|body| body.len())
-        else {
-            return whole_rest;
+        let enclosing = |block: usize| {
+            loops
+                .iter()
+                .filter(|body| body.contains(&block))
+                .max_by_key(|body| body.len())
         };
-        region.extend(body.iter().copied());
+        if let Some(body) = enclosing(start) {
+            region.extend(body.iter().copied());
+            continue;
+        }
+        let versions = super::cfg::normal_succs(mir, start);
+        if versions.is_empty() {
+            return whole_rest;
+        }
+        region.insert(start);
+        for version in versions {
+            let Some(body) = enclosing(version) else {
+                return whole_rest;
+            };
+            region.extend(body.iter().copied());
+        }
     }
     let in_try = |b: usize| !reach.full_entry_stacks[b].is_empty();
     let mut exits = Exits::new();
