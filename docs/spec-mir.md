@@ -178,7 +178,7 @@ En el MIR, `view` es la guarda de almacenamiento y `load`/`store` la comprobaci�
 
 ### Fase 3: passes en el MIR
 
-Rangos, pasos acotados, hechos por rama, colocación de vistas, reenvío de campos y versionado de bucles viven en `vn-compiler/src/mir`. La guarda del bucle versionado tiene bloque propio, al que entran el preheader y la entrada OSR.
+Rangos, pasos acotados, hechos por rama, colocación de vistas, reenvío de campos y versionado de bucles viven en `vn-compiler/src/mir`. La guarda del bucle versionado tiene bloque propio, al que entran el preheader y la entrada OSR. Del traductor se borraron `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned` y `branch_facts`.
 
 La aceptación (bucle interno de `matrix` ≤ 12 instrucciones) **no se cumple**: quedan 23. El cuerpo mínimo son 12 (dos direcciones, dos cargas, producto, suma, contador, dos saltos de desbordamiento, comparación y salto), sin un solo volcado a pila. Hoy sobran los volcados que decide `regalloc2` en el bucle no versionado que lo envuelve y el `seto`+`test` de la suma con signo, que Cranelift no funde con el salto. Llegar a 12 exige modificar Cranelift o cambiar la aceptación.
 
