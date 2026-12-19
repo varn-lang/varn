@@ -27,9 +27,11 @@ fn anchor_of(cmd: &Commands) -> Option<Anchor<'_>> {
         Commands::Bench(args) => Some(source_anchor(&args.source)),
         Commands::Profile(args) => Some(source_anchor(&args.source)),
         Commands::Inspect(InspectCommands::Phases(args)) => Some(source_anchor(&args.source)),
-        Commands::Inspect(InspectCommands::Machine(args) | InspectCommands::Clif(args)) => {
-            Some(path_anchor(Some(&args.file)))
-        }
+        Commands::Inspect(
+            InspectCommands::Machine(args)
+            | InspectCommands::Clif(args)
+            | InspectCommands::Mir(args),
+        ) => Some(path_anchor(Some(&args.file))),
         Commands::Inspect(InspectCommands::List | InspectCommands::Natives) => Some(Anchor::Cwd),
         Commands::CompareTiers(args) => Some(path_anchor(Some(&args.file))),
         Commands::Build(args) => Some(path_anchor(Some(&args.file))),

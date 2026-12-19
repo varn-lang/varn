@@ -13,6 +13,7 @@ pub mod layout;
 pub mod loop_diagnostics;
 mod loops;
 pub mod machine;
+pub mod mir;
 pub mod modules;
 pub mod phase;
 pub mod phases;

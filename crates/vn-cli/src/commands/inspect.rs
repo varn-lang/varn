@@ -14,6 +14,7 @@ pub fn execute(session: &vn_pipeline::Session, cmd: InspectCommands) -> Result<(
         }
         InspectCommands::Machine(args) => super::view::execute(session, ViewKind::Machine, args),
         InspectCommands::Clif(args) => super::view::execute(session, ViewKind::Clif, args),
+        InspectCommands::Mir(args) => super::view::execute(session, ViewKind::Mir, args),
     }
 }
 

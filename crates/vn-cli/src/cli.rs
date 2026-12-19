@@ -221,6 +221,9 @@ pub enum InspectCommands {
 
     /// IR de Cranelift de cada funcion
     Clif(ViewArgs),
+
+    /// MIR de cada funcion, la forma que recibe el JIT
+    Mir(ViewArgs),
 }
 
 #[derive(Args)]
@@ -273,6 +276,7 @@ pub struct InitArgs {
 pub enum ViewKind {
     Machine,
     Clif,
+    Mir,
 }
 
 #[derive(Args)]
