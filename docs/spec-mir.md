@@ -176,6 +176,12 @@ El verificador exige la representación correcta en cada arista y en los operand
 
 En el MIR, `view` es la guarda de almacenamiento y `load`/`store` la comprobación de límites.
 
+### Fase 3: passes en el MIR
+
+Rangos, pasos acotados, hechos por rama, colocación de vistas, reenvío de campos y versionado de bucles viven en `vn-compiler/src/mir`. La guarda del bucle versionado tiene bloque propio, al que entran el preheader y la entrada OSR.
+
+La aceptación (bucle interno de `matrix` ≤ 12 instrucciones) **no se cumple**: quedan 23. El cuerpo mínimo son 12 (dos direcciones, dos cargas, producto, suma, contador, dos saltos de desbordamiento, comparación y salto), sin un solo volcado a pila. Hoy sobran los volcados que decide `regalloc2` en el bucle no versionado que lo envuelve y el `seto`+`test` de la suma con signo, que Cranelift no funde con el salto. Llegar a 12 exige modificar Cranelift o cambiar la aceptación.
+
 ### Fase 4: primera medición
 
 `http_routing` tiene 39 756 instrucciones. Sin las llamadas a `jit_note_slow_call` de las rutas frías quedan 38 043 (−4,3 %). Es diagnóstico de `vn bench -v`, así que quitarlo de línea exige que el registro lo haga el helper lento o que el compilador sepa si hay perfilado. Por sí solo no llega al −30 % de la aceptación.
