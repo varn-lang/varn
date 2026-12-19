@@ -129,11 +129,6 @@ pub(super) fn lower_block(
             let boxed = heap::boxed_value(b, ctx, values, d)?;
             store::home_store(b, ctx, ctx.mir.reg(d), boxed)?;
         }
-        if let Some(vn_types::ssa::SsaOp::StoreGlobalIdx { slot, .. }) = inst.op.source() {
-            ctx.views.invalidate_global(b, *slot);
-        } else if !shared.mir.keeps_views(&inst.op) {
-            ctx.views.clear_instances(b);
-        }
         if may_push_frame(ctx, &inst.op) {
             store::drop_home_addrs(ctx);
         }

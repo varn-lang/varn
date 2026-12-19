@@ -76,8 +76,6 @@ pub(super) fn emit_term(
         let exec_ctx = frame.exec_ctx;
         super::super::alloc::emit_gc_poll(b, ctx.helpers, exec_ctx, |b| {
             super::super::emit::call_helper_void(b, ctx.cc, ctx.helpers.gc_safepoint, &[exec_ctx]);
-
-            ctx.views.clear_instances(b);
         });
     }
     match term {

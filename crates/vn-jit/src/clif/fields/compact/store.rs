@@ -52,7 +52,6 @@ pub(super) fn call_checked_void(
 pub(crate) fn store_compact_native(
     b: &mut FunctionBuilder,
     io: &FieldIo,
-    instance_var: Option<Variable>,
     obj: Value,
     native: Value,
     value: SlotKind,
@@ -64,7 +63,7 @@ pub(crate) fn store_compact_native(
     let cont = b.create_block();
 
     let (obj_tag, obj_payload) = b.ins().isplit(obj);
-    let data_base = cached_base(b, instance_var, io, obj, slow);
+    let data_base = instance_base(b, io, obj, slow);
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::new();
     match TypeLayout::of_field(tag).repr {
@@ -156,7 +155,6 @@ pub(crate) fn store_compact_native(
 pub(crate) fn store_compact(
     b: &mut FunctionBuilder,
     io: &FieldIo,
-    instance_var: Option<Variable>,
     obj: Value,
     value: Value,
     offset: u32,
@@ -179,7 +177,7 @@ pub(crate) fn store_compact(
     b.ins().brif(young, inline, &[], slow, &[]);
 
     b.switch_to_block(inline);
-    let data_base = cached_base(b, instance_var, io, obj, slow);
+    let data_base = instance_base(b, io, obj, slow);
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::new();
     match TypeLayout::of_field(tag).repr {

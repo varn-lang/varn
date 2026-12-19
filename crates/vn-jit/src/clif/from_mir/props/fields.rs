@@ -3,7 +3,7 @@ use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
 use super::super::super::fields::{
-    cached_base, load_compact, store_compact, store_compact_native, FieldIo,
+    instance_base, load_compact, store_compact, store_compact_native, FieldIo,
 };
 use super::super::heap::{boxed_value, exec_ctx};
 use super::super::store::{load_value, Out};
@@ -101,7 +101,6 @@ pub(crate) fn emit_get_fixed_field(
     dest: Option<ValueId>,
 ) -> Result<Out, String> {
     let obj = boxed_value(b, ctx, values, object)?;
-    let ivar = ctx.views.instance_var(ctx.views.canon(object));
     if let (Some(d), vn_core::FieldAccess::Compact(tag)) = (dest, access)
         && holds_scalar(tag, ctx.mir.value_ty(d))
     {
@@ -110,7 +109,6 @@ pub(crate) fn emit_get_fixed_field(
             ctx,
             object,
             obj,
-            ivar,
             offset,
             tag,
             slot,
@@ -120,7 +118,7 @@ pub(crate) fn emit_get_fixed_field(
     }
     if let vn_core::FieldAccess::Compact(kind) = access {
         let io = field_io(b, ctx, object)?;
-        let loaded = load_compact(b, &io, ivar, obj, offset, kind, slot as usize);
+        let loaded = load_compact(b, &io, obj, offset, kind, slot as usize);
         let trusted = dest.is_some_and(|d| field_trusts_dest(kind, ctx.mir.value_ty(d)));
         return Ok(if trusted {
             Out::Trusted(loaded)
@@ -225,7 +223,6 @@ fn emit_get_fixed_field_native(
     ctx: &Ctx<'_>,
     object: ValueId,
     obj: Value,
-    ivar: Option<cranelift_frontend::Variable>,
     offset: u32,
     tag: Option<vn_core::FieldKind>,
     slot: u16,
@@ -252,7 +249,7 @@ fn emit_get_fixed_field_native(
     let cont = b.create_block();
     b.append_block_param(cont, merge_ty);
     let io = field_io(b, ctx, object)?;
-    let data_base = cached_base(b, ivar, &io, obj, slow);
+    let data_base = instance_base(b, &io, obj, slow);
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
     let v = match TypeLayout::of_field(tag).repr {
@@ -315,7 +312,6 @@ pub(crate) fn emit_set_fixed_field(
             return emit_set_slot_call(b, ctx, obj, val, slot);
         }
     };
-    let ivar = ctx.views.instance_var(ctx.views.canon(object));
     let repr = TypeLayout::of_field(kind).repr;
     let native = matches!(
         (vk, repr),
@@ -336,11 +332,11 @@ pub(crate) fn emit_set_fixed_field(
     if native {
         let raw = load_value(b, ctx, values, value)?;
         let io = field_io(b, ctx, object)?;
-        store_compact_native(b, &io, ivar, obj, raw, vk, offset, kind, slot as usize);
+        store_compact_native(b, &io, obj, raw, vk, offset, kind, slot as usize);
         return Ok(());
     }
     let val = boxed_value(b, ctx, values, value)?;
     let io = field_io(b, ctx, object)?;
-    store_compact(b, &io, ivar, obj, val, offset, kind, slot as usize);
+    store_compact(b, &io, obj, val, offset, kind, slot as usize);
     Ok(())
 }

@@ -1,7 +1,7 @@
 use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, Value};
 use cranelift_codegen::isa::CallConv;
-use cranelift_frontend::{FunctionBuilder, Variable};
+use cranelift_frontend::FunctionBuilder;
 use vn_core::layout::{
     ScalarRepr, TypeLayout, COMPACT_BOOL_NULL, COMPACT_CHAR_NULL, COMPACT_F32_NULL,
     COMPACT_NARROW_NULL, COMPACT_REF_NULL, COMPACT_VARIANT_NULL,
@@ -27,37 +27,22 @@ pub(crate) struct FieldIo<'a> {
     pub trusted_instance: bool,
 }
 
-pub(crate) fn cached_base(
+pub(crate) fn instance_base(
     b: &mut FunctionBuilder,
-    var: Option<Variable>,
     io: &FieldIo,
     obj: Value,
     slow: Block,
 ) -> Value {
     if io.trusted_instance {
-        return emit::trusted_instance_payload(b, obj);
+        emit::trusted_instance_payload(b, obj)
+    } else {
+        emit::emit_instance_payload(b, obj, &io.helpers.array_layout, slow)
     }
-    let Some(var) = var else {
-        return emit::emit_instance_payload(b, obj, &io.helpers.array_layout, slow);
-    };
-    let cached = b.use_var(var);
-    let ready = b.create_block();
-    b.append_block_param(ready, types::I64);
-    let miss = b.create_block();
-    let hit = b.ins().icmp_imm_u(IntCC::NotEqual, cached, 0);
-    b.ins().brif(hit, ready, &[cached.into()], miss, &[]);
-    b.switch_to_block(miss);
-    let base = emit::emit_instance_payload(b, obj, &io.helpers.array_layout, slow);
-    b.def_var(var, base);
-    b.ins().jump(ready, &[base.into()]);
-    b.switch_to_block(ready);
-    b.block_params(ready)[0]
 }
 
 pub(crate) fn load_compact(
     b: &mut FunctionBuilder,
     io: &FieldIo,
-    instance_var: Option<Variable>,
     obj: Value,
     offset: u32,
     tag: Option<vn_core::FieldKind>,
@@ -67,7 +52,7 @@ pub(crate) fn load_compact(
     let cont = b.create_block();
     b.append_block_param(cont, types::I128);
 
-    let data_base = cached_base(b, instance_var, io, obj, slow);
+    let data_base = instance_base(b, io, obj, slow);
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
     let pair = match TypeLayout::of_field(tag).repr {
