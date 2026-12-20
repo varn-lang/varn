@@ -9,6 +9,7 @@ pub(super) fn prelude_imports(
     library: &vn_modules::library::Library,
     module: &str,
     declared: &FxHashSet<Arc<str>>,
+    bind: &vn_sem::bind::BindResult,
     ast_arena: &AstArena,
     interner: &AtomInterner,
 ) -> Vec<TirImport> {
@@ -70,7 +71,12 @@ pub(super) fn prelude_imports(
             specs: spec
                 .code_exports
                 .iter()
-                .filter(|name| used.contains(**name) && !declared.contains(**name))
+                .filter(|name| {
+                    used.contains(**name)
+                        && !declared.contains(**name)
+                        && !bind.type_members.enums.contains_key(**name)
+                        && !bind.type_members.classes.contains_key(**name)
+                })
                 .map(|name| TirImportSpec {
                     local: Arc::from(*name),
                     kind: TirImportKind::Named(Arc::from(*name)),

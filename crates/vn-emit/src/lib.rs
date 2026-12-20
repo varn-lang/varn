@@ -55,7 +55,7 @@ pub fn emit_module(
 
     let mut declared = module_globals::collect_declared(program, ast_arena, interner, bind);
     let prelude =
-        prelude::prelude_imports(library, &program.filename, &declared, ast_arena, interner);
+        prelude::prelude_imports(library, &program.filename, &declared, bind, ast_arena, interner);
     let mut linked_extensions = extensions::extension_imports(bind, desugar, &declared);
     let wildcard = wildcard::wildcard_members(bind, ast_arena, interner);
     linked_extensions.extend(wildcard.imports);

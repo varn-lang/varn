@@ -54,6 +54,15 @@ function ltCounter(n: int): int {
     return c.total
 }
 
+// A local enum named like a core sum is the one its function means.
+function ltShadow(): int {
+    enum Result {
+        One,
+        Two
+    }
+    return match (Result.Two) { One => 1, Two => 2 }
+}
+
 // The declaration runs on every call; only the first builds the class.
 function ltSame(): LtBase {
     class Twin extends LtBase {}
@@ -71,6 +80,7 @@ await describe("153 local types", async () => {
             counts = counts + ltCounter(4)
         }
         expect(dirs).toBe(1000);
+        expect(ltShadow()).toBe(2);
         expect(shapes == "kid1999" && ltShapes(2) == "kid20").toBeTruthy();
     });
 
