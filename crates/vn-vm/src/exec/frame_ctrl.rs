@@ -1,6 +1,7 @@
 use super::calls::PreparedCall;
 use super::ctx::ExecCtx;
 use crate::error::{RuntimeError, VmResult};
+use crate::generator::Walk;
 use crate::value::VmValue;
 use vn_core::CoreSequence;
 use vn_types::NativeCtx;
@@ -21,13 +22,16 @@ impl ExecCtx {
         wrapped
     }
 
-    pub(crate) fn fresh_cursor(&mut self, cursor: VmValue) -> VmResult<VmValue> {
-        let state = self
+    pub(crate) fn fresh_cursor(&mut self, start: VmValue) -> VmResult<VmValue> {
+        let walk = self
             .heap
-            .generator_of(cursor)
-            .and_then(|template| template.fresh())
-            .ok_or_else(|| RuntimeError::new("fresh$: the cursor has already run"))?;
-        Ok(self.alloc_cursor(state))
+            .generator_of(start)
+            .and_then(|state| state.walk())
+            .ok_or_else(|| RuntimeError::new("fresh$: not the start of a generator"))?;
+        Ok(match walk {
+            Walk::This => start,
+            Walk::Another(state) => self.alloc_cursor(state),
+        })
     }
 
     fn alloc_cursor(&mut self, state: std::rc::Rc<crate::generator::GenState>) -> VmValue {
@@ -41,14 +45,7 @@ impl ExecCtx {
     }
 
     fn wrap_sequence(&mut self, sequence: CoreSequence, cursor: VmValue) -> VmResult<VmValue> {
-        let class = self.core_export(CoreSequence::MODULE, sequence.name(), Some(cursor))?;
-        let Some(crate::heap::HeapObj::Class(class)) = self.heap.get(class.as_heap()) else {
-            return Err(RuntimeError::new(format!(
-                "'{}' is not a class",
-                sequence.name()
-            )));
-        };
-        let class = class.clone();
+        let class = self.core_class(CoreSequence::MODULE, sequence.name(), Some(cursor))?;
         let heap = std::ops::DerefMut::deref_mut(&mut self.heap);
         let instance = VmValue::from_heap(heap.alloc_instance(&class).0);
         self.set_field(instance, "_start", cursor);

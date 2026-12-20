@@ -183,6 +183,7 @@ pub struct ExecCtx {
     pub resources: Rc<std::cell::UnsafeCell<vn_types::ResourceStore>>,
 
     pub(crate) running_generators: Vec<std::rc::Rc<crate::generator::GenState>>,
+    pub(crate) core_cache: super::core_export::CoreCache,
     pub capabilities: Rc<vn_types::capabilities::CapabilitySet>,
     pub print_silent: bool,
     pub fs_root: Option<std::path::PathBuf>,
@@ -221,6 +222,7 @@ impl ExecCtx {
             open_upvalues: Vec::new(),
             detached_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
+            core_cache: Default::default(),
             member_cache: super::ops::interface::MemberCache::new(),
             worker_entry: Rc::new(std::cell::Cell::new(false)),
             enum_templates: rustc_hash::FxHashMap::default(),
@@ -398,6 +400,7 @@ impl ExecCtx {
             open_upvalues: Vec::new(),
             detached_upvalues: Vec::new(),
             pending_constructors: Vec::new(),
+            core_cache: Default::default(),
             member_cache: super::ops::interface::MemberCache::new(),
             worker_entry: Rc::clone(&self.worker_entry),
             enum_templates: rustc_hash::FxHashMap::default(),

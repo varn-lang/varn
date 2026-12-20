@@ -25,9 +25,16 @@ struct Body {
     current_class: Option<Rc<vn_types::ClassObj>>,
 }
 
+pub(crate) enum Walk {
+    This,
+    Another(Rc<GenState>),
+}
+
 pub struct GenState {
     status: Cell<Status>,
-    body: RefCell<Option<Body>>,
+    body: RefCell<Option<Rc<Body>>>,
+    seed: Option<Rc<Body>>,
+    claimed: Cell<bool>,
     slots: Box<[Cell<VmValue>]>,
     homes: RefCell<Vec<VmValue>>,
     open: RefCell<Vec<(SlotClass, u32, VmUpvalue)>>,
@@ -48,16 +55,24 @@ impl GenState {
         args: Vec<VmValue>,
         current_class: Option<Rc<vn_types::ClassObj>>,
     ) -> Rc<Self> {
-        let is_async = closure.proto.is_async;
-        let size = closure.proto.state_size.max(generator_slot::FIRST_VALUE);
+        let body = Rc::new(Body {
+            closure,
+            args,
+            current_class,
+        });
+        Self::starting(Rc::clone(&body), Some(body))
+    }
+
+    fn starting(body: Rc<Body>, seed: Option<Rc<Body>>) -> Rc<Self> {
+        let proto = &body.closure.proto;
+        let is_async = proto.is_async;
+        let size = proto.state_size.max(generator_slot::FIRST_VALUE);
         Rc::new(GenState {
             status: Cell::new(Status::Fresh),
             slots: (0..size).map(|_| Cell::new(VmValue::null())).collect(),
-            body: RefCell::new(Some(Body {
-                closure,
-                args,
-                current_class,
-            })),
+            body: RefCell::new(Some(body)),
+            seed,
+            claimed: Cell::new(false),
             homes: RefCell::new(Vec::new()),
             open: RefCell::new(Vec::new()),
             is_async,
@@ -66,14 +81,12 @@ impl GenState {
         })
     }
 
-    pub(crate) fn fresh(&self) -> Option<Rc<Self>> {
-        let body = self.body.borrow();
-        let body = body.as_ref()?;
-        Some(Self::new(
-            Rc::clone(&body.closure),
-            body.args.clone(),
-            body.current_class.clone(),
-        ))
+    pub(crate) fn walk(&self) -> Option<Walk> {
+        let seed = self.seed.as_ref()?;
+        if !self.claimed.replace(true) {
+            return Some(Walk::This);
+        }
+        Some(Walk::Another(Self::starting(Rc::clone(seed), None)))
     }
 
     pub(crate) fn set_owner(&self, owner: vn_types::HeapRef) {
@@ -117,7 +130,7 @@ impl GenState {
             .body
             .try_borrow()
             .expect("a generator body is never borrowed across a collection safepoint");
-        let Some(body) = &*body else {
+        let Some(body) = body.as_ref().or(self.seed.as_ref()) else {
             return;
         };
         body.args.iter().for_each(|&v| value(v));
