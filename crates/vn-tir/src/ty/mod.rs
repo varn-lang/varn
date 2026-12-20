@@ -1,3 +1,4 @@
+mod children;
 mod kinds;
 mod params;
 mod portable;

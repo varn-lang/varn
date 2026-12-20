@@ -1,0 +1,45 @@
+import { describe, it, expect } from "std:test";
+
+class Cell<T> {
+    constructor(public value: T) {}
+}
+
+class Holder<T> {
+    inner: Cell<T>
+    make: () => T
+    take: (v: T) => T
+    point: { x: T }
+    rows: Cell<T>[]
+    pair: [T, T]
+    maybe: Cell<T>?
+
+    constructor(x: T) {
+        this.inner = new Cell<T>(x)
+        this.make = () => x
+        this.take = (v: T) => v
+        this.point = { x: x }
+        this.rows = [new Cell<T>(x)]
+        this.pair = [x, x]
+        this.maybe = null
+    }
+}
+
+await describe("a field of a generic class reads with the instance's arguments", async () => {
+    await it("through classes, records, arrays, tuples and nullables", async () => {
+        const holder = new Holder<int>(1);
+        const inner: Cell<int> = holder.inner;
+        const point: { x: int } = holder.point;
+        const rows: Cell<int>[] = holder.rows;
+        const pair: [int, int] = holder.pair;
+        const maybe: Cell<int>? = holder.maybe;
+        expect(inner.value + point.x + rows[0].value + pair[1]).toBe(4);
+        expect(maybe).toBe(null);
+    });
+
+    await it("through function types", async () => {
+        const holder = new Holder<str>("a");
+        const make: () => str = holder.make;
+        const take: (v: str) => str = holder.take;
+        expect(make() + take("b")).toBe("ab");
+    });
+});

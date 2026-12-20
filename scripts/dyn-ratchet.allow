@@ -143,6 +143,7 @@ tests/a-generic-cast-checks-its-type-argument.test.vn|type parameter|27|0|1
 tests/a-generic-cast-checks-its-type-argument.test.vn|union|2|0|0
 tests/a-generic-closure-knows-its-type-arguments.test.vn|declared|20|0|11
 tests/a-generic-closure-knows-its-type-arguments.test.vn|type parameter|13|0|1
+tests/a-generic-field-reads-with-its-type-argument.test.vn|type parameter|11|0|7
 tests/a-generic-function-knows-its-type-arguments.test.vn|declared|53|0|22
 tests/a-generic-function-knows-its-type-arguments.test.vn|runtime|1|0|1
 tests/a-generic-function-knows-its-type-arguments.test.vn|type parameter|38|0|7
