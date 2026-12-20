@@ -1,7 +1,6 @@
 use vn_macros::natives;
 use vn_types::{NativeCtx, NativeError, VmValue};
 
-
 fn resume(ctx: &mut dyn NativeCtx, this: VmValue) -> Result<VmValue, NativeError> {
     ctx.resume_generator(this, false)
 }
