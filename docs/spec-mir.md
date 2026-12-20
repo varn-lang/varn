@@ -182,9 +182,13 @@ Rangos, pasos acotados, hechos por rama, colocación de vistas, reenvío de camp
 
 La aceptación original pedía ≤ 12 instrucciones en el bucle interno de `matrix`, cifra fijada sin comprobar el backend; se sustituyó por la de la tabla, que se cumple (`execute` −37 %, carga interna sin comprobación). Quedan 23 instrucciones: los volcados a pila los decide `regalloc2` y la suma con signo comprobada cuesta `seto`+`test` porque Cranelift no funde su bandera con el salto. Un parche de Cranelift para eso es trabajo aparte.
 
-### Fase 4: primera medición
+### Fase 4: cerrada
 
-`http_routing` tiene 39 756 instrucciones. Sin las llamadas a `jit_note_slow_call` de las rutas frías quedan 38 043 (−4,3 %). Es diagnóstico de `vn bench -v`, así que quitarlo de línea exige que el registro lo haga el helper lento o que el compilador sepa si hay perfilado. La aceptación original (−30 % de instrucciones y de compilación) se sustituyó: compilar es ~0,4 % de la ejecución de este programa, así que no medía nada observable.
+En `vn inspect mir` las llamadas se distinguen por clase (`call`, llamada directa, `callself`, `callmethod`, `invokeslot`, operación nativa), las asignaciones son `alloc` e inicializaciones de campo, y cada camino frío aritmético o de límites se ve (`checked`, `load`/`store` sin `unchecked`, `cast`).
+
+El traductor tiene un solo camino de entrada a código compilado (`enter_compiled`), una sola caché inline de métodos, una sola llamada a closure y una sola sonda de cadenas.
+
+`jit_note_slow_call` sigue en línea: es el diagnóstico de `vn bench -v`, cuesta el 4,3 % de las instrucciones de `http_routing` y ninguna pasada lo ejecuta en el camino caliente.
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
