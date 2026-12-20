@@ -169,32 +169,31 @@ pub fn measure_params(
         match m.kind {
             ClassMemberKind::Getter => walk(&mut ctx, m.ty.0, Pol::Out, &[]),
             ClassMemberKind::Setter => walk(&mut ctx, m.ty.0, Pol::In, &[]),
-            ClassMemberKind::Method | ClassMemberKind::Function | ClassMemberKind::Constructor => {
-                match table.get(m.ty.0) {
-                    TypeKind::Fn(fid) => {
-                        let ft = table.get_function(fid).clone();
-                        let shadow: Vec<String> =
-                            ft.type_params.iter().map(|s| s.to_string()).collect();
-                        for p in &ft.params {
-                            walk(&mut ctx, p.ty, Pol::In, &shadow);
-                        }
-                        walk(&mut ctx, ft.return_type, Pol::Out, &shadow);
+            ClassMemberKind::Constructor => {}
+            ClassMemberKind::Method | ClassMemberKind::Function => match table.get(m.ty.0) {
+                TypeKind::Fn(fid) => {
+                    let ft = table.get_function(fid).clone();
+                    let shadow: Vec<String> =
+                        ft.type_params.iter().map(|s| s.to_string()).collect();
+                    for p in &ft.params {
+                        walk(&mut ctx, p.ty, Pol::In, &shadow);
                     }
-                    TypeKind::Primitive(_)
-                    | TypeKind::Unique(..)
-                    | TypeKind::Literal(_)
-                    | TypeKind::This
-                    | TypeKind::Array(_)
-                    | TypeKind::Union(_)
-                    | TypeKind::Tuple(_)
-                    | TypeKind::Named(..)
-                    | TypeKind::Generic(..)
-                    | TypeKind::Record(_)
-                    | TypeKind::Interface(_)
-                    | TypeKind::EnumVariant { .. }
-                    | TypeKind::TypePredicate { .. } => walk_both(&mut ctx, m.ty.0, &[]),
+                    walk(&mut ctx, ft.return_type, Pol::Out, &shadow);
                 }
-            }
+                TypeKind::Primitive(_)
+                | TypeKind::Unique(..)
+                | TypeKind::Literal(_)
+                | TypeKind::This
+                | TypeKind::Array(_)
+                | TypeKind::Union(_)
+                | TypeKind::Tuple(_)
+                | TypeKind::Named(..)
+                | TypeKind::Generic(..)
+                | TypeKind::Record(_)
+                | TypeKind::Interface(_)
+                | TypeKind::EnumVariant { .. }
+                | TypeKind::TypePredicate { .. } => walk_both(&mut ctx, m.ty.0, &[]),
+            },
             ClassMemberKind::Property | ClassMemberKind::Variable | ClassMemberKind::Type(_) => {
                 if m.is_readonly {
                     walk(&mut ctx, m.ty.0, Pol::Out, &[]);

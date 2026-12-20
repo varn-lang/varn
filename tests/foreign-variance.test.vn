@@ -22,6 +22,22 @@ class DogPipe implements Pipe<Dog> {
     }
 }
 
+// A constructor is not a member of the instance, so what it takes does not
+// count against the variance of the class.
+class Kennel<out T> {
+    private _held: T
+    constructor(held: T) {
+        this._held = held
+    }
+    held(): T {
+        return this._held
+    }
+}
+
+function housed(kennel: Kennel<Animal>): str {
+    return kennel.held().name
+}
+
 function firstName(pipe: Pipe<Animal>): str {
     return pipe.source().next()?.name ?? "none"
 }
@@ -29,5 +45,9 @@ function firstName(pipe: Pipe<Animal>): str {
 await describe("349 variance through a generic from another module", async () => {
     await it("an out parameter used through an out generic of another module stays out", async () => {
         expect(firstName(new DogPipe())).toBe("animal")
+    })
+
+    await it("a constructor parameter leaves an out class covariant", async () => {
+        expect(housed(new Kennel<Dog>(new Dog()))).toBe("animal")
     })
 })

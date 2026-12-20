@@ -580,7 +580,7 @@ tests/foreign-subclass-and-native-new.test.vn|declared|10|0|0
 tests/foreign-subclass-and-native-new.test.vn|runtime|6|0|2
 tests/foreign-subclass-and-native-new.test.vn|type parameter|0|0|1
 tests/foreign-variance.test.vn|interface|3|0|2
-tests/foreign-variance.test.vn|type parameter|1|0|1
+tests/foreign-variance.test.vn|type parameter|6|0|4
 tests/forwarded-extension-members.test.vn|type parameter|2|0|1
 tests/fs-compress-binary.test.vn|declared|20|0|0
 tests/fs-compress-binary.test.vn|interface|2|0|0
