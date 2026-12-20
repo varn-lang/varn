@@ -198,6 +198,7 @@ El inlining se queda en `from_tir`: ahí se conocen las clases que declaran el m
 
 | Benchmark | Antes | Después |
 |---|---|---|
+| `class_fields` (10⁶ vueltas, mínimo) | 1,36 ms | 1,16 ms |
 | `class_fields` (10⁸ vueltas, mínimo) | 97 ms | 68 ms |
 | `polymorphism` (mínimo) | 85 ms | 72 ms |
 
