@@ -1,6 +1,9 @@
-use super::super::super::super::emit;
+use super::super::super::super::emit::{self, box_bool, box_found_index};
+use super::super::super::exceptions::call_checked_value;
+use super::super::super::Ctx;
 use cranelift_codegen::ir::Value;
 use cranelift_frontend::FunctionBuilder;
+use vn_core::intrinsic_ops::StrProbe;
 
 pub(in crate::clif::from_mir) fn emit_is_str(
     b: &mut FunctionBuilder,
@@ -26,4 +29,30 @@ pub(in crate::clif::from_mir) fn emit_is_str(
     let tagb = b.ins().uload8(types::I64, m, payload, alay.kind_off as i32);
     let is_str = b.ins().icmp_imm_u(IntCC::Equal, tagb, alay.str_tag as i64);
     b.ins().brif(is_str, yes, &[], no, &[]);
+}
+
+pub(crate) fn str_probe(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    probe: StrProbe,
+    receiver: (Value, Value),
+    argument: (Value, Value),
+) -> Result<Value, String> {
+    let helper = match probe {
+        StrProbe::StartsWith => ctx.helpers.str_starts_with,
+        StrProbe::EndsWith => ctx.helpers.str_ends_with,
+        StrProbe::Includes => ctx.helpers.str_includes,
+        StrProbe::IndexOf => ctx.helpers.str_index_of,
+    };
+    let ectx = ctx.frame_for("string probe")?.exec_ctx;
+    let found = call_checked_value(
+        b,
+        ctx,
+        helper,
+        &[ectx, receiver.0, receiver.1, argument.0, argument.1],
+    )?;
+    Ok(match probe {
+        StrProbe::IndexOf => box_found_index(b, found),
+        StrProbe::StartsWith | StrProbe::EndsWith | StrProbe::Includes => box_bool(b, found),
+    })
 }

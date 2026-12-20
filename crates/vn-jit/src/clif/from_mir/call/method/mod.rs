@@ -1,6 +1,7 @@
+mod cache;
 mod dispatch;
 mod invoke;
-mod probe;
+pub(super) mod probe;
 
 pub(crate) use dispatch::emit_method_call;
 pub(crate) use invoke::{emit_invoke_slot, InvokeTarget};
