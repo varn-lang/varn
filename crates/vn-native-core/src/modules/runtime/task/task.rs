@@ -3,16 +3,14 @@ use vn_macros::natives;
 use vn_types::value::{endpoint_id, ChannelEndpoint, SendValue};
 use vn_types::{HostOpen, NativeCtx, NativeError, VmValue};
 
-
-
-
 fn reject_with_message(ctx: &mut dyn NativeCtx, message: &str) -> VmValue {
     let error = SendValue::error_value(ctx, StdErrorClass::Std.name(), message);
     ctx.task_rejected(error)
 }
 
 fn reject_closed(ctx: &mut dyn NativeCtx) -> VmValue {
-    let error = SendValue::error_value(ctx, vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed");
+    let error =
+        SendValue::error_value(ctx, vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed");
     ctx.task_rejected(error)
 }
 
