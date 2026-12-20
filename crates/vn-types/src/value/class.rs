@@ -7,8 +7,6 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 use vn_core::AccessorKind;
 
-type ClassHome = (Arc<str>, String);
-
 static NEXT_CLASS_ID: AtomicU32 = AtomicU32::new(1);
 
 pub fn reserve_class_id() -> u32 {
@@ -17,8 +15,6 @@ pub fn reserve_class_id() -> u32 {
 
 thread_local! {
     static CLASS_REGISTRY: RefCell<HashMap<u32, std::rc::Weak<ClassObj>>> =
-        RefCell::new(HashMap::default());
-    static CLASS_BY_HOME: RefCell<HashMap<ClassHome, std::rc::Weak<ClassObj>>> =
         RefCell::new(HashMap::default());
 }
 
@@ -85,24 +81,7 @@ impl ClassObj {
         CLASS_REGISTRY.with(|reg| {
             reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));
         });
-        CLASS_BY_HOME.with(|reg| {
-            reg.borrow_mut().insert(
-                (Arc::clone(&cls.module), cls.name.clone()),
-                Rc::downgrade(&cls),
-            );
-        });
         cls
-    }
-
-    pub fn find_by_home(module: &str, name: &str) -> Option<Rc<Self>> {
-        CLASS_BY_HOME.with(|reg| {
-            reg.borrow()
-                .get(&(
-                    Arc::from(vn_core::paths::portable_path(module)),
-                    name.to_string(),
-                ))
-                .and_then(|w| w.upgrade())
-        })
     }
 
     pub fn new_native_rc(id: u32, module: &str, name: impl Into<String>) -> Rc<Self> {

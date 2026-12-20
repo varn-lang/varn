@@ -120,7 +120,10 @@ fn thaw_export(export: &FrozenExport, heap: &mut crate::heap::HeapInner) -> VmVa
         FrozenExport::Primitive(v) => *v,
         FrozenExport::Str(s) => heap.alloc_str(s),
         FrozenExport::NativeFn(f, name, mask) => heap.alloc_native_fn(*f, name, *mask),
-        FrozenExport::Class(cls) => VmValue::from_heap(heap.alloc(HeapObj::Class(cls.clone()))),
+        FrozenExport::Class(cls) => {
+            heap.adopt_class_home(cls);
+            VmValue::from_heap(heap.alloc(HeapObj::Class(cls.clone())))
+        }
         FrozenExport::Nested(nested) => {
             let obj_val = heap.alloc_object();
             let raw_idx = obj_val.as_heap();

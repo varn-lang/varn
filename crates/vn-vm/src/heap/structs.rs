@@ -137,6 +137,14 @@ impl HeapInner {
             .or_insert_with(vn_types::value::reserve_class_id)
     }
 
+    pub(crate) fn adopt_class_home(&self, class: &vn_types::ClassObj) {
+        let home = (
+            Box::from(class.module.as_ref()),
+            Box::from(class.name.as_str()),
+        );
+        self.types.borrow_mut().homes.insert(home, class.id);
+    }
+
     pub(crate) fn intern_type(&self, canonical: vn_core::TypeDesc) -> u32 {
         self.types.borrow_mut().intern(canonical)
     }

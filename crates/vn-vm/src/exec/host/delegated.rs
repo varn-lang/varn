@@ -52,11 +52,11 @@ impl ExecCtx {
     }
 
     pub(super) fn host_find_class_id(&mut self, module: &str, name: &str) -> Option<u32> {
-        if let Some(class) = ClassObj::find_by_home(module, name) {
-            return Some(class.id);
+        let id = self.heap.class_home_id(module, name);
+        if ClassObj::find_by_id(id).is_none() {
+            self.load_module(module).ok()?;
         }
-        self.load_module(module).ok()?;
-        ClassObj::find_by_home(module, name).map(|class| class.id)
+        ClassObj::find_by_id(self.heap.class_home_id(module, name)).map(|class| class.id)
     }
 
     pub(super) fn host_resume_generator(
