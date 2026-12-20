@@ -58,7 +58,7 @@ function firstOf(tag: str): int {
 await describe("317 closing a generator runs the finally blocks it is suspended in", async () => {
     await it("close() runs nested finally blocks from the inside out", async () => {
         log = [];
-        const g = nestedFinally();
+        const g = nestedFinally().iter();
         g.next();
         g.close();
         expect(log.join(",")).toBe("inner,outer");
@@ -67,7 +67,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
 
     await it("a catch clause does not swallow the close", async () => {
         log = [];
-        const g = swallowsNothing();
+        const g = swallowsNothing().iter();
         g.next();
         g.close();
         expect(log.join(",")).toBe("finally");
@@ -75,15 +75,15 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
 
     await it("closing twice, or an exhausted or unstarted generator, runs nothing more", async () => {
         log = [];
-        const g = counted("a");
+        const g = counted("a").iter();
         g.next();
         g.close();
         g.close();
         expect(log.join(",")).toBe("a");
-        const fresh = counted("b");
+        const fresh = counted("b").iter();
         fresh.close();
         expect(log.join(",")).toBe("a");
-        const done = counted("c");
+        const done = counted("c").iter();
         for(const _v of done) {}
         expect(log.join(",")).toBe("a,c");
         done.close();
@@ -91,7 +91,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
     });
 
     await it("an error thrown by the finally block reaches the closer", async () => {
-        const g = throwsOnClose();
+        const g = throwsOnClose().iter();
         g.next();
         let message = "none";
         try {
@@ -208,7 +208,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
             }
         }
         expect(log.join(",")).toBe("break");
-        const g = ag("close");
+        const g = ag("close").iter();
         await g.next();
         await g.close();
         expect(log.join(",")).toBe("break,close");

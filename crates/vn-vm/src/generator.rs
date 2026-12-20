@@ -66,6 +66,16 @@ impl GenState {
         })
     }
 
+    pub(crate) fn fresh(&self) -> Option<Rc<Self>> {
+        let body = self.body.borrow();
+        let body = body.as_ref()?;
+        Some(Self::new(
+            Rc::clone(&body.closure),
+            body.args.clone(),
+            body.current_class.clone(),
+        ))
+    }
+
     pub(crate) fn set_owner(&self, owner: vn_types::HeapRef) {
         self.owner.set(owner.addr());
     }

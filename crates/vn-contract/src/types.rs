@@ -156,8 +156,8 @@ fn generic_kind(b: BuiltinType, arity: usize) -> Option<RuntimeKind> {
             | BuiltinType::TaskHandle
             | BuiltinType::Range
             | BuiltinType::Task
-            | BuiltinType::Generator
-            | BuiltinType::AsyncGenerator
+            | BuiltinType::GeneratorCursor
+            | BuiltinType::AsyncGeneratorCursor
             | BuiltinType::Class,
             _,
         ) => None,

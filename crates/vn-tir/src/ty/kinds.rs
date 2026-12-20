@@ -18,8 +18,8 @@ impl BackendTy {
         match self {
             BackendTy::Unique(..)
             | BackendTy::Range(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
+            | BackendTy::GeneratorCursor(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Fn(_) => true,
@@ -65,8 +65,8 @@ impl BackendTy {
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)
             | other @ BackendTy::Task(_)
-            | other @ BackendTy::Generator(_)
-            | other @ BackendTy::AsyncGenerator(_)
+            | other @ BackendTy::GeneratorCursor(_)
+            | other @ BackendTy::AsyncGeneratorCursor(_)
             | other @ BackendTy::ClassObject(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)
@@ -126,8 +126,8 @@ impl BackendTy {
             BackendTy::Fn(_) => Some(T::Function),
             BackendTy::Range(_) => Some(T::Range),
             BackendTy::Task(_) => Some(T::Task),
-            BackendTy::Generator(_) => Some(T::Generator),
-            BackendTy::AsyncGenerator(_) => Some(T::AsyncGenerator),
+            BackendTy::GeneratorCursor(_) => Some(T::GeneratorCursor),
+            BackendTy::AsyncGeneratorCursor(_) => Some(T::AsyncGeneratorCursor),
             BackendTy::TaskHandle(_) => Some(T::TaskHandle),
             BackendTy::Dynamic(
                 DynReason::HostBoundary
@@ -174,8 +174,8 @@ impl BackendTy {
             | other @ BackendTy::Set(_)
             | other @ BackendTy::Range(_)
             | other @ BackendTy::Task(_)
-            | other @ BackendTy::Generator(_)
-            | other @ BackendTy::AsyncGenerator(_)
+            | other @ BackendTy::GeneratorCursor(_)
+            | other @ BackendTy::AsyncGeneratorCursor(_)
             | other @ BackendTy::ClassObject(_)
             | other @ BackendTy::TaskHandle(_)
             | other @ BackendTy::Tuple(_)

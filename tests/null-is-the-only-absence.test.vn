@@ -32,7 +32,7 @@ class Source {
 
 await describe("319 null is the only absent value", async () => {
     await it("a generator ends with Done, not with null", async () => {
-        const g = numbers();
+        const g = numbers().iter();
         expect(g.next().unwrap()).toBe(1);
         expect(g.next().unwrap()).toBe(2);
         expect(g.next().isDone()).toBe(true);
@@ -40,7 +40,7 @@ await describe("319 null is the only absent value", async () => {
     });
 
     await it("null is an item like any other", async () => {
-        const g = passes(null);
+        const g = passes(null).iter();
         const first = g.next();
         expect(first.isDone()).toBe(false);
         expect(first.unwrap()).toBe(null);

@@ -105,9 +105,9 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
             Some(HeapObj::Range(_)) => intrinsic(vn_core::RuntimeKind::Range),
             Some(HeapObj::Buffer(_)) => intrinsic(vn_core::RuntimeKind::Bytes),
             Some(HeapObj::Generator(g)) if g.is_async => {
-                intrinsic(vn_core::RuntimeKind::AsyncGenerator)
+                intrinsic(vn_core::RuntimeKind::AsyncGeneratorCursor)
             }
-            Some(HeapObj::Generator(_)) => intrinsic(vn_core::RuntimeKind::Generator),
+            Some(HeapObj::Generator(_)) => intrinsic(vn_core::RuntimeKind::GeneratorCursor),
             Some(
                 HeapObj::Module(_)
                 | HeapObj::FrozenModule(_)

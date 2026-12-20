@@ -49,7 +49,7 @@ function* failing(limit: int) {
     throw new Error("over " + `${limit}`);
 }
 
-function drain(source: Generator<int>): int {
+function drain(source: GeneratorCursor<int>): int {
     let total = 0;
     for(const v of source) {
         total = total * 31 + v;
@@ -59,30 +59,30 @@ function drain(source: Generator<int>): int {
 
 await describe("generator state survives resume", async () => {
     await it("keeps typed parameters", async () => {
-        const g = typed(5, 2.5, true, "four", [7, 9]);
+        const g = typed(5, 2.5, true, "four", [7, 9]).iter();
         expect(drain(g)).toBe(((5 * 31 + 12) * 31 + 4) * 31 + 14);
     });
 
     await it("keeps the receiver", async () => {
         const h = new Holder(100);
-        expect(drain(h.steps(3))).toBe((100 * 31 + 101) * 31 + 102);
+        expect(drain(h.steps(3).iter())).toBe((100 * 31 + 101) * 31 + 102);
     });
 
     await it("keeps captured parameters", async () => {
-        const g = captured(1);
+        const g = captured(1).iter();
         expect(g.next().unwrap()).toBe(12);
         expect(g.next().unwrap()).toBe(13);
         expect(g.next().unwrap()).toBe(4);
     });
 
     await it("fills defaults and rest", async () => {
-        expect(drain(defaulted(3))).toBe(3 * 31 + 6);
-        expect(drain(defaulted(3, 4))).toBe(3 * 31 + 4);
-        expect(drain(spread(2, 10, 20))).toBe((2 * 31 + 12) * 31 + 22);
+        expect(drain(defaulted(3).iter())).toBe(3 * 31 + 6);
+        expect(drain(defaulted(3, 4).iter())).toBe(3 * 31 + 4);
+        expect(drain(spread(2, 10, 20).iter())).toBe((2 * 31 + 12) * 31 + 22);
     });
 
     await it("raises from the body and stays closed", async () => {
-        const g = failing(4);
+        const g = failing(4).iter();
         expect(g.next().unwrap()).toBe(4);
         let message = "";
         try {
@@ -97,7 +97,7 @@ await describe("generator state survives resume", async () => {
     await it("survives collections between resumes", async () => {
         let total = 0;
         for(let round = 0; round < 3000; round = round + 1) {
-            const g = typed(round, 2.5, true, "abc" + `${round}`, [round, 1]);
+            const g = typed(round, 2.5, true, "abc" + `${round}`, [round, 1]).iter();
             total =
                 total +
                     g.next().unwrap() +

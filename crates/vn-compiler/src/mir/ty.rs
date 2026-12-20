@@ -42,8 +42,8 @@ pub(crate) fn mir_ty(
         BackendTy::Fn(_) => shaped(RefShape::Closure),
         BackendTy::Task(_) => shaped(RefShape::Task),
         BackendTy::TaskHandle(_) => shaped(RefShape::TaskHandle),
-        BackendTy::Generator(_) => shaped(RefShape::Generator),
-        BackendTy::AsyncGenerator(_) => shaped(RefShape::AsyncGenerator),
+        BackendTy::GeneratorCursor(_) => shaped(RefShape::Generator),
+        BackendTy::AsyncGeneratorCursor(_) => shaped(RefShape::AsyncGenerator),
         BackendTy::Dynamic(DynReason::Runtime) => shaped(RefShape::Runtime),
         BackendTy::Nullable(id) => inner(id).map_or(MirTy::Boxed, nullable),
         BackendTy::Enum(..)

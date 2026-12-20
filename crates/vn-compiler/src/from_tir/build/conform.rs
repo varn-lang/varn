@@ -29,8 +29,8 @@ pub(super) fn is_structural(ty: BackendTy) -> bool {
             | BackendTy::BigInt
             | BackendTy::Range(_)
             | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
+            | BackendTy::GeneratorCursor(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Record(_)
@@ -151,8 +151,8 @@ impl<'m> Builder<'m> {
             | BackendTy::BigInt
             | BackendTy::Range(_)
             | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
+            | BackendTy::GeneratorCursor(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Class(..)

@@ -71,8 +71,8 @@ impl<'a> FnEmitter<'a> {
             | BackendTy::Fn(_)
             | BackendTy::Range(_)
             | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
+            | BackendTy::GeneratorCursor(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Dynamic(_) => None,

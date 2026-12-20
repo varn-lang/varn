@@ -61,8 +61,10 @@ pub(super) fn lower_builtin(
         (BuiltinType::Set | BuiltinType::ReadonlySet, _) => BackendTy::Set(tt.intern(bare())),
         (BuiltinType::Array | BuiltinType::ReadonlyArray, [el]) => BackendTy::Array(lower(el, tt)),
         (BuiltinType::Task, [result]) => BackendTy::Task(lower(result, tt)),
-        (BuiltinType::Generator, [yielded]) => BackendTy::Generator(lower(yielded, tt)),
-        (BuiltinType::AsyncGenerator, [yielded]) => BackendTy::AsyncGenerator(lower(yielded, tt)),
+        (BuiltinType::GeneratorCursor, [yielded]) => BackendTy::GeneratorCursor(lower(yielded, tt)),
+        (BuiltinType::AsyncGeneratorCursor, [yielded]) => {
+            BackendTy::AsyncGeneratorCursor(lower(yielded, tt))
+        }
         (BuiltinType::TaskHandle, [result]) => BackendTy::TaskHandle(lower(result, tt)),
         (BuiltinType::Range, [bound]) => BackendTy::Range(lower(bound, tt)),
         (BuiltinType::Class, [instance]) => BackendTy::ClassObject(lower(instance, tt)),
@@ -73,8 +75,8 @@ pub(super) fn lower_builtin(
             | BuiltinType::Range
             | BuiltinType::Task
             | BuiltinType::TaskHandle
-            | BuiltinType::Generator
-            | BuiltinType::AsyncGenerator
+            | BuiltinType::GeneratorCursor
+            | BuiltinType::AsyncGeneratorCursor
             | BuiltinType::Class,
             _,
         ) => bare(),

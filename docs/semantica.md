@@ -227,6 +227,12 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   (`null-is-the-only-absence.test.vn`). Como `Option` en Rust o Swift, y a
   diferencia del `T?` de Dart y Kotlin o del par `done`/`value` de TS, el caso no
   se confunde con el valor.
+- `function*` devuelve un `Generator<T>`, una secuencia: cada `for-of` o `iter()`
+  la recorre desde el principio con los argumentos de la llamada, y nunca queda
+  consumida. `next()` y `close()` son del `GeneratorCursor<T>` que da `iter()`
+  (`generators.test.vn`). Como `IEnumerable` en C# y `Sequence` en Kotlin, y a
+  diferencia del generador de TS y Python, que es su propio cursor y al segundo
+  recorrido no da nada sin avisar.
 - Un literal `[]` sin un único tipo de array esperado es VN3030 en cualquier posición,
   y el literal queda como `Error` para que ningún mensaje nombre un tipo que no se
   escribió (`empty-array-needs-element-type.vn`, `empty-array-in-a-condition.vn`,

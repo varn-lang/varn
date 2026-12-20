@@ -29,7 +29,7 @@ await describe("242 async generator next() is a task", async () => {
     });
 
     await it("next() returns a task that settles with the step", async () => {
-        const gen = ticks();
+        const gen = ticks().iter();
         const pending = gen.next();
         expect((await pending).unwrap()).toBe(1);
         expect((await gen.next()).unwrap()).toBe(2);

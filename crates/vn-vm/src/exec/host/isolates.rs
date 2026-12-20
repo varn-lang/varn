@@ -117,7 +117,7 @@ impl ExecCtx {
                 closure,
                 args,
                 current_class,
-            } => Ok(self.build_generator(closure, args, current_class)),
+            } => self.build_generator(closure, args, current_class),
             PreparedCall::Constructor(frame, instance_nv) => {
                 let depth = self.frames.len();
                 self.frames.push(frame);

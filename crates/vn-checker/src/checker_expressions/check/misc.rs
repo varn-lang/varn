@@ -210,8 +210,8 @@ impl<'r> Checker<'r> {
                     | BuiltinType::Bytes
                     | BuiltinType::Task
                     | BuiltinType::TaskHandle
-                    | BuiltinType::Generator
-                    | BuiltinType::AsyncGenerator
+                    | BuiltinType::GeneratorCursor
+                    | BuiltinType::AsyncGeneratorCursor
                     | BuiltinType::Class,
                 ) => false,
                 None => true,

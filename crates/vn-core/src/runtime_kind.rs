@@ -18,14 +18,14 @@ pub enum RuntimeKind {
     Object,
     Class,
     Function,
-    Generator,
+    GeneratorCursor,
     Task,
     Range,
     Enum,
     Opaque,
     TaskHandle,
     Bytes,
-    AsyncGenerator,
+    AsyncGeneratorCursor,
     U64,
     F32,
     I8,
@@ -92,14 +92,14 @@ impl RuntimeKind {
             | Self::Object
             | Self::Class
             | Self::Function
-            | Self::Generator
+            | Self::GeneratorCursor
             | Self::Task
             | Self::Range
             | Self::Enum
             | Self::Opaque
             | Self::TaskHandle
             | Self::Bytes
-            | Self::AsyncGenerator
+            | Self::AsyncGeneratorCursor
             | Self::U64
             | Self::F32
             | Self::Variant
@@ -124,14 +124,14 @@ impl RuntimeKind {
             Self::Object => "object",
             Self::Class => "class",
             Self::Function => "function",
-            Self::Generator => "Generator",
+            Self::GeneratorCursor => "GeneratorCursor",
             Self::Task => "Task",
             Self::Range => "Range",
             Self::Enum => "enum",
             Self::Opaque => "opaque",
             Self::TaskHandle => "TaskHandle",
             Self::Bytes => "Bytes",
-            Self::AsyncGenerator => "AsyncGenerator",
+            Self::AsyncGeneratorCursor => "AsyncGeneratorCursor",
             Self::U64 => "u64",
             Self::F32 => "f32",
             Self::I8 => "i8",
@@ -164,14 +164,14 @@ impl RuntimeKind {
             12 => Some(Self::Object),
             13 => Some(Self::Class),
             14 => Some(Self::Function),
-            15 => Some(Self::Generator),
+            15 => Some(Self::GeneratorCursor),
             16 => Some(Self::Task),
             17 => Some(Self::Range),
             18 => Some(Self::Enum),
             19 => Some(Self::Opaque),
             20 => Some(Self::TaskHandle),
             21 => Some(Self::Bytes),
-            22 => Some(Self::AsyncGenerator),
+            22 => Some(Self::AsyncGeneratorCursor),
             23 => Some(Self::U64),
             24 => Some(Self::F32),
             25 => Some(Self::I8),

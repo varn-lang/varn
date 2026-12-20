@@ -56,10 +56,12 @@ impl<'a> FnEmitter<'a> {
     pub fn expect_results(&mut self, declared: BackendTy, is_async: bool, is_generator: bool) {
         if is_generator {
             self.yield_ty = match declared {
-                BackendTy::Generator(yielded) | BackendTy::AsyncGenerator(yielded) => {
-                    self.tt.get(yielded)
+                BackendTy::Class(_, args) => {
+                    self.tt.get_list(args).first().copied().unwrap_or(declared)
                 }
-                other @ BackendTy::Unique(..)
+                other @ BackendTy::GeneratorCursor(_)
+                | other @ BackendTy::AsyncGeneratorCursor(_)
+                | other @ BackendTy::Unique(..)
                 | other @ BackendTy::Literal(_)
                 | other @ BackendTy::Num(_)
                 | other @ BackendTy::Bool
@@ -76,7 +78,6 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::ClassObject(_)
                 | other @ BackendTy::TaskHandle(_)
                 | other @ BackendTy::Tuple(_)
-                | other @ BackendTy::Class(..)
                 | other @ BackendTy::Record(_)
                 | other @ BackendTy::Enum(..)
                 | other @ BackendTy::Fn(_)
@@ -101,8 +102,8 @@ impl<'a> FnEmitter<'a> {
                 | other @ BackendTy::Map(..)
                 | other @ BackendTy::Set(_)
                 | other @ BackendTy::Range(_)
-                | other @ BackendTy::Generator(_)
-                | other @ BackendTy::AsyncGenerator(_)
+                | other @ BackendTy::GeneratorCursor(_)
+                | other @ BackendTy::AsyncGeneratorCursor(_)
                 | other @ BackendTy::ClassObject(_)
                 | other @ BackendTy::TaskHandle(_)
                 | other @ BackendTy::Tuple(_)

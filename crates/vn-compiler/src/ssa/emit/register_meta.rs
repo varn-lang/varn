@@ -72,8 +72,8 @@ pub(crate) fn slot_kind_of(
         | BackendTy::Dynamic(DynReason::Runtime)
         | BackendTy::Range(_)
         | BackendTy::Task(_)
-        | BackendTy::Generator(_)
-        | BackendTy::AsyncGenerator(_)
+        | BackendTy::GeneratorCursor(_)
+        | BackendTy::AsyncGeneratorCursor(_)
         | BackendTy::TaskHandle(_) => SlotKind::Ref,
 
         BackendTy::Nullable(_)

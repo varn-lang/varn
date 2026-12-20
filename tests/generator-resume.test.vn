@@ -114,7 +114,7 @@ await describe("generator resumption", async () => {
     })
 
     await it("throws from the resume that fails", async () => {
-        const gen = failsAfterResume()
+        const gen = failsAfterResume().iter()
         expect(gen.next().unwrap()).toBe(1)
         expect(() => gen.next()).toThrow()
         expect(gen.next().isDone()).toBe(true)
@@ -141,9 +141,9 @@ await describe("generator resumption", async () => {
     })
 
     await it("keeps many suspended generators apart", async () => {
-        const open: Generator<int>[] = []
+        const open: GeneratorCursor<int>[] = []
         for(let i = 0; i < 500; i = i + 1) {
-            open.push(inner(i))
+            open.push(inner(i).iter())
         }
         let sum = 0
         for(let i = 0; i < 500; i = i + 1) {

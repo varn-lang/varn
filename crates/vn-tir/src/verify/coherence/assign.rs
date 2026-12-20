@@ -54,8 +54,8 @@ fn assignable_with_depth(m: &TirModule, from: BackendTy, to: BackendTy, depth: u
     | (BackendTy::TaskHandle(a), BackendTy::TaskHandle(b))
     | (BackendTy::Task(a), BackendTy::Task(b))
     | (BackendTy::ClassObject(a), BackendTy::ClassObject(b))
-    | (BackendTy::Generator(a), BackendTy::Generator(b))
-    | (BackendTy::AsyncGenerator(a), BackendTy::AsyncGenerator(b)) = (from, to)
+    | (BackendTy::GeneratorCursor(a), BackendTy::GeneratorCursor(b))
+    | (BackendTy::AsyncGeneratorCursor(a), BackendTy::AsyncGeneratorCursor(b)) = (from, to)
         && m.types.contains(a)
         && m.types.contains(b)
     {

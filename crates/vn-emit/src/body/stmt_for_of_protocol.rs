@@ -98,8 +98,8 @@ impl FnEmitter<'_> {
             | BackendTy::Set(_)
             | BackendTy::Range(_)
             | BackendTy::ClassObject(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
+            | BackendTy::GeneratorCursor(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
@@ -252,7 +252,7 @@ impl FnEmitter<'_> {
         let next_ty = self.lower_checked(&plan.next);
         let mut loop_body = std::mem::take(&mut self.pending);
         let value = match it_ty {
-            BackendTy::Generator(element) => {
+            BackendTy::GeneratorCursor(element) => {
                 self.pull_unboxed(local_var(it, it_ty), element, &mut loop_body)
             }
             BackendTy::Literal(_)
@@ -270,7 +270,7 @@ impl FnEmitter<'_> {
             | BackendTy::Range(_)
             | BackendTy::ClassObject(_)
             | BackendTy::Enum(..)
-            | BackendTy::AsyncGenerator(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::Task(_)
             | BackendTy::TaskHandle(_)
             | BackendTy::Tuple(_)
@@ -314,7 +314,7 @@ impl FnEmitter<'_> {
         };
         if !matches!(
             it_ty,
-            BackendTy::Generator(_) | BackendTy::AsyncGenerator(_)
+            BackendTy::GeneratorCursor(_) | BackendTy::AsyncGeneratorCursor(_)
         ) {
             out.push(walk);
             return out;

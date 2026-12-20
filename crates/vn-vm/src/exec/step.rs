@@ -7,23 +7,8 @@ use vn_core::CoreSum;
 impl ExecCtx {
     pub(crate) fn step_of(&mut self, item: Option<VmValue>) -> VmResult<VmValue> {
         let sum = CoreSum::Step;
-        let missing = || RuntimeError::new(format!("'{}' is not exported", sum.name()));
-        let pinned = item
-            .filter(|value| value.is_heap())
-            .map(|value| value.as_heap());
-        let scope = self.heap.cells.pin(pinned);
-        let module = self.load_module(sum.module());
-        self.heap.cells.exit_native(scope);
-        let module = module?;
-        let class = match self.heap.get(module.as_heap()) {
-            Some(HeapObj::Module(loaded)) => loaded
-                .export_map
-                .get(sum.name())
-                .and_then(|&slot| loaded.exports.get(slot))
-                .copied()
-                .ok_or_else(missing)?,
-            _ => return Err(missing()),
-        };
+        let missing = || RuntimeError::new(format!("'{}' lacks a variant", sum.name()));
+        let class = self.core_export(sum.module(), sum.name(), item)?;
         let Some(value) = item else {
             let Some(HeapObj::Class(class)) = self.heap.get(class.as_heap()) else {
                 return Err(missing());

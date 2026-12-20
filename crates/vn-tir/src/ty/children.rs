@@ -18,8 +18,8 @@ impl TyTable {
             | BackendTy::Set(inner)
             | BackendTy::Range(inner)
             | BackendTy::ClassObject(inner)
-            | BackendTy::Generator(inner)
-            | BackendTy::AsyncGenerator(inner)
+            | BackendTy::GeneratorCursor(inner)
+            | BackendTy::AsyncGeneratorCursor(inner)
             | BackendTy::Task(inner)
             | BackendTy::TaskHandle(inner)
             | BackendTy::Nullable(inner) => one(inner, visit),

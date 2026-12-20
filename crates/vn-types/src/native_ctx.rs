@@ -260,6 +260,10 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         v.is_null()
     }
 
+    fn fresh_cursor(&mut self, _cursor: VmValue) -> crate::NativeFnResult {
+        unimplemented!("fresh_cursor needs the VM")
+    }
+
     fn generator_done(&self, _generator: VmValue) -> bool {
         unimplemented!("generator_done needs the VM")
     }

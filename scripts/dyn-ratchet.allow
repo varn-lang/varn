@@ -598,7 +598,7 @@ tests/gc-instance-layout.test.vn|type parameter|0|0|1
 tests/generator-close-runs-finally.test.vn|declared|44|0|0
 tests/generator-close-runs-finally.test.vn|runtime|24|0|26
 tests/generator-close-runs-finally.test.vn|type parameter|4|0|1
-tests/generator-declared-yield.test.vn|declared|16|0|0
+tests/generator-declared-yield.test.vn|declared|15|0|0
 tests/generator-declared-yield.test.vn|runtime|3|0|3
 tests/generator-declared-yield.test.vn|type parameter|0|0|1
 tests/generator-resume-state.test.vn|declared|24|0|0
@@ -613,13 +613,14 @@ tests/generator-state-machine.test.vn|type parameter|1|0|1
 tests/generator-state-survives-resume.test.vn|declared|25|0|0
 tests/generator-state-survives-resume.test.vn|runtime|3|0|2
 tests/generator-state-survives-resume.test.vn|type parameter|0|0|1
-tests/generator-values.test.vn|declared|18|0|0
+tests/generator-values.test.vn|declared|17|0|0
 tests/generator-values.test.vn|type parameter|0|0|1
 tests/generators-as-frames.test.vn|declared|22|0|1
 tests/generators-as-frames.test.vn|runtime|6|0|6
 tests/generators-as-frames.test.vn|type parameter|1|0|1
 tests/generators-as-frames.test.vn|union|2|0|0
-tests/generators.test.vn|declared|10|0|0
+tests/generators.test.vn|declared|14|0|0
+tests/generators.test.vn|runtime|2|0|2
 tests/generators.test.vn|type parameter|0|0|1
 tests/generic-ancestor-contracts.test.vn|type parameter|10|0|9
 tests/generic-close-then-assign.test.vn|declared|3|0|0

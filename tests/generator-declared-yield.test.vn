@@ -54,7 +54,7 @@ await describe("194 generator declared yield", async () => {
     })
 
     await it("a generator can still yield generators", async () => {
-        const nested = outer().next().unwrap()
+        const nested = outer().iter().next().unwrap().iter()
         expect(nested.next().unwrap()).toBe(41)
     })
 })

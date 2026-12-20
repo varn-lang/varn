@@ -365,6 +365,10 @@ impl NativeCtx for ExecCtx {
         unsafe { &mut *self.resources.get() }
     }
 
+    fn fresh_cursor(&mut self, cursor: VmValue) -> vn_types::NativeFnResult {
+        ExecCtx::fresh_cursor(self, cursor).map_err(vn_types::NativeError::from)
+    }
+
     fn generator_done(&self, generator: VmValue) -> bool {
         self.heap
             .generator_of(generator)

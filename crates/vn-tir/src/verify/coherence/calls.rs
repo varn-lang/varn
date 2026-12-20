@@ -138,8 +138,8 @@ fn check_args(
         | Some(BackendTy::Range(_))
         | Some(BackendTy::Task(_))
         | Some(
-            BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
+            BackendTy::GeneratorCursor(_)
+            | BackendTy::AsyncGeneratorCursor(_)
             | BackendTy::ClassObject(_)
             | BackendTy::TaskHandle(_),
         )

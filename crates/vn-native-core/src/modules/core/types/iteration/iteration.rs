@@ -7,7 +7,7 @@ fn resume(ctx: &mut dyn NativeCtx, this: VmValue) -> Result<VmValue, NativeError
 }
 
 natives! {
-    class Generator {
+    class GeneratorCursor {
         next(ctx, this) => {
             let item = resume(ctx, this)?;
             let item = (!ctx.generator_done(this)).then_some(item);
@@ -15,9 +15,10 @@ natives! {
         },
         resume(ctx, this) => Some(resume(ctx, this)?).filter(|item| !item.is_null()),
         done(ctx, this) => ctx.generator_done(this),
+        fresh(ctx, this) => ctx.fresh_cursor(this)?,
         close(ctx, this) => ctx.close_generator(this),
     }
-    class AsyncGenerator {
+    class AsyncGeneratorCursor {
         next(ctx, this) => {
             match resume(ctx, this) {
                 Ok(task) => task,
@@ -30,6 +31,7 @@ natives! {
                 }
             }
         },
+        fresh(ctx, this) => ctx.fresh_cursor(this)?,
         close(ctx, this) => ctx.close_async_generator(this),
     }
 }

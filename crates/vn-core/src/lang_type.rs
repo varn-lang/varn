@@ -35,8 +35,8 @@ crate::named_enum! {
         Bytes => "Bytes",
         Task => "Task",
         TaskHandle => "TaskHandle",
-        Generator => "Generator",
-        AsyncGenerator => "AsyncGenerator",
+        GeneratorCursor => "GeneratorCursor",
+        AsyncGeneratorCursor => "AsyncGeneratorCursor",
         Class => "Class",
         ReadonlyArray => "ReadonlyArray",
         ReadonlyMap => "ReadonlyMap",
@@ -74,8 +74,8 @@ impl BuiltinType {
             Self::Bytes => K::Bytes,
             Self::Task => K::Task,
             Self::TaskHandle => K::TaskHandle,
-            Self::Generator => K::Generator,
-            Self::AsyncGenerator => K::AsyncGenerator,
+            Self::GeneratorCursor => K::GeneratorCursor,
+            Self::AsyncGeneratorCursor => K::AsyncGeneratorCursor,
             Self::Class => K::Class,
             Self::ReadonlyArray => K::Array,
             Self::ReadonlyMap => K::Map,
@@ -95,8 +95,8 @@ impl BuiltinType {
             | Self::ReadonlySet
             | Self::Range
             | Self::Bytes
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => None,
         }
     }
@@ -113,8 +113,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => None,
         }
     }
@@ -129,8 +129,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => false,
         }
     }
@@ -147,8 +147,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => self,
         }
     }
@@ -163,8 +163,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => None,
         }
     }
@@ -180,8 +180,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => false,
         }
     }
@@ -197,8 +197,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => false,
         }
     }
@@ -214,8 +214,8 @@ impl BuiltinType {
             | Self::Bytes
             | Self::Task
             | Self::TaskHandle
-            | Self::Generator
-            | Self::AsyncGenerator
+            | Self::GeneratorCursor
+            | Self::AsyncGeneratorCursor
             | Self::Class => false,
         }
     }
@@ -228,7 +228,7 @@ impl BuiltinType {
             Self::Range => "core:types/range",
             Self::Bytes => "core:types/bytes",
             Self::Class => "core:types/class",
-            Self::Task | Self::TaskHandle | Self::Generator | Self::AsyncGenerator => {
+            Self::Task | Self::TaskHandle | Self::GeneratorCursor | Self::AsyncGeneratorCursor => {
                 "core:types/iteration"
             }
         }
@@ -260,6 +260,35 @@ impl EndpointType {
         Self::ALL
             .into_iter()
             .find(|e| Atom::of_const(e.name()) == name)
+    }
+}
+
+crate::named_enum! {
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    pub enum CoreSequence {
+        Generator => "Generator",
+        AsyncGenerator => "AsyncGenerator",
+    }
+}
+
+impl CoreSequence {
+    pub const MODULE: &'static str = "core:types/generator";
+
+    pub const fn for_async(is_async: bool) -> Self {
+        if is_async {
+            Self::AsyncGenerator
+        } else {
+            Self::Generator
+        }
+    }
+
+    pub fn identify(name: Atom, origin: Option<Atom>) -> Option<Self> {
+        if origin? != Atom::of_const(Self::MODULE) {
+            return None;
+        }
+        Self::ALL
+            .into_iter()
+            .find(|s| Atom::of_const(s.name()) == name)
     }
 }
 

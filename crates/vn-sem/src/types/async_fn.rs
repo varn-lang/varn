@@ -1,5 +1,5 @@
 use super::{CheckerTyTable, Type};
-use vn_core::{BuiltinType, TypeKind};
+use vn_core::{BuiltinType, CoreSequence, TypeKind};
 
 pub fn async_fn_return(ret: Type, is_async: bool, table: &mut CheckerTyTable) -> Type {
     if !is_async || ret.is_error() || is_awaitable(&ret, table) {
@@ -22,12 +22,7 @@ pub fn callable_return(
 }
 
 pub fn yielded_by(declared: Type, table: &CheckerTyTable) -> Type {
-    match declared.builtin_of(table) {
-        Some(BuiltinType::Generator | BuiltinType::AsyncGenerator) => {
-            declared.builtin_arg(0, table)
-        }
-        Some(_) | None => declared,
-    }
+    declared.core_sequence_element(table).unwrap_or(declared)
 }
 
 pub fn declared_generator(declared: Type, is_async: bool, table: &mut CheckerTyTable) -> Type {
@@ -36,12 +31,12 @@ pub fn declared_generator(declared: Type, is_async: bool, table: &mut CheckerTyT
 }
 
 pub fn generator_of(yielded: Type, is_async: bool, table: &mut CheckerTyTable) -> Type {
-    let generator = if is_async {
-        BuiltinType::AsyncGenerator
-    } else {
-        BuiltinType::Generator
-    };
-    Type::builtin(generator, vec![yielded], table)
+    Type::generic_with_origin(
+        CoreSequence::for_async(is_async).name(),
+        vec![yielded],
+        Some(std::sync::Arc::from(CoreSequence::MODULE)),
+        table,
+    )
 }
 
 pub fn is_awaitable(ty: &Type, table: &CheckerTyTable) -> bool {

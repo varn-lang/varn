@@ -74,7 +74,7 @@ async function* awaited(prefix: str): AsyncGenerator<str> {
     yield kept.join(",");
 }
 
-function drain(it: Generator<str>): str[] {
+function drain(it: GeneratorCursor<str>): str[] {
     const out: str[] = [];
     for(const v of it) {
         out.push(v);
@@ -86,13 +86,13 @@ await describe("a generator keeps its state between resumptions", async () => {
     await it("keeps the receiver of a generator method", async () => {
         const tally = new Tally();
         tally.label = "t";
-        expect(drain(tally.steps(3)).join(" ")).toBe("t:1 t:3 t:6");
+        expect(drain(tally.steps(3).iter()).join(" ")).toBe("t:1 t:3 t:6");
         expect(tally.total).toBe(6);
     });
 
     await it("keeps heap values and values computed before a yield", async () => {
-        const first = halfComputed("x");
-        const second = halfComputed("y");
+        const first = halfComputed("x").iter();
+        const second = halfComputed("y").iter();
         expect(first.next().unwrap()).toBe("<x-a");
         expect(second.next().unwrap()).toBe("<y-a");
         expect(first.next().unwrap()).toBe("<x-a><x-b");
@@ -100,7 +100,7 @@ await describe("a generator keeps its state between resumptions", async () => {
     });
 
     await it("shares a captured local with a closure called while suspended", async () => {
-        const it = outsideWriter();
+        const it = outsideWriter().iter();
         expect(it.next().unwrap()).toBe(1);
         const write = handles[handles.length - 1];
         write(40);
@@ -110,15 +110,15 @@ await describe("a generator keeps its state between resumptions", async () => {
     });
 
     await it("keeps its handlers installed across yields", async () => {
-        expect(drain(caughtAcrossYields("k")).join(" ")).toBe(
+        expect(drain(caughtAcrossYields("k").iter()).join(" ")).toBe(
             "k!one k!two k!two:inner k!three k!three:outer k!done",
         );
     });
 
     await it("survives thousands of interleaved resumptions", async () => {
-        const many: Generator<str>[] = [];
+        const many: GeneratorCursor<str>[] = [];
         for(let i = 0; i < 50; i = i + 1) {
-            many.push(caughtAcrossYields(`g${i}`));
+            many.push(caughtAcrossYields(`g${i}`).iter());
         }
         let joined = 0;
         for(let round = 0; round < 6; round = round + 1) {

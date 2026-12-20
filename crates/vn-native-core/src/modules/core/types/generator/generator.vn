@@ -1,0 +1,30 @@
+import { AsyncGeneratorCursor, GeneratorCursor } from "core:types/iteration";
+
+/**
+ * What a `function*` call gives: a lazy sequence. Every `iter()` walks it from
+ * the start with the arguments of the call, so it is never used up.
+ */
+export class Generator<out T> implements Iterable<T> {
+    private _start: GeneratorCursor<T>;
+
+    constructor(start: GeneratorCursor<T>) {
+        this._start = start;
+    }
+
+    iter(): GeneratorCursor<T> {
+        return this._start.fresh$();
+    }
+}
+
+/** What an `async function*` call gives: `for await` walks it from the start. */
+export class AsyncGenerator<out T> {
+    private _start: AsyncGeneratorCursor<T>;
+
+    constructor(start: AsyncGeneratorCursor<T>) {
+        this._start = start;
+    }
+
+    iter(): AsyncGeneratorCursor<T> {
+        return this._start.fresh$();
+    }
+}

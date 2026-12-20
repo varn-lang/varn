@@ -125,8 +125,8 @@ fn nominal_is_sendable(
             | BuiltinType::Bytes
             | BuiltinType::Task
             | BuiltinType::TaskHandle
-            | BuiltinType::Generator
-            | BuiltinType::AsyncGenerator
+            | BuiltinType::GeneratorCursor
+            | BuiltinType::AsyncGeneratorCursor
             | BuiltinType::Class => false,
         };
     }

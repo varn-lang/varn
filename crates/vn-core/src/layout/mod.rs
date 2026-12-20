@@ -148,8 +148,8 @@ impl TypeLayout {
             | RuntimeKind::Function
             | RuntimeKind::Task
             | RuntimeKind::Bytes
-            | RuntimeKind::Generator
-            | RuntimeKind::AsyncGenerator
+            | RuntimeKind::GeneratorCursor
+            | RuntimeKind::AsyncGeneratorCursor
             | RuntimeKind::BigInt
             | RuntimeKind::Decimal
             | RuntimeKind::Tuple
@@ -190,8 +190,8 @@ impl TypeLayout {
             | RuntimeKind::Function
             | RuntimeKind::Task
             | RuntimeKind::Bytes
-            | RuntimeKind::Generator
-            | RuntimeKind::AsyncGenerator
+            | RuntimeKind::GeneratorCursor
+            | RuntimeKind::AsyncGeneratorCursor
             | RuntimeKind::BigInt
             | RuntimeKind::Decimal
             | RuntimeKind::Tuple

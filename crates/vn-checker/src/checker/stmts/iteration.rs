@@ -153,8 +153,8 @@ impl Checker<'_> {
                     ));
                 }
                 BuiltinType::Array
-                | BuiltinType::Generator
-                | BuiltinType::AsyncGenerator
+                | BuiltinType::GeneratorCursor
+                | BuiltinType::AsyncGeneratorCursor
                 | BuiltinType::Task
                 | BuiltinType::TaskHandle
                 | BuiltinType::Class => {}

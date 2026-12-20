@@ -1,25 +1,28 @@
 import { Step } from "core:types/step";
 
 /**
- * Lazy sequence produced by a `function*`: each `next()` resumes the body up
- * to its next `yield` and returns it as `Item`, or `Done` once it finishes.
+ * One walk over a `Generator<T>`: each `next()` resumes the body up to its next
+ * `yield` and returns it as `Item`, or `Done` once it finishes.
  */
-export declare class Generator<out T> {
+export declare class GeneratorCursor<out T> {
     @throws(Error) next(): Step<T>;
     /** What `for-of` drives: the next item unboxed, meaningless once `done$()`. */
     @throws(Error) resume$(): T?;
     done$(): bool;
+    /** A cursor at the start of the same call, for `Generator.iter()`. */
+    @throws(Error) fresh$(): GeneratorCursor<T>;
     @throws(Error) close(): void;
 }
 
 /**
- * What `async function*` produces. `next()` returns a task: the body runs on
+ * One walk over an `AsyncGenerator<T>`. `next()` returns a task: the body runs on
  * the scheduler until its next `yield`, and the caller awaits that result
  * without blocking whatever it waits on.
  */
-export declare class AsyncGenerator<out T> {
+export declare class AsyncGeneratorCursor<out T> {
     next(): Task<Step<T>>;
     close(): Task<void>;
+    @throws(Error) fresh$(): AsyncGeneratorCursor<T>;
 }
 
 /**

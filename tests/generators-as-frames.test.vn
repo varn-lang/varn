@@ -60,7 +60,7 @@ function collect(g: Generator<int>): int[] {
 
 await describe("225 generators as frames", async () => {
     await it("a closure capturing a generator local sees it across yields", async () => {
-        const g = counterWithClosure()
+        const g = counterWithClosure().iter()
         let seen: int[] = []
         for(let i = 0; i < 200; i = i + 1) {
             const fresh = counterWithClosure()
@@ -73,7 +73,7 @@ await describe("225 generators as frames", async () => {
     await it("a try region spans a yield", async () => {
         let last: unknown = ""
         for(let i = 0; i < 200; i = i + 1) {
-            const g = guarded()
+            const g = guarded().iter()
             g.next()
             last = g.next().unwrap()
         }
@@ -84,7 +84,7 @@ await describe("225 generators as frames", async () => {
         let msg = ""
         let after = false
         for(let i = 0; i < 200; i = i + 1) {
-            const g = failing()
+            const g = failing().iter()
             g.next()
             try {
                 g.next()
@@ -106,7 +106,7 @@ await describe("225 generators as frames", async () => {
     })
 
     await it("a generator created in one task is resumed in another", async () => {
-        const g = inner(0)
+        const g = inner(0).iter()
         expect(g.next().unwrap()).toBe(1)
         const second = await spawn((async () => g.next().unwrap())())
         expect(second).toBe(2)

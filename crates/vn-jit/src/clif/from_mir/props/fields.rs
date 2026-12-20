@@ -71,14 +71,14 @@ fn field_trusts_dest(
         | K::BigInt
         | K::Decimal
         | K::Char
-        | K::Generator
+        | K::GeneratorCursor
         | K::Task
         | K::Range
         | K::Enum
         | K::Variant
         | K::TaskHandle
         | K::Bytes
-        | K::AsyncGenerator
+        | K::AsyncGeneratorCursor
         | K::U64
         | K::I8
         | K::I16

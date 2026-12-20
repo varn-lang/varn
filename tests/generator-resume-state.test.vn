@@ -63,7 +63,7 @@ function* withFinally(log: str[]): Generator<int> {
 
 await describe("generator resume state", async () => {
     await it("registers survive many suspend and resume cycles", async () => {
-        const g = counter(3);
+        const g = counter(3).iter();
         let last = 0;
         for(let i = 0; i < 5000; i = i + 1) {
             last = g.next().unwrap()
@@ -72,14 +72,14 @@ await describe("generator resume state", async () => {
     });
 
     await it("a closure over a generator local stays shared across yields", async () => {
-        const g = closureOverLocal();
+        const g = closureOverLocal().iter();
         expect(g.next().unwrap()).toBe(1);
         expect(g.next().unwrap()).toBe(11);
         expect(g.next().unwrap()).toBe(1111);
     });
 
     await it("a try region stays armed across a yield", async () => {
-        const g = guardedAcrossYield(6);
+        const g = guardedAcrossYield(6).iter();
         const seen: int[] = [];
         for(const v of g) {
             seen.push(v)
@@ -89,7 +89,7 @@ await describe("generator resume state", async () => {
 
     await it("generators resumed from inside another generator keep their own state", async () => {
         const seen: int[] = [];
-        const g = outer();
+        const g = outer().iter();
         for(const v of g) {
             seen.push(v)
         }
@@ -97,7 +97,7 @@ await describe("generator resume state", async () => {
     });
 
     await it("an error thrown by a generator reaches the caller and ends it", async () => {
-        const g = fails();
+        const g = fails().iter();
         expect(g.next().unwrap()).toBe(1);
         let caught = "";
         try {
@@ -111,7 +111,7 @@ await describe("generator resume state", async () => {
 
     await it("closing a suspended generator runs its finally block", async () => {
         const log: str[] = [];
-        const g = withFinally(log);
+        const g = withFinally(log).iter();
         expect(g.next().unwrap()).toBe(1);
         g.close();
         expect(log.join(",")).toBe("closed");

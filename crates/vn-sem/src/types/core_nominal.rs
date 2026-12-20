@@ -1,5 +1,5 @@
 use super::{CheckerTyTable, Type};
-use vn_core::{BuiltinType, CoreSum, LangConstraint, RuntimeErrorKind, TypeKind};
+use vn_core::{BuiltinType, CoreSequence, CoreSum, LangConstraint, RuntimeErrorKind, TypeKind};
 
 impl Type {
     pub fn builtin(b: BuiltinType, args: Vec<Type>, table: &mut CheckerTyTable) -> Self {
@@ -73,6 +73,14 @@ impl Type {
 
     pub fn is_readonly_view(&self, table: &CheckerTyTable) -> bool {
         self.builtin_of(table).is_some_and(|b| b.is_readonly())
+    }
+
+    pub fn core_sequence_element(&self, table: &CheckerTyTable) -> Option<Type> {
+        let TypeKind::Generic(name, args, origin) = table.get(self.0) else {
+            return None;
+        };
+        CoreSequence::identify(name, origin)?;
+        table.get_list(args).first().map(|&id| Type::resolved(id))
     }
 
     pub fn core_sum(&self, table: &CheckerTyTable) -> Option<(CoreSum, Vec<Type>)> {

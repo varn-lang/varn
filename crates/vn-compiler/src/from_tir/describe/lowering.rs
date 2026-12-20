@@ -155,8 +155,10 @@ impl<'m> Describer<'m> {
             BackendTy::Set(el) => TypeDesc::Set(Box::new(self.of(el)?)),
             BackendTy::Range(el) => self.handle(RuntimeKind::Range, el)?,
             BackendTy::Task(el) => self.handle(RuntimeKind::Task, el)?,
-            BackendTy::Generator(el) => self.handle(RuntimeKind::Generator, el)?,
-            BackendTy::AsyncGenerator(el) => self.handle(RuntimeKind::AsyncGenerator, el)?,
+            BackendTy::GeneratorCursor(el) => self.handle(RuntimeKind::GeneratorCursor, el)?,
+            BackendTy::AsyncGeneratorCursor(el) => {
+                self.handle(RuntimeKind::AsyncGeneratorCursor, el)?
+            }
             BackendTy::ClassObject(_) => TypeDesc::Kind(RuntimeKind::Class),
             BackendTy::TaskHandle(el) => self.handle(RuntimeKind::TaskHandle, el)?,
             BackendTy::Tuple(list) => {

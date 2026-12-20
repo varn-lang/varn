@@ -19,8 +19,24 @@ function* fibGen() {
 }
 
 await describe("20 Generators", async () => {
+    await it("every walk of a generator starts over", async () => {
+        const numbers = rangeGen(0, 3);
+        let seen = "";
+        for(const n of numbers) {
+            seen = seen + n.toString();
+        }
+        for(const n of numbers) {
+            seen = seen + n.toString();
+        }
+        expect(seen).toBe("012012");
+        const half = numbers.iter();
+        expect(half.next().unwrap()).toBe(0);
+        expect(numbers.iter().next().unwrap()).toBe(0);
+        expect(half.next().unwrap()).toBe(1);
+    });
+
     await it("range generator", async () => {
-        const gen = rangeGen(0, 5);
+        const gen = rangeGen(0, 5).iter();
         const g0 = gen.next();
         expect(g0.unwrap()).toBe(0);
         expect(g0.isDone()).toBe(false);
@@ -35,7 +51,7 @@ await describe("20 Generators", async () => {
     });
 
     await it("fibonacci generator", async () => {
-        const fib2 = fibGen();
+        const fib2 = fibGen().iter();
         const fibs: int[] = [];
         for(let i = 0; i < 8; i = i + 1) {
             fibs.push(fib2.next().unwrap());
