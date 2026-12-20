@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use vn_types::mir::{CompileKind, MirEntryKind, MirProto, MirSecondaryEntry};
-use vn_types::ssa::{BlockId, SsaTerm};
+use vn_types::ssa::{BlockId, SsaOp, SsaTerm};
 
 use super::setup::Reach;
 
@@ -107,13 +107,20 @@ fn region_exits<'s>(
 }
 
 fn through_joins(mir: &MirProto, mut block: usize) -> usize {
-    while mir.loop_exit(BlockId(block as u32)).is_none() && mir.blocks[block].insts.is_empty() {
+    while mir.loop_exit(BlockId(block as u32)).is_none() && only_writes_back(mir, block) {
         let SsaTerm::Jump { target, .. } = &mir.blocks[block].term else {
             break;
         };
         block = target.0 as usize;
     }
     block
+}
+
+fn only_writes_back(mir: &MirProto, block: usize) -> bool {
+    mir.blocks[block]
+        .insts
+        .iter()
+        .all(|inst| matches!(inst.op.source(), Some(SsaOp::SetFixedField { .. })))
 }
 
 fn entries<'s>(
