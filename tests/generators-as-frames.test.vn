@@ -52,7 +52,7 @@ async function* slowCount() {
 
 function collect(g: Generator<int>): int[] {
     const out: int[] = []
-    while(const item = g.next()) {
+    for(const item of g) {
         out.push(item)
     }
     return out
@@ -67,7 +67,7 @@ await describe("225 generators as frames", async () => {
             seen = collect(fresh)
         }
         expect(seen.join(",")).toBe("1,2,3,30")
-        expect(g.next()!).toBe(1)
+        expect(g.next().unwrap()).toBe(1)
     })
 
     await it("a try region spans a yield", async () => {
@@ -75,7 +75,7 @@ await describe("225 generators as frames", async () => {
         for(let i = 0; i < 200; i = i + 1) {
             const g = guarded()
             g.next()
-            last = g.next()!
+            last = g.next().unwrap()
         }
         expect(last).toBe("inside")
     })
@@ -91,7 +91,7 @@ await describe("225 generators as frames", async () => {
             } catch(e) {
                 msg = e.message
             }
-            after = g.next() == null
+            after = g.next().isDone()
         }
         expect(msg).toBe("boom")
         expect(after).toBe(true)
@@ -107,10 +107,10 @@ await describe("225 generators as frames", async () => {
 
     await it("a generator created in one task is resumed in another", async () => {
         const g = inner(0)
-        expect(g.next()!).toBe(1)
-        const second = await spawn((async () => g.next()!)())
+        expect(g.next().unwrap()).toBe(1)
+        const second = await spawn((async () => g.next().unwrap())())
         expect(second).toBe(2)
-        expect(g.next() == null).toBe(true)
+        expect(g.next().isDone()).toBe(true)
     })
 
     await it("an async generator settles its awaits inside next", async () => {

@@ -62,7 +62,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
         g.next();
         g.close();
         expect(log.join(",")).toBe("inner,outer");
-        expect(g.next() == null).toBe(true);
+        expect(g.next().isDone()).toBe(true);
     });
 
     await it("a catch clause does not swallow the close", async () => {
@@ -212,7 +212,7 @@ await describe("317 closing a generator runs the finally blocks it is suspended 
         await g.next();
         await g.close();
         expect(log.join(",")).toBe("break,close");
-        expect((await g.next()) == null).toBe(true);
+        expect((await g.next()).isDone()).toBe(true);
         for await (const v of counted("sync")) {
             if(v == 1) {
                 break;

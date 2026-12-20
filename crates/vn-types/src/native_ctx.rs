@@ -260,6 +260,14 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         v.is_null()
     }
 
+    fn generator_done(&self, _generator: VmValue) -> bool {
+        unimplemented!("generator_done needs the VM")
+    }
+
+    fn step_of(&mut self, _item: Option<VmValue>) -> crate::NativeFnResult {
+        unimplemented!("step_of needs the VM")
+    }
+
     fn resume_generator(&mut self, _generator: VmValue, _closing: bool) -> crate::NativeFnResult {
         Err(crate::NativeError::failure(
             "generators can only be resumed by the VM",

@@ -16,6 +16,15 @@ impl CellSpace {
         scope
     }
 
+    pub(crate) fn pin(&mut self, value: Option<HeapRef>) -> NativeScope {
+        let scope = NativeScope {
+            was_native: self.native,
+            roots_len: self.native_roots.len(),
+        };
+        self.native_roots.extend(value);
+        scope
+    }
+
     pub(crate) fn exit_native(&mut self, scope: NativeScope) {
         self.native = scope.was_native;
         self.native_roots.truncate(scope.roots_len);

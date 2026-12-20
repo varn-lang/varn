@@ -76,6 +76,10 @@ impl GenState {
         self.owner.get()
     }
 
+    pub(crate) fn is_done(&self) -> bool {
+        self.status.get() == Status::Done
+    }
+
     pub(crate) fn is_suspended(&self) -> bool {
         self.status.get() == Status::Suspended
     }
@@ -250,9 +254,10 @@ impl ExecCtx {
         if yielded && generator.closing.get() {
             self.running_generators.pop();
             generator.close();
-            return Ok(VmValue::null());
+            return self.step_of(None);
         }
-        self.leave_generator(0, returned)
+        let item = self.leave_generator(0, returned)?;
+        self.step_of((!generator.is_done()).then_some(item))
     }
 
     pub(crate) fn leave_generator(&mut self, depth: usize, returned: VmValue) -> VmResult<VmValue> {
@@ -263,12 +268,6 @@ impl ExecCtx {
         if generator.slot(generator_slot::NEXT).get().as_int() == 0 {
             generator.close();
             return Ok(VmValue::null());
-        }
-        if returned.is_null() {
-            generator.close();
-            return Err(RuntimeError::new(
-                "a generator cannot yield null: null marks the end of the iteration",
-            ));
         }
         generator.status.set(Status::Suspended);
         if generator.owner() != 0 {

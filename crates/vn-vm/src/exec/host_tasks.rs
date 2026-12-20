@@ -24,6 +24,16 @@ fn open_value(ctx: &mut ExecCtx, sv: &SendValue) -> Outcome {
     })
 }
 
+fn step(ctx: &mut ExecCtx, item: Option<VmValue>) -> Outcome {
+    ctx.step_of(item).map_err(|failure| {
+        SendValue::error_value(
+            ctx,
+            vn_core::StdErrorClass::Std.name(),
+            &failure.to_string(),
+        )
+    })
+}
+
 fn closed_error(ctx: &mut ExecCtx) -> VmValue {
     SendValue::error_value(ctx, vn_types::value::CHANNEL_CLOSED_CLASS, "channel closed")
 }
@@ -32,8 +42,11 @@ fn materialize(ctx: &mut ExecCtx, done: Completion, open: HostOpen) -> Outcome {
     match (open, done) {
         (HostOpen::Plain, Ok(sv)) => open_value(ctx, &sv),
         (HostOpen::Plain, Err(sv)) => Err(open_value(ctx, &sv).unwrap_or_else(|failure| failure)),
-        (HostOpen::ReceiveNext, Ok(sv)) => open_value(ctx, &sv),
-        (HostOpen::ReceiveNext, Err(_)) => Ok(VmValue::null()),
+        (HostOpen::ReceiveNext, Ok(sv)) => {
+            let item = open_value(ctx, &sv)?;
+            step(ctx, Some(item))
+        }
+        (HostOpen::ReceiveNext, Err(_)) => step(ctx, None),
         (HostOpen::Receive, Ok(sv)) => open_value(ctx, &sv),
         (HostOpen::Receive, Err(_)) => Err(closed_error(ctx)),
         (HostOpen::SendAck, Ok(SendValue::Bool(true))) => Ok(VmValue::null()),

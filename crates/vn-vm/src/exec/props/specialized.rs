@@ -97,6 +97,8 @@ fn enum_variant_property(
             | MemberKey::ValueOf
             | MemberKey::IterNext
             | MemberKey::IterClose
+            | MemberKey::GeneratorResume
+            | MemberKey::GeneratorDone
             | MemberKey::Push
             | MemberKey::Pop
             | MemberKey::Shift

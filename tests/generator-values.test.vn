@@ -65,19 +65,19 @@ function* stopsEarly(): Generator<int[]> {
 }
 await describe("76 generator values", async () => {
     await it("tests", async () => {
-        expect(callsAGlobal().next()!).toBe(25)
+        expect(callsAGlobal().next().unwrap()).toBe(25)
         const counted = touchesModuleState()
-        expect(counted.next()!).toBe(1)
-        expect(counted.next()!).toBe(2)
-        expect(yieldsStrings().next()!).toBe("a string")
-        const yieldedArray = yieldsArrays().next()!
+        expect(counted.next().unwrap()).toBe(1)
+        expect(counted.next().unwrap()).toBe(2)
+        expect(yieldsStrings().next().unwrap()).toBe("a string")
+        const yieldedArray = yieldsArrays().next().unwrap()
         expect(yieldedArray.length == 3 && yieldedArray[1] == 2).toBeTruthy()
-        const yieldedObject = yieldsObjects().next()!
+        const yieldedObject = yieldsObjects().next().unwrap()
         expect(yieldedObject.a == 1 && yieldedObject.b == 2).toBeTruthy()
-        const nested = yieldsAGenerator().next()!
-        expect(nested.next()!).toBe(41)
+        const nested = yieldsAGenerator().next().unwrap()
+        expect(nested.next().unwrap()).toBe(41)
         const stopping = stopsEarly()
         stopping.next()
-        expect(stopping.next() == null).toBeTruthy()
+        expect(stopping.next().isDone()).toBeTruthy()
     });
 });

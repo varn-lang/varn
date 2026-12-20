@@ -15,12 +15,12 @@ class Countdown {
     constructor(from: int) {
         this.left = from;
     }
-    next(): int? {
+    next(): Step<int> {
         if(this.left <= 0) {
-            return null;
+            return Step.Done;
         }
         this.left = this.left - 1;
-        return this.left + 1;
+        return Step.Item(this.left + 1);
     }
 }
 
@@ -31,27 +31,28 @@ class Source {
 }
 
 await describe("319 null is the only absent value", async () => {
-    await it("a generator ends with null and its values are never nullable", async () => {
+    await it("a generator ends with Done, not with null", async () => {
         const g = numbers();
-        const first: int? = g.next();
-        expect(first).toBe(1);
-        expect(g.next()).toBe(2);
-        expect(g.next()).toBe(null);
-        expect(g.next()).toBe(null);
+        expect(g.next().unwrap()).toBe(1);
+        expect(g.next().unwrap()).toBe(2);
+        expect(g.next().isDone()).toBe(true);
+        expect(g.next().isDone()).toBe(true);
     });
 
-    await it("a generator that yields null at run time fails instead of looking finished", async () => {
-        let message = "none";
-        try {
-            passes(null).next();
-        } catch(e) {
-            message = e.message;
+    await it("null is an item like any other", async () => {
+        const g = passes(null);
+        const first = g.next();
+        expect(first.isDone()).toBe(false);
+        expect(first.unwrap()).toBe(null);
+        expect(g.next().isDone()).toBe(true);
+        let seen = 0;
+        for(const _v of passes(null)) {
+            seen = seen + 1;
         }
-        expect(message.includes("cannot yield null")).toBe(true);
-        expect(passes(5).next()).toBe(5);
+        expect(seen).toBe(1);
     });
 
-    await it("any type whose next() returns T? is iterable", async () => {
+    await it("any type whose next() returns Step<T> is iterable", async () => {
         let out = "";
         for(const n of new Source()) {
             out = out + n.toString();
@@ -59,12 +60,12 @@ await describe("319 null is the only absent value", async () => {
         expect(out).toBe("321");
     });
 
-    await it("a receiver's next() resolves to null once the channel is closed", async () => {
+    await it("a receiver's next() resolves to Done once the channel is closed", async () => {
         const pipe = channel<int>(2);
         await pipe.tx.send(7);
         pipe.tx.close();
-        expect(await pipe.rx.next()).toBe(7);
-        expect(await pipe.rx.next()).toBe(null);
+        expect((await pipe.rx.next()).unwrap()).toBe(7);
+        expect((await pipe.rx.next()).isDone()).toBe(true);
     });
 
     await it("arrays of nullable values still iterate every element", async () => {

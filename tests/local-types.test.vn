@@ -60,7 +60,10 @@ function ltShadow(): int {
         One,
         Two
     }
-    return match (Result.Two) { One => 1, Two => 2 }
+    return match (Result.Two) {
+        One => 1,
+        Two => 2
+    }
 }
 
 // The declaration runs on every call; only the first builds the class.

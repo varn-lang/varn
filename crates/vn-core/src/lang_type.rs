@@ -267,6 +267,7 @@ crate::named_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub enum CoreSum {
         Result => "Result",
+        Step => "Step",
     }
 }
 
@@ -274,18 +275,21 @@ impl CoreSum {
     pub const fn module(self) -> &'static str {
         match self {
             Self::Result => "core:types/result",
+            Self::Step => "core:types/step",
         }
     }
 
     pub const fn failure_variant(self) -> &'static str {
         match self {
             Self::Result => "Err",
+            Self::Step => "Done",
         }
     }
 
     pub const fn success_variant(self) -> &'static str {
         match self {
             Self::Result => "Ok",
+            Self::Step => "Item",
         }
     }
 

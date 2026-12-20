@@ -30,7 +30,7 @@ export declare class Receiver<out T> {
     @capability()
     receive(): TaskHandle<T>;
     @capability()
-    @throws(Error) next(): TaskHandle<T?>;
+    @throws(Error) next(): TaskHandle<Step<T>>;
     @capability()
     dispose(): void;
 }

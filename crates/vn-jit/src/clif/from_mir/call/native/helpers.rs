@@ -142,7 +142,7 @@ pub(super) fn emit_char_code_at(
     Ok(box_int(b, b.block_params(merge)[0]))
 }
 
-pub(super) fn emit_generator_next(
+pub(super) fn emit_generator_resume(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     receiver: Value,

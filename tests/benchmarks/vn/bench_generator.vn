@@ -39,8 +39,8 @@ function* nestedInner(n: int) {
 function* nestedOuter() {
     yield 1;
     const inner = nestedInner(5);
-    yield inner.next()! + 100;
-    yield inner.next()! + 100;
+    yield inner.next().unwrap() + 100;
+    yield inner.next().unwrap() + 100;
 }
 
 function makeCounter(step: int): () => Generator<int> {
@@ -63,9 +63,9 @@ function* guarded() {
 const PING_N = 100000;
 let t0 = monoNanos();
 const pp = pingpong();
-let last = pp.next()!;
+let last = pp.next().unwrap();
 for(let i = 1; i <= PING_N; i = i + 1) {
-    last = pp.next()!;
+    last = pp.next().unwrap();
 }
 let t1 = monoNanos();
 print(`pingpong checksum=${last} ms=${((t1 - t0) / 1000000)}`);
@@ -75,8 +75,9 @@ t0 = monoNanos();
 let mapSum = 0;
 let filtSum = 0;
 const rg = rangeGen(0, MAP_N);
-while(const v = rg.next()) {
-    mapSum = mapSum + v * 2; if((v % 2) == 0) {
+for(const v of rg) {
+    mapSum = mapSum + v * 2;
+    if((v % 2) == 0) {
         filtSum = filtSum + v;
     }
 }
@@ -88,7 +89,7 @@ t0 = monoNanos();
 let fibCarry = 0;
 const fg = fibGen();
 for(let i = 0; i < FIB_N; i = i + 1) {
-    fibCarry = fg.next()!;
+    fibCarry = fg.next().unwrap();
 }
 t1 = monoNanos();
 print(`fibcarry checksum=${fibCarry} ms=${((t1 - t0) / 1000000)}`);
@@ -96,7 +97,7 @@ print(`fibcarry checksum=${fibCarry} ms=${((t1 - t0) / 1000000)}`);
 t0 = monoNanos();
 let nestSum = 0;
 const no = nestedOuter();
-while(const item = no.next()) {
+for(const item of no) {
     nestSum = nestSum + item;
 }
 t1 = monoNanos();
@@ -106,7 +107,7 @@ t0 = monoNanos();
 const counter = makeCounter(3);
 const c1 = counter();
 const c2 = counter();
-const capSum = c1.next()! + c1.next()! + c2.next()!;
+const capSum = c1.next().unwrap() + c1.next().unwrap() + c2.next().unwrap();
 t1 = monoNanos();
 print(`upvalue checksum=${capSum} ms=${((t1 - t0) / 1000000)}`);
 
@@ -114,8 +115,8 @@ t0 = monoNanos();
 let trySum = 0;
 try {
     const gg = guarded();
-    trySum = trySum + gg.next()!;
-    trySum = trySum + gg.next()!;
+    trySum = trySum + gg.next().unwrap();
+    trySum = trySum + gg.next().unwrap();
 } catch {
     trySum = -1;
 }

@@ -8,7 +8,13 @@ fn resume(ctx: &mut dyn NativeCtx, this: VmValue) -> Result<VmValue, NativeError
 
 natives! {
     class Generator {
-        next(ctx, this) => Some(resume(ctx, this)?).filter(|value| !value.is_null()),
+        next(ctx, this) => {
+            let item = resume(ctx, this)?;
+            let item = (!ctx.generator_done(this)).then_some(item);
+            ctx.step_of(item)?
+        },
+        resume(ctx, this) => Some(resume(ctx, this)?).filter(|item| !item.is_null()),
+        done(ctx, this) => ctx.generator_done(this),
         close(ctx, this) => ctx.close_generator(this),
     }
     class AsyncGenerator {

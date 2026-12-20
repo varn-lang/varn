@@ -1,0 +1,24 @@
+/**
+ * One pull from a sequence: the next item, or the end of it. The end is its
+ * own case, so every `T`, `null` included, can be an item.
+ */
+export enum Step<out T> {
+    Item(value: T),
+    Done;
+
+    isDone(): bool {
+        return match (this) {
+            Item(_) => false,
+            Done => true
+        };
+    }
+
+    unwrap(): T {
+        return match (this) {
+            Item(value) => value,
+            Done => {
+                throw new Error("called unwrap on Done");
+            }
+        };
+    }
+}

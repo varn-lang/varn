@@ -365,6 +365,16 @@ impl NativeCtx for ExecCtx {
         unsafe { &mut *self.resources.get() }
     }
 
+    fn generator_done(&self, generator: VmValue) -> bool {
+        self.heap
+            .generator_of(generator)
+            .is_none_or(|state| state.is_done())
+    }
+
+    fn step_of(&mut self, item: Option<VmValue>) -> vn_types::NativeFnResult {
+        ExecCtx::step_of(self, item).map_err(vn_types::NativeError::from)
+    }
+
     fn resume_generator(&mut self, generator: VmValue, closing: bool) -> vn_types::NativeFnResult {
         self.host_resume_generator(generator, closing)
     }

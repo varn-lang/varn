@@ -45,7 +45,7 @@ impl Shape {
             | KnownOp::StrSplit
             | KnownOp::StrSubstring
             | KnownOp::StrCharCodeAt
-            | KnownOp::GeneratorNext
+            | KnownOp::GeneratorResume
             | KnownOp::ArrayNew
             | KnownOp::MapNew
             | KnownOp::SetNew

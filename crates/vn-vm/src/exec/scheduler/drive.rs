@@ -84,7 +84,15 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
             delivery
         }
         Start::Step(state) => match ctx.enter_generator(&state, state.resume_input()) {
-            Ok(Entry::Done(finished)) => return finish(queue, ctx, &output, Ok(finished)),
+            Ok(Entry::Done(_)) => {
+                return match ctx.step_of(None) {
+                    Ok(done) => finish(queue, ctx, &output, Ok(done)),
+                    Err(err) => {
+                        let thrown = failure_value(&mut ctx, err);
+                        finish(queue, ctx, &output, Err(thrown))
+                    }
+                };
+            }
             Ok(Entry::Mounted(_)) => {
                 step = Some(state);
                 Delivery::Nothing

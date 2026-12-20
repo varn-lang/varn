@@ -256,10 +256,10 @@ tests/async-fs.test.vn|runtime|2|0|1
 tests/async-fs.test.vn|type parameter|0|0|1
 tests/async-generator-next-is-task.test.vn|declared|7|0|0
 tests/async-generator-next-is-task.test.vn|runtime|1|0|1
-tests/async-generator-next-is-task.test.vn|type parameter|0|0|1
+tests/async-generator-next-is-task.test.vn|type parameter|1|0|1
 tests/async-generators.test.vn|declared|21|0|0
 tests/async-generators.test.vn|runtime|1|0|2
-tests/async-generators.test.vn|type parameter|0|0|1
+tests/async-generators.test.vn|type parameter|1|0|1
 tests/async-process.test.vn|declared|6|0|0
 tests/async-process.test.vn|runtime|0|0|1
 tests/async-process.test.vn|type parameter|0|0|1
@@ -339,7 +339,7 @@ tests/catch-values-survive-the-try.test.vn|runtime|0|0|1
 tests/catch-values-survive-the-try.test.vn|type parameter|0|0|1
 tests/channels.test.vn|declared|9|0|0
 tests/channels.test.vn|runtime|9|0|5
-tests/channels.test.vn|type parameter|0|0|1
+tests/channels.test.vn|type parameter|1|0|1
 tests/char-literals.test.vn|declared|11|0|0
 tests/char-literals.test.vn|type parameter|0|0|1
 tests/char-type.test.vn|declared|66|0|2
@@ -597,28 +597,28 @@ tests/gc-instance-layout.test.vn|declared|11|0|1
 tests/gc-instance-layout.test.vn|type parameter|0|0|1
 tests/generator-close-runs-finally.test.vn|declared|44|0|0
 tests/generator-close-runs-finally.test.vn|runtime|24|0|26
-tests/generator-close-runs-finally.test.vn|type parameter|0|0|1
+tests/generator-close-runs-finally.test.vn|type parameter|4|0|1
 tests/generator-declared-yield.test.vn|declared|16|0|0
 tests/generator-declared-yield.test.vn|runtime|3|0|3
 tests/generator-declared-yield.test.vn|type parameter|0|0|1
 tests/generator-resume-state.test.vn|declared|24|0|0
-tests/generator-resume-state.test.vn|runtime|2|0|3
+tests/generator-resume-state.test.vn|runtime|5|0|6
 tests/generator-resume-state.test.vn|type parameter|0|0|1
-tests/generator-resume.test.vn|declared|22|0|0
+tests/generator-resume.test.vn|declared|24|0|0
 tests/generator-resume.test.vn|runtime|8|0|10
-tests/generator-resume.test.vn|type parameter|0|0|1
+tests/generator-resume.test.vn|type parameter|2|0|1
 tests/generator-state-machine.test.vn|declared|26|0|0
-tests/generator-state-machine.test.vn|runtime|3|0|3
-tests/generator-state-machine.test.vn|type parameter|0|0|1
+tests/generator-state-machine.test.vn|runtime|4|0|4
+tests/generator-state-machine.test.vn|type parameter|1|0|1
 tests/generator-state-survives-resume.test.vn|declared|25|0|0
-tests/generator-state-survives-resume.test.vn|runtime|2|0|1
+tests/generator-state-survives-resume.test.vn|runtime|3|0|2
 tests/generator-state-survives-resume.test.vn|type parameter|0|0|1
 tests/generator-values.test.vn|declared|18|0|0
 tests/generator-values.test.vn|type parameter|0|0|1
 tests/generators-as-frames.test.vn|declared|22|0|1
-tests/generators-as-frames.test.vn|runtime|5|0|5
-tests/generators-as-frames.test.vn|type parameter|0|0|1
-tests/generators-as-frames.test.vn|union|3|0|0
+tests/generators-as-frames.test.vn|runtime|6|0|6
+tests/generators-as-frames.test.vn|type parameter|1|0|1
+tests/generators-as-frames.test.vn|union|2|0|0
 tests/generators.test.vn|declared|10|0|0
 tests/generators.test.vn|type parameter|0|0|1
 tests/generic-ancestor-contracts.test.vn|type parameter|10|0|9
@@ -894,7 +894,7 @@ tests/literal-types.test.vn|declared|8|0|0
 tests/literal-types.test.vn|type parameter|0|0|1
 tests/literals-join-the-sibling-width.test.vn|declared|5|0|0
 tests/literals-join-the-sibling-width.test.vn|type parameter|0|0|1
-tests/local-types.test.vn|declared|10|0|0
+tests/local-types.test.vn|declared|12|0|0
 tests/local-types.test.vn|type parameter|0|0|1
 tests/loop-header-with-redundant-branch.test.vn|declared|3|0|0
 tests/loop-header-with-redundant-branch.test.vn|runtime|0|0|1
@@ -1011,9 +1011,9 @@ tests/never-bottom.test.vn|type parameter|0|0|1
 tests/never-call-ends-branch.test.vn|declared|5|0|0
 tests/never-call-ends-branch.test.vn|type parameter|0|0|1
 tests/new-without-written-constructor.test.vn|type parameter|5|0|1
-tests/null-is-the-only-absence.test.vn|declared|8|0|1
+tests/null-is-the-only-absence.test.vn|declared|17|0|2
 tests/null-is-the-only-absence.test.vn|runtime|1|0|1
-tests/null-is-the-only-absence.test.vn|type parameter|0|0|1
+tests/null-is-the-only-absence.test.vn|type parameter|1|0|1
 tests/null-safety.test.vn|declared|4|0|0
 tests/null-safety.test.vn|type parameter|0|0|1
 tests/nullable-equality.test.vn|declared|12|0|0
@@ -1054,7 +1054,7 @@ tests/opt-unsupported-phase2.test.vn|declared|24|0|0
 tests/opt-unsupported-phase2.test.vn|type parameter|0|0|1
 tests/opt-unsupported-phase3.test.vn|declared|8|0|0
 tests/opt-unsupported-phase3.test.vn|runtime|2|0|2
-tests/opt-unsupported-phase3.test.vn|type parameter|0|0|1
+tests/opt-unsupported-phase3.test.vn|type parameter|1|0|1
 tests/opt-unsupported-phase4.test.vn|type parameter|18|0|6
 tests/option-destructuring.test.vn|declared|2|0|0
 tests/option-destructuring.test.vn|type parameter|0|0|1
@@ -1181,7 +1181,7 @@ tests/short-strings.test.vn|declared|9|0|0
 tests/short-strings.test.vn|type parameter|0|0|1
 tests/signals-tasks.test.vn|declared|15|0|0
 tests/signals-tasks.test.vn|runtime|1|0|1
-tests/signals-tasks.test.vn|type parameter|0|0|2
+tests/signals-tasks.test.vn|type parameter|1|0|2
 tests/signals.test.vn|declared|68|0|0
 tests/signals.test.vn|runtime|0|0|3
 tests/signals.test.vn|type parameter|0|0|3
@@ -1341,7 +1341,7 @@ tests/toml-follows-the-spec.test.vn|type parameter|0|0|1
 tests/toml-follows-the-spec.test.vn|union|16|0|0
 tests/top-level-for-await.test.vn|declared|3|0|0
 tests/top-level-for-await.test.vn|runtime|1|0|1
-tests/top-level-for-await.test.vn|type parameter|0|0|1
+tests/top-level-for-await.test.vn|type parameter|1|0|1
 tests/top-level-using.test.vn|declared|3|0|0
 tests/top-level-using.test.vn|runtime|1|0|1
 tests/top-level-using.test.vn|type parameter|0|0|1
@@ -1445,7 +1445,7 @@ tests/unknown-boundary-collections.test.vn|runtime|2|0|1
 tests/unknown-boundary-collections.test.vn|type parameter|5|0|1
 tests/unknown-boundary-coroutines.test.vn|declared|38|0|9
 tests/unknown-boundary-coroutines.test.vn|runtime|6|0|5
-tests/unknown-boundary-coroutines.test.vn|type parameter|0|0|1
+tests/unknown-boundary-coroutines.test.vn|type parameter|1|0|1
 tests/unknown-boundary-object-to-map.test.vn|declared|8|0|1
 tests/unknown-boundary-object-to-map.test.vn|runtime|2|0|1
 tests/unknown-boundary-object-to-map.test.vn|type parameter|6|0|1

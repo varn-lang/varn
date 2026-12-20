@@ -220,6 +220,13 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   solo para la pertenencia de clave en un `Map` (`for-of-collections.test.vn`,
   `for-in-is-not-varn.vn`, `for-of-instance-is-not-iterable.vn`,
   `for-of-record-is-not-iterable.vn`, `for-of-nullable.vn`).
+- El protocolo de iteración es `next(): Step<T>`, o `Task<Step<T>>` en el
+  asíncrono: `Item(value)` o `Done`. El fin es un caso propio y no `null`, así que
+  cualquier `T`, `null` incluido, puede ser un elemento; lo cumplen los
+  generadores, `Receiver` y los iteradores de usuario
+  (`null-is-the-only-absence.test.vn`). Como `Option` en Rust o Swift, y a
+  diferencia del `T?` de Dart y Kotlin o del par `done`/`value` de TS, el caso no
+  se confunde con el valor.
 - Un literal `[]` sin un único tipo de array esperado es VN3030 en cualquier posición,
   y el literal queda como `Error` para que ningún mensaje nombre un tipo que no se
   escribió (`empty-array-needs-element-type.vn`, `empty-array-in-a-condition.vn`,

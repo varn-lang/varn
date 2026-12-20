@@ -76,7 +76,7 @@ async function* awaited(prefix: str): AsyncGenerator<str> {
 
 function drain(it: Generator<str>): str[] {
     const out: str[] = [];
-    while(const v = it.next()) {
+    for(const v of it) {
         out.push(v);
     }
     return out;
@@ -93,20 +93,20 @@ await describe("a generator keeps its state between resumptions", async () => {
     await it("keeps heap values and values computed before a yield", async () => {
         const first = halfComputed("x");
         const second = halfComputed("y");
-        expect(first.next()!).toBe("<x-a");
-        expect(second.next()!).toBe("<y-a");
-        expect(first.next()!).toBe("<x-a><x-b");
+        expect(first.next().unwrap()).toBe("<x-a");
+        expect(second.next().unwrap()).toBe("<y-a");
+        expect(first.next().unwrap()).toBe("<x-a><x-b");
         expect(drain(second).join(" ")).toBe("<y-a><y-b <y-a><y-b><y-c <y-a><y-b><y-c>");
     });
 
     await it("shares a captured local with a closure called while suspended", async () => {
         const it = outsideWriter();
-        expect(it.next()!).toBe(1);
+        expect(it.next().unwrap()).toBe(1);
         const write = handles[handles.length - 1];
         write(40);
-        expect(it.next()!).toBe(40);
+        expect(it.next().unwrap()).toBe(40);
         write(50);
-        expect(it.next()!).toBe(51);
+        expect(it.next().unwrap()).toBe(51);
     });
 
     await it("keeps its handlers installed across yields", async () => {
@@ -123,7 +123,7 @@ await describe("a generator keeps its state between resumptions", async () => {
         let joined = 0;
         for(let round = 0; round < 6; round = round + 1) {
             for(let i = 0; i < 50; i = i + 1) {
-                const v = many[i].next()!;
+                const v = many[i].next().unwrap();
                 if(v.startsWith(`g${i}!`)) {
                     joined = joined + 1;
                 }

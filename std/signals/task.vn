@@ -54,7 +54,7 @@ export class Changes<T extends Sendable> {
         this._watcher = watcher;
     }
 
-    next(): TaskHandle<T?> {
+    next(): TaskHandle<Step<T>> {
         return this._queue.rx.next();
     }
 

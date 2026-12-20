@@ -51,7 +51,7 @@ function* failing(limit: int) {
 
 function drain(source: Generator<int>): int {
     let total = 0;
-    while(const v = source.next()) {
+    for(const v of source) {
         total = total * 31 + v;
     }
     return total;
@@ -70,9 +70,9 @@ await describe("generator state survives resume", async () => {
 
     await it("keeps captured parameters", async () => {
         const g = captured(1);
-        expect(g.next()!).toBe(12);
-        expect(g.next()!).toBe(13);
-        expect(g.next()!).toBe(4);
+        expect(g.next().unwrap()).toBe(12);
+        expect(g.next().unwrap()).toBe(13);
+        expect(g.next().unwrap()).toBe(4);
     });
 
     await it("fills defaults and rest", async () => {
@@ -83,7 +83,7 @@ await describe("generator state survives resume", async () => {
 
     await it("raises from the body and stays closed", async () => {
         const g = failing(4);
-        expect(g.next()!).toBe(4);
+        expect(g.next().unwrap()).toBe(4);
         let message = "";
         try {
             g.next();
@@ -91,14 +91,19 @@ await describe("generator state survives resume", async () => {
             message = e is Error ? e.message : "";
         }
         expect(message).toBe("over 4");
-        expect(g.next() == null).toBe(true);
+        expect(g.next().isDone()).toBe(true);
     });
 
     await it("survives collections between resumes", async () => {
         let total = 0;
         for(let round = 0; round < 3000; round = round + 1) {
             const g = typed(round, 2.5, true, "abc" + `${round}`, [round, 1]);
-            total = total + g.next()! + g.next()! + g.next()! + g.next()!;
+            total =
+                total +
+                    g.next().unwrap() +
+                    g.next().unwrap() +
+                    g.next().unwrap() +
+                    g.next().unwrap();
         }
         expect(total).toBe(expectedTotal());
     });

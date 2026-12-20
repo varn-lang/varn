@@ -168,10 +168,10 @@ impl Checker<'_> {
         } else {
             next
         };
-        if !step.is_nullable(&self.ty_table) {
-            return None;
-        }
-        let elem = step.non_nullified(std::sync::Arc::make_mut(&mut self.ty_table));
+        let elem = match step.core_sum(&self.ty_table) {
+            Some((vn_core::CoreSum::Step, args)) => args.first().copied()?,
+            Some((vn_core::CoreSum::Result, _)) | None => return None,
+        };
         Some((
             ForOfPlan::Protocol {
                 iterator: iter_result,

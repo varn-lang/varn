@@ -22,23 +22,23 @@ await describe("20 Generators", async () => {
     await it("range generator", async () => {
         const gen = rangeGen(0, 5);
         const g0 = gen.next();
-        expect(g0!).toBe(0);
-        expect(g0 != null).toBeTruthy();
+        expect(g0.unwrap()).toBe(0);
+        expect(g0.isDone()).toBe(false);
         gen.next();
         gen.next();
         const g3 = gen.next();
-        expect(g3!).toBe(3);
+        expect(g3.unwrap()).toBe(3);
         const g4 = gen.next();
-        expect(g4!).toBe(4);
+        expect(g4.unwrap()).toBe(4);
         const gend = gen.next();
-        expect(gend == null).toBeTruthy();
+        expect(gend.isDone()).toBeTruthy();
     });
 
     await it("fibonacci generator", async () => {
         const fib2 = fibGen();
         const fibs: int[] = [];
         for(let i = 0; i < 8; i = i + 1) {
-            fibs.push(fib2.next()!);
+            fibs.push(fib2.next().unwrap());
         }
         expect(fibs[0]).toBe(0);
         expect(fibs[1]).toBe(1);

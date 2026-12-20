@@ -23,6 +23,8 @@ crate::named_enum! {
         Iter => "iter",
         IterNext => "next",
         IterClose => "close",
+        GeneratorResume => "resume$",
+        GeneratorDone => "done$",
         Push => "push",
         Pop => "pop",
         Shift => "shift",

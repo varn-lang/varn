@@ -17,7 +17,157 @@ pub(super) struct Protocol {
     pub(super) is_await: bool,
 }
 
+fn break_if(finished: TirExpr) -> TirStmt {
+    TirStmt::If {
+        cond: finished,
+        then_body: vec![TirStmt::Break],
+        else_body: vec![],
+    }
+}
+
+struct StepParts {
+    finished: TirExpr,
+    value: TirExpr,
+}
+
 impl FnEmitter<'_> {
+    fn protocol_call(&mut self, it: TirExpr, member: MemberKey, ty: BackendTy) -> TirExpr {
+        self.member_call(
+            it,
+            Arc::from(member.name()),
+            vec![],
+            ty,
+            None,
+            None,
+            Span::EMPTY,
+        )
+    }
+
+    fn pull_unboxed(
+        &mut self,
+        it: TirExpr,
+        element: vn_tir::TyId,
+        loop_body: &mut Vec<TirStmt>,
+    ) -> TirExpr {
+        let element = self.tt.get(element);
+        let pulled_ty = BackendTy::Nullable(self.tt.intern(element.non_nullable(self.tt)));
+        let pulled_call = self.protocol_call(it.clone(), MemberKey::GeneratorResume, pulled_ty);
+        let pulled = self.fresh_local(pulled_ty);
+        loop_body.push(TirStmt::Let {
+            local: pulled,
+            ty: pulled_ty,
+            init: Some(pulled_call),
+        });
+        let finished = self.protocol_call(it, MemberKey::GeneratorDone, BackendTy::Bool);
+        let maybe_finished = TirExpr {
+            kind: TirExprKind::Unary {
+                op: TirUnOp::IsNull,
+                operand: Box::new(local_var(pulled, pulled_ty)),
+            },
+            ty: BackendTy::Bool,
+            res: Resolution::None,
+            span: Span::EMPTY,
+        };
+        loop_body.push(TirStmt::If {
+            cond: maybe_finished,
+            then_body: vec![break_if(finished)],
+            else_body: vec![],
+        });
+        self.cast_to(local_var(pulled, pulled_ty), element)
+    }
+
+    fn step_parts(&mut self, step: &TirExpr, step_ty: BackendTy) -> StepParts {
+        let sum = vn_core::CoreSum::Step;
+        let checked = "the checker only plans a protocol loop over a `Step`";
+        let enum_id = step_ty
+            .enum_id()
+            .unwrap_or_else(|| unreachable!("{checked}"));
+        let element = match step_ty {
+            BackendTy::Enum(_, args) => self.tt.get_list(args).first().copied(),
+            BackendTy::Literal(_)
+            | BackendTy::Unique(..)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Generator(_)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(..)
+            | BackendTy::Record(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => None,
+        };
+        let info = self
+            .m
+            .enums
+            .get(enum_id.0 as usize)
+            .unwrap_or_else(|| unreachable!("{checked}"));
+        let variant = |name: &str| {
+            info.variants
+                .iter()
+                .find(|variant| variant.name.as_ref() == name)
+                .unwrap_or_else(|| unreachable!("{checked}"))
+        };
+        let done_tag = variant(sum.failure_variant()).tag;
+        let item = variant(sum.success_variant());
+        let item_tag = item.tag;
+        let payload = item
+            .payload
+            .first()
+            .copied()
+            .unwrap_or_else(|| unreachable!("{checked}"));
+        let int = |kind| TirExpr {
+            kind,
+            ty: BackendTy::INT,
+            res: Resolution::None,
+            span: Span::EMPTY,
+        };
+        let finished = TirExpr {
+            kind: TirExprKind::Binary {
+                op: vn_core::BinOp::Eq,
+                lhs: Box::new(int(TirExprKind::Discriminant {
+                    value: Box::new(step.clone()),
+                })),
+                rhs: Box::new(int(TirExprKind::IntLit(done_tag))),
+            },
+            ty: BackendTy::Bool,
+            res: Resolution::None,
+            span: Span::EMPTY,
+        };
+        let held = TirExpr {
+            kind: TirExprKind::VariantPayload {
+                value: Box::new(step.clone()),
+                tag: item_tag,
+                field: info.fields.len() as u16,
+            },
+            ty: payload,
+            res: Resolution::EnumVariant {
+                enum_id,
+                tag: item_tag,
+            },
+            span: Span::EMPTY,
+        };
+        let value = match element {
+            Some(element) => self.cast_to(held, element),
+            None => held,
+        };
+        StepParts { finished, value }
+    }
+
     fn closing_on_exit(
         &mut self,
         it: LocalId,
@@ -100,48 +250,62 @@ impl FnEmitter<'_> {
         out.extend(std::mem::take(&mut self.pending));
 
         let next_ty = self.lower_checked(&plan.next);
-        let mut next_call = self.member_call(
-            local_var(it, it_ty),
-            Arc::from(MemberKey::IterNext.name()),
-            vec![],
-            next_ty,
-            None,
-            None,
-            Span::EMPTY,
-        );
-        if plan.is_await {
-            next_call = TirExpr {
-                kind: TirExprKind::Await {
-                    future: Box::new(next_call),
-                },
-                ty: step_ty,
-                res: Resolution::None,
-                span: Span::EMPTY,
-            };
-        }
-        let step = self.fresh_local(step_ty);
-        let step_var = || local_var(step, step_ty);
-        let finished = TirExpr {
-            kind: TirExprKind::Unary {
-                op: TirUnOp::IsNull,
-                operand: Box::new(step_var()),
-            },
-            ty: BackendTy::Bool,
-            res: Resolution::None,
-            span: Span::EMPTY,
-        };
-        let value = self.cast_to(step_var(), step_ty.non_nullable(self.tt));
         let mut loop_body = std::mem::take(&mut self.pending);
-        loop_body.push(TirStmt::Let {
-            local: step,
-            ty: step_ty,
-            init: Some(next_call),
-        });
-        loop_body.push(TirStmt::If {
-            cond: finished,
-            then_body: vec![TirStmt::Break],
-            else_body: vec![],
-        });
+        let value = match it_ty {
+            BackendTy::Generator(element) => {
+                self.pull_unboxed(local_var(it, it_ty), element, &mut loop_body)
+            }
+            BackendTy::Literal(_)
+            | BackendTy::Unique(..)
+            | BackendTy::Num(_)
+            | BackendTy::Bool
+            | BackendTy::Char
+            | BackendTy::Str
+            | BackendTy::Bytes
+            | BackendTy::Decimal
+            | BackendTy::BigInt
+            | BackendTy::Array(_)
+            | BackendTy::Map(..)
+            | BackendTy::Set(_)
+            | BackendTy::Range(_)
+            | BackendTy::ClassObject(_)
+            | BackendTy::Enum(..)
+            | BackendTy::AsyncGenerator(_)
+            | BackendTy::Task(_)
+            | BackendTy::TaskHandle(_)
+            | BackendTy::Tuple(_)
+            | BackendTy::Class(..)
+            | BackendTy::Record(_)
+            | BackendTy::Fn(_)
+            | BackendTy::Nullable(_)
+            | BackendTy::Void
+            | BackendTy::Never
+            | BackendTy::Dynamic(_) => {
+                let mut next_call =
+                    self.protocol_call(local_var(it, it_ty), MemberKey::IterNext, next_ty);
+                if plan.is_await {
+                    next_call = TirExpr {
+                        kind: TirExprKind::Await {
+                            future: Box::new(next_call),
+                        },
+                        ty: step_ty,
+                        res: Resolution::None,
+                        span: Span::EMPTY,
+                    };
+                }
+                let step = self.fresh_local(step_ty);
+                let StepParts { finished, value } =
+                    self.step_parts(&local_var(step, step_ty), step_ty);
+                loop_body.append(&mut self.pending);
+                loop_body.push(TirStmt::Let {
+                    local: step,
+                    ty: step_ty,
+                    init: Some(next_call),
+                });
+                loop_body.push(break_if(finished));
+                value
+            }
+        };
         self.bind_pattern(left, value, &mut loop_body);
         loop_body.extend(self.lower_stmt_as_block(body));
         let walk = TirStmt::Loop {

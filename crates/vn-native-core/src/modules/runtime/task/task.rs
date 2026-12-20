@@ -74,14 +74,20 @@ natives! {
     }
     class Receiver {
         next(ctx, this) => {
-            let finished = |ctx: &mut dyn NativeCtx| Ok(ctx.task_resolved(VmValue::null()));
+            let finished = |ctx: &mut dyn NativeCtx| {
+                let done = ctx.step_of(None)?;
+                Ok::<_, NativeError>(ctx.task_resolved(done))
+            };
             let Some(id) = endpoint_id(ctx, this) else {
                 return finished(ctx);
             };
             match crate::runtime::channel::try_receive(id) {
                 crate::runtime::channel::RecvOutcome::Item(item) => {
                     match item.to_value_ctx(ctx) {
-                        Ok(value) => Ok(ctx.task_resolved(value)),
+                        Ok(value) => {
+                            let step = ctx.step_of(Some(value))?;
+                            Ok(ctx.task_resolved(step))
+                        }
                         Err(message) => Ok(reject_with_message(ctx, &format!("receive: {message}"))),
                     }
                 }

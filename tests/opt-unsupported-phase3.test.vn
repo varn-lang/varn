@@ -8,13 +8,13 @@ class AsyncCounter {
     constructor() {
         this.i = 0;
     }
-    async next(): Task<int?> {
+    async next(): Task<Step<int>> {
         if(this.i < 3) {
             const val = this.i;
             this.i = this.i + 1;
-            return val;
+            return Step.Item(val);
         }
-        return null;
+        return Step.Done;
     }
 }
 
