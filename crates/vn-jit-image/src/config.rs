@@ -9,6 +9,7 @@ pub struct JitConfig {
     pub opt_level: &'static str,
     pub alloc_slow: bool,
     pub background: bool,
+    pub timeline: bool,
 }
 
 impl Default for JitConfig {
@@ -27,6 +28,7 @@ impl JitConfig {
             opt_level: settings.clif_opt.flag_value(),
             alloc_slow: settings.alloc_slow,
             background: !settings.jit_sync,
+            timeline: settings.jit_timeline,
         }
     }
 
@@ -39,6 +41,7 @@ impl JitConfig {
 static CONFIG: OnceLock<JitConfig> = OnceLock::new();
 
 pub fn configure(config: JitConfig) -> bool {
+    crate::timeline::start();
     CONFIG.set(config).is_ok()
 }
 

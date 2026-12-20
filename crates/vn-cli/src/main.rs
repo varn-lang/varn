@@ -81,6 +81,7 @@ fn run_cli(cli: Cli) {
 
     let result = dispatch::run(cli.command, &session);
     vn_runtime::report_alloc_profile();
+    vn_jit_image::timeline::report();
 
     if let Err(e) = result {
         match e.exit_code() {

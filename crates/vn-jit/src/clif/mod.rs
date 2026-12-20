@@ -31,7 +31,12 @@ pub fn trace() -> bool {
 
 pub fn shared_isa() -> Result<&'static OwnedTargetIsa, String> {
     static ISA: OnceLock<Result<OwnedTargetIsa, String>> = OnceLock::new();
-    ISA.get_or_init(host_isa).as_ref().map_err(|e| e.clone())
+    ISA.get_or_init(|| {
+        let _timed = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Isa);
+        host_isa()
+    })
+    .as_ref()
+    .map_err(|e| e.clone())
 }
 
 pub fn isa_identity() -> u64 {
@@ -133,6 +138,7 @@ fn compile_in<R>(
     if vn_jit_image::config::config().print_ir {
         eprintln!("=== CLIF IR ===\n{}", ctx.func.display());
     }
+    let _timed = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Backend);
     let start = std::time::Instant::now();
     let mut take_opt = Some(take);
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

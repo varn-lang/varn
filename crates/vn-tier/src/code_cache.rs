@@ -1,6 +1,7 @@
 use std::sync::OnceLock;
 
 use vn_core::env::JitCacheMode;
+use vn_jit_image::timeline::{self, Stage};
 use vn_types::mir::CompileKind;
 use vn_types::{FunctionProto, VmValue};
 use vn_vm::Tiered;
@@ -58,18 +59,27 @@ pub fn compile(
     };
     let inline = !vn_jit_image::config().background || matches!(kind, CompileKind::Resume(_));
     let bytes = (store.is_some() || !inline)
-        .then(|| postcard::to_allocvec(proto).ok())
+        .then(|| {
+            let _timed = timeline::span(Stage::Serialize);
+            postcard::to_allocvec(proto).ok()
+        })
         .flatten();
     let persist = store.zip(bytes.as_deref()).map(|(store, bytes)| Persist {
         store,
-        generation: vn_jit::isa_identity(),
+        generation: {
+            let _timed = timeline::span(Stage::Identity);
+            vn_jit::isa_identity()
+        },
         key: image_key(bytes, &helpers, kind),
     });
     if let Some(persist) = &persist {
-        let cached = persist
-            .store
-            .load(persist.generation, persist.key)
-            .and_then(|bytes| postcard::from_bytes::<vn_jit_image::CodeImage>(&bytes).ok());
+        let cached = {
+            let _timed = timeline::span(Stage::CacheLoad);
+            persist
+                .store
+                .load(persist.generation, persist.key)
+                .and_then(|bytes| postcard::from_bytes::<vn_jit_image::CodeImage>(&bytes).ok())
+        };
         if let Some(image) = cached {
             if jit_cache_mode() == JitCacheMode::Verify {
                 verify(proto, constants, helpers, kind, &image);
@@ -81,6 +91,7 @@ pub fn compile(
     }
     if !inline && let Some(proto_bytes) = bytes {
         let job = Job {
+            label: timeline::label_of(proto.name.as_deref(), kind),
             proto: proto_bytes,
             constants: constants.to_vec(),
             helpers,
@@ -92,11 +103,8 @@ pub fn compile(
     let Ok(image) = vn_jit::lower(proto, constants, helpers, kind) else {
         return Tiered::Failed;
     };
-    if let Some(persist) = persist
-        && image.persistable()
-        && let Ok(bytes) = postcard::to_allocvec(&image)
-    {
-        persist.store.store(persist.generation, persist.key, &bytes);
+    if let Some(persist) = persist {
+        persist.save(&image);
     }
     install(&image)
 }

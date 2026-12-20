@@ -87,6 +87,11 @@ impl VmClosure {
         pending: Option<&dyn PendingCompile>,
     ) -> Tiered {
         let _compiling = crate::cpu_profile::Activity::compiling();
+        let _label = vn_jit_image::timeline::enter(vn_jit_image::timeline::label_of(
+            self.proto.name.as_deref(),
+            kind,
+        ));
+        let _timed = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Request);
         let started = std::time::Instant::now();
         let tiered = engine.tiering.compile(
             &self.proto,

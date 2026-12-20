@@ -3,7 +3,9 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Instant;
 
+use vn_jit_image::timeline::{self, Stage};
 use vn_jit_image::{CodeImage, JitHelpers};
 use vn_types::mir::CompileKind;
 use vn_types::{FunctionProto, PendingCompile, VmValue};
@@ -19,7 +21,19 @@ pub(crate) struct Persist {
     pub key: u64,
 }
 
+impl Persist {
+    pub(crate) fn save(&self, image: &CodeImage) {
+        let _timed = timeline::span(Stage::Persist);
+        if image.persistable()
+            && let Ok(bytes) = postcard::to_allocvec(image)
+        {
+            self.store.store(self.generation, self.key, &bytes);
+        }
+    }
+}
+
 pub(crate) struct Job {
+    pub label: String,
     pub proto: Vec<u8>,
     pub constants: Vec<VmValue>,
     pub helpers: JitHelpers,
@@ -29,14 +43,20 @@ pub(crate) struct Job {
 
 type Outcome = Result<CodeImage, String>;
 
+struct Done {
+    outcome: Outcome,
+    at: Instant,
+}
+
 struct Order {
     job: Job,
-    reply: Sender<Outcome>,
+    sent: Instant,
+    reply: Sender<Done>,
 }
 
 struct Ticket {
-    reply: Receiver<Outcome>,
-    outcome: RefCell<Option<Outcome>>,
+    reply: Receiver<Done>,
+    done: RefCell<Option<Done>>,
 }
 
 impl std::fmt::Debug for Ticket {
@@ -47,25 +67,29 @@ impl std::fmt::Debug for Ticket {
 
 impl PendingCompile for Ticket {
     fn in_flight(&self) -> bool {
-        let mut outcome = self.outcome.borrow_mut();
-        if outcome.is_none() {
-            *outcome = match self.reply.try_recv() {
-                Ok(outcome) => Some(outcome),
+        let mut done = self.done.borrow_mut();
+        if done.is_none() {
+            *done = match self.reply.try_recv() {
+                Ok(done) => Some(done),
                 Err(TryRecvError::Empty) => None,
-                Err(TryRecvError::Disconnected) => Some(Err("the JIT worker is gone".to_owned())),
+                Err(TryRecvError::Disconnected) => Some(Done {
+                    outcome: Err("the JIT worker is gone".to_owned()),
+                    at: Instant::now(),
+                }),
             };
         }
-        outcome.is_none()
+        done.is_none()
     }
 }
 
 pub(crate) fn submit(job: Job) -> Option<Rc<dyn PendingCompile>> {
     let queue = queue()?;
     let (reply, receiver) = channel();
-    queue.send(Order { job, reply }).ok()?;
+    let sent = Instant::now();
+    queue.send(Order { job, sent, reply }).ok()?;
     Some(Rc::new(Ticket {
         reply: receiver,
-        outcome: RefCell::new(None),
+        done: RefCell::new(None),
     }))
 }
 
@@ -74,11 +98,11 @@ pub(crate) fn collect(pending: &dyn PendingCompile) -> Option<Outcome> {
         return None;
     }
     let ticket = (pending as &dyn std::any::Any).downcast_ref::<Ticket>();
-    Some(
-        ticket
-            .and_then(|ticket| ticket.outcome.borrow_mut().take())
-            .unwrap_or_else(|| Err("unknown JIT ticket".to_owned())),
-    )
+    let Some(done) = ticket.and_then(|ticket| ticket.done.borrow_mut().take()) else {
+        return Some(Err("unknown JIT ticket".to_owned()));
+    };
+    timeline::since(Stage::Unclaimed, done.at);
+    Some(done.outcome)
 }
 
 fn queue() -> Option<&'static Sender<Order>> {
@@ -87,6 +111,7 @@ fn queue() -> Option<&'static Sender<Order>> {
 }
 
 fn start_workers() -> Option<Sender<Order>> {
+    let _timed = timeline::span(Stage::Workers);
     let (sender, receiver) = channel::<Order>();
     let receiver = Arc::new(Mutex::new(receiver));
     let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
@@ -108,23 +133,28 @@ fn work(queue: &Mutex<Receiver<Order>>) {
             Ok(queue) => queue.recv(),
             Err(_) => return,
         };
-        let Ok(Order { job, reply }) = order else {
+        let Ok(Order { job, sent, reply }) = order else {
             return;
         };
+        let _label = timeline::enter(job.label.clone());
+        timeline::since(Stage::Queue, sent);
         let outcome = catch_unwind(AssertUnwindSafe(|| run(&job)))
             .unwrap_or_else(|_| Err("the JIT compiler panicked".to_owned()));
-        let _ = reply.send(outcome);
+        let _ = reply.send(Done {
+            outcome,
+            at: Instant::now(),
+        });
     }
 }
 
 fn run(job: &Job) -> Outcome {
-    let proto: FunctionProto = postcard::from_bytes(&job.proto).map_err(|e| e.to_string())?;
+    let proto: FunctionProto = {
+        let _timed = timeline::span(Stage::Decode);
+        postcard::from_bytes(&job.proto).map_err(|e| e.to_string())?
+    };
     let image = vn_jit::lower(&proto, &job.constants, job.helpers, job.kind)?;
-    if let Some(persist) = &job.persist
-        && image.persistable()
-        && let Ok(bytes) = postcard::to_allocvec(&image)
-    {
-        persist.store.store(persist.generation, persist.key, &bytes);
+    if let Some(persist) = &job.persist {
+        persist.save(&image);
     }
     Ok(image)
 }

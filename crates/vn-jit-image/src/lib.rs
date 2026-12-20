@@ -7,6 +7,7 @@ pub mod mem;
 mod slow_call;
 pub mod stack_roots;
 pub mod stats;
+pub mod timeline;
 
 use std::any::Any;
 use std::rc::Rc;
@@ -49,6 +50,7 @@ pub fn install(
     helpers: JitHelpers,
     epochs: &dyn EpochSource,
 ) -> Result<Compiled, String> {
+    let _timed = timeline::span(timeline::Stage::Install);
     let resolver = Resolver {
         helpers: &helpers,
         proto,

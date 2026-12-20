@@ -35,6 +35,7 @@ pub fn lower(
     if clif::enabled()
         && let Ok(isa) = clif::shared_isa()
     {
+        let _timed = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Lower);
         let start = std::time::Instant::now();
         let res = clif::lower::try_compile(proto, constants, &helpers, isa, kind, None);
         let elapsed = start.elapsed().as_nanos() as u64;
