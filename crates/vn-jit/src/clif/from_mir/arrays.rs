@@ -1,6 +1,7 @@
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
+use vn_types::mir::{MirTy, RefShape};
 use vn_types::ssa::ValueId;
 use vn_types::vm_value::KIND_HEAP;
 
@@ -118,13 +119,29 @@ pub(super) fn emit_push(
     values: &[Option<Value>],
     array: ValueId,
     value: ValueId,
-) -> Result<bool, String> {
-    let src = ctx.mir.elem_storage(value);
-    if !src.stores_without_barrier() {
-        return Ok(false);
-    }
+) -> Result<(), String> {
+    let elem = ctx.mir.elem_storage(value);
+    let barrier_free = elem.stores_without_barrier();
+    let holds_refs = matches!(
+        ctx.mir.values[array.0 as usize].ty,
+        MirTy::Ref {
+            shape: RefShape::Array(ArrayStorage::Ref),
+            ..
+        }
+    );
+    let src = if barrier_free {
+        elem
+    } else if holds_refs {
+        ArrayStorage::Ref
+    } else {
+        ArrayStorage::Boxed
+    };
     let exec_ctx = heap::exec_ctx(ctx);
-    let raw = load_value(b, ctx, values, value)?;
+    let raw = if barrier_free {
+        load_value(b, ctx, values, value)?
+    } else {
+        heap::boxed_value(b, ctx, values, value)?
+    };
     let slow = cold_block(b);
     let merge = b.create_block();
     let lay = &ctx.helpers.array_layout;
@@ -154,6 +171,27 @@ pub(super) fn emit_push(
     b.ins().brif(has_room, store, &[], slow, &[]);
 
     b.switch_to_block(store);
+    if !barrier_free {
+        let cell = b.ins().isplit(obj).1;
+        let young = super::super::emit::is_young(b, cell, lay);
+        let filled = b.ins().icmp_imm_u(IntCC::NotEqual, len, 0);
+        let fits = b
+            .ins()
+            .icmp_imm_u(IntCC::UnsignedLessThan, len, vn_core::MAX_ARRAY_LEN as i64);
+        let inline = b.ins().band(young, filled);
+        let mut inline = b.ins().band(inline, fits);
+        if holds_refs {
+            let tag = b.ins().isplit(raw).0;
+            let kind = b.ins().band_imm_u(tag, super::super::emit::KIND_MASK);
+            let referenced = b
+                .ins()
+                .icmp_imm_u(IntCC::Equal, kind, super::super::emit::HEAP_KIND);
+            inline = b.ins().band(inline, referenced);
+        }
+        let boxed = b.create_block();
+        b.ins().brif(inline, boxed, &[], slow, &[]);
+        b.switch_to_block(boxed);
+    }
     let data = b
         .ins()
         .load(types::I64, m, payload, lay.elems_ptr_off as i32);
@@ -172,5 +210,5 @@ pub(super) fn emit_push(
     b.ins().jump(merge, &[]);
 
     b.switch_to_block(merge);
-    Ok(true)
+    Ok(())
 }

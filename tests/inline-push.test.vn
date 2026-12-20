@@ -1,0 +1,60 @@
+import { describe, it, expect } from "std:test";
+
+class Item {
+    id: int
+    constructor(id: int) {
+        this.id = id
+    }
+}
+
+function collect(rounds: int): Item[] {
+    const items: Item[] = []
+    for(let i = 0; i < rounds; i++) {
+        items.push(new Item(i))
+    }
+    return items
+}
+
+function labels(rounds: int): str[] {
+    const out: str[] = []
+    for(let i = 0; i < rounds; i++) {
+        out.push(`label number ${i} long enough to live in the heap`)
+    }
+    return out
+}
+
+function maybe(rounds: int): (Item | null)[] {
+    const out: (Item | null)[] = []
+    for(let i = 0; i < rounds; i++) {
+        out.push(i % 3 == 0 ? null : new Item(i))
+    }
+    return out
+}
+
+await describe("push written in line", async () => {
+    await it("keeps every instance across collections", async () => {
+        const items = collect(200000)
+        let sum = 0
+        for(let i = 0; i < items.length; i++) {
+            sum = sum + items[i].id
+        }
+        expect(sum).toBe(19999900000)
+    });
+
+    await it("keeps every string across collections", async () => {
+        const out = labels(100000)
+        expect(out.length).toBe(100000)
+        expect(out[99999]).toBe("label number 99999 long enough to live in the heap")
+    });
+
+    await it("holds null beside instances", async () => {
+        const out = maybe(3000)
+        let empty = 0
+        for(let i = 0; i < out.length; i++) {
+            if(out[i] == null) {
+                empty = empty + 1
+            }
+        }
+        expect(empty).toBe(1000)
+    });
+});
