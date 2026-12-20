@@ -96,7 +96,7 @@ Cada fase deja un solo camino. La 1 cambia el contenedor sin cambiar el comporta
 | 2 | Arrays, bytes y campos descompuestos | Los emisores compuestos de `from_ssa` | Sin regresión; el MIR muestra cada comprobación |
 | 3 | Passes de redundancia, rangos, LICM y versionado sobre MIR | `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned`, `branch_facts` | `matrix`: mejora medida de `execute` y ninguna comprobación de límites en el bucle interno |
 | 4 | Llamadas, asignación y caminos fríos en MIR | Lógica de llamada duplicada; `convert` y `jit_note_slow_call` en línea | Llamadas, asignaciones y caminos fríos visibles en `vn inspect mir`; lógica de llamada duplicada borrada; sin regresión fuera del ruido |
-| 5 | Inlining sobre MIR | El inlining de `from_tir` si queda cubierto | `class_fields` y `polymorphism` con mejora medida |
+| 5 | Llamadas de interfaz en línea en `from_tir` y campos en registros dentro de bucles (MIR) | — (el inlining de `from_tir` se conserva) | `class_fields` y `polymorphism` con mejora medida |
 | 6 | Construcción de cadenas y `push` en línea | `jit_build_str`, `jit_array_push` | `gc_alloc`, `dto`: mejora medida; si no la hay, no entra (Ley 22) |
 
 ### Verificación de cada commit
@@ -189,6 +189,17 @@ En `vn inspect mir` las llamadas se distinguen por clase (`call`, llamada direct
 El traductor tiene un solo camino de entrada a código compilado (`enter_compiled`), una sola caché inline de métodos, una sola llamada a closure y una sola sonda de cadenas.
 
 `jit_note_slow_call` sigue en línea: es el diagnóstico de `vn bench -v`, cuesta el 4,3 % de las instrucciones de `http_routing` y ninguna pasada lo ejecuta en el camino caliente.
+
+### Fase 5: cerrada
+
+El inlining se queda en `from_tir`: ahí se conocen las clases que declaran el método; el MIR no tiene jerarquías y se construye sobre los registros e `ip` del bytecode. Una llamada de interfaz con hasta cuatro clases candidatas se guarda por clase exacta (`classguard`) y el resto de receptores llama como antes.
+
+`class_fields` no tenía llamadas en su bucle: la mejora sale del pase MIR `promote_fields`, que carga los campos escalares antes del bucle, los escribe al salir y antes de cada suma que puede fallar.
+
+| Benchmark | Antes | Después |
+|---|---|---|
+| `class_fields` (10⁸ vueltas, mínimo) | 97 ms | 68 ms |
+| `polymorphism` (mínimo) | 85 ms | 72 ms |
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
