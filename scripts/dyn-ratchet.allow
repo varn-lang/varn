@@ -696,6 +696,8 @@ tests/initialization-order.test.vn|declared|5|0|0
 tests/initialization-order.test.vn|type parameter|0|0|1
 tests/inline-callee-locals.test.vn|declared|3|0|0
 tests/inline-callee-locals.test.vn|type parameter|0|0|1
+tests/inline-push.test.vn|declared|4|0|0
+tests/inline-push.test.vn|type parameter|0|0|1
 tests/inline-strings.test.vn|declared|19|0|0
 tests/inline-strings.test.vn|type parameter|0|0|1
 tests/installer-refuses-smuggling.test.vn|declared|3|0|0
