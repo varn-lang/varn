@@ -111,7 +111,7 @@ pub(super) fn emit_value(
         SsaOp::IsNull { operand } => {
             scalars::emit_is_null(chunk, d, *operand, reg, line);
         }
-        SsaOp::TypeTest { value, class } => {
+        SsaOp::TypeTest { value, class, .. } => {
             scalars::emit_type_test(chunk, d, *value, *class, reg, line);
         }
         SsaOp::Cast { operand, .. } => {

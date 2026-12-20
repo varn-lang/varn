@@ -4,7 +4,7 @@ use crate::OptError;
 use vn_tir::{BackendTy, FnId, TirArg, TirFunction};
 use vn_types::ssa::SsaOp;
 
-const LOCAL_SPAN: u32 = 1024;
+pub(super) const LOCAL_SPAN: u32 = 1024;
 const RESULT_SLOT: u32 = LOCAL_SPAN - 1;
 
 fn body_inlinable(tf: &TirFunction, force: bool, closure: bool) -> bool {
@@ -69,6 +69,12 @@ impl<'m> Builder<'m> {
         }
         self.inline_lowered_body(f, argv, call_ty, this, upvalues)
             .map(Some)
+    }
+
+    pub(super) fn method_inlinable(&self, f: FnId) -> bool {
+        self.tir
+            .function(f)
+            .is_some_and(|tf| body_inlinable(tf, false, false))
     }
 
     pub(super) fn closure_inlinable(&self, f: FnId, arity: usize) -> bool {

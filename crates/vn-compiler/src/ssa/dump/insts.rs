@@ -175,8 +175,13 @@ pub fn inst_kind(kind: &SsaOp) -> String {
             format!("invokeslot {}.#{slot}{}", val(*recv), args_list(args))
         }
         SsaOp::IsNull { operand } => format!("isnull {}", val(*operand)),
-        SsaOp::TypeTest { value, class } => {
-            format!("typetest {} {}", val(*value), val(*class))
+        SsaOp::TypeTest {
+            value,
+            class,
+            guard,
+        } => {
+            let test = if *guard { "classguard" } else { "typetest" };
+            format!("{test} {} {}", val(*value), val(*class))
         }
         SsaOp::Cast { operand } => format!("cast {}", val(*operand)),
         SsaOp::Convert { operand, conv } => format!("convert {} {conv:?}", val(*operand)),

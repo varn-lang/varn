@@ -156,6 +156,7 @@ pub enum SsaOp {
     TypeTest {
         value: ValueId,
         class: ValueId,
+        guard: bool,
     },
 
     KindOf {

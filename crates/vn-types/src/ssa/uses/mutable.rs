@@ -100,7 +100,7 @@ impl SsaOp {
             | SsaOp::StoreModuleSlot { value, .. } => f(value),
             SsaOp::MakeClosure { .. } => {}
             SsaOp::CloseUpvalues { .. } => {}
-            SsaOp::TypeTest { value, class } => {
+            SsaOp::TypeTest { value, class, .. } => {
                 f(value);
                 f(class);
             }

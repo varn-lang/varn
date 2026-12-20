@@ -26,6 +26,7 @@ mod infra;
 mod inline_body;
 mod inline_closure;
 mod inline_hof;
+mod inline_interface;
 mod inline_method;
 mod inline_sort;
 mod ops;
@@ -173,6 +174,7 @@ impl<'m> Builder<'m> {
                     SsaOp::TypeTest {
                         value: v,
                         class: cls,
+                        guard: false,
                     },
                     BackendTy::Bool,
                 ))
@@ -189,6 +191,7 @@ impl<'m> Builder<'m> {
                     SsaOp::TypeTest {
                         value: v,
                         class: cls,
+                        guard: false,
                     },
                     BackendTy::Bool,
                 ))

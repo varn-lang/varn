@@ -145,6 +145,9 @@ impl<'m> Builder<'m> {
             return Ok(v);
         }
         if let Resolution::InterfaceMember(selector) = res {
+            if let Some(v) = self.try_inline_interface_call(r, name, *selector, args, ty)? {
+                return Ok(v);
+            }
             let argv = self.lower_args(args)?;
             return Ok(self.emit(
                 SsaOp::InterfaceInvoke {

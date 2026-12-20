@@ -26,7 +26,7 @@ impl<'m> Builder<'m> {
         self.try_inline_body_call(func, args, call_ty, false, Some(receiver), None)
     }
 
-    fn devirtualized_method(&self, class: ClassId, name: &str) -> Option<FnId> {
+    pub(super) fn devirtualized_method(&self, class: ClassId, name: &str) -> Option<FnId> {
         let def = self.class_def_of(class)?;
         if !def.decorators.is_empty() || self.is_exported_class(def) {
             return None;

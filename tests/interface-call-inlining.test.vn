@@ -1,0 +1,55 @@
+import { describe, it, expect } from "std:test";
+
+interface Shape {
+    area(): int
+    grown(by: int): Shape
+}
+
+class Square implements Shape {
+    side: int
+    constructor(side: int) {
+        this.side = side
+    }
+    area(): int {
+        return this.side * this.side
+    }
+    grown(by: int): Shape {
+        return new Square(this.side + by)
+    }
+}
+
+class Named extends Square {
+    constructor(side: int) {
+        super(side)
+    }
+}
+
+class Rect implements Shape {
+    w: int
+    h: int
+    constructor(w: int, h: int) {
+        this.w = w
+        this.h = h
+    }
+    area(): int {
+        return this.w * this.h
+    }
+    grown(by: int): Shape {
+        return new Rect(this.w + by, this.h + by)
+    }
+}
+
+function total(shapes: Shape[]): int {
+    let sum = 0
+    for(let i = 0; i < shapes.length; i++) {
+        sum = sum + shapes[i].grown(1).area()
+    }
+    return sum
+}
+
+await describe("an interface call put in line", async () => {
+    await it("runs each implementor, and calls through for a subclass", async () => {
+        const shapes: Shape[] = [new Square(2), new Rect(2, 3), new Named(4)]
+        expect(total(shapes)).toBe(46)
+    });
+});
