@@ -15,6 +15,8 @@ pub enum Stage {
     Queue,
     Decode,
     Lower,
+    Emit,
+    Ssa,
     Backend,
     Persist,
     Unclaimed,
@@ -22,7 +24,7 @@ pub enum Stage {
 }
 
 impl Stage {
-    const ALL: [Stage; 13] = [
+    const ALL: [Stage; 15] = [
         Stage::Request,
         Stage::Isa,
         Stage::Identity,
@@ -32,6 +34,8 @@ impl Stage {
         Stage::Queue,
         Stage::Decode,
         Stage::Lower,
+        Stage::Emit,
+        Stage::Ssa,
         Stage::Backend,
         Stage::Persist,
         Stage::Unclaimed,
@@ -49,6 +53,8 @@ impl Stage {
             Stage::Queue => "queue",
             Stage::Decode => "decode",
             Stage::Lower => "lower",
+            Stage::Emit => "emit",
+            Stage::Ssa => "ssa",
             Stage::Backend => "backend",
             Stage::Persist => "persist",
             Stage::Unclaimed => "unclaimed",
@@ -167,7 +173,7 @@ pub fn report() {
             event.label
         );
     }
-    eprintln!("totals (lower includes backend, request is the VM stall)");
+    eprintln!("totals (lower includes emit, ssa and backend; request is the VM stall)");
     for stage in Stage::ALL {
         let of_stage = events.iter().filter(|event| event.stage == stage);
         let count = of_stage.clone().count();

@@ -60,6 +60,7 @@ pub(in crate::clif) fn try_lower(
         patchable: false,
     });
     let mut fb_ctx = FunctionBuilderContext::new();
+    let emitting_ir = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Emit);
     let mut b = FunctionBuilder::new(&mut func, &mut fb_ctx);
 
     let (blocks, entry_blk) = setup::create_blocks(&mut b, mir, call_entry, &landing_live)?;
@@ -239,8 +240,11 @@ pub(in crate::clif) fn try_lower(
 
     exceptions::emit_pure_err_ret(&mut b, &ctx)?;
 
+    drop(emitting_ir);
+    let ssa = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Ssa);
     b.seal_all_blocks();
     b.finalize(isa.frontend_config());
+    drop(ssa);
     super::super::debug::capture_ir(&mut debug, &func);
     super::super::debug::capture_kinds_ssa(&mut debug, mir);
     let frameless = flags.frameless;
