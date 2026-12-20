@@ -104,7 +104,7 @@ pub fn compile(
         return Tiered::Failed;
     };
     if let Some(persist) = persist {
-        persist.save(&image);
+        persist.save(&image, timeline::label_of(proto.name.as_deref(), kind));
     }
     install(&image)
 }

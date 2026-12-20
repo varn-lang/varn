@@ -80,6 +80,7 @@ fn run_cli(cli: Cli) {
     }
 
     let result = dispatch::run(cli.command, &session);
+    vn_core::writeback::drain();
     vn_runtime::report_alloc_profile();
     vn_jit_image::timeline::report();
 

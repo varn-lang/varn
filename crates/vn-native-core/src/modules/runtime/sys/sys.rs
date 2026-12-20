@@ -6,7 +6,6 @@ use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::NativeError;
 
-
 static START_TIME: OnceLock<Instant> = OnceLock::new();
 
 const FIRST_READ_OFFSET_MS: u64 = 1;
@@ -56,5 +55,6 @@ natives! {
 }
 
 fn terminate(code: i32) {
+    vn_core::writeback::drain();
     std::process::exit(code)
 }

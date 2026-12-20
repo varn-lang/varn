@@ -51,6 +51,7 @@ pub mod trivia;
 pub mod type_desc;
 pub mod variance;
 pub mod well_known;
+pub mod writeback;
 
 pub use array_storage::ArrayStorage;
 pub use ast::AstId;

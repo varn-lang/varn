@@ -22,12 +22,15 @@ pub(crate) struct Persist {
 }
 
 impl Persist {
-    pub(crate) fn save(&self, image: &CodeImage) {
-        let _timed = timeline::span(Stage::Persist);
+    pub(crate) fn save(self, image: &CodeImage, label: String) {
         if image.persistable()
             && let Ok(bytes) = postcard::to_allocvec(image)
         {
-            self.store.store(self.generation, self.key, &bytes);
+            vn_core::writeback::defer(move || {
+                let _label = timeline::enter(label);
+                let _timed = timeline::span(Stage::Persist);
+                self.store.store(self.generation, self.key, &bytes);
+            });
         }
     }
 }
@@ -138,7 +141,7 @@ fn work(queue: &Mutex<Receiver<Order>>) {
         };
         let _label = timeline::enter(job.label.clone());
         timeline::since(Stage::Queue, sent);
-        let outcome = catch_unwind(AssertUnwindSafe(|| run(&job)))
+        let outcome = catch_unwind(AssertUnwindSafe(|| run(job)))
             .unwrap_or_else(|_| Err("the JIT compiler panicked".to_owned()));
         let _ = reply.send(Done {
             outcome,
@@ -147,14 +150,14 @@ fn work(queue: &Mutex<Receiver<Order>>) {
     }
 }
 
-fn run(job: &Job) -> Outcome {
+fn run(job: Job) -> Outcome {
     let proto: FunctionProto = {
         let _timed = timeline::span(Stage::Decode);
         postcard::from_bytes(&job.proto).map_err(|e| e.to_string())?
     };
     let image = vn_jit::lower(&proto, &job.constants, job.helpers, job.kind)?;
-    if let Some(persist) = &job.persist {
-        persist.save(&image);
+    if let Some(persist) = job.persist {
+        persist.save(&image, job.label);
     }
     Ok(image)
 }

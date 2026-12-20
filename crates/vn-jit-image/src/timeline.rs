@@ -156,10 +156,10 @@ pub fn report() {
     };
     events.sort_by_key(|event| event.start);
     eprintln!("jit timeline (ms)");
-    eprintln!("     start      took  thread     stage       function");
+    eprintln!("     start      took  thread        stage       function");
     for event in events.iter() {
         eprintln!(
-            "  {:>8.3}  {:>8.3}  {:<9}  {:<10}  {}",
+            "  {:>8.3}  {:>8.3}  {:<12}  {:<10}  {}",
             millis(event.start),
             millis(event.took),
             event.thread,
