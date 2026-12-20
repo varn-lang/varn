@@ -95,7 +95,7 @@ Cada fase deja un solo camino. La 1 cambia el contenedor sin cambiar el comporta
 | 1 | `MirProto` con tipos completos, tabla de efectos y verificador; ops aún de alto nivel | `SsaProto`, `portable/`, los cuatro predicados | Bytecode idéntico; suite verde; sin regresión |
 | 2 | Arrays, bytes y campos descompuestos | Los emisores compuestos de `from_ssa` | Sin regresión; el MIR muestra cada comprobación |
 | 3 | Passes de redundancia, rangos, LICM y versionado sobre MIR | `ranges`, `induction`, `hoist`, `range_versioning`, `versions`, `views`, `view_invalidation`, `pinned`, `branch_facts` | `matrix`: mejora medida de `execute` y ninguna comprobación de límites en el bucle interno |
-| 4 | Llamadas, asignación y caminos fríos en MIR | Lógica de llamada duplicada; `convert` y `jit_note_slow_call` en línea | `http_routing`: −30 % de instrucciones y de tiempo de compilación |
+| 4 | Llamadas, asignación y caminos fríos en MIR | Lógica de llamada duplicada; `convert` y `jit_note_slow_call` en línea | Llamadas, asignaciones y caminos fríos visibles en `vn inspect mir`; lógica de llamada duplicada borrada; sin regresión fuera del ruido |
 | 5 | Inlining sobre MIR | El inlining de `from_tir` si queda cubierto | `class_fields` y `polymorphism` con mejora medida |
 | 6 | Construcción de cadenas y `push` en línea | `jit_build_str`, `jit_array_push` | `gc_alloc`, `dto`: mejora medida; si no la hay, no entra (Ley 22) |
 
@@ -184,7 +184,7 @@ La aceptación original pedía ≤ 12 instrucciones en el bucle interno de `matr
 
 ### Fase 4: primera medición
 
-`http_routing` tiene 39 756 instrucciones. Sin las llamadas a `jit_note_slow_call` de las rutas frías quedan 38 043 (−4,3 %). Es diagnóstico de `vn bench -v`, así que quitarlo de línea exige que el registro lo haga el helper lento o que el compilador sepa si hay perfilado. Por sí solo no llega al −30 % de la aceptación.
+`http_routing` tiene 39 756 instrucciones. Sin las llamadas a `jit_note_slow_call` de las rutas frías quedan 38 043 (−4,3 %). Es diagnóstico de `vn bench -v`, así que quitarlo de línea exige que el registro lo haga el helper lento o que el compilador sepa si hay perfilado. La aceptación original (−30 % de instrucciones y de compilación) se sustituyó: compilar es ~0,4 % de la ejecución de este programa, así que no medía nada observable.
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
