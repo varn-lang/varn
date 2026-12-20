@@ -245,35 +245,10 @@ impl<'m> Builder<'m> {
 
     pub(super) fn lower_tuple_lit(&mut self, xs: &[TirExpr], ty: BackendTy) -> Result<Value> {
         let mut vals = Vec::with_capacity(xs.len());
-        let held: Vec<BackendTy> = match ty {
-            BackendTy::Tuple(list) => self.tir.types.get_list(list).to_vec(),
-            BackendTy::Literal(_)
-            | BackendTy::Unique(..)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::Task(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => Vec::new(),
-        };
+        let held: Vec<BackendTy> = ty
+            .tuple_list()
+            .map(|list| self.tir.types.get_list(list).to_vec())
+            .unwrap_or_default();
         for (at, x) in xs.iter().enumerate() {
             let value = self.lower_expr(x)?;
             let value = match held.get(at) {

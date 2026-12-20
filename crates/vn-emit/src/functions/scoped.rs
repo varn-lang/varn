@@ -30,34 +30,10 @@ pub(super) fn emit_scoped_function(
                 types,
                 ctx.names,
             );
-            param_tys.push(match inner {
-                BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
-                _ if p.optional => BackendTy::Nullable(types.intern(inner)),
-                BackendTy::Unique(..)
-                | BackendTy::Literal(_)
-                | BackendTy::Num(_)
-                | BackendTy::Bool
-                | BackendTy::Char
-                | BackendTy::Str
-                | BackendTy::Bytes
-                | BackendTy::Decimal
-                | BackendTy::BigInt
-                | BackendTy::Array(_)
-                | BackendTy::Map(..)
-                | BackendTy::Set(_)
-                | BackendTy::Range(_)
-                | BackendTy::Task(_)
-                | BackendTy::Generator(_)
-                | BackendTy::AsyncGenerator(_)
-                | BackendTy::ClassObject(_)
-                | BackendTy::TaskHandle(_)
-                | BackendTy::Tuple(_)
-                | BackendTy::Class(..)
-                | BackendTy::Record(_)
-                | BackendTy::Enum(..)
-                | BackendTy::Fn(_)
-                | BackendTy::Void
-                | BackendTy::Never => inner,
+            param_tys.push(if inner.admits_null() || !p.optional {
+                inner
+            } else {
+                BackendTy::Nullable(types.intern(inner))
             });
         }
         assert_eq!(

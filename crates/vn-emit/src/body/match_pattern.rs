@@ -197,37 +197,9 @@ impl<'a> FnEmitter<'a> {
         variant_name: &str,
         payload_pattern: &VariantPayload,
     ) -> (TirExpr, Vec<TirStmt>) {
-        let eid = enum_name.and_then(|n| self.m.names.enum_id(n)).or_else(|| {
-            match s.ty.non_nullable(self.tt) {
-                BackendTy::Enum(e, _) => Some(e),
-                BackendTy::Unique(..)
-                | BackendTy::Literal(_)
-                | BackendTy::Num(_)
-                | BackendTy::Bool
-                | BackendTy::Char
-                | BackendTy::Str
-                | BackendTy::Bytes
-                | BackendTy::Decimal
-                | BackendTy::BigInt
-                | BackendTy::Array(_)
-                | BackendTy::Map(..)
-                | BackendTy::Set(_)
-                | BackendTy::Range(_)
-                | BackendTy::Task(_)
-                | BackendTy::Generator(_)
-                | BackendTy::AsyncGenerator(_)
-                | BackendTy::ClassObject(_)
-                | BackendTy::TaskHandle(_)
-                | BackendTy::Tuple(_)
-                | BackendTy::Class(..)
-                | BackendTy::Record(_)
-                | BackendTy::Fn(_)
-                | BackendTy::Nullable(_)
-                | BackendTy::Void
-                | BackendTy::Never
-                | BackendTy::Dynamic(_) => None,
-            }
-        });
+        let eid = enum_name
+            .and_then(|n| self.m.names.enum_id(n))
+            .or_else(|| s.ty.non_nullable(self.tt).enum_id());
 
         let Some((eid, variant)) = eid.and_then(|eid| {
             self.m.enums.get(eid.0 as usize).and_then(|info| {

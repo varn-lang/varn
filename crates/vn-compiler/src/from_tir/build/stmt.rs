@@ -79,39 +79,7 @@ impl<'m> Builder<'m> {
                         let v = self.widen_for(v, e.ty, declared);
                         self.coerce(v, declared)
                     }
-                    None => match declared {
-                        BackendTy::Unique(..) | BackendTy::Literal(_) => {
-                            self.zero_value(declared.representation())
-                        }
-                        BackendTy::Num(vn_core::NumKind::Int(_)) => self.int_literal(0, declared),
-                        BackendTy::Num(vn_core::NumKind::Float(_)) => {
-                            self.emit(SsaOp::ConstFloat(0.0), declared)
-                        }
-                        BackendTy::Bool => self.emit(SsaOp::ConstBool(false), declared),
-                        BackendTy::Str
-                        | BackendTy::Char
-                        | BackendTy::Bytes
-                        | BackendTy::Enum(..)
-                        | BackendTy::Fn(_)
-                        | BackendTy::Dynamic(_)
-                        | BackendTy::Decimal
-                        | BackendTy::BigInt
-                        | BackendTy::Void
-                        | BackendTy::Never
-                        | BackendTy::Array(_)
-                        | BackendTy::Map(..)
-                        | BackendTy::Set(_)
-                        | BackendTy::Range(_)
-                        | BackendTy::Task(_)
-                        | BackendTy::Generator(_)
-                        | BackendTy::AsyncGenerator(_)
-                        | BackendTy::ClassObject(_)
-                        | BackendTy::TaskHandle(_)
-                        | BackendTy::Tuple(_)
-                        | BackendTy::Class(..)
-                        | BackendTy::Record(_)
-                        | BackendTy::Nullable(_) => self.emit(SsaOp::ConstNull, declared),
-                    },
+                    None => self.zero_value(declared),
                 };
                 self.store_var(var, value);
                 if init

@@ -41,35 +41,7 @@ pub(super) fn emit_extensions(
                 super::ty::lower_type(target, ctx.checker_table, ctx.interner, types, ctx.names)
             })
             .unwrap_or_else(|| unreachable!("the checker resolves every extension target"));
-        let this_cid = match recv_ty {
-            BackendTy::Class(cid, _) => Some(cid),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Record(_)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => None,
-        };
+        let this_cid = recv_ty.class_id();
         for member in &ext.members {
             if matches!(member, ExtensionMember::Method(f) if f.modifiers.is_declare) {
                 continue;

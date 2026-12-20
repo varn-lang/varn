@@ -6,33 +6,10 @@ use vn_tir::{BackendTy, CheckKind, TirExpr, TirExprKind};
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_cond(&mut self, e: ExprId) -> TirExpr {
         let lowered = self.lower_expr(e);
-        match lowered.ty {
-            BackendTy::Bool | BackendTy::Dynamic(_) => lowered,
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never => self.cast_to(lowered, BackendTy::Bool),
+        if lowered.ty == BackendTy::Bool || lowered.ty.dynamic_reason().is_some() {
+            lowered
+        } else {
+            self.cast_to(lowered, BackendTy::Bool)
         }
     }
 

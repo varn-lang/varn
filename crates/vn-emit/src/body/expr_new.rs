@@ -89,35 +89,7 @@ impl<'a> FnEmitter<'a> {
             | ExprKind::MetaAccess { .. } => None,
         };
         let targs = self.lower_call_args(call_id, args);
-        let built = match ty.non_nullable(self.tt) {
-            BackendTy::Class(foreign, _) => class.or(Some(foreign)),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Record(_)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => class,
-        };
+        let built = class.or(ty.non_nullable(self.tt).class_id());
         let ctor_sig = built.and_then(|c| crate::tables::inherited_constructor(self.m.classes, c));
         let targs = self.fill_omitted(targs, Some(call_id), ctor_sig);
         let reached_by = if let ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind {

@@ -109,44 +109,21 @@ impl<'a> FnEmitter<'a> {
             }
 
             let index = self.lower_expr(property);
-            let node_ty = match obj.ty.non_nullable(self.tt) {
-                BackendTy::Array(el) => self.tt.get(el),
-                BackendTy::Map(_, val) => self.tt.get(val),
-                BackendTy::Tuple(slots) => {
-                    let literal = if let TirExprKind::IntLit(at) = index.kind {
-                        usize::try_from(at).ok()
-                    } else {
-                        None
-                    };
-                    literal
-                        .filter(|_| self.tt.contains_list(slots))
-                        .and_then(|at| self.tt.get_list(slots).get(at).copied())
-                        .unwrap_or(ty)
-                }
-                BackendTy::Unique(..)
-                | BackendTy::Literal(_)
-                | BackendTy::Num(_)
-                | BackendTy::Bool
-                | BackendTy::Char
-                | BackendTy::Str
-                | BackendTy::Bytes
-                | BackendTy::Decimal
-                | BackendTy::BigInt
-                | BackendTy::Set(_)
-                | BackendTy::Range(_)
-                | BackendTy::Task(_)
-                | BackendTy::Generator(_)
-                | BackendTy::AsyncGenerator(_)
-                | BackendTy::ClassObject(_)
-                | BackendTy::TaskHandle(_)
-                | BackendTy::Class(..)
-                | BackendTy::Record(_)
-                | BackendTy::Enum(..)
-                | BackendTy::Fn(_)
-                | BackendTy::Nullable(_)
-                | BackendTy::Void
-                | BackendTy::Never
-                | BackendTy::Dynamic(_) => ty,
+            let receiver = obj.ty.non_nullable(self.tt);
+            let node_ty = if let Some(element) = receiver.indexed_element() {
+                self.tt.get(element)
+            } else if let Some(slots) = receiver.tuple_list() {
+                let literal = if let TirExprKind::IntLit(at) = index.kind {
+                    usize::try_from(at).ok()
+                } else {
+                    None
+                };
+                literal
+                    .filter(|_| self.tt.contains_list(slots))
+                    .and_then(|at| self.tt.get_list(slots).get(at).copied())
+                    .unwrap_or(ty)
+            } else {
+                ty
             };
             let node_ty = self.keyed_read_ty(obj.ty, node_ty);
             let present = TirExpr {
@@ -175,36 +152,7 @@ impl<'a> FnEmitter<'a> {
         if let Some((enum_id, tag)) = self.enum_variant_of(&obj, &name) {
             return TirExpr {
                 kind: TirExprKind::MakeVariant { args: vec![] },
-                ty: match ty.representation() {
-                    BackendTy::Enum(id, _) if id == enum_id => ty.representation(),
-                    BackendTy::Literal(_)
-                    | BackendTy::Unique(..)
-                    | BackendTy::Num(_)
-                    | BackendTy::Bool
-                    | BackendTy::Char
-                    | BackendTy::Str
-                    | BackendTy::Bytes
-                    | BackendTy::Decimal
-                    | BackendTy::BigInt
-                    | BackendTy::Array(_)
-                    | BackendTy::Map(..)
-                    | BackendTy::Set(_)
-                    | BackendTy::Range(_)
-                    | BackendTy::ClassObject(_)
-                    | BackendTy::Generator(_)
-                    | BackendTy::AsyncGenerator(_)
-                    | BackendTy::Task(_)
-                    | BackendTy::TaskHandle(_)
-                    | BackendTy::Tuple(_)
-                    | BackendTy::Class(..)
-                    | BackendTy::Record(_)
-                    | BackendTy::Enum(..)
-                    | BackendTy::Fn(_)
-                    | BackendTy::Nullable(_)
-                    | BackendTy::Void
-                    | BackendTy::Never
-                    | BackendTy::Dynamic(_) => BackendTy::enumeration(enum_id),
-                },
+                ty: ty.as_variant_of(enum_id),
                 res: Resolution::EnumVariant { enum_id, tag },
                 span,
             };

@@ -3,34 +3,10 @@ use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn keyed_read_ty(&mut self, container: BackendTy, slot: BackendTy) -> BackendTy {
-        match container.non_nullable(self.tt) {
-            BackendTy::Map(..) => self.nullable_of(slot),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => slot,
+        if container.non_nullable(self.tt).map_entry().is_some() {
+            self.nullable_of(slot)
+        } else {
+            slot
         }
     }
 

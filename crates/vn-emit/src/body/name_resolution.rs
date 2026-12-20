@@ -161,37 +161,12 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn by_name_reason(&self, receiver: BackendTy) -> DynReason {
-        match receiver.non_nullable(self.tt) {
-            BackendTy::Dynamic(reason) => reason,
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Record(_)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never => DynReason::CoreMember,
-            BackendTy::Class(..) => {
-                unreachable!("every member of a class has a field or vtable slot")
-            }
-        }
+        let receiver = receiver.non_nullable(self.tt);
+        assert!(
+            receiver.class_id().is_none(),
+            "every member of a class has a field or vtable slot"
+        );
+        receiver.dynamic_reason().unwrap_or(DynReason::CoreMember)
     }
 
     pub(super) fn resolve_name(&mut self, name: &str) -> Resolution {

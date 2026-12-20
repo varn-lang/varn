@@ -172,38 +172,9 @@ impl<'a> FnEmitter<'a> {
     }
 
     fn tuple_slots(&mut self, ty: BackendTy) -> Option<Vec<BackendTy>> {
-        match ty {
-            BackendTy::Tuple(slots) if self.tt.contains_list(slots) => {
-                Some(self.tt.get_list(slots).to_vec())
-            }
-            BackendTy::Tuple(_)
-            | BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => None,
-        }
+        ty.tuple_list()
+            .filter(|&slots| self.tt.contains_list(slots))
+            .map(|slots| self.tt.get_list(slots).to_vec())
     }
 
     pub(super) fn held_before_args(

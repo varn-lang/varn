@@ -16,39 +16,10 @@ pub fn lower_signature(
         .iter()
         .map(|param| {
             let inner = lower_type(&Type::resolved(param.ty), table, interner, tt, names);
-            match inner {
-                BackendTy::Dynamic(_) | BackendTy::Nullable(_) => inner,
-                BackendTy::Unique(..)
-                | BackendTy::Literal(_)
-                | BackendTy::Num(_)
-                | BackendTy::Bool
-                | BackendTy::Char
-                | BackendTy::Str
-                | BackendTy::Bytes
-                | BackendTy::Decimal
-                | BackendTy::BigInt
-                | BackendTy::Array(_)
-                | BackendTy::Map(..)
-                | BackendTy::Set(_)
-                | BackendTy::Range(_)
-                | BackendTy::Task(_)
-                | BackendTy::Generator(_)
-                | BackendTy::AsyncGenerator(_)
-                | BackendTy::ClassObject(_)
-                | BackendTy::TaskHandle(_)
-                | BackendTy::Tuple(_)
-                | BackendTy::Class(..)
-                | BackendTy::Record(_)
-                | BackendTy::Enum(..)
-                | BackendTy::Fn(_)
-                | BackendTy::Void
-                | BackendTy::Never => {
-                    if param.optional {
-                        BackendTy::Nullable(tt.intern(inner))
-                    } else {
-                        inner
-                    }
-                }
+            if inner.admits_null() || !param.optional {
+                inner
+            } else {
+                BackendTy::Nullable(tt.intern(inner))
             }
         })
         .collect();

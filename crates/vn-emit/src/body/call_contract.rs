@@ -212,37 +212,11 @@ impl<'a> FnEmitter<'a> {
         }
         let mut args = args;
         for param in params.iter().skip(args.len()) {
-            let ty = match param {
-                BackendTy::Nullable(_) | BackendTy::Dynamic(_) => *param,
-                BackendTy::Unique(..)
-                | BackendTy::Literal(_)
-                | BackendTy::Num(_)
-                | BackendTy::Bool
-                | BackendTy::Char
-                | BackendTy::Str
-                | BackendTy::Bytes
-                | BackendTy::Decimal
-                | BackendTy::BigInt
-                | BackendTy::Array(_)
-                | BackendTy::Map(..)
-                | BackendTy::Set(_)
-                | BackendTy::Range(_)
-                | BackendTy::Task(_)
-                | BackendTy::Generator(_)
-                | BackendTy::AsyncGenerator(_)
-                | BackendTy::ClassObject(_)
-                | BackendTy::TaskHandle(_)
-                | BackendTy::Tuple(_)
-                | BackendTy::Class(..)
-                | BackendTy::Record(_)
-                | BackendTy::Enum(..)
-                | BackendTy::Fn(_)
-                | BackendTy::Void
-                | BackendTy::Never => unreachable!(
-                    "an omitted argument fills a nullable parameter, not {:?}",
-                    param
-                ),
-            };
+            assert!(
+                param.admits_null(),
+                "an omitted argument fills a nullable parameter, not {param:?}"
+            );
+            let ty = *param;
             args.push(TirArg::Expr(TirExpr {
                 kind: TirExprKind::NullLit,
                 ty,

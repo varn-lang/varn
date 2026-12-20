@@ -98,35 +98,7 @@ pub(super) fn check_res(
     e: &TirExpr,
     errors: &mut Vec<VerifyError>,
 ) {
-    let receiver_class = |recv: &TirExpr| match recv.ty.non_nullable(&m.types) {
-        BackendTy::Class(c, _) => Some(c),
-        BackendTy::Unique(..)
-        | BackendTy::Literal(_)
-        | BackendTy::Num(_)
-        | BackendTy::Bool
-        | BackendTy::Char
-        | BackendTy::Str
-        | BackendTy::Bytes
-        | BackendTy::Decimal
-        | BackendTy::BigInt
-        | BackendTy::Array(_)
-        | BackendTy::Map(..)
-        | BackendTy::Set(_)
-        | BackendTy::Range(_)
-        | BackendTy::Task(_)
-        | BackendTy::Generator(_)
-        | BackendTy::AsyncGenerator(_)
-        | BackendTy::ClassObject(_)
-        | BackendTy::TaskHandle(_)
-        | BackendTy::Tuple(_)
-        | BackendTy::Enum(..)
-        | BackendTy::Fn(_)
-        | BackendTy::Nullable(_)
-        | BackendTy::Void
-        | BackendTy::Never
-        | BackendTy::Record(_)
-        | BackendTy::Dynamic(_) => None,
-    };
+    let receiver_class = |recv: &TirExpr| recv.ty.non_nullable(&m.types).class_id();
 
     match &e.res {
         Resolution::FieldSlot(slot) => {

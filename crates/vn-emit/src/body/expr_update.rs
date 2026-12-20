@@ -17,35 +17,11 @@ impl<'a> FnEmitter<'a> {
     ) -> TirExpr {
         let obj = self.lower_expr(object);
         let index = self.lower_expr(property);
-        let node_ty = match obj.ty.non_nullable(self.tt) {
-            BackendTy::Array(el) => self.tt.get(el),
-            BackendTy::Map(_, val) => self.tt.get(val),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => ty,
-        };
+        let node_ty = obj
+            .ty
+            .non_nullable(self.tt)
+            .indexed_element()
+            .map_or(ty, |element| self.tt.get(element));
         let read_ty = self.keyed_read_ty(obj.ty, node_ty);
         let obj_h = self.pin(obj);
         let index_h = self.pin(index);

@@ -145,36 +145,10 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn as_declared(&mut self, arg: TirExpr, param: BackendTy) -> TirExpr {
-        let boxed_already = matches!(arg.ty, BackendTy::Nullable(_) | BackendTy::Dynamic(_));
-        match param {
-            BackendTy::Nullable(_) | BackendTy::Dynamic(_) if boxed_already => arg,
-            BackendTy::Nullable(_) => self.cast_to(arg, param),
-            BackendTy::Dynamic(_) => self.cast_to(arg, param),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Void
-            | BackendTy::Never => arg,
+        if !param.admits_null() || arg.ty.admits_null() {
+            arg
+        } else {
+            self.cast_to(arg, param)
         }
     }
 

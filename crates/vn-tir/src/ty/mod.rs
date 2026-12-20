@@ -2,6 +2,7 @@ mod children;
 mod kinds;
 mod params;
 mod portable;
+mod projections;
 mod table;
 
 pub use params::{ParamId, ParamOwner, TypeParamInfo};

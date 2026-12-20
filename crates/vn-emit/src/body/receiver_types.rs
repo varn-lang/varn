@@ -3,35 +3,9 @@ use vn_tir::{BackendTy, ClassInfo};
 
 impl<'a> FnEmitter<'a> {
     pub(super) fn class_of(&self, ty: BackendTy) -> Option<&'a ClassInfo> {
-        match ty.non_nullable(self.tt) {
-            BackendTy::Class(c, _) => self.m.classes.get(c.0 as usize),
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Array(_)
-            | BackendTy::Map(..)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::Generator(_)
-            | BackendTy::AsyncGenerator(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Record(_)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => None,
-        }
+        ty.non_nullable(self.tt)
+            .class_id()
+            .and_then(|class| self.m.classes.get(class.0 as usize))
     }
 
     pub(super) fn core_class_ref(&self, obj: &vn_tir::TirExpr) -> Option<&'static str> {
