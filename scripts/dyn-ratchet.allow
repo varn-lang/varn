@@ -542,6 +542,9 @@ tests/field-initializers-run-after-super.test.vn|type parameter|0|0|1
 tests/field-mutability.test.vn|declared|11|0|0
 tests/field-mutability.test.vn|interface|4|0|1
 tests/field-mutability.test.vn|type parameter|0|0|1
+tests/field-promotion-loop.test.vn|declared|11|0|0
+tests/field-promotion-loop.test.vn|runtime|0|0|1
+tests/field-promotion-loop.test.vn|type parameter|0|0|1
 tests/fields-of-a-value-are-updated-in-place.test.vn|declared|25|0|0
 tests/fields-of-a-value-are-updated-in-place.test.vn|type parameter|0|0|1
 tests/filestream-is-asynchronous.test.vn|declared|7|0|0
@@ -766,6 +769,9 @@ tests/int-overflow-53.test.vn|type parameter|0|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|declared|31|0|0
 tests/integer-arithmetic-in-hot-code.test.vn|runtime|1|0|1
 tests/integer-arithmetic-in-hot-code.test.vn|type parameter|0|0|1
+tests/interface-call-inlining.test.vn|declared|1|0|0
+tests/interface-call-inlining.test.vn|interface|2|0|2
+tests/interface-call-inlining.test.vn|type parameter|0|0|1
 tests/interfaces-are-nominal.test.vn|declared|68|0|17
 tests/interfaces-are-nominal.test.vn|interface|8|0|2
 tests/interfaces-are-nominal.test.vn|runtime|0|0|1

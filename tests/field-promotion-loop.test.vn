@@ -48,7 +48,7 @@ await describe("fields carried across a loop", async () => {
         let caught = false;
         try {
             overflows(cell, 10);
-        } catch(error) {
+        } catch {
             caught = true;
         }
         expect(caught).toBe(true);
