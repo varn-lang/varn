@@ -1,11 +1,23 @@
 use super::kind::TokenKind;
+use super::precedence::Prec;
 use super::word_class::WordClass;
+use crate::ast::operators::{AssignOp, LogicalOp};
+use crate::BinOp;
+
+macro_rules! present {
+    () => {
+        None
+    };
+    ($value:expr) => {
+        Some($value)
+    };
+}
 
 macro_rules! token_table {
     (
-        reserved { $($r_kind:ident => $r_text:literal,)* }
+        reserved { $($r_kind:ident => $r_text:literal $(binary($r_b:ident))? $(logical($r_l:ident))? $(assign($r_a:expr))? $(left($r_lp:ident))? $(right($r_rp:ident))?,)* }
         soft { $($s_kind:ident => $s_text:literal,)* }
-        punctuation { $($p_kind:ident => $p_text:literal,)* }
+        punctuation { $($p_kind:ident => $p_text:literal $(binary($p_b:ident))? $(logical($p_l:ident))? $(assign($p_a:expr))? $(left($p_lp:ident))? $(right($p_rp:ident))?,)* }
         named { $($n_kind:ident => $n_text:literal,)* }
         unnamed { $($u_kind:ident,)* }
     ) => {
@@ -46,6 +58,38 @@ macro_rules! token_table {
                 match self {
                     $(TokenKind::$p_kind => Some($p_text),)*
                     $(TokenKind::$r_kind)|* $(| TokenKind::$s_kind)* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
+                }
+            }
+
+            pub const fn binary_op(self) -> Option<BinOp> {
+                match self {
+                    $(TokenKind::$r_kind => present!($(BinOp::$r_b)?),)*
+                    $(TokenKind::$p_kind => present!($(BinOp::$p_b)?),)*
+                    $(TokenKind::$s_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
+                }
+            }
+
+            pub const fn logical_op(self) -> Option<LogicalOp> {
+                match self {
+                    $(TokenKind::$r_kind => present!($(LogicalOp::$r_l)?),)*
+                    $(TokenKind::$p_kind => present!($(LogicalOp::$p_l)?),)*
+                    $(TokenKind::$s_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
+                }
+            }
+
+            pub const fn assign_op(self) -> Option<AssignOp> {
+                match self {
+                    $(TokenKind::$r_kind => present!($($r_a)?),)*
+                    $(TokenKind::$p_kind => present!($($p_a)?),)*
+                    $(TokenKind::$s_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
+                }
+            }
+
+            pub const fn binary_prec(self) -> Option<(Prec, bool)> {
+                match self {
+                    $(TokenKind::$r_kind => present!($((Prec::$r_lp, false))? $((Prec::$r_rp, true))?),)*
+                    $(TokenKind::$p_kind => present!($((Prec::$p_lp, false))? $((Prec::$p_rp, true))?),)*
+                    $(TokenKind::$s_kind)|* $(| TokenKind::$n_kind)* $(| TokenKind::$u_kind)* => None,
                 }
             }
 
@@ -95,7 +139,7 @@ token_table! {
         This => "this",
         Super => "super",
         Delete => "delete",
-        In => "in",
+        In => "in" binary(In) left(Relational),
         Void => "void",
         True => "true",
         False => "false",
@@ -144,64 +188,64 @@ token_table! {
         RBrace => "}",
         LBracket => "[",
         RBracket => "]",
-        LAngle => "<",
-        RAngle => ">",
+        LAngle => "<" binary(Lt) left(Relational),
+        RAngle => ">" binary(Gt) left(Relational),
         Semicolon => ";",
         Comma => ",",
         Dot => ".",
-        DotDot => "..",
+        DotDot => ".." left(Range),
         DotDotDot => "...",
-        DotDotEq => "..=",
+        DotDotEq => "..=" left(Range),
         Colon => ":",
         ColonColon => "::",
         Question => "?",
         QuestionDot => "?.",
-        QuestionQuestion => "??",
-        Plus => "+",
+        QuestionQuestion => "??" logical(Nullish) left(NullCoalesce),
+        Plus => "+" binary(Add) left(Additive),
         PlusPlus => "++",
-        PlusEq => "+=",
-        Minus => "-",
+        PlusEq => "+=" assign(AssignOp::Compound(BinOp::Add)),
+        Minus => "-" binary(Sub) left(Additive),
         MinusMinus => "--",
-        MinusEq => "-=",
-        Star => "*",
-        StarStar => "**",
-        StarEq => "*=",
-        Slash => "/",
-        SlashEq => "/=",
-        Percent => "%",
-        PercentEq => "%=",
-        Amp => "&",
-        AmpAmp => "&&",
-        AmpEq => "&=",
-        Pipe => "|",
-        PipePipe => "||",
-        PipeEq => "|=",
-        PipeGt => "|>",
-        Caret => "^",
-        CaretEq => "^=",
+        MinusEq => "-=" assign(AssignOp::Compound(BinOp::Sub)),
+        Star => "*" binary(Mul) left(Multiplicative),
+        StarStar => "**" binary(Pow) right(Exponent),
+        StarEq => "*=" assign(AssignOp::Compound(BinOp::Mul)),
+        Slash => "/" binary(Div) left(Multiplicative),
+        SlashEq => "/=" assign(AssignOp::Compound(BinOp::Div)),
+        Percent => "%" binary(Mod) left(Multiplicative),
+        PercentEq => "%=" assign(AssignOp::Compound(BinOp::Mod)),
+        Amp => "&" binary(BitAnd) left(BitwiseAnd),
+        AmpAmp => "&&" logical(And) left(LogicalAnd),
+        AmpEq => "&=" assign(AssignOp::Compound(BinOp::BitAnd)),
+        Pipe => "|" binary(BitOr) left(BitwiseOr),
+        PipePipe => "||" logical(Or) left(LogicalOr),
+        PipeEq => "|=" assign(AssignOp::Compound(BinOp::BitOr)),
+        PipeGt => "|>" left(Pipe),
+        Caret => "^" binary(BitXor) left(BitwiseXor),
+        CaretEq => "^=" assign(AssignOp::Compound(BinOp::BitXor)),
         Tilde => "~",
-        Eq => "=",
-        EqEq => "==",
-        EqEqEq => "===",
+        Eq => "=" assign(AssignOp::Assign),
+        EqEq => "==" binary(Eq) left(Equality),
+        EqEqEq => "===" binary(Eq) left(Equality),
         Bang => "!",
-        BangEq => "!=",
-        BangEqEq => "!==",
-        LtEq => "<=",
-        GtEq => ">=",
+        BangEq => "!=" binary(Ne) left(Equality),
+        BangEqEq => "!==" binary(Ne) left(Equality),
+        LtEq => "<=" binary(Le) left(Relational),
+        GtEq => ">=" binary(Ge) left(Relational),
         Arrow => "->",
         FatArrow => "=>",
         At => "@",
         QuestionLBracket => "?.[",
-        QuestionQuestionEq => "??=",
-        StarStarEq => "**=",
-        AmpAmpEq => "&&=",
-        PipePipeEq => "||=",
-        LtLt => "<<",
-        LtLtEq => "<<=",
-        GtGt => ">>",
-        GtGtEq => ">>=",
-        GtGtGt => ">>>",
-        GtGtGtEq => ">>>=",
+        QuestionQuestionEq => "??=" assign(AssignOp::Logical(LogicalOp::Nullish)),
+        StarStarEq => "**=" assign(AssignOp::Compound(BinOp::Pow)),
+        AmpAmpEq => "&&=" assign(AssignOp::Logical(LogicalOp::And)),
+        PipePipeEq => "||=" assign(AssignOp::Logical(LogicalOp::Or)),
+        LtLt => "<<" binary(Shl) left(Shift),
+        LtLtEq => "<<=" assign(AssignOp::Compound(BinOp::Shl)),
+        GtGt => ">>" binary(Shr) left(Shift),
+        GtGtEq => ">>=" assign(AssignOp::Compound(BinOp::Shr)),
+        GtGtGt => ">>>" binary(Ushr) left(Shift),
+        GtGtGtEq => ">>>=" assign(AssignOp::Compound(BinOp::Ushr)),
         Hash => "#",
         Backslash => "\\",
     }

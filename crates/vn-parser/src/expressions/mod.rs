@@ -1,28 +1,20 @@
 use crate::error::{PResult, ParseError};
 mod arrow_lookahead;
 mod arrow_parse;
-mod assign_ops;
-mod binary_ops;
 mod calls;
 pub(crate) mod literal_text;
 pub(crate) use literal_text::parse_literal_atom;
-mod logical_ops;
-mod precedence;
 mod primary;
 pub(crate) mod yield_expr;
 
 pub use calls::{parse_call_args, parse_call_args_pub, parse_new_callee_expr, parse_unary_expr};
-
-use assign_ops::token_to_assign_op;
-use binary_ops::token_to_binary_op;
-use logical_ops::token_to_logical_op;
-pub(crate) use precedence::{binary_prec, Prec};
 
 use crate::stream::TokenStream;
 use crate::types::parse_operand_type;
 use arrow_lookahead::could_be_arrow;
 use arrow_parse::try_parse_arrow;
 use vn_core::ast::{ExprId, ExprKind};
+use vn_core::token::Prec;
 use vn_core::TokenKind;
 
 pub fn parse_expr(s: &mut TokenStream) -> PResult<ExprId> {
@@ -62,7 +54,7 @@ pub(super) fn parse_assign_expr(s: &mut TokenStream) -> PResult<ExprId> {
 
     let left = parse_conditional_expr(s)?;
 
-    if let Some(op) = token_to_assign_op(s.kind()) {
+    if let Some(op) = s.kind().assign_op() {
         s.advance();
         let right = parse_assign_expr(s)?;
         let range = s.expr_range(left).to(s.expr_range(right));
@@ -116,7 +108,7 @@ pub(super) fn parse_binary_expr(s: &mut TokenStream, min_prec: Prec) -> PResult<
             continue;
         }
 
-        if let Some((prec, right_assoc)) = binary_prec(kind) {
+        if let Some((prec, right_assoc)) = kind.binary_prec() {
             if prec <= min_prec {
                 break;
             }
@@ -137,7 +129,7 @@ pub(super) fn parse_binary_expr(s: &mut TokenStream, min_prec: Prec) -> PResult<
             let right = parse_binary_expr(s, next_min)?;
 
             let range = s.expr_range(left).to(s.expr_range(right));
-            if let Some(logical) = token_to_logical_op(op_kind) {
+            if let Some(logical) = op_kind.logical_op() {
                 left = s.expr(
                     range,
                     ExprKind::Logical {
@@ -157,7 +149,7 @@ pub(super) fn parse_binary_expr(s: &mut TokenStream, min_prec: Prec) -> PResult<
                 );
             } else if op_kind == TokenKind::PipeGt {
                 left = s.expr(range, ExprKind::Pipeline { left, right });
-            } else if let Some(bin) = token_to_binary_op(op_kind) {
+            } else if let Some(bin) = op_kind.binary_op() {
                 left = s.expr(
                     range,
                     ExprKind::Binary {
