@@ -1,6 +1,6 @@
 # Spec: MIR, el IR tipado entre el compilador y el backend
 
-Estado: en curso en la rama `mir`. Base: `cf37564e4`. Medidas: [auditoria-jit.md](auditoria-jit.md).
+Estado: fases 0 a 6 cerradas en la rama `mir`. Base: `cf37564e4`. Medidas: [auditoria-jit.md](auditoria-jit.md).
 
 ## 1. Problema
 
@@ -201,6 +201,20 @@ El inlining se queda en `from_tir`: ahí se conocen las clases que declaran el m
 | `class_fields` (10⁶ vueltas, mínimo) | 1,36 ms | 1,16 ms |
 | `class_fields` (10⁸ vueltas, mínimo) | 97 ms | 68 ms |
 | `polymorphism` (mínimo) | 85 ms | 72 ms |
+
+### Fase 6: cerrada
+
+`push` en línea entra: en un array joven las referencias y los valores boxed se escriben sin llamar a `jit_array_push`, que queda para crecer, cambiar de representación o anotar la barrera.
+
+| Benchmark (`execute`, mínimo) | Antes | Después |
+|---|---|---|
+| `gc_alloc` | 15,1 ms | 13,8 ms |
+| `dto` | 6,87 ms | 6,22 ms |
+| `dto_local` | 6,87 ms | 6,44 ms |
+
+La construcción de cadenas en línea no entra (Ley 22): `jit_build_str` gasta su tiempo en formatear, copiar y reservar; la llamada en sí no aparece en el perfil, así que llevar ese trabajo a Cranelift no tiene una mejora que medir.
+
+El cambio destapó un fallo anterior: la comprobación de objeto joven del JIT no enmascaraba las marcas del GC del byte de estado.
 
 ### Línea base (instrucciones de máquina, `vn inspect machine`)
 
