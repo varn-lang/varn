@@ -7,101 +7,89 @@ use rustc_hash::FxHashSet as HashSet;
 
 pub(super) fn check_ty(m: &TirModule, ty: BackendTy, e: &TirExpr, errors: &mut Vec<VerifyError>) {
     let mut visited = HashSet::default();
-    let mut visited_lists = HashSet::default();
-    check_ty_recursive(m, ty, e, errors, &mut visited, &mut visited_lists);
+    let mut pending = vec![ty];
+    while let Some(ty) = pending.pop() {
+        if !visited.insert(ty) {
+            continue;
+        }
+        for missing in missing_handles(m, ty) {
+            errors.push(VerifyError::new(
+                format!("type names {missing}, which has no entry"),
+                e.span,
+            ));
+        }
+        m.types.for_each_child(ty, &mut |child| pending.push(child));
+    }
 }
 
-fn check_ty_recursive(
-    m: &TirModule,
-    ty: BackendTy,
-    e: &TirExpr,
-    errors: &mut Vec<VerifyError>,
-    visited: &mut HashSet<TyId>,
-    visited_lists: &mut HashSet<TyListId>,
-) {
-    let bad = |what: &str, errors: &mut Vec<VerifyError>| {
-        errors.push(VerifyError::new(
-            format!("type names {what}, which has no entry"),
-            e.span,
-        ));
-    };
-    match ty {
-        BackendTy::Unique(id, _) if m.types.unique_name(id).is_none() => {
-            bad(&format!("UniqueId({})", id.0), errors)
-        }
-        BackendTy::Literal(vn_core::TypeLiteral::Str(id)) => {
-            if m.types.literal_str(id).is_none() {
-                bad(&format!("LiteralStrId({})", id.0), errors);
-            }
-        }
-        BackendTy::Unique(..)
-        | BackendTy::Literal(
+fn missing_handles(m: &TirModule, ty: BackendTy) -> Vec<String> {
+    let entry = |id: TyId| (!m.types.contains(id)).then(|| format!("TyId({})", id.0));
+    let list = |id: TyListId| (!m.types.contains_list(id)).then(|| format!("TyListId({})", id.0));
+    let missing = match ty {
+        BackendTy::Unique(id, _) => [
+            m.types
+                .unique_name(id)
+                .is_none()
+                .then(|| format!("UniqueId({})", id.0)),
+            None,
+        ],
+        BackendTy::Literal(vn_core::TypeLiteral::Str(id)) => [
+            m.types
+                .literal_str(id)
+                .is_none()
+                .then(|| format!("LiteralStrId({})", id.0)),
+            None,
+        ],
+        BackendTy::Record(shape) => [
+            (!m.types.contains_shape(shape)).then(|| format!("ShapeId({})", shape.0)),
+            None,
+        ],
+        BackendTy::Class(class, args) => [
+            m.class(class)
+                .is_none()
+                .then(|| format!("ClassId({})", class.0)),
+            list(args),
+        ],
+        BackendTy::Enum(id, args) => [
+            m.enum_info(id)
+                .is_none()
+                .then(|| format!("EnumId({})", id.0)),
+            list(args),
+        ],
+        BackendTy::Fn(signature) => [
+            m.signature(signature)
+                .is_none()
+                .then(|| format!("SigId({})", signature.0)),
+            None,
+        ],
+        BackendTy::Array(inner)
+        | BackendTy::Set(inner)
+        | BackendTy::Range(inner)
+        | BackendTy::Task(inner)
+        | BackendTy::Generator(inner)
+        | BackendTy::AsyncGenerator(inner)
+        | BackendTy::ClassObject(inner)
+        | BackendTy::TaskHandle(inner)
+        | BackendTy::Nullable(inner) => [entry(inner), None],
+        BackendTy::Map(key, value) => [entry(key), entry(value)],
+        BackendTy::Tuple(items) => [list(items), None],
+        BackendTy::Literal(
             vn_core::TypeLiteral::Int(_)
             | vn_core::TypeLiteral::Bool(_)
             | vn_core::TypeLiteral::Char(_),
-        ) => {}
-        BackendTy::Record(s) if !m.types.contains_shape(s) => {
-            bad(&format!("ShapeId({})", s.0), errors)
-        }
-        BackendTy::Class(c, _) if m.class(c).is_none() => bad(&format!("ClassId({})", c.0), errors),
-        BackendTy::Enum(en, _) if m.enum_info(en).is_none() => {
-            bad(&format!("EnumId({})", en.0), errors)
-        }
-        BackendTy::Fn(s) if m.signature(s).is_none() => bad(&format!("SigId({})", s.0), errors),
-        BackendTy::Array(t)
-        | BackendTy::Set(t)
-        | BackendTy::Range(t)
-        | BackendTy::Task(t)
-        | BackendTy::Generator(t)
-        | BackendTy::AsyncGenerator(t)
-        | BackendTy::ClassObject(t)
-        | BackendTy::TaskHandle(t)
-        | BackendTy::Nullable(t) => {
-            if !m.types.contains(t) {
-                bad(&format!("TyId({})", t.0), errors);
-            } else if visited.insert(t) {
-                let inner_ty = m.types.get(t);
-                check_ty_recursive(m, inner_ty, e, errors, visited, visited_lists);
-            }
-        }
-        BackendTy::Map(k, v) => {
-            if !m.types.contains(k) {
-                bad(&format!("TyId({})", k.0), errors);
-            } else if visited.insert(k) {
-                let inner_ty = m.types.get(k);
-                check_ty_recursive(m, inner_ty, e, errors, visited, visited_lists);
-            }
-            if !m.types.contains(v) {
-                bad(&format!("TyId({})", v.0), errors);
-            } else if visited.insert(v) {
-                let inner_ty = m.types.get(v);
-                check_ty_recursive(m, inner_ty, e, errors, visited, visited_lists);
-            }
-        }
-        BackendTy::Tuple(l) => {
-            if !m.types.contains_list(l) {
-                bad(&format!("TyListId({})", l.0), errors);
-            } else if visited_lists.insert(l) {
-                for &elem_ty in m.types.get_list(l) {
-                    check_ty_recursive(m, elem_ty, e, errors, visited, visited_lists);
-                }
-            }
-        }
-        BackendTy::Num(_)
+        )
+        | BackendTy::Num(_)
         | BackendTy::Bool
         | BackendTy::Char
         | BackendTy::Str
         | BackendTy::Bytes
         | BackendTy::Decimal
         | BackendTy::BigInt
-        | BackendTy::Class(..)
-        | BackendTy::Record(_)
-        | BackendTy::Enum(..)
-        | BackendTy::Fn(_)
         | BackendTy::Void
         | BackendTy::Never
-        | BackendTy::Dynamic(_) => {}
-    }
+        | BackendTy::Dynamic(_) => [None, None],
+    };
+    missing.into_iter().flatten().collect()
 }
 
 pub(super) fn check_res(
