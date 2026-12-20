@@ -2,7 +2,8 @@ use std::fmt::Write;
 
 use vn_compiler::dump::{inst_kind, terminator};
 use vn_types::chunk::PoolEntry;
-use vn_types::mir::{MirOp, MirProto};
+use vn_types::mir::{MirInst, MirOp, MirProto};
+use vn_types::ssa::{SsaBinOp, SsaOp, ValueId};
 use vn_types::FunctionProto;
 
 pub fn render_mir(entry: &FunctionProto) -> String {
@@ -37,7 +38,7 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
         let _ = writeln!(out, "  b{index}({}):", params.join(", "));
         for inst in &block.insts {
             let text = match &inst.op {
-                MirOp::Source(op) => inst_kind(op),
+                MirOp::Source(op) => format!("{}{}", inst_kind(op), cold_path_mark(mir, inst)),
                 MirOp::Forward { value } => format!("forward v{}", value.0),
                 MirOp::ArrayView { array, kind } => format!("view v{} {kind:?}", array.0),
                 MirOp::ElementLoad {
@@ -82,6 +83,36 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
     out.push('\n');
 }
 
+fn cold_path_mark(mir: &MirProto, inst: &MirInst) -> &'static str {
+    let proven = |values: &[ValueId]| {
+        inst.dest.is_some_and(|dest| {
+            values
+                .binary_search_by_key(&dest.0, |value| value.0)
+                .is_ok()
+        })
+    };
+    let faults = match inst.op.source() {
+        Some(SsaOp::Binary {
+            op: SsaBinOp::IntAdd | SsaBinOp::IntSub,
+            ..
+        }) => !proven(&mir.facts.no_overflow) && !proven(&mir.facts.in_range),
+        Some(SsaOp::Binary {
+            op: SsaBinOp::IntMul,
+            ..
+        }) => !proven(&mir.facts.no_overflow),
+        Some(SsaOp::Binary {
+            op: SsaBinOp::IntDiv | SsaBinOp::IntMod,
+            ..
+        }) => true,
+        Some(_) | None => false,
+    };
+    if faults {
+        " checked"
+    } else {
+        ""
+    }
+}
+
 fn unchecked_mark(checked: bool) -> &'static str {
     if checked {
         ""
@@ -90,7 +121,7 @@ fn unchecked_mark(checked: bool) -> &'static str {
     }
 }
 
-fn covers(guards: &[(vn_types::ssa::ValueId, i64)]) -> String {
+fn covers(guards: &[(ValueId, i64)]) -> String {
     guards
         .iter()
         .map(|(view, need)| format!("v{} >= {need}", view.0))
