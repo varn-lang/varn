@@ -50,6 +50,10 @@ pub(crate) fn verify(mir: &MirProto) -> Result<(), String> {
                 outcome = std::mem::replace(&mut outcome, Ok(())).and(check(value, b, i + 1));
             });
             outcome?;
+            for store in inst.dest.map_or(&[][..], |dest| mir.unwind_at(dest)) {
+                check(store.object, b, i + 1)?;
+                check(store.value, b, i + 1)?;
+            }
             types::instruction(mir, inst)?;
         }
         let end = block.insts.len() + 1;

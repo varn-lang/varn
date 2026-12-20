@@ -291,6 +291,38 @@ fn emit_get_fixed_field_native(
     b.switch_to_block(cont);
     Ok(b.block_params(cont)[0])
 }
+pub(crate) fn stage_unwind(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    dest: Option<ValueId>,
+) -> Result<(), String> {
+    let stores = dest.map_or(&[][..], |dest| ctx.mir.unwind_at(dest));
+    let mut staged = Vec::with_capacity(stores.len());
+    for store in stores {
+        let object = boxed_value(b, ctx, values, store.object)?;
+        let value = load_value(b, ctx, values, store.value)?;
+        staged.push((*store, object, value));
+    }
+    *ctx.unwind.borrow_mut() = staged;
+    Ok(())
+}
+
+pub(crate) fn emit_unwind(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
+    use vn_core::FieldAccess;
+    for &(store, object, value) in ctx.unwind.borrow().iter() {
+        let FieldAccess::Compact(kind) = store.access else {
+            continue;
+        };
+        let Ok(io) = field_io(b, ctx, store.object) else {
+            continue;
+        };
+        let vk = ctx.mir.value_ty(store.value);
+        let slot = store.slot as usize;
+        store_compact_native(b, &io, object, value, vk, store.offset, kind, slot);
+    }
+}
+
 pub(crate) fn emit_set_fixed_field(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

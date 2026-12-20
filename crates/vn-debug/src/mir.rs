@@ -69,6 +69,7 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
                 ),
                 MirOp::Covers { guards } => format!("covers {}", covers(guards)),
             };
+            let text = format!("{text}{}", unwind(mir, inst.dest));
             let _ = match inst.dest {
                 Some(dest) => writeln!(
                     out,
@@ -111,6 +112,13 @@ fn cold_path_mark(mir: &MirProto, inst: &MirInst) -> &'static str {
     } else {
         ""
     }
+}
+
+fn unwind(mir: &MirProto, dest: Option<ValueId>) -> String {
+    dest.map_or(&[][..], |dest| mir.unwind_at(dest))
+        .iter()
+        .map(|s| format!(" unwind v{}[{}]=v{}", s.object.0, s.slot, s.value.0))
+        .collect()
 }
 
 fn unchecked_mark(checked: bool) -> &'static str {

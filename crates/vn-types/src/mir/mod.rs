@@ -106,6 +106,23 @@ pub struct MirProto {
     pub hoisted: Vec<ValueId>,
 
     pub facts: ArithFacts,
+
+    pub unwinds: Vec<Unwind>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Unwind {
+    pub at: ValueId,
+    pub stores: Vec<FieldStore>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FieldStore {
+    pub object: ValueId,
+    pub value: ValueId,
+    pub slot: u16,
+    pub offset: u32,
+    pub access: vn_core::FieldAccess,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -174,6 +191,12 @@ impl MirProto {
             .binary_search_by_key(&ip, |(site, _)| *site)
             .ok()?;
         Some(self.closure_sites[at].1)
+    }
+
+    pub fn unwind_at(&self, value: ValueId) -> &[FieldStore] {
+        self.unwinds
+            .binary_search_by_key(&value.0, |unwind| unwind.at.0)
+            .map_or(&[], |at| &self.unwinds[at].stores)
     }
 
     pub fn block(&self, id: BlockId) -> &MirBlock {

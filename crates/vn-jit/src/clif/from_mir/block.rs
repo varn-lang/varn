@@ -111,6 +111,7 @@ pub(super) fn lower_block(
                 store::define(b, ctx, values, dest, forwarded);
             }
         }
+        super::props::stage_unwind(b, ctx, values, inst.def())?;
         match scalar::emit_inst(b, ctx, values, inst)? {
             Some(out) => store::land(b, ctx, values, inst.def(), out)?,
             None if inst.def().is_some() && inst.op.source().is_some() => {

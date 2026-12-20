@@ -43,5 +43,6 @@ pub(super) fn emit(
         landing,
         err_ret,
         super::exceptions::site_store(ctx).as_ref(),
+        |_| {},
     )
 }

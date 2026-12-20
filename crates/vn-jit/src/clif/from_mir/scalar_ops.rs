@@ -176,6 +176,7 @@ fn guarded(
         landing,
         err_ret,
         super::exceptions::site_store(ctx).as_ref(),
+        |b| super::props::emit_unwind(b, ctx),
     )
 }
 

@@ -36,6 +36,7 @@ pub(super) struct Ctx<'a> {
     pub fusable_cmp: FxHashSet<ValueId>,
 
     pub fuse_ok: std::cell::Cell<bool>,
+    pub unwind: std::cell::RefCell<Vec<(vn_types::mir::FieldStore, Value, Value)>>,
 
     pub pending_cmp: std::cell::RefCell<Option<super::super::generic::PendingStrCmp>>,
 

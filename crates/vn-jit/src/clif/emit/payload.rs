@@ -163,12 +163,14 @@ pub(in crate::clif) fn guard_overflow(
     landing: Option<cranelift_codegen::ir::Block>,
     err_ret: Option<cranelift_codegen::ir::Block>,
     site: Option<&SiteStore>,
+    unwind: impl FnOnce(&mut FunctionBuilder),
 ) -> cranelift_codegen::ir::Value {
     let raise = cold_block(b);
     let cont = b.create_block();
     b.ins().brif(overflow, raise, &[], cont, &[]);
 
     b.switch_to_block(raise);
+    unwind(b);
     if let Some(site) = site {
         store_site(b, exec_ctx, site);
     }

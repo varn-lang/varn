@@ -114,6 +114,7 @@ pub(in crate::clif) fn try_lower(
         constants,
         fusable_cmp: super::fusion::fusable_compares(mir),
         fuse_ok: std::cell::Cell::new(false),
+        unwind: Default::default(),
         pending_cmp: Default::default(),
         sso_consts: mir
             .blocks

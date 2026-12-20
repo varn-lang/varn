@@ -1,0 +1,78 @@
+import { describe, it, expect } from "std:test";
+
+class Cell {
+    mut x: int;
+    mut y: int;
+
+    constructor(x: int, y: int) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+function overflows(cell: Cell, rounds: int): int {
+    let i = 0;
+    while(i < rounds) {
+        cell.x = cell.x + 1;
+        cell.y = cell.y + 4000000000000000000;
+        i = i + 1;
+    }
+    return cell.y;
+}
+
+function bumpBoth(a: Cell, b: Cell, rounds: int): int {
+    let i = 0;
+    while(i < rounds) {
+        a.x = a.x + 1;
+        b.x = b.x + 10;
+        i = i + 1;
+    }
+    return a.x;
+}
+
+function accumulate(cell: Cell, rounds: int): int {
+    let i = 0;
+    let sum = 0;
+    while(i < rounds) {
+        cell.x = cell.x + 1;
+        cell.y = cell.y + 2;
+        sum = sum + cell.x + cell.y;
+        i = i + 1;
+    }
+    return sum;
+}
+
+await describe("fields carried across a loop", async () => {
+    await it("leaves the fields written so far when a later addition overflows", async () => {
+        const cell = new Cell(0, 0);
+        let caught = false;
+        try {
+            overflows(cell, 10);
+        } catch(error) {
+            caught = true;
+        }
+        expect(caught).toBe(true);
+        expect(cell.x).toBe(3);
+        expect(cell.y).toBe(8000000000000000000);
+    });
+
+    await it("sees every write when two names are one object", async () => {
+        const cell = new Cell(0, 0);
+        expect(bumpBoth(cell, cell, 1000)).toBe(11000);
+        expect(cell.x).toBe(11000);
+    });
+
+    await it("stores the last values when the loop ends", async () => {
+        const cell = new Cell(10, 20);
+        expect(accumulate(cell, 10000)).toBe(150315000);
+        expect(cell.x).toBe(10010);
+        expect(cell.y).toBe(20020);
+    });
+
+    await it("leaves the fields alone when the loop never runs", async () => {
+        const cell = new Cell(10, 20);
+        expect(accumulate(cell, 0)).toBe(0);
+        expect(cell.x).toBe(10);
+        expect(cell.y).toBe(20);
+    });
+});

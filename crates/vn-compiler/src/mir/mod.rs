@@ -11,6 +11,7 @@ use vn_types::ssa::{SsaTerm, ValueId};
 mod entries;
 mod forward;
 mod lower;
+mod promote;
 mod ranges;
 mod ty;
 mod verify;
@@ -20,6 +21,7 @@ mod why_not;
 use lower::project_inst;
 
 pub(crate) use forward::forward_fields;
+pub(crate) use promote::promote_fields;
 pub(crate) use ranges::prove;
 pub(crate) use verify::verify;
 pub(crate) use views::place_views;
@@ -185,6 +187,7 @@ pub(crate) fn project(
         guarded_loops: entries::guarded_loops(ssa, &emitted),
         hoisted: Vec::new(),
         facts: Default::default(),
+        unwinds: Vec::new(),
     })
 }
 
