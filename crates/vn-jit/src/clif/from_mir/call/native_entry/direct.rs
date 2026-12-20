@@ -1,13 +1,11 @@
 use crate::clif::emit::cold_block;
-use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
 
 use super::super::super::super::native_abi::NativeShape;
 use super::super::super::store::{clif_ty, drop_home_addrs};
-use super::super::super::{heap, load_value, stack_exit, Ctx, Out};
-use vn_jit_image::NATIVE_FRAMELESS;
+use super::super::super::{heap, load_value, Ctx, Out};
 use vn_types::ssa::ValueId;
 
 use super::*;
@@ -25,7 +23,7 @@ pub(crate) fn emit_direct(
     call: DirectCall<'_>,
 ) -> Result<Out, String> {
     use super::super::direct::{entry_out_slot, run_entered_or};
-    use super::super::invoke::{boxed_window, emit_invoke};
+    use super::super::invoke::boxed_window;
     use super::super::slow_note::{code, note};
     use crate::clif::emit::call_helper;
 
@@ -44,19 +42,7 @@ pub(crate) fn emit_direct(
         });
     let Some(id) = shape.id() else {
         let callee_v = load_value(b, ctx, values, call.callee)?;
-        let args = call.args;
-        let dest = call.dest;
-        let native = NativeCall {
-            callee: callee_v,
-            receiver: callee_v,
-            args,
-            dest,
-        };
-        return emit(b, ctx, values, native, |b| {
-            let window = boxed_window(b, ctx, values, callee_v, args)?;
-            let (ctag, cpayload) = b.ins().isplit(callee_v);
-            emit_invoke(b, ctx, window, (ctag, cpayload), args.len() + 1)
-        });
+        return super::super::base::closure_call(b, ctx, values, callee_v, call.args, call.dest);
     };
 
     let merge = b.create_block();
@@ -95,51 +81,17 @@ pub(crate) fn emit_direct(
     b.ins().brif(hit, fast_blk, &[], miss_blk, &[]);
 
     b.switch_to_block(fast_blk);
-    stack_exit::guard_headroom(b, ctx);
     let cached_sig = b.ins().load(types::I64, m, site_base, 32);
-    let frameless_bit = b.ins().band_imm_u(cached_sig, NATIVE_FRAMELESS as i64);
-    let frameless = b.ins().icmp_imm_u(IntCC::NotEqual, frameless_bit, 0);
-    let push = b.create_block();
-    let invoke = b.create_block();
-    let push_frameless = b.create_block();
-    b.ins().brif(frameless, push_frameless, &[], push, &[]);
-
-    b.switch_to_block(push_frameless);
-    stack_exit::enter_frameless(b, ctx);
-    b.ins().jump(invoke, &[]);
-
-    b.switch_to_block(push);
-    push_frame(b, ctx, ectx, cached_closure)?;
-    b.ins().jump(invoke, &[]);
-
-    b.switch_to_block(invoke);
-    let argv = stage_argv(
-        b,
-        ctx,
-        values,
-        ectx,
-        cached_closure,
-        callee_v,
-        call.args,
-        &shape,
+    let target = Compiled {
+        entry: cached_entry,
+        closure: cached_closure,
+        signature: cached_sig,
+        receiver: callee_v,
+        args: call.args,
+        shape: &shape,
         rest,
-    )?;
-    let sig_ref = b.import_signature(shape.signature());
-    crate::clif::from_mir::exceptions::clear_error_flag(b, ctx)?;
-    let inst = b.ins().call_indirect(sig_ref, cached_entry, &argv);
-    let res = b.inst_results(inst).to_vec();
-    emit_pop_for(b, ctx, ectx, frameless);
-
-    stack_exit::publish(b, ctx.helpers, ectx);
-    crate::clif::from_mir::exceptions::check_error_branch(b, ctx)?;
-    let direct = box_call_result(
-        b,
-        ctx,
-        &res,
-        crate::clif::native_abi::NativeClass::of(shape.ret),
-        dest_kind,
-    )?;
-    drop_home_addrs(ctx);
+    };
+    let direct = enter_compiled(b, ctx, values, &target, dest_kind)?;
     b.ins().jump(merge, &[direct.into()]);
 
     b.switch_to_block(miss_blk);

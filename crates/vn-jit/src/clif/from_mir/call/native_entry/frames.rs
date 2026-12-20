@@ -3,9 +3,16 @@ use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, 
 use cranelift_frontend::FunctionBuilder;
 
 use super::super::super::super::emit::call_helper_void;
+use super::super::super::store::drop_home_addrs;
 use super::super::super::{stack_exit, Ctx};
+use super::marshal::{box_call_result, stage_argv};
+use crate::clif::native_abi::{NativeShape, ShapeSignatures};
+use vn_jit_image::NATIVE_FRAMELESS;
+use vn_types::mir::CallRest;
+use vn_types::register_meta::SlotKind;
+use vn_types::ssa::ValueId;
 
-pub(super) fn emit_pop_for(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value, frameless: Value) {
+fn emit_pop_for(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value, frameless: Value) {
     let pop = b.create_block();
     let after = b.create_block();
     let pop_frameless = b.create_block();
@@ -22,7 +29,74 @@ pub(super) fn emit_pop_for(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value, 
     b.switch_to_block(after);
 }
 
-pub(super) fn push_frame(
+pub(super) struct Compiled<'a> {
+    pub entry: Value,
+    pub closure: Value,
+    pub signature: Value,
+    pub receiver: Value,
+    pub args: &'a [ValueId],
+    pub shape: &'a NativeShape,
+    pub rest: Option<CallRest>,
+}
+
+pub(super) fn enter_compiled(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    target: &Compiled<'_>,
+    dest_kind: SlotKind,
+) -> Result<Value, String> {
+    let ectx = ctx.frame_for("compiled call")?.exec_ctx;
+    stack_exit::guard_headroom(b, ctx);
+    let frameless_bit = b
+        .ins()
+        .band_imm_u(target.signature, NATIVE_FRAMELESS as i64);
+    let frameless = b.ins().icmp_imm_u(IntCC::NotEqual, frameless_bit, 0);
+    let push = b.create_block();
+    let invoke = b.create_block();
+    let push_frameless = b.create_block();
+    b.ins().brif(frameless, push_frameless, &[], push, &[]);
+
+    b.switch_to_block(push_frameless);
+    stack_exit::enter_frameless(b, ctx);
+    b.ins().jump(invoke, &[]);
+
+    b.switch_to_block(push);
+    push_frame(b, ctx, ectx, target.closure)?;
+    b.ins().jump(invoke, &[]);
+
+    b.switch_to_block(invoke);
+    let argv = stage_argv(
+        b,
+        ctx,
+        values,
+        ectx,
+        target.closure,
+        target.receiver,
+        target.args,
+        target.shape,
+        target.rest,
+    )?;
+    let sig_ref = b.import_signature(target.shape.signature());
+    crate::clif::from_mir::exceptions::clear_error_flag(b, ctx)?;
+    let inst = b.ins().call_indirect(sig_ref, target.entry, &argv);
+    let res = b.inst_results(inst).to_vec();
+    emit_pop_for(b, ctx, ectx, frameless);
+
+    stack_exit::publish(b, ctx.helpers, ectx);
+    crate::clif::from_mir::exceptions::check_error_branch(b, ctx)?;
+    let result = box_call_result(
+        b,
+        ctx,
+        &res,
+        crate::clif::native_abi::NativeClass::of(target.shape.ret),
+        dest_kind,
+    )?;
+    drop_home_addrs(ctx);
+    Ok(result)
+}
+
+fn push_frame(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     ectx: Value,
@@ -98,7 +172,7 @@ pub(super) fn push_frame(
     Ok(())
 }
 
-pub(super) fn pop_frame(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value) {
+fn pop_frame(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value) {
     let lay = &ctx.helpers.call_layout;
     let m = MemFlagsData::trusted();
     let none = b.ins().iconst(types::I64, 0);

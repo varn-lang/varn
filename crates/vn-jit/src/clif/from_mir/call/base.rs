@@ -20,6 +20,17 @@ pub(crate) fn emit_call(
         return Err("from_mir: call through a scalar callee".into());
     }
     let callee_v = load_value(b, ctx, values, callee)?;
+    closure_call(b, ctx, values, callee_v, args, dest)
+}
+
+pub(crate) fn closure_call(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    callee_v: Value,
+    args: &[ValueId],
+    dest: Option<ValueId>,
+) -> Result<Out, String> {
     let call = NativeCall {
         callee: callee_v,
         receiver: callee_v,
