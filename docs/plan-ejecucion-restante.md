@@ -1,6 +1,6 @@
 # Plan: lo que sigue perdiendo tras el plan de compilación JIT
 
-Punto de partida: "Medida de cierre" en `plan-compilacion-jit.md`.
+Punto de partida: las medidas de cierre del plan de compilación JIT (2026-12-18), ya retirado.
 
 ## Diagnóstico (2026-12-18, `vn profile` y `vn bench -v`)
 
