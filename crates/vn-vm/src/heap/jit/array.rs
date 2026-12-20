@@ -106,6 +106,7 @@ impl Heap {
             state_off: vn_types::cell::HEADER_STATE_OFF,
             kind_off: vn_types::cell::HEADER_KIND_OFF,
             young_state: super::super::cells::SlotState::Young as usize,
+            state_mask: super::super::cells::STATE_MASK as usize,
             vec_ptr_off: slots_ptr_off,
             array_tag,
             tuple_tag,

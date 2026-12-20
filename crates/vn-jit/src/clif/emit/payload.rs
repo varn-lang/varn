@@ -278,7 +278,8 @@ pub(in crate::clif) fn is_young(
     alay: &vn_jit_image::JitArrayLayout,
 ) -> cranelift_codegen::ir::Value {
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
-    let state = b.ins().uload8(types::I64, m, addr, alay.state_off as i32);
+    let header = b.ins().uload8(types::I64, m, addr, alay.state_off as i32);
+    let state = b.ins().band_imm_u(header, alay.state_mask as i64);
     b.ins().icmp_imm_u(
         IntCC::UnsignedGreaterThanOrEqual,
         state,

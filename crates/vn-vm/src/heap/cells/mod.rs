@@ -24,7 +24,7 @@ const MINOR_MARK: u8 = 0x40;
 const TRACED: u8 = 0x20;
 const NEEDS_DROP: u8 = vn_types::cell::STATE_NEEDS_DROP;
 const SIDE_TABLE: u8 = vn_types::cell::STATE_SIDE_TABLE;
-const STATE_MASK: u8 = 0x07;
+pub(crate) const STATE_MASK: u8 = 0x07;
 
 const _: () = assert!(HEADER_BYTES == 8);
 const _: () = assert!(HEADER_BYTES == std::mem::size_of::<ObjHeader>());
