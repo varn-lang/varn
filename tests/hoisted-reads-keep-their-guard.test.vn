@@ -1,0 +1,99 @@
+import { describe, it, expect } from "std:test";
+
+enum Reading {
+    Missing,
+    Single(value: float),
+    Pair(first: float, second: float)
+}
+
+class Base {
+    mut plain: float = 1.0
+}
+
+class Wide extends Base {
+    mut extra: float = 9.0
+}
+
+function sumVariant(reading: Reading, times: float): float {
+    let total = 0.0
+    for(let i = 0.0; i < times; i += 1.0) {
+        total = total + match (reading) {
+            Single(value) => value,
+            Pair(_, second) => second + 7.0,
+            Missing => 1.0
+        }
+    }
+    return total
+}
+
+function sumNullable(base: Base?, times: float): float {
+    let total = 0.0
+    for(let i = 0.0; i < times; i += 1.0) {
+        if(base != null) {
+            total = total + base.plain
+        } else {
+            total = total + 2.0
+        }
+    }
+    return total
+}
+
+function sumNullableVariant(reading: Reading?, times: float): float {
+    let total = 0.0
+    for(let i = 0.0; i < times; i += 1.0) {
+        if(reading != null) {
+            total = total + match (reading) {
+                Single(value) => value,
+                _ => 0.5
+            }
+        } else {
+            total = total + 2.0
+        }
+    }
+    return total
+}
+
+function sumNarrowed(base: Base, times: float): float {
+    let total = 0.0
+    for(let i = 0.0; i < times; i += 1.0) {
+        if(base is Wide) {
+            total = total + base.extra
+        } else {
+            total = total + 1.0
+        }
+    }
+    return total
+}
+
+function sumUnion(base: Base | int, times: float): float {
+    let total = 0.0
+    for(let i = 0.0; i < times; i += 1.0) {
+        if(base is Base) {
+            total = total + base.plain
+        } else {
+            total = total + 4.0
+        }
+    }
+    return total
+}
+
+await describe("a read inside a loop stays behind its guard", async () => {
+    await it("when a match chooses the variant", async () => {
+        expect(sumVariant(Reading.Missing, 50.0)).toBe(50.0)
+        expect(sumVariant(Reading.Single(2.0), 50.0)).toBe(100.0)
+        expect(sumVariant(Reading.Pair(1.0, 1.0), 50.0)).toBe(400.0)
+    });
+    await it("when a null check protects it", async () => {
+        expect(sumNullable(null, 50.0)).toBe(100.0)
+        expect(sumNullable(new Base(), 50.0)).toBe(50.0)
+        expect(sumNullableVariant(null, 50.0)).toBe(100.0)
+        expect(sumNullableVariant(Reading.Single(3.0), 50.0)).toBe(150.0)
+        expect(sumNullableVariant(Reading.Missing, 50.0)).toBe(25.0)
+    });
+    await it("when a type test protects it", async () => {
+        expect(sumNarrowed(new Base(), 50.0)).toBe(50.0)
+        expect(sumNarrowed(new Wide(), 50.0)).toBe(450.0)
+        expect(sumUnion(3, 50.0)).toBe(200.0)
+        expect(sumUnion(new Base(), 50.0)).toBe(50.0)
+    });
+});

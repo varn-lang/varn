@@ -1,4 +1,5 @@
 use crate::ssa::ir::{BlockId, SsaFunc, Terminator};
+use vn_tir::BackendTy;
 use vn_types::ssa::SsaOp;
 
 pub fn run(func: &mut SsaFunc) -> bool {
@@ -89,6 +90,7 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
         }
     }
 
+    let always_entered = always_entered(func, header);
     let mut changed = false;
     loop {
         let mut moved_any = false;
@@ -100,6 +102,7 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
             while i < func.blocks[b].insts.len() {
                 let inst = &func.blocks[b].insts[i];
                 let movable = hoistable(&inst.kind, facts)
+                    && (always_entered[b] || reads_any_operand(func, &inst.kind))
                     && operands(&inst.kind)
                         .iter()
                         .all(|v| !def_in_loop[v.0 as usize]);
@@ -128,6 +131,35 @@ struct LoopFacts {
     globals_stable: bool,
 
     memory_stable: bool,
+}
+
+fn always_entered(func: &SsaFunc, header: BlockId) -> Vec<bool> {
+    let mut entered = vec![false; func.blocks.len()];
+    let mut at = header.0 as usize;
+    while !entered[at] {
+        entered[at] = true;
+        let Terminator::Jump { target, .. } = func.blocks[at].term else {
+            break;
+        };
+        at = target.0 as usize;
+    }
+    entered
+}
+
+fn reads_any_operand(func: &SsaFunc, kind: &SsaOp) -> bool {
+    if let SsaOp::GetFixedField { .. } = kind {
+        return false;
+    }
+    if let SsaOp::MapGetIndex { object, .. } = kind {
+        return matches!(func.value_ty(*object), BackendTy::Map(..));
+    }
+    if let SsaOp::GetEnumTag { operand } | SsaOp::GetEnumName { operand } = kind {
+        return matches!(func.value_ty(*operand), BackendTy::Enum(..));
+    }
+    if let SsaOp::StrLength { operand } = kind {
+        return func.value_ty(*operand) == BackendTy::Str;
+    }
+    true
 }
 
 fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
