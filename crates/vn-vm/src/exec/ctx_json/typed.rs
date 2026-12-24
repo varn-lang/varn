@@ -2,9 +2,55 @@ use super::fast::{leading, FastJsonParser, Run};
 use super::*;
 use crate::exec::conform::Scope;
 use vn_core::type_desc::FieldDesc;
-use vn_core::TypeDesc;
+use vn_core::{FloatKind, IntKind, NumKind, TypeDesc};
 
 const TRACKED_FIELDS: usize = 63;
+
+#[derive(Default)]
+struct Scalars {
+    null: bool,
+    bool: bool,
+    text: bool,
+    int: bool,
+    float: bool,
+    bigint: bool,
+}
+
+impl Scalars {
+    fn admit(&mut self, kind: &TypeDesc) -> Option<()> {
+        match kind {
+            TypeDesc::Null => self.null = true,
+            TypeDesc::Bool => self.bool = true,
+            TypeDesc::Str => self.text = true,
+            TypeDesc::BigInt => self.bigint = true,
+            TypeDesc::Num(NumKind::Int(IntKind::I64)) => self.int = true,
+            TypeDesc::Num(NumKind::Float(FloatKind::F64)) => self.float = true,
+            TypeDesc::Array(_) | TypeDesc::Map(..) | TypeDesc::Object(_) => {}
+            TypeDesc::Num(_)
+            | TypeDesc::Any
+            | TypeDesc::Literal(_)
+            | TypeDesc::Unique { .. }
+            | TypeDesc::Char
+            | TypeDesc::Bytes
+            | TypeDesc::Decimal
+            | TypeDesc::Callable { .. }
+            | TypeDesc::Handle { .. }
+            | TypeDesc::Kind(_)
+            | TypeDesc::Tuple(_)
+            | TypeDesc::Set(_)
+            | TypeDesc::Class { .. }
+            | TypeDesc::Enum { .. }
+            | TypeDesc::Args { .. }
+            | TypeDesc::Nullable(_)
+            | TypeDesc::Union(_)
+            | TypeDesc::Param { .. }
+            | TypeDesc::Interface { .. }
+            | TypeDesc::Enclosing { .. }
+            | TypeDesc::Instance(_) => return None,
+        }
+        Some(())
+    }
+}
 
 impl ExecCtx {
     pub(crate) fn json_parse_typed(
@@ -75,6 +121,16 @@ impl FastJsonParser<'_, '_> {
             TypeDesc::Object(fields) => {
                 self.nested(|parser| parser.parse_typed_object(desc, fields, scope))
             }
+            TypeDesc::Map(key, inner) if **key == TypeDesc::Str => {
+                self.nested(|parser| parser.parse_typed_map(desc, inner, scope))
+            }
+            TypeDesc::Union(alternatives) => {
+                let within = Scope {
+                    desc,
+                    parent: scope,
+                };
+                self.parse_alternative(alternatives, &within)
+            }
             TypeDesc::Enclosing { up, .. } => {
                 let mut target = scope?;
                 for _ in 0..*up {
@@ -96,11 +152,98 @@ impl FastJsonParser<'_, '_> {
             | TypeDesc::Enum { .. }
             | TypeDesc::Args { .. }
             | TypeDesc::Null
-            | TypeDesc::Union(_)
             | TypeDesc::Param { .. }
             | TypeDesc::Interface { .. }
             | TypeDesc::Instance(_) => None,
         }
+    }
+
+    fn parse_alternative(
+        &mut self,
+        alternatives: &'static [TypeDesc],
+        scope: &Scope,
+    ) -> Option<VmValue> {
+        let next = self.peek()?;
+        let opens = match next {
+            b'{' => |kind: &TypeDesc| matches!(kind, TypeDesc::Map(..) | TypeDesc::Object(_)),
+            b'[' => |kind: &TypeDesc| matches!(kind, TypeDesc::Array(_)),
+            _ => |_: &TypeDesc| false,
+        };
+        let mut container = None;
+        let mut scalars = Scalars::default();
+        for alternative in alternatives {
+            let kind = alternative.peeled();
+            if opens(kind) && container.replace(alternative).is_some() {
+                return None;
+            }
+            scalars.admit(kind)?;
+        }
+        match next {
+            b'{' | b'[' => self.parse_typed(container?, Some(scope)),
+            b'"' if scalars.text => self.parse_string(),
+            b't' if scalars.bool => self.parse_true(),
+            b'f' if scalars.bool => self.parse_false(),
+            b'n' if scalars.null => self.parse_null(),
+            b'0'..=b'9' | b'-' => self.parse_number().filter(|number| {
+                if number.is_int() {
+                    scalars.int
+                } else if number.is_f64() {
+                    scalars.float
+                } else {
+                    scalars.bigint
+                }
+            }),
+            _ => None,
+        }
+    }
+
+    fn parse_typed_map(
+        &mut self,
+        desc: &'static TypeDesc,
+        inner: &'static TypeDesc,
+        scope: Option<&Scope>,
+    ) -> Option<VmValue> {
+        if self.peek()? != b'{' {
+            return None;
+        }
+        self.advance(1);
+        let first = self.next_value();
+        let mut after_comma = false;
+        loop {
+            self.skip_whitespace();
+            if !after_comma && self.peek_raw()? == b'}' {
+                self.advance(1);
+                break;
+            }
+            if self.peek_raw()? != b'"' {
+                return None;
+            }
+            let name = self.read_string_text()?;
+            let key = self.ctx.heap.alloc_str_interned(&*name);
+            self.keep(key);
+            self.skip_whitespace();
+            if self.peek_raw()? != b':' {
+                return None;
+            }
+            self.advance(1);
+            let value = self.parse_typed(inner, scope)?;
+            self.keep(value);
+            self.skip_whitespace();
+            match self.peek_raw()? {
+                b',' => {
+                    self.advance(1);
+                    after_comma = true;
+                }
+                b'}' => {
+                    self.advance(1);
+                    break;
+                }
+                _ => return None,
+            }
+        }
+        let map = self.close_map(first);
+        crate::exec::reified::born(&self.ctx.heap, map, desc, scope);
+        Some(map)
     }
 
     fn parse_scalar_number(&mut self) -> Option<VmValue> {

@@ -53,6 +53,17 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         array
     }
 
+    pub(super) fn close_map(&mut self, first: usize) -> VmValue {
+        let count = (self.values.len() - first) / 2;
+        let map = self.ctx.heap.alloc_map_sized(count);
+        for pair in self.values[first..].chunks_exact(2) {
+            let key = vn_types::value::MapKey(pair[0]);
+            self.ctx.heap.map_put(map, key, pair[1]);
+        }
+        self.values.truncate(first);
+        map
+    }
+
     pub(super) fn close_object(
         &mut self,
         first: usize,
