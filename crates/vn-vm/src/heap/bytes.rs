@@ -7,12 +7,12 @@ pub(crate) fn external_bytes(cells: &CellSpace, r: HeapRef) -> u64 {
     if cells.body_of(r) != vn_types::cell::CellBody::Object {
         return 0;
     }
-    external_bytes_body(cells, r)
+    held_by(cells.get(r))
 }
 
 #[inline(always)]
-fn external_bytes_body(cells: &CellSpace, r: HeapRef) -> u64 {
-    match cells.get(r) {
+pub(crate) fn held_by(obj: &HeapObj) -> u64 {
+    match obj {
         HeapObj::Str(s) => s.external_bytes(),
         HeapObj::Array(a) | HeapObj::Tuple(a) => a.repr().heap_bytes(),
         HeapObj::Object(o) => o.borrow().heap_bytes(),

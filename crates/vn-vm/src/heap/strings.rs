@@ -140,10 +140,22 @@ impl HeapInner {
         if v.is_heap()
             && let Some(HeapObj::Str(held)) = self.get(v.as_heap())
         {
-            let part = clamped(held.as_str(), byte_start, byte_len);
+            let whole = held.as_str();
+            let part = clamped(whole, byte_start, byte_len);
             if part.len() <= INLINE_STR_CAP {
                 let part = unsafe { &*std::ptr::from_ref(part) };
                 return self.alloc_str_dynamic(part);
+            }
+            let from = part.as_ptr() as usize - whole.as_ptr() as usize;
+            let base = match held {
+                HeapStr::Shared(base, _) => Some((Arc::clone(base), from)),
+                HeapStr::View { base, start, .. } => Some((Arc::clone(base), start + from)),
+                HeapStr::Trace { .. } => Some((held.to_shared(), from)),
+                HeapStr::Ext { .. } | HeapStr::Inline { .. } => None,
+            };
+            if let Some((base, start)) = base {
+                let part = HeapStr::view(base, start, part.len(), held.is_ascii());
+                return self.alloc_str_view(part);
             }
         }
         let mut view = VmValue::null();

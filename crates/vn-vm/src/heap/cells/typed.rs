@@ -11,7 +11,7 @@ pub(crate) const MIN_INLINE_MAP_ENTRIES: usize = 2;
 const MIN_INLINE_ELEMS: usize = 4;
 
 impl CellSpace {
-    #[inline]
+    #[inline(always)]
     pub(crate) fn alloc(&mut self, obj: HeapObj, state: SlotState) -> HeapRef {
         let r = self.take_cell(std::mem::size_of::<HeapObj>(), 0, state);
         Self::place(r, obj);

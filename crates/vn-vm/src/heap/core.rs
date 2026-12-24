@@ -16,6 +16,7 @@ impl HeapInner {
         VmValue::from_heap(self.alloc(HeapObj::NativeFn(f, name, mask)))
     }
 
+    #[inline(always)]
     pub fn alloc(&mut self, obj: HeapObj) -> HeapRef {
         if let Some(h) = &self.hotspot {
             h.borrow_mut().record_alloc(obj.tag().name());
@@ -23,9 +24,9 @@ impl HeapInner {
         if Self::born_old(&obj) {
             return self.alloc_old(obj);
         }
+        vn_types::memory::ExternalLedger::grow(super::bytes::held_by(&obj) as usize);
         let idx = self.cells.alloc(obj, SlotState::Young);
         self.young.born.push(idx);
-        self.note_new_cell(idx);
         idx
     }
 
