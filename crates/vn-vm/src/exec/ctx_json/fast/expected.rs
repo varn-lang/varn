@@ -17,18 +17,18 @@ impl FastJsonParser<'_, '_> {
     #[inline(always)]
     pub(in super::super) fn read_expected(
         &mut self,
-        slots: &mut [VmValue],
+        count: usize,
         token_length: impl Fn(&Self, usize, &[u8]) -> Option<usize>,
         mut value: impl FnMut(&mut Self, usize) -> Option<VmValue>,
     ) -> Option<Run> {
-        let count = slots.len();
-        for (at, slot) in slots.iter_mut().enumerate() {
+        for at in 0..count {
             self.skip_whitespace();
             let Some(length) = token_length(self, at, &self.bytes[self.pos..]) else {
                 return Some(Run::BeforeKey(at));
             };
             self.pos += length;
-            *slot = value(self, at)?;
+            let read = value(self, at)?;
+            self.values.push(read);
             self.skip_whitespace();
             match self.bytes.get(self.pos) {
                 Some(b',') if at + 1 < count => self.pos += 1,

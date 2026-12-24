@@ -3,6 +3,8 @@ use super::*;
 use vn_core::type_desc::FieldDesc;
 use vn_core::TypeDesc;
 
+const TRACKED_FIELDS: usize = 63;
+
 impl ExecCtx {
     pub(crate) fn json_parse_typed(&mut self, text: &str, desc: &TypeDesc) -> Option<VmValue> {
         let mut parser = FastJsonParser::new(self, text);
@@ -95,8 +97,8 @@ impl FastJsonParser<'_, '_> {
         }
     }
 
-    fn born_array(&mut self, desc: &TypeDesc, items: Vec<VmValue>) -> VmValue {
-        let array = self.ctx.alloc_array_inferred(items);
+    fn born_array(&mut self, desc: &TypeDesc, first: usize) -> VmValue {
+        let array = self.close_array(first);
         self.ctx.born(array, desc);
         array
     }
@@ -106,15 +108,16 @@ impl FastJsonParser<'_, '_> {
             return None;
         }
         self.advance(1);
-        let mut items = Vec::new();
+        let first = self.next_value();
         let mut after_comma = false;
         loop {
             self.skip_whitespace();
             if !after_comma && self.peek_raw()? == b']' {
                 self.advance(1);
-                return Some(self.born_array(desc, items));
+                return Some(self.born_array(desc, first));
             }
-            items.push(self.parse_typed(inner)?);
+            let item = self.parse_typed(inner)?;
+            self.keep(item);
             self.skip_whitespace();
             match self.peek_raw()? {
                 b',' => {
@@ -123,7 +126,7 @@ impl FastJsonParser<'_, '_> {
                 }
                 b']' => {
                     self.advance(1);
-                    return Some(self.born_array(desc, items));
+                    return Some(self.born_array(desc, first));
                 }
                 _ => return None,
             }
@@ -131,28 +134,23 @@ impl FastJsonParser<'_, '_> {
     }
 
     fn parse_typed_object(&mut self, desc: &TypeDesc, fields: &[FieldDesc]) -> Option<VmValue> {
-        if self.peek()? != b'{' || fields.len() > INLINE_FIELDS {
+        if self.peek()? != b'{' || fields.len() > TRACKED_FIELDS {
             return None;
         }
         self.advance(1);
-        let mut slots = [VmValue::null(); INLINE_FIELDS];
+        let first = self.next_value();
         let declared = self.ctx.declared_object(desc, fields)?;
         let run = self.read_expected(
-            &mut slots[..fields.len()],
+            fields.len(),
             |_, at, rest| leading(rest, declared.tokens[at].as_deref()),
             |parser, at| parser.parse_typed(&fields[at].ty),
         )?;
         let (mut expected, mut after_value) = match run {
-            Run::Closed => {
-                return Some(
-                    self.ctx
-                        .heap
-                        .alloc_object_with_shape_slice(&declared.shape, &slots[..fields.len()]),
-                );
-            }
+            Run::Closed => return Some(self.close_object(first, &declared.shape)),
             Run::BeforeKey(matched) => (matched, false),
             Run::AfterValue(matched) => (matched, true),
         };
+        self.fill_to(first + fields.len());
         let mut present: u64 = (1 << expected) - 1;
         self.skip_whitespace();
         if self.peek_raw()? == b'}' && (after_value || expected == 0) {
@@ -183,7 +181,8 @@ impl FastJsonParser<'_, '_> {
                     return None;
                 }
                 self.advance(1);
-                slots[at] = self.parse_typed(&fields[at].ty)?;
+                let value = self.parse_typed(&fields[at].ty)?;
+                self.place(first + at, value);
                 present |= 1 << at;
                 expected = at + 1;
                 self.skip_whitespace();
@@ -204,11 +203,7 @@ impl FastJsonParser<'_, '_> {
                 return None;
             }
         }
-        Some(
-            self.ctx
-                .heap
-                .alloc_object_with_shape_slice(&declared.shape, &slots[..fields.len()]),
-        )
+        Some(self.close_object(first, &declared.shape))
     }
 }
 

@@ -99,15 +99,28 @@ impl Shape {
     }
 
     #[inline]
-    pub fn slot_order<'v, V: Copy>(&self, values: &'v [V]) -> std::borrow::Cow<'v, [V]> {
+    pub fn in_slot_order<R>(
+        &self,
+        values: &[crate::VmValue],
+        read: impl FnOnce(&[crate::VmValue]) -> R,
+    ) -> R {
+        const ON_STACK: usize = 16;
         if self.positional {
-            return std::borrow::Cow::Borrowed(values);
+            return read(values);
         }
-        let mut placed = values.to_vec();
-        for (position, &value) in values.iter().enumerate() {
-            placed[self.slots[position]] = value;
+        let mut short = [crate::VmValue::null(); ON_STACK];
+        let mut long = Vec::new();
+        let placed = match short.get_mut(..values.len()) {
+            Some(short) => short,
+            None => {
+                long.extend_from_slice(values);
+                &mut long[..]
+            }
+        };
+        for (&slot, &value) in self.slots.iter().zip(values) {
+            placed[slot] = value;
         }
-        std::borrow::Cow::Owned(placed)
+        read(placed)
     }
 
     #[inline]

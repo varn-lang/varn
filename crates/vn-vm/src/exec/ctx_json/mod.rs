@@ -24,17 +24,30 @@ impl ExecCtx {
     }
 
     pub(crate) fn json_stringify(&self, value: VmValue) -> Result<String, String> {
-        let mut out = self.json_scratch.borrow_mut();
+        let mut out = String::new();
+        self.write_json(value, &mut out)?;
+        Ok(out)
+    }
+
+    pub(crate) fn json_text(&mut self, value: VmValue) -> Result<VmValue, String> {
+        let mut out = std::mem::take(&mut self.json_scratch);
         out.clear();
+        let text = self
+            .write_json(value, &mut out)
+            .map(|()| self.heap.alloc_str_dynamic(&out));
+        if out.capacity() <= KEPT_SCRATCH {
+            self.json_scratch = out;
+        }
+        text
+    }
+
+    fn write_json(&self, value: VmValue, out: &mut String) -> Result<(), String> {
         out.reserve(value_estimate_capacity(self, value));
-        write_json_vm(self, value, &mut out, 0);
-        if let Some(fault) = stringify::take_fault() {
-            return Err(format!("JSON.stringify: {fault}"));
+        write_json_vm(self, value, out, 0);
+        match stringify::take_fault() {
+            Some(fault) => Err(format!("JSON.stringify: {fault}")),
+            None => Ok(()),
         }
-        if out.len() > KEPT_SCRATCH {
-            return Ok(std::mem::take(&mut *out));
-        }
-        Ok(out.as_str().to_owned())
     }
 }
 
@@ -64,7 +77,6 @@ impl CacheEntry {
 pub(super) const MAX_NESTING: usize = 128;
 const KEPT_SCRATCH: usize = 64 * 1024;
 pub(super) const JSON_SHAPE_CAP: usize = 64;
-pub(super) const INLINE_FIELDS: usize = 16;
 
 pub(super) fn key_token(key: &str) -> Option<Box<[u8]>> {
     let verbatim = key.bytes().all(|b| b >= 0x20 && b != b'"' && b != b'\\');

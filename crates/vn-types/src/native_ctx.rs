@@ -383,7 +383,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         Err("parse_json not supported in this context".to_string())
     }
 
-    fn stringify_json(&mut self, _value: VmValue) -> Result<String, String> {
+    fn stringify_json(&mut self, _value: VmValue) -> Result<VmValue, String> {
         Err("stringify_json not supported in this context".to_string())
     }
 

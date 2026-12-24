@@ -79,7 +79,7 @@ impl ObjData {
                 }
             }
         }
-        let values = shape.slot_order(&ordered).into_owned();
+        let values = shape.in_slot_order(&ordered, <[_]>::to_vec);
         (shape, values)
     }
 }

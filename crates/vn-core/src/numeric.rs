@@ -336,16 +336,23 @@ pub struct ShortDecimal {
 
 impl ShortDecimal {
     pub fn of(f: f64) -> Option<Self> {
-        const POWERS: [f64; 5] = [1.0, 10.0, 100.0, 1000.0, 10000.0];
+        const PLACES: usize = 4;
+        const SCALE: i64 = 10_i64.pow(PLACES as u32);
         let magnitude = f.abs();
         if !(1e-4..1e9).contains(&magnitude) {
             return None;
         }
-        let (decimals, scaled) = POWERS.iter().enumerate().find_map(|(decimals, &power)| {
-            let scaled = (magnitude * power).round();
-            (scaled / power == magnitude).then_some((decimals, scaled as i64))
-        })?;
-        let divisor = POWERS[decimals] as i64;
+        let mut scaled = (magnitude * SCALE as f64 + 0.5) as i64;
+        if scaled as f64 / SCALE as f64 != magnitude {
+            return None;
+        }
+        let mut decimals = PLACES;
+        let mut divisor = SCALE;
+        while decimals > 0 && scaled % 10 == 0 {
+            scaled /= 10;
+            divisor /= 10;
+            decimals -= 1;
+        }
         let mut text = Self {
             bytes: [b'0'; SHORT_DECIMAL_CAP],
             len: 0,

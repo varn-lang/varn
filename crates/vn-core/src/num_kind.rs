@@ -71,6 +71,7 @@ impl IntKind {
         }
     }
 
+    #[inline(always)]
     pub const fn contains(self, value: i128) -> bool {
         value >= self.min() && value <= self.max()
     }

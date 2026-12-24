@@ -468,8 +468,8 @@ impl NativeCtx for ExecCtx {
         self.json_parse(text)
     }
 
-    fn stringify_json(&mut self, value: VmValue) -> Result<String, String> {
-        self.json_stringify(value)
+    fn stringify_json(&mut self, value: VmValue) -> Result<VmValue, String> {
+        self.json_text(value)
     }
 
     fn parse_toml(&mut self, text: &str) -> Result<VmValue, String> {

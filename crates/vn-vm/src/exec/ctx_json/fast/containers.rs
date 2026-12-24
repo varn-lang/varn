@@ -5,17 +5,16 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
     #[inline]
     pub(super) fn parse_array(&mut self) -> Option<VmValue> {
         self.pos += 1;
-        let est_capacity = ((self.bytes.len() - self.pos) / 32).clamp(16, 65536);
-        let mut items = Vec::with_capacity(est_capacity);
+        let first = self.values.len();
         let mut after_comma = false;
         loop {
             self.skip_whitespace();
             if !after_comma && self.pos < self.bytes.len() && self.bytes[self.pos] == b']' {
                 self.pos += 1;
-                return Some(self.ctx.alloc_array_inferred(items));
+                return Some(self.close_array(first));
             }
             let elem = self.parse_value()?;
-            items.push(elem);
+            self.values.push(elem);
             self.skip_whitespace();
             if self.pos < self.bytes.len() {
                 let b = self.bytes[self.pos];
@@ -24,7 +23,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
                     after_comma = true;
                 } else if b == b']' {
                     self.pos += 1;
-                    return Some(self.ctx.alloc_array_inferred(items));
+                    return Some(self.close_array(first));
                 } else {
                     return None;
                 }
@@ -53,8 +52,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
     }
 
     pub(super) fn parse_object_fields(&mut self, depth: usize) -> Option<VmValue> {
-        let mut inline = [VmValue::null(); INLINE_FIELDS];
-        let mut spilled: Vec<VmValue> = Vec::new();
+        let first = self.values.len();
         let mut n = 0usize;
         let mut resume_after_value = false;
 
@@ -63,23 +61,18 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             .json_hints
             .get(depth)
             .copied()
-            .filter(|&h| h < self.ctx.json_shapes.len())
-            .filter(|&h| self.ctx.json_shapes[h].tokens.len() <= INLINE_FIELDS);
+            .filter(|&h| h < self.ctx.json_shapes.len());
         if let Some(h) = predicted {
             let entry_len = self.ctx.json_shapes[h].tokens.len();
             let run = self.read_expected(
-                &mut inline[..entry_len],
+                entry_len,
                 |parser, at, rest| leading(rest, parser.ctx.json_shapes[h].tokens[at].as_deref()),
                 |parser, _| parser.parse_value(),
             )?;
             match run {
                 Run::Closed => {
                     let shape = std::rc::Rc::clone(&self.ctx.json_shapes[h].shape);
-                    return Some(
-                        self.ctx
-                            .heap
-                            .alloc_object_with_shape_slice(&shape, &inline[..entry_len]),
-                    );
+                    return Some(self.close_object(first, &shape));
                 }
                 Run::BeforeKey(matched) => n = matched,
                 Run::AfterValue(matched) => {
@@ -129,14 +122,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
                 self.pos += 1;
 
                 let val = self.parse_value()?;
-                if n < INLINE_FIELDS {
-                    inline[n] = val;
-                } else {
-                    if spilled.is_empty() {
-                        spilled.extend_from_slice(&inline);
-                    }
-                    spilled.push(val);
-                }
+                self.values.push(val);
 
                 if cold {
                     owned_keys.push(key_str.to_owned());
@@ -180,12 +166,6 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             }
         }
 
-        let values: &[VmValue] = if spilled.is_empty() {
-            &inline[..n]
-        } else {
-            &spilled
-        };
-
         if !cold {
             let shapes = &self.ctx.json_shapes;
             let mut rest = candidates;
@@ -194,7 +174,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
                 rest &= rest - 1;
                 if shapes[i].keys.len() == n {
                     let shape = std::rc::Rc::clone(&shapes[i].shape);
-                    let obj = self.ctx.heap.alloc_object_with_shape_slice(&shape, values);
+                    let obj = self.close_object(first, &shape);
                     self.remember_shape(depth, i);
                     return Some(obj);
                 }
@@ -203,9 +183,10 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             owned_keys = shapes[pivot].keys[..n].to_vec();
         }
         let obj = self.ctx.alloc_object();
-        for (k, v) in owned_keys.iter().zip(values.iter()) {
+        for (k, v) in owned_keys.iter().zip(&self.values[first..]) {
             self.ctx.set_field(obj, k, *v);
         }
+        self.values.truncate(first);
         if self.ctx.json_shapes.len() < JSON_SHAPE_CAP
             && let Some(shape) = self.ctx.get_object_shape(obj)
             && shape.property_names.len() == owned_keys.len()
