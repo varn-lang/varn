@@ -111,10 +111,51 @@ pub(super) fn emit_enum_tag(
         vn_types::vm_value::KIND_ENUM as i64,
     );
     let fast = b.create_block();
+    let other = b.create_block();
+    let on_heap = b.create_block();
+    let in_cell = b.create_block();
     let slow = crate::clif::emit::cold_block(b);
     let cont = b.create_block();
     b.append_block_param(cont, types::I64);
-    b.ins().brif(is_variant, fast, &[], slow, &[]);
+    b.ins().brif(is_variant, fast, &[], other, &[]);
+
+    let flags = cranelift_codegen::ir::MemFlagsData::trusted();
+    b.switch_to_block(other);
+    let is_heap = b.ins().icmp_imm_u(
+        cranelift_codegen::ir::condcodes::IntCC::Equal,
+        tag,
+        vn_types::vm_value::KIND_HEAP as i64,
+    );
+    b.ins().brif(is_heap, on_heap, &[], slow, &[]);
+
+    b.switch_to_block(on_heap);
+    let cell_kind = b.ins().uload8(
+        types::I64,
+        flags,
+        payload,
+        vn_types::cell::HEADER_KIND_OFF as i32,
+    );
+    let is_cell = b.ins().icmp_imm_u(
+        cranelift_codegen::ir::condcodes::IntCC::Equal,
+        cell_kind,
+        i64::from(vn_types::cell::CELL_KIND_VARIANT),
+    );
+    b.ins().brif(is_cell, in_cell, &[], slow, &[]);
+
+    b.switch_to_block(in_cell);
+    let def = b.ins().load(
+        types::I64,
+        flags,
+        payload,
+        (vn_types::cell::HEADER_BYTES + vn_types::value::VARIANT_DEF_OFF) as i32,
+    );
+    let declared = b.ins().load(
+        types::I64,
+        flags,
+        def,
+        vn_types::value::VARIANT_DEF_TAG_OFF as i32,
+    );
+    b.ins().jump(cont, &[declared.into()]);
 
     b.switch_to_block(fast);
     let low = b.ins().ireduce(types::I32, payload);
