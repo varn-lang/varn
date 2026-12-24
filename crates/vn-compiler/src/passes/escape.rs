@@ -1,8 +1,9 @@
 use rustc_hash::{FxHashMap, FxHashSet};
 use vn_core::runtime_ops::RuntimeOp;
+use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaOp;
 
-use crate::ssa::ir::{SsaFunc, Terminator, Value};
+use crate::ssa::ir::{Inst, SsaFunc, Terminator, Value};
 use crate::ssa::verify::inst_uses;
 
 struct Site {
@@ -10,120 +11,196 @@ struct Site {
     store_block: usize,
 }
 
+struct Read {
+    dest: Value,
+    site: Value,
+    slot: u16,
+}
+
+#[derive(Default)]
+struct Cells {
+    sites: FxHashMap<Value, Site>,
+    aliases: FxHashMap<Value, Value>,
+    escaped: FxHashSet<Value>,
+    reads: Vec<Read>,
+}
+
+pub(super) fn same_cell(kind: &SsaOp) -> Option<Value> {
+    if let SsaOp::Cast { operand } = kind {
+        return Some(*operand);
+    }
+    if let SsaOp::CallNativeOp {
+        object,
+        args,
+        op_id,
+    } = kind
+        && *op_id == RuntimeOp::Stamp.id()
+        && args.len() == 1
+    {
+        return Some(*object);
+    }
+    None
+}
+
+impl Cells {
+    fn site_of(&self, v: Value) -> Option<Value> {
+        let site = self.aliases.get(&v).copied().unwrap_or(v);
+        self.sites.contains_key(&site).then_some(site)
+    }
+
+    fn born(&mut self, block: usize, inst: &Inst) -> bool {
+        let Some(dest) = inst.dest else {
+            return false;
+        };
+        let stores = if let SsaOp::AllocInstance { .. } = &inst.kind {
+            FxHashMap::default()
+        } else if let SsaOp::NewVariant {
+            shared, payload, ..
+        } = &inst.kind
+        {
+            self.escaped.extend(payload);
+            (*shared..).zip(payload.iter().copied()).collect()
+        } else {
+            return false;
+        };
+        self.sites.insert(
+            dest,
+            Site {
+                stores,
+                store_block: block,
+            },
+        );
+        true
+    }
+
+    fn touches(&mut self, block: usize, inst: &Inst, read_here: &mut FxHashSet<Value>) -> bool {
+        if let SsaOp::SetFixedField {
+            object,
+            value,
+            slot,
+            ..
+        } = &inst.kind
+            && let Some(at) = self.site_of(*object)
+        {
+            self.escaped.insert(*value);
+            if let Some(site) = self.sites.get_mut(&at) {
+                let in_order = site.store_block == block && !read_here.contains(&at);
+                if !in_order || site.stores.insert(*slot, *value).is_some() {
+                    self.escaped.insert(at);
+                }
+            }
+            return true;
+        }
+        let Some(dest) = inst.dest else {
+            return false;
+        };
+        if let SsaOp::GetFixedField { object, slot, .. } = &inst.kind
+            && let Some(site) = self.site_of(*object)
+        {
+            read_here.insert(site);
+            self.reads.push(Read {
+                dest,
+                site,
+                slot: *slot,
+            });
+            return true;
+        }
+        if let Some(site) = same_cell(&inst.kind).and_then(|cell| self.site_of(cell)) {
+            self.aliases.insert(dest, site);
+            return true;
+        }
+        false
+    }
+
+    fn of(func: &SsaFunc) -> Self {
+        let mut cells = Self::default();
+        for (at, block) in func.blocks.iter().enumerate() {
+            let mut read_here = FxHashSet::default();
+            for inst in &block.insts {
+                if !cells.born(at, inst) && !cells.touches(at, inst, &mut read_here) {
+                    cells.escaped.extend(inst_uses(&inst.kind));
+                }
+            }
+            match &block.term {
+                Terminator::Return(Some(v)) | Terminator::Throw(v) => {
+                    cells.escaped.insert(*v);
+                }
+                Terminator::Branch {
+                    cond,
+                    then_args,
+                    else_args,
+                    ..
+                } => {
+                    cells.escaped.insert(*cond);
+                    cells.escaped.extend(then_args.iter().chain(else_args));
+                }
+                Terminator::Jump { args, .. } => cells.escaped.extend(args),
+                Terminator::Return(None) | Terminator::Unreachable => {}
+            }
+        }
+        for (alias, site) in &cells.aliases {
+            if cells.escaped.contains(alias) {
+                cells.escaped.insert(*site);
+            }
+        }
+        let escaped = &cells.escaped;
+        cells.sites.retain(|v, _| !escaped.contains(v));
+        cells
+    }
+
+    fn stored(&self, read: &Read) -> Option<Value> {
+        self.sites.get(&read.site)?.stores.get(&read.slot).copied()
+    }
+
+    fn keep_forwardable(&mut self, func: &SsaFunc) {
+        for read in &self.reads {
+            let forwards = self.stored(read).is_some_and(|stored| {
+                let held = func.value_ty(read.dest);
+                func.value_ty(stored) == held || func.slot_of_ty(held) == SlotKind::Dynamic
+            });
+            if !forwards {
+                self.sites.remove(&read.site);
+            }
+        }
+    }
+}
+
 pub fn run(func: &mut SsaFunc) -> bool {
-    let mut sites: FxHashMap<u32, Site> = FxHashMap::default();
-    let mut escaped: FxHashSet<u32> = FxHashSet::default();
-    let mut reads: Vec<(Value, u32, u16)> = Vec::new();
-    let mut sealed: FxHashMap<u32, u32> = FxHashMap::default();
-
-    for (bi, block) in func.blocks.iter().enumerate() {
-        let mut read_here: FxHashSet<u32> = FxHashSet::default();
-        for inst in &block.insts {
-            match (&inst.kind, inst.dest) {
-                (SsaOp::AllocInstance { .. }, Some(d)) => {
-                    sites.insert(
-                        d.0,
-                        Site {
-                            stores: FxHashMap::default(),
-                            store_block: bi,
-                        },
-                    );
-                    continue;
-                }
-                (
-                    SsaOp::SetFixedField {
-                        object,
-                        value,
-                        slot,
-                        ..
-                    },
-                    _,
-                ) if sites.contains_key(&object.0) => {
-                    escaped.insert(value.0);
-                    if let Some(site) = sites.get_mut(&object.0) {
-                        let in_order = site.store_block == bi && !read_here.contains(&object.0);
-                        if !in_order || site.stores.insert(*slot, *value).is_some() {
-                            escaped.insert(object.0);
-                        }
-                    }
-                    continue;
-                }
-                (
-                    SsaOp::CallNativeOp {
-                        object,
-                        args,
-                        op_id,
-                    },
-                    Some(d),
-                ) if *op_id == RuntimeOp::Stamp.id()
-                    && args.len() == 1
-                    && sites.contains_key(&object.0) =>
-                {
-                    sealed.insert(d.0, object.0);
-                    continue;
-                }
-                (SsaOp::Cast { operand }, Some(d)) if sealed.contains_key(&operand.0) => {
-                    let site = sealed[&operand.0];
-                    sealed.insert(d.0, site);
-                    continue;
-                }
-                (SsaOp::GetFixedField { object, slot, .. }, Some(d))
-                    if sites.contains_key(&object.0) =>
-                {
-                    read_here.insert(object.0);
-                    reads.push((d, object.0, *slot));
-                    continue;
-                }
-                _ => {}
-            }
-            for u in inst_uses(&inst.kind) {
-                escaped.insert(u.0);
-            }
-        }
-        match &block.term {
-            Terminator::Return(Some(v)) | Terminator::Throw(v) => {
-                escaped.insert(v.0);
-            }
-            Terminator::Branch {
-                cond,
-                then_args,
-                else_args,
-                ..
-            } => {
-                escaped.insert(cond.0);
-                escaped.extend(then_args.iter().chain(else_args).map(|a| a.0));
-            }
-            Terminator::Jump { args, .. } => escaped.extend(args.iter().map(|a| a.0)),
-            Terminator::Return(_) | Terminator::Unreachable => {}
-        }
-    }
-    for (alias, site) in &sealed {
-        if escaped.contains(alias) {
-            escaped.insert(*site);
-        }
-    }
-    sites.retain(|v, _| !escaped.contains(v));
-
-    let mut forwards: Vec<(Value, Value, u32)> = Vec::new();
-    for &(dest, site, slot) in &reads {
-        let Some(s) = sites.get(&site) else { continue };
-        match s.stores.get(&slot) {
-            Some(&stored) if func.value_ty(stored) == func.value_ty(dest) => {
-                forwards.push((dest, stored, site))
-            }
-            _ => {
-                sites.remove(&site);
-            }
-        }
-    }
-    if sites.is_empty() {
+    let mut cells = Cells::of(func);
+    cells.keep_forwardable(func);
+    if cells.sites.is_empty() {
         return false;
     }
-    let mut to: FxHashMap<Value, Value> = forwards
-        .into_iter()
-        .filter(|(_, _, site)| sites.contains_key(site))
-        .map(|(dest, stored, _)| (dest, stored))
-        .collect();
+
+    let mut to: FxHashMap<Value, Value> = FxHashMap::default();
+    let mut widened: FxHashMap<Value, Value> = FxHashMap::default();
+    for read in &cells.reads {
+        let Some(stored) = cells.stored(read) else {
+            continue;
+        };
+        if func.value_ty(stored) == func.value_ty(read.dest) {
+            to.insert(read.dest, stored);
+        } else {
+            widened.insert(read.dest, stored);
+        }
+    }
+    for block in &mut func.blocks {
+        for inst in &mut block.insts {
+            if let Some(&operand) = inst.dest.as_ref().and_then(|dest| widened.get(dest)) {
+                inst.kind = SsaOp::Cast { operand };
+            }
+        }
+        block.insts.retain(|inst| {
+            let cell = if let SsaOp::SetFixedField { object, .. }
+            | SsaOp::GetFixedField { object, .. } = &inst.kind
+            {
+                Some(*object)
+            } else {
+                inst.dest
+            };
+            cell.and_then(|cell| cells.site_of(cell)).is_none()
+        });
+    }
     let keys: Vec<Value> = to.keys().copied().collect();
     for k in keys {
         let mut v = to[&k];
@@ -137,18 +214,6 @@ pub fn run(func: &mut SsaFunc) -> bool {
     }
     for (dest, stored) in to {
         func.replace_all_uses(dest, stored);
-    }
-    for block in &mut func.blocks {
-        block.insts.retain(|inst| match (&inst.kind, inst.dest) {
-            (SsaOp::AllocInstance { .. }, Some(d)) => !sites.contains_key(&d.0),
-            (SsaOp::SetFixedField { object, .. }, _) | (SsaOp::GetFixedField { object, .. }, _) => {
-                !sites.contains_key(&object.0)
-            }
-            (SsaOp::CallNativeOp { .. } | SsaOp::Cast { .. }, Some(d)) => sealed
-                .get(&d.0)
-                .is_none_or(|site| !sites.contains_key(site)),
-            _ => true,
-        });
     }
     true
 }

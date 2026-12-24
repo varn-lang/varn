@@ -1,0 +1,94 @@
+import { describe, it, expect } from "std:test";
+
+enum Outcome<T> {
+    Done(value: T),
+    Failed(code: int, reason: str)
+}
+
+enum Tree {
+    Leaf,
+    Node(left: Tree, value: int, right: Tree)
+}
+
+function direct(n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i++) {
+        const made: Outcome<int> = Outcome.Done(i)
+        total = total + match (made) {
+            Done(value) => value,
+            Failed(code, _) => code
+        }
+    }
+    return total
+}
+
+function failing(n: int): str {
+    let last = ""
+    for(let i = 0; i < n; i++) {
+        const made: Outcome<int> = Outcome.Failed(i, `reason ${i}`)
+        last = match (made) {
+            Done(value) => `done ${value}`,
+            Failed(code, reason) => `${reason} ${code}`
+        }
+    }
+    return last
+}
+
+function sometimesKept(n: int): Outcome<int>[] {
+    const kept: Outcome<int>[] = []
+    for(let i = 0; i < n; i++) {
+        const made: Outcome<int> = Outcome.Done(i)
+        const value = match (made) {
+            Done(v) => v,
+            Failed(code, _) => code
+        }
+        if(value % 10 == 0) {
+            kept.push(made)
+        }
+    }
+    return kept
+}
+
+function nested(n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i++) {
+        const tree = Tree.Node(Tree.Node(Tree.Leaf, i, Tree.Leaf), 1, Tree.Leaf)
+        total = total + match (tree) {
+            Node(left, value, _) => value + match (left) {
+                Node(_, inner, _) => inner,
+                Leaf => 100
+            },
+            Leaf => 1000
+        }
+    }
+    return total
+}
+
+function chosen(n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i++) {
+        const made: Outcome<int> = i % 2 == 0 ? Outcome.Done(i) : Outcome.Failed(1, "odd")
+        total = total + match (made) {
+            Done(value) => value,
+            Failed(code, _) => code
+        }
+    }
+    return total
+}
+
+await describe("a variant that never leaves its function", async () => {
+    await it("gives back what it was built with", async () => {
+        expect(direct(200)).toBe(19900)
+        expect(failing(200)).toBe("reason 199 199")
+        expect(nested(200)).toBe(20100)
+        expect(chosen(200)).toBe(10000)
+    });
+    await it("still exists when some path keeps it", async () => {
+        const kept = sometimesKept(100)
+        expect(kept.length).toBe(10)
+        expect(match (kept[3]) {
+            Done(value) => value,
+            Failed(code, _) => -code
+        }).toBe(30)
+    });
+});
