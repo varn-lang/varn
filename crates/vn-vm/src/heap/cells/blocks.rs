@@ -125,6 +125,8 @@ pub(super) fn next_free(r: u64) -> *mut u64 {
     (r as usize + vn_types::cell::HEADER_BYTES) as *mut u64
 }
 
+pub(super) const CACHE_LINE: usize = 64;
+
 #[inline(always)]
 pub(super) fn prefetch_cell(addr: u64, cell: usize) {
     #[cfg(target_arch = "x86_64")]
@@ -132,8 +134,8 @@ pub(super) fn prefetch_cell(addr: u64, cell: usize) {
         use std::arch::x86_64::{_mm_prefetch, _MM_HINT_T0};
         unsafe {
             _mm_prefetch(addr as *const i8, _MM_HINT_T0);
-            if cell > 64 {
-                _mm_prefetch((addr + 64) as *const i8, _MM_HINT_T0);
+            if cell > CACHE_LINE {
+                _mm_prefetch((addr + CACHE_LINE as u64) as *const i8, _MM_HINT_T0);
             }
         }
     }

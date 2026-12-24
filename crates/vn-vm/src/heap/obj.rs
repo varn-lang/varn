@@ -65,6 +65,34 @@ impl HeapObj {
         }
     }
 
+    #[inline(always)]
+    pub(crate) fn may_hold_references(&self) -> bool {
+        match self {
+            HeapObj::Str(_)
+            | HeapObj::BigInt(_)
+            | HeapObj::Decimal(_)
+            | HeapObj::Range(_)
+            | HeapObj::NativeFn(..)
+            | HeapObj::FrozenModule(_)
+            | HeapObj::Buffer(_) => false,
+            HeapObj::Module(_)
+            | HeapObj::Array(_)
+            | HeapObj::Tuple(_)
+            | HeapObj::Object(_)
+            | HeapObj::VmClosure(_)
+            | HeapObj::Class(_)
+            | HeapObj::Map(_)
+            | HeapObj::Set(_)
+            | HeapObj::BoundMethod(_)
+            | HeapObj::Spread(_)
+            | HeapObj::Upvalue(_)
+            | HeapObj::EnumVariant(_)
+            | HeapObj::Task(_)
+            | HeapObj::TaskHandle(_)
+            | HeapObj::Generator(_) => true,
+        }
+    }
+
     pub(crate) fn tag(&self) -> vn_core::RuntimeKind {
         use vn_core::RuntimeKind;
         match self {

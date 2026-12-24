@@ -1,4 +1,4 @@
-use super::cells::{CellSpace, SlotState};
+use super::cells::{CellSpace, MarkQueue, SlotState};
 use super::children::for_each_child;
 use super::obj::HeapObj;
 use super::structs::HeapInner;
@@ -14,10 +14,9 @@ impl HeapInner {
         let mark_started = std::time::Instant::now();
         self.young.minor_gc_count += 1;
         let mut work = std::mem::take(&mut self.young.worklist);
-        work.clear();
 
         for &root in roots {
-            CellSpace::mark_young(root, &mut work);
+            work.reach(root, CellSpace::mark_young);
         }
 
         let mut remembered = std::mem::take(&mut self.young.remembered);
@@ -47,7 +46,7 @@ impl HeapInner {
             if self.cells.state(parent) == SlotState::Free {
                 continue;
             }
-            CellSpace::mark_young(child, &mut work);
+            work.reach(child, CellSpace::mark_young);
         }
 
         let cells = std::mem::take(&mut self.young_cells);
@@ -59,7 +58,7 @@ impl HeapInner {
             lazy.trace_values(&mut |v| mark_young_value(v, &mut work));
         }
 
-        while let Some(r) = work.pop() {
+        while let Some(r) = work.next(CellSpace::mark_young) {
             self.mark_children(r, &mut work);
         }
         self.young.worklist = work;
@@ -143,17 +142,17 @@ impl HeapInner {
         }
     }
 
-    fn mark_children(&self, r: HeapRef, work: &mut Vec<HeapRef>) {
+    fn mark_children(&self, r: HeapRef, work: &mut MarkQueue) {
         for_each_child(
             &self.cells,
             r,
             &self.identity_index,
             Some(self.young.minor_gc_count as u32),
-            &mut |child| CellSpace::mark_young(child, work),
+            &mut |child| work.reach(child, CellSpace::mark_young),
         );
     }
 
-    fn trace_children(&self, r: HeapRef, work: &mut Vec<HeapRef>) -> bool {
+    fn trace_children(&self, r: HeapRef, work: &mut MarkQueue) -> bool {
         if !CellSpace::take_traced(r) {
             return false;
         }
@@ -167,7 +166,7 @@ impl HeapInner {
                 if self.is_young(VmValue::from_heap(child)) {
                     young = true;
                 }
-                CellSpace::mark_young(child, work);
+                work.reach(child, CellSpace::mark_young);
             },
         );
         young
@@ -203,7 +202,8 @@ impl HeapInner {
         let mut bytes = 0u64;
         let mut survivors = std::mem::take(&mut self.young.survivors);
         let mut next_survivors: Vec<HeapRef> = Vec::with_capacity(survivors.len());
-        for &r in &born {
+        for (i, &r) in born.iter().enumerate() {
+            CellSpace::expect_soon(&born, i);
             bytes += self.cells.cell_bytes(r);
             if self.verify_gc && self.cells.state(r) != SlotState::Young {
                 panic!(
@@ -226,7 +226,8 @@ impl HeapInner {
                 self.release_young(r);
             }
         }
-        for &r in &survivors {
+        for (i, &r) in survivors.iter().enumerate() {
+            CellSpace::expect_soon(&survivors, i);
             if CellSpace::is_minor_marked(r) {
                 self.young.minor_gc_promoted += 1;
                 CellSpace::set_state_raw(r, SlotState::Old);
@@ -256,8 +257,8 @@ impl HeapInner {
 }
 
 #[inline]
-fn mark_young_value(v: VmValue, work: &mut Vec<HeapRef>) {
+fn mark_young_value(v: VmValue, work: &mut MarkQueue) {
     if v.is_heap() {
-        CellSpace::mark_young(v.as_heap(), work);
+        work.reach(v.as_heap(), CellSpace::mark_young);
     }
 }

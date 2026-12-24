@@ -1,3 +1,4 @@
+use super::cells::MarkQueue;
 use vn_types::HeapRef;
 
 pub struct YoungGen {
@@ -8,7 +9,7 @@ pub struct YoungGen {
     pub(crate) survivors: Vec<HeapRef>,
     pub(crate) remembered: Vec<HeapRef>,
     pub(crate) edges: Vec<(HeapRef, HeapRef)>,
-    pub(super) worklist: Vec<HeapRef>,
+    pub(super) worklist: MarkQueue,
     pub(crate) retired: u64,
     pub minor_gc_count: u64,
     pub minor_gc_promoted: u64,
@@ -24,7 +25,7 @@ impl YoungGen {
             survivors: Vec::new(),
             remembered: Vec::new(),
             edges: Vec::new(),
-            worklist: Vec::new(),
+            worklist: MarkQueue::default(),
             retired: 0,
             minor_gc_count: 0,
             minor_gc_promoted: 0,

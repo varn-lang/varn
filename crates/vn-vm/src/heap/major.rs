@@ -7,17 +7,12 @@ impl HeapInner {
         let mark_started = std::time::Instant::now();
         self.cells.clear_stale_marks();
         let mut work = std::mem::take(&mut self.major_work);
-        work.clear();
         for &root in roots {
-            if self.cells.mark_major(root) {
-                work.push(root);
-            }
+            work.reach(root, |r| self.cells.mark_major(r));
         }
-        while let Some(r) = work.pop() {
+        while let Some(r) = work.next(|r| self.cells.mark_major(r)) {
             for_each_child(&self.cells, r, &self.identity_index, None, &mut |child| {
-                if self.cells.mark_major(child) {
-                    work.push(child);
-                }
+                work.reach(child, |r| self.cells.mark_major(r));
             });
         }
         self.major_work = work;

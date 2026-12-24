@@ -7,6 +7,7 @@ mod stats;
 mod sweep;
 mod typed;
 
+pub(crate) use mark::MarkQueue;
 pub(crate) use typed::{INLINE_ARRAY_MAX, MAP_INLINE_MAX, MIN_INLINE_MAP_ENTRIES};
 
 use super::obj::HeapObj;
@@ -66,7 +67,10 @@ impl SlotState {
 }
 
 #[inline(always)]
-fn instance_has_references(r: HeapRef) -> bool {
+fn has_references(r: HeapRef) -> bool {
+    if header(r).kind != vn_types::cell::CELL_KIND_INSTANCE {
+        return unsafe { &*body::<HeapObj>(r) }.may_hold_references();
+    }
     let inst = unsafe {
         vn_types::value::InstanceRef::from_data_ptr(
             (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8,
