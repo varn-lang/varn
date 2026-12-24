@@ -17,6 +17,11 @@ pub struct OrderedTable<V: Copy> {
     live: u32,
 }
 
+#[inline(always)]
+fn is_live<V>(entry: &(MapKey, V)) -> bool {
+    entry.0 .0.raw_tag() != TOMBSTONE.0.raw_tag()
+}
+
 impl<V: Copy> Default for OrderedTable<V> {
     #[inline(always)]
     fn default() -> Self {
@@ -147,8 +152,7 @@ impl<V: Copy> OrderedTable<V> {
     }
 
     fn compact(&mut self) {
-        self.entries
-            .edit(|entries| entries.retain(|e| e.0 != TOMBSTONE));
+        self.entries.edit(|entries| entries.retain(is_live));
         if self.index.is_some() || self.entries.len() > LINEAR_MAX {
             self.rebuild_index();
         }
@@ -157,7 +161,7 @@ impl<V: Copy> OrderedTable<V> {
     fn rebuild_index(&mut self) {
         let mut index = FxHashMap::with_capacity_and_hasher(self.entries.len(), Default::default());
         for (pos, e) in self.entries.iter().enumerate() {
-            if e.0 != TOMBSTONE {
+            if is_live(e) {
                 index.insert(e.0, pos as u32);
             }
         }
@@ -187,7 +191,7 @@ impl<V: Copy> OrderedTable<V> {
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> + '_ {
         self.entries
             .iter_mut()
-            .filter(|e| e.0 != TOMBSTONE)
+            .filter(|e| is_live(e))
             .map(|e| &mut e.1)
     }
 
@@ -196,7 +200,7 @@ impl<V: Copy> OrderedTable<V> {
         self.live = 0;
         let all = self.entries.as_slice().to_vec();
         self.entries.clear();
-        all.into_iter().filter(|e| e.0 != TOMBSTONE)
+        all.into_iter().filter(is_live)
     }
 }
 
@@ -210,7 +214,7 @@ impl<'a, V: Copy> Iterator for Live<'a, V> {
 
     #[inline]
     fn next(&mut self) -> Option<Self::Item> {
-        let e = self.inner.find(|e| e.0 != TOMBSTONE)?;
+        let e = self.inner.find(|e| is_live(e))?;
         self.left -= 1;
         Some(e)
     }
