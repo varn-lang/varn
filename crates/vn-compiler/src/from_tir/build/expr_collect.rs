@@ -3,6 +3,7 @@ use crate::ssa::ir::Value;
 use vn_tir::TirExpr;
 use vn_tir::TirExprKind;
 use vn_tir::{BackendTy, DynReason};
+use vn_types::mir::{MirTy, RefShape};
 use vn_types::ssa::SsaOp;
 
 const ARRAY_CHUNK: usize = 64;
@@ -124,7 +125,7 @@ impl<'m> Builder<'m> {
                 .enumerate()
                 .map(|(at, el)| self.array_element(el, ty, at))
                 .collect::<Result<Vec<_>>>()?;
-            let storage = self.array_storage(ty, &elements);
+            let storage = self.array_storage(ty);
             Ok(self.emit(SsaOp::BuildArray { elements, storage }, ty))
         }
     }
@@ -189,57 +190,21 @@ impl<'m> Builder<'m> {
         storage.is_narrow().then_some(storage)
     }
 
-    pub(super) fn array_storage(&self, ty: BackendTy, elements: &[Value]) -> vn_core::ArrayStorage {
-        use vn_core::ArrayStorage;
-        let BackendTy::Array(element_id) = ty else {
-            return ArrayStorage::Boxed;
-        };
-        if !self.tir.types.contains(element_id) {
-            return ArrayStorage::Boxed;
-        }
-        let element = self.tir.types.get(element_id);
-        let exact = elements.iter().all(|e| self.value_ty(*e) == element);
-        match element {
-            BackendTy::Num(kind) if exact => ArrayStorage::of_num(kind),
-            BackendTy::Char if exact => ArrayStorage::Char,
-            BackendTy::Bool if exact => ArrayStorage::Bool,
-            BackendTy::Class(..)
-            | BackendTy::Array(_)
-            | BackendTy::Map(_, _)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Tuple(_)
-                if exact =>
-            {
-                ArrayStorage::Ref
-            }
-            BackendTy::Unique(..)
-            | BackendTy::Literal(_)
-            | BackendTy::Num(_)
-            | BackendTy::Bool
-            | BackendTy::Char
-            | BackendTy::Str
-            | BackendTy::Bytes
-            | BackendTy::Decimal
-            | BackendTy::BigInt
-            | BackendTy::Class(..)
-            | BackendTy::Record(_)
-            | BackendTy::Array(_)
-            | BackendTy::Map(_, _)
-            | BackendTy::Set(_)
-            | BackendTy::Range(_)
-            | BackendTy::Task(_)
-            | BackendTy::GeneratorCursor(_)
-            | BackendTy::AsyncGeneratorCursor(_)
-            | BackendTy::ClassObject(_)
-            | BackendTy::TaskHandle(_)
-            | BackendTy::Tuple(_)
-            | BackendTy::Enum(..)
-            | BackendTy::Fn(_)
-            | BackendTy::Nullable(_)
-            | BackendTy::Void
-            | BackendTy::Never
-            | BackendTy::Dynamic(_) => ArrayStorage::Boxed,
+    pub(super) fn array_storage(&self, ty: BackendTy) -> vn_core::ArrayStorage {
+        match crate::mir::mir_ty(ty, &self.tir.types, |id| self.tir.types.is_plain_enum(id)) {
+            MirTy::Ref {
+                shape: RefShape::Array(storage),
+                ..
+            } => storage,
+            MirTy::Ref { .. }
+            | MirTy::Int(_)
+            | MirTy::Float(_)
+            | MirTy::Bool
+            | MirTy::Char
+            | MirTy::Variant
+            | MirTy::Text { .. }
+            | MirTy::View(_)
+            | MirTy::Boxed => vn_core::ArrayStorage::Boxed,
         }
     }
 

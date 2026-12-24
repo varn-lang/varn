@@ -157,7 +157,7 @@ impl<'m> Builder<'m> {
         }
         let collected = match shape {
             Shape::Collect | Shape::Select => {
-                let storage = self.array_storage(ty, &[]);
+                let storage = self.array_storage(ty);
                 let out = self.emit(
                     SsaOp::BuildArray {
                         elements: Vec::new(),

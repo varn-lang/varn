@@ -14,6 +14,7 @@ mod lower;
 mod promote;
 mod ranges;
 mod ty;
+pub(crate) use ty::mir_ty;
 mod verify;
 mod views;
 mod why_not;
@@ -160,7 +161,7 @@ pub(crate) fn project(
         .values
         .iter()
         .map(|v| MirValue {
-            ty: ty::mir_ty(v.ty, types, |id| ssa.plain_enums.contains(&id.0)),
+            ty: mir_ty(v.ty, types, |id| ssa.plain_enums.contains(&id.0)),
         })
         .collect();
 
