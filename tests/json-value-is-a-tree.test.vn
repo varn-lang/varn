@@ -7,6 +7,7 @@ function kind(value: JsonValue): str {
         JsonValue.Null => "null",
         JsonValue.Bool(_) => "bool",
         JsonValue.Int(_) => "int",
+        JsonValue.BigInt(_) => "bigint",
         JsonValue.Float(_) => "float",
         JsonValue.Str(_) => "str",
         JsonValue.Array(_) => "array",
@@ -29,9 +30,9 @@ function depth(value: JsonValue): int {
     return match (value) {
         JsonValue.Array(items) => 1 + deepest(items),
         JsonValue.Object(entries) => 1 + deepest(entries.values()),
-        JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(
+        JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
             _,
-        ) => 0,
+        ) | JsonValue.Float(_) | JsonValue.Str(_) => 0,
     };
 }
 
@@ -71,6 +72,16 @@ await describe("Json.parseValue reads text into an immutable tree", async () => 
     await it("the numbers keep their kind and their exact value", async () => {
         expect(Json.parseValue("9007199254740993").asInt()).toBe(9007199254740993);
         expect(Json.parseValue("1.0").asFloat()).toBe(1.0);
+    });
+
+    await it("an integer beyond int is read whole", async () => {
+        const text = "[9223372036854775807,9223372036854775808,-123456789012345678901234567890]";
+        const tree = Json.parseValue(text);
+        expect(kind(tree.at(0) ?? JsonValue.Null)).toBe("int");
+        expect(kind(tree.at(1) ?? JsonValue.Null)).toBe("bigint");
+        expect(tree.at(1)?.asInt() == null).toBe(true);
+        expect((tree.at(2)?.asBigInt() ?? 0n).toString()).toBe("-123456789012345678901234567890");
+        expect(Json.stringify(tree)).toBe(text);
     });
 
     await it("a tree stringifies back to the text it came from", async () => {

@@ -4,6 +4,7 @@ export enum JsonValue {
     Null
     Bool(value: bool)
     Int(value: int)
+    BigInt(value: bigint)
     Float(value: float)
     Str(value: str)
     Array(items: readonly JsonValue[])
@@ -12,86 +13,95 @@ export enum JsonValue {
     get(key: str): JsonValue? {
         return match (this) {
             JsonValue.Object(entries) => entries.get(key),
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
                 _,
-            ) | JsonValue.Str(_) | JsonValue.Array(_) => null,
+            ) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) => null,
         };
     }
 
     at(index: int): JsonValue? {
         return match (this) {
             JsonValue.Array(items) => index >= 0 && index < items.length ? items[index] : null,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
                 _,
-            ) | JsonValue.Str(_) | JsonValue.Object(_) => null,
+            ) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Object(_) => null,
         };
     }
 
     asBool(): bool? {
         return match (this) {
             JsonValue.Bool(value) => value,
-            JsonValue.Null | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(
+            JsonValue.Null | JsonValue.Int(_) | JsonValue.BigInt(_) | JsonValue.Float(
                 _,
-            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asInt(): int? {
         return match (this) {
             JsonValue.Int(value) => value,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Float(_) | JsonValue.Str(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.BigInt(_) | JsonValue.Float(
                 _,
-            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+        };
+    }
+
+    asBigInt(): bigint? {
+        return match (this) {
+            JsonValue.BigInt(value) => value,
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+                _,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asFloat(): float? {
         return match (this) {
             JsonValue.Float(value) => value,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Str(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
                 _,
-            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asStr(): str? {
         return match (this) {
             JsonValue.Str(value) => value,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
                 _,
-            ) | JsonValue.Array(_) | JsonValue.Object(_) => null,
+            ) | JsonValue.Float(_) | JsonValue.Array(_) | JsonValue.Object(_) => null,
         };
     }
 
     asArray(): (readonly JsonValue[])? {
         return match (this) {
             JsonValue.Array(items) => items,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
                 _,
-            ) | JsonValue.Str(_) | JsonValue.Object(_) => null,
+            ) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Object(_) => null,
         };
     }
 
     asObject(): ReadonlyMap<str, JsonValue>? {
         return match (this) {
             JsonValue.Object(entries) => entries,
-            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(
+            JsonValue.Null | JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(
                 _,
-            ) | JsonValue.Str(_) | JsonValue.Array(_) => null,
+            ) | JsonValue.Float(_) | JsonValue.Str(_) | JsonValue.Array(_) => null,
         };
     }
 
     isNull(): bool {
         return match (this) {
             JsonValue.Null => true,
-            JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.Float(_) | JsonValue.Str(
+            JsonValue.Bool(_) | JsonValue.Int(_) | JsonValue.BigInt(_) | JsonValue.Float(
                 _,
-            ) | JsonValue.Array(_) | JsonValue.Object(_) => false,
+            ) | JsonValue.Str(_) | JsonValue.Array(_) | JsonValue.Object(_) => false,
         };
     }
 }
 
-type RawJson = int | float | str | bool | null | RawJson[] | Map<str, RawJson>;
+type RawJson = int | bigint | float | str | bool | null | RawJson[] | Map<str, RawJson>;
 
 function treeOf(raw: RawJson): JsonValue {
     if(raw == null) {
@@ -102,6 +112,9 @@ function treeOf(raw: RawJson): JsonValue {
     }
     if(raw is int) {
         return JsonValue.Int(raw);
+    }
+    if(raw is bigint) {
+        return JsonValue.BigInt(raw);
     }
     if(raw is float) {
         return JsonValue.Float(raw);
@@ -128,6 +141,7 @@ function rawOf(tree: JsonValue): RawJson {
         JsonValue.Null => null,
         JsonValue.Bool(value) => value,
         JsonValue.Int(value) => value,
+        JsonValue.BigInt(value) => value,
         JsonValue.Float(value) => value,
         JsonValue.Str(value) => value,
         JsonValue.Array(items) => items.map((item: JsonValue): RawJson => rawOf(item)),
