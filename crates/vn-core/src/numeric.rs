@@ -102,42 +102,53 @@ pub fn fixed_digits(digits: Option<i64>) -> Option<usize> {
     }
 }
 
+fn exact_decimals(x: f64) -> usize {
+    const MANTISSA_BITS: u32 = f64::MANTISSA_DIGITS - 1;
+    const UNIT_EXPONENT: i64 = 1075;
+    let bits = x.to_bits();
+    let exponent = (bits >> MANTISSA_BITS & 0x7FF) as i64;
+    let fraction = bits & ((1 << MANTISSA_BITS) - 1);
+    let mantissa = fraction | u64::from(exponent != 0) << MANTISSA_BITS;
+    if mantissa == 0 {
+        return 0;
+    }
+    let scale = exponent.max(1) - UNIT_EXPONENT + i64::from(mantissa.trailing_zeros());
+    scale.min(0).unsigned_abs() as usize
+}
+
 pub fn float_to_fixed(x: f64, digits: usize) -> String {
     if !x.is_finite() {
         return crate::float_to_string(x);
     }
-    let exact = format!("{:.1100}", x.abs());
-    let (whole, fraction) = exact.split_once('.').unwrap_or((exact.as_str(), ""));
-    let mut kept: Vec<u8> = whole.bytes().chain(fraction.bytes().take(digits)).collect();
-    let round_up = fraction.as_bytes().get(digits).is_some_and(|d| *d >= b'5');
-    if round_up {
-        let mut at = kept.len();
-        loop {
-            if at == 0 {
-                kept.insert(0, b'1');
-                break;
-            }
-            at -= 1;
-            if kept[at] == b'9' {
-                kept[at] = b'0';
-            } else {
-                kept[at] += 1;
-                break;
-            }
+    let x = if x == 0.0 { 0.0 } else { x };
+    if exact_decimals(x) == digits + 1 {
+        return tie_away_from_zero(x, digits);
+    }
+    format!("{x:.digits$}")
+}
+
+fn tie_away_from_zero(x: f64, digits: usize) -> String {
+    let mut out = format!("{:.*}", digits + 1, x).into_bytes();
+    out.pop();
+    if digits == 0 {
+        out.pop();
+    }
+    let first = usize::from(x < 0.0);
+    let carried = out[first..].iter_mut().rev().all(|digit| match *digit {
+        b'.' => true,
+        b'9' => {
+            *digit = b'0';
+            true
         }
+        _ => {
+            *digit += 1;
+            false
+        }
+    });
+    if carried {
+        out.insert(first, b'1');
     }
-    let point = kept.len() - digits;
-    let (int_part, frac_part) = kept.split_at(point);
-    let mut out = String::new();
-    if x.is_sign_negative() && x != 0.0 {
-        out.push('-');
-    }
-    out.push_str(std::str::from_utf8(int_part).unwrap_or("0"));
-    if digits > 0 {
-        out.push('.');
-        out.push_str(std::str::from_utf8(frac_part).unwrap_or(""));
-    }
-    out
+    out.into_iter().map(char::from).collect()
 }
 
 pub const MAX_ALLOC_BYTES: usize = 1 << 31;

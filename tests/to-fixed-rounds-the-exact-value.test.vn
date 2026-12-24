@@ -1,0 +1,24 @@
+import { describe, it, expect } from "std:test";
+
+await describe("toFixed", async () => {
+    await it("toFixed rounds the exact value, ties away from zero", async () => {
+        expect((1.005).toFixed(2)).toBe("1.00");
+        expect((2.5).toFixed(0)).toBe("3");
+        expect((-2.5).toFixed(0)).toBe("-3");
+        expect((0.5).toFixed(0)).toBe("1");
+        expect((1.5).toFixed(0)).toBe("2");
+        expect((0.125).toFixed(2)).toBe("0.13");
+        expect((-0.125).toFixed(2)).toBe("-0.13");
+        expect((9.5).toFixed(0)).toBe("10");
+        expect((99.875).toFixed(2)).toBe("99.88");
+        expect((9.96875).toFixed(4)).toBe("9.9688");
+        expect((999.5).toFixed(0)).toBe("1000");
+        expect((-0.001).toFixed(2)).toBe("-0.00");
+        expect((-0.0).toFixed(1)).toBe("0.0");
+        expect((0.1).toFixed(20)).toBe("0.10000000000000000555");
+        expect((1e21).toFixed(2)).toBe("1000000000000000000000.00");
+        expect((1125899906842624.25).toFixed(1)).toBe("1125899906842624.3");
+        expect((5e-324).toFixed(3)).toBe("0.000");
+        expect((3.0).toFixed(3)).toBe("3.000");
+    });
+});
