@@ -44,7 +44,20 @@ pub fn csv_delimiter(delimiter: &str) -> Result<u8, crate::NativeError> {
 
 #[inline]
 pub fn find_bytes(haystack: &str, needle: &str) -> Option<usize> {
-    memchr::memmem::find(haystack.as_bytes(), needle.as_bytes())
+    const FALSE_STARTS: usize = 8;
+    let (haystack, needle) = (haystack.as_bytes(), needle.as_bytes());
+    let Some((&first, rest)) = needle.split_first() else {
+        return Some(0);
+    };
+    let mut from = 0;
+    for _ in 0..FALSE_STARTS {
+        let at = from + memchr::memchr(first, haystack.get(from..)?)?;
+        from = at + 1;
+        if haystack[from..].starts_with(rest) {
+            return Some(at);
+        }
+    }
+    memchr::memmem::find(&haystack[from..], needle).map(|at| from + at)
 }
 
 #[inline]
@@ -95,8 +108,7 @@ pub fn char_index_of(haystack: &str, needle: &str) -> Option<usize> {
     if needle.is_empty() {
         return Some(0);
     }
-    let ascii = haystack.is_ascii();
-    find_bytes(haystack, needle).map(|b| byte_to_char_idx(haystack, ascii, b) as usize)
+    find_bytes(haystack, needle).map(|at| char_len(&haystack[..at], haystack[..at].is_ascii()))
 }
 
 pub fn char_last_index_of(haystack: &str, needle: &str) -> Option<usize> {

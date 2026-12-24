@@ -1,0 +1,16 @@
+import { describe, it, expect } from "std:test";
+
+await describe("searching a text", async () => {
+    await it("indexOf finds the first place after many false starts", async () => {
+        expect("aaaaaaaaaaaaaaaaaaaaaaaab".indexOf("ab")).toBe(23);
+        expect("aaaaaaaaaaaaaaaaaaaaaaaab".indexOf("b")).toBe(24);
+        expect("aaaaaaaaaaaaaaaaaaaaaaaa".indexOf("ab")).toBe(null);
+        expect("ababababababababababababac".indexOf("ac")).toBe(24);
+        expect("ñandú y más".indexOf("más")).toBe(8);
+        expect("abc".indexOf("abcd")).toBe(null);
+        expect("abc".indexOf("")).toBe(0);
+        expect("".indexOf("a")).toBe(null);
+        expect("abcabc".includes("cab")).toBe(true);
+        expect("abcabc".includes("cb")).toBe(false);
+    });
+});
