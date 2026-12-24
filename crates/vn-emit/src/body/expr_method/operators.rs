@@ -19,7 +19,8 @@ impl<'a> FnEmitter<'a> {
             .iter()
             .map(|v| (v.name.clone(), v.tag))
             .collect();
-        let result_ty = BackendTy::Nullable(self.tt.intern(recv.ty));
+        let variant_ty = BackendTy::enumeration(id);
+        let result_ty = BackendTy::Nullable(self.tt.intern(variant_ty));
         let raw = self.pin(raw);
         let mut chosen = TirExpr {
             kind: TirExprKind::NullLit,
@@ -43,7 +44,7 @@ impl<'a> FnEmitter<'a> {
                     object: Box::new(recv.clone()),
                     name: variant,
                 },
-                ty: recv.ty,
+                ty: variant_ty,
                 res: Resolution::EnumVariant { enum_id: id, tag },
                 span,
             };

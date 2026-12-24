@@ -123,17 +123,21 @@ pub(super) fn check_field(
         Resolution::StaticField(slot) => {
             let info = match object.ty.non_nullable(&m.types) {
                 BackendTy::ClassObject(instance) => {
-                    let BackendTy::Class(c, _) = m.types.get(instance) else {
+                    let held = m.types.get(instance);
+                    if let BackendTy::Enum(id, _) = held {
+                        m.enum_info(id).and_then(|ei| ei.static_at(*slot))
+                    } else if let BackendTy::Class(c, _) = held {
+                        m.class(c).and_then(|ci| ci.static_at(*slot))
+                    } else {
                         errors.push(VerifyError::new(
                             format!("static field slot {slot} on a class object of no known class"),
                             e.span,
                         ));
                         return;
-                    };
-                    m.class(c).and_then(|ci| ci.static_at(*slot))
+                    }
                 }
-                BackendTy::Enum(id, _) => m.enum_info(id).and_then(|ei| ei.static_at(*slot)),
-                BackendTy::Unique(..)
+                BackendTy::Enum(..)
+                | BackendTy::Unique(..)
                 | BackendTy::Literal(_)
                 | BackendTy::Num(_)
                 | BackendTy::Bool

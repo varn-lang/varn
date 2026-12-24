@@ -23,6 +23,10 @@ impl<'a> FnEmitter<'a> {
             && matches!(self.locals[id.0 as usize], BackendTy::Record(_))
         {
             self.locals[id.0 as usize]
+        } else if let Resolution::GlobalSlot(slot) = res
+            && let Some(&enum_id) = self.m.enum_objects.get(&slot)
+        {
+            BackendTy::ClassObject(self.tt.intern(BackendTy::enumeration(enum_id)))
         } else {
             ty
         };
