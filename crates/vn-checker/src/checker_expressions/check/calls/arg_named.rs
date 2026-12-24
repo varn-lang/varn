@@ -227,16 +227,7 @@ impl<'r> Checker<'r> {
             Ok(super::arg_validation::Supplied::Some(_, element)) => element.into_iter().collect(),
             Err(given) if given.is_error() => return false,
             Err(given) => {
-                let given = given.display(&self.ty_table, &bind.interner);
-                self.emit(
-                    Diagnostic::error(
-                        ErrorCode::TypeMismatch,
-                        format!(
-                            "spread argument must be an array, tuple, Set, Map, string or Range, got '{given}': lazy iterators use `for ... of` or toArray()"
-                        ),
-                    )
-                    .with_range(*range),
-                );
+                self.reject_spread(given, *range, bind);
                 return true;
             }
         };

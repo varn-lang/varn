@@ -129,17 +129,8 @@ impl<'r> Checker<'r> {
                     known_count = false;
                     supplied.push((ty, inner, expr, !ty.is_error()));
                 }
-                Err(arg_ty) => {
-                    self.emit(
-                        Diagnostic::error(
-                            ErrorCode::TypeMismatch,
-                            format!(
-                                "spread argument must be an array, tuple, Set, Map, string or Range, got '{}': lazy iterators use `for ... of` or toArray()",
-                                arg_ty.display(&self.ty_table, &bind.interner)
-                            ),
-                        )
-                        .with_range(*range),
-                    );
+                Err(given) => {
+                    self.reject_spread(given, *range, bind);
                     return (true, None);
                 }
             }
@@ -259,6 +250,34 @@ impl<'r> Checker<'r> {
                 Err(arg_ty)
             }
         }
+    }
+}
+
+impl Checker<'_> {
+    pub(in crate::checker_expressions) fn reject_spread(
+        &mut self,
+        given: Type,
+        range: SourceRange,
+        bind: &BindResult,
+    ) {
+        let to_array = vn_core::MemberKey::ToArray.name();
+        let hint = if self.find_member_info(&given, to_array, bind).is_some() {
+            format!(": copy its elements with `{to_array}()`")
+        } else if self.for_of_element(given, false, bind).is_some() {
+            ": walk it with `for ... of`".to_string()
+        } else {
+            String::new()
+        };
+        let given = given.display(&self.ty_table, &bind.interner);
+        self.emit(
+            Diagnostic::error(
+                ErrorCode::TypeMismatch,
+                format!(
+                    "spread needs an array, tuple, Set, Map, string or Range, got '{given}'{hint}"
+                ),
+            )
+            .with_range(range),
+        );
     }
 }
 

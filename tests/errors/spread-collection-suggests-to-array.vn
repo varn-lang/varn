@@ -1,0 +1,4 @@
+// expect: error[got 'Stack<int>': copy its elements with `toArray()`]
+import { Stack } from "std:collections";
+function count(...n: int[]): int { return n.length }
+const total = count(...new Stack<int>())

@@ -167,16 +167,7 @@ impl<'r> Checker<'r> {
                     }
                     let spread = vn_core::ast::Arg::Spread(*e);
                     if let Err(given) = self.infer_arg_type(rec, &spread, bind) {
-                        self.emit(
-                            Diagnostic::error(
-                                ErrorCode::TypeMismatch,
-                                format!(
-                                    "spread needs an array, tuple, Set, Map, string or Range, got '{}': lazy iterators use `for ... of` or toArray()",
-                                    given.display(&self.ty_table, &bind.interner)
-                                ),
-                            )
-                            .with_range(self.ast_arena.expr(*e).range),
-                        );
+                        self.reject_spread(given, self.ast_arena.expr(*e).range, bind);
                     }
                 }
                 ArrayEl::Hole => {
