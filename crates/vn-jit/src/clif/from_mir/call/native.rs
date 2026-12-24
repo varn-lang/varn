@@ -25,8 +25,8 @@ pub(crate) fn emit_call_native_op(
     }
     let receiver = heap::boxed_value(b, ctx, values, object)?;
     if args.len() == 1 && op_id == vn_core::runtime_ops::RuntimeOp::Stamp.id() {
-        let (_, token_payload) = heap::boxed_parts(b, ctx, values, args[0])?;
-        return Ok(emit_stamp(b, receiver, token_payload));
+        let (token_tag, token_payload) = heap::boxed_parts(b, ctx, values, args[0])?;
+        return emit_stamp(b, ctx, receiver, (token_tag, token_payload));
     }
     if args.len() <= 1 && op_id == vn_core::op_id::KnownOp::GeneratorResume.id() {
         return emit_generator_resume(b, ctx, receiver);

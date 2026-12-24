@@ -103,3 +103,22 @@ pub(crate) extern "C" fn jit_convert(ctx: *mut ExecCtx, conv: u64, tag: u64, pay
         }
     }
 }
+
+#[vn_macros::jit_slow(field = "stamp")]
+pub(crate) extern "C" fn jit_stamp(
+    ctx: *mut ExecCtx,
+    v_tag: u64,
+    v_payload: u64,
+    token_tag: u64,
+    token_payload: u64,
+) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let value = VmValue::from_raw_parts(v_tag, v_payload);
+        let token = VmValue::from_raw_parts(token_tag, token_payload);
+        match vn_types::Boundary::stamp(ctx_ref, value, token) {
+            Ok(stamped) => ctx_ref.jit.native_result = stamped,
+            Err(e) => super::construct::jit_propagate_error(ctx_ref, e.into()),
+        }
+    }
+}

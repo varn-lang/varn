@@ -182,54 +182,111 @@ pub(super) fn emit_generator_resume(
     ))
 }
 
-pub(super) fn emit_stamp(b: &mut FunctionBuilder, value: Value, token: Value) -> Value {
+pub(super) fn emit_stamp(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    value: Value,
+    token: (Value, Value),
+) -> Result<Value, String> {
     use cranelift_codegen::ir::condcodes::IntCC;
     use cranelift_codegen::ir::MemFlagsData;
+    let trusted = MemFlagsData::trusted();
+    let (token_tag, token_id) = token;
     let (tag, cell) = b.ins().isplit(value);
-    let kind = b.ins().band_imm_u(tag, 0xff);
-    let carries_mask = b.ins().iconst(types::I64, STAMPABLE_KINDS as i64);
-    let kind_bit = b.ins().ushr(carries_mask, kind);
-    let kind_bit = b.ins().band_imm_u(kind_bit, 1);
-    let carries = b.ins().icmp_imm_u(IntCC::NotEqual, kind_bit, 0);
-    let in_range = b.ins().icmp_imm_u(IntCC::UnsignedLessThan, kind, 64);
-    let carries = b.ins().band(carries, in_range);
-    let identity = b
+    let kind = b
         .ins()
         .band_imm_u(tag, vn_types::vm_value::KIND_MASK as i64);
+    let scalar_block = b.create_block();
+    let other_block = b.create_block();
+    let owned_block = b.create_block();
+    let write_block = b.create_block();
+    let shared_block = b.create_block();
+    let done_block = b.create_block();
+    b.append_block_param(done_block, types::I128);
+
+    let carries_mask = b.ins().iconst(types::I64, STAMPABLE_KINDS as i64);
+    let kind_bit = b.ins().ushr(carries_mask, kind);
+    let carries = b.ins().band_imm_u(kind_bit, 1);
+    b.ins().brif(carries, scalar_block, &[], other_block, &[]);
+
+    b.switch_to_block(scalar_block);
     let wide_id = b
         .ins()
-        .ishl_imm_u(token, i64::from(vn_types::vm_value::TYPE_SHIFT));
-    let typed_tag = b.ins().bor(identity, wide_id);
-    let stamped_tag = b.ins().select(carries, typed_tag, tag);
+        .ishl_imm_u(token_id, i64::from(vn_types::vm_value::TYPE_SHIFT));
+    let typed_tag = b.ins().bor(kind, wide_id);
+    let stamped = b.ins().iconcat(typed_tag, cell);
+    b.ins().jump(done_block, &[stamped.into()]);
+
+    b.switch_to_block(other_block);
     let is_heap = b
         .ins()
         .icmp_imm_u(IntCC::Equal, kind, vn_types::vm_value::KIND_HEAP as i64);
-    let held_block = b.create_block();
-    let write_block = b.create_block();
-    let done_block = b.create_block();
-    b.ins().brif(is_heap, held_block, &[], done_block, &[]);
+    let heap_block = b.create_block();
+    let bare_block = b.create_block();
+    b.ins().brif(is_heap, heap_block, &[], bare_block, &[]);
 
-    b.switch_to_block(held_block);
+    b.switch_to_block(bare_block);
+    let is_short_text = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, kind, vn_types::vm_value::KIND_SSO as i64);
+    b.ins().brif(
+        is_short_text,
+        shared_block,
+        &[],
+        done_block,
+        &[value.into()],
+    );
+
+    b.switch_to_block(heap_block);
+    let cell_kind = b.ins().uload8(
+        types::I64,
+        trusted,
+        cell,
+        vn_types::cell::HEADER_KIND_OFF as i32,
+    );
+    let is_text = b.ins().icmp_imm_u(
+        IntCC::Equal,
+        cell_kind,
+        ctx.helpers.array_layout.str_tag as i64,
+    );
+    let is_variant = b.ins().icmp_imm_u(
+        IntCC::Equal,
+        cell_kind,
+        ctx.helpers.array_layout.variant_tag as i64,
+    );
+    let may_be_shared = b.ins().bor(is_text, is_variant);
+    b.ins()
+        .brif(may_be_shared, shared_block, &[], owned_block, &[]);
+
+    b.switch_to_block(owned_block);
     let held = b.ins().load(
         types::I32,
-        MemFlagsData::trusted(),
+        trusted,
         cell,
         vn_types::cell::HEADER_TYPE_OFF as i32,
     );
     let unset = b.ins().iadd_imm_u(held, 1);
     let unset = b.ins().icmp_imm_u(IntCC::UnsignedLessThanOrEqual, unset, 1);
-    b.ins().brif(unset, write_block, &[], done_block, &[]);
+    b.ins()
+        .brif(unset, write_block, &[], done_block, &[value.into()]);
 
     b.switch_to_block(write_block);
-    let id = b.ins().ireduce(types::I32, token);
-    b.ins().store(
-        MemFlagsData::trusted(),
-        id,
-        cell,
-        vn_types::cell::HEADER_TYPE_OFF as i32,
-    );
-    b.ins().jump(done_block, &[]);
+    let id = b.ins().ireduce(types::I32, token_id);
+    b.ins()
+        .store(trusted, id, cell, vn_types::cell::HEADER_TYPE_OFF as i32);
+    b.ins().jump(done_block, &[value.into()]);
+
+    b.switch_to_block(shared_block);
+    let ectx = ctx.frame_for("stamp")?.exec_ctx;
+    crate::clif::from_mir::exceptions::call_checked(
+        b,
+        ctx,
+        ctx.helpers.stamp,
+        &[ectx, tag, cell, token_tag, token_id],
+    )?;
+    let apart = crate::clif::emit::load_native_result(b, ctx.helpers, ectx);
+    b.ins().jump(done_block, &[apart.into()]);
 
     b.switch_to_block(done_block);
-    b.ins().iconcat(stamped_tag, cell)
+    Ok(b.block_params(done_block)[0])
 }

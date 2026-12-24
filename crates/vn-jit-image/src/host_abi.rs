@@ -22,6 +22,7 @@ pub struct JitArrayLayout {
     pub tuple_tag: usize,
 
     pub str_tag: usize,
+    pub variant_tag: usize,
 
     pub payload_off: usize,
 
@@ -276,6 +277,7 @@ pub struct JitHelpers {
     pub str_index_of: usize,
     pub str_length: usize,
     pub str_slice_range: usize,
+    pub stamp: usize,
     pub str_split: usize,
     pub str_starts_with: usize,
     pub str_substring: usize,

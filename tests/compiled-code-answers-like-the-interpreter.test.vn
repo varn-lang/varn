@@ -1,0 +1,105 @@
+import { describe, it, expect } from "std:test";
+
+struct Point {
+    x: float,
+    y: float
+}
+
+enum Own {
+    A = 1,
+    B = 2;
+
+    static from(raw: int): Own? {
+        return raw == 1 ? Own.A : Own.B;
+    }
+}
+
+enum Maybe<T> {
+    Some(value: T),
+    Nothing,
+}
+
+type Token = unique str;
+
+const ROUNDS = 3000;
+
+function sameEverywhere(compute: () => str): str {
+    const first = compute();
+    for(let i = 0; i < ROUNDS; i = i + 1) {
+        const again = compute();
+        if(again != first) {
+            return `round ${i}: ${first} became ${again}`;
+        }
+    }
+    return first;
+}
+
+function cut(text: str, from: int, to: int): str {
+    try {
+        return text.slice(from, to);
+    } catch(e) {
+        return e is RangeError ? "RangeError" : "other";
+    }
+}
+
+function between(text: str, from: int, to: int): str {
+    try {
+        return text.substring(from, to);
+    } catch(e) {
+        return e is RangeError ? "RangeError" : "other";
+    }
+}
+
+function equalToItself(p: Point): bool {
+    return p == p;
+}
+
+function sumOf(a: f32, b: f32): f32 {
+    return a + b;
+}
+
+function token(): str {
+    const held: unknown = "abc" as Token;
+    const plain: unknown = "abc";
+    return `${held is Token} ${held is str} ${plain is Token} ${plain is str}`;
+}
+
+function nothing(): str {
+    const none: Maybe<int> = Maybe.Nothing;
+    const other: Maybe<str> = Maybe.Nothing;
+    const a: unknown = none;
+    const b: unknown = other;
+    return `${a is Maybe<int>} ${a is Maybe<str>} ${b is Maybe<int>} ${b is Maybe<str>}`;
+}
+
+await describe("a hot function answers what a cold one answers", async () => {
+    await it("a text range outside the text is a RangeError", async () => {
+        expect(sameEverywhere(() => cut("abc", 0, 20))).toBe("RangeError");
+        expect(sameEverywhere(() => cut("abc", 2, 1))).toBe("RangeError");
+        expect(sameEverywhere(() => cut("añb", -2, 3))).toBe("ñb");
+        expect(sameEverywhere(() => between("abc", 0, 20))).toBe("RangeError");
+        expect(sameEverywhere(() => between("añb", 1, 3))).toBe("ñb");
+    });
+    await it("a value holding a NaN is not equal to itself", async () => {
+        const nan = 0.0 / 0.0;
+        const broken = { x: nan, y: 1.0 } as Point;
+        const whole = { x: 2.0, y: 1.0 } as Point;
+        expect(sameEverywhere(() => `${equalToItself(broken)} ${equalToItself(whole)}`)).toBe(
+            "false true",
+        );
+    });
+    await it("an f32 operation rounds to f32", async () => {
+        const largest: f32 = 3.4028235e38;
+        const big: f32 = 16777216.0;
+        const one: f32 = 1.0;
+        expect(sameEverywhere(() => sumOf(largest, largest).toString())).toBe("Infinity");
+        expect(sameEverywhere(() => `${sumOf(big, one) == big}`)).toBe("true");
+    });
+    await it("a type given to a shared value does not reach its other holders", async () => {
+        expect(sameEverywhere(token)).toBe("true false false true");
+        expect(sameEverywhere(nothing)).toBe("true false false true");
+    });
+    await it("a static of an enum is called on the enum, not on a variant", async () => {
+        expect(sameEverywhere(() => `${Own.from(1)?.name} ${Own.from(9)?.name}`)).toBe("A B");
+    });
+});
