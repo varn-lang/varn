@@ -1,49 +1,42 @@
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
-#[derive(Default)]
-struct Pending {
-    tokens: VecDeque<u64>,
-    generation: u64,
-}
-
 pub struct WakeQueue {
-    pending: Mutex<Pending>,
+    tokens: Mutex<VecDeque<u64>>,
+    generation: AtomicU64,
     changed: Condvar,
 }
 
 impl WakeQueue {
     pub fn new() -> Arc<Self> {
         Arc::new(Self {
-            pending: Mutex::new(Pending::default()),
+            tokens: Mutex::new(VecDeque::new()),
+            generation: AtomicU64::new(0),
             changed: Condvar::new(),
         })
     }
 
     pub fn push(&self, token: u64) {
-        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        pending.tokens.push_back(token);
-        pending.generation = pending.generation.wrapping_add(1);
-        drop(pending);
+        let mut tokens = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        tokens.push_back(token);
+        self.generation.fetch_add(1, Ordering::Release);
+        drop(tokens);
         self.changed.notify_all();
     }
 
     pub fn generation(&self) -> u64 {
-        self.pending
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .generation
+        self.generation.load(Ordering::Acquire)
     }
 
     pub fn drain_into(&self, out: &mut VecDeque<u64>) {
-        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        out.append(&mut pending.tokens);
+        out.append(&mut self.tokens.lock().unwrap_or_else(|e| e.into_inner()));
     }
 
     pub fn wait_past(&self, entered: u64, done: impl Fn() -> bool) {
-        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        while !done() && pending.generation == entered {
-            pending = self.changed.wait(pending).unwrap();
+        let mut tokens = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        while !done() && self.generation() == entered {
+            tokens = self.changed.wait(tokens).unwrap_or_else(|e| e.into_inner());
         }
     }
 }

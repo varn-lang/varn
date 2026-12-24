@@ -19,6 +19,7 @@ struct Hosts {
     wakes: Arc<WakeQueue>,
     cells: Vec<Option<Rc<TaskCell>>>,
     free: Vec<u32>,
+    outstanding: usize,
 }
 
 thread_local! {
@@ -33,6 +34,7 @@ fn with_hosts<R>(f: impl FnOnce(&mut Hosts) -> R) -> R {
             wakes: WakeQueue::new(),
             cells: Vec::new(),
             free: Vec::new(),
+            outstanding: 0,
         });
         f(state)
     })
@@ -40,6 +42,7 @@ fn with_hosts<R>(f: impl FnOnce(&mut Hosts) -> R) -> R {
 
 pub(crate) fn adopt_host(cell: Rc<TaskCell>, promise: &HostPromise) {
     let (wakes, index) = with_hosts(|hosts| {
+        hosts.outstanding += 1;
         let index = match hosts.free.pop() {
             Some(index) => {
                 hosts.cells[index as usize] = Some(cell);
@@ -66,12 +69,16 @@ pub(crate) fn host_wait(entered: u64, done: impl Fn() -> bool) {
 
 pub(crate) fn drain_hosts() -> Vec<Rc<TaskCell>> {
     with_hosts(|hosts| {
+        if hosts.outstanding == 0 {
+            return Vec::new();
+        }
         let mut tokens = std::collections::VecDeque::new();
         hosts.wakes.drain_into(&mut tokens);
         let mut done = Vec::with_capacity(tokens.len());
         for token in tokens {
             let index = token as u32;
             if let Some(cell) = hosts.cells.get_mut(index as usize).and_then(Option::take) {
+                hosts.outstanding -= 1;
                 hosts.free.push(index);
                 done.push(cell);
             }
@@ -81,7 +88,7 @@ pub(crate) fn drain_hosts() -> Vec<Rc<TaskCell>> {
 }
 
 pub(super) fn has_pending_hosts() -> bool {
-    with_hosts(|hosts| hosts.cells.iter().any(Option::is_some))
+    with_hosts(|hosts| hosts.outstanding > 0)
 }
 
 pub(super) struct PumpGuard;
