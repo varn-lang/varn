@@ -171,15 +171,33 @@ impl TextSlot {
         let copied = self.copied.insert(text);
         TextArg {
             text: copied,
-            ascii,
+            charset: Charset::of(ascii),
             source: TextSource::Copied(copied),
+        }
+    }
+}
+
+#[repr(usize)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Charset {
+    Unicode,
+    Ascii,
+}
+
+impl Charset {
+    #[inline(always)]
+    pub fn of(ascii: bool) -> Self {
+        if ascii {
+            Self::Ascii
+        } else {
+            Self::Unicode
         }
     }
 }
 
 pub struct TextArg<'a> {
     pub text: &'a str,
-    pub ascii: bool,
+    pub charset: Charset,
     pub source: TextSource<'a>,
 }
 
@@ -209,7 +227,7 @@ impl<'a> FromArg<'a> for TextArg<'a> {
             let text = arg.sso_as_str(&mut slot.short);
             return Ok(TextArg {
                 text,
-                ascii: text.is_ascii(),
+                charset: Charset::of(text.is_ascii()),
                 source: TextSource::Short,
             });
         }
@@ -241,7 +259,7 @@ impl<'a> TextArg<'a> {
 
     #[inline]
     pub fn is_ascii(&self) -> bool {
-        self.ascii
+        self.charset == Charset::Ascii
     }
 
     #[inline]

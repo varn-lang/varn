@@ -154,7 +154,7 @@ impl NativeCtx for Heap {
             | HeapStr::View { .. }
             | HeapStr::Trace { .. } => vn_types::TextArg {
                 text: unsafe { std::mem::transmute::<&str, &'a str>(held.as_str()) },
-                ascii,
+                charset: vn_types::Charset::of(ascii),
                 source: vn_types::TextSource::Cell(cell),
             },
         })

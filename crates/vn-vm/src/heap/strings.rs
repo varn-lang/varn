@@ -126,7 +126,7 @@ impl HeapInner {
         let len = len.min(whole.len() - start);
         match base.source {
             TextSource::Cell(cell) => self.alloc_str_view_of(VmValue::from_heap(cell), start, len),
-            TextSource::Copied(shared) => self.alloc_substr(shared, start, len, base.ascii),
+            TextSource::Copied(shared) => self.alloc_substr(shared, start, len, base.is_ascii()),
             TextSource::Short => self.alloc_str_dynamic(&whole[start..start + len]),
         }
     }
