@@ -33,8 +33,14 @@ impl ExecCtx {
         let closure = Rc::clone(self.heap.closure_of(callee)?);
         let proto = &closure.proto;
         let host = proto.jit_host.get();
+        let taken = proto.arity.checked_sub(1).and_then(|n| args.get(..n))?;
+        let surplus = taken.len() < args.len();
+        let args = taken;
         if host == 0
-            || proto.arity != args.len() + 1
+            || proto.is_generator
+            || proto.is_async
+            || proto.has_rest
+            || (surplus && proto.type_args)
             || args.len() >= MAX_WINDOW
             || !args
                 .iter()

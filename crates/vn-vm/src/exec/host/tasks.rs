@@ -7,12 +7,9 @@ impl ExecCtx {
         args: &[VmValue],
     ) -> Result<VmValue, vn_types::NativeError> {
         if crate::exec::contract::has_contract(self, callee) {
-            return self.host_call_vm_checked(callee, args);
+            crate::exec::contract::verify_call(self, callee, args)?;
         }
-        let mut window = Vec::with_capacity(args.len() + 1);
-        window.push(callee);
-        window.extend_from_slice(args);
-        Ok(self.invoke(callee, &window)?)
+        self.host_call_vm_verified(callee, args)
     }
 
     pub(super) fn host_call_vm_verified(
@@ -20,22 +17,6 @@ impl ExecCtx {
         callee: VmValue,
         args: &[VmValue],
     ) -> Result<VmValue, vn_types::NativeError> {
-        if let Some(result) = self.call_compiled_direct(callee, args) {
-            return Ok(result?);
-        }
-        let mut window = Vec::with_capacity(args.len() + 1);
-        window.push(callee);
-        window.extend_from_slice(args);
-        Ok(self.invoke(callee, &window)?)
-    }
-
-    #[inline(never)]
-    fn host_call_vm_checked(
-        &mut self,
-        callee: VmValue,
-        args: &[VmValue],
-    ) -> Result<VmValue, vn_types::NativeError> {
-        crate::exec::contract::verify_call(self, callee, args)?;
         if let Some(result) = self.call_compiled_direct(callee, args) {
             return Ok(result?);
         }
