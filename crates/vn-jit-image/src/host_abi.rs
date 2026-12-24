@@ -264,6 +264,7 @@ pub struct JitHelpers {
     pub stack_overflow: usize,
     pub call_depth_overflow: usize,
     pub stamp_throw: usize,
+    pub push_try: usize,
     pub store_global_by_name: usize,
     pub store_module_slot: usize,
     pub store_upvalue: usize,

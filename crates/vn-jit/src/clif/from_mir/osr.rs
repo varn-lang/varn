@@ -21,15 +21,31 @@ pub(super) fn emit_exit(
     b.switch_to_block(blk);
     super::store::drop_home_addrs(ctx);
     let params: Vec<Value> = b.block_params(blk).to_vec();
-    let declared = &ctx.mir.blocks[exit.block.0 as usize].params;
-    for (&p, &value) in declared.iter().zip(&params) {
-        define(b, ctx, values, p, value);
+    match exit.kind {
+        MirEntryKind::Catch => {
+            let error = super::exceptions::landing_error(ctx, exit.block.0 as usize)?;
+            let &[thrown] = params.as_slice() else {
+                return Err("from_mir: a landing takes only its error".into());
+            };
+            b.declare_value_needs_stack_map(thrown);
+            super::store::home_store(b, ctx, ctx.mir.reg(error), thrown)?;
+        }
+        MirEntryKind::LoopExit => {
+            let declared = &ctx.mir.blocks[exit.block.0 as usize].params;
+            for (&p, &value) in declared.iter().zip(&params) {
+                define(b, ctx, values, p, value);
+            }
+            let live: Vec<ValueId> = declared.iter().chain(&exit.live).copied().collect();
+            for &v in &live {
+                super::load_value(b, ctx, values, v)?;
+            }
+            super::extra::spill(b, ctx, values, &live)?;
+        }
+        MirEntryKind::Loop | MirEntryKind::Resume => {
+            return Err(format!("from_mir: {:?} is not a region exit", exit.kind));
+        }
     }
-    let live: Vec<ValueId> = declared.iter().chain(&exit.live).copied().collect();
-    for &v in &live {
-        super::load_value(b, ctx, values, v)?;
-    }
-    super::extra::spill(b, ctx, values, &live)?;
+    super::exceptions::hand_over_handlers(b, ctx, exit.block.0 as usize)?;
     let resume_at = b.ins().iconst(types::I64, i64::from(exit.ip) + 1);
     b.ins().store(
         MemFlagsData::trusted(),

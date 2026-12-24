@@ -60,13 +60,7 @@ pub(super) fn lower_block(
         store::define(b, ctx, values, p, pv);
     }
     if shared.landing_live.contains_key(&job.ssa_idx) {
-        let err_val = ctx
-            .pure_try
-            .borrow()
-            .landing_error
-            .get(&job.ssa_idx)
-            .copied()
-            .ok_or_else(|| format!("from_mir: landing {} without error value", job.ssa_idx))?;
+        let err_val = exceptions::landing_error(ctx, job.ssa_idx)?;
         let err_param = params
             .get(blk.params.len())
             .copied()

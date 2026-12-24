@@ -29,6 +29,39 @@ pub(super) fn set_block_stack(ctx: &Ctx<'_>, ssa_idx: usize) {
     ctx.pure_try.borrow_mut().stack = entry;
 }
 
+pub(super) fn landing_error(ctx: &Ctx<'_>, handler: usize) -> Result<ValueId, String> {
+    ctx.pure_try
+        .borrow()
+        .landing_error
+        .get(&handler)
+        .copied()
+        .ok_or_else(|| format!("from_mir: landing {handler} without error value"))
+}
+
+pub(super) fn hand_over_handlers(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    block: usize,
+) -> Result<(), String> {
+    let handlers = ctx.pure_try.borrow().entry_stacks[block].clone();
+    for handler in handlers {
+        let catch = ctx
+            .mir
+            .catch_of(vn_types::ssa::BlockId(handler as u32))
+            .ok_or_else(|| format!("from_mir: handler {handler} without catch entry"))?;
+        let error = landing_error(ctx, handler)?;
+        let catch_ip = b.ins().iconst(types::I64, i64::from(catch.ip));
+        let err_reg = b.ins().iconst(types::I64, i64::from(ctx.mir.reg(error)));
+        super::super::emit::call_helper_void(
+            b,
+            ctx.cc,
+            ctx.helpers.push_try,
+            &[ctx.exec_ctx, catch_ip, err_reg],
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn emit_try(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

@@ -101,8 +101,6 @@ pub struct MirProto {
 
     pub closure_sites: Vec<(u32, u32)>,
 
-    pub guarded_loops: bool,
-
     pub hoisted: Vec<ValueId>,
 
     pub facts: ArithFacts,
@@ -239,6 +237,12 @@ impl MirProto {
         self.secondary_entries
             .iter()
             .find(|e| e.ip as usize == ip && e.kind == MirEntryKind::Catch)
+    }
+
+    pub fn catch_of(&self, block: BlockId) -> Option<&MirSecondaryEntry> {
+        self.secondary_entries
+            .iter()
+            .find(|e| e.block == block && e.kind == MirEntryKind::Catch)
     }
 
     pub fn is_resume_entry(&self, ip: usize) -> bool {

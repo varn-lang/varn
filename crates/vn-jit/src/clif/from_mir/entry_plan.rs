@@ -17,7 +17,7 @@ pub(super) fn build<'s>(
     kind: CompileKind,
     reach: &Reach,
 ) -> Result<EntryPlan<'s>, String> {
-    let entries = entries(mir, kind, &reach.full_entry_stacks, &reach.reached)?;
+    let entries = entries(mir, kind, &reach.reached)?;
     let exits = region_exits(mir, &entries, reach);
     let emitting = if entries.is_empty() {
         reach.reached.clone()
@@ -83,14 +83,23 @@ fn region_exits<'s>(
             region.extend(body.iter().copied());
         }
     }
-    let in_try = |b: usize| !reach.full_entry_stacks[b].is_empty();
     let mut exits = Exits::new();
     for (b, blk) in mir.blocks.iter().enumerate() {
         if !region.contains(&b) {
             continue;
         }
-        if in_try(b) || blk.insts.iter().any(|i| i.try_landing().is_some()) {
-            return whole_rest;
+        let opened = blk
+            .insts
+            .iter()
+            .filter_map(|inst| mir.catch_at(inst.try_landing()?.ip as usize));
+        let enclosing = reach.full_entry_stacks[b]
+            .iter()
+            .filter_map(|&handler| mir.catch_of(BlockId(handler as u32)));
+        for catch in opened.chain(enclosing) {
+            let handler = catch.block.0 as usize;
+            if !region.contains(&handler) {
+                exits.insert(handler, catch);
+            }
         }
         for successor in super::cfg::normal_succs(mir, b) {
             let target = through_joins(mir, successor);
@@ -98,8 +107,8 @@ fn region_exits<'s>(
                 continue;
             }
             match mir.loop_exit(BlockId(target as u32)) {
-                Some(exit) if !in_try(target) => exits.insert(target, exit),
-                Some(_) | None => return whole_rest,
+                Some(exit) => exits.insert(target, exit),
+                None => return whole_rest,
             };
         }
     }
@@ -126,7 +135,6 @@ fn only_writes_back(mir: &MirProto, block: usize) -> bool {
 fn entries<'s>(
     mir: &'s MirProto,
     kind: CompileKind,
-    entry_stacks: &[Vec<usize>],
     reached: &[bool],
 ) -> Result<Vec<&'s MirSecondaryEntry>, String> {
     let found: Vec<&MirSecondaryEntry> = match kind {
@@ -143,10 +151,7 @@ fn entries<'s>(
                 .iter()
                 .filter(|e| {
                     let block = e.block.0 as usize;
-                    e.kind == MirEntryKind::Loop
-                        && reached[block]
-                        && entry_stacks[block].is_empty()
-                        && seen.insert(e.ip)
+                    e.kind == MirEntryKind::Loop && reached[block] && seen.insert(e.ip)
                 })
                 .collect()
         }

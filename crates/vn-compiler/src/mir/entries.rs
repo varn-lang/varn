@@ -125,13 +125,6 @@ fn loop_exit_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEn
         .collect()
 }
 
-pub(super) fn guarded_loops(ssa: &SsaFunc, emitted: &Emitted<'_>) -> bool {
-    let protecting = crate::ssa::liveness::protecting_handlers(ssa);
-    loop_entries(ssa, emitted)
-        .iter()
-        .any(|entry| !protecting[entry.block.0 as usize].is_empty())
-}
-
 fn resume_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEntry> {
     let mut out = Vec::new();
     for (b, block) in ssa.blocks.iter().enumerate() {

@@ -38,14 +38,6 @@ fn request_osr(cx: &mut ExecCtx, header_ip: usize, frame_idx: usize, closure: &V
         return false;
     }
 
-    if cx
-        .try_handlers
-        .last()
-        .is_some_and(|h| h.frame_depth >= cx.frames.len())
-    {
-        return false;
-    }
-
     debug_assert_eq!(frame_idx, cx.frames.len() - 1);
     cx.frames[frame_idx].ip = header_ip;
     cx.jit.osr_request = Some(vn_types::mir::OsrRequest { ip: header_ip });

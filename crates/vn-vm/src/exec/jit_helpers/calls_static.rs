@@ -122,6 +122,18 @@ pub(crate) extern "C" fn jit_stamp_throw(ctx: *mut ExecCtx, tag: u64, payload: u
     }
 }
 
+#[vn_macros::jit_slow(field = "push_try")]
+pub(crate) extern "C" fn jit_push_try(ctx: *mut ExecCtx, catch_ip: u64, err_reg: u64) {
+    let ctx = unsafe { &mut *ctx };
+    let frame_depth = ctx.frames.len();
+    crate::exec::exceptions::push_try(
+        &mut ctx.try_handlers,
+        catch_ip as usize,
+        frame_depth,
+        err_reg as u8,
+    );
+}
+
 #[vn_macros::jit_slow(field = "stack_overflow")]
 pub(crate) extern "C" fn jit_stack_overflow(
     ctx: *mut ExecCtx,
