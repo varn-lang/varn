@@ -106,7 +106,7 @@ impl TaskCell {
             Some(Extra {
                 host: RefCell::new(None),
                 gather: Some(Gather {
-                    owned: RefCell::new(Vec::new()),
+                    owned: RefCell::new(Vec::with_capacity(count)),
                     remaining: Cell::new(count),
                     has_error: Cell::new(false),
                     error: Cell::new(VmValue::null()),

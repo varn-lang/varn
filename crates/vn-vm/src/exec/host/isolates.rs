@@ -165,44 +165,29 @@ impl ExecCtx {
         }
     }
 
-    fn spawn_if_task(&mut self, v: VmValue) -> Result<Option<VmValue>, String> {
-        if !v.is_heap() {
+    fn start_task(
+        &mut self,
+        v: VmValue,
+    ) -> Result<Option<std::rc::Rc<crate::task::TaskCell>>, String> {
+        let Some(HeapObj::Task(lazy)) = self.heap.heap_ref(v).and_then(|at| self.heap.get(at))
+        else {
             return Ok(None);
+        };
+        let lazy = std::rc::Rc::clone(lazy);
+        if !lazy.start() {
+            return Err(crate::task::lazy_started_twice().to_string());
         }
-        match self.heap.get(v.as_heap()) {
-            Some(HeapObj::Task(lazy)) => {
-                let lazy = std::rc::Rc::clone(lazy);
-                if !lazy.start() {
-                    return Err(crate::task::lazy_started_twice().to_string());
-                }
-                let output = crate::task::TaskCell::pending();
-                crate::exec::scheduler::enqueue_detached(self, lazy, std::rc::Rc::clone(&output));
-                Ok(Some(crate::task::alloc_handle(&mut self.heap, output)))
-            }
-            Some(HeapObj::TaskHandle(_)) => Ok(Some(v)),
-            Some(
-                HeapObj::Str(_)
-                | HeapObj::Array(_)
-                | HeapObj::Tuple(_)
-                | HeapObj::Object(_)
-                | HeapObj::Buffer(_)
-                | HeapObj::Module(_)
-                | HeapObj::FrozenModule(_)
-                | HeapObj::VmClosure(_)
-                | HeapObj::Class(_)
-                | HeapObj::NativeFn(..)
-                | HeapObj::BoundMethod(_)
-                | HeapObj::Map(_)
-                | HeapObj::Set(_)
-                | HeapObj::Range(_)
-                | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
-                | HeapObj::Generator(_)
-                | HeapObj::Spread(_)
-                | HeapObj::Upvalue(_),
-            )
-            | None => Ok(None),
+        let output = crate::task::TaskCell::pending();
+        crate::exec::scheduler::enqueue_detached(self, lazy, std::rc::Rc::clone(&output));
+        Ok(Some(output))
+    }
+
+    fn spawn_if_task(&mut self, v: VmValue) -> Result<Option<VmValue>, String> {
+        if self.task_cell(v).is_some() {
+            return Ok(Some(v));
         }
+        let started = self.start_task(v)?;
+        Ok(started.map(|output| crate::task::alloc_handle(&mut self.heap, output)))
     }
 
     pub(super) fn spawn_internal(
@@ -237,24 +222,17 @@ pub(super) fn gather_tasks(ctx: &mut ExecCtx, tasks: VmValue) -> Result<VmValue,
             crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(VmValue::null()));
             continue;
         };
-        let owned = ctx
-            .heap
-            .heap_ref(item)
-            .is_some_and(|at| matches!(ctx.heap.get(at), Some(HeapObj::Task(_))));
-        let child = ctx.spawn_internal(item, &[])?;
-        match ctx.task_cell(child) {
-            Some(cell) => {
-                if owned {
-                    parent.own_child(&cell);
-                }
-                if !cell.gather_into(&parent, index as u32) {
-                    let outcome = crate::task::outcome_of_cell(&cell);
-                    crate::task::gather_one(&mut ctx.heap, &parent, index as u32, outcome);
-                }
-            }
-            None => {
-                crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(child));
-            }
+        let started = ctx.start_task(item)?;
+        if let Some(child) = &started {
+            parent.own_child(child);
+        }
+        let Some(child) = started.or_else(|| ctx.task_cell(item)) else {
+            crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(item));
+            continue;
+        };
+        if !child.gather_into(&parent, index as u32) {
+            let outcome = crate::task::outcome_of_cell(&child);
+            crate::task::gather_one(&mut ctx.heap, &parent, index as u32, outcome);
         }
     }
     if count == 0 {
