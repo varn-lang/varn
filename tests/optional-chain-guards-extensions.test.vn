@@ -1,0 +1,66 @@
+import { describe, it, expect } from "std:test";
+
+class Box {
+    constructor(public held: int) {}
+}
+
+extension BoxMore on Box {
+    plus(extra: int): int {
+        return 5 + extra;
+    }
+
+    get twice(): int {
+        return this.held * 2;
+    }
+
+    same<T>(value: T): T {
+        return value;
+    }
+
+    nothing(): int? {
+        return null;
+    }
+}
+
+extension TextMore on str {
+    shout(): str {
+        return "hey!";
+    }
+}
+
+function box(present: bool): Box? {
+    return present ? new Box(4) : null;
+}
+
+function text(present: bool): str? {
+    return present ? "a" : null;
+}
+
+let evaluated = 0;
+
+function argument(): int {
+    evaluated = evaluated + 1;
+    return 1;
+}
+
+await describe("an optional chain guards an extension call", async () => {
+    await it("an absent receiver runs neither the extension nor its arguments", async () => {
+        evaluated = 0;
+        expect(box(false)?.plus(argument()) == null).toBe(true);
+        expect(evaluated).toBe(0);
+        expect(box(false)?.twice == null).toBe(true);
+        expect(box(false)?.same<str>("g") == null).toBe(true);
+        expect(box(false)?.nothing() == null).toBe(true);
+        expect(text(false)?.shout() == null).toBe(true);
+    });
+
+    await it("a present receiver runs them once", async () => {
+        evaluated = 0;
+        expect(box(true)?.plus(argument())).toBe(6);
+        expect(evaluated).toBe(1);
+        expect(box(true)?.twice).toBe(8);
+        expect(box(true)?.same<str>("g")).toBe("g");
+        expect(box(true)?.nothing() == null).toBe(true);
+        expect(text(true)?.shout()).toBe("hey!");
+    });
+});

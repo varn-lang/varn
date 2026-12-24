@@ -219,8 +219,42 @@ impl<'a> FnEmitter<'a> {
             return self.by_name_call(call_id, callee, args, ty, span);
         };
 
+        let recv = self.lower_expr(object);
+        if !optional {
+            return self.call_member(call_id, callee, recv, name, args, ty, span);
+        }
+        let recv = self.pin(recv);
+        let is_null = TirExpr {
+            kind: TirExprKind::Unary {
+                op: TirUnOp::IsNull,
+                operand: Box::new(recv.clone()),
+            },
+            ty: BackendTy::Bool,
+            res: Resolution::None,
+            span,
+        };
+        let present = TirExpr {
+            ty: recv.ty.non_nullable(self.tt),
+            ..recv
+        };
+        let mark = self.pending.len();
+        let own = self.chained_result(call_id);
+        let call = self.call_member(call_id, callee, present, name, args, own, span);
+        let call = self.sealed_since(mark, call);
+        self.null_or(is_null, call, span)
+    }
+
+    fn call_member(
+        &mut self,
+        call_id: AstId,
+        callee: ExprId,
+        recv: TirExpr,
+        name: Arc<str>,
+        args: &[Arg],
+        ty: BackendTy,
+        span: Span,
+    ) -> TirExpr {
         if let Some(mangled) = self.m.desugar.extension_calls.get(&span.start).cloned() {
-            let recv = self.lower_expr(object);
             let recv = self.held_before_args(call_id, args, recv);
             let mut targs = self.lower_call_args(call_id, args);
             if self.m.desugar.typed_extensions.contains(&span.start)
@@ -255,37 +289,9 @@ impl<'a> FnEmitter<'a> {
             };
         }
 
-        let recv = self.lower_expr(object);
         if let Some((enum_id, tag)) = self.enum_variant_of(&recv, &name) {
             let vargs = self.lower_call_args(call_id, args);
             return super::enum_variant::make_variant(enum_id, tag, vargs, ty, span);
-        }
-        if optional {
-            let recv = self.pin(recv);
-            let is_null = TirExpr {
-                kind: TirExprKind::Unary {
-                    op: TirUnOp::IsNull,
-                    operand: Box::new(recv.clone()),
-                },
-                ty: BackendTy::Bool,
-                res: Resolution::None,
-                span,
-            };
-            let present = TirExpr {
-                ty: recv.ty.non_nullable(self.tt),
-                ..recv
-            };
-            let mark = self.pending.len();
-            let targs = self.lower_call_args(call_id, args);
-            let ty = self.chained_result(call_id);
-            let checked = self.checked_signature(call_id, ty);
-            let call = if self.record_slot(present.ty, &name).is_some() {
-                self.call_record_field(call_id, callee, present, name, targs, ty, span)
-            } else {
-                self.member_call(present, name, targs, ty, checked, Some(call_id), span)
-            };
-            let call = self.sealed_since(mark, call);
-            return self.null_or(is_null, call, span);
         }
         let recv = self.held_before_args(call_id, args, recv);
         let targs = self.lower_call_args(call_id, args);
