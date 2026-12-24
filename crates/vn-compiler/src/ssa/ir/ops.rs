@@ -71,6 +71,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::FreezeClass { .. }
         | SsaOp::DefineMember { .. }
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
         | SsaOp::CatchParam

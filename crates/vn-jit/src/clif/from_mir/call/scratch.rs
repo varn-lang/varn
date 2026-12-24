@@ -60,6 +60,9 @@ fn scratch_need(op: &vn_types::ssa::SsaOp) -> usize {
     if let vn_types::ssa::SsaOp::BuildArray { elements, .. } = op {
         return elements.len();
     }
+    if let vn_types::ssa::SsaOp::NewVariant { payload, .. } = op {
+        return payload.len();
+    }
     if let vn_types::ssa::SsaOp::BuildMap { pairs } = op {
         return pairs.len() * 2;
     }

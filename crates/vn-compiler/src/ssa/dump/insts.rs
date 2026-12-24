@@ -343,6 +343,16 @@ pub fn inst_kind(kind: &SsaOp) -> String {
             val(*class),
             val(*member)
         ),
+        SsaOp::NewVariant {
+            template,
+            tag,
+            payload,
+            ..
+        } => format!(
+            "newvariant {} tag={tag}{}",
+            val(*template),
+            args_list(payload)
+        ),
         SsaOp::MakeEnumVariant { def, class } => format!(
             "makeenumvariant {}.{} tag={} in {}",
             def.enum_name,

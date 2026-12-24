@@ -50,7 +50,7 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         let r = self.lower_expr(recv)?;
         if let Resolution::NativeOp(op_id) = res
-            && args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_)))
+            && args.iter().any(vn_tir::TirArg::is_spread)
         {
             let (spread_args, _) = self.lower_spreadable(args)?;
             let array = match spread_args.as_slice() {
@@ -75,7 +75,7 @@ impl<'m> Builder<'m> {
                 ty,
             ));
         }
-        if args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_))) {
+        if args.iter().any(vn_tir::TirArg::is_spread) {
             let bound = match res {
                 Resolution::VtableSlot(slot) => self.emit(
                     SsaOp::GetSlotMethod {
@@ -218,20 +218,36 @@ impl<'m> Builder<'m> {
             .tir
             .enum_info(enum_id)
             .ok_or(OptError::Unsupported("from_tir: enum out of range"))?;
-        let vname = ei
-            .variants
-            .iter()
-            .find(|v| v.tag == tag)
-            .map(|v| v.name.clone())
+        let shared = ei.fields.len() as u16;
+        let (vname, fields) = ei
+            .variant_at(tag)
+            .map(|v| (v.name.clone(), v.payload.len()))
             .ok_or(OptError::Unsupported("from_tir: variant out of range"))?;
         let slot = self
             .gslot(&vn_tir::variant_global(enum_id, &vname))
             .ok_or(OptError::Unsupported("from_tir: variant without a slot"))?;
         let variant = self.emit(SsaOp::LoadGlobalIdx(slot), BackendTy::enumeration(enum_id));
         if args.is_empty() {
-            Ok(variant)
-        } else {
-            self.lower_call(variant, args, ty)
+            return Ok(variant);
         }
+        if args.iter().any(vn_tir::TirArg::is_spread) {
+            return self.lower_call(variant, args, ty);
+        }
+        let mut payload = args
+            .iter()
+            .map(|a| self.lower_expr(a.value()))
+            .collect::<Result<Vec<_>>>()?;
+        while payload.len() < fields {
+            payload.push(self.emit(SsaOp::ConstNull, BackendTy::Dynamic(DynReason::Boxed)));
+        }
+        Ok(self.emit(
+            SsaOp::NewVariant {
+                template: variant,
+                tag,
+                shared,
+                payload,
+            },
+            ty,
+        ))
     }
 }

@@ -157,6 +157,7 @@ pub(crate) fn exec_class_op(
         | OpCode::ArrayExtend
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
@@ -236,6 +237,23 @@ pub(crate) fn exec_class_op(
     }
     cx.frames[frame_idx].ip = *ip;
     Ok(())
+}
+
+#[inline]
+pub(crate) fn exec_new_variant_reg(
+    cx: &mut ExecCtx,
+    code: &[u16],
+    ip: &mut usize,
+    base: usize,
+) -> VmResult<()> {
+    let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+    *ip += 1;
+    let w2 = vn_vm::exec::fetch::peek_word(code, *ip);
+    *ip += 1;
+    let (dest, start) = ((w1 >> 8) as usize, (w1 & 0xFF) as usize);
+    let (count, template) = ((w2 >> 8) as usize, (w2 & 0xFF) as usize);
+    let built = cx.new_variant_from_regs(base, template, start, count)?;
+    cx.stack.unbox_into_reg(base, dest, built)
 }
 
 pub(crate) fn exec_make_enum_variant_reg(

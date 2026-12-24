@@ -324,6 +324,7 @@ pub(super) fn emit_inst(
         | SsaOp::ConstDecimal(_)
         | SsaOp::ConstType(_)
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
         | SsaOp::This

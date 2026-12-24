@@ -5,7 +5,7 @@ use crate::ops_misc::exec_misc_op;
 use crate::ops_native::exec_native_op;
 use crate::ops_objects_collections::exec_objects_collections_op;
 use crate::reg_ops::class_ops::exec_class_op;
-use crate::reg_ops::class_ops::exec_make_enum_variant_reg;
+use crate::reg_ops::class_ops::{exec_make_enum_variant_reg, exec_new_variant_reg};
 use crate::reg_ops::enum_ops::exec_invoke_runtime_static_reg;
 use crate::reg_ops::enum_ops::exec_module_op_reg;
 use opgroups::*;
@@ -241,6 +241,10 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                     ));
                     let frame_idx2 = ctx.frames.len() - 1;
                     ip = ctx.frames[frame_idx2].ip;
+                }
+                OpCode::NewVariant => {
+                    ctx.frames[frame_idx].ip = ip;
+                    tryv!(exec_new_variant_reg(ctx, code, &mut ip, base));
                 }
                 OpCode::MakeEnumVariant => {
                     ctx.frames[frame_idx].ip = ip;

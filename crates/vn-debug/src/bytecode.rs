@@ -23,7 +23,7 @@ fn op_color(op: OpCode) -> &'static str {
         | BuildObjectWithShape | BuildStr | Method | DefineStatic | DefineGetter | DefineSetter
         | DefineStaticGetter | DefineStaticSetter | DeclareLayout | FreezeClass | Inherit
         | InvokeSlot | IfaceInvoke | SuperInvokeSlot | BindMethod | GetSlotMethod
-        | GetSuperSlot | MakeEnumVariant => BLUE,
+        | GetSuperSlot | MakeEnumVariant | NewVariant => BLUE,
 
         Add | Sub | Mul | Div | Mod | Pow | Eq | Neq | Lt | Lte | Gt | Gte | BitAnd | BitOr
         | BitXor | Shl | Shr | Ushr | In | TypeTest | BinU64 | AddInt | SubInt | MulInt

@@ -129,6 +129,12 @@ pub(super) fn emit_value(
             build::emit_build_tuple(chunk, d, elements, reg, call_base, line);
         }
 
+        SsaOp::NewVariant {
+            template, payload, ..
+        } => {
+            build::emit_new_variant(chunk, d, *template, payload, reg, call_base, line);
+        }
+
         SsaOp::BuildObject { pairs } => {
             build::emit_build_object(chunk, d, pairs, reg, call_base, line);
         }

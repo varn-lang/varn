@@ -201,6 +201,7 @@ pub(crate) fn exec_int_cmp(
         | OpCode::ArrayExtend
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread

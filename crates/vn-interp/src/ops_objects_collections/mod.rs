@@ -167,6 +167,7 @@ pub(crate) fn exec_objects_collections_op(
         | OpCode::ArrayExtend
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread

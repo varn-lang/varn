@@ -94,6 +94,13 @@ pub enum SsaOp {
         class: ValueId,
     },
 
+    NewVariant {
+        template: ValueId,
+        tag: i64,
+        shared: u16,
+        payload: Vec<ValueId>,
+    },
+
     IntrinsicCall {
         object: ValueId,
         args: Vec<ValueId>,

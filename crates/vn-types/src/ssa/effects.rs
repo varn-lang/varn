@@ -115,6 +115,7 @@ impl SsaOp {
             | SsaOp::GenRestore => Effects::new(false, false, Views::Lost, false),
             SsaOp::AllocInstance { .. }
             | SsaOp::MakeEnumVariant { .. }
+            | SsaOp::NewVariant { .. }
             | SsaOp::BuildArray { .. }
             | SsaOp::BuildMap { .. }
             | SsaOp::BuildObject { .. }

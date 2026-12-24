@@ -157,6 +157,7 @@ pub(crate) fn exec_misc_op(
         | OpCode::ArrayExtend
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::Await
         | OpCode::GenFrame
         | OpCode::GenLoad

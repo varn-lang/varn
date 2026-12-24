@@ -103,6 +103,7 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::ArrayExtend
         | O::WrapSpread
         | O::MakeEnumVariant
+        | O::NewVariant
         | O::GetEnumTag
         | O::GetEnumName
         | O::CallNativeOpSpread

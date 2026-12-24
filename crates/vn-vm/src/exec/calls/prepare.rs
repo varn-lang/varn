@@ -91,10 +91,8 @@ pub fn prepare_call(
     let mut arg_count = arg_count;
 
     if heap.enum_view(callee_nv).is_some() {
-        let args = std::mem::take(staging);
-        let payload = args.get(1..).unwrap_or(&[]);
         let built = heap
-            .variant_from(callee_nv, payload)
+            .variant_from(callee_nv, staging.drain(..).skip(1))
             .expect("the callee is a variant");
         return Ok(PreparedCall::PushValue(built));
     }

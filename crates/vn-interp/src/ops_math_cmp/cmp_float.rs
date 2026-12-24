@@ -213,6 +213,7 @@ pub(crate) fn exec_float_cmp(
         | OpCode::ArrayExtend
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread

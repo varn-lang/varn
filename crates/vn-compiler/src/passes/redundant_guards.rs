@@ -39,6 +39,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                         | SsaOp::MakeClosure { .. }
                         | SsaOp::MakeClass { .. }
                         | SsaOp::MakeEnumVariant { .. }
+                        | SsaOp::NewVariant { .. }
                         | SsaOp::This
                 ) {
                     inherently_non_null.insert(dest);

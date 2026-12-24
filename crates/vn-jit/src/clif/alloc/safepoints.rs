@@ -40,6 +40,7 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::ArrayPush
                     | OpCode::ArrayExtend
                     | OpCode::MakeEnumVariant
+                    | OpCode::NewVariant
                     | OpCode::StrConcat
                     | OpCode::BuildStr
                     | OpCode::CallNativeOp

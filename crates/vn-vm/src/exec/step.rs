@@ -11,7 +11,7 @@ impl ExecCtx {
             return Ok(variants.done);
         };
         self.heap
-            .variant_from(variants.item, &[value])
+            .variant_from(variants.item, std::iter::once(value))
             .ok_or_else(|| RuntimeError::new("a step template is not an enum variant"))
     }
 

@@ -251,6 +251,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::FreezeClass { .. }
         | SsaOp::DefineMember { .. }
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
         | SsaOp::CatchParam

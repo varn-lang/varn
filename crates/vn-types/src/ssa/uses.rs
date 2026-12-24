@@ -141,6 +141,12 @@ impl SsaOp {
                 f(*value);
             }
             SsaOp::MakeEnumVariant { class, .. } => f(*class),
+            SsaOp::NewVariant {
+                template, payload, ..
+            } => {
+                f(*template);
+                payload.iter().for_each(|a| f(*a));
+            }
             SsaOp::MakeClass { super_class, .. } => {
                 if let Some(s) = super_class {
                     f(*s);

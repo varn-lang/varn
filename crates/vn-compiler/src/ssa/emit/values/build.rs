@@ -39,6 +39,26 @@ pub(super) fn emit_build_tuple(
     chunk.write(Chunk::pack(elements.len() as u8, 0), line);
 }
 
+pub(super) fn emit_new_variant(
+    chunk: &mut Chunk,
+    d: u8,
+    template: Value,
+    payload: &[Value],
+    reg: &[u8],
+    call_base: u8,
+    line: u32,
+) {
+    for (i, e) in payload.iter().enumerate() {
+        chunk.emit_rr(OpCode::Move, call_base + i as u8, reg[e.0 as usize], line);
+    }
+    chunk.emit(OpCode::NewVariant, line);
+    chunk.write(Chunk::pack(d, call_base), line);
+    chunk.write(
+        Chunk::pack(payload.len() as u8, reg[template.0 as usize]),
+        line,
+    );
+}
+
 pub(super) fn emit_build_object(
     chunk: &mut Chunk,
     d: u8,

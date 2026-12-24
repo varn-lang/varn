@@ -69,6 +69,7 @@ pub(super) fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
             | SsaOp::PopTry
             | SsaOp::CatchParam
             | SsaOp::MakeEnumVariant { .. }
+            | SsaOp::NewVariant { .. }
             | SsaOp::IntrinsicCall { .. }
             | SsaOp::ArrayGetIndex { .. }
             | SsaOp::BytesGetIndex { .. }

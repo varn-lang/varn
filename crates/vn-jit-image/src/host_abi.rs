@@ -243,6 +243,7 @@ pub struct JitHelpers {
     pub make_class: usize,
     pub make_closure_window: usize,
     pub make_enum_variant_const: usize,
+    pub new_variant_window: usize,
     pub modulo: usize,
     pub mul: usize,
     pub negate: usize,

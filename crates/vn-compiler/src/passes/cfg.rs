@@ -263,6 +263,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::FreezeClass { .. }
                         | SsaOp::DefineMember { .. }
                         | SsaOp::MakeEnumVariant { .. }
+                        | SsaOp::NewVariant { .. }
                         | SsaOp::PopTry
                         | SsaOp::CatchParam
                         | SsaOp::CloseUpvalues { .. }

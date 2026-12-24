@@ -177,6 +177,7 @@ pub(crate) fn exec_variable_op(
         | OpCode::ArrayExtend
         | OpCode::WrapSpread
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread

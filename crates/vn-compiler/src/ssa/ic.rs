@@ -170,6 +170,7 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::FreezeClass { .. }
         | SsaOp::DefineMember { .. }
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
         | SsaOp::CatchParam

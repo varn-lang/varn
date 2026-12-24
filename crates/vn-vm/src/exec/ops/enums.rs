@@ -19,8 +19,8 @@ impl ExecCtx {
         template: VmValue,
         args: crate::exec::method_args::MethodArgs<'_>,
     ) -> Option<VmValue> {
-        let values: Vec<VmValue> = (0..args.len()).map(|i| args.get(&self.stack, i)).collect();
-        self.heap.variant_from(template, &values)
+        let payload = (0..args.len()).map(|i| args.get(&self.stack, i));
+        self.heap.variant_from(template, payload)
     }
 
     pub fn exec_spawn(&mut self, task_val: VmValue) -> VmResult<VmValue> {

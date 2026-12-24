@@ -92,6 +92,7 @@ impl OpCode {
             | Self::ArrayExtend
             | Self::WrapSpread
             | Self::MakeEnumVariant
+            | Self::NewVariant
             | Self::GetEnumTag
             | Self::GetEnumName
             | Self::CallNativeOpSpread

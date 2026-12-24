@@ -142,6 +142,7 @@ fn window_size(kind: &SsaOp) -> u32 {
 
         SsaOp::BuildArray { elements, .. } => elements.len() as u32,
         SsaOp::BuildTuple { elements } => elements.len() as u32,
+        SsaOp::NewVariant { payload, .. } => payload.len() as u32,
         SsaOp::BuildMap { pairs } => (pairs.len() * 2) as u32,
 
         SsaOp::BuildObject { pairs } => pairs.len() as u32,
@@ -256,7 +257,12 @@ fn window_slots(kind: &SsaOp) -> Vec<(Value, usize)> {
     {
         return from(args, 1);
     }
-    if let SsaOp::BuildArray { elements, .. } | SsaOp::BuildTuple { elements } = kind {
+    if let SsaOp::BuildArray { elements, .. }
+    | SsaOp::BuildTuple { elements }
+    | SsaOp::NewVariant {
+        payload: elements, ..
+    } = kind
+    {
         return from(elements, 0);
     }
     if let SsaOp::MethodCall { args, .. }

@@ -3,7 +3,36 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 use vn_types::PoolEntry;
 
+#[cold]
+fn undefined_enum() -> RuntimeError {
+    RuntimeError::type_error("the enum of this variant is not defined yet")
+}
+
 impl ExecCtx {
+    pub fn new_variant_from_regs(
+        &mut self,
+        base: usize,
+        template: usize,
+        start: usize,
+        count: usize,
+    ) -> VmResult<VmValue> {
+        let template = self.stack.box_reg(base, template);
+        let payload = (0..count).map(|k| self.stack.box_reg(base, start + k));
+        self.heap
+            .variant_from(template, payload)
+            .ok_or_else(undefined_enum)
+    }
+
+    pub(crate) fn new_variant(
+        &mut self,
+        template: VmValue,
+        payload: impl Iterator<Item = VmValue>,
+    ) -> VmResult<VmValue> {
+        self.heap
+            .variant_from(template, payload)
+            .ok_or_else(undefined_enum)
+    }
+
     pub fn make_enum_variant(
         &mut self,
         constants: &[PoolEntry],

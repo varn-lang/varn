@@ -70,7 +70,7 @@ impl HeapInner {
     pub(crate) fn variant_from(
         &mut self,
         template: VmValue,
-        payload: &[VmValue],
+        payload: impl Iterator<Item = VmValue>,
     ) -> Option<VmValue> {
         let Some(model) = self.variant_of(template) else {
             return template.is_variant().then_some(template);
@@ -80,8 +80,8 @@ impl HeapInner {
             return Some(template);
         }
         let shared = model.slots()[..def.shared].iter().copied();
-        let own = (0..def.fields.len() - def.shared)
-            .map(|at| payload.get(at).copied().unwrap_or(VmValue::null()));
-        Some(self.alloc_variant(def, model.class_id, shared.chain(own)))
+        let missing = std::iter::repeat(VmValue::null());
+        let slots = shared.chain(payload).chain(missing);
+        Some(self.alloc_variant(def, model.class_id, slots))
     }
 }

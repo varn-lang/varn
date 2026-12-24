@@ -326,6 +326,16 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
             }
             (3 + captures, ops)
         }
+        O::NewVariant => (
+            3,
+            vec![
+                w(hi(1)),
+                run(lo(1), byte(hi(2)), RunKind::Values),
+                imm(hi(2), I::Count),
+                r(lo(2)),
+            ],
+        ),
+
         O::BuildArray | O::BuildTuple => (
             3,
             vec![

@@ -323,6 +323,7 @@ pub(crate) fn exec_build_op(
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::MakeEnumVariant
+        | OpCode::NewVariant
         | OpCode::GetEnumTag
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread

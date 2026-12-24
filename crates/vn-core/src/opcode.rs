@@ -236,4 +236,5 @@ pub enum OpCode {
     IfaceGet,
     IfaceSet,
     IfaceInvoke,
+    NewVariant,
 }

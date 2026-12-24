@@ -77,6 +77,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::FreezeClass { .. }
         | other @ SsaOp::DefineMember { .. }
         | other @ SsaOp::MakeEnumVariant { .. }
+        | other @ SsaOp::NewVariant { .. }
         | other @ SsaOp::Try { .. }
         | other @ SsaOp::PopTry
         | other @ SsaOp::CatchParam

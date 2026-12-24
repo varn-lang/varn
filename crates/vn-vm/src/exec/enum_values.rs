@@ -37,8 +37,10 @@ impl ExecCtx {
             self.enum_templates.insert(key, template);
         }
         let template = self.enum_templates[&key];
-        self.heap.variant_from(template, payload).ok_or_else(|| {
-            RuntimeError::new(format!("{enum_name}.{variant} is not an enum variant"))
-        })
+        self.heap
+            .variant_from(template, payload.iter().copied())
+            .ok_or_else(|| {
+                RuntimeError::new(format!("{enum_name}.{variant} is not an enum variant"))
+            })
     }
 }

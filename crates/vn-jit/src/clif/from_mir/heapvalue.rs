@@ -5,7 +5,9 @@ use vn_types::ssa::SsaOp;
 use super::super::emit::unbox_int;
 use vn_types::Literal;
 
-use super::{build_object, classops, globals, heap, load_value, pool, props, Ctx, Out};
+use super::{
+    build_object, classops, globals, heap, load_value, new_variant, pool, props, Ctx, Out,
+};
 use vn_types::ssa::ValueId;
 
 pub(super) fn emit(
@@ -146,6 +148,21 @@ pub(super) fn emit(
             ctx,
             "decimal",
             |l| matches!(l, Literal::Decimal(d) if d.as_bigint_and_scale() == value.as_bigint_and_scale()),
+        )?)
+    } else if let SsaOp::NewVariant {
+        template,
+        shared,
+        payload,
+        ..
+    } = op
+    {
+        Out::Trusted(new_variant::emit(
+            b,
+            ctx,
+            values,
+            *template,
+            usize::from(*shared),
+            payload,
         )?)
     } else if let SsaOp::MakeEnumVariant { def, class } = op {
         let class_v = heap::boxed_value(b, ctx, values, *class)?;

@@ -21,6 +21,7 @@ mod heap;
 mod heapvalue;
 mod int_div;
 mod new_cell;
+mod new_variant;
 mod numeric;
 mod osr;
 mod pool;

@@ -170,6 +170,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::ConstDecimal(..)
         | SsaOp::ConstType(..)
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::IntrinsicCall { .. }
         | SsaOp::LoadNativeGlobalIdx(..)
         | SsaOp::PopTry

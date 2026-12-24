@@ -42,6 +42,25 @@ pub(crate) extern "C" fn jit_build_tuple_window(
     }
 }
 
+#[vn_macros::jit_slow(field = "new_variant_window")]
+pub(crate) extern "C" fn jit_new_variant_window(
+    ctx: *mut ExecCtx,
+    payload: *const VmValue,
+    count: usize,
+    template_tag: u64,
+    template_payload: u64,
+) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let payload = std::slice::from_raw_parts(payload, count);
+        let template = VmValue::from_raw_parts(template_tag, template_payload);
+        match ctx_ref.new_variant(template, payload.iter().copied()) {
+            Ok(built) => ctx_ref.jit.native_result = built,
+            Err(e) => super::construct::jit_propagate_error(ctx_ref, e),
+        }
+    }
+}
+
 #[vn_macros::jit_slow(field = "build_empty_object")]
 pub(crate) extern "C" fn jit_build_empty_object(ctx: *mut ExecCtx) {
     unsafe {

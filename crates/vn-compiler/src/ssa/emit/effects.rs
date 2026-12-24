@@ -283,6 +283,7 @@ pub(super) fn emit_effect(
         | SsaOp::LoadCaptured { .. }
         | SsaOp::MakeClass { .. }
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::CatchParam
         | SsaOp::LoadModule { .. }

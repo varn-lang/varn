@@ -202,7 +202,7 @@ pub(super) fn emit_build_map(
     )
 }
 
-fn emit_window_boxed(
+pub(super) fn emit_window_boxed(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     helper: usize,

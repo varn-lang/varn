@@ -97,6 +97,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     | SsaOp::FreezeClass { .. }
                     | SsaOp::DefineMember { .. }
                     | SsaOp::MakeEnumVariant { .. }
+                    | SsaOp::NewVariant { .. }
                     | SsaOp::Try { .. }
                     | SsaOp::PopTry
                     | SsaOp::CatchParam

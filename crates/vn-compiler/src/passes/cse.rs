@@ -235,6 +235,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::FreezeClass { .. }
         | SsaOp::DefineMember { .. }
         | SsaOp::MakeEnumVariant { .. }
+        | SsaOp::NewVariant { .. }
         | SsaOp::Try { .. }
         | SsaOp::PopTry
         | SsaOp::CatchParam
