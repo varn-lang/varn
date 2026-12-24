@@ -180,7 +180,7 @@ impl HeapInner {
     }
 
     fn forget(&mut self, r: HeapRef) {
-        if self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+        if self.cells.body_of(r) != vn_types::cell::CellBody::Object {
             return;
         }
         let obj = self.cells.get(r);
@@ -214,12 +214,7 @@ impl HeapInner {
             if CellSpace::is_minor_marked(r) {
                 CellSpace::set_state_raw(r, SlotState::Survivor);
                 next_survivors.push(r);
-                let identity = if self.instance(r).is_some() {
-                    None
-                } else {
-                    Self::identity_key(self.cells.get(r))
-                };
-                if let Some(key) = identity {
+                if let Some(key) = self.get(r).and_then(Self::identity_key) {
                     self.identity_index.insert(key, r);
                 }
             } else {

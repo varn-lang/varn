@@ -2,7 +2,6 @@ use crate::error::{RuntimeError, VmResult};
 use crate::exec::ExecCtx;
 use crate::heap::HeapObj;
 use crate::value::VmValue;
-use vn_types::value::EnumVariantData;
 use vn_types::ClassObj;
 
 #[derive(Default)]
@@ -11,10 +10,10 @@ pub(crate) struct CoreCache {
     pub(crate) step: Option<StepVariants>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub(crate) struct StepVariants {
     pub(crate) done: VmValue,
-    pub(crate) item: std::rc::Rc<EnumVariantData>,
+    pub(crate) item: VmValue,
 }
 
 impl ExecCtx {

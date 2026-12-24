@@ -39,10 +39,10 @@ impl Heap {
         let mut counts: FxHashMap<&'static str, (usize, usize)> = FxHashMap::default();
         for r in inner.cells.refs() {
             let state = inner.cells.state(r);
-            let name = if inner.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
-                "instance"
-            } else {
-                type_name(inner.cells.get(r))
+            let name = match inner.cells.body_of(r) {
+                vn_types::cell::CellBody::Instance => "instance",
+                vn_types::cell::CellBody::Variant => vn_core::RuntimeKind::Enum.name(),
+                vn_types::cell::CellBody::Object => type_name(inner.cells.get(r)),
             };
             let row = counts.entry(name).or_default();
             match state {

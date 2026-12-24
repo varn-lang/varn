@@ -27,8 +27,7 @@ impl ExecCtx {
                 ))
             }
         };
-        let mut data = vn_types::value::EnumVariantData::unit(def.clone());
-        data.enum_class_id = Some(class_id);
-        Ok(self.heap.alloc_enum_variant_vm(data))
+        let blank = vec![VmValue::null(); def.fields.len()];
+        Ok(self.heap.define_variant(class_id, def, &blank))
     }
 }

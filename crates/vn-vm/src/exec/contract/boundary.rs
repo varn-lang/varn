@@ -106,8 +106,7 @@ impl Boundary for ExecCtx {
                 | HeapObj::Spread(_)
                 | HeapObj::Upvalue(_)
                 | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
-                | HeapObj::EnumVariant(_),
+                | HeapObj::Decimal(_),
             )
             | None => None,
         };

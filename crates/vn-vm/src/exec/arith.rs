@@ -116,7 +116,6 @@ fn decimal_of(v: VmValue, heap: &Heap) -> Option<Decimal> {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Generator(_)
             | HeapObj::Spread(_)

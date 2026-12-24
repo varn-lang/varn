@@ -9,6 +9,7 @@ mod object;
 mod ordered;
 mod sendable;
 mod shape;
+mod variant;
 pub use crate::native::NativeFn;
 pub use alloc::{MapKey, MapRef, ObjRef, RuntimeString, SetRef, ValueMap, ValueSet};
 pub use buffer::VmBuffer;
@@ -20,7 +21,10 @@ pub use object::{ObjData, OBJ_INLINE_LEN_OFF, OBJ_SHAPE_OFF, OBJ_VALUES_OFF};
 pub use sendable::{SendEnumVariant, SendValue};
 pub use shape::{root_shape, Shape, SHAPE_ID_OFF};
 use std::rc::Rc;
-use std::sync::Arc;
+pub use variant::{
+    VariantData, VariantDef, VariantRef, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF,
+    VARIANT_DEF_TAG_OFF, VARIANT_LEN_OFF, VARIANT_SLOTS_OFF,
+};
 pub use vn_core::RuntimeKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -114,68 +118,6 @@ impl std::fmt::Display for RangeData {
             write!(f, " step {}", self.step)?;
         }
         Ok(())
-    }
-}
-
-#[derive(Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub struct VariantDef {
-    pub enum_name: Arc<str>,
-    pub variant_name: Arc<str>,
-    pub tag: i64,
-    pub shared: usize,
-    pub plain: bool,
-    pub fields: Vec<Arc<str>>,
-}
-
-impl VariantDef {
-    pub fn field_index(&self, name: &str) -> Option<usize> {
-        self.fields.iter().position(|f| f.as_ref() == name)
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct EnumVariantData {
-    pub enum_class_id: Option<u32>,
-    pub def: Arc<VariantDef>,
-    pub slots: Vec<crate::vm_value::VmValue>,
-}
-
-impl EnumVariantData {
-    pub fn unit(def: Arc<VariantDef>) -> Self {
-        let slots = vec![crate::vm_value::VmValue::null(); def.fields.len()];
-        Self {
-            enum_class_id: None,
-            def,
-            slots,
-        }
-    }
-
-    pub fn instantiate(&self, args: &[crate::vm_value::VmValue]) -> Self {
-        let shared = self.def.shared;
-        let slots = (0..self.def.fields.len())
-            .map(|i| {
-                match i.checked_sub(shared) {
-                    None => self.slots.get(i).copied(),
-                    Some(payload) => args.get(payload).copied(),
-                }
-                .unwrap_or(crate::vm_value::VmValue::null())
-            })
-            .collect();
-        Self {
-            enum_class_id: self.enum_class_id,
-            def: Arc::clone(&self.def),
-            slots,
-        }
-    }
-
-    pub fn tag(&self) -> i64 {
-        self.def.tag
-    }
-
-    pub fn field(&self, name: &str) -> Option<crate::vm_value::VmValue> {
-        self.def
-            .field_index(name)
-            .and_then(|i| self.slots.get(i).copied())
     }
 }
 

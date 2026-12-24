@@ -118,7 +118,12 @@ impl NativeCtx for NullCtx {
     fn alloc_set(&mut self, _items: Vec<VmValue>) -> VmValue {
         VmValue::null()
     }
-    fn alloc_enum_variant(&mut self, _data: crate::value::EnumVariantData) -> VmValue {
+    fn alloc_enum_variant(
+        &mut self,
+        _class_id: u32,
+        _def: &crate::value::VariantDef,
+        _slots: &[VmValue],
+    ) -> VmValue {
         VmValue::null()
     }
     fn alloc_bound_native(

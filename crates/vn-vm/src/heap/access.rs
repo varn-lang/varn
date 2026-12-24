@@ -3,14 +3,13 @@ use super::obj::HeapObj;
 use super::structs::HeapInner;
 use crate::value::VmValue;
 use std::rc::Rc;
+use vn_types::cell::CellBody;
 use vn_types::HeapRef;
 
 impl HeapInner {
     #[inline(always)]
     pub fn get(&self, r: HeapRef) -> Option<&HeapObj> {
-        if self.cells.state(r) == SlotState::Free
-            || self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE
-        {
+        if self.cells.state(r) == SlotState::Free || self.cells.body_of(r) != CellBody::Object {
             return None;
         }
         Some(self.cells.get(r))
@@ -18,9 +17,7 @@ impl HeapInner {
 
     #[inline(always)]
     pub fn get_mut(&mut self, r: HeapRef) -> Option<&mut HeapObj> {
-        if self.cells.state(r) == SlotState::Free
-            || self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE
-        {
+        if self.cells.state(r) == SlotState::Free || self.cells.body_of(r) != CellBody::Object {
             return None;
         }
         Some(self.cells.get_mut(r))
@@ -44,7 +41,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -54,19 +50,18 @@ impl HeapInner {
     }
 
     pub(crate) fn instance(&self, r: HeapRef) -> Option<vn_types::value::InstanceRef> {
-        if self.cells.state(r) == SlotState::Free {
-            return None;
-        }
-        if self.cells.header_kind(r) != vn_types::cell::CELL_KIND_INSTANCE {
-            return None;
-        }
-        // Live cell of instance class: only `alloc_instance` writes such cells,
-        // and it initializes them, so the payload is a valid `InstanceData`.
-        Some(unsafe {
-            vn_types::value::InstanceRef::from_data_ptr(
-                (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8,
-            )
-        })
+        (self.cells.state(r) != SlotState::Free && self.cells.body_of(r) == CellBody::Instance)
+            .then(|| super::cells::instance_at(r))
+    }
+
+    #[inline(always)]
+    pub(crate) fn variant(&self, r: HeapRef) -> Option<vn_types::value::VariantRef> {
+        (self.cells.state(r) != SlotState::Free && self.cells.body_of(r) == CellBody::Variant)
+            .then(|| super::cells::variant_at(r))
+    }
+
+    pub(crate) fn variant_of(&self, v: VmValue) -> Option<vn_types::value::VariantRef> {
+        self.variant(self.heap_ref(v)?)
     }
 
     pub(crate) fn instance_of(&self, v: VmValue) -> Option<vn_types::value::InstanceRef> {
@@ -91,7 +86,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -122,7 +116,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Spread(_)
@@ -149,7 +142,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
             | HeapObj::Spread(_)
@@ -176,7 +168,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Generator(_)
             | HeapObj::Spread(_)
@@ -202,7 +193,6 @@ impl HeapInner {
             | HeapObj::Set(_)
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -229,7 +219,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -256,7 +245,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)

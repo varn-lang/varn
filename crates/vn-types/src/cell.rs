@@ -27,6 +27,26 @@ pub const TYPE_UNPROVABLE: u32 = u32::MAX;
 pub const CELL_CLASS_LARGE: u8 = u8::MAX;
 
 pub const CELL_KIND_INSTANCE: u8 = 0xFF;
+pub const CELL_KIND_VARIANT: u8 = 0xFE;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CellBody {
+    Instance,
+    Variant,
+    Object,
+}
+
+impl CellBody {
+    #[inline(always)]
+    pub const fn of(kind: u8) -> Self {
+        match kind {
+            CELL_KIND_INSTANCE => Self::Instance,
+            CELL_KIND_VARIANT => Self::Variant,
+            _ => Self::Object,
+        }
+    }
+}
+
 pub const STATE_NEEDS_DROP: u8 = 0x10;
 pub const STATE_SIDE_TABLE: u8 = 0x08;
 

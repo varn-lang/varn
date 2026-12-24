@@ -38,7 +38,7 @@ impl ExecCtx {
         };
 
         if let Some(template) = self.enum_variant_template(this_val, name)
-            && let Some(built) = self.construct_enum_variant(&template, args)
+            && let Some(built) = self.construct_enum_variant(template, args)
         {
             return Ok(MethodOutcome::Value(built));
         }

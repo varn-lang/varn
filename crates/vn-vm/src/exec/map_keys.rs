@@ -40,15 +40,14 @@ impl ExecCtx {
     }
 
     fn composite_bucket(&self, v: VmValue) -> Option<u32> {
-        if v.is_variant() {
-            return None;
-        }
         if !v.is_heap() {
             return None;
         }
+        if self.heap.variant(v.as_heap()).is_some() {
+            return Some(ENUM_BUCKET);
+        }
         match self.heap.get(v.as_heap()) {
             Some(HeapObj::Tuple(_)) => Some(TUPLE_BUCKET),
-            Some(HeapObj::EnumVariant(_)) => Some(ENUM_BUCKET),
             Some(HeapObj::Object(_)) => Some(RECORD_BUCKET),
             Some(
                 HeapObj::Str(_)

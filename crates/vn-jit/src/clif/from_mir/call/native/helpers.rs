@@ -252,7 +252,7 @@ pub(super) fn emit_stamp(
     let is_variant = b.ins().icmp_imm_u(
         IntCC::Equal,
         cell_kind,
-        ctx.helpers.array_layout.variant_tag as i64,
+        vn_types::cell::CELL_KIND_VARIANT as i64,
     );
     let may_be_shared = b.ins().bor(is_text, is_variant);
     b.ins()

@@ -32,7 +32,6 @@ pub(super) fn class_for_property(val: VmValue, heap: &Heap) -> Option<Rc<ClassOb
         | HeapObj::Task(_)
         | HeapObj::TaskHandle(_)
         | HeapObj::Range(_)
-        | HeapObj::EnumVariant(_)
         | HeapObj::Generator(_)
         | HeapObj::Spread(_)
         | HeapObj::Upvalue(_) => return None,
@@ -45,35 +44,8 @@ pub(super) fn resolve_intrinsic_method_property(
     key: &str,
     heap: &mut Heap,
 ) -> Option<VmValue> {
-    if obj.is_heap() {
-        match heap.get(obj.as_heap()) {
-            Some(HeapObj::EnumVariant(_)) if key == MemberKey::Name.name() => return None,
-            Some(
-                HeapObj::Str(_)
-                | HeapObj::Array(_)
-                | HeapObj::Tuple(_)
-                | HeapObj::Object(_)
-                | HeapObj::Buffer(_)
-                | HeapObj::Module(_)
-                | HeapObj::FrozenModule(_)
-                | HeapObj::VmClosure(_)
-                | HeapObj::Class(_)
-                | HeapObj::NativeFn(..)
-                | HeapObj::BoundMethod(_)
-                | HeapObj::Map(_)
-                | HeapObj::Set(_)
-                | HeapObj::Task(_)
-                | HeapObj::TaskHandle(_)
-                | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
-                | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
-                | HeapObj::Generator(_)
-                | HeapObj::Spread(_)
-                | HeapObj::Upvalue(_),
-            )
-            | None => {}
-        }
+    if key == MemberKey::Name.name() && heap.enum_view(obj).is_some() {
+        return None;
     }
     let cls = class_for_property(obj, heap)?;
     if let Some((method, owner)) = find_method_with_owner(&cls, key) {
@@ -87,7 +59,7 @@ pub(super) fn resolve_intrinsic_method_property(
 
 pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
     if let Some(view) = heap.enum_view(val) {
-        return view.class_id.and_then(ClassObj::find_by_id);
+        return ClassObj::find_by_id(view.class_id);
     }
     if val.is_heap() {
         let intrinsic = |kind: vn_core::RuntimeKind| heap.kind_class(kind);
@@ -101,7 +73,6 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
             Some(HeapObj::Str(_)) => intrinsic(vn_core::RuntimeKind::Str),
             Some(HeapObj::Map(_)) => intrinsic(vn_core::RuntimeKind::Map),
             Some(HeapObj::Set(_)) => intrinsic(vn_core::RuntimeKind::Set),
-            Some(HeapObj::EnumVariant(ev)) => ev.enum_class_id.and_then(ClassObj::find_by_id),
             Some(HeapObj::Range(_)) => intrinsic(vn_core::RuntimeKind::Range),
             Some(HeapObj::Buffer(_)) => intrinsic(vn_core::RuntimeKind::Bytes),
             Some(HeapObj::Generator(g)) if g.is_async => {
@@ -176,7 +147,6 @@ pub fn bind_method_to_receiver(
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)

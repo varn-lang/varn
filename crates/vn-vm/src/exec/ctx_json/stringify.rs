@@ -76,7 +76,7 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         write_json_float(f, out);
         return;
     }
-    if val.is_variant() {
+    if ctx.heap.enum_view(val).is_some() {
         write_variant(ctx, val, out);
         return;
     }
@@ -93,12 +93,7 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         let held = ctx.heap.get(val.as_heap());
         let nests = !matches!(
             held,
-            Some(
-                HeapObj::Str(_)
-                    | HeapObj::BigInt(_)
-                    | HeapObj::Decimal(_)
-                    | HeapObj::EnumVariant(_)
-            )
+            Some(HeapObj::Str(_) | HeapObj::BigInt(_) | HeapObj::Decimal(_))
         );
         if nests && depth >= MAX_NESTING {
             raise("nesting is deeper than 128 levels or the value contains a cycle");
@@ -175,10 +170,6 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
                     write_json_vm(ctx, key.0, out, depth + 1);
                 }
                 out.push(']');
-                return;
-            }
-            Some(HeapObj::EnumVariant(_)) => {
-                write_variant(ctx, val, out);
                 return;
             }
             Some(HeapObj::Buffer(_)) => raise("a buffer has no JSON form"),

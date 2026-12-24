@@ -24,11 +24,7 @@ impl ExecCtx {
                 self.heap.get(this_val.as_heap()),
                 Some(crate::heap::HeapObj::Class(_))
             );
-        let is_enum_variant = method_nv.is_heap()
-            && matches!(
-                self.heap.get(method_nv.as_heap()),
-                Some(crate::heap::HeapObj::EnumVariant(_))
-            );
+        let is_enum_variant = self.heap.variant_of(method_nv).is_some();
         let is_plain_closure_no_this = method_nv.is_heap() && {
             if let Some(crate::heap::HeapObj::VmClosure(nc)) = self.heap.get(method_nv.as_heap()) {
                 !nc.proto.has_this

@@ -166,8 +166,7 @@ pub struct ExecCtx {
     pub pending_constructors: Vec<(usize, VmValue)>,
     pub(crate) member_cache: super::ops::interface::MemberCache,
     pub worker_entry: Rc<std::cell::Cell<bool>>,
-    pub enum_templates:
-        rustc_hash::FxHashMap<(usize, usize, usize), vn_types::value::EnumVariantData>,
+    pub enum_templates: rustc_hash::FxHashMap<(usize, usize, usize), VmValue>,
     pub pending_setters: Vec<(usize, VmValue)>,
     pub vm_suspend: Option<VmSuspend>,
     pub profile: ProfileState,
@@ -354,7 +353,6 @@ impl ExecCtx {
                     | crate::heap::HeapObj::Task(_)
                     | crate::heap::HeapObj::TaskHandle(_)
                     | crate::heap::HeapObj::Range(_)
-                    | crate::heap::HeapObj::EnumVariant(_)
                     | crate::heap::HeapObj::BigInt(_)
                     | crate::heap::HeapObj::Decimal(_)
                     | crate::heap::HeapObj::Generator(_)

@@ -1,0 +1,104 @@
+import { describe, it, expect } from "std:test";
+
+enum Tree {
+    Leaf,
+    Text(value: str),
+    Node(left: Tree, right: Tree)
+}
+
+enum Priced {
+    Item(units: int),
+    Pack(units: int, label: str);
+
+    mut price: int = 5
+
+    total(): int {
+        return match (this) {
+            Item(units) => units * this.price,
+            Pack(units, _) => units * this.price * 2
+        }
+    }
+}
+
+enum Far {
+    Near(value: int),
+    Away = 5000000000
+}
+
+class Holder {
+    mut tree: Tree = Tree.Leaf
+}
+
+function grow(depth: int): Tree {
+    if(depth == 0) {
+        return Tree.Text(`hoja ${depth} con un texto que no cabe en el valor`)
+    }
+    return Tree.Node(grow(depth - 1), depth % 3 == 0 ? Tree.Leaf : grow(depth - 1))
+}
+
+function weigh(tree: Tree): int {
+    return match (tree) {
+        Leaf => 1,
+        Text(value) => value.length,
+        Node(left, right) => weigh(left) + weigh(right)
+    }
+}
+
+await describe("enum variants carry their data", async () => {
+    await it("survives collections while nested", async () => {
+        const kept: Tree[] = []
+        let total = 0
+        for(let i = 0; i < 400; i++) {
+            const tree = grow(7)
+            total += weigh(tree)
+            if(i % 40 == 0) {
+                kept.push(tree)
+            }
+        }
+        expect(kept.length).toBe(10)
+        expect(total).toBe(weigh(kept[0]) * 400)
+        expect(weigh(kept[9])).toBe(weigh(kept[0]))
+    });
+    await it("keeps an old variant pointing at a new value", async () => {
+        const held = new Holder()
+        for(let i = 0; i < 30000; i++) {
+            held.tree = Tree.Node(i % 100 == 0 ? Tree.Leaf : held.tree, Tree.Text(`${i}`))
+        }
+        expect(weigh(held.tree) > 400).toBe(true)
+    });
+    await it("copies the fields every variant shares", async () => {
+        const item = Priced.Item(3)
+        const pack = Priced.Pack(2, "caja")
+        expect(item.price).toBe(5)
+        expect(item.total()).toBe(15)
+        expect(pack.total()).toBe(20)
+        pack.price = 7
+        expect(pack.total()).toBe(28)
+        expect(Priced.Pack(2, "caja").total()).toBe(20)
+    });
+    await it("builds through a constructor held as a value", async () => {
+        const items = [1, 2, 3].map(Priced.Item)
+        expect(items.map((item) => item.total()).join(",")).toBe("5,10,15")
+    });
+    await it("compares by content", async () => {
+        expect(grow(4) == grow(4)).toBe(true)
+        expect(grow(4) == grow(5)).toBe(false)
+        const seen = new Map<Tree, int>()
+        seen.set(grow(3), 1)
+        seen.set(grow(3), 2)
+        seen.set(Tree.Leaf, 3)
+        expect(seen.size).toBe(2)
+        expect(seen.get(grow(3))).toBe(2)
+    });
+    await it("keeps a wide raw value next to a payload", async () => {
+        const far = Far.Away
+        expect(match (far) {
+            Near(value) => value,
+            Away => 1
+        }).toBe(1)
+        expect(match (Far.Near(4)) {
+            Near(value) => value,
+            Away => 1
+        }).toBe(4)
+    });
+});

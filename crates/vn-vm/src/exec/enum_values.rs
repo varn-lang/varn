@@ -36,12 +36,9 @@ impl ExecCtx {
             })?;
             self.enum_templates.insert(key, template);
         }
-        let template = &self.enum_templates[&key];
-        let data = if payload.is_empty() {
-            template.clone()
-        } else {
-            template.instantiate(payload)
-        };
-        Ok(self.heap.alloc_enum_variant_vm(data))
+        let template = self.enum_templates[&key];
+        self.heap.variant_from(template, payload).ok_or_else(|| {
+            RuntimeError::new(format!("{enum_name}.{variant} is not an enum variant"))
+        })
     }
 }

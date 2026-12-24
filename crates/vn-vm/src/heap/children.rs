@@ -1,8 +1,9 @@
-use super::cells::CellSpace;
+use super::cells::{instance_at, variant_at, CellSpace};
 use super::obj::HeapObj;
 use crate::value::VmValue;
 use rustc_hash::FxHashMap;
 use std::rc::Rc;
+use vn_types::cell::CellBody;
 use vn_types::HeapRef;
 
 pub(crate) fn for_each_child(
@@ -12,28 +13,29 @@ pub(crate) fn for_each_child(
     minor: Option<u32>,
     f: &mut impl FnMut(HeapRef),
 ) {
-    if cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
-        // Same discriminator as `Heap::instance`: live instance-class cells
-        // only ever hold initialized `InstanceData`.
-        let inst = unsafe {
-            vn_types::value::InstanceRef::from_data_ptr(
-                (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8,
-            )
-        };
-        let mut value = |v: VmValue| {
-            if v.is_heap() {
-                f(v.as_heap());
-            }
-        };
-        inst.for_each_reference(&mut value);
-        if minor.is_none()
-            && let Some(cls) = vn_types::ClassObj::find_by_id(inst.class_id)
-        {
-            class_child(&cls, identity, &mut value);
+    let mut value = |v: VmValue| {
+        if v.is_heap() {
+            f(v.as_heap());
         }
-        return;
+    };
+    let class_id = match cells.body_of(r) {
+        CellBody::Instance => {
+            let inst = instance_at(r);
+            inst.for_each_reference(&mut value);
+            inst.class_id
+        }
+        CellBody::Variant => {
+            let variant = variant_at(r);
+            variant.slots().iter().for_each(|&v| value(v));
+            variant.class_id
+        }
+        CellBody::Object => return for_each_heap_child(cells.get(r), identity, minor, f),
+    };
+    if minor.is_none()
+        && let Some(cls) = vn_types::ClassObj::find_by_id(class_id)
+    {
+        class_child(&cls, identity, &mut value);
     }
-    for_each_heap_child(cells.get(r), identity, minor, f)
 }
 
 fn for_each_heap_child(
@@ -112,11 +114,6 @@ fn for_each_heap_child(
         }
         HeapObj::Spread(v) => value(*v),
         HeapObj::Upvalue(cell) => value(cell.value),
-        HeapObj::EnumVariant(ev) => {
-            for slot in &ev.slots {
-                value(*slot);
-            }
-        }
         HeapObj::Task(task) => task.trace_values(&mut |v| value(v)),
         HeapObj::TaskHandle(cell) => cell.trace_cells(&mut |c| value(c.get())),
         HeapObj::Generator(generator) => generator.trace(&mut value),

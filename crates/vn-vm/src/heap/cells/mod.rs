@@ -15,8 +15,8 @@ use blocks::{block_of, cells_span, large_layout, Block, SizeClass};
 use std::alloc::{alloc_zeroed, dealloc};
 use std::ptr::NonNull;
 use vn_types::cell::{
-    cells_per_block, class_for, CELL_CLASSES, CELL_CLASS_LARGE, HEADER_BYTES, HEADER_CLASS_OFF,
-    HEADER_KIND_OFF, HEADER_STATE_OFF, HEADER_TYPE_OFF,
+    cells_per_block, class_for, CellBody, CELL_CLASSES, CELL_CLASS_LARGE, HEADER_BYTES,
+    HEADER_CLASS_OFF, HEADER_KIND_OFF, HEADER_STATE_OFF, HEADER_TYPE_OFF,
 };
 use vn_types::HeapRef;
 
@@ -68,15 +68,23 @@ impl SlotState {
 
 #[inline(always)]
 fn has_references(r: HeapRef) -> bool {
-    if header(r).kind != vn_types::cell::CELL_KIND_INSTANCE {
-        return unsafe { &*body::<HeapObj>(r) }.may_hold_references();
+    match CellBody::of(header(r).kind) {
+        CellBody::Instance => instance_at(r).has_gc_references(),
+        CellBody::Variant => variant_at(r).slots().iter().any(|v| v.is_heap()),
+        CellBody::Object => unsafe { &*body::<HeapObj>(r) }.may_hold_references(),
     }
-    let inst = unsafe {
-        vn_types::value::InstanceRef::from_data_ptr(
-            (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8,
-        )
-    };
-    inst.has_gc_references()
+}
+
+#[inline(always)]
+pub(in crate::heap) fn instance_at(r: HeapRef) -> vn_types::value::InstanceRef {
+    debug_assert_eq!(CellBody::of(header(r).kind), CellBody::Instance);
+    unsafe { vn_types::value::InstanceRef::from_data_ptr(body::<u8>(r)) }
+}
+
+#[inline(always)]
+pub(in crate::heap) fn variant_at(r: HeapRef) -> vn_types::value::VariantRef {
+    debug_assert_eq!(CellBody::of(header(r).kind), CellBody::Variant);
+    unsafe { vn_types::value::VariantRef::from_data_ptr(body::<u8>(r)) }
 }
 
 #[inline(always)]
@@ -147,10 +155,10 @@ impl CellSpace {
     #[inline(always)]
     pub(crate) fn get(&self, r: HeapRef) -> &HeapObj {
         debug_assert_ne!(self.state(r), SlotState::Free, "reference to a freed cell");
-        debug_assert_ne!(
-            header(r).kind,
-            vn_types::cell::CELL_KIND_INSTANCE,
-            "colocated instance has no HeapObj; use instance()"
+        debug_assert_eq!(
+            self.body_of(r),
+            CellBody::Object,
+            "an instance or a variant has no HeapObj; use instance() or variant()"
         );
         unsafe { &*body::<HeapObj>(r) }
     }
@@ -158,10 +166,10 @@ impl CellSpace {
     #[inline(always)]
     pub(crate) fn get_mut(&mut self, r: HeapRef) -> &mut HeapObj {
         debug_assert_ne!(self.state(r), SlotState::Free, "reference to a freed cell");
-        debug_assert_ne!(
-            header(r).kind,
-            vn_types::cell::CELL_KIND_INSTANCE,
-            "colocated instance has no HeapObj; use instance()"
+        debug_assert_eq!(
+            self.body_of(r),
+            CellBody::Object,
+            "an instance or a variant has no HeapObj; use instance() or variant()"
         );
         unsafe { &mut *body::<HeapObj>(r) }
     }
@@ -174,6 +182,11 @@ impl CellSpace {
     #[inline(always)]
     pub(crate) fn header_kind(&self, r: HeapRef) -> u8 {
         header(r).kind
+    }
+
+    #[inline(always)]
+    pub(crate) fn body_of(&self, r: HeapRef) -> CellBody {
+        CellBody::of(header(r).kind)
     }
 
     #[inline(always)]

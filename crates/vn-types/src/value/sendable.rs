@@ -1,6 +1,5 @@
 use crate::vm_value::VmValue;
 use bigdecimal::BigDecimal as Decimal;
-use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub enum SendValue {
@@ -40,12 +39,7 @@ pub enum SendValue {
 #[derive(Clone, Debug)]
 pub struct SendEnumVariant {
     pub enum_module: String,
-    pub enum_name: String,
-    pub variant_name: String,
-    pub variant_tag: i64,
-    pub shared: usize,
-    pub plain: bool,
-    pub fields: Vec<String>,
+    pub def: &'static super::VariantDef,
     pub slots: Vec<SendValue>,
 }
 
@@ -187,36 +181,19 @@ impl SendValue {
                 value
             }
             SendValue::EnumVariant(ev) => {
-                let enum_class_id = if ev.enum_module.is_empty() {
-                    None
-                } else {
-                    Some(
-                        ctx.find_class_id(&ev.enum_module, &ev.enum_name)
-                            .ok_or_else(|| {
-                                format!(
-                                    "enum '{}' of module '{}' is not defined in this isolate",
-                                    ev.enum_name, ev.enum_module
-                                )
-                            })?,
-                    )
-                };
+                let class_id = ctx
+                    .find_class_id(&ev.enum_module, &ev.def.enum_name)
+                    .ok_or_else(|| {
+                        format!(
+                            "enum '{}' of module '{}' is not defined in this isolate",
+                            ev.def.enum_name, ev.enum_module
+                        )
+                    })?;
                 let mut slots = Vec::with_capacity(ev.slots.len());
                 for slot in &ev.slots {
                     slots.push(slot.to_value_ctx(ctx)?);
                 }
-                let def = Arc::new(crate::value::VariantDef {
-                    enum_name: Arc::from(ev.enum_name.as_str()),
-                    variant_name: Arc::from(ev.variant_name.as_str()),
-                    tag: ev.variant_tag,
-                    shared: ev.shared,
-                    plain: ev.plain,
-                    fields: ev.fields.iter().map(|f| Arc::from(f.as_str())).collect(),
-                });
-                ctx.alloc_enum_variant(crate::value::EnumVariantData {
-                    enum_class_id,
-                    def,
-                    slots,
-                })
+                ctx.alloc_enum_variant(class_id, ev.def, &slots)
             }
         })
     }

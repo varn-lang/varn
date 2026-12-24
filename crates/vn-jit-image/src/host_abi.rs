@@ -22,7 +22,6 @@ pub struct JitArrayLayout {
     pub tuple_tag: usize,
 
     pub str_tag: usize,
-    pub variant_tag: usize,
 
     pub payload_off: usize,
 

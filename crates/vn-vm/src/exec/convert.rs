@@ -80,7 +80,6 @@ fn numeric_of(v: VmValue, heap: &Heap) -> VmResult<Numeric> {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::Generator(_)
             | HeapObj::Spread(_)
             | HeapObj::Upvalue(_),

@@ -47,24 +47,20 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
             val.sso_as_str(&mut buf).to_owned(),
         ));
     }
-    if val.is_variant()
-        && let Some(view) = ctx.heap.enum_view(val)
-    {
-        let enum_module = view
-            .class_id
-            .and_then(vn_types::ClassObj::find_by_id)
+    if let Some(view) = ctx.heap.enum_view(val) {
+        let enum_module = vn_types::ClassObj::find_by_id(view.class_id)
             .map(|class| class.module.to_string())
-            .unwrap_or_default();
+            .ok_or_else(|| format!("the enum '{}' is gone", view.def.enum_name))?;
+        let slots = view
+            .slots
+            .iter()
+            .map(|slot| ctx.to_sendable(*slot))
+            .collect::<Result<Vec<_>, _>>()?;
         return Ok(vn_types::value::SendValue::EnumVariant(Box::new(
             vn_types::value::SendEnumVariant {
                 enum_module,
-                enum_name: view.def.enum_name.to_string(),
-                variant_name: view.def.variant_name.to_string(),
-                variant_tag: view.tag(),
-                shared: view.def.shared,
-                plain: view.def.plain,
-                fields: view.def.fields.iter().map(|f| f.to_string()).collect(),
-                slots: Vec::new(),
+                def: view.def,
+                slots,
             },
         )));
     }
@@ -153,31 +149,6 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
             }
             Some(HeapObj::BigInt(b)) => Ok(vn_types::value::SendValue::BigInt((**b).clone())),
             Some(HeapObj::Decimal(d)) => Ok(vn_types::value::SendValue::Decimal((**d).clone())),
-            Some(HeapObj::EnumVariant(d)) => {
-                let d = d.clone();
-                let enum_module = d
-                    .enum_class_id
-                    .and_then(vn_types::ClassObj::find_by_id)
-                    .map(|class| class.module.to_string())
-                    .unwrap_or_default();
-                let slots = d
-                    .slots
-                    .iter()
-                    .map(|s| ctx.to_sendable(*s))
-                    .collect::<Result<Vec<_>, _>>()?;
-                Ok(vn_types::value::SendValue::EnumVariant(Box::new(
-                    vn_types::value::SendEnumVariant {
-                        enum_module,
-                        enum_name: d.def.enum_name.to_string(),
-                        variant_name: d.def.variant_name.to_string(),
-                        variant_tag: d.tag(),
-                        shared: d.def.shared,
-                        plain: d.def.plain,
-                        fields: d.def.fields.iter().map(|f| f.to_string()).collect(),
-                        slots,
-                    },
-                )))
-            }
             Some(HeapObj::Range(r)) => {
                 let fields = vec![
                     (

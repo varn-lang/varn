@@ -102,20 +102,6 @@ impl Heap {
             "HeapObj::Str and HeapObj::Array share a tag"
         );
 
-        let unit = vn_types::value::EnumVariantData::unit(std::sync::Arc::new(
-            vn_types::value::VariantDef {
-                enum_name: std::sync::Arc::from(""),
-                variant_name: std::sync::Arc::from(""),
-                tag: 0,
-                shared: 0,
-                plain: true,
-                fields: Vec::new(),
-            },
-        ));
-        let variant_slot: Option<HeapObj> = Some(HeapObj::EnumVariant(Box::new(unit)));
-        let variant_tag = unsafe { *(&variant_slot as *const _ as *const u8) } as usize;
-        assert_ne!(variant_tag, none_tag, "Option<HeapObj> niche probe failed");
-
         vn_jit_image::JitArrayLayout {
             state_off: vn_types::cell::HEADER_STATE_OFF,
             kind_off: vn_types::cell::HEADER_KIND_OFF,
@@ -125,7 +111,6 @@ impl Heap {
             array_tag,
             tuple_tag,
             str_tag,
-            variant_tag,
             payload_off,
             disc_off,
             elems_ptr_off,

@@ -1,7 +1,6 @@
 use crate::error::{RuntimeError, VmResult};
 use crate::exec::core_export::StepVariants;
 use crate::exec::ExecCtx;
-use crate::heap::HeapObj;
 use crate::value::VmValue;
 use vn_core::CoreSum;
 
@@ -11,15 +10,14 @@ impl ExecCtx {
         let Some(value) = item else {
             return Ok(variants.done);
         };
-        let instance = variants.item.instantiate(&[value]);
-        Ok(VmValue::from_heap(
-            self.heap.alloc(HeapObj::EnumVariant(Box::new(instance))),
-        ))
+        self.heap
+            .variant_from(variants.item, &[value])
+            .ok_or_else(|| RuntimeError::new("a step template is not an enum variant"))
     }
 
     fn step_variants(&mut self, held: Option<VmValue>) -> VmResult<StepVariants> {
-        if let Some(variants) = &self.core_cache.step {
-            return Ok(variants.clone());
+        if let Some(variants) = self.core_cache.step {
+            return Ok(variants);
         }
         let sum = CoreSum::Step;
         let missing = || RuntimeError::new(format!("'{}' lacks a variant", sum.name()));
@@ -27,20 +25,11 @@ impl ExecCtx {
         let done = class
             .get_static(sum.failure_variant())
             .ok_or_else(missing)?;
-        let template = class
+        let item = class
             .get_static(sum.success_variant())
             .ok_or_else(missing)?;
-        let view = self.heap.enum_view(template).ok_or_else(missing)?;
-        let item = vn_types::value::EnumVariantData {
-            enum_class_id: view.class_id,
-            def: std::sync::Arc::clone(view.def),
-            slots: view.slots.to_vec(),
-        };
-        let variants = StepVariants {
-            done,
-            item: std::rc::Rc::new(item),
-        };
-        self.core_cache.step = Some(variants.clone());
+        let variants = StepVariants { done, item };
+        self.core_cache.step = Some(variants);
         Ok(variants)
     }
 }

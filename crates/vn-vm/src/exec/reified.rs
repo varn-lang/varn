@@ -173,11 +173,12 @@ pub(crate) fn apart(heap: &mut Heap, value: VmValue) -> VmValue {
     let Some(at) = heap.heap_ref(value) else {
         return value;
     };
-    let copy = match heap.get(at) {
-        Some(HeapObj::EnumVariant(data)) if data.def.fields.is_empty() => (**data).clone(),
-        _ => return value,
-    };
-    heap.variant_value(copy)
+    match heap.variant(at) {
+        Some(variant) if variant.slots().is_empty() => {
+            heap.alloc_variant(variant.def, variant.class_id, std::iter::empty())
+        }
+        Some(_) | None => value,
+    }
 }
 
 pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResult {

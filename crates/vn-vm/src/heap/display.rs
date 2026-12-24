@@ -127,6 +127,13 @@ impl HeapInner {
             self.write_fields("{", fields.into_iter(), out, path);
             return;
         }
+        if let Some(v) = self.variant(nv.as_heap()) {
+            let _ = write!(out, "{}.{}", v.def.enum_name, v.def.variant_name);
+            if !v.def.fields.is_empty() {
+                out.push_str("(..)");
+            }
+            return;
+        }
         let Some(obj) = self.get(nv.as_heap()) else {
             out.push_str("null");
             return;
@@ -189,12 +196,6 @@ impl HeapInner {
                 let _ = write!(out, "{n}");
             }
             HeapObj::Decimal(d) => out.push_str(&d.to_plain_string()),
-            HeapObj::EnumVariant(v) if v.def.fields.is_empty() => {
-                let _ = write!(out, "{}.{}", v.def.enum_name, v.def.variant_name);
-            }
-            HeapObj::EnumVariant(v) => {
-                let _ = write!(out, "{}.{}(..)", v.def.enum_name, v.def.variant_name);
-            }
             HeapObj::Buffer(_) => out.push_str("[Bytes]"),
             HeapObj::Module(_) | HeapObj::FrozenModule(_) => out.push_str("[Module]"),
             HeapObj::Task(_) => out.push_str("[Task]"),

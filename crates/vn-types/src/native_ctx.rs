@@ -50,7 +50,12 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     fn alloc_decimal(&mut self, value: bigdecimal::BigDecimal) -> VmValue;
     fn alloc_map(&mut self, entries: Vec<(VmValue, VmValue)>) -> VmValue;
     fn alloc_set(&mut self, items: Vec<VmValue>) -> VmValue;
-    fn alloc_enum_variant(&mut self, data: crate::value::EnumVariantData) -> VmValue;
+    fn alloc_enum_variant(
+        &mut self,
+        class_id: u32,
+        def: &crate::value::VariantDef,
+        slots: &[VmValue],
+    ) -> VmValue;
     fn alloc_bound_native(
         &mut self,
         receiver: VmValue,

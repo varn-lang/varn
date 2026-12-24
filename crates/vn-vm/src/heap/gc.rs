@@ -22,7 +22,7 @@ impl HeapInner {
 
     #[inline]
     pub(crate) fn remembers_whole(&self, parent: HeapRef) -> bool {
-        if self.cells.header_kind(parent) == vn_types::cell::CELL_KIND_INSTANCE {
+        if self.cells.body_of(parent) != vn_types::cell::CellBody::Object {
             return true;
         }
         !matches!(

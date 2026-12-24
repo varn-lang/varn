@@ -47,8 +47,13 @@ impl NativeCtx for Heap {
         self.deref_mut().alloc_set_vm(set)
     }
 
-    fn alloc_enum_variant(&mut self, data: vn_types::value::EnumVariantData) -> VmValue {
-        self.deref_mut().alloc_enum_variant_vm(data)
+    fn alloc_enum_variant(
+        &mut self,
+        class_id: u32,
+        def: &vn_types::value::VariantDef,
+        slots: &[VmValue],
+    ) -> VmValue {
+        self.deref_mut().define_variant(class_id, def, slots)
     }
 
     fn alloc_array(&mut self, storage: vn_core::ArrayStorage, items: Vec<VmValue>) -> VmValue {

@@ -1,7 +1,9 @@
 use super::{body, header, CellSpace, SlotState};
 use crate::heap::obj::HeapObj;
 use std::rc::Rc;
-use vn_types::value::{InstanceData, InstanceRef, ObjData, Shape};
+use vn_types::value::{
+    InstanceData, InstanceRef, ObjData, Shape, VariantData, VariantDef, VariantRef,
+};
 use vn_types::HeapRef;
 
 pub(crate) const INLINE_ARRAY_MAX: usize = 32;
@@ -33,6 +35,23 @@ impl CellSpace {
         let data = (r.addr() as usize + vn_types::cell::INST_CELL_DATA_OFF) as *mut u8;
         let inst = unsafe { InstanceData::init_at(data, class_id, payload_size) };
         (r, inst)
+    }
+
+    #[inline]
+    pub(crate) fn alloc_variant(
+        &mut self,
+        def: &'static VariantDef,
+        class_id: u32,
+        slots: impl Iterator<Item = vn_types::VmValue>,
+        state: SlotState,
+    ) -> HeapRef {
+        let r = self.take_cell(
+            VariantData::bytes_for(def.fields.len()),
+            vn_types::cell::CELL_KIND_VARIANT,
+            state,
+        );
+        unsafe { VariantRef::init_at(body::<u8>(r), def, class_id, slots) };
+        r
     }
 
     #[inline]
@@ -177,7 +196,6 @@ impl CellSpace {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)

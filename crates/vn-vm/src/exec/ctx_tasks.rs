@@ -56,7 +56,6 @@ impl ExecCtx {
                 | HeapObj::Map(_)
                 | HeapObj::Set(_)
                 | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)

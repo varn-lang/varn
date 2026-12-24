@@ -4,7 +4,7 @@ use vn_types::HeapRef;
 
 #[inline(always)]
 pub(crate) fn external_bytes(cells: &CellSpace, r: HeapRef) -> u64 {
-    if cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+    if cells.body_of(r) != vn_types::cell::CellBody::Object {
         return 0;
     }
     external_bytes_body(cells, r)
@@ -28,7 +28,6 @@ fn external_bytes_body(cells: &CellSpace, r: HeapRef) -> u64 {
         | HeapObj::Task(_)
         | HeapObj::TaskHandle(_)
         | HeapObj::Range(_)
-        | HeapObj::EnumVariant(_)
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)

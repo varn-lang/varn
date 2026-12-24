@@ -249,7 +249,6 @@ pub(crate) fn exec_call_reg(
                     | vn_vm::heap::HeapObj::Task(_)
                     | vn_vm::heap::HeapObj::TaskHandle(_)
                     | vn_vm::heap::HeapObj::Range(_)
-                    | vn_vm::heap::HeapObj::EnumVariant(_)
                     | vn_vm::heap::HeapObj::BigInt(_)
                     | vn_vm::heap::HeapObj::Decimal(_)
                     | vn_vm::heap::HeapObj::Generator(_)

@@ -62,13 +62,6 @@ impl HeapInner {
         VmValue::from_heap(self.alloc(HeapObj::BoundMethod(Box::new(bound))))
     }
 
-    pub(crate) fn alloc_enum_variant_vm(
-        &mut self,
-        data: vn_types::value::EnumVariantData,
-    ) -> VmValue {
-        self.variant_value(data)
-    }
-
     pub(crate) fn alloc_set_vm(&mut self, set: vn_types::value::ValueSet) -> VmValue {
         if let Some(h) = &self.hotspot {
             h.borrow_mut()

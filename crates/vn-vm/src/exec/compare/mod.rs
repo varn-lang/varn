@@ -81,13 +81,13 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
         let bi = b.as_heap();
         if ai == bi {
             let holds_values = is_value_instance(a, heap)
-                || matches!(
-                    heap.get(ai),
-                    Some(HeapObj::EnumVariant(_) | HeapObj::Object(_) | HeapObj::Tuple(_))
-                );
+                || heap.variant(ai).is_some()
+                || matches!(heap.get(ai), Some(HeapObj::Object(_) | HeapObj::Tuple(_)));
             return !holds_values || composite_eq(a, b, heap, Equality::Ieee);
         }
-        if is_value_instance(a, heap) && is_value_instance(b, heap) {
+        if (is_value_instance(a, heap) && is_value_instance(b, heap))
+            || (heap.variant(ai).is_some() && heap.variant(bi).is_some())
+        {
             return composite_eq(a, b, heap, Equality::Ieee);
         }
         let (Some(x), Some(y)) = (heap.get(ai), heap.get(bi)) else {
@@ -98,7 +98,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 if sa.byte_len() == sb.byte_len() && sa.as_str() == sb.as_str()),
             HeapObj::BigInt(p) => matches!(y, HeapObj::BigInt(q) if p == q),
             HeapObj::Decimal(p) => matches!(y, HeapObj::Decimal(q) if p == q),
-            HeapObj::EnumVariant(_) | HeapObj::Object(_) | HeapObj::Tuple(_) => {
+            HeapObj::Object(_) | HeapObj::Tuple(_) => {
                 std::mem::discriminant(x) == std::mem::discriminant(y)
                     && composite_eq(a, b, heap, Equality::Ieee)
             }
@@ -132,8 +132,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 return **da == rhs;
             }
             Some(
-                HeapObj::EnumVariant(_)
-                | HeapObj::Str(_)
+                HeapObj::Str(_)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)
@@ -166,7 +165,6 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 let lhs = bigdecimal::BigDecimal::from(heap.as_int(a));
                 return lhs == **db;
             }
-            Some(HeapObj::EnumVariant(_)) => return false,
             Some(
                 HeapObj::Str(_)
                 | HeapObj::Array(_)

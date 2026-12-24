@@ -4,9 +4,7 @@ use crate::value::VmValue;
 use std::rc::Rc;
 use std::sync::Arc;
 use vn_types::{
-    value::{
-        BoundMethod, EnumVariantData, FrozenModuleObj, MapRef, ModuleObj, ObjRef, RangeData, SetRef,
-    },
+    value::{BoundMethod, FrozenModuleObj, MapRef, ModuleObj, ObjRef, RangeData, SetRef},
     ClassObj, NativeFn, VmArray,
 };
 
@@ -31,7 +29,6 @@ pub enum HeapObj {
     Task(Rc<crate::task::LazyTask>),
     TaskHandle(Rc<crate::task::TaskCell>),
     Range(RangeData),
-    EnumVariant(Box<EnumVariantData>),
     BigInt(Box<num_bigint::BigInt>),
     Decimal(Box<bigdecimal::BigDecimal>),
     Generator(Rc<crate::generator::GenState>),
@@ -59,8 +56,7 @@ impl HeapObj {
             | HeapObj::Set(_)
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
-            | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_) => STATE_NEEDS_DROP,
+            | HeapObj::Range(_) => STATE_NEEDS_DROP,
             HeapObj::NativeFn(..) | HeapObj::Spread(_) | HeapObj::Upvalue(_) => 0,
         }
     }
@@ -86,7 +82,6 @@ impl HeapObj {
             | HeapObj::BoundMethod(_)
             | HeapObj::Spread(_)
             | HeapObj::Upvalue(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Generator(_) => true,
@@ -111,7 +106,6 @@ impl HeapObj {
             HeapObj::Task(_) => RuntimeKind::Task,
             HeapObj::TaskHandle(_) => RuntimeKind::TaskHandle,
             HeapObj::Range(_) => RuntimeKind::Range,
-            HeapObj::EnumVariant(_) => RuntimeKind::Enum,
             HeapObj::BigInt(_) => RuntimeKind::BigInt,
             HeapObj::Decimal(_) => RuntimeKind::Decimal,
             HeapObj::Generator(g) if g.is_async => RuntimeKind::AsyncGeneratorCursor,

@@ -58,7 +58,7 @@ pub struct HeapInner {
     pub(super) major_work: super::cells::MarkQueue,
     pub hotspot: Option<Rc<RefCell<HotspotCounters>>>,
     pub(super) identity_index: FxHashMap<usize, HeapRef>,
-    pub(super) variants: FxHashMap<(u32, i32), std::sync::Arc<vn_types::value::VariantDef>>,
+    pub(super) variants: FxHashMap<(u32, i32), &'static vn_types::value::VariantDef>,
     pub(crate) verify_gc: bool,
     pub(crate) verified_at_births: u64,
 }
@@ -257,7 +257,6 @@ impl HeapInner {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Spread(_)

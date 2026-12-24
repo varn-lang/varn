@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use vn_types::value::{ClassObj, InstanceRef, ObjRef};
+use vn_types::value::{ClassObj, InstanceRef, ObjRef, VariantRef};
 
 use crate::error::{RuntimeError, VmResult};
 use crate::heap::{Heap, HeapObj};
@@ -46,9 +46,13 @@ pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<V
         {
             return Ok(v);
         }
+        if let Some(variant) = heap.variant(obj.as_heap())
+            && let Some(&v) = variant.slots().get(slot)
+        {
+            return Ok(v);
+        }
         let found = match heap.get(obj.as_heap()) {
             Some(HeapObj::Object(o)) => o.field_at(slot),
-            Some(HeapObj::EnumVariant(ev)) => ev.slots.get(slot).copied(),
             Some(HeapObj::Class(cls)) => cls.static_at(slot),
             Some(
                 HeapObj::Str(_)
@@ -106,14 +110,14 @@ pub fn set_fixed_field(obj: VmValue, slot: usize, val: VmValue, heap: &mut Heap)
             Instance(InstanceRef),
             Obj(ObjRef, vn_types::HeapRef),
             Class(Rc<ClassObj>),
-            Variant,
+            Variant(VariantRef),
         }
 
         let target = match heap.instance(heap_idx) {
             Some(inst) => Some(Target::Instance(inst)),
+            None if let Some(variant) = heap.variant(heap_idx) => Some(Target::Variant(variant)),
             None => match heap.get(heap_idx) {
                 Some(HeapObj::Object(o)) => Some(Target::Obj(*o, heap_idx)),
-                Some(HeapObj::EnumVariant(_)) => Some(Target::Variant),
                 Some(HeapObj::Class(cls)) => Some(Target::Class(cls.clone())),
                 Some(
                     HeapObj::Str(_)
@@ -153,13 +157,8 @@ pub fn set_fixed_field(obj: VmValue, slot: usize, val: VmValue, heap: &mut Heap)
                     return Ok(());
                 }
             }
-            Some(Target::Variant) => {
-                let stored = if let Some(HeapObj::EnumVariant(ev)) = heap.get_mut(heap_idx) {
-                    ev.slots.get_mut(slot).map(|s| *s = val)
-                } else {
-                    None
-                };
-                if stored.is_some() {
+            Some(Target::Variant(variant)) => {
+                if variant.set_slot(slot, val) {
                     heap.write_barrier(heap_idx, val);
                     return Ok(());
                 }

@@ -334,8 +334,13 @@ impl NativeCtx for ExecCtx {
         self.host_alloc_set(items)
     }
 
-    fn alloc_enum_variant(&mut self, data: vn_types::value::EnumVariantData) -> VmValue {
-        self.heap.alloc_enum_variant_vm(data)
+    fn alloc_enum_variant(
+        &mut self,
+        class_id: u32,
+        def: &vn_types::value::VariantDef,
+        slots: &[VmValue],
+    ) -> VmValue {
+        self.heap.define_variant(class_id, def, slots)
     }
 
     fn alloc_bound_native(

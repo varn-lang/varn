@@ -75,6 +75,14 @@ fn expand(
     if let Some(decided) = expand_instances(a, b, heap, pending) {
         return Some(decided);
     }
+    if let (Some(x), Some(y)) = (heap.variant(a.as_heap()), heap.variant(b.as_heap())) {
+        if x.class_id != y.class_id || x.tag() != y.tag() {
+            return Some(false);
+        }
+        let slots = x.slots().iter().zip(y.slots());
+        pending.extend(slots.map(|(p, q)| (*p, *q, true)));
+        return Some(true);
+    }
     let null = VmValue::null();
     let (x, y) = (heap.get(a.as_heap())?, heap.get(b.as_heap())?);
     match x {
@@ -106,27 +114,6 @@ fn expand(
                 return None;
             };
             Some(push_elements(x, y, pending, null))
-        }
-        HeapObj::EnumVariant(x) => {
-            let HeapObj::EnumVariant(y) = y else {
-                return None;
-            };
-            let same_enum = match (x.enum_class_id, y.enum_class_id) {
-                (Some(p), Some(q)) => p == q,
-                (Some(_), None) | (None, Some(_)) | (None, None) => {
-                    x.def.enum_name == y.def.enum_name
-                }
-            };
-            if !(same_enum && x.tag() == y.tag() && x.slots.len() == y.slots.len()) {
-                return Some(false);
-            }
-            pending.extend(
-                x.slots
-                    .iter()
-                    .zip(y.slots.iter())
-                    .map(|(p, q)| (*p, *q, true)),
-            );
-            Some(true)
         }
         HeapObj::Str(_)
         | HeapObj::Buffer(_)

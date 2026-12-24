@@ -1,6 +1,7 @@
 use super::cells::{CellSpace, SlotState};
 use super::children::for_each_child;
 use super::structs::HeapInner;
+use vn_types::cell::CellBody;
 
 const MAX_REPORTED: usize = 24;
 const CELLS_PER_BIRTH: u64 = 64;
@@ -12,8 +13,10 @@ pub(crate) enum Phase {
 }
 
 fn describe_kind(kind: u8) -> &'static str {
-    if kind == vn_types::cell::CELL_KIND_INSTANCE {
-        return "instance";
+    match CellBody::of(kind) {
+        CellBody::Instance => return "instance",
+        CellBody::Variant => return "enum variant",
+        CellBody::Object => {}
     }
     match kind {
         0 => "string",
@@ -32,12 +35,11 @@ fn describe_kind(kind: u8) -> &'static str {
         13 => "task",
         14 => "task handle",
         15 => "range",
-        16 => "enum variant",
-        17 => "bigint",
-        18 => "decimal",
-        19 => "char",
-        20 => "generator",
-        21 => "spread",
+        16 => "bigint",
+        17 => "decimal",
+        18 => "generator",
+        19 => "spread",
+        20 => "upvalue",
         _ => "unknown",
     }
 }
@@ -150,7 +152,7 @@ impl HeapInner {
             }
         }
         for r in self.cells.refs() {
-            if self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+            if self.cells.body_of(r) != CellBody::Object {
                 continue;
             }
             if let super::obj::HeapObj::Str(s) = self.cells.get(r)
@@ -176,7 +178,7 @@ impl HeapInner {
     }
 
     fn describe_name(&self, r: vn_types::HeapRef) -> String {
-        if self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE {
+        if self.cells.body_of(r) != CellBody::Object {
             return String::new();
         }
         match self.cells.get(r) {
@@ -196,7 +198,6 @@ impl HeapInner {
             | super::obj::HeapObj::Task(_)
             | super::obj::HeapObj::TaskHandle(_)
             | super::obj::HeapObj::Range(_)
-            | super::obj::HeapObj::EnumVariant(_)
             | super::obj::HeapObj::BigInt(_)
             | super::obj::HeapObj::Decimal(_)
             | super::obj::HeapObj::Generator(_)
@@ -224,7 +225,7 @@ impl HeapInner {
         for (&key, &r) in &self.identity_index {
             if self.cells.state(r) == SlotState::Free {
                 problems.push(format!("identity index maps {key:#x} to freed cell {r:?}"));
-            } else if self.cells.header_kind(r) == vn_types::cell::CELL_KIND_INSTANCE
+            } else if self.cells.body_of(r) != CellBody::Object
                 || Self::identity_key(self.cells.get(r)) != Some(key)
             {
                 problems.push(format!(

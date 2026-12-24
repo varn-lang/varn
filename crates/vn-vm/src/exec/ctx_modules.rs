@@ -76,7 +76,6 @@ impl ExecCtx {
                 | crate::heap::HeapObj::Task(_)
                 | crate::heap::HeapObj::TaskHandle(_)
                 | crate::heap::HeapObj::Range(_)
-                | crate::heap::HeapObj::EnumVariant(_)
                 | crate::heap::HeapObj::BigInt(_)
                 | crate::heap::HeapObj::Decimal(_)
                 | crate::heap::HeapObj::Generator(_)

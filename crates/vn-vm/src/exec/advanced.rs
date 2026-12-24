@@ -62,6 +62,7 @@ pub(crate) fn kind_of_val(val: VmValue, heap: &Heap) -> &'static str {
         return match heap.get(r) {
             Some(obj) => obj.tag().name(),
             None if heap.instance(r).is_some() => RuntimeKind::Object.name(),
+            None if heap.variant(r).is_some() => RuntimeKind::Enum.name(),
             None => vn_core::UNKNOWN,
         };
     }
@@ -90,7 +91,6 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -136,7 +136,7 @@ pub fn class_test(obj: VmValue, cls: &ClassObj, heap: &Heap) -> bool {
         _ => {}
     }
     if let Some(variant) = heap.enum_view(obj) {
-        return variant.class_id == Some(cls.id);
+        return variant.class_id == cls.id;
     }
     let mut cur = object_class(obj, heap);
     while let Some(c) = cur {
@@ -173,7 +173,6 @@ pub fn object_class(obj: VmValue, heap: &Heap) -> Option<std::rc::Rc<ClassObj>> 
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -186,7 +185,7 @@ pub fn object_class(obj: VmValue, heap: &Heap) -> Option<std::rc::Rc<ClassObj>> 
 
 pub fn declares_interface(heap: &Heap, obj: VmValue, key: &str) -> bool {
     let mut cur = match heap.enum_view(obj) {
-        Some(variant) => variant.class_id.and_then(ClassObj::find_by_id),
+        Some(variant) => ClassObj::find_by_id(variant.class_id),
         None => object_class(obj, heap),
     };
     while let Some(c) = cur {
@@ -233,7 +232,6 @@ pub fn op_in(key: VmValue, obj: VmValue, heap: &Heap) -> bool {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)

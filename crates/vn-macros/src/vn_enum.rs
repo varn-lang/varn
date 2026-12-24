@@ -134,17 +134,15 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
         ) -> ::core::result::Result<::vn_types::VmValue, ::vn_types::NativeError> {
             let cls = ::vn_types::value::ClassObj::new_native_rc(ctx.class_home_id(#name::MODULE, #name::NAME), #name::MODULE, #name::NAME);
             for variant in #name::ALL {
-                let def = ::std::sync::Arc::new(::vn_types::value::VariantDef {
+                let def = ::vn_types::value::VariantDef {
                     enum_name: ::std::sync::Arc::from(#name::NAME),
                     variant_name: ::std::sync::Arc::from(variant.name()),
                     tag: variant.tag(),
                     shared: 0,
                     plain: true,
                     fields: ::std::vec::Vec::new(),
-                });
-                let mut data = ::vn_types::value::EnumVariantData::unit(def);
-                data.enum_class_id = Some(cls.id);
-                let value = ctx.alloc_enum_variant(data);
+                };
+                let value = ctx.alloc_enum_variant(cls.id, &def, &[]);
                 if !cls.add_static(variant.name(), value) {
                     return ::core::result::Result::Err(::vn_types::NativeError::failure("cannot define enum variant on frozen class"));
                 }

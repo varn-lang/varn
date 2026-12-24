@@ -107,7 +107,6 @@ pub(super) fn spawn_isolate(
                                 | HeapObj::Set(_)
                                 | HeapObj::TaskHandle(_)
                                 | HeapObj::Range(_)
-                                | HeapObj::EnumVariant(_)
                                 | HeapObj::BigInt(_)
                                 | HeapObj::Decimal(_)
                                 | HeapObj::Generator(_)

@@ -80,6 +80,15 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
             return;
         }
     }
+    if let Some(variant) = heap.variant(r) {
+        12u8.hash(h);
+        variant.class_id.hash(h);
+        variant.tag().hash(h);
+        for slot in variant.slots() {
+            feed(*slot, heap, h, depth + 1);
+        }
+        return;
+    }
     match heap.get(r) {
         Some(HeapObj::Tuple(items)) => {
             6u8.hash(h);
@@ -87,14 +96,6 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
                 if let Some(item) = items.get_vm(i) {
                     feed(item, heap, h, depth + 1);
                 }
-            }
-        }
-        Some(HeapObj::EnumVariant(variant)) => {
-            12u8.hash(h);
-            variant.def.enum_name.as_ref().hash(h);
-            variant.tag().hash(h);
-            for slot in &variant.slots {
-                feed(*slot, heap, h, depth + 1);
             }
         }
         Some(HeapObj::Object(obj)) => {

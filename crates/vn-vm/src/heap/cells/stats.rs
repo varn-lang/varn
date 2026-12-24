@@ -129,7 +129,7 @@ impl Drop for CellSpace {
         if !self.abandon_objects {
             let live: Vec<HeapRef> = self.refs().collect();
             for r in live {
-                if header(r).kind == vn_types::cell::CELL_KIND_INSTANCE {
+                if CellBody::of(header(r).kind) != CellBody::Object {
                     continue;
                 }
                 unsafe { Self::drop_object(r) };

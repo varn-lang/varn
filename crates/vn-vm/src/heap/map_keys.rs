@@ -54,7 +54,6 @@ impl HeapInner {
                 | HeapObj::Task(_)
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
                 | HeapObj::Generator(_)
                 | HeapObj::Spread(_)
                 | HeapObj::Upvalue(_),
@@ -103,7 +102,6 @@ impl HeapInner {
                 | HeapObj::Task(_)
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
                 | HeapObj::BigInt(_)
                 | HeapObj::Decimal(_)
                 | HeapObj::Generator(_)
@@ -149,7 +147,6 @@ impl HeapInner {
                 | HeapObj::Task(_)
                 | HeapObj::TaskHandle(_)
                 | HeapObj::Range(_)
-                | HeapObj::EnumVariant(_)
                 | HeapObj::Generator(_)
                 | HeapObj::Spread(_)
                 | HeapObj::Upvalue(_),

@@ -18,12 +18,6 @@ pub fn op_define_member(
     heap: &mut Heap,
 ) -> VmResult<()> {
     let cls = get_class_arc(class_nv, heap)?;
-    if def == (vn_core::MemberDef::Method { is_static: true })
-        && value_nv.is_heap()
-        && let Some(HeapObj::EnumVariant(ev)) = heap.get_mut(value_nv.as_heap())
-    {
-        ev.enum_class_id = Some(cls.id);
-    }
     if !cls.define_member(def, name, value_nv) {
         return Err(RuntimeError::new(format!(
             "cannot define {} '{name}': class '{}' is frozen",

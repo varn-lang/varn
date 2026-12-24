@@ -46,7 +46,6 @@ fn class_of(obj: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
         | HeapObj::Task(_)
         | HeapObj::TaskHandle(_)
         | HeapObj::Range(_)
-        | HeapObj::EnumVariant(_)
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)
@@ -80,6 +79,9 @@ pub(crate) fn type_name(obj: VmValue, heap: &Heap) -> String {
     if obj.is_null() {
         return RuntimeKind::Null.name().into();
     }
+    if let Some(variant) = heap.enum_view(obj) {
+        return variant.def.enum_name.to_string();
+    }
     if obj.is_heap() && heap.instance(obj.as_heap()).is_some() {
         return class_of(obj, heap).map_or_else(
             || vn_core::intrinsics::PLAIN_OBJECT_TYPE_NAME.into(),
@@ -92,7 +94,6 @@ pub(crate) fn type_name(obj: VmValue, heap: &Heap) -> String {
             || vn_core::intrinsics::PLAIN_OBJECT_TYPE_NAME.into(),
             |c| c.name.as_str().into(),
         ),
-        Some(HeapObj::EnumVariant(ev)) => ev.def.enum_name.to_string(),
         Some(other) => other.tag().name().into(),
         None => vn_core::LangPrimitive::Unknown.name().into(),
     }
@@ -132,6 +133,12 @@ pub(crate) fn resolve_meta(obj: VmValue, key: MetaKey, heap: &mut Heap) -> VmRes
             Ok(HeapInner::alloc_str(heap, &name))
         }
         MetaKey::Name => {
+            if let Some(name) = heap
+                .variant_of(obj)
+                .map(|variant| Arc::clone(&variant.def.variant_name))
+            {
+                return Ok(HeapInner::alloc_str(heap, &name));
+            }
             if obj.is_heap() && heap.instance(obj.as_heap()).is_some() {
                 let name: String = cls.as_ref().map_or_else(
                     || vn_core::intrinsics::PLAIN_OBJECT_TYPE_NAME.into(),
@@ -141,7 +148,6 @@ pub(crate) fn resolve_meta(obj: VmValue, key: MetaKey, heap: &mut Heap) -> VmRes
             }
             let name: Option<String> =
                 match obj.is_heap().then(|| heap.get(obj.as_heap())).flatten() {
-                    Some(HeapObj::EnumVariant(ev)) => Some(ev.def.variant_name.to_string()),
                     Some(HeapObj::Object(_) | HeapObj::Class(_)) => Some(cls.as_ref().map_or_else(
                         || vn_core::intrinsics::PLAIN_OBJECT_TYPE_NAME.into(),
                         |c| c.name.as_str().into(),

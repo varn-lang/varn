@@ -3,11 +3,7 @@ use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
 impl ExecCtx {
-    pub(crate) fn enum_variant_template(
-        &self,
-        receiver: VmValue,
-        name: &str,
-    ) -> Option<vn_types::value::EnumVariantData> {
+    pub(crate) fn enum_variant_template(&self, receiver: VmValue, name: &str) -> Option<VmValue> {
         if !receiver.is_heap() {
             return None;
         }
@@ -15,28 +11,16 @@ impl ExecCtx {
             return None;
         };
         let template = cls.get_static(name)?;
-        let view = self.heap.enum_view(template)?;
-        Some(vn_types::value::EnumVariantData {
-            enum_class_id: view.class_id,
-            def: std::sync::Arc::clone(view.def),
-            slots: view.slots.to_vec(),
-        })
+        self.heap.enum_view(template).map(|_| template)
     }
 
     pub(crate) fn construct_enum_variant(
         &mut self,
-        template: &vn_types::value::EnumVariantData,
+        template: VmValue,
         args: crate::exec::method_args::MethodArgs<'_>,
     ) -> Option<VmValue> {
-        let arg_count = args.len();
-        if template.def.fields.is_empty() && arg_count == 0 {
-            return None;
-        }
-        let values: Vec<VmValue> = (0..arg_count).map(|i| args.get(&self.stack, i)).collect();
-        let instance = template.instantiate(&values);
-        Some(VmValue::from_heap(self.heap.alloc(
-            crate::heap::HeapObj::EnumVariant(Box::new(instance)),
-        )))
+        let values: Vec<VmValue> = (0..args.len()).map(|i| args.get(&self.stack, i)).collect();
+        self.heap.variant_from(template, &values)
     }
 
     pub fn exec_spawn(&mut self, task_val: VmValue) -> VmResult<VmValue> {

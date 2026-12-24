@@ -32,7 +32,6 @@ pub fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -68,7 +67,6 @@ pub fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)
@@ -152,21 +150,24 @@ pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> V
             cls.map(|c| c.name.clone())
         )));
     }
+    if let Some(variant) = heap.variant(idx) {
+        let stored = variant
+            .def
+            .field_index(key)
+            .is_some_and(|slot| variant.set_slot(slot, val));
+        if !stored {
+            return Err(RuntimeError::new(format!(
+                "cannot set property '{key}': no such field on enum '{}'",
+                variant.def.enum_name
+            )));
+        }
+        heap.write_barrier(idx, val);
+        return Ok(());
+    }
     match heap.get(idx).cloned() {
         Some(HeapObj::Object(o)) => {
             o.set_field_str(key, val);
             heap.write_barrier(idx, val);
-            Ok(())
-        }
-        Some(HeapObj::EnumVariant(ev)) => {
-            if let Some(slot) = ev.def.field_index(key) {
-                if let Some(HeapObj::EnumVariant(target)) = heap.get_mut(idx)
-                    && let Some(stored) = target.slots.get_mut(slot)
-                {
-                    *stored = val;
-                }
-                heap.write_barrier(idx, val);
-            }
             Ok(())
         }
         Some(HeapObj::Class(c)) => {
@@ -252,7 +253,6 @@ pub(super) fn resolve_own_data_property(obj: VmValue, key: &str, heap: &Heap) ->
             | HeapObj::Set(_)
             | HeapObj::Task(_)
             | HeapObj::TaskHandle(_)
-            | HeapObj::EnumVariant(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Generator(_)

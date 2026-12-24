@@ -46,7 +46,6 @@ pub fn try_prepare_call_fast(
         | HeapObj::Task(_)
         | HeapObj::TaskHandle(_)
         | HeapObj::Range(_)
-        | HeapObj::EnumVariant(_)
         | HeapObj::BigInt(_)
         | HeapObj::Decimal(_)
         | HeapObj::Generator(_)
@@ -91,6 +90,14 @@ pub fn prepare_call(
 ) -> VmResult<PreparedCall> {
     let mut arg_count = arg_count;
 
+    if heap.enum_view(callee_nv).is_some() {
+        let args = std::mem::take(staging);
+        let payload = args.get(1..).unwrap_or(&[]);
+        let built = heap
+            .variant_from(callee_nv, payload)
+            .expect("the callee is a variant");
+        return Ok(PreparedCall::PushValue(built));
+    }
     if callee_nv.is_heap() {
         match heap.get(callee_nv.as_heap()).expect("invalid heap index") {
             HeapObj::VmClosure(nc) => {
@@ -231,22 +238,6 @@ pub fn prepare_call(
                 }
                 staging.clear();
                 return Ok(PreparedCall::PushValue(instance_nv));
-            }
-            HeapObj::EnumVariant(data) => {
-                let data = data.clone();
-                let mut args: Vec<VmValue> = std::mem::take(staging);
-
-                if !args.is_empty() {
-                    args.remove(0);
-                }
-
-                if data.def.fields.is_empty() && args.is_empty() {
-                    return Ok(PreparedCall::PushValue(callee_nv));
-                }
-                let instance = data.instantiate(&args);
-                return Ok(PreparedCall::PushValue(VmValue::from_heap(
-                    heap.alloc(HeapObj::EnumVariant(Box::new(instance))),
-                )));
             }
             HeapObj::Str(_)
             | HeapObj::Array(_)

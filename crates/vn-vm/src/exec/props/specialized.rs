@@ -15,9 +15,11 @@ pub(super) fn resolve_specialized_property(
         return None;
     }
     if let Some(view) = heap.enum_view(obj) {
-        let def = std::sync::Arc::clone(view.def);
-        let slots = view.slots.to_vec();
-        return enum_variant_property(&def, &slots, key, heap);
+        let def = view.def;
+        let held = def
+            .field_index(key)
+            .and_then(|i| view.slots.get(i).copied());
+        return enum_variant_property(def, held, key, heap);
     }
     if !obj.is_heap() {
         return None;
@@ -53,8 +55,7 @@ pub(super) fn resolve_specialized_property(
             found.map(Ok)
         }
         Some(
-            HeapObj::EnumVariant(_)
-            | HeapObj::Tuple(_)
+            HeapObj::Tuple(_)
             | HeapObj::Object(_)
             | HeapObj::Module(_)
             | HeapObj::FrozenModule(_)
@@ -77,7 +78,7 @@ pub(super) fn resolve_specialized_property(
 
 fn enum_variant_property(
     def: &vn_types::value::VariantDef,
-    slots: &[VmValue],
+    held: Option<VmValue>,
     key: &str,
     heap: &mut Heap,
 ) -> Option<Result<VmValue, String>> {
@@ -148,9 +149,6 @@ fn enum_variant_property(
             | MemberKey::ToArray
             | MemberKey::Stride,
         )
-        | None => def
-            .field_index(key)
-            .and_then(|i| slots.get(i).copied())
-            .map(Ok),
+        | None => held.map(Ok),
     }
 }
