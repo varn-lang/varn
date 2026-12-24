@@ -166,6 +166,7 @@ pub enum ForOfPlan {
         entry: Type,
     },
     IntRange,
+    Text,
     Protocol {
         iterator: Option<Type>,
         next: Type,
@@ -177,7 +178,7 @@ impl ForOfPlan {
     pub fn step(&self) -> Option<&Type> {
         match self {
             Self::Protocol { step, .. } => Some(step),
-            Self::Collection { .. } | Self::Entries { .. } | Self::IntRange => None,
+            Self::Collection { .. } | Self::Entries { .. } | Self::IntRange | Self::Text => None,
         }
     }
 }

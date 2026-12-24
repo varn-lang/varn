@@ -235,6 +235,12 @@ impl<'r> Checker<'r> {
                                 .insert(expr.index(), vn_core::MemberKey::Entries);
                             return Ok(Supplied::Some(arg_ty, Some(elem)));
                         }
+                        vn_sem::output::ForOfPlan::Text => {
+                            rec.desugar
+                                .spread_methods
+                                .insert(expr.index(), vn_core::MemberKey::Chars);
+                            return Ok(Supplied::Some(arg_ty, Some(elem)));
+                        }
                         vn_sem::output::ForOfPlan::IntRange => {
                             rec.desugar
                                 .spread_methods

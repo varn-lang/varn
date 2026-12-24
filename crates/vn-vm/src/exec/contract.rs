@@ -53,6 +53,8 @@ const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
         verify_super_spread_native,
     ),
     (vn_core::runtime_ops::RuntimeOp::StrIndex, str_index_native),
+    (vn_core::runtime_ops::RuntimeOp::StrStep, str_step_native),
+    (vn_core::runtime_ops::RuntimeOp::CharOf, char_of_native),
     (vn_core::runtime_ops::RuntimeOp::Inherited, inherited_native),
     (
         vn_core::runtime_ops::RuntimeOp::ParseTyped,
@@ -203,6 +205,25 @@ fn inherited_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult
         Some(boundary) => boundary.inherited(*home, *receiver, &name, accessor),
         None => Ok(VmValue::null()),
     }
+}
+
+fn str_step_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    let [text, offset] = args else {
+        return Err(NativeError::type_error(
+            "str-step: expected a text and a byte offset",
+        ));
+    };
+    let offset = ctx.as_int(*offset) as usize;
+    let step = vn_core::char_step::step_at(&ctx.str_repr_borrowed(*text), offset);
+    Ok(VmValue::from_int(step))
+}
+
+fn char_of_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
+    args.first()
+        .and_then(|&code| u32::try_from(ctx.as_int(code)).ok())
+        .and_then(char::from_u32)
+        .map(VmValue::from_char)
+        .ok_or_else(|| NativeError::type_error("char-of: expected a code point"))
 }
 
 fn str_index_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {

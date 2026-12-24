@@ -39,6 +39,18 @@ pub(crate) fn emit_call_native_op(
         let at = heap::boxed_parts(b, ctx, values, args[0])?;
         return text::emit_char_at(b, ctx, receiver, at);
     }
+    if args.len() == 1 && op_id == vn_core::runtime_ops::RuntimeOp::StrStep.id() {
+        let receiver = b.ins().isplit(receiver);
+        let offset = heap::boxed_parts(b, ctx, values, args[0])?;
+        return text::emit_step(b, ctx, receiver, offset);
+    }
+    if args.is_empty() && op_id == vn_core::runtime_ops::RuntimeOp::CharOf.id() {
+        let (_, code) = b.ins().isplit(receiver);
+        let kind = b
+            .ins()
+            .iconst(types::I64, vn_types::vm_value::KIND_CHAR as i64);
+        return Ok(b.ins().iconcat(kind, code));
+    }
     if let Some(probe) = probe_of(op_id).filter(|_| args.len() == 1) {
         let receiver = b.ins().isplit(receiver);
         let argument = heap::boxed_parts(b, ctx, values, args[0])?;

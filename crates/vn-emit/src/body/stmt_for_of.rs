@@ -2,10 +2,12 @@ use super::context::FnEmitter;
 use super::small_utils::{bool_lit, int_lit};
 use std::sync::Arc;
 use vn_core::ast::{ExprId, ExprKind, Pattern, StmtId};
+use vn_core::char_step::{STEP_CODE_SHIFT, STEP_END, STEP_WIDTH_MASK};
+use vn_core::runtime_ops::RuntimeOp;
 use vn_core::BinOp;
 use vn_core::MemberKey;
 use vn_sem::output::ForOfPlan;
-use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind, TirStmt};
+use vn_tir::{BackendTy, LocalId, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt};
 
 pub(super) fn local_var(local: vn_tir::LocalId, ty: BackendTy) -> TirExpr {
     TirExpr {
@@ -88,6 +90,11 @@ impl<'a> FnEmitter<'a> {
                 let value = self.lower_checked(&value);
                 let entry = self.lower_checked(&entry);
                 out.extend(self.for_of_entries(left, map, (key, value), entry, body));
+            }
+            Some(ForOfPlan::Text) => {
+                let text = self.hoist(source);
+                out.extend(std::mem::take(&mut self.pending));
+                out.extend(self.for_of_text(left, text, body));
             }
             Some(ForOfPlan::IntRange) => {
                 let range = self.hoist(source);
@@ -260,6 +267,60 @@ impl<'a> FnEmitter<'a> {
             None,
             Span::EMPTY,
         )
+    }
+
+    fn for_of_text(&mut self, left: &Pattern, text: TirExpr, body: StmtId) -> Vec<TirStmt> {
+        let op = |op: RuntimeOp, subject: TirExpr, args: Vec<TirArg>, ty: BackendTy| TirExpr {
+            kind: TirExprKind::MethodCall {
+                recv: Box::new(subject),
+                name: Arc::from(op.name()),
+                args,
+            },
+            ty,
+            res: Resolution::NativeOp(op.id()),
+            span: Span::EMPTY,
+        };
+        let int_op =
+            |op: BinOp, lhs: TirExpr, rhs: i64| binary(op, lhs, int_lit(rhs), BackendTy::INT);
+        let int_let = |local: LocalId, init: TirExpr| TirStmt::Let {
+            local,
+            ty: BackendTy::INT,
+            init: Some(init),
+        };
+        let offset = self.fresh_local(BackendTy::INT);
+        let step = self.fresh_local(BackendTy::INT);
+        let offset_var = || local_var(offset, BackendTy::INT);
+        let step_var = || local_var(step, BackendTy::INT);
+        let read = op(
+            RuntimeOp::StrStep,
+            text,
+            vec![TirArg::Expr(offset_var())],
+            BackendTy::INT,
+        );
+        let width = int_op(BinOp::BitAnd, step_var(), STEP_WIDTH_MASK);
+        let code = int_op(BinOp::Shr, step_var(), i64::from(STEP_CODE_SHIFT));
+        let mut loop_body = vec![
+            int_let(step, read),
+            TirStmt::If {
+                cond: binary(BinOp::Eq, step_var(), int_lit(STEP_END), BackendTy::Bool),
+                then_body: vec![TirStmt::Break],
+                else_body: vec![],
+            },
+            assign(
+                offset_var(),
+                binary(BinOp::Add, offset_var(), width, BackendTy::INT),
+            ),
+        ];
+        let letter = op(RuntimeOp::CharOf, code, Vec::new(), BackendTy::Char);
+        self.bind_pattern(left, letter, &mut loop_body);
+        loop_body.extend(self.lower_stmt_as_block(body));
+        vec![
+            int_let(offset, int_lit(0)),
+            TirStmt::Loop {
+                cond: bool_lit(true),
+                body: loop_body,
+            },
+        ]
     }
 
     fn for_of_entries(

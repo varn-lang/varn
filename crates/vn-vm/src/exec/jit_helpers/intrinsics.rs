@@ -65,6 +65,23 @@ pub(crate) extern "C" fn jit_str_char_at(
     }
 }
 
+#[vn_macros::jit_slow(field = "str_step")]
+pub(crate) extern "C" fn jit_str_step(
+    ctx: *mut ExecCtx,
+    text_tag: u64,
+    text_payload: u64,
+    offset: usize,
+) -> i64 {
+    unsafe {
+        let text = VmValue::from_raw_parts(text_tag, text_payload);
+        let mut short = [0u8; vn_types::vm_value::SSO_MAX_LEN];
+        borrow_str_fast(text, &(*ctx).heap, &mut short)
+            .map_or(vn_core::char_step::STEP_END, |text| {
+                vn_core::char_step::step_at(text, offset)
+            })
+    }
+}
+
 #[vn_macros::jit_slow(field = "str_ascii_bytes")]
 pub(crate) extern "C" fn jit_str_ascii_bytes(
     ctx: *mut ExecCtx,

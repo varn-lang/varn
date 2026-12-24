@@ -4,6 +4,7 @@ pub mod array_storage;
 pub mod ast;
 pub mod atom;
 pub mod capability;
+pub mod char_step;
 pub mod cpu_level;
 pub mod debug_flags;
 pub mod diagnostics;

@@ -1,6 +1,7 @@
 use crate::clif::emit::{call_helper, cold_block, load_native_result};
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
+use vn_core::char_step::{STEP_CODE_SHIFT, STEP_END};
 use vn_types::ssa::ValueId;
 use vn_types::vm_value::{
     KIND_HEAP, KIND_INT, KIND_MASK, KIND_SSO, SSO_HIGH_BITS, SSO_MAX_LEN, SSO_TEXT_SHIFT,
@@ -217,6 +218,7 @@ fn ascii_at(
     ctx: &Ctx<'_>,
     (tag, payload): (Value, Value),
     (at_tag, at): (Value, Value),
+    outside: Block,
     slow: Block,
 ) -> Value {
     let found = b.create_block();
@@ -229,7 +231,7 @@ fn ascii_at(
     go_on_if(b, is_short, long);
     let len = short_len(b, tag);
     let inside = b.ins().icmp(IntCC::UnsignedLessThan, at, len);
-    go_on_if(b, inside, slow);
+    go_on_if(b, inside, outside);
     let high = b.ins().ushr_imm_u(tag, i64::from(SSO_TEXT_SHIFT));
     let all = b.ins().bor(payload, high);
     let marks = b.ins().band_imm_u(all, SSO_HIGH_BITS as i64);
@@ -245,7 +247,7 @@ fn ascii_at(
     b.switch_to_block(long);
     let bytes = ascii_cell(b, ctx, (tag, payload), slow);
     let inside = b.ins().icmp(IntCC::UnsignedLessThan, at, bytes.len);
-    go_on_if(b, inside, slow);
+    go_on_if(b, inside, outside);
     let address = b.ins().iadd(bytes.data, at);
     let read = b.ins().uload8(types::I64, TRUSTED, address, 0);
     b.ins().jump(found, &[read.into()]);
@@ -264,7 +266,7 @@ pub(super) fn emit_char_code_at(
     let slow = cold_block(b);
     let merge = b.create_block();
     let code = b.append_block_param(merge, types::I64);
-    let byte = ascii_at(b, ctx, text, at, slow);
+    let byte = ascii_at(b, ctx, text, at, slow, slow);
     b.ins().jump(merge, &[byte.into()]);
 
     b.switch_to_block(slow);
@@ -280,6 +282,39 @@ pub(super) fn emit_char_code_at(
     Ok(crate::clif::emit::box_int(b, code))
 }
 
+pub(super) fn emit_step(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    text: (Value, Value),
+    offset: (Value, Value),
+) -> Result<Value, String> {
+    let ectx = ctx.frame_for("text step")?.exec_ctx;
+    let slow = cold_block(b);
+    let ended = b.create_block();
+    let merge = b.create_block();
+    let step = b.append_block_param(merge, types::I64);
+    let byte = ascii_at(b, ctx, text, offset, ended, slow);
+    let code = b.ins().ishl_imm_u(byte, i64::from(STEP_CODE_SHIFT));
+    let one_wide = b.ins().bor_imm_u(code, 1);
+    b.ins().jump(merge, &[one_wide.into()]);
+
+    b.switch_to_block(ended);
+    let end = b.ins().iconst(types::I64, STEP_END);
+    b.ins().jump(merge, &[end.into()]);
+
+    b.switch_to_block(slow);
+    let read = call_helper(
+        b,
+        ctx.cc,
+        ctx.helpers.str_step,
+        &[ectx, text.0, text.1, offset.1],
+    );
+    b.ins().jump(merge, &[read.into()]);
+
+    b.switch_to_block(merge);
+    Ok(crate::clif::emit::box_int(b, step))
+}
+
 pub(super) fn emit_char_at(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -290,7 +325,7 @@ pub(super) fn emit_char_at(
     let slow = cold_block(b);
     let merge = b.create_block();
     let letter = b.append_block_param(merge, types::I128);
-    let byte = ascii_at(b, ctx, text, at, slow);
+    let byte = ascii_at(b, ctx, text, at, slow, slow);
     let one_byte = b
         .ins()
         .iconst(types::I64, VmValue::from_sso_bits(1, 0).raw_tag() as i64);

@@ -34,8 +34,23 @@ impl Checker<'_> {
                     ForOfPlan::Collection { method: b, .. },
                 ) => a == b,
                 (ForOfPlan::IntRange, ForOfPlan::IntRange)
+                | (ForOfPlan::Text, ForOfPlan::Text)
                 | (ForOfPlan::Entries { .. }, ForOfPlan::Entries { .. }) => true,
                 (ForOfPlan::Protocol { .. }, ForOfPlan::Protocol { .. }) => plan == first_plan,
+                (
+                    ForOfPlan::Text,
+                    ForOfPlan::Collection { .. }
+                    | ForOfPlan::Entries { .. }
+                    | ForOfPlan::IntRange
+                    | ForOfPlan::Protocol { .. },
+                )
+                | (
+                    ForOfPlan::Collection { .. }
+                    | ForOfPlan::Entries { .. }
+                    | ForOfPlan::IntRange
+                    | ForOfPlan::Protocol { .. },
+                    ForOfPlan::Text,
+                ) => false,
                 (ForOfPlan::Collection { .. }, ForOfPlan::IntRange)
                 | (ForOfPlan::Collection { .. }, ForOfPlan::Protocol { .. })
                 | (ForOfPlan::Collection { .. }, ForOfPlan::Entries { .. })
@@ -72,6 +87,7 @@ impl Checker<'_> {
                     entry: elem,
                 },
                 ForOfPlan::IntRange => ForOfPlan::IntRange,
+                ForOfPlan::Text => ForOfPlan::Text,
                 ForOfPlan::Protocol {
                     iterator,
                     next,
@@ -91,13 +107,7 @@ impl Checker<'_> {
             }
             TypeKind::Primitive(LangPrimitive::Str) => {
                 let elem = Type::Char;
-                return Some((
-                    ForOfPlan::Collection {
-                        method: Some(MemberKey::Chars),
-                        elem,
-                    },
-                    elem,
-                ));
+                return Some((ForOfPlan::Text, elem));
             }
             TypeKind::Tuple(list) => {
                 let members = self

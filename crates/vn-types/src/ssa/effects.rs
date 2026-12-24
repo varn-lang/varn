@@ -66,9 +66,7 @@ impl SsaOp {
             | SsaOp::IsArray { .. }
             | SsaOp::GetEnumTag { .. }
             | SsaOp::GetEnumName { .. } => Effects::new(true, true, Views::Lost, false),
-            SsaOp::CallNativeOp { op_id, .. } => {
-                Effects::new(false, !may_call_back(*op_id), Views::Lost, false)
-            }
+            SsaOp::CallNativeOp { op_id, .. } => native(*op_id),
             SsaOp::SelfCall { .. }
             | SsaOp::Call { .. }
             | SsaOp::CallDirect { .. }
@@ -146,6 +144,16 @@ impl SsaOp {
             SsaOp::SetFixedField { .. } => Effects::new(false, true, Views::Lost, true),
         }
     }
+}
+
+fn native(op_id: u64) -> Effects {
+    let reads_text = [RuntimeOp::StrStep, RuntimeOp::CharOf]
+        .iter()
+        .any(|op| op.id() == op_id);
+    if reads_text {
+        return Effects::new(true, true, Views::Kept, false);
+    }
+    Effects::new(false, !may_call_back(op_id), Views::Lost, false)
 }
 
 fn may_call_back(op_id: u64) -> bool {

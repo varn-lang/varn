@@ -11,6 +11,8 @@ crate::named_enum! {
         VerifySuper => "verify-super",
         VerifySuperSpread => "verify-super-spread",
         StrIndex => "str-index",
+        StrStep => "str-step",
+        CharOf => "char-of",
         Inherited => "inherited",
         ParseTyped => "parse-typed",
         Meta => "meta",
