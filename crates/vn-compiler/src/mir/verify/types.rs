@@ -44,7 +44,7 @@ fn binary_operands(op: SsaBinOp) -> Option<Repr> {
         }
         FloatAdd | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
         | FloatLt | FloatLe | FloatGt | FloatGe => Some(Repr::Float),
-        StrConcat | StrEq | StrNe | BitsEq | BitsNe | Dyn(_) => None,
+        StrConcat | StrAppend | StrEq | StrNe | BitsEq | BitsNe | Dyn(_) => None,
     }
 }
 
@@ -53,7 +53,7 @@ fn unary_operand(op: SsaUnOp) -> Option<Repr> {
         SsaUnOp::NegInt | SsaUnOp::BitNotInt => Some(Repr::Int),
         SsaUnOp::NegFloat => Some(Repr::Float),
         SsaUnOp::Not => Some(Repr::Bool),
-        SsaUnOp::Dyn(_) => None,
+        SsaUnOp::StrOwn | SsaUnOp::Dyn(_) => None,
     }
 }
 

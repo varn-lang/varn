@@ -16,6 +16,21 @@ pub(crate) fn exec_str_op(
             let r = vn_vm::exec::strings::to_string(v, &mut cx.heap);
             cx.stack.unbox_into_reg(base, first_reg, r)?;
         }
+        OpCode::StrOwn => {
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
+            *ip += 1;
+            let v = cx.stack.box_reg(base, src);
+            let r = vn_vm::exec::strings::str_own(v, &mut cx.heap);
+            cx.stack.unbox_into_reg(base, first_reg, r)?;
+        }
+        OpCode::StrAppend => {
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+            *ip += 1;
+            let into = cx.stack.box_reg(base, hi(w1));
+            let piece = cx.stack.box_reg(base, lo(w1));
+            let r = vn_vm::exec::strings::str_append(into, piece, &mut cx.heap)?;
+            cx.stack.unbox_into_reg(base, first_reg, r)?;
+        }
         OpCode::StrConcat => {
             let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;

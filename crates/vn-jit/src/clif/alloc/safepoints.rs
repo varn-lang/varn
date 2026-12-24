@@ -42,6 +42,7 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::MakeEnumVariant
                     | OpCode::NewVariant
                     | OpCode::StrConcat
+                    | OpCode::StrAppend
                     | OpCode::BuildStr
                     | OpCode::CallNativeOp
                     | OpCode::CallNativeOpSpread
@@ -66,6 +67,7 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::InvokeSlot
                     | OpCode::SuperInvokeSlot
                     | OpCode::ToString
+                    | OpCode::StrOwn
                     | OpCode::KindOf
                     | OpCode::Negate
                     | OpCode::StrSlice

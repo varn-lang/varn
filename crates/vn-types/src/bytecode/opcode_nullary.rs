@@ -29,6 +29,7 @@ pub(super) fn implied(op: OpCode) -> Option<&'static str> {
         | OpCode::Negate
         | OpCode::Not
         | OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::Eq
         | OpCode::Neq
         | OpCode::Lt
@@ -91,6 +92,7 @@ pub(super) fn implied(op: OpCode) -> Option<&'static str> {
         | OpCode::IsArray
         | OpCode::AssertNotNull
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::ArrayLength

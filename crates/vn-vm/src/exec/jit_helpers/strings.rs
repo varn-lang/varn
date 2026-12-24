@@ -24,6 +24,34 @@ pub(crate) extern "C" fn jit_str_concat(
     }
 }
 
+#[vn_macros::jit_slow(field = "str_append")]
+pub(crate) extern "C" fn jit_str_append(
+    ctx: *mut ExecCtx,
+    into_tag: u64,
+    into_payload: u64,
+    piece_tag: u64,
+    piece_payload: u64,
+) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let into = VmValue::from_raw_parts(into_tag, into_payload);
+        let piece = VmValue::from_raw_parts(piece_tag, piece_payload);
+        match crate::exec::strings::str_append(into, piece, &mut ctx_ref.heap) {
+            Ok(v) => ctx_ref.jit.native_result = v,
+            Err(e) => jit_propagate_error(ctx_ref, e),
+        }
+    }
+}
+
+#[vn_macros::jit_slow(field = "str_own")]
+pub(crate) extern "C" fn jit_str_own(ctx: *mut ExecCtx, tag: u64, payload: u64) {
+    unsafe {
+        let ctx_ref = &mut *ctx;
+        let text = VmValue::from_raw_parts(tag, payload);
+        ctx_ref.jit.native_result = crate::exec::strings::str_own(text, &mut ctx_ref.heap);
+    }
+}
+
 #[vn_macros::jit_slow(field = "str_length")]
 pub(crate) extern "C" fn jit_str_length(ctx: *mut ExecCtx, v_tag: u64, v_payload: u64) -> i64 {
     unsafe { (*ctx).str_length(VmValue::from_raw_parts(v_tag, v_payload)) }

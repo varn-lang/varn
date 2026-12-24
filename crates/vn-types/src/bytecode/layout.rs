@@ -44,6 +44,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         | O::Negate
         | O::Not
         | O::ToString
+        | O::StrOwn
         | O::IsNull
         | O::IsArray
         | O::KindOf
@@ -89,6 +90,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         | O::TypeTest
         | O::In
         | O::StrConcat
+        | O::StrAppend
         | O::StrSlice
         | O::AddInt
         | O::SubInt

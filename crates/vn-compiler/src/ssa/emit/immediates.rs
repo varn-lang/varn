@@ -68,6 +68,7 @@ pub(super) fn immediate_operand(kind: &SsaOp, imm: &[Option<i8>]) -> Option<Imme
         | SsaBinOp::FloatGt
         | SsaBinOp::FloatGe
         | SsaBinOp::StrConcat
+        | SsaBinOp::StrAppend
         | SsaBinOp::StrEq
         | SsaBinOp::StrNe
         | SsaBinOp::BitsEq

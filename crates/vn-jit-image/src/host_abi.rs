@@ -1,6 +1,6 @@
 use vn_types::{NativeOpTarget, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 33;
+pub const JIT_HELPERS_VERSION: u32 = 34;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
@@ -278,6 +278,7 @@ pub struct JitHelpers {
     pub store_global_by_name: usize,
     pub store_module_slot: usize,
     pub store_upvalue: usize,
+    pub str_append: usize,
     pub str_ascii_bytes: usize,
     pub str_ascii_len: usize,
     pub str_char_at: usize,
@@ -287,6 +288,7 @@ pub struct JitHelpers {
     pub str_includes: usize,
     pub str_index_of: usize,
     pub str_length: usize,
+    pub str_own: usize,
     pub str_slice_range: usize,
     pub stamp: usize,
     pub str_split: usize,

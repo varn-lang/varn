@@ -47,6 +47,7 @@ pub(crate) fn exec_generic_binary(
         | OpCode::Negate
         | OpCode::Not
         | OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::Eq
         | OpCode::Neq
         | OpCode::Lt
@@ -103,6 +104,7 @@ pub(crate) fn exec_generic_binary(
         | OpCode::IsArray
         | OpCode::AssertNotNull
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::ArrayLength
@@ -233,6 +235,7 @@ pub(crate) fn exec_unary(
         | OpCode::Mod
         | OpCode::Pow
         | OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::Eq
         | OpCode::Neq
         | OpCode::Lt
@@ -295,6 +298,7 @@ pub(crate) fn exec_unary(
         | OpCode::IsArray
         | OpCode::AssertNotNull
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::ArrayLength

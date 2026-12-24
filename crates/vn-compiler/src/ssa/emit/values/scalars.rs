@@ -103,6 +103,7 @@ pub(super) fn emit_unary(
         SsaUnOp::NegInt | SsaUnOp::NegFloat | SsaUnOp::Dyn(DynUnOp::Neg) => {
             chunk.emit_rr(OpCode::Negate, d, s, line)
         }
+        SsaUnOp::StrOwn => chunk.emit_rr(OpCode::StrOwn, d, s, line),
         SsaUnOp::Not | SsaUnOp::Dyn(DynUnOp::Not) => chunk.emit_rr(OpCode::Not, d, s, line),
         SsaUnOp::BitNotInt | SsaUnOp::Dyn(DynUnOp::BitNot) => {
             let idx = chunk.add_constant(PoolEntry::Literal(Literal::Int(-1)));

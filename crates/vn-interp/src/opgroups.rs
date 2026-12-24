@@ -76,7 +76,9 @@ macro_rules! math_cmp_ops {
             | OpCode::Gt
             | OpCode::Gte
             | OpCode::ToString
+            | OpCode::StrOwn
             | OpCode::StrConcat
+            | OpCode::StrAppend
             | OpCode::BuildStr
             | OpCode::StrLength
             | OpCode::StrSlice

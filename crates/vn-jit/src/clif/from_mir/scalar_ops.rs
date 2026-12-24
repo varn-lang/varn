@@ -65,7 +65,7 @@ pub(super) fn emit_bin(
 
         U64(_) => return Err("from_mir: a u64 operator is lowered by u64_ops".into()),
         Dyn(_) => return Err("from_mir: a Dyn operator is lowered by dynop".into()),
-        StrConcat | StrEq | StrNe | BitsEq | BitsNe => {
+        StrConcat | StrAppend | StrEq | StrNe | BitsEq | BitsNe => {
             return Err("from_mir: concat is a heap op".into())
         }
         IntDiv | IntMod | IntPow | FloatMod | FloatPow => {
@@ -120,6 +120,7 @@ pub(super) fn checked_int(
         | SsaBinOp::FloatGt
         | SsaBinOp::FloatGe
         | SsaBinOp::StrConcat
+        | SsaBinOp::StrAppend
         | SsaBinOp::StrEq
         | SsaBinOp::StrNe
         | SsaBinOp::BitsEq
@@ -220,6 +221,7 @@ pub(super) fn emit_un(
         SsaUnOp::NegFloat => b.ins().fneg(a),
         SsaUnOp::Not => b.ins().bxor_imm_u(a, 1),
         SsaUnOp::BitNotInt => b.ins().bxor_imm_u(a, -1),
+        SsaUnOp::StrOwn => return Err("from_mir: owning a text is a heap op".into()),
         SsaUnOp::Dyn(_) => return Err("from_mir: a Dyn operator is lowered by dynop".into()),
     })
 }

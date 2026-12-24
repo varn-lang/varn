@@ -146,6 +146,9 @@ fn compile_one(
         CompileMode::Debuggable => Homes::Observed,
     };
     crate::passes::optimize(&mut ssa, homes)?;
+    if scope.mode == CompileMode::Optimized {
+        crate::passes::text_accumulators::run(&mut ssa);
+    }
     let state_size = crate::passes::generator::run(&mut ssa)?;
     crate::passes::await_split::run(&mut ssa)?;
     crate::ssa::verify::recompute_preds(&mut ssa);

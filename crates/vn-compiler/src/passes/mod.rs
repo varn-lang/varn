@@ -12,6 +12,7 @@ pub mod licm;
 pub mod monomorphize;
 mod promote_captured;
 pub mod redundant_guards;
+pub mod text_accumulators;
 
 use crate::ssa::ir::SsaFunc;
 

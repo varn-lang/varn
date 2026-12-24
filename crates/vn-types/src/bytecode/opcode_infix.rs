@@ -3,7 +3,7 @@ use vn_core::OpCode;
 pub(super) fn infix(op: OpCode) -> Option<&'static str> {
     use OpCode as O;
     Some(match op {
-        O::Add | O::AddInt | O::AddFloat | O::AddImm | O::StrConcat => "+",
+        O::Add | O::AddInt | O::AddFloat | O::AddImm | O::StrConcat | O::StrAppend => "+",
         O::Sub | O::SubInt | O::SubFloat | O::SubImm => "-",
         O::LtImm => "<",
         O::LteImm => "<=",
@@ -48,6 +48,7 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::Negate
         | O::Not
         | O::ToString
+        | O::StrOwn
         | O::Jump
         | O::JumpIfFalse
         | O::JumpIfTrue

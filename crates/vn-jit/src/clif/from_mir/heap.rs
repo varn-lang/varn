@@ -173,20 +173,6 @@ pub(super) fn emit_enum_tag(
     Ok(b.block_params(cont)[0])
 }
 
-pub(super) fn emit_str_concat(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &[Option<Value>],
-    lhs: ValueId,
-    rhs: ValueId,
-) -> Result<Value, String> {
-    let (at, ap) = boxed_parts(b, ctx, values, lhs)?;
-    let (bt, bp) = boxed_parts(b, ctx, values, rhs)?;
-    let ectx = exec_ctx(ctx);
-    super::exceptions::call_checked(b, ctx, ctx.helpers.str_concat, &[ectx, at, ap, bt, bp])?;
-    Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx))
-}
-
 pub(super) fn emit_build_str(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

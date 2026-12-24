@@ -123,7 +123,9 @@ pub(crate) fn exec_math_cmp_op(
             exec_generic_cmp(cx, op, code, ip, base, first_reg)?;
         }
         OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::BuildStr
         | OpCode::StrLength
         | OpCode::StrSlice => {

@@ -39,6 +39,7 @@ impl OpCode {
             | Self::Negate
             | Self::Not
             | Self::ToString
+            | Self::StrOwn
             | Self::BitAnd
             | Self::BitOr
             | Self::BitXor
@@ -84,6 +85,7 @@ impl OpCode {
             | Self::IsArray
             | Self::AssertNotNull
             | Self::StrConcat
+            | Self::StrAppend
             | Self::StrLength
             | Self::StrSlice
             | Self::ArrayLength

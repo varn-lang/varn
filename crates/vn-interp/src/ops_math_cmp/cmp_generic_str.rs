@@ -54,6 +54,7 @@ pub(crate) fn exec_generic_cmp(
         | OpCode::Negate
         | OpCode::Not
         | OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::BitAnd
         | OpCode::BitOr
         | OpCode::BitXor
@@ -110,6 +111,7 @@ pub(crate) fn exec_generic_cmp(
         | OpCode::IsArray
         | OpCode::AssertNotNull
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::ArrayLength

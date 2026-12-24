@@ -143,6 +143,7 @@ pub(crate) fn exec_float_cmp(
         | OpCode::Negate
         | OpCode::Not
         | OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::Eq
         | OpCode::Neq
         | OpCode::Lt
@@ -205,6 +206,7 @@ pub(crate) fn exec_float_cmp(
         | OpCode::IsArray
         | OpCode::AssertNotNull
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::ArrayLength

@@ -76,6 +76,7 @@ pub(super) fn in_range_steps(
             | SsaBinOp::FloatGt
             | SsaBinOp::FloatGe
             | SsaBinOp::StrConcat
+            | SsaBinOp::StrAppend
             | SsaBinOp::StrEq
             | SsaBinOp::StrNe
             | SsaBinOp::BitsEq
@@ -145,6 +146,7 @@ pub(super) fn in_range_steps(
                     | SsaBinOp::FloatGt
                     | SsaBinOp::FloatGe
                     | SsaBinOp::StrConcat
+                    | SsaBinOp::StrAppend
                     | SsaBinOp::StrEq
                     | SsaBinOp::StrNe
                     | SsaBinOp::BitsEq

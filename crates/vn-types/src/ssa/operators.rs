@@ -40,6 +40,7 @@ pub enum SsaBinOp {
     FloatGe,
 
     StrConcat,
+    StrAppend,
 
     StrEq,
     StrNe,
@@ -68,6 +69,8 @@ pub enum SsaUnOp {
 
     Not,
     BitNotInt,
+
+    StrOwn,
 
     Dyn(DynUnOp),
 }
@@ -282,6 +285,7 @@ pub fn opcode_of_bin(op: SsaBinOp) -> OpCode {
         SsaBinOp::FloatGt => OpCode::GtFloat,
         SsaBinOp::FloatGe => OpCode::GteFloat,
         SsaBinOp::StrConcat => OpCode::StrConcat,
+        SsaBinOp::StrAppend => OpCode::StrAppend,
         SsaBinOp::StrEq => OpCode::EqStr,
         SsaBinOp::StrNe => OpCode::NeqStr,
         SsaBinOp::BitsEq => OpCode::EqBool,

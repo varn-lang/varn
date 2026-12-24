@@ -1,0 +1,196 @@
+import { describe, it, expect } from "std:test";
+
+function repeated(n: int, piece: str): str {
+    let s = "";
+    for(let i = 0; i < n; i++) {
+        s = s + piece;
+    }
+    return s;
+}
+
+function extended(start: str, n: int): str {
+    let s = start;
+    for(let i = 0; i < n; i++) {
+        s = s + "-";
+    }
+    return s;
+}
+
+function snapshots(n: int): str[] {
+    const out: str[] = [];
+    let s = "a text longer than fourteen";
+    for(let i = 0; i < n; i++) {
+        out.push(s);
+        s = s + `${i}`;
+    }
+    out.push(s);
+    return out;
+}
+
+function words(text: str): str[] {
+    const out: str[] = [];
+    let word = "";
+    for(const c of text) {
+        if(c == ' ') {
+            out.push(word);
+            word = "";
+        } else {
+            word = word + `${c}`;
+        }
+    }
+    out.push(word);
+    return out;
+}
+
+function previous(n: int): str {
+    let s = "the beginning of a long text";
+    let before = "";
+    for(let i = 0; i < n; i++) {
+        before = s;
+        s = s + "!";
+    }
+    return before + "|" + s;
+}
+
+function doubled(n: int): str {
+    let s = "ab";
+    for(let i = 0; i < n; i++) {
+        s = s + s;
+    }
+    return s;
+}
+
+function nested(rows: int, columns: int): str {
+    let s = "";
+    for(let r = 0; r < rows; r++) {
+        for(let c = 0; c < columns; c++) {
+            s = s + `${r}${c},`;
+        }
+        s = s + "\n";
+    }
+    return s;
+}
+
+function interrupted(n: int): str {
+    let s = "start of the text that grows";
+    try {
+        for(let i = 0; i < n; i++) {
+            s = s + "+";
+            if(i == 5) {
+                throw new Error("stop");
+            }
+            s = s + "*";
+        }
+    } catch(e) {
+        return s + "!";
+    }
+    return s;
+}
+
+function choose(n: int, a: str, b: str): str {
+    let s = n > 2 ? a : b;
+    for(let i = 0; i < n; i++) {
+        s = i % 2 == 0 ? s + a : s + b;
+    }
+    return s;
+}
+
+async function awaited(n: int): Task<str> {
+    let s = "waiting for something: ";
+    for(let i = 0; i < n; i++) {
+        s = s + await label(i);
+    }
+    return s;
+}
+
+async function label(i: int): Task<str> {
+    return `<${i}>`;
+}
+
+function* growing(n: int): Generator<str> {
+    let s = "a generator that grows ";
+    for(let i = 0; i < n; i++) {
+        s = s + "x";
+        yield s;
+    }
+}
+
+await describe("a text that grows inside a loop", async () => {
+    await it("has every piece at every length", async () => {
+        for(const n of [0, 1, 6, 7, 8, 18, 19, 40, 500]) {
+            const s = repeated(n, "ab");
+            expect(s.length).toBe(n * 2);
+            expect(s).toBe("ab".repeat(n));
+        }
+        expect(repeated(30, "ñ€").length).toBe(60);
+        expect(repeated(30, "ñ€").charCodeAt(59)).toBe(8364);
+        expect(repeated(3, "a piece that is itself longer than thirty seven bytes").length).toBe(159);
+        expect(repeated(4, "")).toBe("");
+    });
+
+    await it("leaves the text it started from alone", async () => {
+        const start = "the original text is here";
+        const long = "x".repeat(60);
+        expect(extended(start, 3)).toBe("the original text is here---");
+        expect(start).toBe("the original text is here");
+        expect(extended(long, 3).length).toBe(63);
+        expect(extended(long, 2).length).toBe(62);
+        expect(long.length).toBe(60);
+        const grown = extended(long, 5);
+        const one = extended(grown, 1);
+        const two = grown + "?";
+        expect(one.length).toBe(66);
+        expect(two.length).toBe(66);
+        expect(one.endsWith("-")).toBe(true);
+        expect(two.endsWith("?")).toBe(true);
+        expect(grown.length).toBe(65);
+    });
+
+    await it("keeps the copies taken along the way", async () => {
+        const all = snapshots(12);
+        expect(all[0]).toBe("a text longer than fourteen");
+        expect(all[3]).toBe("a text longer than fourteen012");
+        expect(all[12]).toBe("a text longer than fourteen01234567891011");
+        expect(previous(3)).toBe("the beginning of a long text!!|the beginning of a long text!!!");
+        const seen: str[] = [];
+        for(const s of growing(3)) {
+            seen.push(s);
+        }
+        expect(seen.join("|")).toBe(
+            "a generator that grows x|a generator that grows xx|a generator that grows xxx"
+        );
+    });
+
+    await it("starts again without touching what was handed out", async () => {
+        const found = words("one extraordinarily-long-word two another-very-long-one-that-spills-over-the-cell x");
+        expect(found.length).toBe(5);
+        expect(found[1]).toBe("extraordinarily-long-word");
+        expect(found[3]).toBe("another-very-long-one-that-spills-over-the-cell");
+        expect(found[4]).toBe("x");
+    });
+
+    await it("can be added to itself", async () => {
+        expect(doubled(6).length).toBe(128);
+        expect(doubled(6)).toBe("ab".repeat(64));
+    });
+
+    await it("grows through nested loops, branches and errors", async () => {
+        expect(nested(2, 3)).toBe("00,01,02,\n10,11,12,\n");
+        expect(nested(30, 30).length).toBe(3930);
+        expect(interrupted(3)).toBe("start of the text that grows+*+*+*");
+        expect(interrupted(10)).toBe("start of the text that grows+*+*+*+*+*+!");
+        const a = "first long literal text";
+        const b = "second long literal text";
+        expect(choose(3, a, b)).toBe(a + a + b + a);
+        expect(choose(1, a, b)).toBe(b + a);
+        expect(await awaited(4)).toBe("waiting for something: <0><1><2><3>");
+    });
+
+    await it("survives being collected and compiled", async () => {
+        let total = 0;
+        for(let round = 0; round < 3000; round++) {
+            total = total + nested(3, 4).length + snapshots(4).length + words("a bb ccc").length;
+        }
+        expect(total).toBe(3000 * (39 + 5 + 3));
+    });
+});

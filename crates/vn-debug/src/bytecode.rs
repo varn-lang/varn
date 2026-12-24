@@ -30,10 +30,10 @@ fn op_color(op: OpCode) -> &'static str {
         | DivInt | ModInt | PowInt | LtInt | GtInt | LteInt | GteInt | EqInt | NeqInt
         | AddFloat | SubFloat | MulFloat | DivFloat | ModFloat | PowFloat | LtFloat | GtFloat
         | LteFloat | GteFloat | EqFloat | NeqFloat | EqStr | NeqStr | EqBool | NeqBool | EqChar
-        | NeqChar | StrConcat | StrSlice | AddImm | SubImm | LtImm | LteImm | GtImm | GteImm
-        | EqImm | NeqImm => GREEN,
+        | NeqChar | StrConcat | StrAppend | StrSlice | AddImm | SubImm | LtImm | LteImm | GtImm
+        | GteImm | EqImm | NeqImm => GREEN,
         LoadNull | LoadTrue | LoadFalse | Move | CloseUpvalue | Negate | Not | ToString
-        | BuildTuple | GetIndex | SetIndex | ObjectRest | ObjectMerge | GetProperty
+        | StrOwn | BuildTuple | GetIndex | SetIndex | ObjectRest | ObjectMerge | GetProperty
         | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField | IfaceGet | IfaceSet
         | GetSuper | AllocInstance | KindOf | IsNull | IsArray | AssertNotNull | StrLength
         | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag

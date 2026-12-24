@@ -24,7 +24,7 @@ pub(super) fn fold_unary(op: vn_types::ssa::SsaUnOp, operand: &SsaOp) -> Option<
         (NegFloat, SsaOp::ConstFloat(x)) => Some(SsaOp::ConstFloat(-x)),
         (Not, SsaOp::ConstBool(x)) => Some(SsaOp::ConstBool(!x)),
         (BitNotInt, SsaOp::ConstInt(x)) => Some(SsaOp::ConstInt(!x)),
-        (NegInt, _) | (NegFloat, _) | (Not, _) | (BitNotInt, _) | (Dyn(_), _) => None,
+        (NegInt, _) | (NegFloat, _) | (Not, _) | (BitNotInt, _) | (StrOwn, _) | (Dyn(_), _) => None,
     }
 }
 
@@ -57,8 +57,8 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             IntShr => vn_core::shr_int(*x, *y).map(SsaOp::ConstInt),
             IntUshr => vn_core::ushr_int(*x, *y).map(SsaOp::ConstInt),
             FloatAdd | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrEq | StrNe | BitsEq
-            | BitsNe | U64(_) | Dyn(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq | StrNe
+            | BitsEq | BitsNe | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstFloat(x), SsaOp::ConstFloat(y)) => match op {
             FloatAdd => Some(SsaOp::ConstFloat(x + y)),
@@ -75,7 +75,7 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             FloatGe => Some(SsaOp::ConstBool(x >= y)),
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | StrConcat
-            | StrEq | StrNe | BitsEq | BitsNe | U64(_) | Dyn(_) => None,
+            | StrAppend | StrEq | StrNe | BitsEq | BitsNe | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstBool(x), SsaOp::ConstBool(y)) => match op {
             BitsEq => Some(SsaOp::ConstBool(x == y)),
@@ -85,8 +85,8 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd
             | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrEq | StrNe | U64(_)
-            | Dyn(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq | StrNe
+            | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstStr(x), SsaOp::ConstStr(y)) => match op {
             StrEq => Some(SsaOp::ConstBool(x == y)),
@@ -96,8 +96,8 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd
             | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | BitsEq | BitsNe | U64(_)
-            | Dyn(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | BitsEq | BitsNe
+            | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstChar(x), SsaOp::ConstChar(y)) => match op {
             BitsEq => Some(SsaOp::ConstBool(x == y)),
@@ -107,8 +107,8 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd
             | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrEq | StrNe | U64(_)
-            | Dyn(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq | StrNe
+            | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstDecimal(x), SsaOp::ConstDecimal(y)) => match op {
             Dyn(vn_core::BinOp::Add) => Some(SsaOp::ConstDecimal(x + y)),
@@ -128,16 +128,16 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd
             | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrEq | StrNe | BitsEq
-            | BitsNe | U64(_) | Dyn(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq | StrNe
+            | BitsEq | BitsNe | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstBigInt(x), SsaOp::ConstBigInt(y)) => match op {
             Dyn(inner) => fold_bigint(inner, x, y),
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd
             | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrEq | StrNe | BitsEq
-            | BitsNe | U64(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq | StrNe
+            | BitsEq | BitsNe | U64(_) => None,
         },
         (SsaOp::ConstNull, SsaOp::ConstNull) => match op {
             BitsEq => Some(SsaOp::ConstBool(true)),
@@ -147,8 +147,8 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             IntAdd | IntSub | IntMul | IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe
             | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd
             | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow | FloatEq | FloatNe
-            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrEq | StrNe | U64(_)
-            | Dyn(_) => None,
+            | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq | StrNe
+            | U64(_) | Dyn(_) => None,
         },
         (SsaOp::ConstNull, other) | (other, SsaOp::ConstNull) => {
             if const_ty(other).is_some() {
@@ -159,7 +159,7 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
                     | IntLe | IntGt | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr
                     | IntUshr | FloatAdd | FloatSub | FloatMul | FloatDiv | FloatMod | FloatPow
                     | FloatEq | FloatNe | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat
-                    | StrEq | StrNe | U64(_) | Dyn(_) => None,
+                    | StrAppend | StrEq | StrNe | U64(_) | Dyn(_) => None,
                 }
             } else {
                 None

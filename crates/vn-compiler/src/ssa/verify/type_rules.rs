@@ -24,7 +24,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
                 B::FloatEq | B::FloatNe | B::FloatLt | B::FloatLe | B::FloatGt | B::FloatGe => {
                     Some(is_bool)
                 }
-                B::StrConcat => Some(is_str),
+                B::StrConcat | B::StrAppend => Some(is_str),
                 B::StrEq | B::StrNe | B::BitsEq | B::BitsNe => Some(is_bool),
                 B::U64(_) | B::Dyn(_) => None,
             };
@@ -46,6 +46,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
                 U::NegInt | U::BitNotInt => Some(is_int),
                 U::NegFloat => Some(is_float),
                 U::Not => Some(is_bool),
+                U::StrOwn => Some(is_str),
                 U::Dyn(_) => None,
             };
             if let (Some(dest), Some(want)) = (inst.dest, expected)
@@ -364,7 +365,7 @@ fn expect_label(op: vn_types::ssa::SsaBinOp) -> &'static str {
             "a float type"
         }
         B::FloatEq | B::FloatNe | B::FloatLt | B::FloatLe | B::FloatGt | B::FloatGe => "Bool",
-        B::StrConcat => "Str",
+        B::StrConcat | B::StrAppend => "Str",
         B::StrEq | B::StrNe | B::BitsEq | B::BitsNe => "Bool",
         B::U64(_) => "u64 or Bool",
         B::Dyn(_) => "Dynamic",
@@ -377,6 +378,7 @@ fn expect_label_un(op: vn_types::ssa::SsaUnOp) -> &'static str {
         U::NegInt | U::BitNotInt => "an integer type",
         U::NegFloat => "a float type",
         U::Not => "Bool",
+        U::StrOwn => "Str",
         U::Dyn(_) => "Dynamic",
     }
 }

@@ -175,6 +175,8 @@ impl OpCode {
             168 => Some(OpCode::IfaceSet),
             169 => Some(OpCode::IfaceInvoke),
             170 => Some(OpCode::NewVariant),
+            171 => Some(OpCode::StrAppend),
+            172 => Some(OpCode::StrOwn),
             _ => None,
         }
     }

@@ -42,16 +42,16 @@ pub(crate) fn fast_length(val: VmValue, heap: &Heap) -> Option<VmValue> {
     None
 }
 
-fn str_bytes(v: VmValue, heap: &Heap) -> usize {
+fn text_bytes(v: VmValue, heap: &Heap) -> Option<usize> {
     if v.is_sso() {
-        return v.sso_len();
+        return Some(v.sso_len());
     }
     if v.is_heap()
         && let Some(HeapObj::Str(s)) = heap.get(v.as_heap())
     {
-        return s.byte_len();
+        return Some(s.byte_len());
     }
-    0
+    None
 }
 
 const NON_STR_LEN_HINT: usize = 8;
@@ -64,198 +64,258 @@ fn too_long() -> crate::error::RuntimeError {
     ))
 }
 
-pub fn str_concat(a: VmValue, b: VmValue, heap: &mut Heap) -> crate::error::VmResult<VmValue> {
-    if str_bytes(a, heap) + str_bytes(b, heap) > vn_core::MAX_STR_BYTES {
-        return Err(too_long());
-    }
-    Ok(str_concat_unchecked(a, b, heap))
-}
-
-fn str_concat_unchecked(a: VmValue, b: VmValue, heap: &mut Heap) -> VmValue {
-    if is_empty_str(a, heap) && is_str(b, heap) {
-        return b;
-    }
-    if is_empty_str(b, heap) && is_str(a, heap) {
-        return a;
-    }
-    if a.is_sso() && b.is_sso() {
-        let la = a.sso_len();
-        let lb = b.sso_len();
-        let total = la + lb;
-        if total <= vn_types::vm_value::SSO_MAX_LEN {
-            let text = a.sso_bits() | (b.sso_bits() << (la * 8));
-            return VmValue::from_sso_bits(total, text);
-        }
-    }
-
-    if a.is_heap()
-        && let Some(HeapObj::Str(hs)) = heap.get(a.as_heap())
-        && let HeapStr::Ext { buf, len, ascii } = hs
-        && hs.is_tip()
-    {
-        let buf = Rc::clone(buf);
-        let len = *len;
-        let a_ascii = ascii.get();
-
-        let sb = heap.str_repr(b);
-
-        let flag = match a_ascii {
-            crate::heap::ascii_flag::NO => crate::heap::ascii_flag::NO,
-            crate::heap::ascii_flag::YES if sb.is_ascii() => crate::heap::ascii_flag::YES,
-            crate::heap::ascii_flag::YES => crate::heap::ascii_flag::NO,
-            _ => crate::heap::ascii_flag::UNKNOWN,
-        };
-        let target_len = len + sb.len();
-        let cur_cap = unsafe { (&*buf.get()).capacity() };
-        if target_len > cur_cap {
-            let new_cap = (cur_cap * 2).max(target_len).max(64);
-            unsafe { (*buf.get()).reserve(new_cap - len) };
-            let grown = unsafe { (&*buf.get()).capacity() } - cur_cap;
-            vn_types::memory::ExternalLedger::grow(grown);
-        }
-        // Exclusive write: `sb` is owned and every borrow of this buffer taken
-        // above has ended, so no shared borrow overlaps the mutation.
-        unsafe { (*buf.get()).push_str(&sb) };
-        return heap.alloc_str_view(HeapStr::ext(buf, target_len, flag));
-    }
-
-    if let Some(v) = heap.alloc_str_concat_inline(a, b) {
-        return v;
-    }
-
-    let mut out = StrBuf::expecting(parts_len_hint(&[a, b], heap));
-    heap.str_repr_into(a, &mut out);
-    heap.str_repr_into(b, &mut out);
-    fresh_ext(heap, out)
-}
-
-fn is_str(v: VmValue, heap: &Heap) -> bool {
-    v.is_sso() || (v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Str(_))))
-}
-
-fn is_empty_str(v: VmValue, heap: &Heap) -> bool {
+#[inline(always)]
+fn with_piece<R>(v: VmValue, heap: &Heap, take: impl FnOnce(&str, bool) -> R) -> R {
     if v.is_sso() {
-        return v.sso_len() == 0;
+        let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
+        let text = v.sso_as_str(&mut buf);
+        return take(text, text.is_ascii());
     }
-    v.is_heap() && matches!(heap.get(v.as_heap()), Some(HeapObj::Str(s)) if s.byte_len() == 0)
+    if v.is_heap()
+        && let Some(HeapObj::Str(s)) = heap.get(v.as_heap())
+    {
+        return take(s.as_str(), s.is_ascii());
+    }
+    if v.is_int() {
+        return take(itoa::Buffer::new().format(v.as_int()), true);
+    }
+    let mut written = StrBuf::new();
+    heap.str_repr_into(v, &mut written);
+    take(written.as_str(), written.as_str().is_ascii())
 }
 
+pub fn str_concat(a: VmValue, b: VmValue, heap: &mut Heap) -> crate::error::VmResult<VmValue> {
+    str_concat_parts(&[a, b], heap)
+}
+
+#[inline]
 pub fn str_concat_parts(parts: &[VmValue], heap: &mut Heap) -> crate::error::VmResult<VmValue> {
-    let total: usize = parts.iter().map(|p| str_bytes(*p, heap)).sum();
+    if let Some(v) = sso_pack(parts) {
+        return Ok(v);
+    }
+    let mut total = 0;
+    let mut filled = 0;
+    let mut last = VmValue::null();
+    for &v in parts {
+        let bytes = text_bytes(v, heap);
+        if bytes != Some(0) {
+            filled += 1;
+            last = v;
+        }
+        total += bytes.unwrap_or(NON_STR_LEN_HINT);
+    }
     if total > vn_core::MAX_STR_BYTES {
         return Err(too_long());
     }
-    Ok(str_concat_parts_unchecked(parts, heap))
-}
-
-fn str_concat_parts_unchecked(parts: &[VmValue], heap: &mut Heap) -> VmValue {
-    if parts.is_empty() {
-        return VmValue::try_from_sso("").unwrap_or_else(VmValue::null);
+    if filled == 1 && text_bytes(last, heap).is_some() {
+        return Ok(last);
     }
-    if parts.len() == 2 {
-        return str_concat_unchecked(parts[0], parts[1], heap);
+    if total <= INLINE_STR_CAP
+        && let Some(v) = join_inline(parts, heap)
+    {
+        return Ok(v);
     }
-    if let Some(v) = sso_pack(parts) {
-        return v;
+    if let Some(v) = append_to_tip(parts, total, heap) {
+        return Ok(v);
     }
-    if let Some(v) = try_append_tip(heap, parts[0], &parts[1..]) {
-        return v;
-    }
-    let mut out = StrBuf::expecting(parts_len_hint(parts, heap));
-    for v in parts {
-        heap.str_repr_into(*v, &mut out);
-    }
-    fresh_ext(heap, out)
+    let joined = join_appendable(parts, total, heap);
+    Ok(heap.alloc_str_view(joined))
 }
 
 fn sso_pack(parts: &[VmValue]) -> Option<VmValue> {
     let mut total = 0usize;
+    let mut text = 0u128;
     for v in parts {
         if !v.is_sso() {
             return None;
         }
-        total += v.sso_len();
-    }
-    if total > vn_types::vm_value::SSO_MAX_LEN {
-        return None;
-    }
-    let mut text = 0u128;
-    let mut shift = 0u32;
-    for v in parts.iter().filter(|v| v.sso_len() > 0) {
-        text |= v.sso_bits() << shift;
-        shift += (v.sso_len() * 8) as u32;
+        let len = v.sso_len();
+        if total + len > vn_types::vm_value::SSO_MAX_LEN {
+            return None;
+        }
+        text |= v.sso_bits() << (total * 8);
+        total += len;
     }
     Some(VmValue::from_sso_bits(total, text))
 }
 
-fn try_append_tip(heap: &mut Heap, first: VmValue, rest: &[VmValue]) -> Option<VmValue> {
-    if !first.is_heap() {
-        return None;
+fn join_inline(parts: &[VmValue], heap: &mut Heap) -> Option<VmValue> {
+    let mut bytes = [0u8; INLINE_STR_CAP];
+    let mut len = 0;
+    let mut ascii = true;
+    for &v in parts {
+        with_piece(v, heap, |piece, piece_ascii| {
+            bytes
+                .get_mut(len..len + piece.len())?
+                .copy_from_slice(piece.as_bytes());
+            len += piece.len();
+            ascii &= piece_ascii;
+            Some(())
+        })?;
     }
-    let (buf, len, a_ascii) = match heap.get(first.as_heap()) {
-        Some(HeapObj::Str(hs)) => {
-            if let HeapStr::Ext { buf, len, ascii } = hs {
-                if !hs.is_tip() {
-                    return None;
-                }
-                (Rc::clone(buf), *len, ascii.get())
-            } else {
-                return None;
-            }
+    Some(heap.alloc_str_inline(bytes, len, ascii))
+}
+
+type Appendable = Rc<std::cell::UnsafeCell<String>>;
+
+fn make_room(buf: &Appendable, extra: usize) {
+    let text = unsafe { &mut *buf.get() };
+    let before = text.capacity();
+    if text.len() + extra > before {
+        text.reserve(extra.max(before));
+        vn_types::memory::ExternalLedger::grow(text.capacity() - before);
+    }
+}
+
+fn push_piece(buf: &Appendable, v: VmValue, heap: &Heap) -> bool {
+    make_room(buf, text_bytes(v, heap).unwrap_or(0));
+    with_piece(v, heap, |piece, ascii| {
+        if text_bytes(v, heap).is_none() {
+            make_room(buf, piece.len());
         }
-        _ => return None,
-    };
-    let mut appended = StrBuf::new();
-    for v in rest {
-        heap.str_repr_into(*v, &mut appended);
-    }
-    let sb = appended.as_str();
-    let flag = match a_ascii {
-        crate::heap::ascii_flag::NO => crate::heap::ascii_flag::NO,
-        crate::heap::ascii_flag::YES if sb.is_ascii() => crate::heap::ascii_flag::YES,
-        crate::heap::ascii_flag::YES => crate::heap::ascii_flag::NO,
-        _ => crate::heap::ascii_flag::UNKNOWN,
-    };
-    let target_len = len + sb.len();
-    let cur_cap = unsafe { (&*buf.get()).capacity() };
-    if target_len > cur_cap {
-        let new_cap = (cur_cap * 2).max(target_len).max(64);
-        unsafe { (*buf.get()).reserve(new_cap - len) };
-        let grown = unsafe { (&*buf.get()).capacity() } - cur_cap;
-        vn_types::memory::ExternalLedger::grow(grown);
-    }
-    // Exclusive write: `sb` is owned and every borrow of this buffer taken
-    // above has ended, so no shared borrow overlaps the mutation.
-    unsafe { (*buf.get()).push_str(&sb) };
-    Some(heap.alloc_str_view(HeapStr::ext(buf, target_len, flag)))
+        unsafe {
+            let into = (&mut *buf.get()).as_mut_vec();
+            let end = into.len();
+            std::ptr::copy_nonoverlapping(piece.as_ptr(), into.as_mut_ptr().add(end), piece.len());
+            into.set_len(end + piece.len());
+        }
+        ascii
+    })
 }
 
-fn parts_len_hint(parts: &[VmValue], heap: &Heap) -> usize {
-    parts
-        .iter()
-        .map(|&v| {
-            if is_str(v, heap) {
-                str_bytes(v, heap)
-            } else {
-                NON_STR_LEN_HINT
-            }
-        })
-        .sum()
+fn text_of(v: VmValue, heap: &Heap) -> Option<&HeapStr> {
+    if v.is_heap()
+        && let Some(HeapObj::Str(text)) = heap.get(v.as_heap())
+    {
+        return Some(text);
+    }
+    None
 }
 
-fn fresh_ext(heap: &mut Heap, out: StrBuf) -> VmValue {
-    let s = out.as_str();
-    if s.len() <= INLINE_STR_CAP {
-        return heap.alloc_str_view(HeapStr::inline(s));
+fn tip_of(text: &HeapStr) -> Option<Appendable> {
+    match text {
+        HeapStr::Ext { buf, .. } if text.is_tip() => Some(Rc::clone(buf)),
+        HeapStr::Ext { .. }
+        | HeapStr::Shared(..)
+        | HeapStr::Inline { .. }
+        | HeapStr::View { .. } => None,
     }
-    let len = s.len();
-    let flag = if s.is_ascii() {
-        crate::heap::ascii_flag::YES
+}
+
+fn append_to_tip(parts: &[VmValue], total: usize, heap: &mut Heap) -> Option<VmValue> {
+    let (&first, rest) = parts.split_first()?;
+    let text = text_of(first, heap)?;
+    let buf = tip_of(text)?;
+    let mut ascii = text.is_ascii();
+    make_room(&buf, total - text.byte_len());
+    for &v in rest {
+        ascii &= push_piece(&buf, v, heap);
+    }
+    Some(heap.alloc_str_view(appendable_text(buf, ascii)))
+}
+
+fn join_appendable(parts: &[VmValue], total: usize, heap: &Heap) -> HeapStr {
+    const MIN_CAPACITY: usize = 64;
+    let mut out = String::with_capacity((total * 2).max(MIN_CAPACITY));
+    let mut ascii = true;
+    for &v in parts {
+        with_piece(v, heap, |piece, piece_ascii| {
+            out.push_str(piece);
+            ascii &= piece_ascii;
+        });
+    }
+    appendable_text(Rc::new(std::cell::UnsafeCell::new(out)), ascii)
+}
+
+fn appendable_text(buf: Appendable, ascii: bool) -> HeapStr {
+    let len = unsafe { (&*buf.get()).len() };
+    HeapStr::ext(buf, len, crate::heap::ascii_flag::known(ascii))
+}
+
+pub fn str_own(v: VmValue, heap: &mut Heap) -> VmValue {
+    match text_of(v, heap).map(HeapStr::owned_copy) {
+        Some(copy) => heap.alloc_str_view(copy),
+        None => v,
+    }
+}
+
+pub fn str_append(
+    into: VmValue,
+    piece: VmValue,
+    heap: &mut Heap,
+) -> crate::error::VmResult<VmValue> {
+    if text_of(into, heap).is_none() {
+        let joined = str_concat(into, piece, heap)?;
+        return Ok(if joined.is_heap() && joined.bits_eq(piece) {
+            str_own(joined, heap)
+        } else {
+            joined
+        });
+    }
+    let piece = if piece.is_int() {
+        to_string(piece, heap)
     } else {
-        crate::heap::ascii_flag::NO
+        piece
     };
-    let buf = Rc::new(std::cell::UnsafeCell::new(out.into_appendable()));
-    heap.alloc_str_view(HeapStr::ext(buf, len, flag))
+    if piece.is_sso()
+        && let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap())
+        && text.append_short(piece)
+    {
+        return Ok(into);
+    }
+    let Some(text) = text_of(into, heap) else {
+        return Ok(into);
+    };
+    let total = text.byte_len() + text_bytes(piece, heap).unwrap_or(NON_STR_LEN_HINT);
+    if total > vn_core::MAX_STR_BYTES {
+        return Err(too_long());
+    }
+    let grown = match tip_of(text) {
+        Some(buf) => {
+            let ascii = text.is_ascii();
+            let ascii = push_piece(&buf, piece, heap) && ascii;
+            appendable_text(buf, ascii)
+        }
+        None => {
+            if append_inline(into, piece, heap) {
+                return Ok(into);
+            }
+            let joined = join_appendable(&[into, piece], total, heap);
+            vn_types::memory::ExternalLedger::grow(joined.external_bytes() as usize);
+            joined
+        }
+    };
+    if let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap()) {
+        *text = grown;
+    }
+    Ok(into)
+}
+
+fn append_inline(into: VmValue, piece: VmValue, heap: &mut Heap) -> bool {
+    let mut held = [0u8; INLINE_STR_CAP];
+    let copied = with_piece(piece, heap, |piece, ascii| {
+        held.get_mut(..piece.len())?
+            .copy_from_slice(piece.as_bytes());
+        Some((piece.len(), ascii))
+    });
+    let Some((added, added_ascii)) = copied else {
+        return false;
+    };
+    let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap()) else {
+        return false;
+    };
+    let whole_ascii = text.is_ascii() && added_ascii;
+    let HeapStr::Inline { len, ascii, bytes } = text else {
+        return false;
+    };
+    let end = usize::from(*len);
+    let Some(room) = bytes.get_mut(end..end + added) else {
+        return false;
+    };
+    room.copy_from_slice(&held[..added]);
+    *len = (end + added) as u8;
+    ascii.set(crate::heap::ascii_flag::known(whole_ascii));
+    true
 }
 
 pub fn to_string(val: VmValue, heap: &mut Heap) -> VmValue {

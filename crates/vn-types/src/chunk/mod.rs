@@ -151,6 +151,7 @@ impl Chunk {
             | OpCode::Negate
             | OpCode::Not
             | OpCode::ToString
+            | OpCode::StrOwn
             | OpCode::Eq
             | OpCode::Neq
             | OpCode::Lt
@@ -211,6 +212,7 @@ impl Chunk {
             | OpCode::IsArray
             | OpCode::AssertNotNull
             | OpCode::StrConcat
+            | OpCode::StrAppend
             | OpCode::StrLength
             | OpCode::StrSlice
             | OpCode::ArrayLength

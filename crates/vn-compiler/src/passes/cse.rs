@@ -305,6 +305,7 @@ fn bin_tag(op: vn_types::ssa::SsaBinOp) -> u32 {
         FloatGt => 28,
         FloatGe => 29,
         StrConcat => 30,
+        StrAppend => 35,
         StrEq => 31,
         StrNe => 32,
         BitsEq => 33,
@@ -346,6 +347,7 @@ fn un_tag(op: vn_types::ssa::SsaUnOp) -> u32 {
         NegFloat => 1,
         Not => 2,
         BitNotInt => 3,
+        StrOwn => 4,
         Dyn(inner) => {
             100 + match inner {
                 vn_types::ssa::DynUnOp::Neg => 0,

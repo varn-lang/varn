@@ -131,6 +131,7 @@ pub(crate) fn exec_imm(
         | OpCode::Negate
         | OpCode::Not
         | OpCode::ToString
+        | OpCode::StrOwn
         | OpCode::Eq
         | OpCode::Neq
         | OpCode::Lt
@@ -193,6 +194,7 @@ pub(crate) fn exec_imm(
         | OpCode::IsArray
         | OpCode::AssertNotNull
         | OpCode::StrConcat
+        | OpCode::StrAppend
         | OpCode::StrLength
         | OpCode::StrSlice
         | OpCode::ArrayLength

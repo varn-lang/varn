@@ -183,7 +183,7 @@ fn binary(op: SsaBinOp) -> Effects {
         | SsaBinOp::StrNe
         | SsaBinOp::BitsEq
         | SsaBinOp::BitsNe => Effects::new(true, true, Views::Kept, false),
-        SsaBinOp::FloatMod | SsaBinOp::FloatPow | SsaBinOp::StrConcat => {
+        SsaBinOp::FloatMod | SsaBinOp::FloatPow | SsaBinOp::StrConcat | SsaBinOp::StrAppend => {
             Effects::new(true, true, Views::Lost, false)
         }
         SsaBinOp::IntAdd
@@ -206,6 +206,7 @@ fn unary(op: SsaUnOp) -> Effects {
             Effects::new(true, true, Views::Kept, false)
         }
         SsaUnOp::NegInt => Effects::new(false, true, Views::Kept, false),
+        SsaUnOp::StrOwn => Effects::new(true, true, Views::Lost, false),
         SsaUnOp::Dyn(_) => Effects::new(false, true, Views::Lost, false),
     }
 }

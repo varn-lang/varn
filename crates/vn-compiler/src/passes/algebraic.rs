@@ -117,6 +117,6 @@ fn simplify(
         IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe | IntGt | IntGe | IntAnd
         | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd | FloatSub | FloatMod
         | FloatPow | FloatEq | FloatNe | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat
-        | StrEq | StrNe | BitsEq | BitsNe | Dyn(_) => None,
+        | StrAppend | StrEq | StrNe | BitsEq | BitsNe | Dyn(_) => None,
     }
 }

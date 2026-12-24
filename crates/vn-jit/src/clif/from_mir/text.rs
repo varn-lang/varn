@@ -2,7 +2,9 @@ use crate::clif::emit::{call_helper, cold_block, load_native_result};
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::ssa::ValueId;
-use vn_types::vm_value::{KIND_HEAP, KIND_INT, KIND_MASK, KIND_SSO, SSO_HIGH_BITS, SSO_TEXT_SHIFT};
+use vn_types::vm_value::{
+    KIND_HEAP, KIND_INT, KIND_MASK, KIND_SSO, SSO_HIGH_BITS, SSO_MAX_LEN, SSO_TEXT_SHIFT,
+};
 use vn_types::VmValue;
 
 use super::exceptions::{call_checked, call_checked_value};
@@ -94,6 +96,81 @@ fn ascii_cell(
 
     b.switch_to_block(found);
     AsciiBytes { data, len }
+}
+
+pub(super) fn emit_join(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    join: usize,
+    lhs: ValueId,
+    rhs: ValueId,
+) -> Result<Value, String> {
+    let (left_tag, left) = boxed_parts(b, ctx, values, lhs)?;
+    let (right_tag, right) = boxed_parts(b, ctx, values, rhs)?;
+    let slow = b.create_block();
+    let merge = b.create_block();
+    let joined = b.append_block_param(merge, types::I128);
+
+    for tag in [left_tag, right_tag] {
+        let is_short = has_kind(b, tag, KIND_SSO);
+        go_on_if(b, is_short, slow);
+    }
+    let left_len = short_len(b, left_tag);
+    let right_len = short_len(b, right_tag);
+    let len = b.ins().iadd(left_len, right_len);
+    let fits = b
+        .ins()
+        .icmp_imm_u(IntCC::UnsignedLessThanOrEqual, len, SSO_MAX_LEN as i64);
+    go_on_if(b, fits, slow);
+    let shift = i64::from(SSO_TEXT_SHIFT);
+    let mut texts = [(left, left_tag), (right, right_tag)].map(|(low, tag)| {
+        let high = b.ins().ushr_imm_u(tag, shift);
+        b.ins().iconcat(low, high)
+    });
+    let bits = b.ins().ishl_imm_u(left_len, 3);
+    texts[1] = b.ins().ishl(texts[1], bits);
+    let text = b.ins().bor(texts[0], texts[1]);
+    let (low, high) = b.ins().isplit(text);
+    let high = b.ins().ishl_imm_u(high, shift);
+    let len = b.ins().ishl_imm_u(len, 8);
+    let head = b.ins().bor_imm_u(len, KIND_SSO as i64);
+    let tag = b.ins().bor(high, head);
+    let short = b.ins().iconcat(tag, low);
+    b.ins().jump(merge, &[short.into()]);
+
+    b.switch_to_block(slow);
+    let ectx = exec_ctx(ctx);
+    call_checked(b, ctx, join, &[ectx, left_tag, left, right_tag, right])?;
+    let long = load_native_result(b, ctx.helpers, ectx);
+    b.ins().jump(merge, &[long.into()]);
+
+    b.switch_to_block(merge);
+    Ok(joined)
+}
+
+pub(super) fn emit_own(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    operand: ValueId,
+) -> Result<Value, String> {
+    let (tag, payload) = boxed_parts(b, ctx, values, operand)?;
+    let long = b.create_block();
+    let merge = b.create_block();
+    let owned = b.append_block_param(merge, types::I128);
+    let short = b.ins().iconcat(tag, payload);
+    let is_heap = has_kind(b, tag, KIND_HEAP);
+    b.ins().brif(is_heap, long, &[], merge, &[short.into()]);
+
+    b.switch_to_block(long);
+    let ectx = exec_ctx(ctx);
+    call_checked(b, ctx, ctx.helpers.str_own, &[ectx, tag, payload])?;
+    let copied = load_native_result(b, ctx.helpers, ectx);
+    b.ins().jump(merge, &[copied.into()]);
+
+    b.switch_to_block(merge);
+    Ok(owned)
 }
 
 pub(super) fn emit_length(

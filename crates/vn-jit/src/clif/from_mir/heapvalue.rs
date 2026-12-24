@@ -6,7 +6,7 @@ use super::super::emit::unbox_int;
 use vn_types::Literal;
 
 use super::{
-    build_object, classops, globals, heap, load_value, new_variant, pool, props, Ctx, Out,
+    build_object, classops, globals, heap, load_value, new_variant, pool, props, text, Ctx, Out,
 };
 use vn_types::ssa::ValueId;
 
@@ -182,8 +182,22 @@ pub(super) fn emit(
         rhs,
     } = op
     {
-        let boxed = heap::emit_str_concat(b, ctx, values, *lhs, *rhs)?;
-        Out::Boxed(boxed)
+        let join = ctx.helpers.str_concat;
+        Out::Boxed(text::emit_join(b, ctx, values, join, *lhs, *rhs)?)
+    } else if let SsaOp::Binary {
+        op: vn_types::ssa::SsaBinOp::StrAppend,
+        lhs,
+        rhs,
+    } = op
+    {
+        let join = ctx.helpers.str_append;
+        Out::Boxed(text::emit_join(b, ctx, values, join, *lhs, *rhs)?)
+    } else if let SsaOp::Unary {
+        op: vn_types::ssa::SsaUnOp::StrOwn,
+        operand,
+    } = op
+    {
+        Out::Boxed(text::emit_own(b, ctx, values, *operand)?)
     } else if let SsaOp::Binary {
         op: vn_types::ssa::SsaBinOp::StrEq,
         lhs,

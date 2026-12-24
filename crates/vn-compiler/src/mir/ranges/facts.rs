@@ -100,6 +100,7 @@ fn compare_fact(
                 | SsaBinOp::FloatGt
                 | SsaBinOp::FloatGe
                 | SsaBinOp::StrConcat
+                | SsaBinOp::StrAppend
                 | SsaBinOp::StrEq
                 | SsaBinOp::StrNe
                 | SsaBinOp::BitsEq

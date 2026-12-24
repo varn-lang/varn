@@ -7,6 +7,15 @@ pub(crate) mod ascii_flag {
     pub const YES: u8 = 1;
     pub const NO: u8 = 2;
     pub const INTERNED_BIT: u8 = 0x80;
+
+    #[inline]
+    pub const fn known(ascii: bool) -> u8 {
+        if ascii {
+            YES
+        } else {
+            NO
+        }
+    }
 }
 
 pub const INLINE_STR_CAP: usize = 37;
@@ -197,6 +206,59 @@ impl HeapStr {
     }
 
     #[inline]
+    pub(crate) fn append_short(&mut self, piece: vn_types::VmValue) -> bool {
+        const WORD: usize = std::mem::size_of::<u128>();
+        let text = piece.sso_bits();
+        let added = piece.sso_len();
+        let known = |ascii: &std::cell::Cell<u8>| {
+            const HIGH_BITS: u128 = u128::from_ne_bytes([0x80; WORD]);
+            let keeps = ascii.get() == ascii_flag::YES && text & HIGH_BITS == 0;
+            ascii.set(ascii_flag::known(keeps));
+        };
+        match self {
+            HeapStr::Inline { len, ascii, bytes } if ascii.get() != ascii_flag::UNKNOWN => {
+                let end = usize::from(*len);
+                let Some(room) = bytes.get_mut(end..).filter(|room| room.len() >= added) else {
+                    return false;
+                };
+                if let Some(word) = room.first_chunk_mut::<WORD>() {
+                    *word = text.to_le_bytes();
+                } else {
+                    room[..added].copy_from_slice(&text.to_le_bytes()[..added]);
+                }
+                *len = (end + added) as u8;
+                known(ascii);
+                true
+            }
+            HeapStr::Ext { buf, len, ascii } if ascii.get() != ascii_flag::UNKNOWN => {
+                let into = unsafe { (&mut *buf.get()).as_mut_vec() };
+                let end = into.len();
+                if end != *len || into.capacity() - end < WORD {
+                    return false;
+                }
+                unsafe {
+                    let at = into.as_mut_ptr().add(end).cast::<[u8; WORD]>();
+                    at.write_unaligned(text.to_le_bytes());
+                    into.set_len(end + added);
+                }
+                *len = end + added;
+                known(ascii);
+                true
+            }
+            HeapStr::Inline { .. }
+            | HeapStr::Ext { .. }
+            | HeapStr::Shared(..)
+            | HeapStr::View { .. } => false,
+        }
+    }
+
+    pub(crate) fn owned_copy(&self) -> Self {
+        let copy = self.clone();
+        copy.unmark_interned();
+        copy
+    }
+
+    #[inline]
     pub(crate) fn is_interned(&self) -> bool {
         match self {
             HeapStr::Shared(_, ascii) => ascii.get() & ascii_flag::INTERNED_BIT != 0,
@@ -213,6 +275,16 @@ impl HeapStr {
             HeapStr::Ext { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
             HeapStr::Inline { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
             HeapStr::View { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
+        }
+    }
+
+    fn unmark_interned(&self) {
+        let state = self.ascii_state();
+        match self {
+            HeapStr::Shared(_, ascii)
+            | HeapStr::Ext { ascii, .. }
+            | HeapStr::Inline { ascii, .. }
+            | HeapStr::View { ascii, .. } => ascii.set(state),
         }
     }
 
