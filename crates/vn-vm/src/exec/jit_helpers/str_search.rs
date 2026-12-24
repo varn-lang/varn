@@ -255,12 +255,13 @@ pub(crate) extern "C" fn jit_str_split(
         let ranges = &mut ctx_ref.str_ranges;
         ranges.clear();
         vn_types::str_util::split_ranges(text, sep, ranges);
-        let mut vals = Vec::with_capacity(ranges.len());
+        let parts = &mut ctx_ref.str_parts;
+        parts.clear();
         ctx_ref
             .heap
-            .str_views_of(s_val, &ctx_ref.str_ranges, |part| vals.push(part));
+            .str_views_of(s_val, &ctx_ref.str_ranges, |part| parts.push(part));
         ctx_ref.jit.native_result = ctx_ref
             .heap
-            .alloc_array_repr(false, vn_types::vm_value::ArrayRepr::boxed(vals));
+            .alloc_array_slice_vm(vn_core::ArrayStorage::Boxed, parts);
     }
 }

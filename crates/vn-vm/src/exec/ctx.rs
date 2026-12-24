@@ -174,6 +174,7 @@ pub struct ExecCtx {
 
     pub jit: JitState,
     pub str_ranges: Vec<(usize, usize)>,
+    pub(crate) str_parts: Vec<VmValue>,
     pub(crate) json_shapes: Vec<super::ctx_json::CacheEntry>,
     pub(crate) json_hints: Vec<usize>,
     pub(crate) json_scratch: String,
@@ -231,6 +232,7 @@ impl ExecCtx {
             profile: ProfileState::fresh(),
             jit: JitState::fresh(crate::frame::native_stack_floor()),
             str_ranges: Vec::new(),
+            str_parts: Vec::new(),
             json_shapes: Vec::new(),
             json_hints: Vec::new(),
             json_scratch: Default::default(),
@@ -408,6 +410,7 @@ impl ExecCtx {
             profile: self.profile.fork_from(),
             jit: self.jit.fork_from(),
             str_ranges: Vec::new(),
+            str_parts: Vec::new(),
             json_shapes: Vec::new(),
             json_hints: Vec::new(),
             json_scratch: Default::default(),

@@ -120,19 +120,18 @@ pub fn char_last_index_of(haystack: &str, needle: &str) -> Option<usize> {
 }
 
 pub fn split_ranges(text: &str, separator: Option<&str>, out: &mut Vec<(usize, usize)>) {
-    let base = text.as_ptr() as usize;
     match separator {
-        Some(sep) if sep.len() == 1 => {
-            let byte = sep.as_bytes()[0];
-            out.reserve(text.as_bytes().iter().filter(|&&b| b == byte).count() + 1);
-            for part in text.split(byte as char) {
-                out.push((part.as_ptr() as usize - base, part.len()));
-            }
-        }
         Some(sep) if !sep.is_empty() => {
-            for part in text.split(sep) {
-                out.push((part.as_ptr() as usize - base, part.len()));
+            let mut start = 0;
+            let mut part_until = |at: usize| {
+                out.push((start, at - start));
+                start = at + sep.len();
+            };
+            match sep.as_bytes() {
+                [byte] => memchr::memchr_iter(*byte, text.as_bytes()).for_each(&mut part_until),
+                _ => text.match_indices(sep).for_each(|(at, _)| part_until(at)),
             }
+            part_until(text.len());
         }
         Some(_) | None => {
             out.reserve(text.len());

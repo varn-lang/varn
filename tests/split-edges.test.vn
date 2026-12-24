@@ -1,0 +1,45 @@
+import { describe, it, expect } from "std:test";
+
+function parts(text: str, separator: str): str {
+    return text.split(separator).map((p: str) => `<${p}>`).join("");
+}
+
+await describe("split keeps every part, empty ones included", async () => {
+    await it("with a separator of one byte", async () => {
+        expect(parts("a,b", ",")).toBe("<a><b>");
+        expect(parts(",a,,b,", ",")).toBe("<><a><><b><>");
+        expect(parts("", ",")).toBe("<>");
+        expect(parts("sin", ",")).toBe("<sin>");
+        expect(parts(",", ",")).toBe("<><>");
+    });
+
+    await it("with a longer separator, without overlaps", async () => {
+        expect(parts("aaaa", "aa")).toBe("<><><>");
+        expect(parts("a--b---c", "--")).toBe("<a><b><-c>");
+        expect(parts("ñandú€ñu€", "€")).toBe("<ñandú><ñu><>");
+        expect(parts("largo", "mas largo que el texto")).toBe("<largo>");
+    });
+
+    await it("with parts long enough to share the original text", async () => {
+        const line = "una primera parte bastante larga;una segunda parte tambien larga;ñ con acentos y larga tambien";
+        const [a, b, c] = line.split(";");
+        expect(a).toBe("una primera parte bastante larga");
+        expect(b).toBe("una segunda parte tambien larga");
+        expect(c.length).toBe(29);
+    });
+
+    await it("with thousands of parts, reusing the call", async () => {
+        let text = "0";
+        for (let i = 1; i < 3000; i++) {
+            text = text + `,${i}`;
+        }
+        for (let r = 0; r < 20; r++) {
+            const all = text.split(",");
+            expect(all.length).toBe(3000);
+            expect(all[2999]).toBe("2999");
+            all.push("extra");
+            expect("x,y".split(",").length).toBe(2);
+            expect(all.length).toBe(3001);
+        }
+    });
+});
