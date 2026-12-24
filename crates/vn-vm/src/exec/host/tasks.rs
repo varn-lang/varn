@@ -12,6 +12,7 @@ impl ExecCtx {
         self.host_call_vm_verified(callee, args)
     }
 
+    #[inline(always)]
     pub(super) fn host_call_vm_verified(
         &mut self,
         callee: VmValue,

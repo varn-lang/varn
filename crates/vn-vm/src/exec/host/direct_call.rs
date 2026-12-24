@@ -5,6 +5,7 @@ use crate::error::VmResult;
 use crate::exec::ctx::ExecCtx;
 use crate::frame::{CallFrame, MAX_CALL_DEPTH};
 use crate::value::VmValue;
+use vn_types::chunk::FunctionProto;
 use vn_types::register_meta::SlotKind;
 
 const MAX_WINDOW: usize = 8;
@@ -24,6 +25,13 @@ fn kind_accepts(kind: SlotKind, arg: VmValue) -> bool {
     }
 }
 
+#[cold]
+#[inline(never)]
+fn declared_args<'a>(proto: &FunctionProto, args: &'a [VmValue]) -> Option<&'a [VmValue]> {
+    let declared = proto.arity.checked_sub(1)?;
+    args.get(..declared).filter(|_| !proto.type_args)
+}
+
 impl ExecCtx {
     pub(crate) fn call_compiled_direct(
         &mut self,
@@ -33,14 +41,12 @@ impl ExecCtx {
         let closure = Rc::clone(self.heap.closure_of(callee)?);
         let proto = &closure.proto;
         let host = proto.jit_host.get();
-        let taken = proto.arity.checked_sub(1).and_then(|n| args.get(..n))?;
-        let surplus = taken.len() < args.len();
-        let args = taken;
+        let args = if proto.arity == args.len() + 1 {
+            args
+        } else {
+            declared_args(proto, args)?
+        };
         if host == 0
-            || proto.is_generator
-            || proto.is_async
-            || proto.has_rest
-            || (surplus && proto.type_args)
             || args.len() >= MAX_WINDOW
             || !args
                 .iter()
@@ -57,7 +63,9 @@ impl ExecCtx {
         }
         let mut window = [VmValue::null(); MAX_WINDOW];
         window[0] = callee;
-        window[1..=args.len()].copy_from_slice(args);
+        for (slot, arg) in window[1..].iter_mut().zip(args) {
+            *slot = *arg;
+        }
 
         let was_native = self.heap.cells.suspend_native();
         let closure_ptr = Rc::as_ptr(&closure) as *const c_void;
