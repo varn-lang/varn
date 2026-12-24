@@ -128,11 +128,7 @@ pub struct FunctionProto {
 
     #[serde(skip)]
     #[serde(default)]
-    pub jit_loops: std::cell::RefCell<Option<LoopsCode>>,
-
-    #[serde(skip)]
-    #[serde(default)]
-    pub jit_resume: std::cell::RefCell<Vec<ResumeCode>>,
+    pub jit_osr: std::cell::RefCell<Vec<OsrCode>>,
 
     #[serde(default)]
     pub mir: crate::mir::PortableMir,
@@ -166,23 +162,17 @@ pub trait PendingCompile: std::any::Any + std::fmt::Debug {
 }
 
 #[derive(Clone, Debug)]
-pub enum CodeState<T> {
+pub enum CodeState {
     Pending(Rc<dyn PendingCompile>),
     Failed,
-    Ready(T),
+    Ready(InstalledEntry),
 }
 
 #[derive(Clone, Debug)]
-pub struct LoopsCode {
+pub struct OsrCode {
+    pub unit: crate::mir::CompileKind,
     pub epoch: u64,
-    pub state: CodeState<(InstalledEntry, Vec<u32>)>,
-}
-
-#[derive(Clone, Debug)]
-pub struct ResumeCode {
-    pub ip: usize,
-    pub epoch: u64,
-    pub state: CodeState<InstalledEntry>,
+    pub state: CodeState,
 }
 
 pub enum OsrLookup {

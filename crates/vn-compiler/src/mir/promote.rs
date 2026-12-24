@@ -303,7 +303,7 @@ fn load_before(
         *target = guard;
     }
     for entry in &mut mir.secondary_entries {
-        if entry.block == header && entry.kind == MirEntryKind::Loop {
+        if entry.block == header && matches!(entry.kind, MirEntryKind::Loop { .. }) {
             entry.block = guard;
         }
     }

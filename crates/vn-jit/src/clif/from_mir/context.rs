@@ -121,8 +121,6 @@ pub(in crate::clif) struct Lowered {
     pub natives: Vec<u64>,
 
     pub frameless: bool,
-
-    pub loop_entries: Vec<u32>,
 }
 
 impl Ctx<'_> {

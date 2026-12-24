@@ -292,7 +292,7 @@ fn guard(mir: &mut MirProto, plan: &VersionPlan, clones: &BTreeMap<usize, BlockI
         args,
     };
     for entry in &mut mir.secondary_entries {
-        if entry.block == header && entry.kind == MirEntryKind::Loop {
+        if entry.block == header && matches!(entry.kind, MirEntryKind::Loop { .. }) {
             entry.block = guard;
         }
     }

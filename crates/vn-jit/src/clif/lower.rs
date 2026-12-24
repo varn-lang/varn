@@ -164,7 +164,7 @@ fn lower_proto(
             if super::trace() {
                 let kind_tag = match kind {
                     CompileKind::Call => String::new(),
-                    CompileKind::Loops => " loops".to_owned(),
+                    CompileKind::Loops(nest) => format!(" loops@{nest}"),
                     CompileKind::Resume(ip) => format!(" resume@{ip}"),
                 };
                 eprintln!(
@@ -332,7 +332,6 @@ fn assemble_image(
         locations,
         activation,
         frameless: lowered.frameless,
-        loop_entries: lowered.loop_entries,
         pinned: super::reloc::pinned_address(),
     }
 }

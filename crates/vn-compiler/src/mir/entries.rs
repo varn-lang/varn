@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::ssa::ir::{SsaFunc, Terminator};
 use vn_types::mir::{MirEntryKind, MirSecondaryEntry};
 use vn_types::ssa::SsaOp;
@@ -6,8 +8,9 @@ use vn_types::ssa::{BlockId, ValueId};
 use super::Emitted;
 
 pub(super) fn secondary_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEntry> {
-    let mut out = loop_entries(ssa, emitted);
-    out.extend(loop_exit_entries(ssa, emitted));
+    let bodies = loop_bodies(ssa, emitted);
+    let mut out = loop_entries(emitted, &bodies);
+    out.extend(loop_exit_entries(ssa, emitted, &bodies));
     out.extend(resume_entries(ssa, emitted));
     out.extend(catch_entries(ssa, emitted));
     out.sort_by_key(|e| (e.ip, e.block));
@@ -22,29 +25,17 @@ fn block_ip(emitted: &Emitted<'_>, b: usize) -> Option<u32> {
     u32::try_from(off).ok()
 }
 
-fn loop_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEntry> {
-    let off = |b: usize| emitted.block_offset.get(b).copied().unwrap_or(usize::MAX);
-    let mut is_header = vec![false; ssa.blocks.len()];
-    for (b, block) in ssa.blocks.iter().enumerate() {
-        let targets = match &block.term {
-            Terminator::Jump { target, .. } => vec![target.0 as usize],
-            Terminator::Branch {
-                then_blk, else_blk, ..
-            } => vec![then_blk.0 as usize, else_blk.0 as usize],
-            Terminator::Return(_) | Terminator::Throw(_) | Terminator::Unreachable => Vec::new(),
-        };
-        for t in targets {
-            if off(b) != usize::MAX && off(t) <= off(b) {
-                is_header[t] = true;
-            }
-        }
-    }
-    is_header
-        .iter()
-        .enumerate()
-        .filter(|(_, h)| **h)
-        .filter_map(|(b, _)| {
-            let ip = u32::try_from(off(b)).ok()?;
+fn loop_entries(emitted: &Emitted<'_>, bodies: &[LoopBody]) -> Vec<MirSecondaryEntry> {
+    let headers: BTreeSet<usize> = bodies.iter().map(|body| body.header).collect();
+    headers
+        .into_iter()
+        .filter_map(|b| {
+            let ip = block_ip(emitted, b)?;
+            let outermost = bodies
+                .iter()
+                .filter(|body| body.inside[b])
+                .max_by_key(|body| body.inside.iter().filter(|held| **held).count())?;
+            let nest = block_ip(emitted, outermost.header)?;
             let mut live: Vec<ValueId> = emitted.liveness.live_in[b]
                 .iter()
                 .copied()
@@ -55,31 +46,33 @@ fn loop_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEntry> 
                 block: BlockId(b as u32),
                 ip,
                 live,
-                kind: MirEntryKind::Loop,
+                kind: MirEntryKind::Loop { nest },
             })
         })
         .collect()
 }
 
-fn successors(term: &Terminator) -> Vec<usize> {
-    match term {
-        Terminator::Jump { target, .. } => vec![target.0 as usize],
-        Terminator::Branch {
-            then_blk, else_blk, ..
-        } => vec![then_blk.0 as usize, else_blk.0 as usize],
-        Terminator::Return(_) | Terminator::Throw(_) | Terminator::Unreachable => Vec::new(),
-    }
+struct LoopBody {
+    header: usize,
+    inside: Vec<bool>,
 }
 
-fn loop_exit_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEntry> {
+fn loop_bodies(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<LoopBody> {
     let off = |b: usize| emitted.block_offset.get(b).copied().unwrap_or(usize::MAX);
     let mut preds = vec![Vec::new(); ssa.blocks.len()];
     for (b, block) in ssa.blocks.iter().enumerate() {
-        for target in successors(&block.term) {
+        let handlers = block.insts.iter().filter_map(|inst| {
+            if let SsaOp::Try { handler } = &inst.kind {
+                Some(handler.0 as usize)
+            } else {
+                None
+            }
+        });
+        for target in successors(&block.term).into_iter().chain(handlers) {
             preds[target].push(b);
         }
     }
-    let mut is_exit = vec![false; ssa.blocks.len()];
+    let mut bodies = Vec::new();
     for (latch, block) in ssa.blocks.iter().enumerate() {
         for header in successors(&block.term) {
             if off(latch) == usize::MAX || off(header) > off(latch) {
@@ -93,13 +86,38 @@ fn loop_exit_entries(ssa: &SsaFunc, emitted: &Emitted<'_>) -> Vec<MirSecondaryEn
                     stack.extend(preds[b].iter().copied());
                 }
             }
-            for (b, block) in ssa.blocks.iter().enumerate() {
-                if !inside[b] {
-                    continue;
-                }
-                for target in successors(&block.term) {
-                    is_exit[target] |= !inside[target];
-                }
+            let entry = ssa.entry.0 as usize;
+            if header == entry || !inside[entry] {
+                bodies.push(LoopBody { header, inside });
+            }
+        }
+    }
+    bodies
+}
+
+fn successors(term: &Terminator) -> Vec<usize> {
+    match term {
+        Terminator::Jump { target, .. } => vec![target.0 as usize],
+        Terminator::Branch {
+            then_blk, else_blk, ..
+        } => vec![then_blk.0 as usize, else_blk.0 as usize],
+        Terminator::Return(_) | Terminator::Throw(_) | Terminator::Unreachable => Vec::new(),
+    }
+}
+
+fn loop_exit_entries(
+    ssa: &SsaFunc,
+    emitted: &Emitted<'_>,
+    bodies: &[LoopBody],
+) -> Vec<MirSecondaryEntry> {
+    let mut is_exit = vec![false; ssa.blocks.len()];
+    for body in bodies {
+        for (b, block) in ssa.blocks.iter().enumerate() {
+            if !body.inside[b] {
+                continue;
+            }
+            for target in successors(&block.term) {
+                is_exit[target] |= !body.inside[target];
             }
         }
     }

@@ -2,9 +2,7 @@ use crate::closure::VmClosure;
 use crate::exec::engine::{Engine, Tiered};
 use crate::settings::ExecSettings;
 use vn_types::mir::CompileKind;
-use vn_types::{
-    CodeState, FunctionProto, InstalledEntry, LoopsCode, OsrLookup, PendingCompile, ResumeCode,
-};
+use vn_types::{CodeState, FunctionProto, InstalledEntry, OsrCode, OsrLookup, PendingCompile};
 
 impl VmClosure {
     fn tier_threshold(proto: &FunctionProto, settings: &ExecSettings) -> u32 {
@@ -160,18 +158,8 @@ impl VmClosure {
         if epoch == 0 {
             return None;
         }
-        let resume = proto
-            .mir
-            .get()
-            .is_some_and(|ssa| ssa.is_resume_entry(req.ip));
-        let lookup = || {
-            if resume {
-                proto.resume_lookup(req.ip, epoch)
-            } else {
-                proto.loops_lookup(req.ip, epoch)
-            }
-        };
-        let pending = match lookup() {
+        let unit = proto.osr_unit(req.ip)?;
+        let pending = match proto.osr_lookup(unit, epoch) {
             OsrLookup::Ready(entry) => return Some(entry),
             OsrLookup::Unavailable => return None,
             OsrLookup::Uncompiled => None,
@@ -182,16 +170,45 @@ impl VmClosure {
                 Some(job)
             }
         };
-        if pending.is_none() && !resume && (proto.is_generator || proto.is_async) {
+        if pending.is_none()
+            && matches!(unit, CompileKind::Loops(_))
+            && (proto.is_generator || proto.is_async)
+        {
             return None;
         }
 
-        let kind = if resume {
-            CompileKind::Resume(req.ip)
-        } else {
-            CompileKind::Loops
+        self.compile_unit(unit, epoch, engine, settings, pending.as_deref());
+        if let CompileKind::Loops(nest) = unit {
+            self.compile_ahead(nest, epoch, engine, settings);
+        }
+        match proto.osr_lookup(unit, epoch) {
+            OsrLookup::Ready(entry) => Some(entry),
+            OsrLookup::Uncompiled | OsrLookup::Pending(_) | OsrLookup::Unavailable => None,
+        }
+    }
+
+    fn compile_ahead(&self, nest: u32, epoch: u64, engine: &Engine, settings: &ExecSettings) {
+        if !vn_jit_image::config().background {
+            return;
+        }
+        let next = self.proto.mir.get().and_then(|mir| mir.nest_after(nest));
+        let Some(unit) = next.map(CompileKind::Loops) else {
+            return;
         };
-        let tiered = self.tier(engine, settings, kind, pending.as_deref());
+        if matches!(self.proto.osr_lookup(unit, epoch), OsrLookup::Uncompiled) {
+            self.compile_unit(unit, epoch, engine, settings, None);
+        }
+    }
+
+    fn compile_unit(
+        &self,
+        unit: CompileKind,
+        epoch: u64,
+        engine: &Engine,
+        settings: &ExecSettings,
+        pending: Option<&dyn PendingCompile>,
+    ) {
+        let tiered = self.tier(engine, settings, unit, pending);
         let ready = matches!(tiered, Tiered::Ready(_));
         let state = match tiered {
             Tiered::Pending(job) => CodeState::Pending(job),
@@ -201,35 +218,15 @@ impl VmClosure {
                     compiled.native, 0,
                     "osr lowering must not publish a native entry"
                 );
-                CodeState::Ready((
-                    InstalledEntry {
-                        entry: compiled.entry,
-                        code: compiled.code,
-                    },
-                    compiled.loop_entries,
-                ))
+                CodeState::Ready(InstalledEntry {
+                    entry: compiled.entry,
+                    code: compiled.code,
+                })
             }
         };
-        if resume {
-            let state = match state {
-                CodeState::Pending(job) => CodeState::Pending(job),
-                CodeState::Failed => CodeState::Failed,
-                CodeState::Ready((installed, _)) => CodeState::Ready(installed),
-            };
-            proto.remember_resume(ResumeCode {
-                ip: req.ip,
-                epoch,
-                state,
-            });
-        } else {
-            *proto.jit_loops.borrow_mut() = Some(LoopsCode { epoch, state });
-        }
+        self.proto.remember_osr(OsrCode { unit, epoch, state });
         if ready {
-            crate::clif_link::register_compiled(proto, None);
-        }
-        match lookup() {
-            OsrLookup::Ready(entry) => Some(entry),
-            OsrLookup::Uncompiled | OsrLookup::Pending(_) | OsrLookup::Unavailable => None,
+            crate::clif_link::register_compiled(&self.proto, None);
         }
     }
 }

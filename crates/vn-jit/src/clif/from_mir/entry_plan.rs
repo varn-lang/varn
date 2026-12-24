@@ -48,7 +48,10 @@ fn region_exits<'s>(
     reach: &super::setup::Reach,
 ) -> Exits<'s> {
     let whole_rest = Exits::new();
-    if entries.iter().any(|e| e.kind != MirEntryKind::Loop) {
+    if entries
+        .iter()
+        .any(|e| !matches!(e.kind, MirEntryKind::Loop { .. }))
+    {
         return whole_rest;
     }
     let loops: Vec<_> = reach
@@ -145,13 +148,13 @@ fn entries<'s>(
             .filter(|e| e.kind == MirEntryKind::Resume && e.ip as usize == ip)
             .take(1)
             .collect(),
-        CompileKind::Loops => {
+        CompileKind::Loops(nest) => {
             let mut seen = std::collections::BTreeSet::new();
             mir.secondary_entries
                 .iter()
                 .filter(|e| {
                     let block = e.block.0 as usize;
-                    e.kind == MirEntryKind::Loop && reached[block] && seen.insert(e.ip)
+                    e.kind == MirEntryKind::Loop { nest } && reached[block] && seen.insert(e.ip)
                 })
                 .collect()
         }

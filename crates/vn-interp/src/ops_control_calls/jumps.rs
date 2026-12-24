@@ -29,10 +29,17 @@ pub(crate) fn note_backedge(
 #[cold]
 #[inline(never)]
 fn request_osr(cx: &mut ExecCtx, header_ip: usize, frame_idx: usize, closure: &VmClosure) -> bool {
+    let proto = &closure.proto;
+    let Some(unit) = proto.osr_unit(header_ip) else {
+        if proto.mir.get().is_some() {
+            proto
+                .backedge_count
+                .set(cx.settings.osr_backedges.saturating_sub(1));
+        }
+        return false;
+    };
     if matches!(
-        closure
-            .proto
-            .loops_lookup(header_ip, vn_vm::clif_link::current_epoch()),
+        proto.osr_lookup(unit, vn_vm::clif_link::current_epoch()),
         vn_types::OsrLookup::Unavailable
     ) {
         return false;

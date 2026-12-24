@@ -93,7 +93,7 @@ pub fn label_of(name: Option<&str>, kind: CompileKind) -> String {
     let name = name.unwrap_or("<module>");
     match kind {
         CompileKind::Call => format!("{name} [call]"),
-        CompileKind::Loops => format!("{name} [loops]"),
+        CompileKind::Loops(nest) => format!("{name} [loops@{nest}]"),
         CompileKind::Resume(ip) => format!("{name} [resume@{ip}]"),
     }
 }

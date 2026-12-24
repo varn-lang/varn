@@ -144,7 +144,7 @@ pub struct CallRest {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MirEntryKind {
-    Loop,
+    Loop { nest: u32 },
     LoopExit,
     Resume,
     Catch,
@@ -168,7 +168,7 @@ pub struct OsrRequest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CompileKind {
     Call,
-    Loops,
+    Loops(u32),
     Resume(usize),
 }
 
@@ -216,15 +216,27 @@ impl MirProto {
         self.regs.get(v.0 as usize).copied().unwrap_or(0)
     }
 
-    pub fn secondary_at(&self, ip: usize) -> Option<&MirSecondaryEntry> {
+    pub fn osr_unit(&self, ip: usize) -> Option<CompileKind> {
+        if self.is_resume_entry(ip) {
+            return Some(CompileKind::Resume(ip));
+        }
+        self.secondary_entries.iter().find_map(|e| match e.kind {
+            MirEntryKind::Loop { nest } if e.ip as usize == ip => Some(CompileKind::Loops(nest)),
+            MirEntryKind::Loop { .. }
+            | MirEntryKind::LoopExit
+            | MirEntryKind::Resume
+            | MirEntryKind::Catch => None,
+        })
+    }
+
+    pub fn nest_after(&self, nest: u32) -> Option<u32> {
         self.secondary_entries
             .iter()
-            .find(|e| e.ip as usize == ip && e.kind == MirEntryKind::Resume)
-            .or_else(|| {
-                self.secondary_entries
-                    .iter()
-                    .find(|e| e.ip as usize == ip && e.kind == MirEntryKind::Loop)
+            .filter_map(|e| match e.kind {
+                MirEntryKind::Loop { nest: other } => (other > nest).then_some(other),
+                MirEntryKind::LoopExit | MirEntryKind::Resume | MirEntryKind::Catch => None,
             })
+            .min()
     }
 
     pub fn loop_exit(&self, block: BlockId) -> Option<&MirSecondaryEntry> {

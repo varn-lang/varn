@@ -15,8 +15,8 @@ pub use literal::Literal;
 pub use pool::PoolEntry;
 pub use proto::{
     CodeState, ExceptionRange, FunctionProto, ImportLayout, InstalledEntry, LocalDebug, LocalPlace,
-    LoopsCode, OsrLookup, ParamContract, PendingCompile, ResumeCode, SuspendLive, FIRST_RESUME,
-    STATE_DONE, STATE_YIELDED,
+    OsrCode, OsrLookup, ParamContract, PendingCompile, SuspendLive, FIRST_RESUME, STATE_DONE,
+    STATE_YIELDED,
 };
 
 use literal::rc_str_serde;

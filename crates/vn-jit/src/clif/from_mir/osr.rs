@@ -41,7 +41,7 @@ pub(super) fn emit_exit(
             }
             super::extra::spill(b, ctx, values, &live)?;
         }
-        MirEntryKind::Loop | MirEntryKind::Resume => {
+        MirEntryKind::Loop { .. } | MirEntryKind::Resume => {
             return Err(format!("from_mir: {:?} is not a region exit", exit.kind));
         }
     }
@@ -103,7 +103,7 @@ pub(super) fn emit_stubs(
     if entries.is_empty() {
         return Ok(());
     }
-    let stubs = if kind == CompileKind::Loops {
+    let stubs = if matches!(kind, CompileKind::Loops(_)) {
         emit_dispatch(b, ctx, entries)
     } else {
         let stub = b.create_block();

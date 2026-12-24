@@ -259,10 +259,5 @@ pub(in crate::clif) fn try_lower(
         self_body,
         natives: ctx.natives.take(),
         frameless,
-        loop_entries: if kind == CompileKind::Loops {
-            entries.iter().map(|e| e.ip).collect()
-        } else {
-            Vec::new()
-        },
     })
 }
