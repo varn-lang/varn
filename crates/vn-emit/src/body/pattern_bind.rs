@@ -80,11 +80,17 @@ impl<'a> FnEmitter<'a> {
         out
     }
 
+    pub(super) fn is_placeholder(&self, pat: &Pattern) -> bool {
+        if let Pattern::Identifier { name, .. } = pat {
+            self.m.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str()
+        } else {
+            false
+        }
+    }
+
     pub(super) fn bind_pattern(&mut self, pat: &Pattern, src: TirExpr, out: &mut Vec<TirStmt>) {
         match pat {
-            Pattern::Identifier { name, .. }
-                if self.m.interner.resolve(*name) == vn_core::TokenKind::Placeholder.as_str() =>
-            {
+            Pattern::Identifier { .. } if self.is_placeholder(pat) => {
                 out.push(TirStmt::Expr(src));
             }
             Pattern::Identifier { name, .. } => {

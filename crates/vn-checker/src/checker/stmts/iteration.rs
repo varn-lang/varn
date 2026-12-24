@@ -33,10 +33,17 @@ impl Checker<'_> {
                     ForOfPlan::Collection { method: a, .. },
                     ForOfPlan::Collection { method: b, .. },
                 ) => a == b,
-                (ForOfPlan::IntRange, ForOfPlan::IntRange) => true,
+                (ForOfPlan::IntRange, ForOfPlan::IntRange)
+                | (ForOfPlan::Entries { .. }, ForOfPlan::Entries { .. }) => true,
                 (ForOfPlan::Protocol { .. }, ForOfPlan::Protocol { .. }) => plan == first_plan,
                 (ForOfPlan::Collection { .. }, ForOfPlan::IntRange)
                 | (ForOfPlan::Collection { .. }, ForOfPlan::Protocol { .. })
+                | (ForOfPlan::Collection { .. }, ForOfPlan::Entries { .. })
+                | (ForOfPlan::Entries { .. }, ForOfPlan::Collection { .. })
+                | (ForOfPlan::Entries { .. }, ForOfPlan::IntRange)
+                | (ForOfPlan::Entries { .. }, ForOfPlan::Protocol { .. })
+                | (ForOfPlan::IntRange, ForOfPlan::Entries { .. })
+                | (ForOfPlan::Protocol { .. }, ForOfPlan::Entries { .. })
                 | (ForOfPlan::IntRange, ForOfPlan::Collection { .. })
                 | (ForOfPlan::IntRange, ForOfPlan::Protocol { .. })
                 | (ForOfPlan::Protocol { .. }, ForOfPlan::Collection { .. })
@@ -45,10 +52,25 @@ impl Checker<'_> {
             if !same_kind {
                 return None;
             }
+            let (keys, values): (Vec<Type>, Vec<Type>) = plans
+                .iter()
+                .filter_map(|plan| {
+                    if let ForOfPlan::Entries { key, value, .. } = plan {
+                        Some((*key, *value))
+                    } else {
+                        None
+                    }
+                })
+                .unzip();
             let table = std::sync::Arc::make_mut(&mut self.ty_table);
             let elem = Type::union(elems, table);
             let plan = match *first_plan {
                 ForOfPlan::Collection { method, .. } => ForOfPlan::Collection { method, elem },
+                ForOfPlan::Entries { .. } => ForOfPlan::Entries {
+                    key: Type::union(keys, table),
+                    value: Type::union(values, table),
+                    entry: elem,
+                },
                 ForOfPlan::IntRange => ForOfPlan::IntRange,
                 ForOfPlan::Protocol {
                     iterator,
@@ -117,13 +139,7 @@ impl Checker<'_> {
                     let table = std::sync::Arc::make_mut(&mut self.ty_table);
                     let pair = table.intern_list(&[key.0, value.0]);
                     let entry = Type::resolved(table.intern(TypeKind::Tuple(pair)));
-                    return Some((
-                        ForOfPlan::Collection {
-                            method: Some(MemberKey::Entries),
-                            elem: entry,
-                        },
-                        entry,
-                    ));
+                    return Some((ForOfPlan::Entries { key, value, entry }, entry));
                 }
                 BuiltinType::ReadonlyArray => {
                     let elem = source.builtin_arg(0, &self.ty_table);

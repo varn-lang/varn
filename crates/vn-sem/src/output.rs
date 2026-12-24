@@ -160,6 +160,11 @@ pub enum ForOfPlan {
         method: Option<vn_core::MemberKey>,
         elem: Type,
     },
+    Entries {
+        key: Type,
+        value: Type,
+        entry: Type,
+    },
     IntRange,
     Protocol {
         iterator: Option<Type>,
@@ -172,7 +177,7 @@ impl ForOfPlan {
     pub fn step(&self) -> Option<&Type> {
         match self {
             Self::Protocol { step, .. } => Some(step),
-            Self::Collection { .. } | Self::IntRange => None,
+            Self::Collection { .. } | Self::Entries { .. } | Self::IntRange => None,
         }
     }
 }

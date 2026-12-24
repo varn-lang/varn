@@ -75,22 +75,19 @@ impl<'a> FnEmitter<'a> {
                 let elem = self.lower_checked(&elem);
                 let items = match method {
                     None => source,
-                    Some(key) => {
-                        let ty = BackendTy::Array(self.tt.intern(elem));
-                        self.member_call(
-                            source,
-                            Arc::from(key.name()),
-                            vec![],
-                            ty,
-                            None,
-                            None,
-                            Span::EMPTY,
-                        )
-                    }
+                    Some(key) => self.snapshot(source, key, elem),
                 };
                 let items = self.hoist(items);
                 out.extend(std::mem::take(&mut self.pending));
                 out.extend(self.for_of_over_array(left, items, elem, body));
+            }
+            Some(ForOfPlan::Entries { key, value, entry }) => {
+                let map = self.hoist(source);
+                out.extend(std::mem::take(&mut self.pending));
+                let key = self.lower_checked(&key);
+                let value = self.lower_checked(&value);
+                let entry = self.lower_checked(&entry);
+                out.extend(self.for_of_entries(left, map, (key, value), entry, body));
             }
             Some(ForOfPlan::IntRange) => {
                 let range = self.hoist(source);
@@ -252,6 +249,88 @@ impl<'a> FnEmitter<'a> {
         out
     }
 
+    fn snapshot(&mut self, collection: TirExpr, of: MemberKey, elem: BackendTy) -> TirExpr {
+        let ty = BackendTy::Array(self.tt.intern(elem));
+        self.member_call(
+            collection,
+            Arc::from(of.name()),
+            vec![],
+            ty,
+            None,
+            None,
+            Span::EMPTY,
+        )
+    }
+
+    fn for_of_entries(
+        &mut self,
+        left: &Pattern,
+        map: TirExpr,
+        (key, value): (BackendTy, BackendTy),
+        entry: BackendTy,
+        body: StmtId,
+    ) -> Vec<TirStmt> {
+        let parts = self.entry_parts(left);
+        let reads_key = parts.as_ref().is_none_or(|parts| parts[0].is_some());
+        let reads_value = !reads_key || parts.as_ref().is_none_or(|parts| parts[1].is_some());
+        let mut out = Vec::new();
+        let mut column = |me: &mut Self, wanted: bool, of: MemberKey, elem: BackendTy| {
+            let items = wanted.then(|| {
+                let items = me.snapshot(map.clone(), of, elem);
+                me.hoist(items)
+            });
+            out.extend(std::mem::take(&mut me.pending));
+            items
+        };
+        let keys = column(self, reads_key, MemberKey::Keys, key);
+        let values = column(self, reads_value, MemberKey::Values, value);
+        let Some(sized) = keys.clone().or_else(|| values.clone()) else {
+            unreachable!("an entry loop reads at least one column")
+        };
+        out.extend(self.indexed_loop(sized, body, |me, at, loop_body| {
+            let key = keys.map(|keys| index(keys, at.clone(), key));
+            let value = values.map(|values| index(values, at, value));
+            match parts {
+                Some(parts) => {
+                    for (part, read) in parts.into_iter().zip([key, value]) {
+                        if let (Some(part), Some(read)) = (part, read) {
+                            me.bind_pattern(part, read, loop_body);
+                        }
+                    }
+                }
+                None => {
+                    let pair = TirExpr {
+                        kind: TirExprKind::TupleLit(key.into_iter().chain(value).collect()),
+                        ty: entry,
+                        res: Resolution::None,
+                        span: Span::EMPTY,
+                    };
+                    me.bind_pattern(left, pair, loop_body);
+                }
+            }
+        }));
+        out
+    }
+
+    fn entry_parts<'p>(&self, left: &'p Pattern) -> Option<[Option<&'p Pattern>; 2]> {
+        let Pattern::Array {
+            elements,
+            rest: None,
+            ..
+        } = left
+        else {
+            return None;
+        };
+        if elements.len() > 2 {
+            return None;
+        }
+        let part = |at: usize| {
+            let slot = elements.get(at)?.as_ref()?;
+            (!self.is_placeholder(&slot.pattern)).then_some(&slot.pattern)
+        };
+        Some([part(0), part(1)])
+    }
+
     pub(super) fn for_of_over_array(
         &mut self,
         left: &Pattern,
@@ -260,17 +339,16 @@ impl<'a> FnEmitter<'a> {
         body: StmtId,
     ) -> Vec<TirStmt> {
         let source = arr.clone();
-        self.indexed_loop(left, arr, body, move |idx| {
-            index(source.clone(), idx, elem_ty)
+        self.indexed_loop(arr, body, |me, at, loop_body| {
+            me.bind_pattern(left, index(source, at, elem_ty), loop_body);
         })
     }
 
     fn indexed_loop(
         &mut self,
-        left: &Pattern,
         sized: TirExpr,
         body: StmtId,
-        element: impl FnOnce(TirExpr) -> TirExpr,
+        bind: impl FnOnce(&mut Self, TirExpr, &mut Vec<TirStmt>),
     ) -> Vec<TirStmt> {
         let mut out = Vec::new();
         let idx = self.fresh_local(BackendTy::INT);
@@ -297,7 +375,7 @@ impl<'a> FnEmitter<'a> {
                 else_body: vec![TirStmt::Break],
             },
         ];
-        self.bind_pattern(left, element(idx_var()), &mut loop_body);
+        bind(self, idx_var(), &mut loop_body);
         loop_body.extend(self.lower_stmt_as_block(body));
         out.push(TirStmt::Loop {
             cond: bool_lit(true),

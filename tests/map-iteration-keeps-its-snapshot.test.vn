@@ -1,0 +1,129 @@
+import { describe, it, expect } from "std:test";
+
+function build(n: int): Map<str, int> {
+    const made = new Map<str, int>()
+    for(let i = 0; i < n; i++) {
+        made.set(`k${i}`, i)
+    }
+    return made
+}
+
+function onlyValues(source: Map<str, int>): int {
+    let total = 0
+    for(const [_, value] of source) {
+        total = total + value
+    }
+    return total
+}
+
+function onlyKeys(source: Map<str, int>): str {
+    let text = ""
+    for(const [key, _] of source) {
+        text = text + key
+    }
+    return text
+}
+
+function placeholders(source: Map<str, int>): int {
+    let rounds = 0
+    for(const [_, _] of source) {
+        rounds = rounds + 1
+    }
+    return rounds
+}
+
+function wholeEntry(source: Map<str, int>): str {
+    let text = ""
+    for(const entry of source) {
+        text = text + entry[0] + entry[1].toString()
+    }
+    return text
+}
+
+function readonly(source: ReadonlyMap<str, int>): int {
+    let total = 0
+    for(const [key, value] of source) {
+        if(value == 3) {
+            break
+        }
+        total = total + value + key.length
+    }
+    return total
+}
+
+function nested(source: Map<str, [int, str]>): str {
+    let text = ""
+    for(const [key, [count, label]] of source) {
+        text = `${text}${key}${count}${label}`
+    }
+    return text
+}
+
+function changedInside(): str {
+    const live = build(3)
+    let seen = ""
+    for(const [key, value] of live) {
+        seen = `${seen}${key}=${value};`
+        live.delete("k1")
+        live.set("k2", 20)
+        live.set("new" + key, 0)
+    }
+    return `${seen}${live.size}`
+}
+
+function eachMap(source: Map<str, int>): str {
+    let text = ""
+    source.forEach((value, key, whole) => {
+        text = `${text}${key}=${value}/${whole.size};`
+        whole.delete("k1")
+    })
+    return text
+}
+
+function eachSet(source: Set<int>): int {
+    let total = 0
+    source.forEach((value, same) => {
+        total = total + value * same
+        source.add(100)
+    })
+    return total
+}
+
+await describe("walking a Map", async () => {
+    await it("binds only what the pattern asks for", async () => {
+        const source = build(12)
+        expect(onlyValues(source)).toBe(66)
+        expect(onlyKeys(build(3))).toBe("k0k1k2")
+        expect(placeholders(source)).toBe(12)
+        expect(wholeEntry(build(3))).toBe("k00k11k22")
+        expect(readonly(source)).toBe(9)
+        expect(onlyValues(new Map<str, int>())).toBe(0)
+    });
+    await it("keeps the type of each side", async () => {
+        expect(nested(new Map<str, [int, str]>([["a", [1, "b"]]]))).toBe("a1b")
+    });
+    await it("walks the entries it had when it started", async () => {
+        expect(changedInside()).toBe("k0=0;k1=1;k2=2;5")
+        expect(eachMap(build(3))).toBe("k0=0/3;k1=1/2;k2=2/2;")
+        expect(eachSet(new Set<int>([1, 2, 3]))).toBe(14)
+    });
+    await it("skips deleted entries", async () => {
+        const source = build(20)
+        for(let i = 0; i < 20; i += 2) {
+            source.delete(`k${i}`)
+        }
+        expect(onlyValues(source)).toBe(100)
+    });
+    await it("holds once compiled", async () => {
+        const source = build(6)
+        let total = 0
+        for(let i = 0; i < 3000; i++) {
+            total = total + onlyValues(source)
+            source.forEach((value: int) => {
+                total = total + value
+            })
+        }
+        expect(total).toBe(90000)
+        expect(changedInside()).toBe("k0=0;k1=1;k2=2;5")
+    });
+});
