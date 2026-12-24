@@ -42,11 +42,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             self.pos += 1;
             return Some(self.ctx.alloc_object());
         }
-        let depth = self.depth;
-        self.depth += 1;
-        let parsed = self.parse_object_fields(depth);
-        self.depth -= 1;
-        parsed
+        self.parse_object_fields(self.depth)
     }
 
     pub(super) fn remember_shape(&mut self, depth: usize, shape_index: usize) {

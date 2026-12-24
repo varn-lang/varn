@@ -4,8 +4,8 @@ use super::FastJsonParser;
 impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
     pub(in super::super) fn parse_value(&mut self) -> Option<VmValue> {
         match self.peek()? {
-            b'{' => self.parse_object(),
-            b'[' => self.parse_array(),
+            b'{' => self.nested(Self::parse_object),
+            b'[' => self.nested(Self::parse_array),
             b'"' => self.parse_string(),
             b't' => self.parse_true(),
             b'f' => self.parse_false(),

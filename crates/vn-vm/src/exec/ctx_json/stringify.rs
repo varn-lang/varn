@@ -19,8 +19,6 @@ pub(super) fn value_estimate_capacity(ctx: &ExecCtx, val: VmValue) -> usize {
     }
 }
 
-const MAX_NESTING: usize = 128;
-
 thread_local! {
     static FAULT: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
 }
@@ -92,14 +90,24 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         return;
     }
     if val.is_heap() {
-        if depth >= MAX_NESTING {
+        let held = ctx.heap.get(val.as_heap());
+        let nests = !matches!(
+            held,
+            Some(
+                HeapObj::Str(_)
+                    | HeapObj::BigInt(_)
+                    | HeapObj::Decimal(_)
+                    | HeapObj::EnumVariant(_)
+            )
+        );
+        if nests && depth >= MAX_NESTING {
             raise("nesting is deeper than 128 levels or the value contains a cycle");
             out.push_str("null");
             return;
         }
-        match ctx.heap.get(val.as_heap()) {
-            Some(HeapObj::Str(h)) => {
-                write_quoted_str(h.as_str(), out);
+        match held {
+            Some(HeapObj::Str(text)) => {
+                write_quoted_str(text.as_str(), out);
                 return;
             }
             Some(HeapObj::Array(a) | HeapObj::Tuple(a)) => {

@@ -17,6 +17,16 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         }
     }
 
+    pub(super) fn nested<T>(&mut self, read: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
+        if self.depth == MAX_NESTING {
+            return None;
+        }
+        self.depth += 1;
+        let parsed = read(self);
+        self.depth -= 1;
+        parsed
+    }
+
     pub(super) fn at_end(&self) -> bool {
         self.pos == self.bytes.len()
     }

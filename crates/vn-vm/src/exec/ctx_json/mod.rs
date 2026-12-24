@@ -61,6 +61,7 @@ impl CacheEntry {
     }
 }
 
+pub(super) const MAX_NESTING: usize = 128;
 const KEPT_SCRATCH: usize = 64 * 1024;
 pub(super) const JSON_SHAPE_CAP: usize = 64;
 pub(super) const INLINE_FIELDS: usize = 16;

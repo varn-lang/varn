@@ -62,8 +62,10 @@ impl FastJsonParser<'_, '_> {
                 b'n' => self.parse_null(),
                 _ => self.parse_typed(inner),
             },
-            TypeDesc::Array(inner) => self.parse_typed_array(desc, inner),
-            TypeDesc::Object(fields) => self.parse_typed_object(desc, fields),
+            TypeDesc::Array(inner) => self.nested(|parser| parser.parse_typed_array(desc, inner)),
+            TypeDesc::Object(fields) => {
+                self.nested(|parser| parser.parse_typed_object(desc, fields))
+            }
             TypeDesc::Literal(_)
             | TypeDesc::Unique { .. }
             | TypeDesc::Char
