@@ -9,6 +9,7 @@ use crate::error::{RuntimeError, VmResult};
 use crate::exec::{ExecCtx, VmSuspend};
 use crate::frame::CallFrame;
 use crate::frame_store::SlotAddr;
+use crate::heap::Owner;
 use crate::value::VmValue;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -40,7 +41,7 @@ pub struct GenState {
     open: RefCell<Vec<(SlotClass, u32, VmUpvalue)>>,
     pub(crate) is_async: bool,
     closing: Cell<bool>,
-    owner: Cell<u64>,
+    pub(crate) owner: Owner,
 }
 
 impl std::fmt::Debug for GenState {
@@ -77,7 +78,7 @@ impl GenState {
             open: RefCell::new(Vec::new()),
             is_async,
             closing: Cell::new(false),
-            owner: Cell::new(0),
+            owner: Owner::default(),
         })
     }
 
@@ -87,16 +88,6 @@ impl GenState {
             return Some(Walk::This);
         }
         Some(Walk::Another(Self::starting(Rc::clone(seed), None)))
-    }
-
-    pub(crate) fn set_owner(&self, owner: vn_types::HeapRef) {
-        self.owner.set(owner.addr());
-    }
-
-    /// The owning generator address, or 0 when none. Non-zero values always
-    /// come from `set_owner` with a live `HeapRef`.
-    pub(crate) fn owner(&self) -> u64 {
-        self.owner.get()
     }
 
     pub(crate) fn is_done(&self) -> bool {
@@ -293,10 +284,7 @@ impl ExecCtx {
             return Ok(VmValue::null());
         }
         generator.status.set(Status::Suspended);
-        if generator.owner() != 0 {
-            self.heap
-                .remember(unsafe { vn_types::HeapRef::from_addr_unchecked(generator.owner()) });
-        }
+        self.heap.remember_owner(&generator.owner);
         Ok(returned)
     }
 

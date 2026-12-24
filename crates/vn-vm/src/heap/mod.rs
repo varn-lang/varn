@@ -14,6 +14,7 @@ pub(crate) mod map_keys;
 pub(crate) mod minor;
 pub(crate) mod native;
 pub(crate) mod obj;
+mod owner;
 pub(crate) mod str;
 pub(crate) mod strings;
 pub(crate) mod structs;
@@ -24,5 +25,6 @@ pub(crate) mod young;
 
 pub(crate) use access::upvalue_cell;
 pub use obj::*;
+pub(crate) use owner::Owner;
 pub use str::*;
 pub use structs::*;

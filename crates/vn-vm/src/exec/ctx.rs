@@ -169,6 +169,7 @@ pub struct ExecCtx {
     pub enum_templates: rustc_hash::FxHashMap<(usize, usize, usize), VmValue>,
     pub pending_setters: Vec<(usize, VmValue)>,
     pub vm_suspend: Option<VmSuspend>,
+    pub(crate) task_output: Option<Rc<crate::task::TaskCell>>,
     pub profile: ProfileState,
 
     pub jit: JitState,
@@ -226,6 +227,7 @@ impl ExecCtx {
             enum_templates: rustc_hash::FxHashMap::default(),
             pending_setters: Vec::new(),
             vm_suspend: None,
+            task_output: None,
             profile: ProfileState::fresh(),
             jit: JitState::fresh(crate::frame::native_stack_floor()),
             str_ranges: Vec::new(),
@@ -402,6 +404,7 @@ impl ExecCtx {
             enum_templates: rustc_hash::FxHashMap::default(),
             pending_setters: Vec::new(),
             vm_suspend: None,
+            task_output: None,
             profile: self.profile.fork_from(),
             jit: self.jit.fork_from(),
             str_ranges: Vec::new(),

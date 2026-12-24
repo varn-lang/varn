@@ -194,13 +194,13 @@ impl CellSpace {
             | HeapObj::NativeFn(..)
             | HeapObj::BoundMethod(_)
             | HeapObj::Task(_)
-            | HeapObj::TaskHandle(_)
             | HeapObj::Range(_)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
-            | HeapObj::Generator(_)
             | HeapObj::Spread(_)
             | HeapObj::Upvalue(_) => {}
+            HeapObj::TaskHandle(cell) => cell.owner.clear(),
+            HeapObj::Generator(state) => state.owner.clear(),
         }
         unsafe { std::ptr::drop_in_place(obj) };
     }

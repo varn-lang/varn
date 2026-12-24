@@ -39,7 +39,7 @@ impl ExecCtx {
         if value.is_heap()
             && let Some(crate::heap::HeapObj::Generator(g)) = self.heap.get(value.as_heap())
         {
-            g.set_owner(value.as_heap());
+            g.owner.set(value.as_heap());
         }
         value
     }

@@ -115,7 +115,7 @@ fn for_each_heap_child(
         HeapObj::Spread(v) => value(*v),
         HeapObj::Upvalue(cell) => value(cell.value),
         HeapObj::Task(task) => task.trace_values(&mut |v| value(v)),
-        HeapObj::TaskHandle(cell) => cell.trace_cells(&mut |c| value(c.get())),
+        HeapObj::TaskHandle(cell) => cell.trace(&mut |v| value(v)),
         HeapObj::Generator(generator) => generator.trace(&mut value),
     }
 }

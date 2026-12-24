@@ -50,9 +50,7 @@ pub struct HeapInner {
     pub(crate) young: YoungGen,
     pub(crate) cells: CellSpace,
     pub(super) string_interner: FxHashMap<RuntimeString, HeapRef>,
-    pub(crate) young_cells: Vec<Rc<crate::task::TaskCell>>,
     pub(crate) unobserved_rejections: Vec<(Rc<crate::task::TaskCell>, String)>,
-    pub(crate) young_lazies: Vec<Rc<crate::task::LazyTask>>,
     pub(super) bigint_interner: FxHashMap<num_bigint::BigInt, HeapRef>,
     pub(super) decimal_interner: FxHashMap<bigdecimal::BigDecimal, HeapRef>,
     pub(super) major_work: super::cells::MarkQueue,
@@ -210,9 +208,7 @@ impl HeapInner {
             intrinsic_classes: FxHashMap::default(),
             kind_classes: std::array::from_fn(|_| None),
             string_interner: FxHashMap::default(),
-            young_cells: Vec::new(),
             unobserved_rejections: Vec::new(),
-            young_lazies: Vec::new(),
             bigint_interner: FxHashMap::default(),
             decimal_interner: FxHashMap::default(),
             major_work: Default::default(),
@@ -272,9 +268,6 @@ impl HeapInner {
                 | HeapObj::Module(_)
                 | HeapObj::FrozenModule(_)
                 | HeapObj::NativeFn(..)
-                | HeapObj::Generator(_)
-                | HeapObj::Task(_)
-                | HeapObj::TaskHandle(_)
         )
     }
 

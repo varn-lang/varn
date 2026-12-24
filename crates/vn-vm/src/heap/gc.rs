@@ -160,8 +160,6 @@ impl HeapInner {
         self.young.survivors.clear();
         self.young.remembered.clear();
         self.young.edges.clear();
-        self.young_cells.clear();
-        self.young_lazies.clear();
         self.young.bytes = 0;
         self.gc_collections += 1;
         self.gc_total_freed += freed as u64;

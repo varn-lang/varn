@@ -49,15 +49,6 @@ impl HeapInner {
             work.reach(child, CellSpace::mark_young);
         }
 
-        let cells = std::mem::take(&mut self.young_cells);
-        for cell in &cells {
-            cell.trace_cells(&mut |c| mark_young_value(c.get(), &mut work));
-        }
-        let lazies = std::mem::take(&mut self.young_lazies);
-        for lazy in &lazies {
-            lazy.trace_values(&mut |v| mark_young_value(v, &mut work));
-        }
-
         while let Some(r) = work.next(CellSpace::mark_young) {
             self.mark_children(r, &mut work);
         }
@@ -69,22 +60,6 @@ impl HeapInner {
         let young_swept = sweep_started.elapsed();
         self.adapt_nursery(born, survived);
 
-        self.young_cells = cells
-            .into_iter()
-            .filter(|cell| {
-                let mut young = false;
-                cell.trace_cells(&mut |c| young |= self.is_young(c.get()));
-                young
-            })
-            .collect();
-        self.young_lazies = lazies
-            .into_iter()
-            .filter(|lazy| {
-                let mut young = false;
-                lazy.trace_values(&mut |v| young |= self.is_young(v));
-                young
-            })
-            .collect();
         if self.verify_gc && !self.young.born.is_empty() {
             panic!(
                 "{} cells were born during a minor sweep",
@@ -248,12 +223,5 @@ impl HeapInner {
         born.clear();
         self.young.born = born;
         counts
-    }
-}
-
-#[inline]
-fn mark_young_value(v: VmValue, work: &mut MarkQueue) {
-    if v.is_heap() {
-        work.reach(v.as_heap(), CellSpace::mark_young);
     }
 }

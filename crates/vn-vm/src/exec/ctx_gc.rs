@@ -79,7 +79,7 @@ impl ExecCtx {
             unsafe { &*owner }.local_roots(&mut roots);
         }
         for cell in &scope.cells {
-            cell.trace_cells(&mut |c| value(&mut roots, c.get()));
+            cell.trace(&mut |v| value(&mut roots, v));
         }
         for lazy in &scope.lazies {
             lazy.trace_values(&mut |v| value(&mut roots, v));
@@ -127,8 +127,11 @@ impl ExecCtx {
         value(self.jit.native_result);
         self.modules.exports.values().for_each(|&v| value(v));
         match &self.vm_suspend {
-            Some(VmSuspend::Await { cell, .. }) => cell.trace_cells(&mut |c| value(c.get())),
+            Some(VmSuspend::Await { cell, .. }) => cell.trace(&mut value),
             None => {}
+        }
+        if let Some(output) = &self.task_output {
+            output.trace(&mut value);
         }
         self.for_each_jit_slot(|slot| value(unsafe { *slot }));
         trace_stack(&self.stack, &self.frames, &mut value);

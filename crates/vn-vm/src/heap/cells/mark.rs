@@ -118,6 +118,12 @@ impl CellSpace {
         header(r).state & MINOR_MARK != 0
     }
 
+    pub(crate) fn is_condemned(&self, r: HeapRef) -> bool {
+        header(r).class != CELL_CLASS_LARGE
+            && block_ref(block_of(r.addr())).swept == 0
+            && !self.is_marked(r)
+    }
+
     pub(crate) fn will_die(&self, r: HeapRef) -> bool {
         self.state(r) != SlotState::Free && !self.is_marked(r)
     }

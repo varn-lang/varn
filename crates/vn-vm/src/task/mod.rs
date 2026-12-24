@@ -9,9 +9,7 @@ mod errors;
 mod lazy;
 
 pub use cell::TaskCell;
-pub(crate) use cell::{
-    alloc_handle, alloc_lazy, gather_one, outcome_of_cell, settle, track_cell, Status,
-};
+pub(crate) use cell::{alloc_handle, alloc_lazy, gather_one, outcome_of_cell, settle, Status};
 pub(crate) use errors::{derives_from_error, error_value};
 pub use lazy::LazyTask;
 pub(crate) use lazy::TaskArgs;

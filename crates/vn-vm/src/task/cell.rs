@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use vn_types::{HostOpen, HostPromise};
 
-use crate::heap::{HeapInner, HeapObj};
+use crate::heap::{HeapInner, HeapObj, Owner};
 use crate::value::VmValue;
 
 use super::errors::rejection_text;
@@ -35,6 +35,12 @@ impl Waiters {
         self.more.get_or_insert_with(Default::default).push(waiter);
     }
 
+    fn iter(&self) -> impl Iterator<Item = &Waiter> {
+        self.first
+            .iter()
+            .chain(self.more.iter().flat_map(|more| more.iter()))
+    }
+
     fn drain(self) -> impl Iterator<Item = Waiter> {
         self.first
             .into_iter()
@@ -45,8 +51,6 @@ impl Waiters {
 struct Gather {
     owned: RefCell<Vec<Rc<TaskCell>>>,
     remaining: Cell<usize>,
-    has_error: Cell<bool>,
-    error: Cell<VmValue>,
 }
 
 struct Extra {
@@ -55,6 +59,7 @@ struct Extra {
 }
 
 pub struct TaskCell {
+    pub(crate) owner: Owner,
     status: Cell<Status>,
     yielded: bool,
     value: Cell<VmValue>,
@@ -72,6 +77,7 @@ impl std::fmt::Debug for TaskCell {
 impl TaskCell {
     fn new(yielded: bool, extra: Option<Extra>, value: VmValue) -> Self {
         Self {
+            owner: Owner::default(),
             status: Cell::new(Status::Pending),
             yielded,
             value: Cell::new(value),
@@ -108,8 +114,6 @@ impl TaskCell {
                 gather: Some(Gather {
                     owned: RefCell::new(Vec::with_capacity(count)),
                     remaining: Cell::new(count),
-                    has_error: Cell::new(false),
-                    error: Cell::new(VmValue::null()),
                 }),
             }),
             results,
@@ -176,36 +180,37 @@ impl TaskCell {
         }
     }
 
-    pub(crate) fn gather_into(self: &Rc<Self>, parent: &Rc<TaskCell>, index: u32) -> bool {
-        if self.is_pending() {
-            self.waiters.borrow_mut().push(Waiter::Gather {
-                parent: Rc::clone(parent),
-                index,
-            });
-            return true;
+    pub(crate) fn gather_into(
+        &self,
+        heap: &mut HeapInner,
+        parent: &Rc<TaskCell>,
+        index: u32,
+    ) -> bool {
+        if !self.is_pending() {
+            return false;
         }
-        false
-    }
-
-    pub(crate) fn trace_cells(&self, f: &mut dyn FnMut(&Cell<VmValue>)) {
-        f(&self.value);
-        if let Some(gather) = self.gather_state() {
-            f(&gather.error);
+        self.waiters.borrow_mut().push(Waiter::Gather {
+            parent: Rc::clone(parent),
+            index,
+        });
+        if let Some(gathering) = parent.owner.get() {
+            heap.owner_barrier(&self.owner, VmValue::from_heap(gathering));
         }
+        true
     }
-}
 
-pub(crate) fn track_cell(heap: &mut HeapInner, cell: &Rc<TaskCell>) {
-    let mut young = false;
-    cell.trace_cells(&mut |c| young |= heap.is_young(c.get()));
-    if young {
-        heap.young_cells.push(Rc::clone(cell));
-    }
-}
-
-pub(crate) fn track_lazy(heap: &mut HeapInner, lazy: &Rc<LazyTask>) {
-    if lazy.holds_young_ref(heap) {
-        heap.young_lazies.push(Rc::clone(lazy));
+    pub(crate) fn trace(&self, value: &mut dyn FnMut(VmValue)) {
+        value(self.value.get());
+        for waiter in self.waiters.borrow().iter() {
+            match waiter {
+                Waiter::Resume { .. } => {}
+                Waiter::Gather { parent, .. } => {
+                    if let Some(gathering) = parent.owner.get() {
+                        value(VmValue::from_heap(gathering));
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -219,7 +224,7 @@ pub(crate) fn settle(heap: &mut HeapInner, cell: &Rc<TaskCell>, outcome: Outcome
     };
     cell.status.set(status);
     cell.value.set(value);
-    track_cell(heap, cell);
+    heap.owner_barrier(&cell.owner, value);
     let waiters = std::mem::take(&mut *cell.waiters.borrow_mut());
     if status == Status::Rejected {
         if waiters.first.is_some() {
@@ -253,6 +258,9 @@ pub(crate) fn gather_one(
     let Some(gather) = parent.gather_state() else {
         return;
     };
+    if !parent.is_pending() {
+        return;
+    }
     match outcome {
         Ok(value) => {
             let results = parent.value.get();
@@ -291,45 +299,35 @@ pub(crate) fn gather_one(
             }
         }
         Err(error) => {
-            if !gather.has_error.get() {
-                gather.has_error.set(true);
-                gather.error.set(error);
-                track_cell(heap, parent);
-                settle(heap, parent, Err(error));
-                let owned = std::mem::take(&mut *gather.owned.borrow_mut());
-                let reason = if owned.is_empty() {
-                    error
-                } else {
-                    crate::exec::exceptions::cancelled_value(heap, "Task cancelled")
-                        .unwrap_or(error)
-                };
-                for child in owned {
-                    settle(heap, &child, Err(reason));
-                    child.acknowledge();
-                }
+            settle(heap, parent, Err(error));
+            let owned = std::mem::take(&mut *gather.owned.borrow_mut());
+            let reason = if owned.is_empty() {
+                error
+            } else {
+                crate::exec::exceptions::cancelled_value(heap, "Task cancelled").unwrap_or(error)
+            };
+            for child in owned {
+                settle(heap, &child, Err(reason));
+                child.acknowledge();
             }
+            return;
         }
     }
     let remaining = gather.remaining.get().saturating_sub(1);
     gather.remaining.set(remaining);
     if remaining == 0 {
-        let final_outcome = if gather.has_error.get() {
-            Err(gather.error.get())
-        } else {
-            Ok(parent.value.get())
-        };
-        settle(heap, parent, final_outcome);
+        settle(heap, parent, Ok(parent.value.get()));
     }
 }
 
 pub(crate) fn alloc_lazy(heap: &mut HeapInner, task: LazyTask) -> VmValue {
-    let lazy = Rc::new(task);
-    track_lazy(heap, &lazy);
-    VmValue::from_heap(heap.alloc(HeapObj::Task(lazy)))
+    VmValue::from_heap(heap.alloc(HeapObj::Task(Rc::new(task))))
 }
 
 pub(crate) fn alloc_handle(heap: &mut HeapInner, cell: Rc<TaskCell>) -> VmValue {
-    VmValue::from_heap(heap.alloc(HeapObj::TaskHandle(cell)))
+    let handle = heap.alloc(HeapObj::TaskHandle(Rc::clone(&cell)));
+    cell.owner.set(handle);
+    VmValue::from_heap(handle)
 }
 
 pub(crate) fn outcome_of_cell(cell: &TaskCell) -> Outcome {

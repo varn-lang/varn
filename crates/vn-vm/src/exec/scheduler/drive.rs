@@ -31,6 +31,7 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.modules.exports.clear();
     ctx.stage.clear();
     ctx.vm_suspend = None;
+    ctx.task_output = None;
     ctx.jit.suspend_buf = std::ptr::null_mut();
     ctx.jit.panic_error = None;
     ctx.jit.panic_obj = None;
@@ -70,6 +71,7 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
     let mut ctx = queue
         .take_spare()
         .unwrap_or_else(|| Box::new(template.fork_for_task()));
+    ctx.task_output = Some(Rc::clone(&output));
     let mut dest_reg = 0;
     let resumed = matches!(start, Start::Resume(_, _));
     let delivery = match start {

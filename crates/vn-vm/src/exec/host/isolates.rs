@@ -215,7 +215,6 @@ pub(super) fn gather_tasks(ctx: &mut ExecCtx, tasks: VmValue) -> Result<VmValue,
         .heap
         .alloc_array_vm(vn_core::ArrayStorage::Boxed, vec![VmValue::null(); count]);
     let parent = crate::task::TaskCell::gather(results, count);
-    crate::task::track_cell(&mut ctx.heap, &parent);
     let handle = crate::task::alloc_handle(&mut ctx.heap, std::rc::Rc::clone(&parent));
     for index in 0..count {
         let Some(item) = ctx.array_get(tasks, index) else {
@@ -230,7 +229,7 @@ pub(super) fn gather_tasks(ctx: &mut ExecCtx, tasks: VmValue) -> Result<VmValue,
             crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(item));
             continue;
         };
-        if !child.gather_into(&parent, index as u32) {
+        if !child.gather_into(&mut ctx.heap, &parent, index as u32) {
             let outcome = crate::task::outcome_of_cell(&child);
             crate::task::gather_one(&mut ctx.heap, &parent, index as u32, outcome);
         }

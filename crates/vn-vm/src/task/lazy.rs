@@ -5,7 +5,6 @@ use vn_types::ClassObj;
 
 use crate::closure::VmClosure;
 use crate::frame_store::FrameStore;
-use crate::heap::HeapInner;
 use crate::value::VmValue;
 
 const INLINE_ARGS: usize = 3;
@@ -93,11 +92,5 @@ impl LazyTask {
         for uv in &self.closure.upvalues {
             f(uv.as_value());
         }
-    }
-
-    pub(super) fn holds_young_ref(&self, heap: &HeapInner) -> bool {
-        let mut found = false;
-        self.trace_values(&mut |v| found |= heap.is_young(v));
-        found
     }
 }
