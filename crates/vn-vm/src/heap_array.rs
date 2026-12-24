@@ -117,6 +117,28 @@ pub(crate) fn array_slice_repr(
     None
 }
 
+pub(crate) fn array_append(heap: &mut Heap, into: VmValue, from: VmValue, spare: usize) -> bool {
+    if !into.is_heap() || !from.is_heap() {
+        return false;
+    }
+    let at = into.as_heap();
+    let (Some(&HeapObj::Array(target)), Some(&(HeapObj::Array(source) | HeapObj::Tuple(source)))) =
+        (heap.get(at), heap.get(from.as_heap()))
+    else {
+        return false;
+    };
+    let before = target.len();
+    if !target.append(&source, spare) {
+        return false;
+    }
+    if target.holds_references() {
+        for added in (before..target.len()).filter_map(|i| target.get_vm(i)) {
+            heap.write_barrier(at, added);
+        }
+    }
+    true
+}
+
 pub(crate) fn array_reserve(heap: &Heap, arr: VmValue, additional: usize) {
     if arr.is_heap()
         && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())

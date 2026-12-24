@@ -146,6 +146,10 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_fill_range(&self.heap, arr, value, start, end)
     }
 
+    fn array_append(&mut self, into: VmValue, from: VmValue, spare: usize) -> bool {
+        crate::heap_array::array_append(&mut self.heap, into, from, spare)
+    }
+
     fn array_reserve(&mut self, arr: VmValue, additional: usize) {
         crate::heap_array::array_reserve(&self.heap, arr, additional)
     }

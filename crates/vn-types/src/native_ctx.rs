@@ -169,6 +169,9 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     ) -> bool {
         false
     }
+    fn array_append(&mut self, _into: VmValue, _from: VmValue, _spare: usize) -> bool {
+        false
+    }
     fn array_reserve(&mut self, _arr: VmValue, _additional: usize) {}
     fn array_sort_natural(&mut self, _arr: VmValue) -> bool {
         false

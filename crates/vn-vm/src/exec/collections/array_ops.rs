@@ -53,6 +53,8 @@ pub(crate) fn array_pop(arr: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     Err(RuntimeError::new("OpArrayPop: not an array"))
 }
 
+const SPREAD_ROOM: usize = 4;
+
 pub(crate) fn array_extend(dst: VmValue, src: VmValue, heap: &mut Heap) -> VmResult<()> {
     if !dst.is_heap() || !src.is_heap() {
         return Err(RuntimeError::new("OpArrayExtend: not arrays"));
@@ -61,6 +63,11 @@ pub(crate) fn array_extend(dst: VmValue, src: VmValue, heap: &mut Heap) -> VmRes
         return Err(RuntimeError::new("OpArrayExtend: not arrays"));
     };
     let da_len = da.len();
+    let fits =
+        crate::heap_array::array_len(heap, src).saturating_add(da_len) <= vn_core::MAX_ARRAY_LEN;
+    if fits && crate::heap_array::array_append(heap, dst, src, SPREAD_ROOM) {
+        return Ok(());
+    }
     let mut items: Vec<VmValue> = Vec::new();
     match heap.get(src.as_heap()) {
         Some(HeapObj::Array(sa) | HeapObj::Tuple(sa)) => {
@@ -68,9 +75,7 @@ pub(crate) fn array_extend(dst: VmValue, src: VmValue, heap: &mut Heap) -> VmRes
             if da_len.saturating_add(n) > vn_core::MAX_ARRAY_LEN {
                 return Err(array_too_long());
             }
-            for i in 0..n {
-                items.push(sa.get_vm(i).unwrap_or(VmValue::null()));
-            }
+            items.extend((0..n).filter_map(|i| sa.get_vm(i)));
         }
         Some(HeapObj::Set(s)) => {
             let vals: Vec<VmValue> = s.read().iter().map(|k| k.0).collect();

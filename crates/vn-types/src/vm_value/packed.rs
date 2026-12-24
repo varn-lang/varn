@@ -27,6 +27,8 @@ pub trait Packed: Copy {
     fn unpack(self) -> VmValue;
 
     fn wrap(items: CellVec<Self>) -> ArrayRepr;
+
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>>;
 }
 
 impl Packed for i64 {
@@ -43,6 +45,15 @@ impl Packed for i64 {
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::I64(items)
+    }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::I64(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
     }
 }
 
@@ -61,6 +72,15 @@ impl Packed for u64 {
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::U64(items)
     }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::U64(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
+    }
 }
 
 impl Packed for f64 {
@@ -78,6 +98,15 @@ impl Packed for f64 {
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::F64(items)
     }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::F64(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
+    }
 }
 
 impl Packed for f32 {
@@ -94,6 +123,15 @@ impl Packed for f32 {
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::F32(items)
+    }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::F32(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
     }
 }
 
@@ -116,6 +154,15 @@ impl Packed for char {
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::Char(items)
     }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::Char(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
+    }
 }
 
 impl Packed for bool {
@@ -133,6 +180,15 @@ impl Packed for bool {
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::Bool(items)
     }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::Bool(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
+    }
 }
 
 impl Packed for HeapRef {
@@ -149,6 +205,15 @@ impl Packed for HeapRef {
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
         ArrayRepr::Ref(items)
+    }
+
+    #[inline(always)]
+    fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+        if let ArrayRepr::Ref(items) = repr {
+            Some(items)
+        } else {
+            None
+        }
     }
 }
 
@@ -170,6 +235,15 @@ macro_rules! narrow_int {
             #[inline(always)]
             fn wrap(items: CellVec<Self>) -> ArrayRepr {
                 ArrayRepr::$variant(items)
+            }
+
+            #[inline(always)]
+            fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
+                if let ArrayRepr::$variant(items) = repr {
+                    Some(items)
+                } else {
+                    None
+                }
             }
         }
     )*};

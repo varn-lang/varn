@@ -1,0 +1,96 @@
+import { describe, it, expect } from "std:test";
+
+class Box {
+    mut value: int;
+    constructor(value: int) {
+        this.value = value;
+    }
+}
+
+function numbers(n: int): int[] {
+    const out: int[] = [];
+    for(let i = 0; i < n; i++) {
+        out.push(i);
+    }
+    return out;
+}
+
+function boxes(n: int): Box[] {
+    const out: Box[] = [];
+    for(let i = 0; i < n; i++) {
+        out.push(new Box(i));
+    }
+    return out;
+}
+
+function total(items: Box[]): int {
+    let sum = 0;
+    for(const item of items) {
+        sum = sum + item.value;
+    }
+    return sum;
+}
+
+await describe("joining arrays", async () => {
+    await it("keeps every kind of element", async () => {
+        const ints = numbers(30);
+        expect([...ints, 30].length).toBe(31);
+        expect([...ints, 30][30]).toBe(30);
+        expect([7, ...ints, ...ints][31]).toBe(0);
+        const floats: float[] = [1.5, 2.5];
+        expect([...floats, 3.5].join(",")).toBe("1.5,2.5,3.5");
+        const flags: bool[] = [true, false];
+        expect([...flags, true].join(",")).toBe("true,false,true");
+        const names: str[] = ["a", "a name longer than fourteen", "b"];
+        expect([...names, "c"].join("|")).toBe("a|a name longer than fourteen|b|c");
+        const bytes: u8[] = [1, 200, 255];
+        expect([...bytes, ...bytes].join(",")).toBe("1,200,255,1,200,255");
+        const maybe: (int?)[] = [1, null, 3];
+        expect([...maybe, null].length).toBe(4);
+    });
+
+    await it("mixes elements stored in different ways", async () => {
+        const ints: int[] = [1, 2];
+        const words: str[] = ["x", "a name longer than fourteen"];
+        const mixed: (int | str)[] = [...ints, ...words, 3];
+        expect(mixed.join("|")).toBe("1|2|x|a name longer than fourteen|3");
+        const wide: (int | float)[] = [...ints, 2.5, ...ints];
+        expect(wide.length).toBe(5);
+        expect(wide[2]).toBe(2.5);
+    });
+
+    await it("joins nothing to nothing", async () => {
+        const none: int[] = [];
+        expect([...none].length).toBe(0);
+        expect([...none, ...none, 1].join(",")).toBe("1");
+        expect(none.concat(none).length).toBe(0);
+        expect(none.concat([4, 5]).join(",")).toBe("4,5");
+        expect([4, 5].concat(none).join(",")).toBe("4,5");
+    });
+
+    await it("concat accepts itself and leaves the source alone", async () => {
+        const ints = numbers(20);
+        const twice = ints.concat(ints);
+        expect(twice.length).toBe(40);
+        expect(twice[20]).toBe(0);
+        twice[0] = 99;
+        twice.push(1);
+        expect(ints[0]).toBe(0);
+        expect(ints.length).toBe(20);
+        const copy = [...ints];
+        copy[1] = 77;
+        expect(ints[1]).toBe(1);
+    });
+
+    await it("the joined array keeps its objects alive", async () => {
+        let kept: Box[] = [];
+        for(let round = 0; round < 200; round++) {
+            kept = [...kept, new Box(round)];
+            if(round % 50 == 49) {
+                kept = kept.concat(boxes(10));
+            }
+        }
+        expect(kept.length).toBe(240);
+        expect(total(kept)).toBe(19900 + 45 * 4);
+    });
+});

@@ -138,6 +138,73 @@ impl VmArray {
         true
     }
 
+    pub fn append(&self, other: &VmArray, spare: usize) -> bool {
+        fn join<T: Copy>(into: &mut CellVec<T>, from: &[T], spare: usize) {
+            if into.capacity() - into.len() < from.len() {
+                let before = into.heap_capacity();
+                into.reserve(from.len() + spare);
+                let grown = into.heap_capacity() - before;
+                crate::memory::ExternalLedger::grow(grown * std::mem::size_of::<T>());
+            }
+            into.extend_from_slice(from);
+        }
+        fn join_packed<T: Packed>(into: &VmArray, from: &[T], spare: usize) -> bool {
+            if into.is_empty() && T::items_mut(into.repr_mut()).is_none() {
+                *into.repr_mut() = T::wrap(CellVec::new());
+            }
+            T::items_mut(into.repr_mut())
+                .map(|items| join(items, from, spare))
+                .is_some()
+        }
+        if self == other {
+            return false;
+        }
+        crate::match_repr!(
+            other.repr(),
+            items => items.is_empty() || join_packed(self, items.as_slice(), spare),
+            boxed(boxed) => match self.repr_mut() {
+                ArrayRepr::Boxed(into)
+                    if ArrayRepr::infer_storage(boxed) == vn_core::ArrayStorage::Boxed =>
+                {
+                    join(&mut into.items, boxed, spare);
+                    true
+                }
+                ArrayRepr::Boxed(_)
+                | ArrayRepr::I64(_)
+                | ArrayRepr::F64(_)
+                | ArrayRepr::Char(_)
+                | ArrayRepr::Bool(_)
+                | ArrayRepr::Ref(_)
+                | ArrayRepr::I8(_)
+                | ArrayRepr::U8(_)
+                | ArrayRepr::I16(_)
+                | ArrayRepr::U16(_)
+                | ArrayRepr::I32(_)
+                | ArrayRepr::U32(_)
+                | ArrayRepr::F32(_)
+                | ArrayRepr::U64(_) => false,
+            },
+        )
+    }
+
+    pub fn holds_references(&self) -> bool {
+        match self.repr() {
+            ArrayRepr::Boxed(_) | ArrayRepr::Ref(_) => true,
+            ArrayRepr::I64(_)
+            | ArrayRepr::F64(_)
+            | ArrayRepr::Char(_)
+            | ArrayRepr::Bool(_)
+            | ArrayRepr::I8(_)
+            | ArrayRepr::U8(_)
+            | ArrayRepr::I16(_)
+            | ArrayRepr::U16(_)
+            | ArrayRepr::I32(_)
+            | ArrayRepr::U32(_)
+            | ArrayRepr::F32(_)
+            | ArrayRepr::U64(_) => false,
+        }
+    }
+
     pub fn reserve(&self, additional: usize) {
         fn grow<T: Copy>(items: &mut CellVec<T>, additional: usize) {
             let before = items.heap_capacity();

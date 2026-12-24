@@ -95,6 +95,17 @@ pub(super) fn splice_in_place(
     removed
 }
 
+pub(super) fn join(ctx: &mut dyn NativeCtx, into: VnArray, from: VnArray, spare: usize) {
+    if ctx.array_append(into.raw(), from.raw(), spare) {
+        return;
+    }
+    for i in 0..from.len(ctx) {
+        if let Some(item) = from.get(ctx, i) {
+            into.push(ctx, item);
+        }
+    }
+}
+
 pub(super) fn copy_of(ctx: &mut dyn NativeCtx, this: VnArray) -> VnArray {
     let len = this.len(ctx);
     match ctx.array_slice(this.raw(), 0, len) {

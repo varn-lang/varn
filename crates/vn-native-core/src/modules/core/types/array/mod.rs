@@ -186,15 +186,13 @@ natives! {
                 added = added.saturating_add(if ctx.is_array(other) { ctx.array_len(other) } else { 1 });
             }
             room_for(ctx, &this, added)?;
-            let mut out = this.to_vec(ctx);
+            let out = VnArray(ctx.alloc_array_inferred(Vec::new()));
+            join(ctx, out, this, added);
             for &other in items {
                 if ctx.is_array(other) {
-                    let olen = ctx.array_len(other);
-                    for j in 0..olen {
-                        out.push(ctx.array_get(other, j).unwrap_or_else(VmValue::null));
-                    }
+                    join(ctx, out, VnArray(other), 0);
                 } else {
-                    out.push(other);
+                    out.push(ctx, other);
                 }
             }
             Ok(out)
