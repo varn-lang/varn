@@ -1,8 +1,10 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use vn_types::{ClassObj, FunctionProto};
+use vn_types::ClassObj;
 
+use crate::closure::VmClosure;
+use crate::frame_store::FrameStore;
 use crate::heap::HeapInner;
 use crate::value::VmValue;
 
@@ -32,6 +34,12 @@ impl TaskArgs {
         TaskArgs::Inline(len as u8, inline)
     }
 
+    pub(crate) fn move_into(&self, stack: &mut FrameStore, frame: usize) {
+        for (reg, cell) in self.cells().iter().enumerate() {
+            stack.adopt_values(frame, reg, &[cell.get()], 1);
+        }
+    }
+
     pub(crate) fn cells(&self) -> &[Cell<VmValue>] {
         match self {
             TaskArgs::Inline(len, inline) => &inline[..*len as usize],
@@ -41,9 +49,7 @@ impl TaskArgs {
 }
 
 pub struct LazyTask {
-    pub(crate) proto: Rc<FunctionProto>,
-    pub(crate) upvalues: Vec<crate::closure::VmUpvalue>,
-    pub(crate) module_base: u32,
+    pub(crate) closure: Rc<VmClosure>,
     pub(crate) args: TaskArgs,
     pub(crate) current_class: Option<Rc<ClassObj>>,
     pub(crate) started: Cell<bool>,
@@ -54,7 +60,7 @@ impl std::fmt::Debug for LazyTask {
         write!(
             f,
             "LazyTask({})",
-            self.proto.name.as_deref().unwrap_or("<anon>")
+            self.closure.proto.name.as_deref().unwrap_or("<anon>")
         )
     }
 }
@@ -63,6 +69,19 @@ pub(crate) const STARTED_TWICE: &str =
     "a Task runs once: this one already started; `spawn` it and await the handle to share its result";
 
 impl LazyTask {
+    pub(crate) fn new(
+        closure: Rc<VmClosure>,
+        args: TaskArgs,
+        current_class: Option<Rc<ClassObj>>,
+    ) -> Self {
+        Self {
+            closure,
+            args,
+            current_class,
+            started: Cell::new(false),
+        }
+    }
+
     pub(crate) fn start(&self) -> bool {
         !self.started.replace(true)
     }
@@ -71,7 +90,7 @@ impl LazyTask {
         for cell in self.args.cells() {
             f(cell.get());
         }
-        for uv in &self.upvalues {
+        for uv in &self.closure.upvalues {
             f(uv.as_value());
         }
     }

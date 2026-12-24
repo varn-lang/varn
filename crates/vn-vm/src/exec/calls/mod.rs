@@ -1,8 +1,9 @@
-use crate::closure::{VmClosure, VmUpvalue};
+use crate::closure::VmClosure;
 use crate::error::{RuntimeError, VmResult};
 use crate::frame::CallFrame;
 use crate::frame_store::FrameStore;
 use crate::heap::{Heap, HeapObj};
+use crate::task::LazyTask;
 use crate::value::VmValue;
 
 use std::rc::Rc;
@@ -72,18 +73,10 @@ pub(crate) fn materialize_frame(
     Ok(CallFrame::new_owned(nc, alloc))
 }
 
-pub struct LazyParts {
-    pub proto: Rc<FunctionProto>,
-    pub upvalues: Vec<VmUpvalue>,
-    pub module_base: u32,
-    pub args: Vec<VmValue>,
-    pub current_class: Option<Rc<vn_types::ClassObj>>,
-}
-
 pub enum PreparedCall {
     Frame(CallFrame),
 
-    Async(LazyParts),
+    Async(LazyTask),
     Constructor(CallFrame, VmValue),
 
     NativeImmediate(vn_types::NativeFn, u64, usize),

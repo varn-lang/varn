@@ -1,4 +1,5 @@
 use super::*;
+use crate::task::{LazyTask, TaskArgs};
 
 #[inline(always)]
 pub fn try_prepare_call_fast(
@@ -108,13 +109,8 @@ pub fn prepare_call(
                 }
                 if nc.proto.is_async {
                     let args_start = staging.len().saturating_sub(arg_count);
-                    return Ok(PreparedCall::Async(super::LazyParts {
-                        proto: nc.proto.clone(),
-                        upvalues: nc.upvalues.clone(),
-                        module_base: nc.module_base,
-                        args: staging.drain(args_start..).collect(),
-                        current_class: None,
-                    }));
+                    let args = TaskArgs::collect(staging.drain(args_start..));
+                    return Ok(PreparedCall::Async(LazyTask::new(nc, args, None)));
                 }
                 let window: Vec<VmValue> = stage_window(staging, arg_count).to_vec();
                 let _ = arg_count;
@@ -178,13 +174,8 @@ pub fn prepare_call(
                         }
                         if nc.proto.is_async {
                             let args_start = staging.len().saturating_sub(full_arg_count);
-                            return Ok(PreparedCall::Async(super::LazyParts {
-                                proto: nc.proto.clone(),
-                                upvalues: nc.upvalues.clone(),
-                                module_base: nc.module_base,
-                                args: staging.drain(args_start..).collect(),
-                                current_class: owner_class,
-                            }));
+                            let args = TaskArgs::collect(staging.drain(args_start..));
+                            return Ok(PreparedCall::Async(LazyTask::new(nc, args, owner_class)));
                         }
                         if !nc.proto.is_generator && !nc.proto.is_async {
                             let window: Vec<VmValue> =

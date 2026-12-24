@@ -173,8 +173,8 @@ impl ExecCtx {
                 self.stage.clear();
                 self.stage.push(nv);
             }
-            PreparedCall::Async(parts) => {
-                let nv = crate::task::new_lazy(&mut self.heap, parts);
+            PreparedCall::Async(task) => {
+                let nv = crate::task::alloc_lazy(&mut self.heap, task);
                 self.stage.clear();
                 self.stage.push(nv);
             }

@@ -67,20 +67,12 @@ impl ExecCtx {
             }
         };
         let value = match prepared {
-            PreparedCall::Async(parts) => {
+            PreparedCall::Async(task) => {
                 self.stage.clear();
                 if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
                     return Err(crate::frame::call_depth_exceeded());
                 }
-                crate::exec::scheduler::mount_parts(
-                    self,
-                    &parts.proto,
-                    &parts.upvalues,
-                    parts.module_base,
-                    &parts.args,
-                    parts.current_class,
-                    dest,
-                );
+                crate::exec::scheduler::mount(self, &task, dest);
                 return Ok(crate::exec::ctx_tasks::AwaitStep::Entered);
             }
             PreparedCall::Frame(_)
@@ -112,7 +104,7 @@ impl ExecCtx {
                 return Ok(Invoked::Pushed(depth));
             }
             PreparedCall::PushValue(nv) => Ok(nv),
-            PreparedCall::Async(parts) => Ok(crate::task::new_lazy(&mut self.heap, parts)),
+            PreparedCall::Async(task) => Ok(crate::task::alloc_lazy(&mut self.heap, task)),
             PreparedCall::Generator {
                 closure,
                 args,
