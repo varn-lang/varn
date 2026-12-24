@@ -240,6 +240,7 @@ fn imm_text(at: At, kind: ImmKind, code: &[u16], offset: usize) -> Option<String
         ImmKind::Tag => {
             let (place, kind) = match vn_core::FieldAccess::decode(v as u8) {
                 vn_core::FieldAccess::Slot => return Some(":slot".to_owned()),
+                vn_core::FieldAccess::Variant => return Some(":variant".to_owned()),
                 vn_core::FieldAccess::Record(kind) => ("record ", kind),
                 vn_core::FieldAccess::Compact(kind) => ("", kind),
             };

@@ -22,7 +22,7 @@ pub use sendable::{SendEnumVariant, SendValue};
 pub use shape::{root_shape, Shape, SHAPE_ID_OFF};
 use std::rc::Rc;
 pub use variant::{
-    VariantData, VariantDef, VariantRef, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF,
+    variant_slot_off, VariantData, VariantDef, VariantRef, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF,
     VARIANT_DEF_TAG_OFF, VARIANT_LEN_OFF, VARIANT_SLOTS_OFF,
 };
 pub use vn_core::RuntimeKind;

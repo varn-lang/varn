@@ -155,7 +155,7 @@ impl<'m> Builder<'m> {
                         object: v,
                         slot: *field,
                         offset: 0,
-                        access: vn_core::FieldAccess::Slot,
+                        access: vn_core::FieldAccess::Variant,
                     },
                     ty,
                 ))

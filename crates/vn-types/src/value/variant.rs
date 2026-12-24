@@ -53,6 +53,10 @@ pub const VARIANT_SLOTS_OFF: usize = std::mem::offset_of!(Head, slots);
 
 const _: () = assert!(std::mem::align_of::<VmValue>() <= 8);
 
+pub const fn variant_slot_off(slot: usize) -> usize {
+    crate::cell::HEADER_BYTES + VariantData::bytes_for(slot)
+}
+
 impl VariantData {
     pub const fn bytes_for(len: usize) -> usize {
         VARIANT_SLOTS_OFF + len * std::mem::size_of::<VmValue>()

@@ -60,6 +60,7 @@ pub(crate) fn slot_kind_of(
         BackendTy::Str => SlotKind::Str,
 
         BackendTy::Class(..)
+        | BackendTy::Enum(..)
         | BackendTy::Array(_)
         | BackendTy::Bytes
         | BackendTy::Record(_)
@@ -77,7 +78,6 @@ pub(crate) fn slot_kind_of(
         | BackendTy::TaskHandle(_) => SlotKind::Ref,
 
         BackendTy::Nullable(_)
-        | BackendTy::Enum(..)
         | BackendTy::Void
         | BackendTy::Never
         | BackendTy::ClassObject(_)

@@ -19,6 +19,7 @@ pub enum MirTy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RefShape {
     Instance,
+    EnumCell,
     Record,
     Array(ArrayStorage),
     Tuple,

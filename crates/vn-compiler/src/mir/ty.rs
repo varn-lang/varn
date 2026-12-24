@@ -28,6 +28,7 @@ pub(crate) fn mir_ty(
         BackendTy::Char => MirTy::Char,
         BackendTy::Str => MirTy::Text { nullable: false },
         BackendTy::Class(..) => shaped(RefShape::Instance),
+        BackendTy::Enum(..) => shaped(RefShape::EnumCell),
         BackendTy::Record(_) => shaped(RefShape::Record),
         BackendTy::Array(element) => shaped(RefShape::Array(
             inner(element).map_or(vn_core::ArrayStorage::Boxed, MirTy::element_storage),
@@ -46,11 +47,9 @@ pub(crate) fn mir_ty(
         BackendTy::AsyncGeneratorCursor(_) => shaped(RefShape::AsyncGenerator),
         BackendTy::Dynamic(DynReason::Runtime) => shaped(RefShape::Runtime),
         BackendTy::Nullable(id) => inner(id).map_or(MirTy::Boxed, nullable),
-        BackendTy::Enum(..)
-        | BackendTy::Void
-        | BackendTy::Never
-        | BackendTy::ClassObject(_)
-        | BackendTy::Dynamic(_) => MirTy::Boxed,
+        BackendTy::Void | BackendTy::Never | BackendTy::ClassObject(_) | BackendTy::Dynamic(_) => {
+            MirTy::Boxed
+        }
     }
 }
 

@@ -142,6 +142,18 @@ pub(crate) fn emit_get_fixed_field(
             Out::Boxed(loaded)
         });
     }
+    if access == vn_core::FieldAccess::Variant
+        && ctx.mir.value_ty(object) == vn_types::register_meta::SlotKind::Ref
+    {
+        let (_, cell) = b.ins().isplit(obj);
+        let value = b.ins().load(
+            types::I128,
+            cranelift_codegen::ir::MemFlagsData::trusted(),
+            cell,
+            vn_types::value::variant_slot_off(usize::from(slot)) as i32,
+        );
+        return Ok(Out::Boxed(value));
+    }
     Ok(Out::Boxed(emit_get_slot_call(b, ctx, obj, slot)?))
 }
 
@@ -339,7 +351,9 @@ pub(crate) fn emit_set_fixed_field(
     let vk = ctx.mir.value_ty(value);
     let kind = match access {
         vn_core::FieldAccess::Compact(kind) => kind,
-        vn_core::FieldAccess::Slot | vn_core::FieldAccess::Record(_) => {
+        vn_core::FieldAccess::Slot
+        | vn_core::FieldAccess::Variant
+        | vn_core::FieldAccess::Record(_) => {
             let val = boxed_value(b, ctx, values, value)?;
             return emit_set_slot_call(b, ctx, obj, val, slot);
         }

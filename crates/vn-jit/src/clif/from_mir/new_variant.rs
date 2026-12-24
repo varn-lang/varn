@@ -5,7 +5,7 @@ use cranelift_frontend::FunctionBuilder;
 use vn_types::cell::{CELL_KIND_VARIANT, HEADER_BYTES};
 use vn_types::ssa::ValueId;
 use vn_types::value::{
-    VariantData, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF, VARIANT_LEN_OFF, VARIANT_SLOTS_OFF,
+    variant_slot_off, VariantData, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF, VARIANT_LEN_OFF,
 };
 use vn_types::vm_value::KIND_HEAP;
 
@@ -13,7 +13,7 @@ const HEAD_PAIR: usize = HEADER_BYTES + VARIANT_CLASS_ID_OFF;
 const _: () = assert!(VARIANT_LEN_OFF == VARIANT_CLASS_ID_OFF + 4);
 
 fn slot_off(slot: usize) -> i32 {
-    (HEADER_BYTES + VARIANT_SLOTS_OFF + slot * std::mem::size_of::<vn_types::VmValue>()) as i32
+    variant_slot_off(slot) as i32
 }
 
 pub(super) fn emit(
