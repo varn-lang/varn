@@ -1,14 +1,16 @@
-use std::fmt;
+use std::fmt::{self, Write as _};
+use std::sync::Arc;
 
 #[derive(Debug, Clone)]
 pub struct FrameInfo {
-    pub fn_name: String,
-    pub file: String,
+    pub fn_name: Arc<str>,
+    pub file: Arc<str>,
     pub line: u32,
 }
 
 pub(crate) const TRACE_INNER: usize = 64;
 pub(crate) const TRACE_OUTER: usize = 16;
+const STACK_LINE_HINT: usize = 96;
 const OMITTED_PREFIX: &str = "... ";
 const OMITTED_SUFFIX: &str = " calls omitted";
 
@@ -42,6 +44,34 @@ impl StackTrace {
             .chain(self.outer.iter().map(TraceEntry::Frame))
     }
 
+    pub(crate) fn describe(&self) -> String {
+        let mut text = String::with_capacity(self.frames().count() * STACK_LINE_HINT);
+        for entry in self.entries() {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            match entry {
+                TraceEntry::Frame(frame) => {
+                    text.push_str("  at ");
+                    text.push_str(&frame.fn_name);
+                    text.push_str(" (");
+                    vn_core::paths::push_portable_path(&mut text, &frame.file);
+                    let _ = write!(text, ":{})", frame.line);
+                }
+                TraceEntry::Omitted(count) => {
+                    text.push_str("  ");
+                    text.push_str(&Self::omission_line(count));
+                }
+            }
+        }
+        text
+    }
+
+    pub(crate) fn held_bytes(&self) -> u64 {
+        let calls = self.inner.len() + self.outer.len();
+        (calls * (std::mem::size_of::<FrameInfo>() + STACK_LINE_HINT)) as u64
+    }
+
     pub(crate) fn omission_line(count: usize) -> String {
         format!("{OMITTED_PREFIX}{count}{OMITTED_SUFFIX}")
     }
@@ -58,7 +88,7 @@ impl StackTrace {
 pub struct RuntimeError {
     pub class: String,
     pub message: String,
-    pub trace: Box<StackTrace>,
+    pub trace: Arc<StackTrace>,
     pub cause: Option<Box<RuntimeError>>,
 
     pub thrown: Option<crate::value::VmValue>,
@@ -98,7 +128,7 @@ impl RuntimeError {
         Self {
             class: kind.name().to_owned(),
             message: message.into(),
-            trace: Box::default(),
+            trace: Arc::default(),
             cause: None,
             thrown: None,
             kind,

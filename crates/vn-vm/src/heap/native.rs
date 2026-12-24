@@ -149,13 +149,14 @@ impl NativeCtx for Heap {
         let ascii = held.is_ascii();
         Some(match held {
             HeapStr::Ext { .. } => slot.copy(held.to_shared(), ascii),
-            HeapStr::Shared(..) | HeapStr::Inline { .. } | HeapStr::View { .. } => {
-                vn_types::TextArg {
-                    text: unsafe { std::mem::transmute::<&str, &'a str>(held.as_str()) },
-                    ascii,
-                    source: vn_types::TextSource::Cell(cell),
-                }
-            }
+            HeapStr::Shared(..)
+            | HeapStr::Inline { .. }
+            | HeapStr::View { .. }
+            | HeapStr::Trace { .. } => vn_types::TextArg {
+                text: unsafe { std::mem::transmute::<&str, &'a str>(held.as_str()) },
+                ascii,
+                source: vn_types::TextSource::Cell(cell),
+            },
         })
     }
 

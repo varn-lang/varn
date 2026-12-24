@@ -76,11 +76,9 @@ impl ExecCtx {
                 o.set_field(std::sync::Arc::from(key), val);
                 self.heap.write_barrier(idx, val);
             } else if let Some(inst) = self.heap.instance(idx) {
-                let field = ClassObj::find_by_id(inst.class_id)
-                    .map(|cls| cls.layout())
-                    .and_then(|layout| layout.get_field(key).cloned());
-                if let Some(f) = field {
-                    self.heap.store_field(idx, &f, val);
+                let layout = ClassObj::find_by_id(inst.class_id).map(|cls| cls.layout());
+                if let Some(field) = layout.as_deref().and_then(|l| l.get_field(key)) {
+                    self.heap.store_field(idx, field, val);
                 }
             } else if let Some(HeapObj::Module(m)) = self.heap.get_mut(idx) {
                 if let Some(s) = m.export_map.get(key).copied() {

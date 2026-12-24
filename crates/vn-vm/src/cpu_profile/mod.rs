@@ -108,8 +108,8 @@ impl CpuProfile {
             .rev()
             .map(|info| {
                 let id = self.intern(ProfileFrame {
-                    function: info.fn_name,
-                    file: info.file,
+                    function: info.fn_name.to_string(),
+                    file: info.file.to_string(),
                 });
                 (id, info.line)
             })

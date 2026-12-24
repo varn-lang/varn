@@ -23,14 +23,25 @@ pub fn vn_cache_dir() -> PathBuf {
 }
 
 pub fn portable_path(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    push_portable_path(&mut out, path);
+    out
+}
+
+pub fn push_portable_path(out: &mut String, path: &str) {
     let path = path
         .strip_prefix(r"\\?\")
         .or_else(|| path.strip_prefix("//?/"))
         .unwrap_or(path);
-    if cfg!(windows) {
-        path.replace('\\', "/")
-    } else {
-        path.to_owned()
+    if !cfg!(windows) {
+        out.push_str(path);
+        return;
+    }
+    let mut parts = path.split('\\');
+    out.push_str(parts.next().unwrap_or_default());
+    for part in parts {
+        out.push('/');
+        out.push_str(part);
     }
 }
 

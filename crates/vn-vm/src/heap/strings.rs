@@ -191,6 +191,9 @@ impl HeapInner {
                 *start,
                 ascii.get() & !super::str::ascii_flag::INTERNED_BIT == super::str::ascii_flag::YES,
             ),
+            Some(HeapObj::Str(held @ HeapStr::Trace { .. })) => {
+                StrSource::Base(held.to_shared(), 0, held.is_ascii())
+            }
             Some(HeapObj::Str(HeapStr::Ext { buf, len, .. })) => {
                 StrSource::Buffer(Rc::clone(buf), *len)
             }

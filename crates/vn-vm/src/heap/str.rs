@@ -1,3 +1,4 @@
+use crate::error::StackTrace;
 use std::rc::Rc;
 use std::sync::Arc;
 use vn_types::RuntimeString;
@@ -39,6 +40,12 @@ pub enum HeapStr {
         base: RuntimeString,
         start: usize,
         len: usize,
+        ascii: std::cell::Cell<u8>,
+    },
+
+    Trace {
+        calls: Arc<StackTrace>,
+        text: std::cell::OnceCell<RuntimeString>,
         ascii: std::cell::Cell<u8>,
     },
 }
@@ -113,9 +120,19 @@ impl HeapStr {
         }
     }
 
+    pub(crate) fn trace(calls: Arc<StackTrace>) -> Self {
+        HeapStr::Trace {
+            calls,
+            text: std::cell::OnceCell::new(),
+            ascii: std::cell::Cell::new(ascii_flag::UNKNOWN),
+        }
+    }
+
     #[inline]
     pub(crate) fn as_str(&self) -> &str {
         match self {
+            HeapStr::Trace { calls, text, .. } => text.get_or_init(|| Arc::from(calls.describe())),
+
             HeapStr::Shared(s, _) => s,
 
             HeapStr::Ext { buf, len, .. } => unsafe { &(&*buf.get())[..*len] },
@@ -136,7 +153,9 @@ impl HeapStr {
             HeapStr::Shared(_, ascii) => ascii.get() & !ascii_flag::INTERNED_BIT,
             HeapStr::Ext { ascii, .. } => ascii.get() & !ascii_flag::INTERNED_BIT,
             HeapStr::Inline { ascii, .. } => ascii.get() & !ascii_flag::INTERNED_BIT,
-            HeapStr::View { ascii, .. } => ascii.get() & !ascii_flag::INTERNED_BIT,
+            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
+                ascii.get() & !ascii_flag::INTERNED_BIT
+            }
         }
     }
 
@@ -160,6 +179,7 @@ impl HeapStr {
             HeapStr::Ext { len, .. } => *len,
             HeapStr::Inline { len, .. } => *len as usize,
             HeapStr::View { len, .. } => *len,
+            HeapStr::Trace { .. } => self.as_str().len(),
         }
     }
 
@@ -176,6 +196,9 @@ impl HeapStr {
     pub(crate) fn to_shared(&self) -> RuntimeString {
         match self {
             HeapStr::Shared(s, _) => Arc::clone(s),
+            HeapStr::Trace { calls, text, .. } => {
+                Arc::clone(text.get_or_init(|| Arc::from(calls.describe())))
+            }
             HeapStr::Ext { buf, len, .. } => {
                 let slice = unsafe { &(&*buf.get())[..*len] };
                 Arc::from(slice)
@@ -208,7 +231,7 @@ impl HeapStr {
             HeapStr::Inline { ascii, .. } => {
                 ascii.set(state | (ascii.get() & ascii_flag::INTERNED_BIT))
             }
-            HeapStr::View { ascii, .. } => {
+            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
                 ascii.set(state | (ascii.get() & ascii_flag::INTERNED_BIT))
             }
         }
@@ -257,6 +280,7 @@ impl HeapStr {
             HeapStr::Inline { .. }
             | HeapStr::Ext { .. }
             | HeapStr::Shared(..)
+            | HeapStr::Trace { .. }
             | HeapStr::View { .. } => false,
         }
     }
@@ -273,7 +297,9 @@ impl HeapStr {
             HeapStr::Shared(_, ascii) => ascii.get() & ascii_flag::INTERNED_BIT != 0,
             HeapStr::Ext { ascii, .. } => ascii.get() & ascii_flag::INTERNED_BIT != 0,
             HeapStr::Inline { ascii, .. } => ascii.get() & ascii_flag::INTERNED_BIT != 0,
-            HeapStr::View { ascii, .. } => ascii.get() & ascii_flag::INTERNED_BIT != 0,
+            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
+                ascii.get() & ascii_flag::INTERNED_BIT != 0
+            }
         }
     }
 
@@ -283,7 +309,9 @@ impl HeapStr {
             HeapStr::Shared(_, ascii) => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
             HeapStr::Ext { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
             HeapStr::Inline { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
-            HeapStr::View { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
+            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
+                ascii.set(ascii.get() | ascii_flag::INTERNED_BIT)
+            }
         }
     }
 
@@ -293,6 +321,7 @@ impl HeapStr {
             HeapStr::Shared(_, ascii)
             | HeapStr::Ext { ascii, .. }
             | HeapStr::Inline { ascii, .. }
+            | HeapStr::Trace { ascii, .. }
             | HeapStr::View { ascii, .. } => ascii.set(state),
         }
     }
@@ -303,7 +332,10 @@ impl HeapStr {
     pub(crate) fn is_tip(&self) -> bool {
         match self {
             HeapStr::Ext { buf, len, .. } => unsafe { (&*buf.get()).len() == *len },
-            HeapStr::Shared(..) | HeapStr::Inline { .. } | HeapStr::View { .. } => false,
+            HeapStr::Shared(..)
+            | HeapStr::Inline { .. }
+            | HeapStr::View { .. }
+            | HeapStr::Trace { .. } => false,
         }
     }
 
@@ -323,6 +355,7 @@ impl HeapStr {
                     0
                 }
             }
+            HeapStr::Trace { calls, .. } => calls.held_bytes(),
             HeapStr::Inline { .. } | HeapStr::View { .. } => 0,
         }
     }

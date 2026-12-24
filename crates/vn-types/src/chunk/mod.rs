@@ -25,7 +25,8 @@ use vn_core::OpCode;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct InlineScope {
-    pub function: String,
+    #[serde(with = "rc_str_serde")]
+    pub function: Arc<str>,
     pub parent: u32,
     pub call_line: u32,
 }

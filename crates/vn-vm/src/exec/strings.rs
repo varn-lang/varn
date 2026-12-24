@@ -198,6 +198,7 @@ fn tip_of(text: &HeapStr) -> Option<Appendable> {
         HeapStr::Ext { .. }
         | HeapStr::Shared(..)
         | HeapStr::Inline { .. }
+        | HeapStr::Trace { .. }
         | HeapStr::View { .. } => None,
     }
 }

@@ -112,7 +112,7 @@ impl<'m> Builder<'m> {
             .function(frame.func)
             .map_or_else(String::new, |f| f.name.to_string());
         self.inline_scopes.push(vn_types::chunk::InlineScope {
-            function,
+            function: function.into(),
             parent: self.current_inline_scope(),
             call_line: self.cur_line,
         });
