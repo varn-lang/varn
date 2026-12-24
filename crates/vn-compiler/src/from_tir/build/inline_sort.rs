@@ -16,7 +16,6 @@ struct SortVars {
     out: SsaVar,
     src: SsaVar,
     dst: SsaVar,
-    flipped: SsaVar,
     copy: SsaVar,
     next: SsaVar,
     hole: SsaVar,
@@ -74,17 +73,15 @@ impl<'m> Builder<'m> {
             out: SsaVar::Local(base + 4),
             src: SsaVar::Local(base + 5),
             dst: SsaVar::Local(base + 6),
-            flipped: SsaVar::Local(base + 7),
-            copy: SsaVar::Local(base + 8),
-            next: SsaVar::Local(base + 9),
-            hole: SsaVar::Local(base + 10),
+            copy: SsaVar::Local(base + 7),
+            next: SsaVar::Local(base + 8),
+            hole: SsaVar::Local(base + 9),
         };
         for var in [
             vars.width, vars.lo, vars.left, vars.right, vars.out, vars.copy, vars.next, vars.hole,
         ] {
             self.var_ty.insert(var, BackendTy::INT);
         }
-        self.var_ty.insert(vars.flipped, BackendTy::Bool);
 
         let length = self.emit(SsaOp::ArrayLength { operand: source }, BackendTy::INT);
         let array = if copies {
@@ -101,12 +98,11 @@ impl<'m> Builder<'m> {
         self.seal_block(work);
         self.current = work;
 
+        let merged = self.whole_slice(array, length, recv.ty);
         let scratch = self.whole_slice(array, length, recv.ty);
-        self.store_var(vars.src, array);
+        self.store_var(vars.src, merged);
         self.store_var(vars.dst, scratch);
         self.store_var(vars.width, run);
-        let no = self.emit(SsaOp::ConstBool(false), BackendTy::Bool);
-        self.store_var(vars.flipped, no);
 
         let pass_head = self.loop_head();
         let width = self.load_var(vars.width, BackendTy::INT)?;
@@ -216,15 +212,6 @@ impl<'m> Builder<'m> {
         let dst = self.load_var(vars.dst, recv.ty)?;
         self.store_var(vars.src, dst);
         self.store_var(vars.dst, src);
-        let flipped = self.load_var(vars.flipped, BackendTy::Bool)?;
-        let toggled = self.emit(
-            SsaOp::Unary {
-                op: vn_types::ssa::SsaUnOp::Not,
-                operand: flipped,
-            },
-            BackendTy::Bool,
-        );
-        self.store_var(vars.flipped, toggled);
         let width = self.load_var(vars.width, BackendTy::INT)?;
         let widened = self.int_binary(SsaBinOp::IntAdd, width, width);
         self.store_var(vars.width, widened);
@@ -234,12 +221,6 @@ impl<'m> Builder<'m> {
 
         self.seal_block(passes_done);
         self.current = passes_done;
-        let flipped = self.load_var(vars.flipped, BackendTy::Bool)?;
-        let copy_back = self.new_block();
-        let finished = self.new_block();
-        self.branch(flipped, copy_back, finished);
-        self.seal_block(copy_back);
-        self.current = copy_back;
         let zero = self.int_value(0);
         self.store_var(vars.copy, zero);
         let copy_head = self.loop_head();
@@ -272,10 +253,6 @@ impl<'m> Builder<'m> {
         self.seal_block(copy_head);
         self.seal_block(copied);
         self.current = copied;
-        let from = self.current;
-        self.jump(finished, from);
-        self.seal_block(finished);
-        self.current = finished;
         let from = self.current;
         self.jump(done, from);
         self.seal_block(done);

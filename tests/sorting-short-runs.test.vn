@@ -37,22 +37,29 @@ await describe("a sort by short runs", async () => {
     });
 
     await it("a comparator that throws halfway loses no element", async () => {
-        const xs = [6, 5, 4, 3, 2, 1];
-        let calls = 0;
-        try {
-            xs.sort((a: int, b: int) => {
-                calls = calls + 1;
-                if (calls == 5) {
-                    throw new Error("stop");
+        for (const size of [2, 6, 8, 9, 17, 40]) {
+            for (let stop = 1; stop < 300; stop = stop + 3) {
+                const xs: int[] = [];
+                for (let i = 0; i < size; i++) {
+                    xs.push(size - i);
                 }
-                return a - b;
-            });
-        } catch {
-            calls = 100;
+                let calls = 0;
+                try {
+                    xs.sort((a: int, b: int) => {
+                        calls = calls + 1;
+                        if (calls == stop) {
+                            throw new Error("stop");
+                        }
+                        return a - b;
+                    });
+                } catch {
+                    calls = -1;
+                }
+                const seen = new Set<int>(xs);
+                expect(seen.size).toBe(size);
+                expect(xs.length).toBe(size);
+            }
         }
-        expect(calls).toBe(100);
-        expect(xs.reduce((a: int, b: int) => a + b, 0)).toBe(21);
-        expect(xs.reduce((a: int, b: int) => a * b, 1)).toBe(720);
     });
 
     await it("the comparator sees the array it came from untouched by toSorted", async () => {
