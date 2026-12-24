@@ -3,7 +3,9 @@ use rustc_hash::FxHashMap;
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, MemFlagsData, TrapCode, Value};
 use cranelift_frontend::{FunctionBuilder, Variable};
-use vn_types::mir::{CompileKind, MirEntryKind, MirOp, MirProto, MirSecondaryEntry};
+use vn_types::mir::{
+    CompileKind, FlowGraph, MirEntryKind, MirInst, MirOp, MirProto, MirSecondaryEntry,
+};
 use vn_types::ssa::SsaOp;
 
 use super::entry_plan::Exits;
@@ -150,7 +152,7 @@ fn emit_entry(
     header_blk: Block,
 ) -> Result<(), String> {
     let mir = ctx.mir;
-    let consts: FxHashMap<ValueId, &vn_types::mir::MirInst> = mir
+    let consts: FxHashMap<ValueId, &MirInst> = mir
         .blocks
         .iter()
         .flat_map(|blk| blk.insts.iter())
@@ -194,22 +196,30 @@ fn rematerialize(
     entry: usize,
 ) -> Result<(), String> {
     let mir = ctx.mir;
-    let across = super::cfg::values_used_across_blocks(mir);
-    for block in vn_types::mir::FlowGraph::of(mir).rpo {
+    let mut read: Vec<&MirInst> = Vec::new();
+    for &block in FlowGraph::of(mir).rpo.iter().rev() {
         if block == entry || !super::cfg::dominates(mir, block, entry) {
             continue;
         }
-        for inst in &mir.blocks[block].insts {
+        for inst in mir.blocks[block].insts.iter().rev() {
             let Some(dest) = inst.def() else {
                 continue;
             };
-            let view = matches!(inst.op, MirOp::ArrayView { .. }) && across.contains(&dest);
-            if !view && !mir.hoisted.contains(&dest) {
+            if !matches!(inst.op, MirOp::ArrayView { .. }) && !mir.hoisted.contains(&dest) {
                 continue;
             }
-            if let Some(out) = super::scalar::emit_inst(b, ctx, values, inst)? {
-                land(b, ctx, values, Some(dest), out)?;
+            let mut wanted = super::cfg::read_after(mir, entry, dest, block);
+            for later in &read {
+                later.for_each_use(|v| wanted |= v == dest);
             }
+            if wanted {
+                read.push(inst);
+            }
+        }
+    }
+    for inst in read.into_iter().rev() {
+        if let Some(out) = super::scalar::emit_inst(b, ctx, values, inst)? {
+            land(b, ctx, values, inst.def(), out)?;
         }
     }
     Ok(())

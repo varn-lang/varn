@@ -1,4 +1,3 @@
-use rustc_hash::FxHashSet;
 use vn_types::mir::MirProto;
 use vn_types::ssa::SsaTerm;
 
@@ -129,24 +128,17 @@ pub(super) fn dominates(mir: &MirProto, dominator: usize, block: usize) -> bool 
     !closure_of(mir, &[mir.entry.0 as usize], |b| b == dominator)[block]
 }
 
-pub(super) fn values_used_across_blocks(mir: &MirProto) -> FxHashSet<ValueId> {
-    let mut defined = vec![None; mir.values.len()];
+pub(super) fn read_after(mir: &MirProto, entry: usize, value: ValueId, home: usize) -> bool {
+    let reached = closure_of(mir, &[entry], |b| b == home);
+    let mut read = false;
     for (b, blk) in mir.blocks.iter().enumerate() {
-        for inst in &blk.insts {
-            if let Some(d) = inst.def() {
-                defined[d.0 as usize] = Some(b);
-            }
+        if !reached[b] || b == home {
+            continue;
         }
+        blk.insts
+            .iter()
+            .for_each(|inst| inst.for_each_use(|v| read |= v == value));
+        blk.term.for_each_use(|v| read |= v == value);
     }
-    let mut across = FxHashSet::default();
-    for (b, blk) in mir.blocks.iter().enumerate() {
-        for inst in &blk.insts {
-            inst.for_each_use(|v| {
-                if defined[v.0 as usize].is_some_and(|at| at != b) {
-                    across.insert(v);
-                }
-            });
-        }
-    }
-    across
+    read
 }
