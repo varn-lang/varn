@@ -77,4 +77,12 @@ await describe("a plain enum is an identity", async () => {
         expect(signal.shape == Shape.Circle(3)).toBeTruthy();
         expect(signal.shape == Shape.Dot).toBeFalsy();
     });
+
+    await it("says its variant name under reflection", async () => {
+        const light = Light.Green;
+        const shape = Shape.Circle(1);
+        expect(light::name).toBe("Green");
+        expect(light::type).toBe("Light");
+        expect(shape::name).toBe("Circle");
+    });
 });

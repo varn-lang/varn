@@ -134,7 +134,7 @@ pub(crate) fn resolve_meta(obj: VmValue, key: MetaKey, heap: &mut Heap) -> VmRes
         }
         MetaKey::Name => {
             if let Some(name) = heap
-                .variant_of(obj)
+                .enum_view(obj)
                 .map(|variant| Arc::clone(&variant.def.variant_name))
             {
                 return Ok(HeapInner::alloc_str(heap, &name));
