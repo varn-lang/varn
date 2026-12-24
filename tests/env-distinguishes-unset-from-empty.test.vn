@@ -26,4 +26,12 @@ await describe("286 env distinguishes unset from empty", async () => {
         Env.set("VN_286_FLAG", "0");
         expect(Env.getBool("VN_286_FLAG", true)).toBe(false);
     });
+
+    await it("a value that is one lone quote stays as written", async () => {
+        const read = Env.parse("A=\"\nB='\nC=\"\"\nD=\"x\"");
+        expect(read["A"]).toBe("\"");
+        expect(read["B"]).toBe("'");
+        expect(read["C"]).toBe("");
+        expect(read["D"]).toBe("x");
+    });
 });
