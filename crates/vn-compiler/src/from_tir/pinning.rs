@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 use vn_tir::{Resolution, TirExpr, TirExprKind, TirStmt};
 
 use crate::ssa::ir::SsaVar;
-use vn_tir::children::{child_exprs, seq_bodies};
+use vn_tir::children::child_exprs;
 
 pub(super) fn register_var(slot: vn_tir::TirSlot) -> Option<SsaVar> {
     match slot {
@@ -73,16 +73,20 @@ pub(super) fn captured_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
     out
 }
 
-pub(super) fn try_pinned_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
-    let mut out = FxHashSet::default();
-    fn note_target(e: &TirExpr, out: &mut FxHashSet<SsaVar>) {
+pub(super) fn assigned_from_outside(body: &[TirStmt]) -> Vec<SsaVar> {
+    #[derive(Default)]
+    struct Assigned {
+        targets: Vec<SsaVar>,
+        declared: FxHashSet<SsaVar>,
+    }
+    fn note_target(e: &TirExpr, out: &mut Assigned) {
         if let TirExprKind::Var = &e.kind {
             match &e.res {
                 Resolution::Local(id) => {
-                    out.insert(SsaVar::Local(id.0));
+                    out.targets.push(SsaVar::Local(id.0));
                 }
                 Resolution::Param(i) => {
-                    out.insert(SsaVar::Param(*i));
+                    out.targets.push(SsaVar::Param(*i));
                 }
                 Resolution::None
                 | Resolution::Upvalue(_)
@@ -103,31 +107,41 @@ pub(super) fn try_pinned_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
             }
         }
     }
-    fn scan_assigns(body: &[TirStmt], out: &mut FxHashSet<SsaVar>) {
+    fn scan_body(body: &[TirStmt], out: &mut Assigned) {
         for stmt in body {
             match stmt {
                 TirStmt::Expr(e) | TirStmt::Throw(e) | TirStmt::Return(Some(e)) => {
-                    scan_expr_assigns(e, out)
+                    scan_expr(e, out)
                 }
-                TirStmt::Let { local, .. } => {
-                    out.insert(SsaVar::Local(local.0));
+                TirStmt::Let { local, init, .. } => {
+                    out.declared.insert(SsaVar::Local(local.0));
+                    if let Some(e) = init {
+                        scan_expr(e, out);
+                    }
                 }
                 TirStmt::If {
+                    cond,
                     then_body,
                     else_body,
-                    ..
                 } => {
-                    scan_assigns(then_body, out);
-                    scan_assigns(else_body, out);
+                    scan_expr(cond, out);
+                    scan_body(then_body, out);
+                    scan_body(else_body, out);
                 }
-                TirStmt::Loop { body, .. } => scan_assigns(body, out),
+                TirStmt::Loop { cond, body } => {
+                    scan_expr(cond, out);
+                    scan_body(body, out);
+                }
                 TirStmt::Try {
-                    body, catch_body, ..
+                    body,
+                    catch_local,
+                    catch_body,
                 } => {
-                    scan_assigns(body, out);
-                    scan_assigns(catch_body, out);
+                    out.declared.insert(SsaVar::Local(catch_local.0));
+                    scan_body(body, out);
+                    scan_body(catch_body, out);
                 }
-                TirStmt::Return(_)
+                TirStmt::Return(None)
                 | TirStmt::Break
                 | TirStmt::NoMatch(_)
                 | TirStmt::Continue
@@ -135,53 +149,20 @@ pub(super) fn try_pinned_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
             }
         }
     }
-    fn scan_expr_assigns(e: &TirExpr, out: &mut FxHashSet<SsaVar>) {
-        if let TirExprKind::Assign { target, value } = &e.kind {
+    fn scan_expr(e: &TirExpr, out: &mut Assigned) {
+        if let TirExprKind::Assign { target, .. } = &e.kind {
             note_target(target, out);
-            scan_expr_assigns(value, out);
         }
         if let TirExprKind::Seq { stmts, .. } = &e.kind {
-            scan_assigns(stmts, out);
+            scan_body(stmts, out);
         }
         for c in child_exprs(e) {
-            scan_expr_assigns(c, out);
+            scan_expr(c, out);
         }
     }
-    fn walk(body: &[TirStmt], out: &mut FxHashSet<SsaVar>) {
-        for stmt in body {
-            for nested in seq_bodies(stmt) {
-                walk(nested, out);
-            }
-            match stmt {
-                TirStmt::If {
-                    then_body,
-                    else_body,
-                    ..
-                } => {
-                    walk(then_body, out);
-                    walk(else_body, out);
-                }
-                TirStmt::Loop { body, .. } => walk(body, out),
-                TirStmt::Try {
-                    body, catch_body, ..
-                } => {
-                    scan_assigns(body, out);
-                    scan_assigns(catch_body, out);
-
-                    walk(body, out);
-                    walk(catch_body, out);
-                }
-                TirStmt::Expr(_)
-                | TirStmt::Let { .. }
-                | TirStmt::Return(_)
-                | TirStmt::Break
-                | TirStmt::NoMatch(_)
-                | TirStmt::Continue
-                | TirStmt::Throw(_)
-                | TirStmt::BuildClass(_) => {}
-            }
-        }
-    }
-    walk(&func.body, &mut out);
-    out
+    let mut found = Assigned::default();
+    scan_body(body, &mut found);
+    let mut seen = found.declared;
+    found.targets.retain(|var| seen.insert(*var));
+    found.targets
 }

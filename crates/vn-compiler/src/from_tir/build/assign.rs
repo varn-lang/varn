@@ -225,6 +225,7 @@ impl<'m> Builder<'m> {
         } else {
             let cur = self.current;
             self.write_var(var, cur, value);
+            self.keep_recoverable(var, value);
         }
     }
 

@@ -30,6 +30,7 @@ mod inline_interface;
 mod inline_method;
 mod inline_sort;
 mod ops;
+mod recovery;
 mod stmt;
 
 pub(super) use context::{Builder, Result};

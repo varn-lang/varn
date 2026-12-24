@@ -137,6 +137,9 @@ fn compile_one(
         build_function(tir, f, self_fn, scope.lines, scope.mode)?
     };
     crate::ssa::verify::recompute_preds(&mut ssa);
+    if scope.mode == CompileMode::Optimized {
+        crate::passes::dce::drop_unread_recoveries(&mut ssa);
+    }
     crate::passes::optimize(&mut ssa)?;
     let state_size = crate::passes::generator::run(&mut ssa)?;
     crate::passes::await_split::run(&mut ssa)?;

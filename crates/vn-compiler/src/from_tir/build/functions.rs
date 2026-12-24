@@ -48,7 +48,6 @@ fn build_inner(
     mode: CompileMode,
 ) -> Result<SsaFunc> {
     let mut pinned = super::super::pinning::captured_vars(func);
-    pinned.extend(super::super::pinning::try_pinned_vars(func));
     if mode == CompileMode::Debuggable {
         pinned.extend(
             func.bindings
@@ -80,6 +79,7 @@ fn build_inner(
         };
         let v = b.new_value(t);
         b.block_mut(entry).params.push(v);
+        b.declared.insert(SsaVar::Param(i as u32), t);
         b.write_var(SsaVar::Param(i as u32), entry, v);
     }
 

@@ -73,6 +73,7 @@ impl<'m> Builder<'m> {
                 let declared = *ty;
                 let var = self.local_var(local.0);
                 self.var_ty.insert(var, declared);
+                self.declared.insert(var, declared.representation());
                 let value = match init {
                     Some(e) => {
                         let v = self.lower_expr(e)?;
@@ -266,6 +267,7 @@ impl<'m> Builder<'m> {
                 catch_local,
                 catch_body,
             } => {
+                self.open_recovery(body)?;
                 let try_entry = self.current;
                 let landing = self.new_block();
                 let exit = self.new_block();
@@ -275,6 +277,7 @@ impl<'m> Builder<'m> {
                 self.try_depth += 1;
                 self.lower_block(body)?;
                 self.try_depth -= 1;
+                let recovery = self.close_recovery()?;
                 if self.is_open() {
                     self.emit_effect(SsaOp::PopTry);
                     let from = self.current;
@@ -289,6 +292,7 @@ impl<'m> Builder<'m> {
                 self.seal_block(landing);
                 self.current = landing;
                 let err = self.emit(SsaOp::CatchParam, BackendTy::Dynamic(DynReason::Boxed));
+                self.recover(recovery);
                 self.store_var(SsaVar::Local(catch_local.0), err);
                 self.lower_block(catch_body)?;
                 if self.is_open() {

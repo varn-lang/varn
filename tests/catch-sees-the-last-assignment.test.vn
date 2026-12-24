@@ -1,0 +1,353 @@
+import { describe, it, expect } from "std:test";
+import { delay } from "std:task";
+
+class Stop extends Error {}
+
+function stopAt(i: int, limit: int): int {
+    if(i == limit) {
+        throw new Stop(`stop ${i}`);
+    }
+    return i;
+}
+
+function straight(limit: int): int {
+    let x = 1;
+    try {
+        x = 2;
+        stopAt(0, limit);
+        x = 3;
+        stopAt(1, limit);
+        x = 4;
+    } catch {
+        return x * 10;
+    }
+    return x;
+}
+
+function readAfterTheTry(limit: int): str {
+    let x = 1;
+    let name = "a";
+    try {
+        x = 2;
+        name = "b";
+        stopAt(0, limit);
+        x = 3;
+    } catch {
+        name = name + "!";
+    }
+    return `${x}${name}`;
+}
+
+function failedAssignmentKeepsTheOldValue(): int {
+    let x = 7;
+    try {
+        x = stopAt(3, 3);
+    } catch {}
+    return x;
+}
+
+function assignsInAMatchArm(kind: int, limit: int): str {
+    let seen = 0;
+    try {
+        const label = match (kind) {
+            1 => {
+                seen = 5;
+                stopAt(0, limit);
+                seen = 6;
+                return `sale ${seen}`;
+            },
+            _ => "otro",
+        };
+        return label;
+    } catch {
+        return `cat ${seen}`;
+    }
+}
+
+function nullable(given: int?, limit: int): str {
+    let p: int? = given;
+    let text: str? = null;
+    try {
+        stopAt(0, limit);
+        p = 5;
+        text = "lleno";
+        stopAt(1, limit);
+        p = null;
+        text = null;
+    } catch {
+        return `cat ${p ?? -1} ${text ?? "nada"}`;
+    }
+    return `${p ?? -2} ${text ?? "vacio"}`;
+}
+
+function nullableJoin(given: int?, limit: int): int {
+    let p: int? = given;
+    try {
+        if(limit > 0) {
+            p = 5;
+        }
+        stopAt(1, limit);
+    } catch {
+        p = (p ?? 0) + 100;
+    }
+    return p ?? -1;
+}
+
+function union(limit: int): str {
+    let v: int | str = 1;
+    try {
+        stopAt(0, limit);
+        v = "dos";
+        stopAt(1, limit);
+        v = 3;
+        stopAt(2, limit);
+    } catch {
+        return `cat ${v}`;
+    }
+    return `${v}`;
+}
+
+function floats(limit: int): float {
+    let f = 0.5;
+    let big = 1.25;
+    try {
+        for(let i = 0; i < 100; i = i + 1) {
+            f = f + 0.5;
+            big = big * 1.0;
+            stopAt(i, limit);
+        }
+    } catch {
+        return f;
+    }
+    return -f;
+}
+
+function perTurn(n: int): str {
+    let good = 0;
+    let bad = 0;
+    let last = -1;
+    for(let i = 0; i < n; i = i + 1) {
+        let step = 0;
+        try {
+            step = 1;
+            last = i;
+            stopAt(i % 3, 1);
+            step = 2;
+            good = good + 1;
+        } catch {
+            bad = bad + step;
+        }
+    }
+    return `${good} ${bad} ${last}`;
+}
+
+function nested(limit: int): str {
+    let a = 0;
+    let b = 0;
+    try {
+        a = 1;
+        try {
+            a = 2;
+            b = 1;
+            stopAt(0, limit);
+            b = 2;
+        } catch {
+            a = a + 10;
+            stopAt(5, 5);
+        }
+        a = 3;
+        stopAt(1, limit);
+    } catch {
+        b = b + 100;
+    }
+    return `${a} ${b}`;
+}
+
+function withFinally(limit: int): str {
+    let x = 0;
+    let log = "";
+    try {
+        try {
+            x = 1;
+            stopAt(0, limit);
+            x = 2;
+        } finally {
+            log = log + `f${x}`;
+            x = x + 10;
+        }
+    } catch {
+        log = log + `c${x}`;
+    }
+    return `${log} ${x}`;
+}
+
+function sharedWithClosure(limit: int): int {
+    let total = 0;
+    const add = (n: int): void => {
+        total = total + n;
+    };
+    try {
+        for(let i = 0; i < 50; i = i + 1) {
+            add(i);
+            stopAt(i, limit);
+        }
+    } catch {
+        total = total + 1000;
+    }
+    add(1);
+    return total;
+}
+
+function continues(n: int): str {
+    let count = 0;
+    let i = 0;
+    while(i < n) {
+        i = i + 1;
+        try {
+            if(i % 2 == 0) {
+                continue;
+            }
+            count = count + 1;
+            if(i > 90) {
+                break;
+            }
+            stopAt(i % 5, 0);
+        } catch {
+            count = count + 100;
+        }
+    }
+    return `${i} ${count}`;
+}
+
+function strings(n: int): str {
+    let text = "";
+    try {
+        for(let i = 0; i < n; i = i + 1) {
+            text = `${i}-${text.slice(0, text.length < 20 ? text.length : 20)}`;
+            stopAt(i, n - 1);
+        }
+    } catch {
+        return text;
+    }
+    return "";
+}
+
+function* counts(limit: int) {
+    let n = 0;
+    let state = "abierto";
+    try {
+        while(true) {
+            n = n + 1;
+            yield n;
+            state = `paso ${n}`;
+            stopAt(n, limit);
+        }
+    } catch {
+        yield n * 100;
+        yield state.length;
+    }
+}
+
+async function awaited(limit: int): Task<str> {
+    let n = 0;
+    let state = "nada";
+    try {
+        for(let i = 0; i < 10; i = i + 1) {
+            n = n + i;
+            await delay(0);
+            state = `tras ${i}`;
+            stopAt(i, limit);
+        }
+    } catch {
+        await delay(0);
+        return `cat ${n} ${state}`;
+    }
+    return `${n} ${state}`;
+}
+
+async function failsWhileAwaiting(): Task<int> {
+    let n = 1;
+    try {
+        n = 2;
+        await awaitedStop();
+        n = 3;
+    } catch {
+        return n;
+    }
+    return -n;
+}
+
+async function awaitedStop(): Task<void> {
+    await delay(0);
+    throw new Stop("tarde");
+}
+
+function repeat(times: int, body: () => str): str {
+    let out = "";
+    for(let i = 0; i < times; i = i + 1) {
+        out = body();
+    }
+    return out;
+}
+
+await describe("a catch sees the last value assigned", async () => {
+    await it("reads the value of the moment it threw", async () => {
+        for(let i = 0; i < 3000; i = i + 1) {
+            expect(straight(0)).toBe(20);
+            expect(straight(1)).toBe(30);
+            expect(straight(9)).toBe(4);
+        }
+        expect(repeat(3000, () => readAfterTheTry(0))).toBe("2b!");
+        expect(repeat(3000, () => readAfterTheTry(9))).toBe("3b");
+        expect(failedAssignmentKeepsTheOldValue()).toBe(7);
+    });
+    await it("sees an assignment made inside a match arm", async () => {
+        expect(repeat(3000, () => assignsInAMatchArm(1, 0))).toBe("cat 5");
+        expect(repeat(3000, () => assignsInAMatchArm(1, 9))).toBe("sale 6");
+        expect(repeat(3000, () => assignsInAMatchArm(2, 0))).toBe("otro");
+    });
+    await it("keeps null, unions and floats apart", async () => {
+        expect(repeat(3000, () => nullable(null, 0))).toBe("cat -1 nada");
+        expect(repeat(3000, () => nullable(3, 0))).toBe("cat 3 nada");
+        expect(repeat(3000, () => nullable(3, 1))).toBe("cat 5 lleno");
+        expect(repeat(3000, () => nullable(3, 9))).toBe("-2 vacio");
+        expect(repeat(3000, () => `${nullableJoin(null, 0)}`)).toBe("-1");
+        expect(repeat(3000, () => `${nullableJoin(null, 1)}`)).toBe("105");
+        expect(repeat(3000, () => `${nullableJoin(4, 0)}`)).toBe("4");
+        expect(repeat(3000, () => union(0))).toBe("cat 1");
+        expect(repeat(3000, () => union(1))).toBe("cat dos");
+        expect(repeat(3000, () => union(2))).toBe("cat 3");
+        expect(floats(41)).toBe(21.5);
+        expect(floats(-1)).toBe(-50.5);
+    });
+    await it("starts over on every turn", async () => {
+        expect(perTurn(30000)).toBe("20000 10000 29999");
+        expect(continues(100)).toBe("91 946");
+    });
+    await it("carries values through nested tries and finally", async () => {
+        expect(repeat(3000, () => nested(0))).toBe("12 101");
+        expect(repeat(3000, () => nested(1))).toBe("3 102");
+        expect(repeat(3000, () => nested(9))).toBe("3 2");
+        expect(repeat(3000, () => withFinally(0))).toBe("f1c11 11");
+        expect(repeat(3000, () => withFinally(9))).toBe("f2 12");
+    });
+    await it("shares the variable with a closure", async () => {
+        expect(sharedWithClosure(9)).toBe(1046);
+        expect(sharedWithClosure(-1)).toBe(1226);
+    });
+    await it("keeps references alive", async () => {
+        expect(strings(20000)).toBe("19999-19998-19997-19996-19");
+    });
+    await it("survives a yield", async () => {
+        const seen: int[] = [];
+        for(const n of counts(3)) {
+            seen.push(n);
+        }
+        expect(seen.join(",")).toBe("1,2,3,300,6");
+    });
+    await it("survives an await", async () => {
+        expect(await awaited(4)).toBe("cat 10 tras 4");
+        expect(await awaited(-1)).toBe("45 tras 9");
+        expect(await failsWhileAwaiting()).toBe(2);
+    });
+});
