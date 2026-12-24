@@ -102,7 +102,7 @@ pub(crate) fn exec_build_op(
             cx.stack.unbox_into_reg(
                 base,
                 dest,
-                cx.heap.alloc_object_with_shape_slice(&shape, &boxed),
+                cx.heap.alloc_object_with_shape_slice(shape, &boxed),
             )?;
             Ok(Some(ObjectFlow::ContinueInstruction))
         }

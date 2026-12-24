@@ -1,9 +1,9 @@
 use super::*;
 
 pub(crate) fn build_with_shape_slice(
-    shape: Rc<vn_types::Shape>,
+    shape: vn_types::ShapeRef,
     vals: &[VmValue],
     heap: &mut Heap,
 ) -> VmValue {
-    heap.alloc_object_with_shape_slice(&shape, vals)
+    heap.alloc_object_with_shape_slice(shape, vals)
 }

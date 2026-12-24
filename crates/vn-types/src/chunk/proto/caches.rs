@@ -69,14 +69,14 @@ impl FunctionProto {
         }
     }
 
-    pub fn resolved_shape(&self, idx: usize) -> Option<Rc<crate::Shape>> {
+    pub fn resolved_shape(&self, idx: usize) -> Option<crate::ShapeRef> {
         if let Some((_, s)) = self
             .resolved_shapes
             .borrow()
             .iter()
             .find(|(i, _)| *i as usize == idx)
         {
-            return Some(Rc::clone(s));
+            return Some(*s);
         }
         let keys = match self.chunk.constants.get(idx) {
             Some(PoolEntry::Shape(k)) => k,
@@ -92,9 +92,7 @@ impl FunctionProto {
         for k in keys {
             shape = shape.transition(Arc::clone(k));
         }
-        self.resolved_shapes
-            .borrow_mut()
-            .push((idx as u32, Rc::clone(&shape)));
+        self.resolved_shapes.borrow_mut().push((idx as u32, shape));
         Some(shape)
     }
 }

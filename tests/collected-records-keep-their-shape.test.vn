@@ -1,0 +1,102 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+type Row = { id: int, name: str };
+
+class Point {
+    x: int;
+    y: int;
+    constructor(x: int, y: int) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+function pick(i: int): Row | null {
+    return i % 3 == 0 ? null : { id: i, name: "n" };
+}
+
+await describe("an array is born with the storage of its element type", async () => {
+    await it("a mapped array of records reads back every field", async () => {
+        const ids: int[] = [];
+        for (let i = 0; i < 50; i++) {
+            ids.push(i);
+        }
+        let total = 0;
+        for (let r = 0; r < 4000; r++) {
+            const rows = ids.map((id: int) => ({ id, name: "row" }));
+            total = total + rows[49].id + rows.length + rows[r % 50].name.length;
+        }
+        expect(total).toBe(4000 * 102);
+    });
+
+    await it("an array of nullable records holds the nulls among them", async () => {
+        const rows: (Row | null)[] = [];
+        for (let i = 0; i < 9; i++) {
+            rows.push(pick(i));
+        }
+        let missing = 0;
+        let sum = 0;
+        for (const row of rows) {
+            if (row == null) {
+                missing = missing + 1;
+            } else {
+                sum = sum + row.id;
+            }
+        }
+        expect(missing).toBe(3);
+        expect(sum).toBe(27);
+    });
+
+    await it("empty literals of every element type grow to what they declare", async () => {
+        const texts: str[] = [];
+        const points: Point[] = [];
+        const nested: int[][] = [];
+        const pairs: [int, str][] = [];
+        const calls: ((n: int) => int)[] = [];
+        const mixed: (int | str)[] = [];
+        const floats: float[] = [];
+        const bytes: u8[] = [];
+        for (let i = 0; i < 40; i++) {
+            texts.push(`t${i}`);
+            points.push(new Point(i, i * 2));
+            nested.push([i, i + 1]);
+            pairs.push([i, "p"]);
+            calls.push((n: int) => n + i);
+            if (i % 2 == 0) {
+                mixed.push(i);
+            } else {
+                mixed.push("m");
+            }
+            floats.push(0.5);
+            bytes.push(200);
+        }
+        expect(texts[39]).toBe("t39");
+        expect(points[39].y).toBe(78);
+        expect(nested[39][1]).toBe(40);
+        expect(pairs[39][0]).toBe(39);
+        expect(calls[39](1)).toBe(40);
+        expect(mixed.length).toBe(40);
+        expect(floats.reduce((a: float, b: float) => a + b, 0.0)).toBe(20.0);
+        expect(bytes[39]).toBe(200);
+    });
+});
+
+await describe("a record does not own its shape", async () => {
+    await it("copies with other values share the fields of the original", async () => {
+        let row: Row = { id: 0, name: "ana" };
+        for (let i = 0; i < 200000; i++) {
+            row = row with { id: row.id + 1 };
+        }
+        expect(row.id).toBe(200000);
+        expect(row.name).toBe("ana");
+        expect(Json.stringify(row)).toBe("{\"id\":200000,\"name\":\"ana\"}");
+    });
+
+    await it("an instance answers its fields by name", async () => {
+        const p = new Point(3, 4);
+        expect(Json.stringify(p)).toBe("{\"x\":3,\"y\":4}");
+        const q = p with { y: 9 };
+        expect(q.x + q.y).toBe(12);
+    });
+});

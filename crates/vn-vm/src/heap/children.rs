@@ -77,13 +77,7 @@ fn for_each_heap_child(
             | vn_types::ArrayRepr::U64(_) => {}
         },
         HeapObj::Object(obj_ref) => {
-            let guard = obj_ref.borrow();
-            guard.for_each_field(|_, v| value(v));
-            if minor.is_none()
-                && let Some(cls) = guard.class()
-            {
-                class_child(&cls, identity, &mut value);
-            }
+            obj_ref.borrow().for_each_field(|_, v| value(v));
         }
         HeapObj::VmClosure(clos) => {
             for upval in &clos.upvalues {

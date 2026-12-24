@@ -2,7 +2,6 @@ use super::cells::{INLINE_ARRAY_MAX, MAP_INLINE_MAX};
 use super::obj::HeapObj;
 use super::structs::HeapInner;
 use crate::value::VmValue;
-use std::rc::Rc;
 use vn_types::vm_value::ArrayRepr;
 
 impl HeapInner {
@@ -71,7 +70,7 @@ impl HeapInner {
 
     pub(crate) fn alloc_object_with_shape(
         &mut self,
-        shape: &Rc<vn_types::Shape>,
+        shape: vn_types::ShapeRef,
         values: Vec<VmValue>,
     ) -> VmValue {
         self.alloc_object_with_shape_slice(shape, &values)
@@ -79,11 +78,11 @@ impl HeapInner {
 
     pub fn alloc_object_with_shape_slice(
         &mut self,
-        shape: &Rc<vn_types::Shape>,
+        shape: vn_types::ShapeRef,
         values: &[VmValue],
     ) -> VmValue {
         shape.in_slot_order(values, |placed| {
-            self.alloc_object_cell(Rc::clone(shape), placed.len(), placed)
+            self.alloc_object_cell(shape, placed.len(), placed)
         })
     }
 

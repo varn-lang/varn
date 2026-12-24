@@ -61,7 +61,7 @@ pub(super) fn read_rows(
         }
         let num_cols = row_buf.len();
         let columns = Columns::of(ctx, row, &row_buf);
-        let shape = columns.record().unwrap_or(&shape);
+        let shape = columns.record().unwrap_or(shape);
         let width = columns.width(num_cols);
         let mut proven = columns.record().is_some();
         let mut row_number = 1usize;

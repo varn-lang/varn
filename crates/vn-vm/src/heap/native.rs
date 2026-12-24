@@ -78,7 +78,7 @@ impl NativeCtx for Heap {
 
     fn alloc_object_with_shape(
         &mut self,
-        shape: &std::rc::Rc<vn_types::Shape>,
+        shape: vn_types::ShapeRef,
         values: Vec<VmValue>,
     ) -> VmValue {
         self.deref_mut().alloc_object_with_shape(shape, values)
@@ -208,11 +208,11 @@ impl NativeCtx for Heap {
         }
     }
 
-    fn get_object_shape(&self, obj: VmValue) -> Option<std::rc::Rc<vn_types::Shape>> {
+    fn get_object_shape(&self, obj: VmValue) -> Option<vn_types::ShapeRef> {
         if obj.is_heap()
             && let Some(HeapObj::Object(o)) = self.get(obj.as_heap())
         {
-            return Some(Rc::clone(o.borrow().shape()));
+            return Some(o.borrow().shape());
         }
         None
     }

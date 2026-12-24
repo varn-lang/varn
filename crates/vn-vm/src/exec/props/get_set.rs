@@ -12,10 +12,7 @@ pub fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
         return get_class(obj, heap)?.find_accessor(vn_core::AccessorKind::Get, key);
     }
     match heap.get(obj.as_heap()) {
-        Some(HeapObj::Object(o)) => o
-            .borrow()
-            .class()?
-            .find_accessor(vn_core::AccessorKind::Get, key),
+        Some(HeapObj::Object(_)) => None,
         Some(HeapObj::Class(cls)) => cls.find_static_accessor(vn_core::AccessorKind::Get, key),
         Some(
             HeapObj::Str(_)
@@ -47,10 +44,7 @@ pub fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
         return get_class(obj, heap)?.find_accessor(vn_core::AccessorKind::Set, key);
     }
     match heap.get(obj.as_heap()) {
-        Some(HeapObj::Object(o)) => o
-            .borrow()
-            .class()?
-            .find_accessor(vn_core::AccessorKind::Set, key),
+        Some(HeapObj::Object(_)) => None,
         Some(HeapObj::Class(cls)) => cls.find_static_accessor(vn_core::AccessorKind::Set, key),
         Some(
             HeapObj::Str(_)

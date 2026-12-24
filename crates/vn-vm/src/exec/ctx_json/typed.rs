@@ -321,7 +321,7 @@ impl FastJsonParser<'_, '_> {
             |parser, at| parser.parse_typed(&fields[at].ty, Some(&inner)),
         )?;
         let (mut expected, mut after_value) = match run {
-            Run::Closed => return Some(self.close_object(first, &declared.shape)),
+            Run::Closed => return Some(self.close_object(first, declared.shape)),
             Run::BeforeKey(matched) => (matched, false),
             Run::AfterValue(matched) => (matched, true),
         };
@@ -378,7 +378,7 @@ impl FastJsonParser<'_, '_> {
                 return None;
             }
         }
-        Some(self.close_object(first, &declared.shape))
+        Some(self.close_object(first, declared.shape))
     }
 }
 
@@ -398,7 +398,7 @@ impl ExecCtx {
             .collect();
         let probe = self.heap.alloc_object_pairs(pairs);
         let shape = self.get_object_shape(probe)?;
-        if shape.class.is_some() || shape.ordered_names().len() != fields.len() {
+        if shape.ordered_names().len() != fields.len() {
             return None;
         }
         let declared = std::rc::Rc::new(DeclaredObject {

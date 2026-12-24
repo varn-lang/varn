@@ -133,6 +133,10 @@ impl ClassLayout {
         self.fields.iter().find(|f| f.name.as_ref() == name)
     }
 
+    pub fn field_slot(&self, name: &str) -> Option<usize> {
+        self.fields.iter().position(|f| f.name.as_ref() == name)
+    }
+
     pub fn get_field_by_index(&self, idx: usize) -> Option<&FieldLayout> {
         self.fields.get(idx)
     }

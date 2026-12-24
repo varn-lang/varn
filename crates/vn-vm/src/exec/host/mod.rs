@@ -199,7 +199,7 @@ impl NativeCtx for ExecCtx {
         self.host_map_for_each(map, f)
     }
 
-    fn get_object_shape(&self, obj: VmValue) -> Option<std::rc::Rc<vn_types::Shape>> {
+    fn get_object_shape(&self, obj: VmValue) -> Option<vn_types::ShapeRef> {
         self.host_get_object_shape(obj)
     }
 
@@ -209,7 +209,7 @@ impl NativeCtx for ExecCtx {
 
     fn alloc_object_with_shape(
         &mut self,
-        shape: &std::rc::Rc<vn_types::Shape>,
+        shape: vn_types::ShapeRef,
         values: Vec<VmValue>,
     ) -> VmValue {
         self.host_alloc_object_with_shape(shape, values)

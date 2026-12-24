@@ -46,7 +46,7 @@ impl HeapInner {
 
     pub(crate) fn alloc_object_cell(
         &mut self,
-        shape: std::rc::Rc<vn_types::Shape>,
+        shape: vn_types::ShapeRef,
         n: usize,
         values: &[VmValue],
     ) -> VmValue {

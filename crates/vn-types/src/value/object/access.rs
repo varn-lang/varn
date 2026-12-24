@@ -3,13 +3,13 @@ use crate::memory::ExternalLedger;
 
 impl ObjData<[Cell<VmValue>]> {
     #[inline(always)]
-    pub fn shape(&self) -> &Rc<Shape> {
-        unsafe { &*self.shape.get() }
+    pub fn shape(&self) -> ShapeRef {
+        self.shape.get()
     }
 
     #[inline]
-    pub fn set_shape(&self, shape: Rc<Shape>) {
-        unsafe { *self.shape.get() = shape }
+    pub fn set_shape(&self, shape: ShapeRef) {
+        self.shape.set(shape);
     }
 
     #[inline(always)]

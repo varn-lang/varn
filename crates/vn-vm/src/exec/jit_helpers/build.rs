@@ -92,17 +92,12 @@ pub(crate) extern "C" fn jit_build_object_window(
     ctx: *mut ExecCtx,
     vals_ptr: *const VmValue,
     count: usize,
-    shape: *const vn_types::Shape,
+    shape: vn_types::ShapeRef,
 ) {
     unsafe {
         let ctx_ref = &mut *ctx;
         let vals = std::slice::from_raw_parts(vals_ptr, count);
-        let shape = std::mem::ManuallyDrop::new(std::rc::Rc::from_raw(shape));
-        let out = crate::exec::collections::build_with_shape_slice(
-            (*shape).clone(),
-            vals,
-            &mut ctx_ref.heap,
-        );
+        let out = crate::exec::collections::build_with_shape_slice(shape, vals, &mut ctx_ref.heap);
         ctx_ref.jit.native_result = out;
     }
 }

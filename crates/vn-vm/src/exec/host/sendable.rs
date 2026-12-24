@@ -117,14 +117,6 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
             Some(HeapObj::Object(obj)) => {
                 let borrow = obj.borrow();
 
-                if borrow
-                    .class()
-                    .is_some_and(|cls| crate::task::derives_from_error(&cls))
-                    && let Some(error) = crate::task::error_value(&ctx.heap, val)
-                {
-                    return Ok(error);
-                }
-
                 let mut map = Vec::new();
                 for (k, nv) in borrow.iter() {
                     map.push((k.to_string(), ctx.to_sendable(nv)?));

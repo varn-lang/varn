@@ -1,14 +1,13 @@
-use super::shape::{root_shape, Shape};
+use super::shape::{root_shape, ShapeRef};
 use super::{ObjRef, RuntimeString};
 use crate::vm_value::VmValue;
 use std::cell::{Cell, UnsafeCell};
 use std::ptr;
-use std::rc::Rc;
 use std::sync::Arc;
 
 #[repr(C)]
 pub struct ObjData<T: ?Sized = [Cell<VmValue>]> {
-    shape: UnsafeCell<Rc<Shape>>,
+    shape: Cell<ShapeRef>,
     inline_len: u32,
     _pad: u32,
     overflow: UnsafeCell<Option<Box<Vec<VmValue>>>>,
@@ -41,11 +40,11 @@ impl ObjData {
 
     /// Writes the shape header plus `n` values into caller-owned writable
     /// `bytes_for(n)` bytes. `values.len() <= n` is checked; the tail stays zeroed.
-    pub unsafe fn init_at(at: *mut u8, shape: Rc<Shape>, n: usize, values: &[VmValue]) -> ObjRef {
+    pub unsafe fn init_at(at: *mut u8, shape: ShapeRef, n: usize, values: &[VmValue]) -> ObjRef {
         unsafe {
             debug_assert!(values.len() <= n);
             let data = ptr::slice_from_raw_parts_mut(at as *mut Cell<VmValue>, n) as *mut ObjData;
-            ptr::write(ptr::addr_of_mut!((*data).shape), UnsafeCell::new(shape));
+            ptr::write(ptr::addr_of_mut!((*data).shape), Cell::new(shape));
             ptr::write(ptr::addr_of_mut!((*data).inline_len), n as u32);
             ptr::write(ptr::addr_of_mut!((*data)._pad), 0);
             ptr::write(ptr::addr_of_mut!((*data).overflow), UnsafeCell::new(None));
@@ -60,11 +59,12 @@ impl ObjData {
 
     /// Drops the contents in place. The caller guarantees no live borrows and no
     /// further use; the pointer shell itself carries no drop glue.
+    #[inline(always)]
     pub unsafe fn drop_at(obj: ObjRef) {
-        unsafe { ptr::drop_in_place(obj.0.as_ptr()) };
+        unsafe { ptr::drop_in_place((*obj.0.as_ptr()).overflow.get()) };
     }
 
-    pub fn pairs_layout<I>(pairs: I) -> (Rc<Shape>, Vec<VmValue>)
+    pub fn pairs_layout<I>(pairs: I) -> (ShapeRef, Vec<VmValue>)
     where
         I: IntoIterator<Item = (RuntimeString, VmValue)>,
     {
@@ -87,7 +87,7 @@ impl ObjData {
 impl std::fmt::Debug for ObjData {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ObjData")
-            .field("shape", self.shape())
+            .field("shape", &self.shape())
             .field("inline_len", &self.inline_len())
             .field("slots", &self.slot_count())
             .finish()

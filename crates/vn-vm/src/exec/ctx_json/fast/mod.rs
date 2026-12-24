@@ -64,11 +64,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         map
     }
 
-    pub(super) fn close_object(
-        &mut self,
-        first: usize,
-        shape: &std::rc::Rc<vn_types::Shape>,
-    ) -> VmValue {
+    pub(super) fn close_object(&mut self, first: usize, shape: vn_types::ShapeRef) -> VmValue {
         let object = self
             .ctx
             .heap

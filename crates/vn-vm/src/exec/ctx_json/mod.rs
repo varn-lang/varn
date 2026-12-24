@@ -59,12 +59,12 @@ mod typed;
 
 pub(crate) struct CacheEntry {
     pub(super) keys: std::rc::Rc<Vec<String>>,
-    pub(super) shape: std::rc::Rc<vn_types::Shape>,
+    pub(super) shape: vn_types::ShapeRef,
     pub(super) tokens: Vec<Option<Box<[u8]>>>,
 }
 
 impl CacheEntry {
-    pub(super) fn new(keys: Vec<String>, shape: std::rc::Rc<vn_types::Shape>) -> Self {
+    pub(super) fn new(keys: Vec<String>, shape: vn_types::ShapeRef) -> Self {
         let tokens = keys.iter().map(|key| key_token(key)).collect();
         CacheEntry {
             keys: std::rc::Rc::new(keys),
@@ -85,5 +85,5 @@ pub(super) fn key_token(key: &str) -> Option<Box<[u8]>> {
 
 pub(crate) struct DeclaredObject {
     pub(super) tokens: Box<[Option<Box<[u8]>>]>,
-    pub(crate) shape: std::rc::Rc<vn_types::Shape>,
+    pub(crate) shape: vn_types::ShapeRef,
 }

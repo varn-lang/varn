@@ -19,7 +19,7 @@ pub use instance::{InstanceData, InstanceRef, INST_CLASS_ID_OFF, INST_PAYLOAD_OF
 pub use module::{FrozenExport, FrozenModuleObj, ModuleObj};
 pub use object::{ObjData, OBJ_INLINE_LEN_OFF, OBJ_SHAPE_OFF, OBJ_VALUES_OFF};
 pub use sendable::{SendEnumVariant, SendValue};
-pub use shape::{root_shape, Shape, SHAPE_ID_OFF};
+pub use shape::{root_shape, Shape, ShapeRef, SHAPE_ID_OFF};
 use std::rc::Rc;
 pub use variant::{
     variant_slot_off, VariantData, VariantDef, VariantRef, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF,

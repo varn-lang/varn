@@ -63,7 +63,7 @@ pub struct FunctionProto {
     pub return_kind: crate::register_meta::SlotKind,
 
     #[serde(skip, default)]
-    pub resolved_shapes: RefCell<Vec<(u32, Rc<crate::Shape>)>>,
+    pub resolved_shapes: RefCell<Vec<(u32, crate::ShapeRef)>>,
 
     #[serde(skip)]
     #[serde(default)]

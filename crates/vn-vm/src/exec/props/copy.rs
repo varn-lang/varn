@@ -21,17 +21,10 @@ pub fn copy_value(value: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
         }
         if let Some(HeapObj::Object(source)) = heap.get(at) {
             let source = *source;
-            let shape = source.shape().clone();
-            let class = source.class();
+            let shape = source.shape();
             let mut values = Vec::with_capacity(source.slot_count());
             source.for_each_field(|_, field| values.push(field));
-            let copy = heap.alloc_object_cell(shape, values.len(), &values);
-            if let Some(class) = class
-                && let Some(HeapObj::Object(target)) = heap.get(copy.as_heap())
-            {
-                target.set_class(class);
-            }
-            return Ok(copy);
+            return Ok(heap.alloc_object_cell(shape, values.len(), &values));
         }
     }
     Err(RuntimeError::type_error(format!(

@@ -9,7 +9,7 @@ impl ExecCtx {
     }
     pub(super) fn host_alloc_object_with_shape(
         &mut self,
-        shape: &std::rc::Rc<vn_types::Shape>,
+        shape: vn_types::ShapeRef,
         values: Vec<VmValue>,
     ) -> VmValue {
         self.heap.alloc_object_with_shape(shape, values)

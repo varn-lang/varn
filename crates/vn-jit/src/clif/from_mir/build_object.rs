@@ -89,15 +89,7 @@ fn emit_build_object_body(
     b.ins()
         .store(flags, len_meta, r, olay.payload_len_off as i32);
     let shape_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Shape(shape_idx as u32));
-    let rc_lay = &ctx.helpers.call_layout;
-    let shape_ctl = b.ins().iadd_imm_s(shape_v, -(rc_lay.rc_value_off as i64));
-    b.ins().store(flags, shape_ctl, data, olay.shape_off as i32);
-    let strong = b
-        .ins()
-        .load(types::I64, flags, shape_ctl, rc_lay.rc_strong_off as i32);
-    let strong1 = b.ins().iadd_imm_u(strong, 1);
-    b.ins()
-        .store(flags, strong1, shape_ctl, rc_lay.rc_strong_off as i32);
+    b.ins().store(flags, shape_v, data, olay.shape_off as i32);
     let len_v = b.ins().iconst(types::I32, count as i64);
     b.ins().store(flags, len_v, data, olay.len_off as i32);
     let zero32 = b.ins().iconst(types::I32, 0);

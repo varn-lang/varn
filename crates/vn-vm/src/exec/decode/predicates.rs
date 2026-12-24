@@ -129,7 +129,7 @@ pub(super) fn project_aligned_fields(
     };
     {
         let obj = obj.borrow();
-        if !super::aligned_with(obj.shape(), fields, desc as *const TypeDesc as usize) {
+        if !super::aligned_with(&obj.shape(), fields, desc as *const TypeDesc as usize) {
             return None;
         }
     }

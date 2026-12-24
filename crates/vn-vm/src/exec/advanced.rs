@@ -156,9 +156,9 @@ pub fn object_class(obj: VmValue, heap: &Heap) -> Option<std::rc::Rc<ClassObj>> 
         return ClassObj::find_by_id(inst.class_id);
     }
     match heap.get(obj.as_heap()) {
-        Some(HeapObj::Object(o)) => o.borrow().class().clone(),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Object(_)
+            | HeapObj::Str(_)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)

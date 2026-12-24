@@ -4,17 +4,12 @@ mod walk;
 use crate::exec::value_views::ObjectLayout;
 use crate::heap::Heap;
 use crate::value::VmValue;
-use std::sync::Arc;
 use vn_core::TypeDesc;
 
 pub(super) use crate::exec::conform::Scope;
 
 pub(super) fn rebuild(heap: &mut Heap, layout: &ObjectLayout, values: Vec<VmValue>) -> VmValue {
-    if layout.shape.class.is_none() {
-        heap.alloc_object_with_shape(&layout.shape, values)
-    } else {
-        heap.alloc_object_pairs(layout.names().iter().map(Arc::clone).zip(values))
-    }
+    heap.alloc_object_with_shape(layout.shape, values)
 }
 
 pub(crate) fn to_u64(heap: &Heap, v: VmValue) -> Option<VmValue> {
@@ -26,7 +21,7 @@ pub(crate) fn to_u64(heap: &Heap, v: VmValue) -> Option<VmValue> {
 }
 
 pub(super) struct ProjectionPlan {
-    shape: std::rc::Rc<vn_types::Shape>,
+    shape: vn_types::ShapeRef,
     sources: Vec<(usize, Option<usize>)>,
 }
 

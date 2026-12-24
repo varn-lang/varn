@@ -127,14 +127,7 @@ fn describe_thrown(val: VmValue, heap: &Heap) -> ThrownParts {
                 stack,
             },
             (Some(message), None) => plain(message),
-            (None, _) => {
-                let class_name = obj.class_name();
-                if class_name == RuntimeKind::Object.name() {
-                    plain("[object Object]".to_owned())
-                } else {
-                    plain(format!("[{class_name}]"))
-                }
-            }
+            (None, _) => plain("[object Object]".to_owned()),
         };
     }
     plain(heap.str_repr(val))

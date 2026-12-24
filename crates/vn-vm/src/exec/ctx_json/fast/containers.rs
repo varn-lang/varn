@@ -71,8 +71,8 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
             )?;
             match run {
                 Run::Closed => {
-                    let shape = std::rc::Rc::clone(&self.ctx.json_shapes[h].shape);
-                    return Some(self.close_object(first, &shape));
+                    let shape = self.ctx.json_shapes[h].shape;
+                    return Some(self.close_object(first, shape));
                 }
                 Run::BeforeKey(matched) => n = matched,
                 Run::AfterValue(matched) => {
@@ -173,8 +173,8 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
                 let i = rest.trailing_zeros() as usize;
                 rest &= rest - 1;
                 if shapes[i].keys.len() == n {
-                    let shape = std::rc::Rc::clone(&shapes[i].shape);
-                    let obj = self.close_object(first, &shape);
+                    let shape = shapes[i].shape;
+                    let obj = self.close_object(first, shape);
                     self.remember_shape(depth, i);
                     return Some(obj);
                 }

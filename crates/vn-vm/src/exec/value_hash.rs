@@ -100,7 +100,8 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
         }
         Some(HeapObj::Object(obj)) => {
             let obj = obj.borrow();
-            let names = obj.shape().ordered_names();
+            let shape = obj.shape();
+            let names = shape.ordered_names();
             14u8.hash(h);
             names.len().hash(h);
             let mut fields: u64 = 0;

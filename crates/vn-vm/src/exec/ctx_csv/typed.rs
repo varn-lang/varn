@@ -1,11 +1,10 @@
 use super::parse::{canonical_number, parse_cell_value, plain_whole, read_rows, Number};
 use crate::exec::conform::{decode, mismatch, parse_descriptor};
 use crate::exec::ExecCtx;
-use std::rc::Rc;
 use vn_core::type_desc::FieldDesc;
 use vn_core::{FloatKind, IntKind, NumKind, StdErrorClass, TypeDesc};
 use vn_types::str_util::CsvSyntax;
-use vn_types::value::Shape;
+use vn_types::value::ShapeRef;
 use vn_types::{NativeError, NativeFnResult, VmValue};
 
 pub(crate) fn parse_into(
@@ -159,7 +158,7 @@ impl CellRead {
 }
 
 struct Record {
-    shape: Rc<Shape>,
+    shape: ShapeRef,
     slots: Vec<usize>,
     width: usize,
 }
@@ -211,7 +210,7 @@ impl Columns {
         let record = match slots {
             Some(slots) if covered && reads.iter().all(|read| read.proves()) => {
                 ctx.declared_object(desc, fields).map(|declared| Record {
-                    shape: Rc::clone(&declared.shape),
+                    shape: declared.shape,
                     slots,
                     width: fields.len(),
                 })
@@ -221,8 +220,8 @@ impl Columns {
         Columns { reads, record }
     }
 
-    pub(super) fn record(&self) -> Option<&Rc<Shape>> {
-        self.record.as_ref().map(|record| &record.shape)
+    pub(super) fn record(&self) -> Option<ShapeRef> {
+        self.record.as_ref().map(|record| record.shape)
     }
 
     pub(super) fn width(&self, columns: usize) -> usize {

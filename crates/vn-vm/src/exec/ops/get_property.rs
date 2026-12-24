@@ -219,23 +219,21 @@ impl ExecCtx {
             if obj.is_heap() {
                 if let Some(inst) = self.heap.instance(obj.as_heap())
                     && let Some(cls) = vn_types::ClassObj::find_by_id(inst.class_id)
+                    && let Some(slot) = cls.layout().field_slot(name)
                 {
-                    let root = cls.root_shape.borrow();
-                    if let Some(&slot) = root.property_names.get(name) {
-                        let (offset, access) = inst.field_placement(slot).unwrap_or((0, 0));
-                        let entry = vn_types::chunk::CacheEntry {
-                            id: inst.class_id,
-                            slot: slot as u16,
-                            is_class: ICKind::INSTANCE_FIELD,
-                            vtable_ver: 0,
-                            class: None,
-                            offset,
-                            access,
-                        };
-                        closure.ic_cache.borrow_mut()[cs_idx].find_or_insert(entry);
-                        closure.feedback.borrow_mut().observe(cs_idx, inst.class_id);
-                        return Ok(PropRead::Value(val));
-                    }
+                    let (offset, access) = inst.field_placement(slot).unwrap_or((0, 0));
+                    let entry = vn_types::chunk::CacheEntry {
+                        id: inst.class_id,
+                        slot: slot as u16,
+                        is_class: ICKind::INSTANCE_FIELD,
+                        vtable_ver: 0,
+                        class: None,
+                        offset,
+                        access,
+                    };
+                    closure.ic_cache.borrow_mut()[cs_idx].find_or_insert(entry);
+                    closure.feedback.borrow_mut().observe(cs_idx, inst.class_id);
+                    return Ok(PropRead::Value(val));
                 }
                 match self.heap.get(obj.as_heap()) {
                     Some(crate::heap::HeapObj::Object(o)) => {

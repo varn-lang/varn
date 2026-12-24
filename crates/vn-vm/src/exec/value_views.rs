@@ -21,7 +21,7 @@ pub(crate) fn object_entries(
 }
 
 pub(crate) struct ObjectLayout {
-    pub shape: std::rc::Rc<vn_types::Shape>,
+    pub shape: vn_types::ShapeRef,
     pub values: Vec<VmValue>,
 }
 
@@ -42,7 +42,7 @@ pub(crate) fn object_layout(
         return None;
     };
     let obj = obj.borrow();
-    let shape = std::rc::Rc::clone(obj.shape());
+    let shape = obj.shape();
     let values = shape
         .fields()
         .map(|(_, slot)| obj.field_at(slot))

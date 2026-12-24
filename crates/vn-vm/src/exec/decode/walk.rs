@@ -289,7 +289,7 @@ pub(super) fn walk(
                 })
                 .collect();
             if let Some(plan) = cached {
-                return heap.alloc_object_with_shape(&plan.shape, values);
+                return heap.alloc_object_with_shape(plan.shape, values);
             }
             let pairs: Vec<(Arc<str>, VmValue)> = sources
                 .iter()
@@ -304,8 +304,8 @@ pub(super) fn walk(
                 .collect();
             let rebuilt = heap.alloc_object_pairs(pairs);
             if let Some(HeapObj::Object(obj)) = heap.get(rebuilt.as_heap()) {
-                let shape = std::rc::Rc::clone(obj.borrow().shape());
-                if shape.class.is_none() && shape.ordered_names().len() == sources.len() {
+                let shape = obj.borrow().shape();
+                if shape.ordered_names().len() == sources.len() {
                     PLANS.with(|plans| {
                         plans.borrow_mut().insert(
                             plan_key,

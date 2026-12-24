@@ -170,7 +170,7 @@ pub(super) fn fit_in(
             };
             let scope = Some(&inner);
             if crate::exec::decode::aligned_with(
-                obj.shape(),
+                &obj.shape(),
                 fields,
                 desc as *const TypeDesc as usize,
             ) {

@@ -1,5 +1,4 @@
 use super::*;
-use crate::value::ClassObj;
 
 impl ObjData<[Cell<VmValue>]> {
     #[inline]
@@ -30,7 +29,7 @@ impl ObjData<[Cell<VmValue>]> {
         self.overflow_mut()[needs - 1] = value;
     }
 
-    fn open_slot(&self, shape: Rc<Shape>, slot: usize, value: VmValue) {
+    fn open_slot(&self, shape: ShapeRef, slot: usize, value: VmValue) {
         let count = self.shape().ordered_names().len();
         self.set_shape(shape);
         let mut carried = value;
@@ -100,25 +99,6 @@ impl ObjData<[Cell<VmValue>]> {
             })
             .collect::<Vec<_>>()
             .into_iter()
-    }
-
-    pub fn is_instance(&self) -> bool {
-        self.shape().class.is_some()
-    }
-
-    pub fn class(&self) -> Option<Rc<ClassObj>> {
-        self.shape().class.clone()
-    }
-
-    pub fn class_name(&self) -> String {
-        match &self.shape().class {
-            Some(c) => c.name.clone(),
-            None => vn_core::RuntimeKind::Object.name().to_owned(),
-        }
-    }
-
-    pub fn set_class(&self, class: Rc<ClassObj>) {
-        self.set_shape(self.shape().with_class(class));
     }
 
     #[inline]

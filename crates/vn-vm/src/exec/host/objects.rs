@@ -41,14 +41,11 @@ impl ExecCtx {
             }
         }
     }
-    pub(super) fn host_get_object_shape(
-        &self,
-        obj: VmValue,
-    ) -> Option<std::rc::Rc<vn_types::Shape>> {
+    pub(super) fn host_get_object_shape(&self, obj: VmValue) -> Option<vn_types::ShapeRef> {
         if obj.is_heap()
             && let Some(HeapObj::Object(o)) = self.heap.get(obj.as_heap())
         {
-            return Some(std::rc::Rc::clone(o.borrow().shape()));
+            return Some(o.borrow().shape());
         }
         None
     }

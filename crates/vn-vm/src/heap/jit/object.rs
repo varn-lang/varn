@@ -1,33 +1,26 @@
 use super::super::obj::HeapObj;
 use super::super::structs::Heap;
 use crate::value::VmValue;
-use std::rc::Rc;
 
-use super::RCBOX_PREFIX;
 impl Heap {
     pub(crate) fn jit_object_layout() -> vn_jit_image::JitObjectLayout {
         const SENTINEL_FIELD: u64 = 0xFEED_BEEF_CAFE_1234;
         const TAIL: usize = 3;
 
-        let shape = vn_types::Shape::create_root();
+        let shape = vn_types::root_shape();
         let shape_id = shape.id;
 
         let mut probe = vec![0u64; vn_types::ObjData::bytes_for(TAIL) / 8];
         let oref = unsafe {
             vn_types::ObjData::init_at(
                 probe.as_mut_ptr() as *mut u8,
-                Rc::clone(&shape),
+                shape,
                 TAIL,
                 &[VmValue::from_raw_parts(SENTINEL_FIELD, SENTINEL_FIELD); TAIL],
             )
         };
         let data = probe.as_ptr() as usize;
-        let shape_ptr = Rc::as_ptr(&shape) as *const u8 as usize - RCBOX_PREFIX;
-        assert_eq!(
-            unsafe { *(shape_ptr as *const usize) },
-            2,
-            "Rc<Shape> strong counter tripwire: RcBox strong must sit at value_ptr - 16"
-        );
+        let shape_ptr = shape.as_ptr() as usize;
 
         let values_off = vn_types::OBJ_VALUES_OFF;
         let shape_off = vn_types::OBJ_SHAPE_OFF;
@@ -47,10 +40,10 @@ impl Heap {
         assert_eq!(
             word_at(shape_off) as usize,
             shape_ptr,
-            "OBJ_SHAPE_OFF tripwire: shape control not at derived offset"
+            "OBJ_SHAPE_OFF tripwire: shape pointer not at derived offset"
         );
 
-        let shape_id_off = RCBOX_PREFIX + vn_types::SHAPE_ID_OFF;
+        let shape_id_off = vn_types::SHAPE_ID_OFF;
         assert_eq!(
             unsafe { *((shape_ptr + shape_id_off) as *const u32) },
             shape_id,

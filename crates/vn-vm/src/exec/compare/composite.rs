@@ -97,7 +97,8 @@ fn expand(
                 return None;
             };
             let (x, y) = (x.borrow(), y.borrow());
-            let names = x.shape().ordered_names();
+            let shape = x.shape();
+            let names = shape.ordered_names();
             if names.len() != y.shape().ordered_names().len() {
                 return Some(false);
             }

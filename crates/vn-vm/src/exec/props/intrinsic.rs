@@ -67,7 +67,6 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
             return ClassObj::find_by_id(inst.class_id);
         }
         return match heap.get(val.as_heap()) {
-            Some(HeapObj::Object(o)) => o.borrow().class(),
             Some(HeapObj::Class(cls)) => Some(cls.clone()),
             Some(HeapObj::Array(_) | HeapObj::Tuple(_)) => intrinsic(vn_core::RuntimeKind::Array),
             Some(HeapObj::Str(_)) => intrinsic(vn_core::RuntimeKind::Str),
@@ -80,7 +79,8 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
             }
             Some(HeapObj::Generator(_)) => intrinsic(vn_core::RuntimeKind::GeneratorCursor),
             Some(
-                HeapObj::Module(_)
+                HeapObj::Object(_)
+                | HeapObj::Module(_)
                 | HeapObj::FrozenModule(_)
                 | HeapObj::VmClosure(_)
                 | HeapObj::NativeFn(..)

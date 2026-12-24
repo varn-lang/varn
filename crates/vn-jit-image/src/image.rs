@@ -49,7 +49,7 @@ impl Resolver<'_> {
                     .proto
                     .resolved_shape(i as usize)
                     .ok_or_else(|| format!("reloc: shape #{i} unresolved"))?;
-                std::rc::Rc::as_ptr(&shape) as usize as u64
+                shape.as_ptr() as usize as u64
             }
             AbsSym::Native(i) => {
                 let op = *self

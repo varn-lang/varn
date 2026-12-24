@@ -16,7 +16,11 @@ fn str_array(heap: &mut Heap, names: impl Iterator<Item = Arc<str>>) -> VmValue 
 }
 
 fn class_field_names(cls: &ClassObj) -> Vec<Arc<str>> {
-    cls.root_shape.borrow().ordered_names().to_vec()
+    cls.layout()
+        .fields
+        .iter()
+        .map(|field| field.name.clone())
+        .collect()
 }
 
 fn class_method_names(cls: &ClassObj) -> Vec<Arc<str>> {

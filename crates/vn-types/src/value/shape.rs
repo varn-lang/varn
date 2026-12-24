@@ -1,7 +1,7 @@
 use super::RuntimeString;
 use rustc_hash::FxHashMap as HashMap;
 use std::cell::{OnceCell, RefCell};
-use std::rc::Rc;
+use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 
@@ -9,7 +9,6 @@ static NEXT_SHAPE_ID: AtomicU32 = AtomicU32::new(1);
 
 pub struct Shape {
     pub id: u32,
-    pub class: Option<Rc<crate::value::ClassObj>>,
     pub property_names: HashMap<RuntimeString, usize>,
 
     ordered: Vec<RuntimeString>,
@@ -17,7 +16,47 @@ pub struct Shape {
     positional: bool,
 
     json_prefixes: OnceCell<Vec<String>>,
-    transitions: RefCell<HashMap<RuntimeString, Rc<Shape>>>,
+    transitions: RefCell<HashMap<RuntimeString, ShapeRef>>,
+}
+
+/// A shape of this thread's transition tree. The tree owns every shape and
+/// only the end of the thread frees it, so the reference is always valid.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct ShapeRef(NonNull<Shape>);
+
+impl ShapeRef {
+    #[inline(always)]
+    pub fn as_ptr(self) -> *const Shape {
+        self.0.as_ptr()
+    }
+}
+
+impl std::ops::Deref for ShapeRef {
+    type Target = Shape;
+
+    #[inline(always)]
+    fn deref(&self) -> &Shape {
+        unsafe { self.0.as_ref() }
+    }
+}
+
+impl std::fmt::Debug for ShapeRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        (**self).fmt(f)
+    }
+}
+
+struct RootShape(ShapeRef);
+
+impl Drop for RootShape {
+    fn drop(&mut self) {
+        let mut pending = vec![self.0];
+        while let Some(shape) = pending.pop() {
+            let shape = unsafe { Box::from_raw(shape.0.as_ptr()) };
+            pending.extend(shape.transitions.borrow().values().copied());
+        }
+    }
 }
 
 pub const SHAPE_ID_OFF: usize = std::mem::offset_of!(Shape, id);
@@ -26,7 +65,6 @@ impl std::fmt::Debug for Shape {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Shape")
             .field("id", &self.id)
-            .field("class", &self.class.as_ref().map(|c| &c.name))
             .field("property_names", &self.property_names)
             .finish()
     }
@@ -34,59 +72,37 @@ impl std::fmt::Debug for Shape {
 
 impl Shape {
     fn build(
-        class: Option<Rc<crate::value::ClassObj>>,
         ordered: Vec<RuntimeString>,
         property_names: HashMap<RuntimeString, usize>,
-    ) -> Rc<Self> {
+    ) -> ShapeRef {
         let slots: Vec<usize> = ordered.iter().map(|name| property_names[name]).collect();
         let positional = slots
             .iter()
             .enumerate()
             .all(|(position, &slot)| position == slot);
-        Rc::new(Shape {
+        ShapeRef(NonNull::from(Box::leak(Box::new(Shape {
             id: NEXT_SHAPE_ID.fetch_add(1, Ordering::Relaxed),
-            class,
             property_names,
             ordered,
             slots,
             positional,
             json_prefixes: OnceCell::new(),
             transitions: RefCell::new(HashMap::default()),
-        })
+        }))))
     }
 
-    fn extended(&self, key: RuntimeString) -> Rc<Self> {
+    fn extended(&self, key: RuntimeString) -> ShapeRef {
         let mut ordered = self.ordered.clone();
-        ordered.push(Arc::clone(&key));
-        let property_names = if self.class.is_none() {
-            ordered
-                .iter()
-                .map(|name| {
-                    let slot = vn_core::record_layout::record_slot(
-                        name,
-                        ordered.iter().map(AsRef::as_ref),
-                    );
-                    (Arc::clone(name), slot)
-                })
-                .collect()
-        } else {
-            let mut appended = self.property_names.clone();
-            appended.insert(key, self.ordered.len());
-            appended
-        };
-        Shape::build(self.class.clone(), ordered, property_names)
-    }
-
-    pub fn with_class(&self, class: Rc<crate::value::ClassObj>) -> Rc<Self> {
-        Shape::build(
-            Some(class),
-            self.ordered.clone(),
-            self.property_names.clone(),
-        )
-    }
-
-    pub fn class_root(class: Option<Rc<crate::value::ClassObj>>) -> Rc<Self> {
-        Shape::build(class, Vec::new(), HashMap::default())
+        ordered.push(key);
+        let property_names = ordered
+            .iter()
+            .map(|name| {
+                let slot =
+                    vn_core::record_layout::record_slot(name, ordered.iter().map(AsRef::as_ref));
+                (Arc::clone(name), slot)
+            })
+            .collect();
+        Shape::build(ordered, property_names)
     }
 
     #[inline]
@@ -145,33 +161,27 @@ impl Shape {
         })
     }
 
-    pub fn create_root() -> Rc<Self> {
-        Shape::class_root(None)
-    }
-
-    pub fn transition(&self, key: RuntimeString) -> Rc<Shape> {
-        let mut trans = self.transitions.borrow_mut();
-        if let Some(child) = trans.get(&key) {
-            return Rc::clone(child);
-        }
-        let child = self.extended(Arc::clone(&key));
-        trans.insert(key, Rc::clone(&child));
-        child
+    pub fn transition(&self, key: RuntimeString) -> ShapeRef {
+        *self
+            .transitions
+            .borrow_mut()
+            .entry(key)
+            .or_insert_with_key(|key| self.extended(Arc::clone(key)))
     }
 
     #[inline]
-    pub fn transition_str(&self, key: &str) -> Rc<Shape> {
+    pub fn transition_str(&self, key: &str) -> ShapeRef {
         if let Some(child) = self.transitions.borrow().get(key) {
-            return Rc::clone(child);
+            return *child;
         }
         self.transition(Arc::from(key))
     }
 }
 
 thread_local! {
-    static ROOT_SHAPE: Rc<Shape> = Shape::create_root();
+    static ROOT_SHAPE: RootShape = RootShape(Shape::build(Vec::new(), HashMap::default()));
 }
 
-pub fn root_shape() -> Rc<Shape> {
-    ROOT_SHAPE.with(Rc::clone)
+pub fn root_shape() -> ShapeRef {
+    ROOT_SHAPE.with(|root| root.0)
 }

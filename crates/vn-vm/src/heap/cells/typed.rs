@@ -1,8 +1,7 @@
 use super::{body, header, CellSpace, SlotState};
 use crate::heap::obj::HeapObj;
-use std::rc::Rc;
 use vn_types::value::{
-    InstanceData, InstanceRef, ObjData, Shape, VariantData, VariantDef, VariantRef,
+    InstanceData, InstanceRef, ObjData, ShapeRef, VariantData, VariantDef, VariantRef,
 };
 use vn_types::HeapRef;
 
@@ -57,7 +56,7 @@ impl CellSpace {
     #[inline]
     pub(crate) fn alloc_object(
         &mut self,
-        shape: Rc<Shape>,
+        shape: ShapeRef,
         n: usize,
         values: &[vn_types::VmValue],
         state: SlotState,

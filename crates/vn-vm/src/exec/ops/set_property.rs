@@ -207,28 +207,25 @@ impl ExecCtx {
             let inst_opt = self.heap.instance(obj.as_heap());
             if let Some(inst) = inst_opt
                 && let Some(cls) = vn_types::ClassObj::find_by_id(inst.class_id)
+                && let Some(slot) = cls.layout().field_slot(name.as_ref())
+                && inst.set_field_at(slot, val)
             {
-                let root = cls.root_shape.borrow();
-                if let Some(&slot) = root.property_names.get(name.as_ref())
-                    && inst.set_field_at(slot, val)
-                {
-                    self.heap.write_barrier(obj.as_heap(), val);
-                    if cs_idx < cache_len && !is_megamorphic {
-                        let (offset, access) = inst.field_placement(slot).unwrap_or((0, 0));
-                        let entry = vn_types::chunk::CacheEntry {
-                            id: inst.class_id,
-                            slot: slot as u16,
-                            is_class: ICKind::INSTANCE_FIELD,
-                            vtable_ver: 0,
-                            class: None,
-                            offset,
-                            access,
-                        };
-                        closure.ic_cache.borrow_mut()[cs_idx].find_or_insert(entry);
-                        closure.feedback.borrow_mut().observe(cs_idx, inst.class_id);
-                    }
-                    return Ok(false);
+                self.heap.write_barrier(obj.as_heap(), val);
+                if cs_idx < cache_len && !is_megamorphic {
+                    let (offset, access) = inst.field_placement(slot).unwrap_or((0, 0));
+                    let entry = vn_types::chunk::CacheEntry {
+                        id: inst.class_id,
+                        slot: slot as u16,
+                        is_class: ICKind::INSTANCE_FIELD,
+                        vtable_ver: 0,
+                        class: None,
+                        offset,
+                        access,
+                    };
+                    closure.ic_cache.borrow_mut()[cs_idx].find_or_insert(entry);
+                    closure.feedback.borrow_mut().observe(cs_idx, inst.class_id);
                 }
+                return Ok(false);
             }
 
             if let Some(crate::heap::HeapObj::Object(o)) = self.heap.get(obj.as_heap()) {

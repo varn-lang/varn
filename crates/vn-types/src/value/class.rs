@@ -32,13 +32,11 @@ pub struct ClassObj {
     pub static_fields: RefCell<Vec<RuntimeString>>,
     pub vtable_version: AtomicU32,
     pub frozen: AtomicBool,
-    pub root_shape: RefCell<Rc<super::shape::Shape>>,
 
     pub ctor_cache: RefCell<Option<(u32, Option<VmValue>)>>,
 
     pub ctor_rt_cache: RefCell<Option<CtorRtCacheEntry>>,
 
-    pub instance_shape_cache: RefCell<Option<(Rc<super::shape::Shape>, usize)>>,
     pub layout: RefCell<Rc<vn_core::layout::ClassLayout>>,
 }
 
@@ -59,10 +57,8 @@ impl ClassObj {
             method_map: RefCell::new(HashMap::default()),
             statics: RefCell::new(Vec::new()),
             static_fields: RefCell::new(Vec::new()),
-            root_shape: RefCell::new(super::shape::root_shape()),
             ctor_cache: RefCell::new(None),
             ctor_rt_cache: RefCell::new(None),
-            instance_shape_cache: RefCell::new(None),
             layout: RefCell::new(Rc::new(vn_core::layout::ClassLayout::from_fields(&[]))),
         }
     }
@@ -77,7 +73,6 @@ impl ClassObj {
         cls.id = id;
         cls.module = Arc::from(vn_core::paths::portable_path(module));
         let cls = Rc::new(cls);
-        cls.init_root_shape();
         CLASS_REGISTRY.with(|reg| {
             reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));
         });
@@ -89,7 +84,6 @@ impl ClassObj {
         cls.id = id;
         cls.module = Arc::from(vn_core::paths::portable_path(module));
         let cls = Rc::new(cls);
-        cls.init_root_shape();
         CLASS_REGISTRY.with(|reg| {
             reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));
         });
@@ -98,13 +92,6 @@ impl ClassObj {
 
     pub fn find_by_id(id: u32) -> Option<Rc<Self>> {
         CLASS_REGISTRY.with(|reg| reg.borrow().get(&id).and_then(|w| w.upgrade()))
-    }
-
-    pub fn init_root_shape(self: &Rc<Self>) {
-        let mut root = self.root_shape.borrow_mut();
-        if root.class.is_none() {
-            *root = super::shape::Shape::class_root(Some(self.clone()));
-        }
     }
 
     pub fn layout(&self) -> Rc<vn_core::layout::ClassLayout> {
@@ -133,12 +120,6 @@ impl ClassObj {
             return false;
         }
         super::instance::invalidate_layout_cache();
-        let root = layout.fields.iter().fold(
-            super::shape::Shape::class_root(Some(self.clone())),
-            |shape, field| shape.transition(field.name.clone()),
-        );
-        *self.root_shape.borrow_mut() = root;
-        *self.instance_shape_cache.borrow_mut() = None;
         *self.layout.borrow_mut() = layout;
         true
     }

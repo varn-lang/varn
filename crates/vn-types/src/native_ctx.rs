@@ -65,7 +65,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     ) -> VmValue;
     fn alloc_object_with_shape(
         &mut self,
-        _shape: &Rc<crate::value::Shape>,
+        _shape: crate::ShapeRef,
         _values: Vec<VmValue>,
     ) -> VmValue {
         self.alloc_object()
@@ -187,7 +187,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     fn set_field(&mut self, obj: VmValue, key: &str, val: VmValue);
     fn object_for_each(&self, _obj: VmValue, _f: &mut dyn FnMut(&str, VmValue)) {}
     fn map_for_each(&self, _map: VmValue, _f: &mut dyn FnMut(VmValue, VmValue)) {}
-    fn get_object_shape(&self, _obj: VmValue) -> Option<Rc<crate::value::Shape>> {
+    fn get_object_shape(&self, _obj: VmValue) -> Option<crate::ShapeRef> {
         None
     }
 
