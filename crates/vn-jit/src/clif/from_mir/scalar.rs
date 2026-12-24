@@ -165,7 +165,8 @@ pub(super) fn emit_inst(
             let c = load_value(b, ctx, values, *rhs)?;
             let in_range = dest.is_some_and(|d| ctx.in_range_steps.contains(&d));
             let no_overflow = dest.is_some_and(|d| ctx.no_overflow.contains(&d));
-            emit_bin(b, ctx, *op, a, c, in_range, no_overflow)?
+            let exact = emit_bin(b, ctx, *op, a, c, in_range, no_overflow)?;
+            rounded_to(b, exact, dest_ty)
         }
         SsaOp::Unary { op, operand } => {
             let a = load_value(b, ctx, values, *operand)?;
@@ -388,4 +389,12 @@ pub(super) fn emit_inst(
         | SsaOp::GenRestore => return Err("from_mir: heap/extra ops are emitted above".into()),
     };
     Ok(Some(Out::Native(v)))
+}
+
+fn rounded_to(b: &mut FunctionBuilder, exact: Value, held: Option<SlotKind>) -> Value {
+    if held != Some(SlotKind::F32) {
+        return exact;
+    }
+    let nearest = b.ins().fdemote(types::F32, exact);
+    b.ins().fpromote(types::F64, nearest)
 }

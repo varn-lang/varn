@@ -200,6 +200,9 @@ impl<'m> Builder<'m> {
         let BackendTy::Num(kind) = ty else {
             return v;
         };
+        if kind == vn_core::NumKind::Float(vn_core::FloatKind::F32) && self.value_ty(v) == ty {
+            return v;
+        }
         match vn_core::ValueConv::narrow(kind) {
             Some(conv) => self.emit(SsaOp::Convert { operand: v, conv }, ty),
             None if self.value_ty(v) != ty => self.emit(SsaOp::Cast { operand: v }, ty),
