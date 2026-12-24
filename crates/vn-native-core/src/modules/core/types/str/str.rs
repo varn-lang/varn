@@ -83,18 +83,13 @@ natives! {
         indexOf(this, search) => vn_types::str_util::char_index_of(this, search).map(|at| at as i64),
         lastIndexOf(this, search) => vn_types::str_util::char_last_index_of(this, search).map(|at| at as i64),
         substring(ctx, this, start, end) => {
-            let ascii = this.is_ascii();
-            let len = char_len(this, ascii);
-            let (s, e) = vn_types::str_util::substring_bounds(len, start, end).map_err(|message| {
-                vn_types::NativeError::rethrow(vn_core::RuntimeErrorKind::RangeError, message, None)
-            })?;
-            let (bs, be) = char_range_to_bytes(this, ascii, s, e);
+            let (bs, be) = vn_types::str_util::substring_bytes(this, this.is_ascii(), start, end)
+                .map_err(vn_types::NativeError::range_error)?;
             Ok(ctx.str_sub(this, bs, be - bs))
         },
         slice(ctx, this, start, end) => {
-            let len = char_len(this, this.is_ascii());
-            let (si, ei) = vn_core::slice_range(len, Some(start), end).map_err(vn_types::NativeError::range_error)?;
-            let (bs, be) = char_range_to_bytes(this, this.is_ascii(), si, ei);
+            let (bs, be) = vn_types::str_util::slice_bytes(this, this.is_ascii(), start, end)
+                .map_err(vn_types::NativeError::range_error)?;
             Ok(ctx.str_sub(this, bs, be - bs))
         },
         at(ctx, this, index) => {

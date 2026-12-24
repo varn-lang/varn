@@ -1,6 +1,9 @@
 use super::construct::jit_propagate_error;
+use crate::error::{RuntimeError, VmResult};
 use crate::exec::ctx::ExecCtx;
+use crate::heap::HeapObj;
 use crate::value::VmValue;
+use vn_types::NativeError;
 
 #[vn_macros::jit_slow(field = "str_concat")]
 pub(crate) extern "C" fn jit_str_concat(
@@ -33,6 +36,55 @@ pub(crate) extern "C" fn jit_str_length(ctx: *mut ExecCtx, v_tag: u64, v_payload
     }
 }
 
+#[inline(always)]
+fn bound(value: VmValue) -> VmResult<i64> {
+    if value.is_int() {
+        Ok(value.as_int())
+    } else {
+        Err(RuntimeError::new(format!("expected int, got {value:?}")))
+    }
+}
+
+#[inline(always)]
+fn text_range(
+    ctx: &mut ExecCtx,
+    text: VmValue,
+    start: VmValue,
+    end: Option<VmValue>,
+    range: impl Fn(&str, bool, i64, Option<i64>) -> Result<(usize, usize), String>,
+) -> VmResult<VmValue> {
+    let start = bound(start)?;
+    let end = end.filter(|e| !e.is_null()).map(bound).transpose()?;
+    let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
+    let (written, ascii) = if text.is_sso() {
+        let short = text.sso_as_str(&mut buf);
+        (short, short.is_ascii())
+    } else if text.is_heap()
+        && let Some(HeapObj::Str(long)) = ctx.heap.get(text.as_heap())
+    {
+        (long.as_str(), long.is_ascii())
+    } else {
+        return Err(RuntimeError::new(format!("expected str, got {text:?}")));
+    };
+    let (from, to) = range(written, ascii, start, end)
+        .map_err(|message| RuntimeError::from(NativeError::range_error(message)))?;
+    Ok(ctx.heap.alloc_str_view_of(text, from, to - from))
+}
+
+#[inline(always)]
+fn cut_text(
+    ctx: &mut ExecCtx,
+    text: VmValue,
+    start: VmValue,
+    end: Option<VmValue>,
+    range: impl Fn(&str, bool, i64, Option<i64>) -> Result<(usize, usize), String>,
+) {
+    match text_range(ctx, text, start, end, range) {
+        Ok(cut) => ctx.jit.native_result = cut,
+        Err(e) => unsafe { jit_propagate_error(ctx, e) },
+    }
+}
+
 #[vn_macros::jit_slow(field = "str_substring")]
 pub(crate) extern "C" fn jit_str_substring(
     ctx: *mut ExecCtx,
@@ -45,59 +97,34 @@ pub(crate) extern "C" fn jit_str_substring(
     end_payload: u64,
 ) {
     unsafe {
-        let ctx_ref = &mut *ctx;
-        let heap = &ctx_ref.heap;
-        let s_val = VmValue::from_raw_parts(s_tag, s_payload);
-        let start_val = VmValue::from_raw_parts(start_tag, start_payload);
-        let end_val = VmValue::from_raw_parts(end_tag, end_payload);
-        let mut sso_buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
-        let (text, ascii): (&str, bool) = if s_val.is_sso() {
-            let s = s_val.sso_as_str(&mut sso_buf);
-            (s, s.is_ascii())
-        } else if s_val.is_heap() {
-            match heap.get(s_val.as_heap()) {
-                Some(crate::heap::HeapObj::Str(hs)) => (hs.as_str(), hs.is_ascii()),
-                _ => {
-                    let msg = format!("expected str, got {s_val:?}");
-                    jit_propagate_error(ctx_ref, crate::error::RuntimeError::new(msg));
-                    return;
-                }
-            }
-        } else {
-            let msg = format!("expected str, got {s_val:?}");
-            jit_propagate_error(ctx_ref, crate::error::RuntimeError::new(msg));
-            return;
-        };
-        let int_arg = |v: VmValue| {
-            if v.is_int() {
-                Some(v.as_int())
-            } else {
-                None
-            }
-        };
-        let Some(start) = int_arg(start_val) else {
-            let msg = format!("expected int, got {start_val:?}");
-            jit_propagate_error(ctx_ref, crate::error::RuntimeError::new(msg));
-            return;
-        };
-        let end_opt: Option<i64> = if has_end == 0 || end_val.is_null() {
-            None
-        } else if let Some(n) = int_arg(end_val) {
-            Some(n)
-        } else {
-            let msg = format!("expected int, got {end_val:?}");
-            jit_propagate_error(ctx_ref, crate::error::RuntimeError::new(msg));
-            return;
-        };
-        let total = vn_types::str_util::char_len(text, ascii);
-        let (s, e) = match vn_types::str_util::substring_bounds(total, start, end_opt) {
-            Ok(range) => range,
-            Err(message) => {
-                jit_propagate_error(ctx_ref, crate::error::RuntimeError::new(message));
-                return;
-            }
-        };
-        let (bs, be) = vn_types::str_util::char_range_to_bytes(text, ascii, s, e);
-        ctx_ref.jit.native_result = ctx_ref.heap.alloc_str_view_of(s_val, bs, be - bs);
+        let text = VmValue::from_raw_parts(s_tag, s_payload);
+        let start = VmValue::from_raw_parts(start_tag, start_payload);
+        let end = (has_end != 0).then(|| VmValue::from_raw_parts(end_tag, end_payload));
+        cut_text(
+            &mut *ctx,
+            text,
+            start,
+            end,
+            vn_types::str_util::substring_bytes,
+        );
+    }
+}
+
+#[vn_macros::jit_slow(field = "str_slice_range")]
+pub(crate) extern "C" fn jit_str_slice_range(
+    ctx: *mut ExecCtx,
+    s_tag: u64,
+    s_payload: u64,
+    start_tag: u64,
+    start_payload: u64,
+    has_end: u64,
+    end_tag: u64,
+    end_payload: u64,
+) {
+    unsafe {
+        let text = VmValue::from_raw_parts(s_tag, s_payload);
+        let start = VmValue::from_raw_parts(start_tag, start_payload);
+        let end = (has_end != 0).then(|| VmValue::from_raw_parts(end_tag, end_payload));
+        cut_text(&mut *ctx, text, start, end, vn_types::str_util::slice_bytes);
     }
 }

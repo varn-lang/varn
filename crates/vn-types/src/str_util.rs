@@ -61,16 +61,34 @@ pub fn byte_to_char_idx(s: &str, ascii: bool, byte_idx: usize) -> i64 {
     }
 }
 
-pub fn substring_bounds(
-    len: usize,
-    start: i64,
-    end: Option<i64>,
-) -> Result<(usize, usize), String> {
+fn substring_bounds(len: usize, start: i64, end: Option<i64>) -> Result<(usize, usize), String> {
     let end = end.unwrap_or(len as i64);
     match (usize::try_from(start), usize::try_from(end)) {
         (Ok(s), Ok(e)) if s <= e && e <= len => Ok((s, e)),
         _ => Err(format!("substring: {start}..{end} is outside 0..{len}")),
     }
+}
+
+#[inline]
+pub fn substring_bytes(
+    text: &str,
+    ascii: bool,
+    start: i64,
+    end: Option<i64>,
+) -> Result<(usize, usize), String> {
+    let (from, to) = substring_bounds(char_len(text, ascii), start, end)?;
+    Ok(char_range_to_bytes(text, ascii, from, to))
+}
+
+#[inline]
+pub fn slice_bytes(
+    text: &str,
+    ascii: bool,
+    start: i64,
+    end: Option<i64>,
+) -> Result<(usize, usize), String> {
+    let (from, to) = vn_core::slice_range(char_len(text, ascii), Some(start), end)?;
+    Ok(char_range_to_bytes(text, ascii, from, to))
 }
 
 pub fn char_index_of(haystack: &str, needle: &str) -> Option<usize> {
@@ -110,15 +128,6 @@ pub fn split_ranges(text: &str, separator: Option<&str>, out: &mut Vec<(usize, u
                 out.push((offset, c.len_utf8()));
             }
         }
-    }
-}
-
-#[inline]
-pub fn normalize_index(idx: i64, len: i64) -> usize {
-    if idx < 0 {
-        (len + idx).max(0) as usize
-    } else {
-        idx as usize
     }
 }
 
