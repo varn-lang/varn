@@ -29,7 +29,7 @@ impl Shape {
         match op {
             KnownOp::ArrayMap => Some(Shape::Collect),
             KnownOp::ArrayFilter => Some(Shape::Select),
-            KnownOp::ArrayForEach => Some(Shape::Visit),
+            KnownOp::ArrayForEach | KnownOp::MapForEach | KnownOp::SetForEach => Some(Shape::Visit),
             KnownOp::ArrayReduce => Some(Shape::Fold),
             KnownOp::ArrayEvery => Some(Shape::All),
             KnownOp::ArraySome => Some(Shape::Any),
@@ -51,7 +51,10 @@ impl Shape {
             | KnownOp::SetNew
             | KnownOp::ArrayReserve
             | KnownOp::ArraySort
-            | KnownOp::ArraySlice => None,
+            | KnownOp::ArraySlice
+            | KnownOp::MapKeys
+            | KnownOp::MapValues
+            | KnownOp::SetValues => None,
         }
     }
 
@@ -70,10 +73,10 @@ impl Shape {
 }
 
 impl<'m> Builder<'m> {
-    pub(super) fn try_inline_array_hof(
+    pub(super) fn try_inline_hof(
         &mut self,
         recv: &TirExpr,
-        array: Value,
+        receiver: Value,
         op_id: u64,
         args: &[TirArg],
         ty: BackendTy,
@@ -84,10 +87,17 @@ impl<'m> Builder<'m> {
         if !self.inlining.is_empty() {
             return Ok(None);
         }
-        let BackendTy::Array(element_id) = recv.ty else {
-            return Ok(None);
-        };
-        if !self.tir.types.contains(element_id) {
+        let (element_id, key_id) =
+            if let BackendTy::Array(element) | BackendTy::Set(element) = recv.ty {
+                (element, None)
+            } else if let BackendTy::Map(key, value) = recv.ty {
+                (value, Some(key))
+            } else {
+                return Ok(None);
+            };
+        if !self.tir.types.contains(element_id)
+            || key_id.is_some_and(|key| !self.tir.types.contains(key))
+        {
             return Ok(None);
         }
         let expected_args = if matches!(shape, Shape::Fold) { 2 } else { 1 };
@@ -116,6 +126,16 @@ impl<'m> Builder<'m> {
             return Ok(None);
         }
         let element = self.tir.types.get(element_id);
+        let keys = key_id
+            .filter(|_| declared > 1)
+            .map(|key| self.snapshot(receiver, KnownOp::MapKeys, key));
+        let array = if key_id.is_some() {
+            self.snapshot(receiver, KnownOp::MapValues, element_id)
+        } else if let BackendTy::Set(_) = recv.ty {
+            self.snapshot(receiver, KnownOp::SetValues, element_id)
+        } else {
+            receiver
+        };
         self.inline_serial += 1;
         let base = self.inline_serial * SLOT_SPAN;
         let index = SsaVar::Local(base);
@@ -179,7 +199,20 @@ impl<'m> Builder<'m> {
         if matches!(shape, Shape::Fold) {
             call_args.push(self.load_var(result, ty)?);
         }
-        call_args.extend([item, at, array]);
+        let beside = if let (Some(keys), Some(key)) = (keys, key_id) {
+            self.emit(
+                SsaOp::ArrayGetIndex {
+                    object: keys,
+                    index: at,
+                },
+                self.tir.types.get(key),
+            )
+        } else if let BackendTy::Set(_) = recv.ty {
+            item
+        } else {
+            at
+        };
+        call_args.extend([item, beside, receiver]);
         call_args.truncate(declared);
         let call_args: Vec<Value> = call_args
             .into_iter()
@@ -274,6 +307,17 @@ impl<'m> Builder<'m> {
             }
         };
         Ok(Some(value))
+    }
+
+    fn snapshot(&mut self, collection: Value, of: KnownOp, element: vn_tir::TyId) -> Value {
+        self.emit(
+            SsaOp::CallNativeOp {
+                object: collection,
+                args: Vec::new(),
+                op_id: of.id(),
+            },
+            BackendTy::Array(element),
+        )
     }
 
     pub(super) fn callback_closure(&self, callee: &TirExpr) -> Option<KnownClosure> {

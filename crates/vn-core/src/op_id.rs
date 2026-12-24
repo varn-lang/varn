@@ -29,10 +29,15 @@ pub enum KnownOp {
     ArrayReserve,
     ArraySort,
     ArraySlice,
+    MapForEach,
+    MapKeys,
+    MapValues,
+    SetForEach,
+    SetValues,
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 25] = [
+    pub const ALL: [KnownOp; 30] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -58,6 +63,11 @@ impl KnownOp {
         KnownOp::ArrayReserve,
         KnownOp::ArraySort,
         KnownOp::ArraySlice,
+        KnownOp::MapForEach,
+        KnownOp::MapKeys,
+        KnownOp::MapValues,
+        KnownOp::SetForEach,
+        KnownOp::SetValues,
     ];
 
     pub const fn id(self) -> u64 {
@@ -94,6 +104,11 @@ impl KnownOp {
             KnownOp::ArrayReserve => (RuntimeKind::Array, crate::MemberKey::Reserve.name()),
             KnownOp::ArraySort => (RuntimeKind::Array, crate::MemberKey::Sort.name()),
             KnownOp::ArraySlice => (RuntimeKind::Array, crate::MemberKey::Slice.name()),
+            KnownOp::MapForEach => (RuntimeKind::Map, crate::MemberKey::ForEach.name()),
+            KnownOp::MapKeys => (RuntimeKind::Map, crate::MemberKey::Keys.name()),
+            KnownOp::MapValues => (RuntimeKind::Map, crate::MemberKey::Values.name()),
+            KnownOp::SetForEach => (RuntimeKind::Set, crate::MemberKey::ForEach.name()),
+            KnownOp::SetValues => (RuntimeKind::Set, crate::MemberKey::Values.name()),
         }
     }
 

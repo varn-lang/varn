@@ -135,7 +135,7 @@ impl<'m> Builder<'m> {
             ));
         }
         if let Resolution::NativeOp(op_id) = res
-            && let Some(v) = self.try_inline_array_hof(recv, r, *op_id, args, ty)?
+            && let Some(v) = self.try_inline_hof(recv, r, *op_id, args, ty)?
         {
             return Ok(v);
         }
