@@ -5,7 +5,7 @@ use super::structs::HeapInner;
 use crate::value::VmValue;
 use std::rc::Rc;
 use std::sync::Arc;
-use vn_types::RuntimeString;
+use vn_types::{RuntimeString, TextArg, TextSource};
 
 enum StrPart {
     Value(VmValue),
@@ -70,7 +70,7 @@ impl HeapInner {
 
     pub(crate) fn alloc_str_unshared(&mut self, s: &str) -> VmValue {
         if s.len() <= INLINE_STR_CAP {
-            return self.alloc_str_view(HeapStr::inline(s));
+            return self.alloc_inline_text(s);
         }
         self.alloc_str_view(HeapStr::shared(Arc::from(s)))
     }
@@ -81,9 +81,20 @@ impl HeapInner {
             return sso;
         }
         if s_ref.len() <= INLINE_STR_CAP {
-            return self.alloc_str_view(HeapStr::inline(s_ref));
+            return self.alloc_inline_text(s_ref);
         }
         self.alloc_str_view(HeapStr::shared(Arc::from(s_ref)))
+    }
+
+    fn alloc_inline_text(&mut self, text: &str) -> VmValue {
+        let cell = self.alloc(HeapObj::Str(HeapStr::inline_room(
+            text.len(),
+            text.is_ascii(),
+        )));
+        if let HeapObj::Str(HeapStr::Inline { bytes, .. }) = self.cells.get_mut(cell) {
+            bytes[..text.len()].copy_from_slice(text.as_bytes());
+        }
+        VmValue::from_heap(cell)
     }
 
     pub(crate) fn alloc_str_view(&mut self, hs: HeapStr) -> VmValue {
@@ -106,20 +117,17 @@ impl HeapInner {
 
     pub(crate) fn alloc_native_substr(
         &mut self,
-        base: &vn_types::marshal::VnStr,
+        base: &TextArg<'_>,
         start: usize,
         len: usize,
     ) -> VmValue {
         let whole = base.as_str();
         let start = start.min(whole.len());
         let len = len.min(whole.len() - start);
-        match base {
-            vn_types::marshal::VnStr::Shared(arc, ascii) => {
-                self.alloc_substr(arc, start, len, *ascii)
-            }
-            vn_types::marshal::VnStr::Sso { .. } => {
-                self.alloc_str_dynamic(&whole[start..start + len])
-            }
+        match base.source {
+            TextSource::Cell(cell) => self.alloc_str_view_of(VmValue::from_heap(cell), start, len),
+            TextSource::Copied(shared) => self.alloc_substr(shared, start, len, base.ascii),
+            TextSource::Short => self.alloc_str_dynamic(&whole[start..start + len]),
         }
     }
 
@@ -129,6 +137,15 @@ impl HeapInner {
         byte_start: usize,
         byte_len: usize,
     ) -> VmValue {
+        if v.is_heap()
+            && let Some(HeapObj::Str(held)) = self.get(v.as_heap())
+        {
+            let part = clamped(held.as_str(), byte_start, byte_len);
+            if part.len() <= INLINE_STR_CAP {
+                let part = unsafe { &*std::ptr::from_ref(part) };
+                return self.alloc_str_dynamic(part);
+            }
+        }
         let mut view = VmValue::null();
         self.str_views_of(v, &[(byte_start, byte_len)], |part| view = part);
         view

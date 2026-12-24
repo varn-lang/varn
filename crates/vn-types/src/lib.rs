@@ -31,7 +31,7 @@ pub use chunk::{
     PoolEntry, FIRST_RESUME, STATE_DONE, STATE_YIELDED,
 };
 pub use jit_fn::JitFn;
-pub use marshal::{FromVm, IntoVm, VnArray, VnStr};
+pub use marshal::{FromArg, FromVm, IntoVm, TextArg, TextSlot, TextSource, VnArray};
 pub use module_graph::{CompiledProgram, ImportResolution, ModuleDiagnostics, TestEntry};
 pub use native::{
     call_static_with, ArgType, EntryKind, NativeFn, NativeOpEntry, NativeOpTarget,

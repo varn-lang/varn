@@ -87,6 +87,15 @@ impl HeapStr {
     }
 
     #[inline]
+    pub(crate) fn inline_room(len: usize, ascii: bool) -> Self {
+        HeapStr::Inline {
+            len: len as u8,
+            ascii: std::cell::Cell::new(ascii_flag::known(ascii)),
+            bytes: [0u8; INLINE_STR_CAP],
+        }
+    }
+
+    #[inline]
     pub(crate) fn view(base: RuntimeString, start: usize, len: usize, ascii_known: bool) -> Self {
         debug_assert!(start <= base.len());
         debug_assert!(len <= base.len() - start);

@@ -3,7 +3,7 @@ use super::*;
 impl ExecCtx {
     pub(super) fn host_str_sub(
         &mut self,
-        base: &vn_types::marshal::VnStr,
+        base: &vn_types::TextArg<'_>,
         start: usize,
         len: usize,
     ) -> VmValue {

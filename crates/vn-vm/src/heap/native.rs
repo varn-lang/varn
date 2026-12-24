@@ -1,4 +1,5 @@
 use super::obj::HeapObj;
+use super::str::HeapStr;
 use super::structs::Heap;
 use crate::value::VmValue;
 use std::ops::{Deref, DerefMut};
@@ -133,22 +134,32 @@ impl NativeCtx for Heap {
         None
     }
 
-    fn str_shared_cached(&self, v: VmValue) -> Option<(std::sync::Arc<str>, bool)> {
-        if v.is_sso() {
-            let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
-            let text = v.sso_as_str(&mut buf);
-            let ascii = text.is_ascii();
-            return Some((std::sync::Arc::from(text), ascii));
+    fn text_arg<'a>(
+        &self,
+        arg: &'a VmValue,
+        slot: &'a mut vn_types::TextSlot,
+    ) -> Option<vn_types::TextArg<'a>> {
+        if !arg.is_heap() {
+            return None;
         }
-        if v.is_heap()
-            && let Some(HeapObj::Str(s)) = self.get(v.as_heap())
-        {
-            return Some((s.to_shared(), s.is_ascii()));
-        }
-        None
+        let cell = arg.as_heap();
+        let Some(HeapObj::Str(held)) = self.get(cell) else {
+            return None;
+        };
+        let ascii = held.is_ascii();
+        Some(match held {
+            HeapStr::Ext { .. } => slot.copy(held.to_shared(), ascii),
+            HeapStr::Shared(..) | HeapStr::Inline { .. } | HeapStr::View { .. } => {
+                vn_types::TextArg {
+                    text: unsafe { std::mem::transmute::<&str, &'a str>(held.as_str()) },
+                    ascii,
+                    source: vn_types::TextSource::Cell(cell),
+                }
+            }
+        })
     }
 
-    fn str_sub(&mut self, base: &vn_types::marshal::VnStr, start: usize, len: usize) -> VmValue {
+    fn str_sub(&mut self, base: &vn_types::TextArg<'_>, start: usize, len: usize) -> VmValue {
         self.deref_mut().alloc_native_substr(base, start, len)
     }
 

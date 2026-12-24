@@ -4,7 +4,7 @@ use syn::{Ident, Pat};
 
 use super::input::UserMember;
 use super::mapping::{
-    call_expr, field_kind_tokens, owned_ty, param_ty, receiver_mapped, ret_ty, Mapped,
+    call_expr, decode_arg, field_kind_tokens, param_ty, receiver_mapped, ret_ty, Mapped,
 };
 use super::sanitize;
 use crate::contract_members::Member;
@@ -137,16 +137,10 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
         Kind::Method | Kind::Getter => {
             let recv = receiver_mapped(prefix);
             let pty = param_ty(&recv);
-            let oty = owned_ty(&recv);
             let pat = names.next();
             sig_params.push(quote!(#pat: #pty));
             let b = format_ident!("__this");
-            decode.push(quote! {
-                let #b = <#oty as ::vn_types::marshal::FromVm>::from_vm(
-                    ctx,
-                    args.first().copied().unwrap_or(::vn_types::VmValue::null()),
-                )?;
-            });
+            decode.push(decode_arg(&b, &recv, &quote!(args.first())));
             call_args.push(call_expr(&b, &recv));
             arg_base = 1;
         }
@@ -203,14 +197,12 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
             call_args.push(quote!(#pname));
         } else {
             let pty = param_ty(&p.mapped);
-            let oty = owned_ty(&p.mapped);
             sig_params.push(quote!(#pat: #pty));
-            decode.push(quote! {
-                let #pname = <#oty as ::vn_types::marshal::FromVm>::from_vm(
-                    ctx,
-                    args.get(#arg_idx_expr).copied().unwrap_or(::vn_types::VmValue::null()),
-                )?;
-            });
+            decode.push(decode_arg(
+                &pname,
+                &p.mapped,
+                &quote!(args.get(#arg_idx_expr)),
+            ));
             call_args.push(call_expr(&pname, &p.mapped));
         }
     }

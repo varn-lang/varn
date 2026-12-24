@@ -1,6 +1,5 @@
 use vn_macros::natives;
 use vn_types::NativeError;
-use vn_types::VnStr;
 
 
 fn main_sep() -> char {
@@ -247,10 +246,6 @@ fn coded(code: &str, msg: impl std::fmt::Display) -> String {
     format!("{code}|{msg}")
 }
 
-fn owned(segments: &[VnStr]) -> Vec<String> {
-    segments.iter().map(|s| s.to_string()).collect()
-}
-
 natives! {
     sep() => main_sep().to_string(),
     delimiter() => {
@@ -265,9 +260,9 @@ natives! {
     basename(p, ext) => basename_inner(p, ext),
     extname(p) => extname_inner(p),
     isAbsolute(p) => is_absolute_inner(p),
-    join(segments) => join_inner(&owned(&segments), main_sep()),
+    join(segments) => join_inner(&segments, main_sep()),
     resolve(ctx, segments) => {
-        let segs = owned(&segments);
+        let segs = segments;
         let cwd = match ctx.fs_root() {
             Some(root) => root.to_string_lossy().into_owned(),
             None => std::env::current_dir()

@@ -65,11 +65,15 @@ impl NativeCtx for ExecCtx {
         self.heap.str_shared(v)
     }
 
-    fn str_shared_cached(&self, v: VmValue) -> Option<(std::sync::Arc<str>, bool)> {
-        self.heap.str_shared_cached(v)
+    fn text_arg<'a>(
+        &self,
+        arg: &'a VmValue,
+        slot: &'a mut vn_types::TextSlot,
+    ) -> Option<vn_types::TextArg<'a>> {
+        self.heap.text_arg(arg, slot)
     }
 
-    fn str_sub(&mut self, base: &vn_types::marshal::VnStr, start: usize, len: usize) -> VmValue {
+    fn str_sub(&mut self, base: &vn_types::TextArg<'_>, start: usize, len: usize) -> VmValue {
         self.host_str_sub(base, start, len)
     }
 

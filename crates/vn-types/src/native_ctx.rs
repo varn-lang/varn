@@ -120,13 +120,17 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         self.str_owned(v).map(std::sync::Arc::from)
     }
 
-    fn str_shared_cached(&self, v: VmValue) -> Option<(std::sync::Arc<str>, bool)> {
-        let shared = self.str_shared(v)?;
+    fn text_arg<'a>(
+        &self,
+        arg: &'a VmValue,
+        slot: &'a mut crate::marshal::TextSlot,
+    ) -> Option<crate::marshal::TextArg<'a>> {
+        let shared = self.str_shared(*arg)?;
         let ascii = shared.is_ascii();
-        Some((shared, ascii))
+        Some(slot.copy(shared, ascii))
     }
 
-    fn str_sub(&mut self, base: &crate::marshal::VnStr, start: usize, len: usize) -> VmValue {
+    fn str_sub(&mut self, base: &crate::marshal::TextArg<'_>, start: usize, len: usize) -> VmValue {
         let s = base.as_str();
         let start = start.min(s.len());
         let len = len.min(s.len() - start);

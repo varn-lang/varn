@@ -159,32 +159,89 @@ impl FromVm for String {
     }
 }
 
-pub enum VnStr {
-    Sso {
-        buf: [u8; crate::vm_value::SSO_MAX_LEN],
-        len: u8,
-        ascii: bool,
-    },
-    Shared(std::sync::Arc<str>, bool),
+#[derive(Default)]
+pub struct TextSlot {
+    short: [u8; crate::vm_value::SSO_MAX_LEN],
+    copied: Option<std::sync::Arc<str>>,
 }
 
-impl VnStr {
+impl TextSlot {
     #[inline]
-    pub fn as_str(&self) -> &str {
-        match self {
-            VnStr::Sso { buf, len, .. } => unsafe {
-                std::str::from_utf8_unchecked(&buf[..*len as usize])
-            },
-            VnStr::Shared(s, _) => s,
+    pub fn copy(&mut self, text: std::sync::Arc<str>, ascii: bool) -> TextArg<'_> {
+        let copied = self.copied.insert(text);
+        TextArg {
+            text: copied,
+            ascii,
+            source: TextSource::Copied(copied),
         }
+    }
+}
+
+pub struct TextArg<'a> {
+    pub text: &'a str,
+    pub ascii: bool,
+    pub source: TextSource<'a>,
+}
+
+#[derive(Clone, Copy)]
+pub enum TextSource<'a> {
+    Short,
+    Cell(crate::vm_value::HeapRef),
+    Copied(&'a std::sync::Arc<str>),
+}
+
+pub trait FromArg<'a>: Sized {
+    fn from_arg(
+        ctx: &dyn NativeCtx,
+        arg: &'a VmValue,
+        slot: &'a mut TextSlot,
+    ) -> Result<Self, NativeError>;
+}
+
+impl<'a> FromArg<'a> for TextArg<'a> {
+    #[inline]
+    fn from_arg(
+        ctx: &dyn NativeCtx,
+        arg: &'a VmValue,
+        slot: &'a mut TextSlot,
+    ) -> Result<Self, NativeError> {
+        if arg.is_sso() {
+            let text = arg.sso_as_str(&mut slot.short);
+            return Ok(TextArg {
+                text,
+                ascii: text.is_ascii(),
+                source: TextSource::Short,
+            });
+        }
+        ctx.text_arg(arg, slot)
+            .ok_or_else(|| NativeError::type_error(format!("expected str, got {arg:?}")))
+    }
+}
+
+impl<'a> FromArg<'a> for Option<TextArg<'a>> {
+    #[inline]
+    fn from_arg(
+        ctx: &dyn NativeCtx,
+        arg: &'a VmValue,
+        slot: &'a mut TextSlot,
+    ) -> Result<Self, NativeError> {
+        if arg.is_null() {
+            Ok(None)
+        } else {
+            TextArg::from_arg(ctx, arg, slot).map(Some)
+        }
+    }
+}
+
+impl<'a> TextArg<'a> {
+    #[inline]
+    pub fn as_str(&self) -> &'a str {
+        self.text
     }
 
     #[inline]
     pub fn is_ascii(&self) -> bool {
-        match self {
-            VnStr::Sso { ascii, .. } => *ascii,
-            VnStr::Shared(_, ascii) => *ascii,
-        }
+        self.ascii
     }
 
     #[inline]
@@ -198,7 +255,7 @@ impl VnStr {
     }
 }
 
-impl std::ops::Deref for VnStr {
+impl std::ops::Deref for TextArg<'_> {
     type Target = str;
     #[inline]
     fn deref(&self) -> &str {
@@ -206,24 +263,9 @@ impl std::ops::Deref for VnStr {
     }
 }
 
-impl std::fmt::Display for VnStr {
+impl std::fmt::Display for TextArg<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
-    }
-}
-
-impl FromVm for VnStr {
-    #[inline]
-    fn from_vm(ctx: &dyn NativeCtx, v: VmValue) -> Result<Self, NativeError> {
-        if v.is_sso() {
-            let mut buf = [0u8; crate::vm_value::SSO_MAX_LEN];
-            let len = v.sso_as_str(&mut buf).len() as u8;
-            let ascii = buf[..len as usize].is_ascii();
-            return Ok(VnStr::Sso { buf, len, ascii });
-        }
-        ctx.str_shared_cached(v)
-            .map(|(s, ascii)| VnStr::Shared(s, ascii))
-            .ok_or_else(|| NativeError::type_error(format!("expected str, got {v:?}")))
     }
 }
 

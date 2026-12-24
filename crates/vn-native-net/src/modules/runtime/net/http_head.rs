@@ -1,5 +1,5 @@
 use std::io::Write;
-use vn_types::{NativeCtx, NativeError, VmValue, VnStr};
+use vn_types::{NativeCtx, NativeError, VmValue};
 
 const FRAMING_HEADERS: [&str; 2] = ["content-length", "transfer-encoding"];
 const TOKEN_PUNCTUATION: &[u8] = b"!#$%&'*+-.^_`|~";
@@ -29,7 +29,7 @@ pub(super) fn encode_head(
     status: i64,
     status_text: &str,
     headers: VmValue,
-    cookies: Vec<VnStr>,
+    cookies: Vec<String>,
     framing: Framing,
 ) -> Result<Vec<u8>, NativeError> {
     if !(100..=999).contains(&status) {

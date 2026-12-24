@@ -121,7 +121,7 @@ pub(super) fn param_ty(m: &Mapped) -> TS2 {
         Mapped::Char => quote!(char),
         Mapped::Str => quote!(&str),
 
-        Mapped::StrRecv => quote!(&::vn_types::VnStr),
+        Mapped::StrRecv => quote!(&::vn_types::TextArg<'_>),
         Mapped::Array => quote!(::vn_types::VnArray),
         Mapped::List(element) => {
             let element = element_ty(element);
@@ -138,7 +138,7 @@ pub(super) fn param_ty(m: &Mapped) -> TS2 {
 
 pub(super) fn owned_ty(m: &Mapped) -> TS2 {
     match m {
-        Mapped::Str | Mapped::StrRecv => quote!(::vn_types::VnStr),
+        Mapped::Str | Mapped::StrRecv => quote!(::vn_types::TextArg<'_>),
         Mapped::Opt(inner) => {
             let i = owned_ty(inner);
             quote!(::core::option::Option<#i>)
@@ -152,6 +152,43 @@ pub(super) fn owned_ty(m: &Mapped) -> TS2 {
         | Mapped::List(_)
         | Mapped::Dynamic
         | Mapped::Void => param_ty(m),
+    }
+}
+
+pub(super) fn decode_arg(binding: &Ident, m: &Mapped, arg: &TS2) -> TS2 {
+    let owned = owned_ty(m);
+    if borrows_text(m) {
+        let slot = format_ident!("{}_slot", binding);
+        return quote! {
+            let mut #slot = ::vn_types::TextSlot::default();
+            let #binding = <#owned as ::vn_types::marshal::FromArg>::from_arg(
+                ctx,
+                #arg.unwrap_or(const { &::vn_types::VmValue::null() }),
+                &mut #slot,
+            )?;
+        };
+    }
+    quote! {
+        let #binding = <#owned as ::vn_types::marshal::FromVm>::from_vm(
+            ctx,
+            #arg.copied().unwrap_or(::vn_types::VmValue::null()),
+        )?;
+    }
+}
+
+fn borrows_text(m: &Mapped) -> bool {
+    match m {
+        Mapped::Str | Mapped::StrRecv => true,
+        Mapped::Opt(inner) => borrows_text(inner),
+        Mapped::Int
+        | Mapped::Float
+        | Mapped::Narrow(_)
+        | Mapped::Bool
+        | Mapped::Char
+        | Mapped::Array
+        | Mapped::List(_)
+        | Mapped::Dynamic
+        | Mapped::Void => false,
     }
 }
 
@@ -280,7 +317,7 @@ pub(super) fn default_value_token(m: &Mapped) -> TS2 {
 
 fn element_ty(m: &Mapped) -> TS2 {
     match m {
-        Mapped::Str | Mapped::StrRecv => quote!(::vn_types::VnStr),
+        Mapped::Str | Mapped::StrRecv => quote!(::std::string::String),
         Mapped::Int
         | Mapped::Float
         | Mapped::Narrow(_)
