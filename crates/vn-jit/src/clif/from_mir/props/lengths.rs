@@ -39,29 +39,6 @@ pub(crate) fn emit_array_length(
     Ok(Out::Native(b.block_params(merge)[0]))
 }
 
-pub(crate) fn emit_str_length(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &[Option<Value>],
-    operand: ValueId,
-) -> Result<Value, String> {
-    let (tag, payload) = boxed_parts(b, ctx, values, operand)?;
-    let ectx = exec_ctx(ctx);
-    let (landing, err_ret) = ctx.exits(b);
-    Ok(super::super::super::strings::str_length_boxed(
-        b,
-        ctx.cc,
-        ctx.helpers.str_length,
-        ectx,
-        ctx.helpers.jit_native_result_offset as i32,
-        ctx.helpers.jit_error_flag_offset as i32,
-        landing,
-        err_ret,
-        tag,
-        payload,
-    ))
-}
-
 pub(crate) fn emit_bytes_length(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

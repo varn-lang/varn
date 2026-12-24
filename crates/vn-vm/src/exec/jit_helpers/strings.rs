@@ -25,15 +25,8 @@ pub(crate) extern "C" fn jit_str_concat(
 }
 
 #[vn_macros::jit_slow(field = "str_length")]
-pub(crate) extern "C" fn jit_str_length(ctx: *mut ExecCtx, v_tag: u64, v_payload: u64) {
-    unsafe {
-        let ctx_ref = &mut *ctx;
-        let v = VmValue::from_raw_parts(v_tag, v_payload);
-        match ctx_ref.exec_str_length(v) {
-            Ok(len) => ctx_ref.jit.native_result = len,
-            Err(e) => jit_propagate_error(ctx_ref, e),
-        }
-    }
+pub(crate) extern "C" fn jit_str_length(ctx: *mut ExecCtx, v_tag: u64, v_payload: u64) -> i64 {
+    unsafe { (*ctx).str_length(VmValue::from_raw_parts(v_tag, v_payload)) }
 }
 
 #[inline(always)]

@@ -360,8 +360,7 @@ pub(super) fn emit(
         let boxed = props::emit_bytes_length(b, ctx, values, *operand)?;
         Out::Native(unbox_int(b, boxed))
     } else if let SsaOp::StrLength { operand } = op {
-        let boxed = props::emit_str_length(b, ctx, values, *operand)?;
-        Out::Native(unbox_int(b, boxed))
+        Out::Native(super::text::emit_length(b, ctx, values, *operand)?)
     } else if let SsaOp::IsNull { operand } = op {
         let a = load_value(b, ctx, values, *operand)?;
         let (tag, _) = b.ins().isplit(a);

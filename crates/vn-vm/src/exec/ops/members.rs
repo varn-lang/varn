@@ -30,21 +30,14 @@ impl ExecCtx {
         crate::exec::collections::array_extend(arr, src, &mut self.heap)
     }
 
-    pub fn exec_str_length(&mut self, v: VmValue) -> VmResult<VmValue> {
-        if v.is_sso() {
-            return Ok(VmValue::from_int(v.sso_char_len() as i64));
+    pub fn str_length(&self, text: VmValue) -> i64 {
+        if text.is_sso() {
+            return text.sso_char_len() as i64;
         }
-        if v.is_heap()
-            && let Some(HeapObj::Str(s)) = self.heap.get(v.as_heap())
-        {
-            let len = if s.is_ascii() {
-                s.len()
-            } else {
-                s.chars().count()
-            };
-            return Ok(VmValue::from_int(len as i64));
+        match text.is_heap().then(|| self.heap.get(text.as_heap())) {
+            Some(Some(HeapObj::Str(s))) => s.char_len() as i64,
+            Some(_) | None => 0,
         }
-        Ok(VmValue::from_int(0))
     }
 
     pub fn exec_str_slice(&mut self, s: VmValue, idx: VmValue) -> VmResult<VmValue> {

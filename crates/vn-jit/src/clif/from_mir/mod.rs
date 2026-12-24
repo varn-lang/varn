@@ -33,6 +33,7 @@ mod setup;
 mod stack_exit;
 mod store;
 mod term;
+mod text;
 mod try_stacks;
 mod u64_ops;
 

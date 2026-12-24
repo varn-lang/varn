@@ -1,9 +1,7 @@
-use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
-use super::super::super::emit::box_int;
-use super::super::{heap, Ctx};
+use super::super::{heap, text, Ctx};
 use super::invoke::boxed_window;
 use super::method::probe::str_probe;
 use vn_core::intrinsic_ops::StrProbe;
@@ -32,24 +30,14 @@ pub(crate) fn emit_call_native_op(
         return emit_generator_resume(b, ctx, receiver);
     }
     if args.len() == 1 && op_id == vn_core::op_id::KnownOp::StrCharCodeAt.id() {
-        let (recv_tag, recv_payload) = b.ins().isplit(receiver);
-        let (pos_tag, pos_payload) = heap::boxed_parts(b, ctx, values, args[0])?;
-        return emit_char_code_at(b, ctx, recv_tag, recv_payload, pos_tag, pos_payload);
+        let receiver = b.ins().isplit(receiver);
+        let at = heap::boxed_parts(b, ctx, values, args[0])?;
+        return text::emit_char_code_at(b, ctx, receiver, at);
     }
     if args.len() == 1 && op_id == vn_core::runtime_ops::RuntimeOp::StrIndex.id() {
-        let (recv_tag, recv_payload) = b.ins().isplit(receiver);
-        let (pos_tag, pos_payload) = heap::boxed_parts(b, ctx, values, args[0])?;
-        crate::clif::from_mir::exceptions::call_checked(
-            b,
-            ctx,
-            ctx.helpers.str_char_at,
-            &[frame.exec_ctx, recv_tag, recv_payload, pos_tag, pos_payload],
-        )?;
-        return Ok(crate::clif::emit::load_native_result(
-            b,
-            ctx.helpers,
-            frame.exec_ctx,
-        ));
+        let receiver = b.ins().isplit(receiver);
+        let at = heap::boxed_parts(b, ctx, values, args[0])?;
+        return text::emit_char_at(b, ctx, receiver, at);
     }
     if let Some(probe) = probe_of(op_id).filter(|_| args.len() == 1) {
         let receiver = b.ins().isplit(receiver);

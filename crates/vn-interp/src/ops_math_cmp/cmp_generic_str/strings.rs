@@ -40,8 +40,8 @@ pub(crate) fn exec_str_op(
             let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;
             let v = cx.stack.box_reg(base, src);
-            let r = cx.exec_str_length(v)?;
-            cx.stack.unbox_into_reg(base, first_reg, r)?;
+            let length = vn_vm::VmValue::from_int(cx.str_length(v));
+            cx.stack.unbox_into_reg(base, first_reg, length)?;
         }
         OpCode::StrSlice => {
             let w1 = vn_vm::exec::fetch::peek_word(code, *ip);

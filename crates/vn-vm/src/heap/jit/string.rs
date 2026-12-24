@@ -96,12 +96,77 @@ impl Heap {
         assert_eq!(flag_byte(yes_origin), ascii_flag::YES);
         assert_eq!(flag_byte(no_origin), ascii_flag::NO);
 
+        let offset_in =
+            |field: *const u8, whole: &HeapStr| field as usize - whole as *const HeapStr as usize;
+        let HeapStr::Inline { len, ascii, bytes } = &inline_probe else {
+            unreachable!("HeapStr::inline builds the Inline variant")
+        };
+        let inline_len_off = offset_in(std::ptr::from_ref(len), &inline_probe);
+        let inline_ascii_off = offset_in(ascii.as_ptr(), &inline_probe);
+        let inline_bytes_off = offset_in(bytes.as_ptr(), &inline_probe);
+        let HeapStr::View {
+            base: view_text,
+            start,
+            len,
+            ascii,
+        } = &view_probe
+        else {
+            unreachable!("HeapStr::view builds the View variant")
+        };
+        let view_base_off = offset_in(std::ptr::from_ref(view_text).cast(), &view_probe);
+        let view_start_off = offset_in(std::ptr::from_ref(start).cast(), &view_probe);
+        let view_len_off = offset_in(std::ptr::from_ref(len).cast(), &view_probe);
+        let view_ascii_off = offset_in(ascii.as_ptr(), &view_probe);
+        let view_arc =
+            unsafe { *((&raw const view_probe as usize + view_base_off) as *const usize) };
+        assert_eq!(
+            view_arc + data_off,
+            view_text.as_ptr() as usize,
+            "View Arc pointer probe failed (fat pointer order)"
+        );
+        assert_ne!(
+            first_byte(&inline_probe),
+            first_byte(&view_probe),
+            "HeapStr::Inline shares a discriminant with View"
+        );
+        assert_ne!(
+            first_byte(&ext_probe),
+            first_byte(&view_probe),
+            "HeapStr::Ext shares a discriminant with View"
+        );
+        assert_ne!(
+            first_byte(&ext_probe),
+            first_byte(&inline_probe),
+            "HeapStr::Ext shares a discriminant with Inline"
+        );
+        assert!(
+            [
+                inline_len_off,
+                inline_ascii_off,
+                inline_bytes_off,
+                view_ascii_off
+            ]
+            .iter()
+            .all(|&off| off != 0),
+            "a HeapStr field sits where the discriminant is read"
+        );
+
         vn_jit_image::JitStrLayout {
             shared_disc,
             shared_arc_off: arc_off,
             shared_ascii_off: ascii_off,
             arc_data_off: data_off,
+            inline_disc: first_byte(&inline_probe) as usize,
+            inline_len_off,
+            inline_ascii_off,
+            inline_bytes_off,
+            view_disc: first_byte(&view_probe) as usize,
+            view_base_off,
+            view_start_off,
+            view_len_off,
+            view_ascii_off,
             ascii_yes: ascii_flag::YES as usize,
+            ascii_mask: !ascii_flag::INTERNED_BIT as usize,
         }
     }
 }

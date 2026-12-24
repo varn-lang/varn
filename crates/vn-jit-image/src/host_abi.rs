@@ -1,6 +1,6 @@
 use vn_types::{NativeOpTarget, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 32;
+pub const JIT_HELPERS_VERSION: u32 = 33;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
@@ -152,7 +152,17 @@ pub struct JitStrLayout {
     pub shared_arc_off: usize,
     pub shared_ascii_off: usize,
     pub arc_data_off: usize,
+    pub inline_disc: usize,
+    pub inline_len_off: usize,
+    pub inline_ascii_off: usize,
+    pub inline_bytes_off: usize,
+    pub view_disc: usize,
+    pub view_base_off: usize,
+    pub view_start_off: usize,
+    pub view_len_off: usize,
+    pub view_ascii_off: usize,
     pub ascii_yes: usize,
+    pub ascii_mask: usize,
 }
 
 #[derive(Debug, Clone, Copy)]

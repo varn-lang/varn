@@ -1,0 +1,153 @@
+import { describe, it, expect } from "std:test";
+
+const PLAIN = "the quick brown fox jumps over the lazy dog";
+
+function codes(text: str): int {
+    let sum = 0;
+    for(let i = 0; i < text.length; i++) {
+        sum = sum + text.charCodeAt(i) * (i + 1);
+    }
+    return sum;
+}
+
+function rebuilt(text: str): str {
+    let out = "";
+    for(let i = 0; i < text.length; i++) {
+        out = out + text[i];
+    }
+    return out;
+}
+
+function count(text: str, wanted: str): int {
+    let found = 0;
+    for(let i = 0; i < text.length; i++) {
+        if(text[i] == wanted) {
+            found = found + 1;
+        }
+    }
+    return found;
+}
+
+function countGlobal(): int {
+    let found = 0;
+    for(let i = 0; i < PLAIN.length; i++) {
+        if(PLAIN[i] == "o") {
+            found = found + 1;
+        }
+    }
+    return found;
+}
+
+function joined(parts: int): str {
+    let text = "";
+    for(let i = 0; i < parts; i++) {
+        text = text + "abcdefg";
+    }
+    return text;
+}
+
+function failure(text: str, at: int): str {
+    try {
+        return text[at];
+    } catch (e) {
+        return "outside";
+    }
+}
+
+function codeFailure(text: str, at: int): int {
+    try {
+        return text.charCodeAt(at);
+    } catch (e) {
+        return -1;
+    }
+}
+
+let grown = "x";
+function growing(): int {
+    let seen = 0;
+    for(let i = 0; i < grown.length; i++) {
+        if(i < 50) {
+            grown = grown + "y";
+        }
+        seen = seen + grown.charCodeAt(i);
+    }
+    return seen;
+}
+
+const short = "hola";
+const fourteen = "abcdefghijklmn";
+const inline = `${short}-${fourteen}-${short}`;
+const long = PLAIN + " " + PLAIN;
+const view = long.slice(4, 60);
+const piece = "uno,dos y algo mas largo que catorce,tres".split(",")[1];
+const accents = "canción de otoño, ¡qué fácil!";
+const shortAccents = "ñandú";
+const emoji = "a😀b😀c texto largo para salir del corto";
+
+await describe("a text is read by position", async () => {
+    await it("in every way it can be stored", async () => {
+        for(let round = 0; round < 300; round++) {
+            for(const text of [
+                "",
+                short,
+                fourteen,
+                inline,
+                PLAIN,
+                long,
+                view,
+                piece,
+                joined(9),
+                accents,
+                shortAccents,
+                emoji,
+            ]) {
+                expect(rebuilt(text)).toBe(text);
+            }
+        }
+    });
+
+    await it("counts characters and not bytes", async () => {
+        for(let round = 0; round < 300; round++) {
+            expect(accents.length).toBe(29);
+            expect(shortAccents.length).toBe(5);
+            expect(emoji.length).toBe(38);
+            expect(view.length).toBe(56);
+            expect(inline.length).toBe(24);
+            expect(joined(9).length).toBe(63);
+        }
+    });
+
+    await it("gives the code of each character", async () => {
+        for(let round = 0; round < 300; round++) {
+            expect(codes("abc")).toBe(97 + 98 * 2 + 99 * 3);
+            expect(codes("ñ")).toBe(241);
+            expect(codes("a😀")).toBe(97 + 128512 * 2);
+            expect(codes("abcdefghijklmnopq")).toBe(16473);
+        }
+    });
+
+    await it("finds a character in a local and in a module text", async () => {
+        for(let round = 0; round < 300; round++) {
+            expect(count(PLAIN, "o")).toBe(4);
+            expect(count(accents, "ó")).toBe(1);
+            expect(count(emoji, "😀")).toBe(2);
+            expect(countGlobal()).toBe(4);
+        }
+    });
+
+    await it("outside of it is an error", async () => {
+        for(let round = 0; round < 300; round++) {
+            for(const text of [short, inline, PLAIN, view, accents]) {
+                expect(failure(text, text.length)).toBe("outside");
+                expect(failure(text, -1)).toBe("outside");
+                expect(codeFailure(text, text.length)).toBe(-1);
+                expect(codeFailure(text, -1)).toBe(-1);
+                expect(failure(text, text.length - 1) != "outside").toBe(true);
+            }
+        }
+    });
+
+    await it("a module text that changes in the loop is read again", async () => {
+        expect(growing()).toBe(120 + 121 * 50);
+    });
+});
