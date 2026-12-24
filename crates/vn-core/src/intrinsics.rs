@@ -72,6 +72,7 @@ crate::named_enum! {
         FindIndex => "findIndex",
         Reserve => "reserve",
         Sort => "sort",
+        ToSorted => "toSorted",
     }
 }
 

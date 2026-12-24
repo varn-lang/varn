@@ -28,6 +28,7 @@ pub enum KnownOp {
     ArrayFindIndex,
     ArrayReserve,
     ArraySort,
+    ArrayToSorted,
     ArraySlice,
     MapForEach,
     MapKeys,
@@ -37,7 +38,7 @@ pub enum KnownOp {
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 30] = [
+    pub const ALL: [KnownOp; 31] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -62,6 +63,7 @@ impl KnownOp {
         KnownOp::ArrayFindIndex,
         KnownOp::ArrayReserve,
         KnownOp::ArraySort,
+        KnownOp::ArrayToSorted,
         KnownOp::ArraySlice,
         KnownOp::MapForEach,
         KnownOp::MapKeys,
@@ -103,6 +105,7 @@ impl KnownOp {
             KnownOp::ArrayFindIndex => (RuntimeKind::Array, crate::MemberKey::FindIndex.name()),
             KnownOp::ArrayReserve => (RuntimeKind::Array, crate::MemberKey::Reserve.name()),
             KnownOp::ArraySort => (RuntimeKind::Array, crate::MemberKey::Sort.name()),
+            KnownOp::ArrayToSorted => (RuntimeKind::Array, crate::MemberKey::ToSorted.name()),
             KnownOp::ArraySlice => (RuntimeKind::Array, crate::MemberKey::Slice.name()),
             KnownOp::MapForEach => (RuntimeKind::Map, crate::MemberKey::ForEach.name()),
             KnownOp::MapKeys => (RuntimeKind::Map, crate::MemberKey::Keys.name()),
@@ -142,6 +145,7 @@ impl KnownOp {
             | KnownOp::ArrayFind
             | KnownOp::ArrayFindIndex
             | KnownOp::ArraySort
+            | KnownOp::ArrayToSorted
             | KnownOp::MapForEach
             | KnownOp::SetForEach => true,
         }

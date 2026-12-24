@@ -6,6 +6,7 @@ use vn_tir::{BackendTy, TirArg, TirExpr};
 use vn_types::ssa::{SsaBinOp, SsaOp};
 
 const SLOT_SPAN: u32 = 1024;
+const INSERTION_RUN: i64 = 8;
 
 struct SortVars {
     width: SsaVar,
@@ -17,17 +18,25 @@ struct SortVars {
     dst: SsaVar,
     flipped: SsaVar,
     copy: SsaVar,
+    next: SsaVar,
+    hole: SsaVar,
+}
+
+struct Comparator<'t> {
+    closure: super::context::KnownClosure,
+    params: &'t [BackendTy],
 }
 
 impl<'m> Builder<'m> {
     pub(super) fn try_inline_array_sort(
         &mut self,
         recv: &TirExpr,
-        array: Value,
+        source: Value,
         op_id: u64,
         args: &[TirArg],
     ) -> Result<Option<Value>> {
-        if op_id != KnownOp::ArraySort.id() || !self.inlining.is_empty() {
+        let copies = op_id == KnownOp::ArrayToSorted.id();
+        if !(copies || op_id == KnownOp::ArraySort.id()) || !self.inlining.is_empty() {
             return Ok(None);
         }
         let BackendTy::Array(element_id) = recv.ty else {
@@ -50,6 +59,10 @@ impl<'m> Builder<'m> {
             return Ok(None);
         }
         let element = self.tir.types.get(element_id);
+        let comparator = Comparator {
+            closure: comparator,
+            params: &tf.params,
+        };
 
         self.inline_serial += 1;
         let base = self.inline_serial * SLOT_SPAN;
@@ -63,36 +76,35 @@ impl<'m> Builder<'m> {
             dst: SsaVar::Local(base + 6),
             flipped: SsaVar::Local(base + 7),
             copy: SsaVar::Local(base + 8),
+            next: SsaVar::Local(base + 9),
+            hole: SsaVar::Local(base + 10),
         };
         for var in [
-            vars.width, vars.lo, vars.left, vars.right, vars.out, vars.copy,
+            vars.width, vars.lo, vars.left, vars.right, vars.out, vars.copy, vars.next, vars.hole,
         ] {
             self.var_ty.insert(var, BackendTy::INT);
         }
         self.var_ty.insert(vars.flipped, BackendTy::Bool);
 
-        let length = self.emit(SsaOp::ArrayLength { operand: array }, BackendTy::INT);
-        let two = self.int_value(2);
-        let enough = self.compare(SsaBinOp::IntGe, length, two);
+        let length = self.emit(SsaOp::ArrayLength { operand: source }, BackendTy::INT);
+        let array = if copies {
+            self.whole_slice(source, length, recv.ty)
+        } else {
+            source
+        };
+        self.insertion_runs(&vars, array, length, element, &comparator)?;
+        let run = self.int_value(INSERTION_RUN);
+        let enough = self.compare(SsaBinOp::IntGt, length, run);
         let work = self.new_block();
         let done = self.new_block();
         self.branch(enough, work, done);
         self.seal_block(work);
         self.current = work;
 
-        let zero = self.int_value(0);
-        let scratch = self.emit(
-            SsaOp::CallNativeOp {
-                object: array,
-                args: vec![zero, length],
-                op_id: KnownOp::ArraySlice.id(),
-            },
-            recv.ty,
-        );
+        let scratch = self.whole_slice(array, length, recv.ty);
         self.store_var(vars.src, array);
         self.store_var(vars.dst, scratch);
-        let one = self.int_value(1);
-        self.store_var(vars.width, one);
+        self.store_var(vars.width, run);
         let no = self.emit(SsaOp::ConstBool(false), BackendTy::Bool);
         self.store_var(vars.flipped, no);
 
@@ -167,20 +179,7 @@ impl<'m> Builder<'m> {
             },
             element,
         );
-        let args = [a, b]
-            .into_iter()
-            .zip(&tf.params)
-            .map(|(value, param)| self.coerce(value, *param))
-            .collect();
-        let order = self.inline_lowered_body(
-            comparator.func,
-            args,
-            BackendTy::INT,
-            None,
-            Some(comparator.upvalues),
-        )?;
-        let zero = self.int_value(0);
-        let right_first = self.compare(SsaBinOp::IntGt, order, zero);
+        let right_first = self.goes_after(&comparator, a, b)?;
         self.branch(right_first, take_right, take_left);
         self.seal_block(take_left);
         self.seal_block(take_right);
@@ -282,6 +281,117 @@ impl<'m> Builder<'m> {
         self.seal_block(done);
         self.current = done;
         Ok(Some(array))
+    }
+
+    fn whole_slice(&mut self, array: Value, length: Value, ty: BackendTy) -> Value {
+        let zero = self.int_value(0);
+        self.emit(
+            SsaOp::CallNativeOp {
+                object: array,
+                args: vec![zero, length],
+                op_id: KnownOp::ArraySlice.id(),
+            },
+            ty,
+        )
+    }
+
+    fn goes_after(&mut self, comparator: &Comparator, a: Value, b: Value) -> Result<Value> {
+        let args = [a, b]
+            .into_iter()
+            .zip(comparator.params)
+            .map(|(value, param)| self.coerce(value, *param))
+            .collect();
+        let order = self.inline_lowered_body(
+            comparator.closure.func,
+            args,
+            BackendTy::INT,
+            None,
+            Some(comparator.closure.upvalues.clone()),
+        )?;
+        let zero = self.int_value(0);
+        Ok(self.compare(SsaBinOp::IntGt, order, zero))
+    }
+
+    fn insertion_runs(
+        &mut self,
+        vars: &SortVars,
+        array: Value,
+        length: Value,
+        element: BackendTy,
+        comparator: &Comparator,
+    ) -> Result<()> {
+        let one = self.int_value(1);
+        self.store_var(vars.next, one);
+        let items_head = self.loop_head();
+        let next = self.load_var(vars.next, BackendTy::INT)?;
+        let more_items = self.compare(SsaBinOp::IntLt, next, length);
+        let item_body = self.new_block();
+        let items_done = self.new_block();
+        self.branch(more_items, item_body, items_done);
+        self.seal_block(item_body);
+        self.current = item_body;
+
+        let run_mask = self.int_value(!(INSERTION_RUN - 1));
+        let run_start = self.int_binary(SsaBinOp::IntAnd, next, run_mask);
+        let item = self.emit(
+            SsaOp::ArrayGetIndex {
+                object: array,
+                index: next,
+            },
+            element,
+        );
+        self.store_var(vars.hole, next);
+
+        let shift_head = self.loop_head();
+        let hole = self.load_var(vars.hole, BackendTy::INT)?;
+        let has_previous = self.compare(SsaBinOp::IntGt, hole, run_start);
+        let ask = self.new_block();
+        let shift = self.new_block();
+        let placed = self.new_block();
+        self.branch(has_previous, ask, placed);
+        self.seal_block(ask);
+        self.current = ask;
+        let hole = self.load_var(vars.hole, BackendTy::INT)?;
+        let one = self.int_value(1);
+        let before = self.int_binary(SsaBinOp::IntSub, hole, one);
+        let previous = self.emit(
+            SsaOp::ArrayGetIndex {
+                object: array,
+                index: before,
+            },
+            element,
+        );
+        let out_of_order = self.goes_after(comparator, previous, item)?;
+        self.branch(out_of_order, shift, placed);
+        self.seal_block(shift);
+        self.seal_block(placed);
+        self.current = shift;
+        self.emit_effect(SsaOp::ArraySetIndex {
+            object: array,
+            index: hole,
+            value: previous,
+        });
+        self.emit_effect(SsaOp::ArraySetIndex {
+            object: array,
+            index: before,
+            value: item,
+        });
+        self.store_var(vars.hole, before);
+        let from = self.current;
+        self.jump(shift_head, from);
+        self.seal_block(shift_head);
+
+        self.current = placed;
+        let next = self.load_var(vars.next, BackendTy::INT)?;
+        let one = self.int_value(1);
+        let advanced = self.int_binary(SsaBinOp::IntAdd, next, one);
+        self.store_var(vars.next, advanced);
+        let from = self.current;
+        self.jump(items_head, from);
+        self.seal_block(items_head);
+        self.seal_block(items_done);
+        self.current = items_done;
+        Ok(())
     }
 
     fn move_item(

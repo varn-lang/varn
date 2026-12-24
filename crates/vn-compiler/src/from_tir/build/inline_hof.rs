@@ -51,6 +51,7 @@ impl Shape {
             | KnownOp::SetNew
             | KnownOp::ArrayReserve
             | KnownOp::ArraySort
+            | KnownOp::ArrayToSorted
             | KnownOp::ArraySlice
             | KnownOp::MapKeys
             | KnownOp::MapValues
