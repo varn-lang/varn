@@ -10,11 +10,18 @@ pub mod fixed_fields;
 pub mod generator;
 pub mod licm;
 pub mod monomorphize;
+mod promote_captured;
 pub mod redundant_guards;
 
 use crate::ssa::ir::SsaFunc;
 
-pub fn optimize(func: &mut SsaFunc) -> Result<(), crate::OptError> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Homes {
+    Observed,
+    OnlyShared,
+}
+
+pub fn optimize(func: &mut SsaFunc, homes: Homes) -> Result<(), crate::OptError> {
     let mut iterations = 0;
     loop {
         let mut changed = false;
@@ -38,6 +45,10 @@ pub fn optimize(func: &mut SsaFunc) -> Result<(), crate::OptError> {
         changed |= dce::run(func);
 
         changed |= cfg::simplify_and_compact(func)?;
+
+        if homes == Homes::OnlyShared {
+            changed |= promote_captured::run(func);
+        }
 
         if !changed || iterations >= 100 {
             break;

@@ -4,6 +4,7 @@ use std::time::Duration;
 use vn_tir::{TirFunction, TirModule};
 use vn_types::chunk::{FunctionProto, LocalDebug, LocalPlace};
 
+use crate::passes::Homes;
 use crate::ssa::emit::{emit_function_meta, slot_kind_of, FnMeta};
 use crate::OptError;
 
@@ -137,10 +138,14 @@ fn compile_one(
         build_function(tir, f, self_fn, scope.lines, scope.mode)?
     };
     crate::ssa::verify::recompute_preds(&mut ssa);
-    if scope.mode == CompileMode::Optimized {
-        crate::passes::dce::drop_unread_recoveries(&mut ssa);
-    }
-    crate::passes::optimize(&mut ssa)?;
+    let homes = match scope.mode {
+        CompileMode::Optimized => {
+            crate::passes::dce::drop_unread_recoveries(&mut ssa);
+            Homes::OnlyShared
+        }
+        CompileMode::Debuggable => Homes::Observed,
+    };
+    crate::passes::optimize(&mut ssa, homes)?;
     let state_size = crate::passes::generator::run(&mut ssa)?;
     crate::passes::await_split::run(&mut ssa)?;
     crate::ssa::verify::recompute_preds(&mut ssa);
