@@ -112,6 +112,41 @@ impl KnownOp {
         }
     }
 
+    pub const fn calls_back(self) -> bool {
+        match self {
+            KnownOp::ArrayPush
+            | KnownOp::IntToString
+            | KnownOp::StrStartsWith
+            | KnownOp::StrEndsWith
+            | KnownOp::StrSlice
+            | KnownOp::StrIndexOf
+            | KnownOp::StrIncludes
+            | KnownOp::StrSplit
+            | KnownOp::StrSubstring
+            | KnownOp::StrCharCodeAt
+            | KnownOp::ArrayReserve
+            | KnownOp::ArraySlice
+            | KnownOp::MapKeys
+            | KnownOp::MapValues
+            | KnownOp::SetValues => false,
+            KnownOp::GeneratorResume
+            | KnownOp::ArrayNew
+            | KnownOp::MapNew
+            | KnownOp::SetNew
+            | KnownOp::ArrayMap
+            | KnownOp::ArrayFilter
+            | KnownOp::ArrayReduce
+            | KnownOp::ArrayForEach
+            | KnownOp::ArrayEvery
+            | KnownOp::ArraySome
+            | KnownOp::ArrayFind
+            | KnownOp::ArrayFindIndex
+            | KnownOp::ArraySort
+            | KnownOp::MapForEach
+            | KnownOp::SetForEach => true,
+        }
+    }
+
     pub fn of_id(id: u64) -> Option<KnownOp> {
         KnownOp::ALL.into_iter().find(|op| op.id() == id)
     }

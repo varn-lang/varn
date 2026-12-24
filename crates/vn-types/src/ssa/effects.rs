@@ -1,4 +1,6 @@
 use super::{SsaBinOp, SsaOp, SsaUnOp};
+use vn_core::op_id::KnownOp;
+use vn_core::runtime_ops::RuntimeOp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Views {
@@ -64,6 +66,9 @@ impl SsaOp {
             | SsaOp::IsArray { .. }
             | SsaOp::GetEnumTag { .. }
             | SsaOp::GetEnumName { .. } => Effects::new(true, true, Views::Lost, false),
+            SsaOp::CallNativeOp { op_id, .. } => {
+                Effects::new(false, !may_call_back(*op_id), Views::Lost, false)
+            }
             SsaOp::SelfCall { .. }
             | SsaOp::Call { .. }
             | SsaOp::CallDirect { .. }
@@ -84,7 +89,6 @@ impl SsaOp {
             | SsaOp::SetIndex { .. }
             | SsaOp::MethodCall { .. }
             | SsaOp::InvokeSlot { .. }
-            | SsaOp::CallNativeOp { .. }
             | SsaOp::ArrayPush { .. }
             | SsaOp::MakeClass { .. }
             | SsaOp::FreezeClass { .. }
@@ -142,6 +146,16 @@ impl SsaOp {
             SsaOp::SetFixedField { .. } => Effects::new(false, true, Views::Lost, true),
         }
     }
+}
+
+fn may_call_back(op_id: u64) -> bool {
+    if [RuntimeOp::StrIndex, RuntimeOp::Stamp]
+        .iter()
+        .any(|op| op.id() == op_id)
+    {
+        return false;
+    }
+    KnownOp::of_id(op_id).is_none_or(KnownOp::calls_back)
 }
 
 fn binary(op: SsaBinOp) -> Effects {
