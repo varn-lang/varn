@@ -19,7 +19,7 @@ pub(crate) fn parse_into(
         .str_val(text)
         .ok_or_else(|| mismatch("parse: expected a string".to_string()))?;
     let descriptor = parse_descriptor(desc)?;
-    let row = if let TypeDesc::Array(row) = &*descriptor {
+    let row = if let TypeDesc::Array(row) = descriptor {
         Some(&**row)
     } else {
         None
@@ -27,7 +27,7 @@ pub(crate) fn parse_into(
     let rows = read_rows(ctx, &source, syntax, row)
         .map_err(|e| NativeError::std(StdErrorClass::Parse, e))?;
     if rows.proven {
-        ctx.born(rows.value, &descriptor);
+        crate::exec::reified::born(&ctx.heap, rows.value, descriptor, None);
         return Ok(rows.value);
     }
     decode(&mut ctx.heap, ctx.jit.stack_floor, rows.value, desc)
@@ -57,7 +57,7 @@ impl CellRead {
         nullable: false,
     };
 
-    fn of(desc: &TypeDesc) -> CellRead {
+    fn of(desc: &'static TypeDesc) -> CellRead {
         let cell = match desc.peeled() {
             TypeDesc::Nullable(inner) => {
                 return CellRead {
@@ -100,7 +100,7 @@ impl CellRead {
         }
     }
 
-    pub(super) fn positional(row: Option<&TypeDesc>, column: usize) -> CellRead {
+    pub(super) fn positional(row: Option<&'static TypeDesc>, column: usize) -> CellRead {
         match row {
             Some(TypeDesc::Array(element)) => CellRead::of(element),
             Some(TypeDesc::Tuple(slots)) => {
@@ -172,7 +172,7 @@ pub(super) struct Columns {
 impl Columns {
     pub(super) fn of<S: AsRef<str>>(
         ctx: &mut ExecCtx,
-        row: Option<&TypeDesc>,
+        row: Option<&'static TypeDesc>,
         header: &[S],
     ) -> Columns {
         match row {
@@ -190,8 +190,8 @@ impl Columns {
 
     fn record_of<S: AsRef<str>>(
         ctx: &mut ExecCtx,
-        desc: &TypeDesc,
-        fields: &[FieldDesc],
+        desc: &'static TypeDesc,
+        fields: &'static [FieldDesc],
         header: &[S],
     ) -> Columns {
         let slots: Vec<Option<usize>> = header

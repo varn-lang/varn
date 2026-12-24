@@ -77,6 +77,7 @@ struct TypeTable {
     by_spelling: FxHashMap<String, u32>,
     distinct: Vec<std::rc::Rc<vn_core::TypeDesc>>,
     homes: FxHashMap<(Box<str>, Box<str>), u32>,
+    identities: FxHashMap<*const vn_core::TypeDesc, u32>,
 }
 
 impl TypeTable {
@@ -147,6 +148,17 @@ impl HeapInner {
 
     pub(crate) fn intern_type(&self, canonical: vn_core::TypeDesc) -> u32 {
         self.types.borrow_mut().intern(canonical)
+    }
+
+    #[inline]
+    pub(crate) fn identity_of(&self, desc: &'static vn_core::TypeDesc) -> Option<u32> {
+        let at = std::ptr::from_ref(desc);
+        self.types.borrow().identities.get(&at).copied()
+    }
+
+    pub(crate) fn remember_identity(&self, desc: &'static vn_core::TypeDesc, type_id: u32) {
+        let at = std::ptr::from_ref(desc);
+        self.types.borrow_mut().identities.insert(at, type_id);
     }
 
     pub(crate) fn birth(&self, spelling: &str, context: &[vn_types::VmValue]) -> Option<Birth> {

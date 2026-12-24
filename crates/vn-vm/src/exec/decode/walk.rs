@@ -10,7 +10,7 @@ use vn_types::vm_value::float_of_width;
 mod instances;
 use instances::*;
 
-fn walk_needed(desc: &TypeDesc) -> bool {
+fn walk_needed(desc: &'static TypeDesc) -> bool {
     match desc.peeled() {
         TypeDesc::Array(_) | TypeDesc::Tuple(_) => true,
         TypeDesc::Nullable(inner) => walk_needed(inner),
@@ -42,12 +42,12 @@ fn walk_needed(desc: &TypeDesc) -> bool {
     }
 }
 
-fn changed_items<'d>(
+fn changed_items(
     heap: &mut Heap,
     stack_floor: u64,
     items: &[VmValue],
     keeps_kind: bool,
-    desc_of: impl Fn(usize) -> &'d TypeDesc,
+    desc_of: impl Fn(usize) -> &'static TypeDesc,
     scope: Option<&Scope>,
     visiting: &mut Visiting,
 ) -> Option<Vec<VmValue>> {
@@ -72,7 +72,7 @@ pub(super) fn walk(
     heap: &mut Heap,
     stack_floor: u64,
     v: VmValue,
-    desc: &TypeDesc,
+    desc: &'static TypeDesc,
     scope: Option<&Scope>,
     visiting: &mut Visiting,
 ) -> VmValue {

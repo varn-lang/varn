@@ -4,7 +4,7 @@ use crate::heap::{Heap, HeapObj};
 use crate::value::VmValue;
 use vn_core::{IntKind, NumKind, TypeDesc};
 
-pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
+pub(super) fn inner_changes(desc: &'static TypeDesc) -> bool {
     match desc.peeled() {
         TypeDesc::Num(NumKind::Float(_) | NumKind::Int(IntKind::U64))
         | TypeDesc::Decimal
@@ -45,7 +45,12 @@ pub(super) fn inner_changes(desc: &TypeDesc) -> bool {
     }
 }
 
-pub(super) fn projects_as(heap: &Heap, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> bool {
+pub(super) fn projects_as(
+    heap: &Heap,
+    v: VmValue,
+    desc: &'static TypeDesc,
+    scope: Option<&Scope>,
+) -> bool {
     match desc.peeled() {
         TypeDesc::Num(NumKind::Float(_)) => v.is_f64(),
         TypeDesc::Num(NumKind::Int(IntKind::U64)) => v.is_u64(),
@@ -111,8 +116,8 @@ pub(super) fn project_aligned_fields(
     heap: &mut Heap,
     stack_floor: u64,
     v: VmValue,
-    desc: &TypeDesc,
-    fields: &[vn_core::type_desc::FieldDesc],
+    desc: &'static TypeDesc,
+    fields: &'static [vn_core::type_desc::FieldDesc],
     scope: Option<&Scope>,
     visiting: &mut Visiting,
 ) -> Option<bool> {

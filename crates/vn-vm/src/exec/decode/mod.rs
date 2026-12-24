@@ -39,7 +39,7 @@ thread_local! {
 
 pub(crate) fn aligned_with(
     shape: &vn_types::Shape,
-    fields: &[vn_core::type_desc::FieldDesc],
+    fields: &'static [vn_core::type_desc::FieldDesc],
     desc: usize,
 ) -> bool {
     let (last_shape, last_desc, last) = LAST_ALIGNMENT.with(std::cell::Cell::get);
@@ -78,7 +78,7 @@ pub(crate) fn project(
     heap: &mut Heap,
     stack_floor: u64,
     value: VmValue,
-    desc: &TypeDesc,
+    desc: &'static TypeDesc,
 ) -> VmValue {
     let mut visiting = Visiting { seen: Vec::new() };
     walk::walk(heap, stack_floor, value, desc, None, &mut visiting)

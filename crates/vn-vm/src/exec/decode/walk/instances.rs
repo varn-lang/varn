@@ -5,10 +5,10 @@ pub(super) fn build_instance(
     heap: &mut Heap,
     stack_floor: u64,
     v: VmValue,
-    desc: &TypeDesc,
+    desc: &'static TypeDesc,
     class: &vn_core::ClassRef,
     name: &str,
-    fields: &[vn_core::type_desc::FieldDesc],
+    fields: &'static [vn_core::type_desc::FieldDesc],
     scope: Option<&Scope>,
     visiting: &mut Visiting,
 ) -> VmValue {
@@ -72,7 +72,7 @@ pub(super) fn build_instance(
 pub(super) fn seal_instance(
     heap: &mut Heap,
     at: vn_types::HeapRef,
-    desc: &TypeDesc,
+    desc: &'static TypeDesc,
     scope: Option<&Scope>,
 ) {
     let TypeDesc::Class {

@@ -1,13 +1,17 @@
 use super::*;
 
-pub(crate) fn identity(heap: &Heap, desc: &TypeDesc, scope: Option<&Scope>) -> u32 {
-    let canonical = Canon {
-        heap,
-        receiver: 0,
-        token: 0,
+pub(crate) fn identity(heap: &Heap, desc: &'static TypeDesc, scope: Option<&Scope>) -> u32 {
+    if let Some(known) = heap.identity_of(desc) {
+        return known;
     }
-    .of(desc, scope, 0);
-    heap.intern_type(canonical)
+    let canonical = canonical(heap, desc, scope);
+    let type_id = if canonical.is_closed() {
+        heap.intern_type(canonical)
+    } else {
+        0
+    };
+    heap.remember_identity(desc, type_id);
+    type_id
 }
 
 pub(crate) fn canonical(heap: &Heap, desc: &TypeDesc, scope: Option<&Scope>) -> TypeDesc {
@@ -36,10 +40,10 @@ pub(super) fn born_in(
         return Ok(birth.type_id);
     }
     let parsed = parse_descriptor(&text)?;
-    let declared = if let TypeDesc::Nullable(inner) = &*parsed {
+    let declared = if let TypeDesc::Nullable(inner) = parsed {
         inner
     } else {
-        &*parsed
+        parsed
     };
     let canonical = Canon {
         heap,

@@ -1,6 +1,11 @@
 use super::*;
 
-pub(super) fn fit_in(cx: &Cx, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option<()> {
+pub(super) fn fit_in(
+    cx: &Cx,
+    v: VmValue,
+    desc: &'static TypeDesc,
+    scope: Option<&Scope>,
+) -> Option<()> {
     if crate::frame::native_stack_low(cx.stack_floor) {
         return None;
     }
@@ -249,7 +254,12 @@ pub(super) fn carries_arguments(
     crate::exec::subtype::arguments_fit(class, &held.args, &wanted)
 }
 
-pub(super) fn fit_elements(cx: &Cx, arr: &VmArray, el: &TypeDesc, scope: Option<&Scope>) -> bool {
+pub(super) fn fit_elements(
+    cx: &Cx,
+    arr: &VmArray,
+    el: &'static TypeDesc,
+    scope: Option<&Scope>,
+) -> bool {
     let storage = arr.repr().storage();
     let unboxed_fits = match storage {
         ArrayStorage::Int

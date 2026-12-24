@@ -286,8 +286,8 @@ fn check_args(
     stack_floor: u64,
     args: &[VmValue],
     given: &[VmValue],
-    fixed: &[TypeDesc],
-    rest: Option<&TypeDesc>,
+    fixed: &'static [TypeDesc],
+    rest: Option<&'static TypeDesc>,
 ) -> Result<(), NativeError> {
     for (i, arg) in args.iter().enumerate() {
         let Some(expected) = fixed.get(i).or(rest) else {
@@ -327,7 +327,7 @@ pub(crate) fn verify_call(
     };
     let Some(desc) = proto
         .param_types
-        .get_or_init(|| TypeDesc::decode(&contract.desc))
+        .get_or_init(|| crate::exec::conform::parse_descriptor(&contract.desc).ok())
     else {
         return Ok(());
     };

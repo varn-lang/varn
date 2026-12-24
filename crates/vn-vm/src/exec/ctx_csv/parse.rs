@@ -30,7 +30,7 @@ pub(super) fn read_rows(
     ctx: &mut ExecCtx,
     text: &str,
     syntax: CsvSyntax,
-    row: Option<&TypeDesc>,
+    row: Option<&'static TypeDesc>,
 ) -> Result<Rows, String> {
     let CsvSyntax {
         delimiter,

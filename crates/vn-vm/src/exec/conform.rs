@@ -51,17 +51,13 @@ pub(crate) fn reify(
         Some(birth) => birth,
         None => {
             let parsed = parse_descriptor(&text)?;
-            let born = if let TypeDesc::Nullable(inner) = &*parsed {
+            let born = if let TypeDesc::Nullable(inner) = parsed {
                 inner
             } else {
-                &*parsed
+                parsed
             };
             let birth = Birth {
-                type_id: if born.is_closed() {
-                    crate::exec::reified::identity(heap, born, None)
-                } else {
-                    0
-                },
+                type_id: crate::exec::reified::identity(heap, born, None),
                 nested: born.holds_collections(),
             };
             heap.remember_birth(&text, &[], birth);
@@ -74,7 +70,7 @@ pub(crate) fn reify(
     }
     if birth.nested {
         let parsed = parse_descriptor(&text)?;
-        if fit_as(heap, stack_floor, value, &parsed, Trust::Static).is_some() {
+        if fit_as(heap, stack_floor, value, parsed, Trust::Static).is_some() {
             return Ok(value);
         }
     }
@@ -92,7 +88,7 @@ pub(crate) fn parse_typed(
         .str_val(text)
         .ok_or_else(|| mismatch("parse: expected a string".to_string()))?;
     let descriptor = parse_descriptor(desc)?;
-    if let Some(value) = ctx.json_parse_typed(&source, &descriptor) {
+    if let Some(value) = ctx.json_parse_typed(&source, descriptor) {
         return Ok(value);
     }
     let parsed = ctx
@@ -101,23 +97,33 @@ pub(crate) fn parse_typed(
     decode(&mut ctx.heap, ctx.jit.stack_floor, parsed, desc)
 }
 
+type Descriptors = rustc_hash::FxHashMap<String, &'static TypeDesc>;
+
+static SHARED: std::sync::LazyLock<std::sync::Mutex<Descriptors>> =
+    std::sync::LazyLock::new(Default::default);
+
 thread_local! {
-    static DESCRIPTORS: RefCell<rustc_hash::FxHashMap<String, std::rc::Rc<TypeDesc>>> =
-        RefCell::new(rustc_hash::FxHashMap::default());
+    static DESCRIPTORS: RefCell<Descriptors> = RefCell::new(Descriptors::default());
 }
 
-pub(crate) fn parse_descriptor(text: &str) -> Result<std::rc::Rc<TypeDesc>, NativeError> {
+fn shared_descriptor(text: &str) -> Option<&'static TypeDesc> {
+    let mut shared = SHARED.lock().unwrap_or_else(|held| held.into_inner());
+    if let Some(desc) = shared.get(text) {
+        return Some(desc);
+    }
+    let desc: &'static TypeDesc = Box::leak(Box::new(TypeDesc::decode(text)?));
+    shared.insert(text.to_owned(), desc);
+    Some(desc)
+}
+
+pub(crate) fn parse_descriptor(text: &str) -> Result<&'static TypeDesc, NativeError> {
     DESCRIPTORS.with(|cache| {
         if let Some(desc) = cache.borrow().get(text) {
-            return Ok(std::rc::Rc::clone(desc));
+            return Ok(*desc);
         }
-        let desc = std::rc::Rc::new(
-            TypeDesc::decode(text)
-                .ok_or_else(|| mismatch(format!("conform: malformed type descriptor '{text}'")))?,
-        );
-        cache
-            .borrow_mut()
-            .insert(text.to_owned(), std::rc::Rc::clone(&desc));
+        let desc = shared_descriptor(text)
+            .ok_or_else(|| mismatch(format!("conform: malformed type descriptor '{text}'")))?;
+        cache.borrow_mut().insert(text.to_owned(), desc);
         Ok(desc)
     })
 }
@@ -132,7 +138,7 @@ pub(crate) fn conform(
         heap,
         stack_floor,
         value,
-        &*parse_descriptor(text)?,
+        parse_descriptor(text)?,
         Trust::Runtime,
     )
 }
@@ -144,7 +150,7 @@ pub(crate) fn fits(
     text: &str,
 ) -> Result<bool, NativeError> {
     let desc = parse_descriptor(text)?;
-    Ok(fit(heap, stack_floor, value, &desc).is_some())
+    Ok(fit(heap, stack_floor, value, desc).is_some())
 }
 
 pub(crate) fn decode(
@@ -154,15 +160,15 @@ pub(crate) fn decode(
     text: &str,
 ) -> NativeFnResult {
     let desc = parse_descriptor(text)?;
-    let projected = crate::exec::decode::project(heap, stack_floor, value, &desc);
-    conform_to(heap, stack_floor, projected, &desc, Trust::Static)
+    let projected = crate::exec::decode::project(heap, stack_floor, value, desc);
+    conform_to(heap, stack_floor, projected, desc, Trust::Static)
 }
 
 fn conform_to(
     heap: &mut Heap,
     stack_floor: u64,
     value: VmValue,
-    desc: &TypeDesc,
+    desc: &'static TypeDesc,
     trust: Trust,
 ) -> NativeFnResult {
     match fit_as(heap, stack_floor, value, desc, trust) {
@@ -212,7 +218,12 @@ fn kind_is(heap: &Heap, v: VmValue, kind: RuntimeKind) -> bool {
     kind_of_val(v, heap) == kind.name()
 }
 
-pub(crate) fn fit(heap: &Heap, stack_floor: u64, v: VmValue, desc: &TypeDesc) -> Option<()> {
+pub(crate) fn fit(
+    heap: &Heap,
+    stack_floor: u64,
+    v: VmValue,
+    desc: &'static TypeDesc,
+) -> Option<()> {
     fit_as(heap, stack_floor, v, desc, Trust::Runtime)
 }
 
@@ -220,14 +231,14 @@ pub(crate) fn fits_inside(
     heap: &Heap,
     stack_floor: u64,
     v: VmValue,
-    desc: &TypeDesc,
-    enclosing: &[&TypeDesc],
+    desc: &'static TypeDesc,
+    enclosing: &[&'static TypeDesc],
 ) -> bool {
     fn nest(
         cx: &Cx,
         v: VmValue,
-        desc: &TypeDesc,
-        enclosing: &[&TypeDesc],
+        desc: &'static TypeDesc,
+        enclosing: &[&'static TypeDesc],
         parent: Option<&Scope>,
     ) -> Option<()> {
         match enclosing.split_last() {
@@ -263,7 +274,13 @@ enum Trust {
     Runtime,
 }
 
-fn fit_as(heap: &Heap, stack_floor: u64, v: VmValue, desc: &TypeDesc, trust: Trust) -> Option<()> {
+fn fit_as(
+    heap: &Heap,
+    stack_floor: u64,
+    v: VmValue,
+    desc: &'static TypeDesc,
+    trust: Trust,
+) -> Option<()> {
     let cx = Cx {
         trust,
         stack_floor,
@@ -287,34 +304,35 @@ struct Cx<'a> {
 }
 
 pub(crate) struct Scope<'a> {
-    pub(crate) desc: &'a TypeDesc,
+    pub(crate) desc: &'static TypeDesc,
     pub(crate) parent: Option<&'a Scope<'a>>,
 }
 
 impl Cx<'_> {
-    fn sealed(&self, v: VmValue, desc: &TypeDesc, scope: Option<&Scope>) -> Option<()> {
-        let wanted = crate::exec::reified::canonical(self.heap, desc, scope);
-        if !wanted.is_closed() {
+    fn sealed(&self, v: VmValue, desc: &'static TypeDesc, scope: Option<&Scope>) -> Option<()> {
+        let wanted = crate::exec::reified::identity(self.heap, desc, scope);
+        let Some(expected) = self.heap.type_desc(wanted) else {
             return Some(());
-        }
+        };
         let held = match crate::exec::reified::held_type(self.heap, v) {
             0 | UNPROVABLE => return exact(self.trust == Trust::Static),
+            type_id if type_id == wanted => return Some(()),
             type_id => self.heap.type_desc(type_id),
         };
-        exact(held.is_some_and(|held| crate::exec::subtype::is_subtype(&held, &wanted)))
+        exact(held.is_some_and(|held| crate::exec::subtype::is_subtype(&held, &expected)))
     }
 
     fn view(
         &self,
         at: HeapRef,
-        desc: &TypeDesc,
+        desc: &'static TypeDesc,
         scope: Option<&Scope>,
         holds_its_contents: impl FnOnce() -> bool,
     ) -> Option<()> {
-        if !desc.is_closed() {
+        let wanted = crate::exec::reified::identity(self.heap, desc, scope);
+        if wanted == 0 {
             return exact(holds_its_contents());
         }
-        let wanted = crate::exec::reified::identity(self.heap, desc, scope);
         let stamped = match self.heap.type_id(at) {
             UNPROVABLE if self.trust == Trust::Static => 0,
             type_id => type_id,

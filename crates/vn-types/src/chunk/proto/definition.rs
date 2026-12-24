@@ -144,7 +144,7 @@ pub struct FunctionProto {
 
     #[serde(skip)]
     #[serde(default)]
-    pub param_types: std::cell::OnceCell<Option<vn_core::TypeDesc>>,
+    pub param_types: std::cell::OnceCell<Option<&'static vn_core::TypeDesc>>,
 }
 
 fn slot_kind_dynamic() -> crate::register_meta::SlotKind {

@@ -1,21 +1,26 @@
 use super::fast::{leading, FastJsonParser, Run};
 use super::*;
+use crate::exec::conform::Scope;
 use vn_core::type_desc::FieldDesc;
 use vn_core::TypeDesc;
 
 const TRACKED_FIELDS: usize = 63;
 
 impl ExecCtx {
-    pub(crate) fn json_parse_typed(&mut self, text: &str, desc: &TypeDesc) -> Option<VmValue> {
+    pub(crate) fn json_parse_typed(
+        &mut self,
+        text: &str,
+        desc: &'static TypeDesc,
+    ) -> Option<VmValue> {
         let mut parser = FastJsonParser::new(self, text);
-        let value = parser.parse_typed(desc)?;
+        let value = parser.parse_typed(desc, None)?;
         parser.skip_whitespace();
         (parser.at_end()).then_some(value)
     }
 }
 
 impl FastJsonParser<'_, '_> {
-    fn parse_typed(&mut self, desc: &TypeDesc) -> Option<VmValue> {
+    fn parse_typed(&mut self, desc: &'static TypeDesc, scope: Option<&Scope>) -> Option<VmValue> {
         match desc.peeled() {
             TypeDesc::Any => self.parse_value(),
             TypeDesc::Num(vn_core::NumKind::Int(vn_core::IntKind::U64)) => {
@@ -62,11 +67,20 @@ impl FastJsonParser<'_, '_> {
             },
             TypeDesc::Nullable(inner) => match self.peek()? {
                 b'n' => self.parse_null(),
-                _ => self.parse_typed(inner),
+                _ => self.parse_typed(inner, scope),
             },
-            TypeDesc::Array(inner) => self.nested(|parser| parser.parse_typed_array(desc, inner)),
+            TypeDesc::Array(inner) => {
+                self.nested(|parser| parser.parse_typed_array(desc, inner, scope))
+            }
             TypeDesc::Object(fields) => {
-                self.nested(|parser| parser.parse_typed_object(desc, fields))
+                self.nested(|parser| parser.parse_typed_object(desc, fields, scope))
+            }
+            TypeDesc::Enclosing { up, .. } => {
+                let mut target = scope?;
+                for _ in 0..*up {
+                    target = target.parent?;
+                }
+                self.parse_typed(target.desc, target.parent)
             }
             TypeDesc::Literal(_)
             | TypeDesc::Unique { .. }
@@ -83,7 +97,6 @@ impl FastJsonParser<'_, '_> {
             | TypeDesc::Args { .. }
             | TypeDesc::Null
             | TypeDesc::Union(_)
-            | TypeDesc::Enclosing { .. }
             | TypeDesc::Param { .. }
             | TypeDesc::Interface { .. }
             | TypeDesc::Instance(_) => None,
@@ -97,13 +110,23 @@ impl FastJsonParser<'_, '_> {
         }
     }
 
-    fn born_array(&mut self, desc: &TypeDesc, first: usize) -> VmValue {
+    fn born_array(
+        &mut self,
+        desc: &'static TypeDesc,
+        first: usize,
+        scope: Option<&Scope>,
+    ) -> VmValue {
         let array = self.close_array(first);
-        self.ctx.born(array, desc);
+        crate::exec::reified::born(&self.ctx.heap, array, desc, scope);
         array
     }
 
-    fn parse_typed_array(&mut self, desc: &TypeDesc, inner: &TypeDesc) -> Option<VmValue> {
+    fn parse_typed_array(
+        &mut self,
+        desc: &'static TypeDesc,
+        inner: &'static TypeDesc,
+        scope: Option<&Scope>,
+    ) -> Option<VmValue> {
         if self.peek()? != b'[' {
             return None;
         }
@@ -114,9 +137,9 @@ impl FastJsonParser<'_, '_> {
             self.skip_whitespace();
             if !after_comma && self.peek_raw()? == b']' {
                 self.advance(1);
-                return Some(self.born_array(desc, first));
+                return Some(self.born_array(desc, first, scope));
             }
-            let item = self.parse_typed(inner)?;
+            let item = self.parse_typed(inner, scope)?;
             self.keep(item);
             self.skip_whitespace();
             match self.peek_raw()? {
@@ -126,24 +149,33 @@ impl FastJsonParser<'_, '_> {
                 }
                 b']' => {
                     self.advance(1);
-                    return Some(self.born_array(desc, first));
+                    return Some(self.born_array(desc, first, scope));
                 }
                 _ => return None,
             }
         }
     }
 
-    fn parse_typed_object(&mut self, desc: &TypeDesc, fields: &[FieldDesc]) -> Option<VmValue> {
+    fn parse_typed_object(
+        &mut self,
+        desc: &'static TypeDesc,
+        fields: &'static [FieldDesc],
+        scope: Option<&Scope>,
+    ) -> Option<VmValue> {
         if self.peek()? != b'{' || fields.len() > TRACKED_FIELDS {
             return None;
         }
         self.advance(1);
         let first = self.next_value();
         let declared = self.ctx.declared_object(desc, fields)?;
+        let inner = Scope {
+            desc,
+            parent: scope,
+        };
         let run = self.read_expected(
             fields.len(),
             |_, at, rest| leading(rest, declared.tokens[at].as_deref()),
-            |parser, at| parser.parse_typed(&fields[at].ty),
+            |parser, at| parser.parse_typed(&fields[at].ty, Some(&inner)),
         )?;
         let (mut expected, mut after_value) = match run {
             Run::Closed => return Some(self.close_object(first, &declared.shape)),
@@ -181,7 +213,7 @@ impl FastJsonParser<'_, '_> {
                     return None;
                 }
                 self.advance(1);
-                let value = self.parse_typed(&fields[at].ty)?;
+                let value = self.parse_typed(&fields[at].ty, Some(&inner))?;
                 self.place(first + at, value);
                 present |= 1 << at;
                 expected = at + 1;
@@ -210,8 +242,8 @@ impl FastJsonParser<'_, '_> {
 impl ExecCtx {
     pub(crate) fn declared_object(
         &mut self,
-        desc: &TypeDesc,
-        fields: &[FieldDesc],
+        desc: &'static TypeDesc,
+        fields: &'static [FieldDesc],
     ) -> Option<std::rc::Rc<DeclaredObject>> {
         let key = desc as *const TypeDesc as usize;
         if let Some(declared) = self.declared_objects.get(&key) {

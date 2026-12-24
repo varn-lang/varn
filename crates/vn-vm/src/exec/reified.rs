@@ -193,23 +193,9 @@ pub(crate) fn stamp(heap: &Heap, value: VmValue, token: VmValue) -> NativeFnResu
     Ok(value)
 }
 
-impl crate::exec::ctx::ExecCtx {
-    pub(crate) fn born(&mut self, value: VmValue, desc: &TypeDesc) {
-        let Some(at) = self.heap.heap_ref(value) else {
-            return;
-        };
-        let heap = &self.heap;
-        let type_id = *self
-            .born_types
-            .entry(std::ptr::from_ref(desc) as usize)
-            .or_insert_with(|| {
-                if desc.is_closed() {
-                    identity(heap, desc, None)
-                } else {
-                    0
-                }
-            });
-        heap.set_type_id(at, type_id);
+pub(crate) fn born(heap: &Heap, value: VmValue, desc: &'static TypeDesc, scope: Option<&Scope>) {
+    if let Some(at) = heap.heap_ref(value) {
+        heap.set_type_id(at, identity(heap, desc, scope));
     }
 }
 
@@ -217,7 +203,7 @@ pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
     if let Some(birth) = heap.birth(text, &[]) {
         return VmValue::type_token(birth.type_id);
     }
-    let type_id = parse_descriptor(text).map_or(0, |desc| identity(heap, &desc, None));
+    let type_id = parse_descriptor(text).map_or(0, |desc| identity(heap, desc, None));
     heap.remember_birth(
         text,
         &[],
@@ -269,7 +255,7 @@ pub(crate) fn close(
         receiver: heap.heap_ref(receiver).map_or(0, |at| heap.type_id(at)),
         token: token.token_type().unwrap_or(0),
     };
-    Ok(closing.declared(&parsed).encode())
+    Ok(closing.declared(parsed).encode())
 }
 
 struct Closing<'a> {

@@ -1,0 +1,67 @@
+import { describe, it, expect } from "std:test";
+import { Json } from "std:encoding";
+
+type Tree = { label: str, children: Tree[] };
+type Chain = { step: int, next: Chain? };
+type Index = { name: str, inside: Map<str, Index>, siblings: Index[] };
+
+function isForest(value: unknown): bool {
+    return value is Tree[];
+}
+
+await describe("json recursive types keep their identity", async () => {
+    await it("an empty list is a list of its declared type at every level", async () => {
+        for(let levels = 0; levels < 6; levels = levels + 1) {
+            const open = "{\"label\":\"a\",\"children\":[";
+            let at = Json.parse<Tree>(open.repeat(levels) + open + "]}" + "]}".repeat(levels));
+            for(let level = 0; level < levels; level = level + 1) {
+                expect(isForest(at.children)).toBe(true);
+                at = at.children[0];
+            }
+            expect(at.children.length).toBe(0);
+            expect(isForest(at.children)).toBe(true);
+        }
+        expect(isForest(Json.parse<str[]>("[]"))).toBe(false);
+    });
+
+    await it("a nested type that does not match is rejected at any depth", async () => {
+        let failed = "";
+        try {
+            Json.parse<Tree>("{\"label\":\"a\",\"children\":[{\"label\":\"b\",\"children\":[{\"label\":3,\"children\":[]}]}]}");
+        } catch(e: Error) {
+            failed = e.name;
+        }
+        expect(failed).toBe("TypeError");
+    });
+
+    await it("an optional recursive field reads until it ends", async () => {
+        const text = "{\"step\":1,\"next\":{\"step\":2,\"next\":{\"step\":3,\"next\":null}}}";
+        const chain = Json.parse<Chain>(text);
+        expect(chain.next?.next?.step ?? 0).toBe(3);
+        expect(Json.stringify(chain)).toBe(text);
+    });
+
+    await it("maps of the enclosing type are read", async () => {
+        const text = "{\"name\":\"a\",\"inside\":{\"b\":{\"name\":\"b\",\"inside\":{},\"siblings\":[]}},\"siblings\":[]}";
+        const index = Json.parse<Index>(text);
+        const siblings: unknown = index.inside["b"]?.siblings;
+        expect(siblings is Index[]).toBe(true);
+        expect(Json.stringify(index)).toBe(text);
+    });
+
+    await it("the same value answers the same after thousands of checks", async () => {
+        const values: unknown[] = [[1, 2], ["a"], new Map([["a", 1]]), Json.parse<Tree[]>("[]")];
+        let ints = 0;
+        let forests = 0;
+        for(let i = 0; i < 8000; i = i + 1) {
+            if(values[i % 4] is int[]) {
+                ints = ints + 1;
+            }
+            if(isForest(values[i % 4])) {
+                forests = forests + 1;
+            }
+        }
+        expect(ints).toBe(2000);
+        expect(forests).toBe(2000);
+    });
+});
