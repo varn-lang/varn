@@ -173,13 +173,6 @@ impl VmClosure {
                 Some(job)
             }
         };
-        if pending.is_none()
-            && matches!(unit, CompileKind::Loops(_))
-            && (proto.is_generator || proto.is_async)
-        {
-            return None;
-        }
-
         self.compile_unit(unit, epoch, engine, settings, pending.as_deref());
         if let CompileKind::Loops(nest) = unit {
             self.compile_ahead(nest, epoch, engine, settings);
