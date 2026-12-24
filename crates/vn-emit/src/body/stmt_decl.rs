@@ -4,7 +4,7 @@ use super::match_pattern::MatchDest;
 use super::small_utils::placeholder;
 use crate::ty::lower_type;
 use std::sync::Arc;
-use vn_core::ast::{ExprKind, Pattern};
+use vn_core::ast::{ExprKind, Pattern, VarKind};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
@@ -223,62 +223,67 @@ impl<'a> FnEmitter<'a> {
 
                     let init = d.init.map(|e| self.lower_expr(e));
 
-                    let ty = d
-                        .type_ann
-                        .as_ref()
-                        .and_then(|t| self.m.annotation_types.get(&t.id))
-                        .map(|resolved| {
-                            lower_type(
-                                resolved,
-                                self.m.checker_table,
-                                self.m.interner,
-                                self.tt,
-                                self.m.names,
-                            )
-                        })
-                        .filter(|t| match t {
-                            BackendTy::Fn(_)
-                            | BackendTy::Record(_)
-                            | BackendTy::Dynamic(DynReason::Declared | DynReason::Opaque) => true,
-                            BackendTy::Dynamic(
-                                DynReason::HostBoundary
-                                | DynReason::Union(_)
-                                | DynReason::IndexSignature
-                                | DynReason::Interface(_)
-                                | DynReason::CoreMember
-                                | DynReason::Spread
-                                | DynReason::Generic
-                                | DynReason::Param(_)
-                                | DynReason::Boxed
-                                | DynReason::Runtime,
-                            ) => false,
-                            BackendTy::Unique(..)
-                            | BackendTy::Literal(_)
-                            | BackendTy::Num(_)
-                            | BackendTy::Bool
-                            | BackendTy::Char
-                            | BackendTy::Str
-                            | BackendTy::Bytes
-                            | BackendTy::Decimal
-                            | BackendTy::BigInt
-                            | BackendTy::Array(_)
-                            | BackendTy::Map(..)
-                            | BackendTy::Set(_)
-                            | BackendTy::Range(_)
-                            | BackendTy::Task(_)
-                            | BackendTy::GeneratorCursor(_)
-                            | BackendTy::AsyncGeneratorCursor(_)
-                            | BackendTy::ClassObject(_)
-                            | BackendTy::TaskHandle(_)
-                            | BackendTy::Tuple(_)
-                            | BackendTy::Class(..)
-                            | BackendTy::Enum(..)
-                            | BackendTy::Nullable(_)
-                            | BackendTy::Void
-                            | BackendTy::Never => true,
-                        })
-                        .or_else(|| init.as_ref().map(|e| e.ty))
-                        .unwrap_or_else(|| unreachable!("the checker types every declaration"));
+                    let ty =
+                        d.type_ann
+                            .as_ref()
+                            .and_then(|t| self.m.annotation_types.get(&t.id))
+                            .map(|resolved| {
+                                lower_type(
+                                    resolved,
+                                    self.m.checker_table,
+                                    self.m.interner,
+                                    self.tt,
+                                    self.m.names,
+                                )
+                            })
+                            .filter(|t| {
+                                v.kind == VarKind::Let
+                                    || match t {
+                                        BackendTy::Fn(_)
+                                        | BackendTy::Record(_)
+                                        | BackendTy::Dynamic(
+                                            DynReason::Declared | DynReason::Opaque,
+                                        ) => true,
+                                        BackendTy::Dynamic(
+                                            DynReason::HostBoundary
+                                            | DynReason::Union(_)
+                                            | DynReason::IndexSignature
+                                            | DynReason::Interface(_)
+                                            | DynReason::CoreMember
+                                            | DynReason::Spread
+                                            | DynReason::Generic
+                                            | DynReason::Param(_)
+                                            | DynReason::Boxed
+                                            | DynReason::Runtime,
+                                        ) => false,
+                                        BackendTy::Unique(..)
+                                        | BackendTy::Literal(_)
+                                        | BackendTy::Num(_)
+                                        | BackendTy::Bool
+                                        | BackendTy::Char
+                                        | BackendTy::Str
+                                        | BackendTy::Bytes
+                                        | BackendTy::Decimal
+                                        | BackendTy::BigInt
+                                        | BackendTy::Array(_)
+                                        | BackendTy::Map(..)
+                                        | BackendTy::Set(_)
+                                        | BackendTy::Range(_)
+                                        | BackendTy::Task(_)
+                                        | BackendTy::GeneratorCursor(_)
+                                        | BackendTy::AsyncGeneratorCursor(_)
+                                        | BackendTy::ClassObject(_)
+                                        | BackendTy::TaskHandle(_)
+                                        | BackendTy::Tuple(_)
+                                        | BackendTy::Class(..)
+                                        | BackendTy::Enum(..)
+                                        | BackendTy::Nullable(_)
+                                        | BackendTy::Void
+                                        | BackendTy::Never => true,
+                                    }
+                            })
+                            .or_else(|| init.as_ref().map(|e| e.ty))
+                            .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                     let init = init.map(|e| {
                         let e = self.retyped_variant(e, ty.non_nullable(self.tt));
                         self.guard_dynamic(e, ty)

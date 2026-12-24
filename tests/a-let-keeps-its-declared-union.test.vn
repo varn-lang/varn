@@ -1,0 +1,134 @@
+import { describe, it, expect } from "std:test";
+
+interface Shape {
+    area(): int;
+}
+
+class Circle implements Shape {
+    r: int;
+    constructor(r: int) {
+        this.r = r;
+    }
+    area(): int {
+        return this.r * 3;
+    }
+}
+
+class Square implements Shape {
+    side: int;
+    name: str = "cuadrado";
+    constructor(side: int) {
+        this.side = side;
+    }
+    area(): int {
+        return this.side * this.side;
+    }
+}
+
+function number(c: bool): str {
+    let v: int | str = 1;
+    if(c) {
+        v = "dos";
+    }
+    return `${v}`;
+}
+
+function insideLoop(n: int): str {
+    let v: int | str = 1;
+    for(let i = 0; i < n; i = i + 1) {
+        v = i % 2 == 0 ? "par" : i;
+    }
+    return `${v}`;
+}
+
+function throughClosure(c: bool): str {
+    let v: int | str = 1;
+    if(c) {
+        v = "dos";
+    }
+    const read = (): str => `${v}`;
+    const before = read();
+    v = "tres";
+    return `${before} ${read()}`;
+}
+
+function arrayOrText(c: bool): int {
+    let v: int[] | str = [1, 2];
+    if(c) {
+        v = "cinco";
+    }
+    return v.length;
+}
+
+function numbers(c: bool): str {
+    let v: int | float = 1;
+    if(c) {
+        v = 2.5;
+    }
+    return `${v}`;
+}
+
+function narrowed(c: bool): int {
+    let v: int | str = 1;
+    let first = 0;
+    if(v is int) {
+        first = v + 1;
+    }
+    if(c) {
+        v = "dos";
+    }
+    if(v is str) {
+        return v.length * 100;
+    }
+    return first + v;
+}
+
+function shape(c: bool): int {
+    let s: Shape = new Circle(2);
+    if(c) {
+        s = new Square(5);
+    }
+    return s.area();
+}
+
+function either(c: bool): str {
+    let s: Circle | Square = new Circle(2);
+    if(c) {
+        s = new Square(5);
+    }
+    if(s is Square) {
+        return `${s.name} ${s.side}`;
+    }
+    return `circulo ${s.r}`;
+}
+
+await describe("a let holds every value of its declared type", async () => {
+    await it("a union of primitives", async () => {
+        for(let i = 0; i < 3000; i = i + 1) {
+            expect(number(true)).toBe("dos");
+            expect(number(false)).toBe("1");
+        }
+        expect(insideLoop(0)).toBe("1");
+        expect(insideLoop(20001)).toBe("par");
+        expect(insideLoop(20000)).toBe("19999");
+        expect(throughClosure(true)).toBe("dos tres");
+        expect(throughClosure(false)).toBe("1 tres");
+        expect(numbers(true)).toBe("2.5");
+    });
+    await it("an array or a text", async () => {
+        expect(arrayOrText(true)).toBe(5);
+        expect(arrayOrText(false)).toBe(2);
+    });
+    await it("still narrows by a test", async () => {
+        expect(narrowed(true)).toBe(300);
+        expect(narrowed(false)).toBe(3);
+    });
+    await it("an interface or a union of classes", async () => {
+        for(let i = 0; i < 3000; i = i + 1) {
+            expect(shape(true)).toBe(25);
+            expect(shape(false)).toBe(6);
+            expect(either(true)).toBe("cuadrado 5");
+            expect(either(false)).toBe("circulo 2");
+        }
+    });
+});
