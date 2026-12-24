@@ -25,6 +25,29 @@ enum Shape {
     }
 }
 
+enum Priced {
+    Free,
+    Item(count: int);
+
+    price: int = 5
+}
+
+enum Coded {
+    Gone(410);
+
+    mut code: int
+    constructor(code: int) {
+        this.code = code
+    }
+}
+
+enum Held {
+    Nothing,
+    Text(value: str),
+    Maybe(value: int?),
+    Many(items: Held[])
+}
+
 function pick(i: int): Color {
     let c = Color.Red
     if(i % 3 == 1) {
@@ -128,7 +151,32 @@ await describe("189 enum variant slots", async () => {
     await it("a variant reads as its name when turned into text", async () => {
         expect(`${Color.Green}`).toBe("Color.Green")
         expect(`is ${Level.High}`).toBe("is Level.High")
-        expect(`${Shape.Circle(1.0)}`).toBe("Shape.Circle(..)")
+        expect(`${Shape.Circle(1.0)}`).toBe("Shape.Circle(1.0)")
+    })
+
+    await it("a variant with a payload shows what it holds", async () => {
+        expect(`${Shape.Rect(1.0, 2.5)}`).toBe("Shape.Rect(1.0, 2.5)")
+        expect(`${Held.Text("a\"b")}`).toBe("Held.Text(\"a\\\"b\")")
+        expect(`${Held.Maybe(null)}`).toBe("Held.Maybe(null)")
+        expect(`${Held.Many([Held.Text("x"), Held.Nothing])}`).toBe(
+            "Held.Many([Held.Text(\"x\"), Held.Nothing])",
+        )
+        expect(`${[Shape.Dot, Shape.Circle(1.0)]}`).toBe("[Shape.Dot, Shape.Circle(1.0)]")
+    })
+
+    await it("the values an enum shares are not part of the payload", async () => {
+        expect(`${Priced.Item(3)}`).toBe("Priced.Item(3)")
+        expect(`${Priced.Free}`).toBe("Priced.Free")
+        expect(`${Coded.Gone}`).toBe("Coded.Gone")
+        expect(Priced.Item(3).price).toBe(5)
+        expect(Coded.Gone.code).toBe(410)
+    })
+
+    await it("a variant that holds itself is written once", async () => {
+        const items: Held[] = []
+        const whole = Held.Many(items)
+        items.push(whole)
+        expect(`${whole}`).toBe("Held.Many([[Circular]])")
     })
 
     await it("an enum declared inside a function has its own variants", async () => {

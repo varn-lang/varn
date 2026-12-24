@@ -129,8 +129,9 @@ impl HeapInner {
         }
         if let Some(v) = self.variant(nv.as_heap()) {
             let _ = write!(out, "{}.{}", v.def.enum_name, v.def.variant_name);
-            if !v.def.fields.is_empty() {
-                out.push_str("(..)");
+            let payload = &v.slots()[v.def.shared..];
+            if !payload.is_empty() {
+                self.write_list("(", ")", payload.iter().copied(), out, path);
             }
             return;
         }
