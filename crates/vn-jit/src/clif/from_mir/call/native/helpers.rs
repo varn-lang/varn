@@ -254,9 +254,22 @@ pub(super) fn emit_stamp(
         cell_kind,
         vn_types::cell::CELL_KIND_VARIANT as i64,
     );
-    let may_be_shared = b.ins().bor(is_text, is_variant);
+    let other_cell = b.create_block();
+    let variant_block = b.create_block();
+    b.ins().brif(is_text, shared_block, &[], other_cell, &[]);
+
+    b.switch_to_block(other_cell);
     b.ins()
-        .brif(may_be_shared, shared_block, &[], owned_block, &[]);
+        .brif(is_variant, variant_block, &[], owned_block, &[]);
+
+    b.switch_to_block(variant_block);
+    let slots = b.ins().load(
+        types::I32,
+        trusted,
+        cell,
+        (vn_types::cell::HEADER_BYTES + vn_types::value::VARIANT_LEN_OFF) as i32,
+    );
+    b.ins().brif(slots, owned_block, &[], shared_block, &[]);
 
     b.switch_to_block(owned_block);
     let held = b.ins().load(
