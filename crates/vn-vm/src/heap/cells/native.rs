@@ -7,6 +7,7 @@ pub(crate) struct NativeScope {
 }
 
 impl CellSpace {
+    #[inline(always)]
     pub(crate) fn enter_native(&mut self) -> NativeScope {
         let scope = NativeScope {
             was_native: self.native,
@@ -25,6 +26,7 @@ impl CellSpace {
         scope
     }
 
+    #[inline(always)]
     pub(crate) fn exit_native(&mut self, scope: NativeScope) {
         self.native = scope.was_native;
         self.native_roots.truncate(scope.roots_len);

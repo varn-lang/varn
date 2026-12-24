@@ -1,5 +1,5 @@
 use vn_macros::natives;
-use vn_types::{NativeCtx, NativeError, NativeFnResult, VmValue};
+use vn_types::NativeError;
 
 
 natives! {
@@ -56,27 +56,4 @@ natives! {
             })
         },
     }
-}
-
-pub fn float_is_finite(_ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    if let Some(&v) = args.first() {
-        if v.is_f64() {
-            return Ok(VmValue::from_bool(v.as_f64().is_finite()));
-        }
-        return Ok(VmValue::from_bool(v.is_int()));
-    }
-    Ok(VmValue::bool_false())
-}
-
-pub fn float_is_nan(_ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    if let Some(&v) = args.first() {
-        return Ok(VmValue::from_bool(v.is_f64() && v.as_f64().is_nan()));
-    }
-    Ok(VmValue::bool_false())
-}
-
-pub fn float_parse(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let s = args.first().map(|&v| ctx.str_repr(v)).unwrap_or_default();
-    let f = s.trim().parse::<f64>().unwrap_or(f64::NAN);
-    Ok(VmValue::from_f64(f))
 }

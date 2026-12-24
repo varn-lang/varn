@@ -94,7 +94,7 @@ impl Registry {
         self.by_fn.get_or_init(|| {
             let mut index = FxHashMap::default();
             for &entry in &self.ops {
-                index.entry(entry.func as usize).or_insert(entry);
+                index.entry(entry.callee.func as usize).or_insert(entry);
             }
             index
         })
@@ -111,41 +111,21 @@ impl Registry {
         self.by_fn().get(&(f as usize)).map(|e| e.symbol_name())
     }
 
-    pub fn check_mask(
+    pub fn denied(
         &self,
-        mask: u64,
-        f: vn_types::NativeFn,
+        callee: vn_types::NativeCallee,
         ctx: &dyn NativeCtx,
-    ) -> Result<(), vn_types::NativeError> {
-        if mask == 0 {
-            return Ok(());
-        }
-        if ctx.capabilities().has_mask(mask) {
-            return Ok(());
-        }
+    ) -> vn_types::NativeError {
         let (module, symbol) = self
             .by_fn()
-            .get(&(f as usize))
+            .get(&(callee.func as usize))
             .map(|e| (e.module_id(), e.symbol_name()))
             .unwrap_or(("unknown", "unknown"));
-        for cap in [
-            vn_core::sandbox::Capability::FsRead,
-            vn_core::sandbox::Capability::FsWrite,
-            vn_core::sandbox::Capability::NetClient,
-            vn_core::sandbox::Capability::NetServer,
-            vn_core::sandbox::Capability::SysEnv,
-            vn_core::sandbox::Capability::SysExec,
-            vn_core::sandbox::Capability::SysFfi,
-            vn_core::sandbox::Capability::Ui,
-        ] {
-            if (mask & cap.bit()) != 0 && !ctx.has_capability(cap) {
-                return Err(vn_types::NativeError::capability(
-                    cap.name(),
-                    format!("{module}:{symbol}"),
-                ));
-            }
-        }
-        Ok(())
+        let missing = vn_core::sandbox::Capability::ALL
+            .into_iter()
+            .find(|cap| callee.mask & cap.bit() != 0 && !ctx.has_capability(*cap))
+            .map_or("unknown", |cap| cap.name());
+        vn_types::NativeError::capability(missing, format!("{module}:{symbol}"))
     }
 }
 

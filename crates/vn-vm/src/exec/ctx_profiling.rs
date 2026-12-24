@@ -90,11 +90,16 @@ impl ExecCtx {
     }
 
     #[inline(always)]
-    pub(super) fn timed_native(
+    pub(super) fn observes_natives(&self) -> bool {
+        self.profile.hotspots.is_some() || crate::home_trace::enabled()
+    }
+
+    #[cold]
+    pub(super) fn observed_native(
         &mut self,
         f: vn_types::NativeFn,
         args: &[VmValue],
-    ) -> vn_types::NativeFnResult {
+    ) -> vn_types::NativeOutcome {
         if crate::home_trace::enabled() {
             let name = crate::native_provider::natives()
                 .name_by_fn(f)
@@ -129,7 +134,7 @@ impl ExecCtx {
             );
         }
         if self.profile.hotspots.is_none() {
-            return (f)(self as &mut dyn vn_types::NativeCtx, args);
+            return f(self, args);
         }
 
         let name = crate::native_provider::natives()
@@ -157,7 +162,7 @@ impl ExecCtx {
             });
 
             let start = unsafe { std::arch::x86_64::_rdtsc() };
-            let r = (f)(self as &mut dyn vn_types::NativeCtx, args);
+            let r = f(self, args);
             let end = unsafe { std::arch::x86_64::_rdtsc() };
             let ns = ((end.saturating_sub(start)) as f64 / cycles_per_ns) as u64;
             if let Some(ref h) = self.profile.hotspots {
@@ -169,7 +174,7 @@ impl ExecCtx {
         #[cfg(not(target_arch = "x86_64"))]
         {
             let start = std::time::Instant::now();
-            let r = (f)(self as &mut dyn vn_types::NativeCtx, args);
+            let r = f(self, args);
             let ns = start.elapsed().as_nanos() as u64;
             if let Some(ref h) = self.profile.hotspots {
                 h.borrow_mut().record_native_ns(name, ns);

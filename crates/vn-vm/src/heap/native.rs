@@ -350,10 +350,6 @@ impl NativeCtx for Heap {
         }
     }
 
-    fn call_static(&mut self, f: NativeFn) -> VmValue {
-        vn_types::call_static_with(f)
-    }
-
     fn get_class(&self, name: &str) -> Option<std::rc::Rc<ClassObj>> {
         self.get_intrinsic_class(name)
     }

@@ -1,4 +1,3 @@
-mod fast;
 mod input;
 mod mapping;
 mod member;
@@ -341,13 +340,10 @@ fn expand_section(
                 module_id: #module,
                 namespace_path: "",
                 symbol_name: #class,
-                func: #builder_ident,
-                raw_func_ptr: ::core::ptr::null(),
-                signature: ::vn_types::SignatureDescriptor::empty(),
+                callee: ::vn_types::NativeCallee { func: ::vn_types::native_fn!(#builder_ident), mask: 0 },
                 entry_kind: ::vn_types::EntryKind::ClassDef,
                 flags: 0,
                 capability: "",
-                capability_mask: 0,
             };
 
             #(#method_entries)*

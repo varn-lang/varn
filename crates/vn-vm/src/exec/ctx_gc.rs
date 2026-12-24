@@ -37,15 +37,33 @@ impl ExecCtx {
         }
     }
 
+    #[inline(always)]
     pub fn invoke_native(
         &mut self,
         f: vn_types::NativeFn,
         mask: u64,
         args: &[crate::value::VmValue],
     ) -> vn_types::NativeFnResult {
-        crate::native_provider::natives().check_mask(mask, f, &*self)?;
+        self.native_outcome(f, mask, args).into_result()
+    }
+
+    #[inline(always)]
+    pub(crate) fn native_outcome(
+        &mut self,
+        f: vn_types::NativeFn,
+        mask: u64,
+        args: &[crate::value::VmValue],
+    ) -> vn_types::NativeOutcome {
+        if mask != 0 && !vn_types::Sandbox::capabilities(self).has_mask(mask) {
+            let callee = vn_types::NativeCallee { func: f, mask };
+            return Err(crate::native_provider::natives().denied(callee, &*self)).into();
+        }
         let scope = self.heap.cells.enter_native();
-        let result = self.timed_native(f, args);
+        let result = if self.observes_natives() {
+            self.observed_native(f, args)
+        } else {
+            f(self, args)
+        };
         self.heap.cells.exit_native(scope);
         result
     }

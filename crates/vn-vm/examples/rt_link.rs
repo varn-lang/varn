@@ -2,7 +2,9 @@
 use std::rc::Rc;
 use std::sync::Arc;
 use vn_types::native_provider::NativeProvider;
-use vn_types::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
+use vn_types::{
+    HostPromise, NativeCallee, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue,
+};
 use vn_vm::{Engine, ExecSettings, Vm, NATIVE_DRIVER, NO_TIERING};
 
 struct NoNatives;
@@ -16,13 +18,8 @@ impl NativeProvider for NoNatives {
         None
     }
 
-    fn check_mask(
-        &self,
-        _mask: u64,
-        _f: NativeFn,
-        _ctx: &dyn NativeCtx,
-    ) -> Result<(), NativeError> {
-        Ok(())
+    fn denied(&self, _callee: NativeCallee, _ctx: &dyn NativeCtx) -> NativeError {
+        NativeError::failure("no natives are linked")
     }
 
     fn pure_module_ids(&self) -> Vec<&'static str> {

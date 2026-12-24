@@ -432,10 +432,6 @@ impl NativeCtx for ExecCtx {
         self.heap.alloc_range_data(range)
     }
 
-    fn call_static(&mut self, f: NativeFn) -> VmValue {
-        vn_types::call_static_with(f)
-    }
-
     fn get_class(&self, name: &str) -> Option<std::rc::Rc<ClassObj>> {
         self.heap.get_intrinsic_class(name)
     }

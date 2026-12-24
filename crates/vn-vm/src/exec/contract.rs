@@ -11,97 +11,127 @@ use crate::value::VmValue;
 use std::rc::Rc;
 use vn_core::TypeDesc;
 use vn_types::value::BoundMethodTarget;
-use vn_types::{Boundary, ClassObj, NativeCtx, NativeError, NativeFn, NativeFnResult};
+use vn_types::{Boundary, ClassObj, NativeCallee, NativeCtx, NativeError, NativeFnResult};
 mod boundary;
 
-const RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeFn);
+macro_rules! runtime_native {
+    ($body:path) => {
+        NativeCallee {
+            func: vn_types::native_fn!($body),
+            mask: 0,
+        }
+    };
+}
+
+static RUNTIME_OPS: [(vn_core::runtime_ops::RuntimeOp, NativeCallee);
     vn_core::runtime_ops::RuntimeOp::COUNT] = [
     (
         vn_core::runtime_ops::RuntimeOp::Conform,
-        crate::exec::conform::conform_native,
+        runtime_native!(crate::exec::conform::conform_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::Decode,
-        crate::exec::conform::decode_native,
+        runtime_native!(crate::exec::conform::decode_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::DecodeIn,
-        crate::exec::conform::decode_in_native,
+        runtime_native!(crate::exec::conform::decode_in_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::VerifyCall,
-        verify_call_native,
+        runtime_native!(verify_call_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::VerifySpread,
-        verify_spread_native,
+        runtime_native!(verify_spread_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::VerifyMethod,
-        verify_method_native,
+        runtime_native!(verify_method_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::VerifyMethodSpread,
-        verify_method_spread_native,
+        runtime_native!(verify_method_spread_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::VerifySuper,
-        verify_super_native,
+        runtime_native!(verify_super_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::VerifySuperSpread,
-        verify_super_spread_native,
+        runtime_native!(verify_super_spread_native),
     ),
-    (vn_core::runtime_ops::RuntimeOp::StrIndex, str_index_native),
-    (vn_core::runtime_ops::RuntimeOp::StrStep, str_step_native),
-    (vn_core::runtime_ops::RuntimeOp::CharOf, char_of_native),
-    (vn_core::runtime_ops::RuntimeOp::Inherited, inherited_native),
+    (
+        vn_core::runtime_ops::RuntimeOp::StrIndex,
+        runtime_native!(str_index_native),
+    ),
+    (
+        vn_core::runtime_ops::RuntimeOp::StrStep,
+        runtime_native!(str_step_native),
+    ),
+    (
+        vn_core::runtime_ops::RuntimeOp::CharOf,
+        runtime_native!(char_of_native),
+    ),
+    (
+        vn_core::runtime_ops::RuntimeOp::Inherited,
+        runtime_native!(inherited_native),
+    ),
     (
         vn_core::runtime_ops::RuntimeOp::ParseTyped,
-        crate::exec::conform::parse_typed_native,
+        runtime_native!(crate::exec::conform::parse_typed_native),
     ),
-    (vn_core::runtime_ops::RuntimeOp::Meta, meta_native),
-    (vn_core::runtime_ops::RuntimeOp::Copy, copy_native),
-    (vn_core::runtime_ops::RuntimeOp::Parallel, parallel_native),
+    (
+        vn_core::runtime_ops::RuntimeOp::Meta,
+        runtime_native!(meta_native),
+    ),
+    (
+        vn_core::runtime_ops::RuntimeOp::Copy,
+        runtime_native!(copy_native),
+    ),
+    (
+        vn_core::runtime_ops::RuntimeOp::Parallel,
+        runtime_native!(parallel_native),
+    ),
     (
         vn_core::runtime_ops::RuntimeOp::ParallelEntry,
-        parallel_entry_native,
+        runtime_native!(parallel_entry_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::AdoptElements,
-        adopt_elements_native,
+        runtime_native!(adopt_elements_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::Fits,
-        crate::exec::conform::fits_native,
+        runtime_native!(crate::exec::conform::fits_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::FitsIn,
-        crate::exec::conform::fits_in_native,
+        runtime_native!(crate::exec::conform::fits_in_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::Reify,
-        crate::exec::conform::reify_native,
+        runtime_native!(crate::exec::conform::reify_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::ReifyIn,
-        crate::exec::conform::reify_in_native,
+        runtime_native!(crate::exec::conform::reify_in_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::Stamp,
-        crate::exec::conform::stamp_native,
+        runtime_native!(crate::exec::conform::stamp_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::TypeArgs,
-        crate::exec::conform::type_args_native,
+        runtime_native!(crate::exec::conform::type_args_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::MergeTypeArgs,
-        crate::exec::conform::merge_type_args_native,
+        runtime_native!(crate::exec::conform::merge_type_args_native),
     ),
     (
         vn_core::runtime_ops::RuntimeOp::ParseCsvTyped,
-        crate::exec::conform::parse_csv_typed_native,
+        runtime_native!(crate::exec::conform::parse_csv_typed_native),
     ),
 ];
 
@@ -245,19 +275,16 @@ fn str_index_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult
     Ok(found)
 }
 
-pub(crate) fn runtime_op(op_id: u64) -> Option<NativeFn> {
-    static BY_ID: std::sync::OnceLock<[NativeFn; vn_core::runtime_ops::RuntimeOp::COUNT]> =
-        std::sync::OnceLock::new();
-    let by_id = BY_ID.get_or_init(|| RUNTIME_OPS.map(|(_, native)| native));
-    by_id.get(usize::try_from(op_id).ok()?).copied()
-}
-
-pub fn native_op(op_id: u64) -> Option<NativeFn> {
-    runtime_op(op_id).or_else(|| {
-        crate::native_provider::natives()
+pub fn native_op(op_id: u64) -> Option<&'static NativeCallee> {
+    let runtime = usize::try_from(op_id)
+        .ok()
+        .and_then(|index| RUNTIME_OPS.get(index));
+    match runtime {
+        Some((_, callee)) => Some(callee),
+        None => crate::native_provider::natives()
             .find_entry(op_id)
-            .map(|entry| entry.func)
-    })
+            .map(|entry| &entry.callee),
+    }
 }
 
 pub(crate) fn class_method(ctx: &ExecCtx, class: VmValue, name: &str) -> VmValue {

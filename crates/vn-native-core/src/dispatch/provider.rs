@@ -2,7 +2,9 @@ use super::{build_module, register_globals, Registry};
 use std::sync::Arc;
 use vn_builtins::registry::{spec_for, MODULE_REGISTRY};
 use vn_types::native_provider::NativeProvider;
-use vn_types::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
+use vn_types::{
+    HostPromise, NativeCallee, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue,
+};
 
 pub struct RegistryNatives {
     registry: fn() -> &'static Registry,
@@ -23,8 +25,8 @@ impl NativeProvider for RegistryNatives {
         (self.registry)().name_by_fn(f)
     }
 
-    fn check_mask(&self, mask: u64, f: NativeFn, ctx: &dyn NativeCtx) -> Result<(), NativeError> {
-        (self.registry)().check_mask(mask, f, ctx)
+    fn denied(&self, callee: NativeCallee, ctx: &dyn NativeCtx) -> NativeError {
+        (self.registry)().denied(callee, ctx)
     }
 
     fn pure_module_ids(&self) -> Vec<&'static str> {

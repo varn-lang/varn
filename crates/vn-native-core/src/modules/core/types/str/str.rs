@@ -3,7 +3,7 @@ use vn_types::str_util::{
     char_len, char_range_to_bytes, find_bytes,
 };
 use crate::modules::types::regex::regex_argument;
-use vn_types::{NativeCtx, NativeFnResult, VmValue};
+use vn_types::VmValue;
 
 
 
@@ -279,23 +279,4 @@ fn pad_end(s: &str, target: i64, pad: Option<&str>) -> String {
     let needed = target - len;
     let suffix: String = pad.chars().cycle().take(needed).collect();
     format!("{s}{suffix}")
-}
-
-pub fn str_from_char_code(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    let mut res = String::new();
-    for &v in args {
-        if v.is_int()
-            && let Some(c) = std::char::from_u32(v.as_int() as u32)
-        {
-            res.push(c);
-        }
-    }
-    Ok(ctx.alloc_str_owned(res))
-}
-
-pub fn str_from_value(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
-    if let Some(&v) = args.first() {
-        return Ok(ctx.alloc_str_owned(ctx.str_repr(v)));
-    }
-    Ok(ctx.alloc_str(""))
 }

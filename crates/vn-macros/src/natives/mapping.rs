@@ -2,9 +2,6 @@ use proc_macro2::TokenStream as TS2;
 use quote::{format_ident, quote};
 use syn::Ident;
 
-use crate::contract_members::Member;
-use vn_contract::Kind;
-
 #[derive(Clone)]
 pub(crate) enum Mapped {
     Int,
@@ -230,88 +227,6 @@ pub(super) fn call_expr(binding: &Ident, m: &Mapped) -> TS2 {
         | Mapped::Dynamic
         | Mapped::Void
         | Mapped::Opt(_) => quote!(#binding),
-    }
-}
-
-pub(super) fn map_to_arg_type_token(m: &Mapped) -> TS2 {
-    match m {
-        Mapped::Int => quote!(::vn_types::ArgType::Int),
-        Mapped::Float => quote!(::vn_types::ArgType::Float),
-        Mapped::Bool => quote!(::vn_types::ArgType::Bool),
-        Mapped::Char => quote!(::vn_types::ArgType::Char),
-        Mapped::Str | Mapped::StrRecv => quote!(::vn_types::ArgType::Str),
-        Mapped::Array | Mapped::List(_) | Mapped::Narrow(_) => {
-            quote!(::vn_types::ArgType::Generic)
-        }
-        Mapped::Dynamic => quote!(::vn_types::ArgType::Generic),
-        Mapped::Void => quote!(::vn_types::ArgType::Void),
-        Mapped::Opt(_) => quote!(::vn_types::ArgType::Generic),
-    }
-}
-
-pub(super) fn is_scalar(m: &Mapped) -> bool {
-    matches!(
-        m,
-        Mapped::Int | Mapped::Float | Mapped::Bool | Mapped::Char | Mapped::Void
-    )
-}
-
-pub(super) fn is_fast_eligible(m: &Member) -> bool {
-    if m.fallible {
-        return false;
-    }
-    if !matches!(m.kind, Kind::Function | Kind::StaticMethod) {
-        return false;
-    }
-    if !is_scalar(&m.ret) {
-        return false;
-    }
-    for p in &m.params {
-        if p.is_rest || !is_scalar(&p.mapped) {
-            return false;
-        }
-    }
-    true
-}
-
-pub(super) fn signature_token(m: &Member) -> TS2 {
-    let ret_token = map_to_arg_type_token(&m.ret);
-    let mut param_tokens = Vec::new();
-
-    if m.kind == Kind::Method {
-        param_tokens.push(quote!(::vn_types::ArgType::Generic));
-    }
-
-    for p in m.params.iter().take(7) {
-        param_tokens.push(map_to_arg_type_token(&p.mapped));
-    }
-    while param_tokens.len() < 7 {
-        param_tokens.push(quote!(::vn_types::ArgType::Void));
-    }
-    let count = (m.params.len() + if m.kind == Kind::Method { 1 } else { 0 }) as u8;
-    quote! {
-        ::vn_types::SignatureDescriptor {
-            return_type: #ret_token,
-            param_count: #count,
-            param_types: [ #(#param_tokens),* ],
-        }
-    }
-}
-
-pub(super) fn default_value_token(m: &Mapped) -> TS2 {
-    match m {
-        Mapped::Dynamic => quote!(::vn_types::VmValue::null()),
-        Mapped::Int
-        | Mapped::Float
-        | Mapped::Narrow(_)
-        | Mapped::Bool
-        | Mapped::Char
-        | Mapped::Str
-        | Mapped::StrRecv
-        | Mapped::Array
-        | Mapped::List(_)
-        | Mapped::Void
-        | Mapped::Opt(_) => quote!(Default::default()),
     }
 }
 

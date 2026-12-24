@@ -1,86 +1,50 @@
 use super::construct::jit_propagate_error;
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
+use vn_types::NativeCallee;
 
 #[vn_macros::jit_slow(field = "jit_call_native_window")]
 pub(crate) extern "C" fn jit_call_native_window(
     ctx: *mut ExecCtx,
-    fn_addr: usize,
-    op_id: u64,
+    callee: *const NativeCallee,
     window: *const VmValue,
     total: usize,
 ) {
     unsafe {
-        let ctx_ref = &mut *ctx;
-        let f = resolve_native(ctx_ref, fn_addr, op_id);
-        let mask = crate::native_provider::natives()
-            .find_entry(op_id)
-            .map(|e| e.capability_mask)
-            .unwrap_or(0);
-        ctx_ref.record_call_native(f, None);
-        let args = std::slice::from_raw_parts(window, total);
-        match ctx_ref.invoke_native(f, mask, args) {
-            Ok(v) => {
-                ctx_ref.jit.native_result = v;
-            }
-            Err(err) => {
-                jit_propagate_error(ctx_ref, crate::error::RuntimeError::from(err));
-            }
-        }
+        call_and_settle(
+            &mut *ctx,
+            *callee,
+            std::slice::from_raw_parts(window, total),
+        );
     }
 }
 
 #[vn_macros::jit_slow(field = "jit_call_native_spread_window")]
 pub(crate) extern "C" fn jit_call_native_spread_window(
     ctx: *mut ExecCtx,
-    fn_addr: usize,
-    op_id: u64,
+    callee: *const NativeCallee,
     window: *const VmValue,
     total: usize,
 ) {
     unsafe {
         let ctx_ref = &mut *ctx;
-        let f = resolve_native(ctx_ref, fn_addr, op_id);
-        let mask = crate::native_provider::natives()
-            .find_entry(op_id)
-            .map(|e| e.capability_mask)
-            .unwrap_or(0);
-        ctx_ref.record_call_native(f, None);
         let staged = std::slice::from_raw_parts(window, total);
         let mut args = vec![staged[0]];
         crate::exec::calls::push_spread_elements(&mut ctx_ref.heap, staged[1], &mut args);
-        match ctx_ref.invoke_native(f, mask, &args) {
-            Ok(v) => {
-                ctx_ref.jit.native_result = v;
-            }
-            Err(err) => {
-                jit_propagate_error(ctx_ref, crate::error::RuntimeError::from(err));
-            }
-        }
+        call_and_settle(ctx_ref, *callee, &args);
     }
 }
 
-unsafe fn resolve_native(ctx_ref: &mut ExecCtx, fn_addr: usize, op_id: u64) -> vn_types::NativeFn {
-    if fn_addr != 0 {
-        return unsafe { std::mem::transmute::<usize, vn_types::NativeFn>(fn_addr) };
-    }
-    match crate::exec::contract::native_op(op_id) {
-        Some(f) => f,
-        None => unsafe {
-            jit_propagate_error(
-                ctx_ref,
-                crate::error::RuntimeError::new(format!("CallNativeOp: unknown op-id {op_id}")),
-            );
-            unknown_op_native
+#[inline(always)]
+unsafe fn call_and_settle(ctx: &mut ExecCtx, callee: NativeCallee, args: &[VmValue]) {
+    ctx.record_call_native(callee.func, None);
+    match ctx
+        .native_outcome(callee.func, callee.mask, args)
+        .into_result()
+    {
+        Ok(value) => ctx.jit.native_result = value,
+        Err(err) => unsafe {
+            jit_propagate_error(ctx, crate::error::RuntimeError::from(err));
         },
     }
-}
-
-fn unknown_op_native(
-    _ctx: &mut dyn vn_types::NativeCtx,
-    _args: &[VmValue],
-) -> Result<VmValue, vn_types::NativeError> {
-    Err(vn_types::NativeError::failure(
-        "CallNativeOp: unknown op-id",
-    ))
 }

@@ -34,7 +34,7 @@ impl ExecCtx {
                 arr.push_vm(val);
                 self.heap.write_barrier(this_val.as_heap(), val);
                 self.record_call_native(
-                    |_, _| Ok(VmValue::null()),
+                    |_, _| Ok(VmValue::null()).into(),
                     Some(vn_core::MemberKey::Push.name()),
                 );
                 return Some(VmValue::null());
@@ -42,7 +42,7 @@ impl ExecCtx {
             if name == MemberKey::Pop.name() && arg_count == 0 {
                 let val = arr.pop_vm().unwrap_or(VmValue::null());
                 self.record_call_native(
-                    |_, _| Ok(VmValue::null()),
+                    |_, _| Ok(VmValue::null()).into(),
                     Some(vn_core::MemberKey::Pop.name()),
                 );
                 return Some(val);

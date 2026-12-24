@@ -211,25 +211,31 @@ pub(crate) fn resolve_meta(obj: VmValue, key: MetaKey, heap: &mut Heap) -> VmRes
             let names = cls.as_deref().map(class_method_names).unwrap_or_default();
             Ok(str_array(heap, names.into_iter()))
         }
-        MetaKey::Keys => Ok(bound_meta(obj, cls.as_deref(), meta_keys_native, key, heap)),
+        MetaKey::Keys => Ok(bound_meta(
+            obj,
+            cls.as_deref(),
+            vn_types::native_fn!(meta_keys_native),
+            key,
+            heap,
+        )),
         MetaKey::Values => Ok(bound_meta(
             obj,
             cls.as_deref(),
-            meta_values_native,
+            vn_types::native_fn!(meta_values_native),
             key,
             heap,
         )),
         MetaKey::Entries => Ok(bound_meta(
             obj,
             cls.as_deref(),
-            meta_entries_native,
+            vn_types::native_fn!(meta_entries_native),
             key,
             heap,
         )),
         MetaKey::HasOwn => Ok(bound_meta(
             obj,
             cls.as_deref(),
-            meta_has_own_native,
+            vn_types::native_fn!(meta_has_own_native),
             key,
             heap,
         )),

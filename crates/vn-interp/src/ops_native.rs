@@ -77,13 +77,9 @@ pub(crate) fn exec_native_op(
                     )))
                 }
             };
-            let f = (vn_vm::exec::contract::native_op(op_id).ok_or_else(|| {
+            let callee = (vn_vm::exec::contract::native_op(op_id).ok_or_else(|| {
                 vn_vm::error::RuntimeError::new(format!("CallNativeOp: unknown op-id {op_id}"))
             }))?;
-            let mask = vn_vm::native_provider::natives()
-                .find_entry(op_id)
-                .map(|e| e.capability_mask)
-                .unwrap_or(0);
             let receiver = cx.stack.box_reg(base, first_reg);
 
             let result = if op == OpCode::CallNativeOpSpread {
@@ -91,15 +87,15 @@ pub(crate) fn exec_native_op(
                 let mut expanded = Vec::new();
                 vn_vm::exec::calls::push_spread_elements(&mut cx.heap, array, &mut expanded);
                 (cx.call_native_with_receiver(
-                    f,
-                    mask,
+                    callee.func,
+                    callee.mask,
                     receiver,
                     vn_vm::exec::method_args::MethodArgs::Boxed(&expanded),
                 ))?
             } else {
                 (cx.call_native_with_receiver(
-                    f,
-                    mask,
+                    callee.func,
+                    callee.mask,
                     receiver,
                     vn_vm::exec::method_args::MethodArgs::Regs {
                         base,

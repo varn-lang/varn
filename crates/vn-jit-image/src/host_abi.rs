@@ -1,6 +1,6 @@
-use vn_types::{NativeOpTarget, VmValue};
+use vn_types::{NativeCallee, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 36;
+pub const JIT_HELPERS_VERSION: u32 = 37;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
@@ -300,7 +300,7 @@ pub struct JitHelpers {
     pub kind_of_val: usize,
     pub ushr: usize,
     pub wrap_spread: usize,
-    pub resolve_native_op: fn(u64) -> NativeOpTarget,
+    pub resolve_native_op: fn(u64) -> Option<&'static NativeCallee>,
     pub array_layout: JitArrayLayout,
     pub buffer_layout: JitBufferLayout,
     pub object_layout: JitObjectLayout,

@@ -50,8 +50,6 @@ pub(super) fn generate_layout(m: &Member, out: &mut Generated) {
 pub(super) struct BodyIdents {
     pub(super) body: Ident,
     pub(super) wrap: Ident,
-    pub(super) fast_wrap: Ident,
-    pub(super) method: Ident,
 }
 
 pub(super) fn synthetic_struct_ctor(m: &Member) -> Result<UserMember, String> {
@@ -92,8 +90,6 @@ pub(super) fn idents(prefix: &str, sym: &str) -> BodyIdents {
     BodyIdents {
         body: format_ident!("__vn_body_{}_{}", sanitize(prefix), sanitize(rust_sym)),
         wrap: format_ident!("__vn_wrap_{}_{}", sanitize(prefix), sanitize(rust_sym)),
-        fast_wrap: format_ident!("__vn_fast_wrap_{}_{}", sanitize(prefix), sanitize(rust_sym)),
-        method: format_ident!("__vn_body_{}_{}", sanitize(prefix), sanitize(rust_sym)),
     }
 }
 
@@ -260,15 +256,18 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
         pub fn #wrap_ident(
             ctx: &mut dyn ::vn_types::NativeCtx,
             args: &[::vn_types::VmValue],
-        ) -> ::core::result::Result<::vn_types::VmValue, ::vn_types::NativeError> {
-            #(#decode)*
-            #ret_encode
+        ) -> ::vn_types::NativeOutcome {
+            #[inline(always)]
+            fn run(
+                ctx: &mut dyn ::vn_types::NativeCtx,
+                args: &[::vn_types::VmValue],
+            ) -> ::vn_types::NativeFnResult {
+                #(#decode)*
+                #ret_encode
+            }
+            ::vn_types::NativeOutcome::from(run(ctx, args))
         }
     });
-
-    let (fast_wrapper, raw_func_val, sig_val) = super::fast::fast_path(cx, m, &ids);
-
-    out.wrappers.push(fast_wrapper);
 
     let domains = m.capability.as_deref().unwrap_or_default();
     let capability = domains.join(", ");
@@ -285,13 +284,10 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
                 module_id: #module,
                 namespace_path: #ns,
                 symbol_name: #sym,
-                func: #wrap_ident,
-                raw_func_ptr: #raw_func_val,
-                signature: #sig_val,
+                callee: ::vn_types::NativeCallee { func: #wrap_ident, mask: #mask },
                 entry_kind: ::vn_types::EntryKind::Function,
                 flags: 0,
                 capability: #capability,
-                capability_mask: #mask,
             };
         });
     } else {
@@ -345,13 +341,10 @@ pub(super) fn generate(cx: &Cx, m: &Member, user: &UserMember, out: &mut Generat
                     module_id: #module,
                     namespace_path: #class_name_str,
                     symbol_name: #sym,
-                    func: #wrap_ident,
-                    raw_func_ptr: #raw_func_val,
-                    signature: #sig_val,
+                    callee: ::vn_types::NativeCallee { func: #wrap_ident, mask: #mask },
                     entry_kind: ::vn_types::EntryKind::#mkind,
                     flags: 0,
                     capability: #capability,
-                    capability_mask: #mask,
                 };
             });
         }

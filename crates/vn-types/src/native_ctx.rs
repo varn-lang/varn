@@ -350,8 +350,6 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         self.alloc_object()
     }
 
-    fn call_static(&mut self, f: NativeFn) -> VmValue;
-
     fn get_class(&self, _name: &str) -> Option<std::rc::Rc<ClassObj>> {
         None
     }

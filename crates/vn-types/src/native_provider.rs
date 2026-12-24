@@ -1,4 +1,4 @@
-use crate::{HostPromise, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
+use crate::{HostPromise, NativeCallee, NativeCtx, NativeError, NativeFn, NativeOpEntry, VmValue};
 use std::sync::Arc;
 
 pub trait NativeProvider: Sync {
@@ -6,7 +6,7 @@ pub trait NativeProvider: Sync {
 
     fn name_by_fn(&self, f: NativeFn) -> Option<&'static str>;
 
-    fn check_mask(&self, mask: u64, f: NativeFn, ctx: &dyn NativeCtx) -> Result<(), NativeError>;
+    fn denied(&self, callee: NativeCallee, ctx: &dyn NativeCtx) -> NativeError;
 
     fn pure_module_ids(&self) -> Vec<&'static str>;
 

@@ -6,7 +6,7 @@ macro_rules! fill_tail {
         let array_layout = crate::heap::Heap::jit_array_layout();
         vn_jit_image::JitHelpers {
             $( $field: $path as *const () as usize, )*
-        resolve_native_op: resolve_native_op_target,
+        resolve_native_op: crate::exec::contract::native_op,
             array_layout,
             buffer_layout: crate::heap::Heap::jit_buffer_layout(),
             object_layout: crate::heap::Heap::jit_object_layout(),
@@ -62,21 +62,4 @@ pub fn build_jit_helpers(settings: &crate::settings::ExecSettings) -> vn_jit_ima
     let helpers = *HELPERS.get_or_init(|| jit_helper_table!(fill, "src/exec/jit_helpers"));
     let _ = settings;
     helpers
-}
-
-fn resolve_native_op_target(op_id: u64) -> vn_types::NativeOpTarget {
-    if let Some(runtime) = crate::exec::contract::runtime_op(op_id) {
-        return vn_types::NativeOpTarget {
-            func_ptr: runtime as usize,
-            ..vn_types::NativeOpTarget::unknown()
-        };
-    }
-    crate::native_provider::natives().find_entry(op_id).map_or(
-        vn_types::NativeOpTarget::unknown(),
-        |e| vn_types::NativeOpTarget {
-            func_ptr: e.func as usize,
-            raw_func_ptr: e.raw_func_ptr as usize,
-            signature: e.signature,
-        },
-    )
 }

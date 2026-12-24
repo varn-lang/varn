@@ -302,7 +302,7 @@ pub fn natives(library: &Library) {
             entry.namespace_path(),
             entry.symbol_name(),
             entry.capability().unwrap_or("-"),
-            entry.func as *const ()
+            entry.callee.func as *const ()
         );
     }
 }

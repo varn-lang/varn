@@ -136,14 +136,13 @@ pub(super) fn call_native_spread(
         natives.push(op_id);
         natives.len() - 1
     };
-    let fn_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Native(slot as u32));
-    let op_v = b.ins().iconst(types::I64, op_id as i64);
+    let callee = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Native(slot as u32));
     let total = b.ins().iconst(types::I64, vals.len() as i64);
     crate::clif::from_mir::exceptions::call_checked(
         b,
         ctx,
         h.jit_call_native_spread_window,
-        &[ectx, fn_v, op_v, addr, total],
+        &[ectx, callee, addr, total],
     )?;
     Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
 }

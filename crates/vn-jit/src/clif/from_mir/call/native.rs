@@ -104,14 +104,13 @@ pub(crate) fn emit_call_native_op(
         natives.push(op_id);
         natives.len() - 1
     };
-    let fn_v = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Native(slot as u32));
-    let op_v = b.ins().iconst(types::I64, op_id as i64);
+    let callee = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Native(slot as u32));
     let total = b.ins().iconst(types::I64, (args.len() + 1) as i64);
     crate::clif::from_mir::exceptions::call_checked(
         b,
         ctx,
         ctx.helpers.jit_call_native_window,
-        &[frame.exec_ctx, fn_v, op_v, window, total],
+        &[frame.exec_ctx, callee, window, total],
     )?;
     Ok(crate::clif::emit::load_native_result(
         b,

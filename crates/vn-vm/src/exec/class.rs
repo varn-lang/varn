@@ -144,7 +144,7 @@ pub fn op_get_super(
         Some(method) => method,
         None if name == vn_core::TokenKind::Constructor.as_str() => {
             return Ok(heap.alloc_native_fn(
-                default_constructor,
+                vn_types::native_fn!(default_constructor),
                 vn_core::TokenKind::Constructor.as_str(),
                 0,
             ));

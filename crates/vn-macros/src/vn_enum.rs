@@ -156,13 +156,10 @@ pub(crate) fn expand(input: TokenStream) -> TokenStream {
             module_id: #name::MODULE,
             namespace_path: "",
             symbol_name: #name::NAME,
-            func: #builder,
-            raw_func_ptr: ::core::ptr::null(),
-            signature: ::vn_types::SignatureDescriptor::empty(),
+            callee: ::vn_types::NativeCallee { func: ::vn_types::native_fn!(#builder), mask: 0 },
             entry_kind: ::vn_types::EntryKind::ClassDef,
             flags: 0,
             capability: "",
-            capability_mask: 0,
         };
 
         pub static #entries: &[&::vn_types::NativeOpEntry] = &[&#entry];

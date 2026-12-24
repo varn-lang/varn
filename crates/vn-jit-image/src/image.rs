@@ -56,7 +56,9 @@ impl Resolver<'_> {
                     .natives
                     .get(i as usize)
                     .ok_or_else(|| format!("reloc: native #{i} out of range"))?;
-                (self.helpers.resolve_native_op)(op).func_ptr as u64
+                let callee = (self.helpers.resolve_native_op)(op)
+                    .ok_or_else(|| format!("reloc: native op {op} is not registered"))?;
+                std::ptr::from_ref(callee) as u64
             }
             AbsSym::Epoch => self.epoch,
         })
