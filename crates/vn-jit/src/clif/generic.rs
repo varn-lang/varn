@@ -82,12 +82,15 @@ pub(crate) fn boxed_compare(
     let bits_eq = b.ins().band(tag_eq, pay_eq);
 
     let a_kind = b.ins().band_imm_u(a_tag, 0xFF);
-    let not_float = b.ins().icmp_imm_u(
-        IntCC::NotEqual,
-        a_kind,
-        vn_types::vm_value::KIND_FLOAT as i64,
-    );
-    let same_non_float = b.ins().band(bits_eq, not_float);
+    let mut decided_by_bits = bits_eq;
+    for kind in [
+        vn_types::vm_value::KIND_FLOAT,
+        vn_types::vm_value::KIND_F32,
+        vn_types::vm_value::KIND_HEAP,
+    ] {
+        let other = b.ins().icmp_imm_u(IntCC::NotEqual, a_kind, kind as i64);
+        decided_by_bits = b.ins().band(decided_by_bits, other);
+    }
 
     let a_is_sso = b
         .ins()
@@ -98,7 +101,7 @@ pub(crate) fn boxed_compare(
         .icmp_imm_u(IntCC::Equal, b_kind, vn_types::vm_value::KIND_SSO as i64);
     let both_sso = b.ins().band(a_is_sso, b_is_sso);
 
-    let can_inline = b.ins().bor(same_non_float, both_sso);
+    let can_inline = b.ins().bor(decided_by_bits, both_sso);
 
     let fast_blk = b.create_block();
     let slow_blk = b.create_block();
