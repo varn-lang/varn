@@ -6,6 +6,7 @@ use vn_types::ssa::SsaOp;
 pub fn run(func: &mut SsaFunc) -> bool {
     let mut changed = false;
     let mut const_map = FxHashMap::default();
+    let mut tags: FxHashMap<Value, i64> = FxHashMap::default();
 
     for block_idx in 0..func.blocks.len() {
         let b_id = BlockId(block_idx as u32);
@@ -18,7 +19,14 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     continue;
                 }
 
-                if let Some(folded_kind) = fold_inst(&inst.kind, &const_map) {
+                if let Some(tag) = known_tag(&inst.kind, &tags) {
+                    tags.insert(dest, tag);
+                    continue;
+                }
+
+                if let Some(folded_kind) =
+                    fold_inst(&inst.kind, &const_map).or_else(|| fold_tag(&inst.kind, &tags))
+                {
                     if let Some(ty) = const_ty(&folded_kind) {
                         func.values[dest.0 as usize].ty = ty;
                     }
@@ -63,6 +71,20 @@ pub fn run(func: &mut SsaFunc) -> bool {
     }
 
     changed
+}
+
+fn known_tag(kind: &SsaOp, tags: &FxHashMap<Value, i64>) -> Option<i64> {
+    if let SsaOp::NewVariant { tag, .. } = kind {
+        return Some(*tag);
+    }
+    tags.get(&super::escape::same_cell(kind)?).copied()
+}
+
+fn fold_tag(kind: &SsaOp, tags: &FxHashMap<Value, i64>) -> Option<SsaOp> {
+    let SsaOp::GetEnumTag { operand } = kind else {
+        return None;
+    };
+    tags.get(operand).copied().map(SsaOp::ConstInt)
 }
 
 fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp> {
