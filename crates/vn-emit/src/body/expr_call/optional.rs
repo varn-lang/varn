@@ -6,7 +6,6 @@ impl<'a> FnEmitter<'a> {
         call_id: AstId,
         callee: ExprId,
         args: &[Arg],
-        ty: BackendTy,
         span: Span,
     ) -> TirExpr {
         let value = self.lower_callee(callee);
@@ -39,11 +38,19 @@ impl<'a> FnEmitter<'a> {
                 callee: Box::new(target.into_expr()),
                 args: targs,
             },
-            ty: ty.non_nullable(self.tt),
+            ty: self.chained_result(call_id),
             res: Resolution::None,
             span,
         };
         let call = self.sealed_since(mark, call);
         self.null_or(is_null, call, span)
+    }
+
+    pub(super) fn chained_result(&mut self, call_id: AstId) -> BackendTy {
+        let (names, table, interner) = (self.m.names, self.m.checker_table, self.m.interner);
+        let Some(own) = self.m.desugar.chained_results.get(&call_id) else {
+            unreachable!("the checker records what every chained call returns")
+        };
+        crate::ty::lower_type(own, table, interner, self.tt, names)
     }
 }

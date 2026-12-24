@@ -67,10 +67,8 @@ impl<'r> Checker<'r> {
             ExprKind::Member { optional: true, .. } => {
                 Type::make_nullable(ty, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
             }
-            ExprKind::Call { optional: true, .. } => {
-                Type::make_nullable(ty, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
-            }
-            _ if is_opt_call => {
+            ExprKind::Call { optional, .. } if *optional || is_opt_call => {
+                rec.desugar.chained_results.insert(expr.index(), ty);
                 Type::make_nullable(ty, &mut *std::sync::Arc::make_mut(&mut self.ty_table))
             }
             ExprKind::IntLiteral { .. }

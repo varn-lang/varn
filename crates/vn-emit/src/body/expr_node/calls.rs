@@ -18,7 +18,7 @@ impl<'a> FnEmitter<'a> {
             } => {
                 let callee = *callee;
                 let call = if *optional {
-                    self.lower_optional_call(e.index(), callee, args, ty, span)
+                    self.lower_optional_call(e.index(), callee, args, span)
                 } else {
                     self.lower_call(e.index(), callee, args, ty, span)
                 };

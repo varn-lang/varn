@@ -121,6 +121,7 @@ pub struct Desugarings {
     pub decoded_calls: FxHashSet<vn_core::ast::AstId>,
     pub foreign_enums: Vec<ForeignEnum>,
     pub call_params: FxHashMap<vn_core::ast::AstId, Vec<CheckedParam>>,
+    pub chained_results: FxHashMap<vn_core::ast::AstId, Type>,
     pub inherited_getters: FxHashSet<u32>,
     pub inherited_fields: FxHashSet<u32>,
     pub foreign_classes: Vec<ForeignClass>,

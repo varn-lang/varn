@@ -277,7 +277,7 @@ impl<'a> FnEmitter<'a> {
             };
             let mark = self.pending.len();
             let targs = self.lower_call_args(call_id, args);
-            let ty = ty.non_nullable(self.tt);
+            let ty = self.chained_result(call_id);
             let checked = self.checked_signature(call_id, ty);
             let call = if self.record_slot(present.ty, &name).is_some() {
                 self.call_record_field(call_id, callee, present, name, targs, ty, span)
