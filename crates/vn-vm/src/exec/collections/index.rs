@@ -116,47 +116,6 @@ pub fn map_get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<Vm
 }
 
 #[inline(always)]
-pub fn map_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
-    if obj.is_heap() {
-        let heap_idx = obj.as_heap();
-        let maybe_m = match heap.get_mut(heap_idx) {
-            Some(HeapObj::Map(mref)) => Some(*mref),
-            Some(
-                HeapObj::Str(_)
-                | HeapObj::Array(_)
-                | HeapObj::Tuple(_)
-                | HeapObj::Object(_)
-                | HeapObj::Buffer(_)
-                | HeapObj::Module(_)
-                | HeapObj::FrozenModule(_)
-                | HeapObj::VmClosure(_)
-                | HeapObj::Class(_)
-                | HeapObj::NativeFn(..)
-                | HeapObj::BoundMethod(_)
-                | HeapObj::Set(_)
-                | HeapObj::Task(_)
-                | HeapObj::TaskHandle(_)
-                | HeapObj::Range(_)
-                | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
-                | HeapObj::Generator(_)
-                | HeapObj::Spread(_)
-                | HeapObj::Upvalue(_),
-            )
-            | None => None,
-        };
-        if let Some(m) = maybe_m {
-            let k = heap.canonical_map_key(key);
-            m.write().insert(k, val);
-            heap.write_barrier(heap_idx, k.0);
-            heap.write_barrier(heap_idx, val);
-            return Ok(());
-        }
-    }
-    set_index(obj, key, val, heap)
-}
-
-#[inline(always)]
 pub fn array_set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> VmResult<()> {
     if obj.is_heap() {
         let heap_idx = obj.as_heap();
@@ -350,12 +309,8 @@ pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> V
             heap.write_barrier(heap_idx, val);
             Ok(())
         }
-        Some(HeapObj::Map(m)) => {
-            let m = *m;
-            let k = heap.canonical_map_key(key);
-            m.write().insert(k, val);
-            heap.write_barrier(heap_idx, k.0);
-            heap.write_barrier(heap_idx, val);
+        Some(HeapObj::Map(_)) => {
+            heap.map_store(obj, key, val);
             Ok(())
         }
         Some(HeapObj::Buffer(b)) => {

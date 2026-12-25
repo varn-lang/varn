@@ -332,6 +332,10 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         }
     }
 
+    fn map_set(&mut self, map: VmValue, key: VmValue, value: VmValue);
+
+    fn set_add(&mut self, set: VmValue, item: VmValue);
+
     fn collection_write_barrier(&mut self, _parent: VmValue, _child: VmValue) {}
 
     fn sealed_element(&self, _container: VmValue, _position: usize, value: VmValue) -> VmValue {

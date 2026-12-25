@@ -173,12 +173,8 @@ pub(crate) unsafe extern "C" fn jit_array_set_fast(
             ctx_ref.heap.write_barrier(heap_idx, val);
             return;
         }
-        if let Some(crate::heap::HeapObj::Map(m)) = ctx_ref.heap.get_mut(heap_idx) {
-            let m = *m;
-            let k = ctx_ref.heap.canonical_map_key(key);
-            m.write().insert(k, val);
-            ctx_ref.heap.write_barrier(heap_idx, k.0);
-            ctx_ref.heap.write_barrier(heap_idx, val);
+        if let Some(crate::heap::HeapObj::Map(_)) = ctx_ref.heap.get(heap_idx) {
+            ctx_ref.heap.map_store(obj, key, val);
             return;
         }
         if let Some(crate::heap::HeapObj::Object(o)) = ctx_ref.heap.get(heap_idx) {

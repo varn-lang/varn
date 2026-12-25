@@ -11,7 +11,7 @@ natives! {
     class Map {
         constructor(ctx, _this, entries) => {
             let map = ctx.alloc_map(Vec::new());
-            let (Some(entries), Some(target)) = (entries, ctx.as_map(map)) else {
+            let Some(entries) = entries else {
                 return map;
             };
             for index in 0..entries.len(ctx) {
@@ -21,14 +21,7 @@ natives! {
                 let (Some(key), Some(value)) = (ctx.array_get(entry, 0), ctx.array_get(entry, 1)) else {
                     continue;
                 };
-                let Ok(key) = ctx.map_key(key) else {
-                    continue;
-                };
-                let key = vn_types::value::MapKey(ctx.sealed_element(map, 0, key.0));
-                let value = ctx.sealed_element(map, 1, value);
-                target.write().insert(key, value);
-                ctx.collection_write_barrier(map, key.0);
-                ctx.collection_write_barrier(map, value);
+                ctx.map_set(map, key, value);
             }
             map
         },
@@ -38,16 +31,7 @@ natives! {
                 .and_then(|(m, k)| m.read().get(&k).copied())
         },
         set(ctx, this, key, value) => {
-            if let Some(m) = get_map(ctx, this) {
-                let k = ctx.map_key(key)?;
-                let k = vn_types::value::MapKey(ctx.sealed_element(this, 0, k.0));
-                let value = ctx.sealed_element(this, 1, value);
-                m.write().insert(k, value);
-
-
-                ctx.collection_write_barrier(this, k.0);
-                ctx.collection_write_barrier(this, value);
-            }
+            ctx.map_set(this, key, value);
             Ok(())
         },
         has(ctx, this, key) => {

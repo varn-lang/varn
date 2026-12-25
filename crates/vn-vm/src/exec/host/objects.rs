@@ -95,8 +95,7 @@ impl ExecCtx {
     pub(super) fn host_alloc_map(&mut self, entries: Vec<(VmValue, VmValue)>) -> VmValue {
         let map = self.heap.alloc_map_sized(entries.len());
         for (key, value) in entries {
-            let key = self.map_key(key).unwrap_or(vn_types::value::MapKey(key));
-            self.heap.map_put(map, key, value);
+            self.store_in_map(map, key, value);
         }
         map
     }

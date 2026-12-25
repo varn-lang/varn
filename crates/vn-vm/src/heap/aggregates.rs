@@ -133,12 +133,6 @@ impl HeapInner {
         VmValue::from_heap(r)
     }
 
-    pub fn map_put(&mut self, map: VmValue, key: vn_types::value::MapKey, val: VmValue) {
-        if let Some(HeapObj::Map(m)) = self.get(map.as_heap()) {
-            m.write().insert(key, val);
-        }
-    }
-
     #[inline(always)]
     pub(crate) fn alloc_map_vm(&mut self, map: vn_types::value::ValueMap) -> VmValue {
         if let Some(h) = &self.hotspot {

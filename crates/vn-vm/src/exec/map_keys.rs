@@ -46,6 +46,16 @@ impl ExecCtx {
             .unwrap_or(key)
     }
 
+    pub fn store_in_map(&mut self, map: VmValue, key: VmValue, value: VmValue) {
+        let key = self.canonical_key(key);
+        self.heap.map_store(map, key, value);
+    }
+
+    pub fn store_in_set(&mut self, set: VmValue, item: VmValue) {
+        let item = self.canonical_key(item);
+        self.heap.set_store(set, item);
+    }
+
     pub(crate) fn find_map_key(&self, key: VmValue) -> Option<MapKey> {
         self.heap.lookup_map_key(self.probe_key(key))
     }

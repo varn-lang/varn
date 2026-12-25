@@ -33,8 +33,7 @@ impl NativeCtx for Heap {
     fn alloc_map(&mut self, entries: Vec<(VmValue, VmValue)>) -> VmValue {
         let map = self.deref_mut().alloc_map_sized(entries.len());
         for (key, value) in entries {
-            let key = self.deref_mut().canonical_map_key(key);
-            self.deref_mut().map_put(map, key, value);
+            self.map_store(map, key, value);
         }
         map
     }
@@ -351,6 +350,14 @@ impl NativeCtx for Heap {
     fn class_home_id(&mut self, module: &str, name: &str) -> u32 {
         let inner: &super::structs::HeapInner = self;
         inner.class_home_id(module, name)
+    }
+
+    fn map_set(&mut self, map: VmValue, key: VmValue, value: VmValue) {
+        self.map_store(map, key, value);
+    }
+
+    fn set_add(&mut self, set: VmValue, item: VmValue) {
+        self.set_store(set, item);
     }
 
     fn collection_write_barrier(&mut self, parent: VmValue, child: VmValue) {

@@ -1,0 +1,27 @@
+import { describe, it, expect } from "std:test";
+
+function valuesOf<V>(m: Map<str, V>): unknown[] {
+    const out: unknown[] = []
+    for(const v of m.values()) { out.push(v) }
+    return out
+}
+
+function allNarrow(m: Map<str, i32>): bool {
+    return valuesOf(m).every((v) => v is i32)
+}
+
+await describe("a value written into a map", async () => {
+    await it("remembers its type however it was written", async () => {
+        const one: i32 = 1
+        for(let round = 0; round < 300; round = round + 1) {
+            const written = new Map<str, i32>([["a", one], ["b", one]])
+            expect(allNarrow(written)).toBe(true)
+            written["a"] = one
+            written["c"] = one
+            written.set("b", one)
+            written.set("d", one)
+            expect(allNarrow(written)).toBe(true)
+            expect(written.size).toBe(4)
+        }
+    })
+})

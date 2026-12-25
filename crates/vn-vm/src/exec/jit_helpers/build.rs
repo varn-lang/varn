@@ -80,8 +80,7 @@ pub(crate) extern "C" fn jit_build_map_window(
         let parts = std::slice::from_raw_parts(pairs_ptr, count * 2);
         let map = ctx_ref.heap.alloc_map_sized(count);
         for i in 0..count {
-            let key = ctx_ref.heap.canonical_map_key(parts[i * 2]);
-            ctx_ref.heap.map_put(map, key, parts[i * 2 + 1]);
+            ctx_ref.store_in_map(map, parts[i * 2], parts[i * 2 + 1]);
         }
         ctx_ref.jit.native_result = map;
     }

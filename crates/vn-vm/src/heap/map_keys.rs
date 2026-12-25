@@ -1,5 +1,6 @@
 use super::obj::HeapObj;
-use super::structs::HeapInner;
+use super::structs::{Heap, HeapInner};
+use crate::exec::reified::sealed_element;
 use crate::value::VmValue;
 use vn_types::value::MapKey;
 
@@ -153,5 +154,31 @@ impl HeapInner {
             )
             | None => MapKey(v),
         }
+    }
+}
+
+impl Heap {
+    pub(crate) fn map_store(&mut self, map: VmValue, key: VmValue, value: VmValue) {
+        let at = map.as_heap();
+        let Some(&HeapObj::Map(table)) = self.get(at) else {
+            unreachable!("a map write reached a value that is not a map");
+        };
+        let key = self.canonical_map_key(key).0;
+        let key = sealed_element(self, map, 0, key);
+        let value = sealed_element(self, map, 1, value);
+        table.write().insert(MapKey(key), value);
+        self.write_barrier(at, key);
+        self.write_barrier(at, value);
+    }
+
+    pub(crate) fn set_store(&mut self, set: VmValue, item: VmValue) {
+        let at = set.as_heap();
+        let Some(&HeapObj::Set(table)) = self.get(at) else {
+            unreachable!("a set write reached a value that is not a set");
+        };
+        let item = self.canonical_map_key(item).0;
+        let item = sealed_element(self, set, 0, item);
+        table.write().insert(MapKey(item));
+        self.write_barrier(at, item);
     }
 }

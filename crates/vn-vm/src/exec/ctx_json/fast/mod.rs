@@ -57,8 +57,7 @@ impl<'a, 'ctx> FastJsonParser<'a, 'ctx> {
         let count = (self.values.len() - first) / 2;
         let map = self.ctx.heap.alloc_map_sized(count);
         for pair in self.values[first..].chunks_exact(2) {
-            let key = vn_types::value::MapKey(pair[0]);
-            self.ctx.heap.map_put(map, key, pair[1]);
+            self.ctx.heap.map_store(map, pair[0], pair[1]);
         }
         self.values.truncate(first);
         map

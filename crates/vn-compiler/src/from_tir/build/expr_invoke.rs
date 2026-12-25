@@ -158,8 +158,11 @@ impl<'m> Builder<'m> {
         }
         let mut lowered = Vec::with_capacity(entries.len());
         for (key, value) in entries {
+            let (key_ty, value_ty) = (key.ty, value.ty);
             let key = self.lower_expr(key)?;
+            let key = self.remember_number(key, key_ty)?;
             let value = self.lower_expr(value)?;
+            let value = self.remember_number(value, value_ty)?;
             lowered.push((key, value));
         }
         Ok(Some(self.emit(SsaOp::BuildMap { pairs: lowered }, ty)))

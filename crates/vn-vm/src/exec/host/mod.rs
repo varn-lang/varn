@@ -45,6 +45,14 @@ impl NativeCtx for ExecCtx {
         self.heap.class_home_id(module, name)
     }
 
+    fn map_set(&mut self, map: VmValue, key: VmValue, value: VmValue) {
+        self.store_in_map(map, key, value);
+    }
+
+    fn set_add(&mut self, set: VmValue, item: VmValue) {
+        self.store_in_set(set, item);
+    }
+
     fn collection_write_barrier(&mut self, parent: VmValue, child: VmValue) {
         self.host_collection_write_barrier(parent, child)
     }

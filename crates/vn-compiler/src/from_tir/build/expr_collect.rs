@@ -208,6 +208,14 @@ impl<'m> Builder<'m> {
         }
     }
 
+    pub(super) fn remember_number(&mut self, value: Value, ty: BackendTy) -> Result<Value> {
+        if ty.remembers_its_type() && matches!(ty, BackendTy::Num(_)) {
+            self.remember_type(value, ty)
+        } else {
+            Ok(value)
+        }
+    }
+
     pub(super) fn lower_tuple_lit(&mut self, xs: &[TirExpr], ty: BackendTy) -> Result<Value> {
         let mut vals = Vec::with_capacity(xs.len());
         let held: Vec<BackendTy> = ty
@@ -220,13 +228,7 @@ impl<'m> Builder<'m> {
                 Some(dest) => self.widen_for(value, x.ty, *dest),
                 None => value,
             };
-            vals.push(
-                if x.ty.remembers_its_type() && matches!(x.ty, BackendTy::Num(_)) {
-                    self.remember_type(value, x.ty)?
-                } else {
-                    value
-                },
-            );
+            vals.push(self.remember_number(value, x.ty)?);
         }
         Ok(self.emit(SsaOp::BuildTuple { elements: vals }, ty))
     }

@@ -11,31 +11,19 @@ natives! {
     class Set {
         constructor(ctx, _this, items) => {
             let set = ctx.alloc_set(Vec::new());
-            let (Some(items), Some(target)) = (items, ctx.as_set(set)) else {
+            let Some(items) = items else {
                 return set;
             };
             for index in 0..items.len(ctx) {
                 let Some(item) = items.get(ctx, index) else {
                     continue;
                 };
-                let Ok(key) = ctx.map_key(item) else {
-                    continue;
-                };
-                let key = vn_types::value::MapKey(ctx.sealed_element(set, 0, key.0));
-                target.write().insert(key);
-                ctx.collection_write_barrier(set, key.0);
+                ctx.set_add(set, item);
             }
             set
         },
         add(ctx, this, value) => {
-            if let Some(s) = get_set(ctx, this) {
-                let k = ctx.map_key(value)?;
-                let k = vn_types::value::MapKey(ctx.sealed_element(this, 0, k.0));
-                s.write().insert(k);
-
-
-                ctx.collection_write_barrier(this, k.0);
-            }
+            ctx.set_add(this, value);
             Ok(())
         },
         has(ctx, this, value) => {

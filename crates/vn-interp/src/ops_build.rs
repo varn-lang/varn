@@ -53,8 +53,7 @@ pub(crate) fn exec_build_op(
             for i in 0..count {
                 let k_nv = cx.stack.box_reg(base, start_reg + i * 2);
                 let v_nv = cx.stack.box_reg(base, start_reg + i * 2 + 1);
-                let key = cx.heap.canonical_map_key(k_nv);
-                cx.heap.map_put(map, key, v_nv);
+                cx.store_in_map(map, k_nv, v_nv);
             }
             cx.stack.unbox_into_reg(base, dest, map)?;
             Ok(Some(ObjectFlow::ContinueInstruction))

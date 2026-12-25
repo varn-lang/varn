@@ -148,6 +148,6 @@ pub(crate) fn exec_map_set_index(
     idx: VmValue,
     val: VmValue,
 ) -> VmResult<()> {
-    let idx = cx.canonical_key(idx);
-    vn_vm::exec::collections::map_set_index(obj, idx, val, &mut cx.heap)
+    cx.store_in_map(obj, idx, val);
+    Ok(())
 }
