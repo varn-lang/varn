@@ -1,5 +1,7 @@
 use rustc_hash::FxHashMap;
-use vn_types::ssa::SsaOp;
+use vn_core::intrinsic_ops::math::MathOp;
+use vn_tir::BackendTy;
+use vn_types::ssa::{SsaBinOp, SsaOp};
 
 use crate::ssa::ir::{const_ty, Inst, SsaFunc, Value};
 
@@ -22,10 +24,13 @@ pub fn run(func: &mut SsaFunc) -> bool {
 
     let mut rewrites: FxHashMap<Value, Value> = FxHashMap::default();
     let mut to_const: Vec<(usize, usize, SsaOp)> = Vec::new();
+    let mut to_op: Vec<(usize, usize, SsaOp)> = Vec::new();
 
     for (b, block) in func.blocks.iter().enumerate() {
         for (i, inst) in block.insts.iter().enumerate() {
-            match simplify(inst, &int_const, &float_const) {
+            let simpler = simplify(inst, &int_const, &float_const)
+                .or_else(|| power_operator(func, &inst.kind));
+            match simpler {
                 Some(Simplified::Use(v)) => {
                     if let Some(dest) = inst.dest
                         && func.value_ty(v) == func.value_ty(dest)
@@ -34,12 +39,16 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     }
                 }
                 Some(Simplified::Const(kind)) => to_const.push((b, i, kind)),
+                Some(Simplified::Op(kind)) => to_op.push((b, i, kind)),
                 None => {}
             }
         }
     }
 
-    let mut changed = !to_const.is_empty();
+    let mut changed = !to_const.is_empty() || !to_op.is_empty();
+    for (b, i, kind) in to_op {
+        func.blocks[b].insts[i].kind = kind;
+    }
     for (b, i, kind) in to_const {
         if let Some(dest) = func.blocks[b].insts[i].dest
             && let Some(ty) = const_ty(&kind)
@@ -56,6 +65,24 @@ enum Simplified {
     Use(Value),
 
     Const(SsaOp),
+
+    Op(SsaOp),
+}
+
+fn power_operator(func: &SsaFunc, kind: &SsaOp) -> Option<Simplified> {
+    let SsaOp::IntrinsicCall { args, wire, .. } = kind else {
+        return None;
+    };
+    let [base, exponent] = args[..] else {
+        return None;
+    };
+    let is_float = |v: Value| func.value_ty(v) == BackendTy::FLOAT;
+    let is_power = *wire == MathOp::Pow.wire() && is_float(base) && is_float(exponent);
+    is_power.then_some(Simplified::Op(SsaOp::Binary {
+        op: SsaBinOp::FloatPow,
+        lhs: base,
+        rhs: exponent,
+    }))
 }
 
 fn simplify(
@@ -114,9 +141,24 @@ fn simplify(
             let is_one = |v: Value| float_const.get(&v).copied() == Some(1.0);
             is_one(r).then_some(Simplified::Use(l))
         }
-        IntDiv | IntMod | IntPow | IntEq | IntNe | IntLt | IntLe | IntGt | IntGe | IntAnd
-        | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd | FloatSub | FloatMod
-        | FloatPow | FloatEq | FloatNe | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat
-        | StrAppend | StrEq | StrNe | BitsEq | BitsNe | Dyn(_) => None,
+        IntPow => (int_const.get(&r).copied() == Some(1)).then_some(Simplified::Use(l)),
+        FloatPow => {
+            let exponent = float_const.get(&r).copied()?;
+            if exponent == 1.0 {
+                Some(Simplified::Use(l))
+            } else if exponent == 2.0 {
+                Some(Simplified::Op(SsaOp::Binary {
+                    op: FloatMul,
+                    lhs: l,
+                    rhs: l,
+                }))
+            } else {
+                None
+            }
+        }
+        IntDiv | IntMod | IntEq | IntNe | IntLt | IntLe | IntGt | IntGe | IntAnd | IntOr
+        | IntXor | IntShl | IntShr | IntUshr | FloatAdd | FloatSub | FloatMod | FloatEq
+        | FloatNe | FloatLt | FloatLe | FloatGt | FloatGe | StrConcat | StrAppend | StrEq
+        | StrNe | BitsEq | BitsNe | Dyn(_) => None,
     }
 }

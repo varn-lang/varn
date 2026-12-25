@@ -19,11 +19,10 @@ pub(super) fn emit_bin(
     let (helper, operand_float) = match op {
         IntPow => (helpers.pow, false),
         FloatMod => (helpers.modulo, true),
-        FloatPow => (helpers.pow, true),
         IntAdd | IntSub | IntMul | IntDiv | IntMod | IntEq | IntNe | IntLt | IntLe | IntGt
         | IntGe | IntAnd | IntOr | IntXor | IntShl | IntShr | IntUshr | FloatAdd | FloatSub
-        | FloatMul | FloatDiv | FloatEq | FloatNe | FloatLt | FloatLe | FloatGt | FloatGe
-        | StrConcat | StrAppend | StrEq | StrNe | BitsEq | BitsNe | U64(_) | Dyn(_) => {
+        | FloatMul | FloatDiv | FloatPow | FloatEq | FloatNe | FloatLt | FloatLe | FloatGt
+        | FloatGe | StrConcat | StrAppend | StrEq | StrNe | BitsEq | BitsNe | U64(_) | Dyn(_) => {
             return Err("from_mir: not a boxed op".into())
         }
     };

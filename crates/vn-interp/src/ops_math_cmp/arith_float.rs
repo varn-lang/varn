@@ -134,15 +134,21 @@ pub(crate) fn exec_float_arith(
         }
         OpCode::PowFloat => {
             if let Some((a_val, b_val)) = cx.stack.float_pair(base, r1, r2) {
-                cx.stack
-                    .unbox_into_reg(base, first_reg, VmValue::from_f64(a_val.powf(b_val)))?;
+                cx.stack.unbox_into_reg(
+                    base,
+                    first_reg,
+                    VmValue::from_f64(vn_core::pow_float(a_val, b_val)),
+                )?;
             } else {
                 let a = cx.stack.box_reg(base, r1);
                 let b = cx.stack.box_reg(base, r2);
                 match float_fast(a, b, &cx.heap) {
                     Some((av, bv)) => {
-                        cx.stack
-                            .unbox_into_reg(base, first_reg, VmValue::from_f64(av.powf(bv)))?;
+                        cx.stack.unbox_into_reg(
+                            base,
+                            first_reg,
+                            VmValue::from_f64(vn_core::pow_float(av, bv)),
+                        )?;
                     }
                     None => {
                         let r = vn_vm::exec::arith::pow(a, b, &mut cx.heap)?;

@@ -87,10 +87,10 @@ pub use num_kind::{FloatKind, IntKind, NumKind};
 pub use numeric::{
     add_int, binary_operand_kind, capped_exponent, ceil_div_int, checked_int, clamp_index, div_int,
     f32_to_string, fixed_digits, float_order, float_to_fixed, float_to_string, floor_div_int, fmax,
-    fmin, fsign, mod_int, mul_int, neg_int, pow_int, rem_int, shl_int, shr_int, slice_range,
-    sub_int, u64_binary, ushr_int, write_f32, write_float, IntDivFault, NumericOperand,
-    ShortDecimal, U64Fault, U64Outcome, FIXED_MAX_DIGITS, INT_MAX, INT_MIN, MAX_ALLOC_BYTES,
-    MAX_ARRAY_LEN, MAX_STR_BYTES, SHIFT_MAX,
+    fmin, fsign, mod_int, mul_int, neg_int, pow_float, pow_int, rem_int, shl_int, shr_int,
+    slice_range, sub_int, u64_binary, ushr_int, write_f32, write_float, IntDivFault,
+    NumericOperand, ShortDecimal, U64Fault, U64Outcome, FIXED_MAX_DIGITS, INT_MAX, INT_MIN,
+    MAX_ALLOC_BYTES, MAX_ARRAY_LEN, MAX_STR_BYTES, SHIFT_MAX,
 };
 pub use numeric_conv::{
     float_to_int_exact, float_trunc_to_int, ExactFault, NumericDomain, ValueConv,

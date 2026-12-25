@@ -21,9 +21,20 @@ pub(super) fn emit_bin(
     if matches!(op, IntDiv | IntMod) {
         return Ok(super::int_div::emit(b, ctx, op, a, c));
     }
-    if matches!(op, IntPow | FloatMod | FloatPow) {
-        let dest_float = matches!(op, FloatMod | FloatPow);
-        return boxed::emit_bin(b, ctx, op, a, c, dest_float);
+    if op == FloatPow {
+        let power = ctx.helpers.math_pow;
+        return Ok(super::super::emit::call_helper_f64(
+            b,
+            ctx.cc,
+            power,
+            &[a, c],
+        ));
+    }
+    if op == IntPow {
+        return int_power(b, ctx, a, c);
+    }
+    if op == FloatMod {
+        return boxed::emit_bin(b, ctx, op, a, c, true);
     }
     Ok(match op {
         IntAdd if in_range || no_overflow => b.ins().iadd(a, c),
@@ -133,6 +144,29 @@ pub(super) fn checked_int(
     };
 
     guarded(b, ctx, helper, r, ovf, a, c)
+}
+
+fn int_power(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    base: Value,
+    exponent: Value,
+) -> Result<Value, String> {
+    let squared = b.create_block();
+    let general = cold_block(b);
+    let done = b.create_block();
+    let power = b.append_block_param(done, types::I64);
+    let is_square = b.ins().icmp_imm_u(IntCC::Equal, exponent, 2);
+    b.ins().brif(is_square, squared, &[], general, &[]);
+    b.switch_to_block(squared);
+    let (square, overflow) = b.ins().smul_overflow(base, base);
+    let square = guarded(b, ctx, ctx.helpers.pow, square, overflow, base, exponent);
+    b.ins().jump(done, &[square.into()]);
+    b.switch_to_block(general);
+    let other = boxed::emit_bin(b, ctx, SsaBinOp::IntPow, base, exponent, false)?;
+    b.ins().jump(done, &[other.into()]);
+    b.switch_to_block(done);
+    Ok(power)
 }
 
 fn checked_shift(

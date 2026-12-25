@@ -66,7 +66,7 @@ pub(super) fn fold_binary(op: vn_types::ssa::SsaBinOp, lhs: &SsaOp, rhs: &SsaOp)
             FloatMul => Some(SsaOp::ConstFloat(x * y)),
             FloatDiv => Some(SsaOp::ConstFloat(x / y)),
             FloatMod => Some(SsaOp::ConstFloat(x % y)),
-            FloatPow => Some(SsaOp::ConstFloat(x.powf(*y))),
+            FloatPow => Some(SsaOp::ConstFloat(vn_core::pow_float(*x, *y))),
             FloatEq => Some(SsaOp::ConstBool(x == y)),
             FloatNe => Some(SsaOp::ConstBool(x != y)),
             FloatLt => Some(SsaOp::ConstBool(x < y)),

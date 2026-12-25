@@ -183,6 +183,8 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   `x / 0.0` da infinito o NaN, y el texto es el más corto que reconstruye el valor
   (exponente desde `1e21` y por debajo de `1e-7`). Un literal `f32` cabe si
   redondearlo a `f32` es finito (`3.4028235e38` compila).
+  Elevar a 2 es exactamente `x * x`, escriba o calcule quien llama el exponente
+  (`powers-agree-on-every-path.test.vn`).
 - **`bigint`: enteros exactos de Python.** Sin desbordamiento; `/` y `%` truncan
   como en `int`.
 - **`decimal`: IEEE 754 decimal128 y `BigDecimal`.** `+ - *` son exactos, `/` rinde

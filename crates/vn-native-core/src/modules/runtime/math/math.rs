@@ -19,7 +19,7 @@ natives! {
     log(x) => x.ln(),
     log10(x) => x.log10(),
     log2(x) => x.log2(),
-    pow(x, y) => x.powf(y),
+    pow(x, y) => vn_core::pow_float(x, y),
     cbrt(x) => x.cbrt(),
     hypot(x, y) => x.hypot(y),
     max2(x, y) => vn_core::fmax(x, y),

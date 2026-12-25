@@ -34,6 +34,15 @@ pub fn pow_int(a: i64, e: u64) -> Option<i64> {
     }
 }
 
+#[inline(always)]
+pub fn pow_float(x: f64, y: f64) -> f64 {
+    if y == 2.0 {
+        x * x
+    } else {
+        x.powf(y)
+    }
+}
+
 #[inline]
 pub const fn capped_exponent(e: u64) -> u32 {
     if e < 128 {

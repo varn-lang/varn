@@ -42,7 +42,7 @@ natives! {
             }
             Ok(vn_core::fmin(vn_core::fmax(this, lo), hi))
         },
-        pow(this, exponent) => this.powf(exponent),
+        pow(this, exponent) => vn_core::pow_float(this, exponent),
         isInteger(this) => this.is_finite() && this.fract() == 0.0,
         floor(this) => this.floor(),
         ceil(this) => this.ceil(),

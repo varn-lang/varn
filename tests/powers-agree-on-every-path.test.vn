@@ -1,0 +1,62 @@
+import { describe, it, expect } from "std:test";
+import { pow } from "std:math";
+
+function squareWith(x: float, e: float): float {
+    return pow(x, e)
+}
+
+function intPower(x: int, e: int): int {
+    return x ** e
+}
+
+function messageOf(run: () => int): str {
+    try { return `${run()}` } catch(e: Error) { return e.message }
+    return ""
+}
+
+await describe("raising to a power", async () => {
+    await it("gives the same whether the exponent is written or computed", async () => {
+        const values = [0.0, -0.0, 1.0, -1.5, 0.1, 1.1, 3.3, 123.456, 0.000001, 100000000000.5, -7.25]
+        for(let round = 0; round < 400; round = round + 1) {
+            for(const seed of values) {
+                const x = seed * (1.0 + round as float * 0.37)
+                const two = (round % 1 + 2) as float
+                expect(pow(x, 2.0) == squareWith(x, two)).toBe(true)
+                expect(x ** 2.0 == squareWith(x, two)).toBe(true)
+                expect(x.pow(2.0) == x * x).toBe(true)
+                expect(pow(x, 1.0) == x).toBe(true)
+                expect(pow(x, 0.0)).toBe(1.0)
+            }
+        }
+    })
+
+    await it("keeps the special numbers", async () => {
+        const nan = 0.0 / 0.0
+        const huge = 1.0 / 0.0
+        for(let round = 0; round < 200; round = round + 1) {
+            expect(pow(nan, 2.0) == pow(nan, 2.0)).toBe(false)
+            expect(pow(-huge, 2.0)).toBe(huge)
+            expect(1.0 / pow(-0.0, 2.0)).toBe(huge)
+            expect(pow(nan, 0.0)).toBe(1.0)
+            expect(pow(2.0, 0.5) ** 2.0 > 1.999).toBe(true)
+            expect(pow(2.0, 10.0)).toBe(1024.0)
+        }
+    })
+
+    await it("raises integers and says what overflowed", async () => {
+        let total = 0
+        for(let i = 0; i < 2000; i = i + 1) {
+            total = total + i ** 2 + intPower(i, 2) - intPower(i, 1) + i ** 1 + i % 5 ** 3
+            expect(intPower(-3, i % 5)).toBe([1, -3, 9, -27, 81][i % 5])
+        }
+        expect(total).toBe(2 * 2664667000 + 124000)
+        let same = true
+        for(let i = 0; i < 2000; i = i + 1) {
+            const written = messageOf(() => (4000000000 + i) ** 2)
+            const computed = messageOf(() => intPower(4000000000 + i, 2))
+            same = same && written == computed && written.includes("**")
+        }
+        expect(same).toBe(true)
+        expect(messageOf(() => intPower(2, -1)) == "").toBe(false)
+    })
+})

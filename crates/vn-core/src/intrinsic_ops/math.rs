@@ -82,7 +82,7 @@ impl MathOp {
             Self::Tan => x.tan(),
             Self::Log => x.ln(),
             Self::Exp => x.exp(),
-            Self::Pow => x.powf(rest.first().copied().unwrap_or(1.0)),
+            Self::Pow => crate::pow_float(x, rest.first().copied().unwrap_or(1.0)),
             Self::Min => rest.iter().fold(x, |acc, v| crate::fmin(acc, *v)),
             Self::Max => rest.iter().fold(x, |acc, v| crate::fmax(acc, *v)),
         }

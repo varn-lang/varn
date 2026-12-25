@@ -81,9 +81,10 @@ pub fn pow(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
             .map(|r| heap.alloc_decimal(r))
             .map_err(decimal_pow_fault);
     }
-    Ok(VmValue::from_f64(
-        heap.to_f64_val(a).powf(heap.to_f64_val(b)),
-    ))
+    Ok(VmValue::from_f64(vn_core::pow_float(
+        heap.to_f64_val(a),
+        heap.to_f64_val(b),
+    )))
 }
 
 #[inline(always)]
