@@ -4,13 +4,13 @@ use std::sync::atomic::Ordering;
 use super::mount::mount;
 use super::pumps::{drain_hosts, has_pending_hosts, host_generation, host_wait, PumpGuard};
 use super::queue::{Delivery, ReadyTask, Start, TaskQueue};
-use super::suspend::{freeze, hold, reopen_upvalues, settle_wait, thaw, Suspended};
+use super::suspend::{freeze, hold, reopen_upvalues, settle_wait, split, thaw, Suspended};
 use crate::exec::ctx::ExecCtx;
 use crate::exec::VmSuspend;
 use crate::generator::{Entry, GenState};
 use crate::task::{
-    cancelled_error, child_ended, interrupt, next_child, settle, stop_asked, Cancel, Outcome,
-    Status, TaskCell, Tie,
+    cancelled_error, child_ended, interrupt, next_child, settle, stop_asked, Cancel, LazyTask,
+    Outcome, Status, TaskCell, Tie,
 };
 use crate::value::VmValue;
 
@@ -132,11 +132,7 @@ fn run_until_wait(
             deliver(&mut ctx, delivery, dest_reg);
             ctx
         }
-        Start::Fresh(lazy) => {
-            let mut ctx = spare_ctx(template, queue, output);
-            mount(&mut ctx, *lazy, crate::frame::CallFrame::NO_RETURN_REG);
-            ctx
-        }
+        Start::Fresh(lazy) => return run_here(template, queue, *lazy, output),
         Start::Step(state) => {
             let mut ctx = spare_ctx(template, queue, output);
             match ctx.enter_generator(&state, state.resume_input()) {
@@ -156,6 +152,68 @@ fn run_until_wait(
         }
     };
     run_mounted(queue, ctx, step)
+}
+
+fn run_here(
+    ctx: &mut ExecCtx,
+    queue: &TaskQueue,
+    task: LazyTask,
+    output: Option<&Rc<TaskCell>>,
+) -> Ran {
+    let floor = ctx.frames.len();
+    let outer_floor = ctx.frames.begin_task();
+    let outer_output = std::mem::replace(&mut ctx.task_output, output.map(Rc::clone));
+    let outer_result = std::mem::replace(&mut ctx.jit.native_result, VmValue::null());
+    mount(ctx, task, crate::frame::CallFrame::NO_RETURN_REG);
+    let ran = match ctx.run_mounted(floor) {
+        Ok(value) => match ctx.vm_suspend.take() {
+            None => Ran::Ended(Ok(value)),
+            Some(VmSuspend::Await { cell, dest_reg }) => {
+                leave_here(ctx, queue, floor, cell, dest_reg)
+            }
+        },
+        Err(err) => Ran::Ended(Err(failure_value(ctx, err))),
+    };
+    ctx.jit.native_result = outer_result;
+    ctx.task_output = outer_output;
+    ctx.frames.end_task(outer_floor);
+    ran
+}
+
+fn leave_here(
+    ctx: &mut ExecCtx,
+    queue: &TaskQueue,
+    floor: usize,
+    on: Rc<TaskCell>,
+    dest_reg: u16,
+) -> Ran {
+    count_park(&on);
+    match settle_wait(ctx, floor, dest_reg) {
+        Ok(dest_reg) => {
+            crate::profile::TASK_STATS
+                .released
+                .fetch_add(1, Ordering::Relaxed);
+            Ran::Waits(on, split(ctx, floor, dest_reg, queue.take_shell()))
+        }
+        Err(reason) => {
+            ctx.unwind_to(floor);
+            ctx.try_handlers.retain(|h| h.frame_depth <= floor);
+            Ran::Ended(Err(not_suspendable(ctx, reason)))
+        }
+    }
+}
+
+fn not_suspendable(ctx: &mut ExecCtx, reason: &str) -> VmValue {
+    let msg = format!("internal: task cannot be suspended: {reason}");
+    ctx.heap.alloc_str(&msg)
+}
+
+fn count_park(on: &TaskCell) {
+    let stats = &crate::profile::TASK_STATS;
+    stats.parks.fetch_add(1, Ordering::Relaxed);
+    if on.is_yield() {
+        stats.yields.fetch_add(1, Ordering::Relaxed);
+    }
 }
 
 fn spare_ctx(
@@ -206,23 +264,20 @@ fn ended(
 }
 
 fn suspend(queue: &TaskQueue, mut ctx: Box<ExecCtx>, on: Rc<TaskCell>, dest_reg: u16) -> Ran {
-    let stats = &crate::profile::TASK_STATS;
-    stats.parks.fetch_add(1, Ordering::Relaxed);
-    if on.is_yield() {
-        stats.yields.fetch_add(1, Ordering::Relaxed);
-    }
-    match settle_wait(&mut ctx, dest_reg) {
+    count_park(&on);
+    match settle_wait(&mut ctx, 0, dest_reg) {
         Ok(dest_reg) if queue.may_hold() => Ran::Waits(on, hold(ctx, dest_reg)),
         Ok(dest_reg) => {
             let frozen = freeze(&mut ctx, dest_reg, queue.take_shell());
-            stats.released.fetch_add(1, Ordering::Relaxed);
+            crate::profile::TASK_STATS
+                .released
+                .fetch_add(1, Ordering::Relaxed);
             recycle(&mut ctx);
             queue.give_spare(ctx);
             Ran::Waits(on, frozen)
         }
         Err(reason) => {
-            let msg = format!("internal: task cannot be suspended: {reason}");
-            let err = ctx.heap.alloc_str(&msg);
+            let err = not_suspendable(&mut ctx, reason);
             end(queue, ctx, Err(err))
         }
     }

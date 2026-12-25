@@ -100,7 +100,7 @@ impl ExecCtx {
     }
 
     pub(crate) fn reject_awaiter(&mut self, thrown: VmValue) {
-        super::exceptions::stamp_thrown(&mut self.heap, thrown, &self.frames);
+        super::exceptions::stamp_thrown(&mut self.heap, thrown, self.frames.of_task());
         self.jit.native_result = thrown;
         self.jit.error_flag = 1;
         super::scheduler::request_osr(self);

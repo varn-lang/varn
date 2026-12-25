@@ -98,7 +98,11 @@ pub(crate) unsafe fn run_compiled_frame(
             return Err(e).into();
         }
         let e = unsafe {
-            crate::exec::exceptions::build_thrown_error(error_val, &(*ctx).heap, &(*ctx).frames)
+            crate::exec::exceptions::build_thrown_error(
+                error_val,
+                &(*ctx).heap,
+                (*ctx).frames.of_task(),
+            )
         };
         return Err(e).into();
     }

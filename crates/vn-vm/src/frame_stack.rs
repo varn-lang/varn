@@ -9,6 +9,8 @@ pub struct FrameStack {
 
     pending_ip: usize,
 
+    task_floor: usize,
+
     counters: Option<Arc<ProfileCounters>>,
 }
 
@@ -42,8 +44,26 @@ impl FrameStack {
         Self {
             frames: Vec::with_capacity(cap),
             pending_ip: 0,
+            task_floor: 0,
             counters: None,
         }
+    }
+
+    pub(crate) fn begin_task(&mut self) -> usize {
+        std::mem::replace(&mut self.task_floor, self.frames.len())
+    }
+
+    pub(crate) fn end_task(&mut self, outer: usize) {
+        self.task_floor = outer;
+    }
+
+    pub(crate) fn of_task(&self) -> &[CallFrame] {
+        self.frames.get(self.task_floor..).unwrap_or_default()
+    }
+
+    pub(crate) fn split_into(&mut self, from: usize, into: &mut Vec<CallFrame>) {
+        self.pending_ip = 0;
+        into.extend(self.frames.drain(from..));
     }
 
     pub(crate) fn exchange(&mut self, frames: &mut Vec<CallFrame>) {

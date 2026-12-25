@@ -347,7 +347,7 @@ pub fn raise(
     val: VmValue,
     depth: usize,
 ) -> Result<(), crate::error::RuntimeError> {
-    let frames = collect_frames(&ctx.frames);
+    let frames = collect_frames(ctx.frames.of_task());
     stamp_stack(&mut ctx.heap, val, || Arc::clone(&frames));
     let err = build_thrown_chain(val, &ctx.heap, frames, MAX_CAUSE_DEPTH);
     let thrown = err.thrown.unwrap_or(VmValue::null());
@@ -366,7 +366,7 @@ pub fn handle_runtime_error(
 ) -> crate::error::VmResult<()> {
     let first_sight = err.trace.is_empty();
     if first_sight {
-        err.trace = collect_frames(&ctx.frames);
+        err.trace = collect_frames(ctx.frames.of_task());
     }
     let thrown = thrown_value_for(&err, ctx);
     if first_sight {

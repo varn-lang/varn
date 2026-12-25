@@ -294,7 +294,7 @@ impl ExecCtx {
         }
     }
 
-    fn unwind_to(&mut self, depth: usize) {
+    pub(crate) fn unwind_to(&mut self, depth: usize) {
         while self.frames.len() > depth {
             let frame = self.frames.pop().expect("a frame above the generator");
             self.drop_frame_storage(frame.base);

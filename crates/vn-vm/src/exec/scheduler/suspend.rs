@@ -63,9 +63,9 @@ fn resume_point(frame: &CallFrame) -> Option<&SuspendLive> {
     Some(&table[at])
 }
 
-fn leave_returning_frames(ctx: &mut ExecCtx, dest_reg: u16) -> u16 {
+fn leave_returning_frames(ctx: &mut ExecCtx, floor: usize, dest_reg: u16) -> u16 {
     let mut dest_reg = dest_reg;
-    while ctx.frames.len() > 1 {
+    while ctx.frames.len() > floor + 1 {
         let depth = ctx.frames.len();
         let returns = ctx.frames.last().is_some_and(|frame| {
             frame.awaited && resume_point(frame).is_some_and(|at| at.returns_awaited)
@@ -120,15 +120,20 @@ impl Suspended {
     }
 }
 
-pub(crate) fn settle_wait(ctx: &mut ExecCtx, dest_reg: u16) -> Result<u16, &'static str> {
-    if !ctx.modules.exports.is_empty()
-        || !ctx.pending_constructors.is_empty()
-        || !ctx.pending_setters.is_empty()
+pub(crate) fn settle_wait(
+    ctx: &mut ExecCtx,
+    floor: usize,
+    dest_reg: u16,
+) -> Result<u16, &'static str> {
+    let in_task = |depth: &usize| *depth >= floor;
+    if ctx.modules.exports.keys().any(in_task)
+        || ctx.pending_constructors.iter().any(|(at, _)| in_task(at))
+        || ctx.pending_setters.iter().any(|(at, _)| in_task(at))
     {
         return Err("module or constructor state is live");
     }
     ctx.frames.settle();
-    let dest_reg = leave_returning_frames(ctx, dest_reg);
+    let dest_reg = leave_returning_frames(ctx, floor, dest_reg);
     for (_, uv) in &ctx.open_upvalues {
         uv.close(&ctx.stack, &mut ctx.heap);
     }
@@ -153,6 +158,45 @@ pub(crate) fn freeze(ctx: &mut ExecCtx, dest_reg: u16, mut into: Box<Frozen>) ->
     into.jit_error_flag = std::mem::replace(&mut ctx.jit.error_flag, 0);
     into.jit_native_result = std::mem::replace(&mut ctx.jit.native_result, VmValue::null());
     Suspended::Frozen(into)
+}
+
+pub(crate) fn split(
+    ctx: &mut ExecCtx,
+    floor: usize,
+    dest_reg: u16,
+    mut into: Box<Frozen>,
+) -> Suspended {
+    let first = ctx.stack.allocs.len() - allocs_from(&ctx.frames, floor);
+    let bases = ctx.stack.bases_from(first);
+    ctx.stack.split_into(first, &mut into.stack);
+    ctx.frames.split_into(floor, &mut into.frames);
+    for frame in &mut into.frames {
+        if frame.base != CallFrame::NO_ACTIVATION {
+            frame.base -= first;
+        }
+    }
+    let handlers = ctx
+        .try_handlers
+        .partition_point(|handler| handler.frame_depth <= floor);
+    into.try_handlers
+        .extend(ctx.try_handlers.drain(handlers..).map(|mut handler| {
+            handler.frame_depth -= floor;
+            handler
+        }));
+    into.open_upvalues
+        .extend(ctx.open_upvalues.drain(..).map(|(mut slot, upvalue)| {
+            slot.idx -= bases[slot.class.index()];
+            (slot, upvalue)
+        }));
+    into.dest_reg = dest_reg;
+    Suspended::Frozen(into)
+}
+
+fn allocs_from(frames: &[CallFrame], floor: usize) -> usize {
+    frames[floor..]
+        .iter()
+        .filter(|frame| frame.base != CallFrame::NO_ACTIVATION)
+        .count()
 }
 
 pub(crate) fn thaw(ctx: &mut ExecCtx, frozen: &mut Frozen) {

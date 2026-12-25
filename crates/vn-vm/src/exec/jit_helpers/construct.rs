@@ -4,7 +4,7 @@ use crate::exec::ctx::ExecCtx;
 pub(crate) unsafe fn jit_propagate_error(ctx: &mut ExecCtx, mut e: crate::error::RuntimeError) {
     if e.trace.is_empty() {
         ctx.frames.settle();
-        e.trace = crate::exec::exceptions::collect_frames(&ctx.frames);
+        e.trace = crate::exec::exceptions::collect_frames(ctx.frames.of_task());
     }
     ctx.jit.native_result = crate::exec::exceptions::thrown_value_for(&e, ctx);
     ctx.jit.panic_error = Some(ctx.jit.native_result);

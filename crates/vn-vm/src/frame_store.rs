@@ -94,6 +94,28 @@ impl FrameStore {
         }
     }
 
+    pub(crate) fn split_into(&mut self, from: usize, into: &mut FrameStore) {
+        let Some(bases) = self.allocs.get(from).map(|alloc| alloc.bases) else {
+            return;
+        };
+        let at = |class: SlotClass| bases[class.index()] as usize;
+        into.gpr.extend(self.gpr.drain(at(SlotClass::Gpr)..));
+        into.fpr.extend(self.fpr.drain(at(SlotClass::Fpr)..));
+        into.refs.extend(self.refs.drain(at(SlotClass::Ref)..));
+        into.dyn_.extend(self.dyn_.drain(at(SlotClass::Dyn)..));
+        into.allocs
+            .extend(self.allocs.drain(from..).map(|mut alloc| {
+                for (own, base) in alloc.bases.iter_mut().zip(bases) {
+                    *own -= base;
+                }
+                alloc
+            }));
+    }
+
+    pub(crate) fn bases_from(&self, from: usize) -> [u32; 4] {
+        self.allocs.get(from).map_or([0; 4], |alloc| alloc.bases)
+    }
+
     pub fn ensure_frame_size(&mut self, id: usize, register_count: usize) {
         let (bases, counts) = {
             let a = &self.allocs[id];
