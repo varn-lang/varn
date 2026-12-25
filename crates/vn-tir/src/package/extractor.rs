@@ -70,7 +70,7 @@ impl Extractor<'_> {
         if source.has_this
             || source.this_class.is_some()
             || source.force_inline
-            || !body_inlinable(source, false)
+            || !body_inlinable(source, CallSite::natural(source), false)
         {
             return None;
         }
@@ -194,6 +194,7 @@ impl Extractor<'_> {
             | TirExprKind::Length { .. }
             | TirExprKind::RangeLit { .. }
             | TirExprKind::Field { .. }
+            | TirExprKind::Await { .. }
             | TirExprKind::MethodCall { .. } => {}
             TirExprKind::Call { callee, args } => match expr.res {
                 Resolution::DirectFn(target) => {
@@ -242,7 +243,6 @@ impl Extractor<'_> {
                 }
             }
             TirExprKind::ObjectLit { .. }
-            | TirExprKind::Await { .. }
             | TirExprKind::Yield { .. }
             | TirExprKind::Discriminant { .. }
             | TirExprKind::VariantName { .. }

@@ -1,19 +1,26 @@
 use super::context::{Builder, InlineBody, InlineFrame, Result};
 use crate::ssa::ir::{SsaVar, Terminator, Value};
 use crate::OptError;
+use vn_tir::inlinable::CallSite;
 use vn_tir::{BackendTy, FnId, TirArg, TirFunction};
 use vn_types::ssa::SsaOp;
 
 pub(super) const LOCAL_SPAN: u32 = 1024;
 const RESULT_SLOT: u32 = LOCAL_SPAN - 1;
 
-fn body_inlinable(tf: &TirFunction, force: bool, closure: bool) -> bool {
+fn body_inlinable(tf: &TirFunction, site: CallSite, force: bool, closure: bool) -> bool {
     tf.locals.len() + tf.params.len() < RESULT_SLOT as usize
         && if closure {
-            vn_tir::inlinable::closure_body_inlinable(tf)
+            vn_tir::inlinable::closure_body_inlinable(tf, site)
         } else {
-            vn_tir::inlinable::body_inlinable(tf, force)
+            vn_tir::inlinable::body_inlinable(tf, site, force)
         }
+}
+
+fn takes_plain(tf: &TirFunction, args: &[TirArg], bound: bool) -> bool {
+    args.len() == tf.params.len()
+        && tf.has_this == bound
+        && !args.iter().any(|a| matches!(a, TirArg::Spread(_)))
 }
 
 impl<'m> Builder<'m> {
@@ -35,6 +42,7 @@ impl<'m> Builder<'m> {
         &mut self,
         f: FnId,
         args: &[TirArg],
+        site: CallSite,
         call_ty: BackendTy,
         force: bool,
         this: Option<Value>,
@@ -47,13 +55,12 @@ impl<'m> Builder<'m> {
         let Some(tf) = tir.function(f) else {
             return Ok(None);
         };
-        let plain_args = args.len() == tf.params.len()
-            && tf.has_this == this.is_some()
-            && !args.iter().any(|a| matches!(a, TirArg::Spread(_)));
-        if !plain_args || !body_inlinable(tf, force, upvalues.is_some()) {
+        if !takes_plain(tf, args, this.is_some())
+            || !body_inlinable(tf, site, force, upvalues.is_some())
+        {
             if force {
                 return Err(OptError::Unsupported(
-                    "`@inline` needs a body without closures, try, await, yield or default parameters",
+                    "`@inline` needs a body without closures, try, yield or default parameters",
                 ));
             }
             return Ok(None);
@@ -71,16 +78,16 @@ impl<'m> Builder<'m> {
             .map(Some)
     }
 
-    pub(super) fn method_inlinable(&self, f: FnId) -> bool {
+    pub(super) fn method_inlinable(&self, f: FnId, args: &[TirArg], site: CallSite) -> bool {
         self.tir
             .function(f)
-            .is_some_and(|tf| body_inlinable(tf, false, false))
+            .is_some_and(|tf| takes_plain(tf, args, true) && body_inlinable(tf, site, false, false))
     }
 
     pub(super) fn closure_inlinable(&self, f: FnId, arity: usize) -> bool {
         self.mode != crate::from_tir::CompileMode::Debuggable
             && self.tir.function(f).is_some_and(|tf| {
-                !tf.has_this && tf.params.len() == arity && body_inlinable(tf, false, true)
+                !tf.has_this && tf.params.len() == arity && body_inlinable(tf, CallSite::Called, false, true)
             })
     }
 
@@ -111,7 +118,7 @@ impl<'m> Builder<'m> {
                 param_base,
                 exit,
                 result: SsaVar::Local(base + RESULT_SLOT),
-                ret_ty: tf.return_ty,
+                ret_ty: tf.body_return_ty(&self.tir.types),
             }),
             upvalues,
         });

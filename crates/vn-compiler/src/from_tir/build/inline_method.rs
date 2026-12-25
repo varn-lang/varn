@@ -1,5 +1,6 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
+use vn_tir::inlinable::CallSite;
 use vn_tir::{BackendTy, ClassId, FnId, TirArg, TirClassDef, TirExpr};
 
 impl<'m> Builder<'m> {
@@ -11,19 +12,37 @@ impl<'m> Builder<'m> {
         args: &[TirArg],
         call_ty: BackendTy,
     ) -> Result<Option<Value>> {
-        let BackendTy::Class(class, _) = recv.ty else {
+        let Some(func) = self.inlinable_method(recv, name, args, CallSite::Called) else {
             return Ok(None);
+        };
+        self.try_inline_body_call(
+            func,
+            args,
+            CallSite::Called,
+            call_ty,
+            false,
+            Some(receiver),
+            None,
+        )
+    }
+
+    pub(super) fn inlinable_method(
+        &self,
+        recv: &TirExpr,
+        name: &str,
+        args: &[TirArg],
+        site: CallSite,
+    ) -> Option<FnId> {
+        let BackendTy::Class(class, _) = recv.ty else {
+            return None;
         };
         if self.mode == crate::from_tir::CompileMode::Debuggable || self.inlining.len() >= 4 {
-            return Ok(None);
+            return None;
         }
-        let Some(func) = self.devirtualized_method(class, name) else {
-            return Ok(None);
-        };
-        if self.inlining.iter().any(|frame| frame.func == func) {
-            return Ok(None);
-        }
-        self.try_inline_body_call(func, args, call_ty, false, Some(receiver), None)
+        let func = self.devirtualized_method(class, name)?;
+        (!self.inlining.iter().any(|frame| frame.func == func)
+            && self.method_inlinable(func, args, site))
+        .then_some(func)
     }
 
     pub(super) fn devirtualized_method(&self, class: ClassId, name: &str) -> Option<FnId> {

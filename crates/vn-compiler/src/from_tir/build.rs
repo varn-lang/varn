@@ -23,6 +23,7 @@ mod expr_unary;
 mod functions;
 mod globals;
 mod infra;
+mod inline_awaited;
 mod inline_body;
 mod inline_closure;
 mod inline_hof;
@@ -129,8 +130,7 @@ impl<'m> Builder<'m> {
             TirExprKind::Assign { target, value } => self.lower_assign_expr(target, value),
 
             TirExprKind::Await { future } => {
-                let v = self.lower_expr(future)?;
-                Ok(self.emit(SsaOp::Await { operand: v }, ty))
+                self.lower_await(future, ty)
             }
             TirExprKind::Yield { value, .. } => {
                 let v = match value {

@@ -1,10 +1,16 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::{SsaVar, Terminator, Value};
 use std::sync::Arc;
-use vn_tir::{BackendTy, DynReason, FnId, TirArg};
+use vn_tir::inlinable::CallSite;
+use vn_tir::{BackendTy, DynReason, FnId, TirArg, TirExpr};
 use vn_types::ssa::SsaOp;
 
 const MAX_IMPLEMENTORS: usize = 4;
+
+pub(super) struct InterfacePlan<'a> {
+    implementors: Vec<Implementor>,
+    args: Vec<&'a TirExpr>,
+}
 
 struct Implementor {
     class: vn_tir::ClassId,
@@ -13,16 +19,14 @@ struct Implementor {
 }
 
 impl<'m> Builder<'m> {
-    pub(super) fn try_inline_interface_call(
-        &mut self,
-        receiver: Value,
+    pub(super) fn interface_plan<'a>(
+        &self,
         name: &str,
-        selector: u32,
-        args: &[TirArg],
-        ty: BackendTy,
-    ) -> Result<Option<Value>> {
+        args: &'a [TirArg],
+        site: CallSite,
+    ) -> Option<InterfacePlan<'a>> {
         if self.mode == crate::from_tir::CompileMode::Debuggable || !self.inlining.is_empty() {
-            return Ok(None);
+            return None;
         }
         let exprs: Option<Vec<_>> = args
             .iter()
@@ -31,15 +35,23 @@ impl<'m> Builder<'m> {
                 TirArg::Named { .. } | TirArg::Spread(_) => None,
             })
             .collect();
-        let Some(exprs) = exprs else {
-            return Ok(None);
-        };
-        let Some(implementors) = self.implementors(name, args.len()) else {
-            return Ok(None);
-        };
+        Some(InterfacePlan {
+            args: exprs?,
+            implementors: self.implementors(name, args, site)?,
+        })
+    }
 
-        let mut argv = Vec::with_capacity(exprs.len());
-        for expr in exprs {
+    pub(super) fn inline_interface_call(
+        &mut self,
+        plan: InterfacePlan<'_>,
+        receiver: Value,
+        selector: u32,
+        ty: BackendTy,
+        awaited: Option<BackendTy>,
+    ) -> Result<Value> {
+        let InterfacePlan { implementors, args } = plan;
+        let mut argv = Vec::with_capacity(args.len());
+        for expr in args {
             argv.push(self.lower_inlined_arg(expr)?);
         }
         self.inline_serial += 1;
@@ -85,20 +97,24 @@ impl<'m> Builder<'m> {
             self.current = miss;
         }
 
-        let value = self.emit(
+        let answered = self.emit(
             SsaOp::InterfaceInvoke {
                 recv: receiver,
                 selector,
                 args: argv,
             },
-            ty,
+            awaited.unwrap_or(ty),
         );
+        let value = match awaited {
+            Some(_) => self.emit(SsaOp::Await { operand: answered }, ty),
+            None => answered,
+        };
         self.join_with(join, result, value);
 
         self.seal_block(join);
         self.current = join;
         let value = self.read_var(result, join)?;
-        Ok(Some(self.coerce(value, ty)))
+        Ok(self.coerce(value, ty))
     }
 
     fn join_with(&mut self, join: vn_types::ssa::BlockId, result: SsaVar, value: Value) {
@@ -114,7 +130,12 @@ impl<'m> Builder<'m> {
         self.add_pred(join, from);
     }
 
-    fn implementors(&self, name: &str, arity: usize) -> Option<Vec<Implementor>> {
+    fn implementors(
+        &self,
+        name: &str,
+        args: &[TirArg],
+        site: CallSite,
+    ) -> Option<Vec<Implementor>> {
         let mut found = Vec::new();
         for def in &self.tir.class_defs {
             let declares = def
@@ -125,12 +146,7 @@ impl<'m> Builder<'m> {
                 continue;
             };
             let func = self.devirtualized_method(class, name)?;
-            let body = self.tir.function(func)?;
-            if body.params.len() != arity
-                || !body.has_this
-                || !self.method_inlinable(func)
-                || self.gslot(&def.name).is_none()
-            {
+            if !self.method_inlinable(func, args, site) || self.gslot(&def.name).is_none() {
                 return None;
             }
             found.push(Implementor {

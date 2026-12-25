@@ -1,5 +1,6 @@
 use super::context::{Builder, KnownClosure, Result};
 use crate::ssa::ir::{SsaVar, Value};
+use vn_tir::inlinable::CallSite;
 use vn_tir::{BackendTy, TirArg, TirExprKind, TirStmt, TirUpvalue};
 use vn_types::ssa::SsaOp;
 
@@ -37,6 +38,7 @@ impl<'m> Builder<'m> {
         &mut self,
         local: u32,
         args: &[TirArg],
+        site: CallSite,
         call_ty: BackendTy,
     ) -> Result<Option<Value>> {
         if !self.inlining.is_empty() {
@@ -45,7 +47,15 @@ impl<'m> Builder<'m> {
         let Some(known) = self.known_closures.get(&self.local_var(local)).cloned() else {
             return Ok(None);
         };
-        self.try_inline_body_call(known.func, args, call_ty, false, None, Some(known.upvalues))
+        self.try_inline_body_call(
+            known.func,
+            args,
+            site,
+            call_ty,
+            false,
+            None,
+            Some(known.upvalues),
+        )
     }
 
     pub(super) fn upvalue_home(&self, index: u32) -> Option<UpvalueHome> {

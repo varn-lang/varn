@@ -1,4 +1,5 @@
 use super::*;
+use vn_tir::inlinable::CallSite;
 
 pub(super) fn map_entries(args: &[vn_tir::TirArg]) -> Option<Vec<(&TirExpr, &TirExpr)>> {
     use vn_tir::{TirArg, TirArrayEl, TirExprKind};
@@ -145,8 +146,8 @@ impl<'m> Builder<'m> {
             return Ok(v);
         }
         if let Resolution::InterfaceMember(selector) = res {
-            if let Some(v) = self.try_inline_interface_call(r, name, *selector, args, ty)? {
-                return Ok(v);
+            if let Some(plan) = self.interface_plan(name, args, CallSite::Called) {
+                return self.inline_interface_call(plan, r, *selector, ty, None);
             }
             let argv = self.lower_args(args)?;
             return Ok(self.emit(

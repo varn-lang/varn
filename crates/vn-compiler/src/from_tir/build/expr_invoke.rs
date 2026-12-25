@@ -1,6 +1,7 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
 use crate::OptError;
+use vn_tir::inlinable::CallSite;
 use vn_tir::{BackendTy, DynReason};
 use vn_tir::{Resolution, TirExpr};
 use vn_types::ssa::SsaOp;
@@ -50,7 +51,7 @@ impl<'m> Builder<'m> {
             {
                 return Ok(v);
             }
-            if let Some(v) = self.try_inline_direct_call(*f, args, ty)? {
+            if let Some(v) = self.try_inline_direct_call(*f, args, CallSite::Called, ty)? {
                 return Ok(v);
             }
             if !args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_)))
@@ -78,7 +79,7 @@ impl<'m> Builder<'m> {
             }
         }
         if let Resolution::Local(id) = &callee.res
-            && let Some(v) = self.try_inline_closure_call(id.0, args, ty)?
+            && let Some(v) = self.try_inline_closure_call(id.0, args, CallSite::Called, ty)?
         {
             return Ok(v);
         }

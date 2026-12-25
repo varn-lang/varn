@@ -233,6 +233,7 @@ impl<'m> Builder<'m> {
         &mut self,
         f: vn_tir::FnId,
         args: &[vn_tir::TirArg],
+        site: vn_tir::inlinable::CallSite,
         call_ty: BackendTy,
     ) -> Result<Option<Value>> {
         if self.mode == crate::from_tir::CompileMode::Debuggable {
@@ -257,22 +258,22 @@ impl<'m> Builder<'m> {
         let Some(tf) = self.tir.function(f) else {
             return Ok(None);
         };
-        if tf.is_async || tf.is_generator || tf.has_rest || tf.has_this {
+        if !site.runs_in_place(tf) || tf.is_generator || tf.has_rest || tf.has_this {
             if force {
                 return Err(crate::OptError::Unsupported(
-                    "`@inline` cannot apply to async, generator, rest or this-bound functions",
+                    "`@inline` applies to an async function only where it is awaited, and never to generator, rest or this-bound functions",
                 ));
             }
             return Ok(None);
         }
-        if !force && !vn_tir::inlinable::body_inlinable(tf, false) {
+        if !force && !vn_tir::inlinable::body_inlinable(tf, site, false) {
             return Ok(None);
         }
         if !tf.locals.is_empty() || tf.body.len() != 1 {
-            return self.try_inline_body_call(f, args, call_ty, force, None, None);
+            return self.try_inline_body_call(f, args, site, call_ty, force, None, None);
         }
         let TirStmt::Return(Some(ref ret_expr)) = tf.body[0] else {
-            return self.try_inline_body_call(f, args, call_ty, force, None, None);
+            return self.try_inline_body_call(f, args, site, call_ty, force, None, None);
         };
         if args.len() != tf.params.len()
             || args.iter().any(|a| matches!(a, vn_tir::TirArg::Spread(_)))

@@ -1,4 +1,4 @@
-use crate::inlinable::{body_inlinable, node_count, PACKAGE_NODE_BUDGET};
+use crate::inlinable::{body_inlinable, node_count, CallSite, PACKAGE_NODE_BUDGET};
 use crate::walk::stmts_mut;
 use crate::{
     BackendTy, FnId, PortableTable, Resolution, Span, TirExpr, TirExprKind, TirFunction, TirModule,

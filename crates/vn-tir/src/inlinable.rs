@@ -24,6 +24,26 @@ pub fn absent_param(cond: &TirExpr) -> Option<u32> {
     None
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CallSite {
+    Called,
+    Awaited,
+}
+
+impl CallSite {
+    pub fn natural(tf: &TirFunction) -> Self {
+        if tf.is_async {
+            CallSite::Awaited
+        } else {
+            CallSite::Called
+        }
+    }
+
+    pub fn runs_in_place(self, tf: &TirFunction) -> bool {
+        self == CallSite::natural(tf)
+    }
+}
+
 struct Census {
     nodes: usize,
     inlinable: bool,
@@ -66,7 +86,6 @@ impl Census {
         self.nodes += 1;
         match &e.kind {
             TirExprKind::Closure { .. }
-            | TirExprKind::Await { .. }
             | TirExprKind::Yield { .. }
             | TirExprKind::SuperCall { .. }
             | TirExprKind::SuperMethodCall { .. }
@@ -109,7 +128,8 @@ impl Census {
             | TirExprKind::BindExtension { .. }
             | TirExprKind::Length { .. }
             | TirExprKind::DecimalLit(_)
-            | TirExprKind::BigIntLit(_) => {}
+            | TirExprKind::BigIntLit(_)
+            | TirExprKind::Await { .. } => {}
         }
         for child in child_exprs(e) {
             self.expr(child);
@@ -127,16 +147,21 @@ pub fn node_count(tf: &TirFunction) -> usize {
     census.nodes
 }
 
-pub fn body_inlinable(tf: &TirFunction, force: bool) -> bool {
-    inlinable_with(tf, force, false)
+pub fn body_inlinable(tf: &TirFunction, site: CallSite, force: bool) -> bool {
+    inlinable_with(tf, site, force, false)
 }
 
-pub fn closure_body_inlinable(tf: &TirFunction) -> bool {
-    inlinable_with(tf, false, true)
+pub fn closure_body_inlinable(tf: &TirFunction, site: CallSite) -> bool {
+    inlinable_with(tf, site, false, true)
 }
 
-fn inlinable_with(tf: &TirFunction, force: bool, upvalues_allowed: bool) -> bool {
-    if tf.is_async || tf.is_generator || tf.has_rest {
+fn inlinable_with(
+    tf: &TirFunction,
+    site: CallSite,
+    force: bool,
+    upvalues_allowed: bool,
+) -> bool {
+    if !site.runs_in_place(tf) || tf.is_generator || tf.has_rest {
         return false;
     }
     let mut census = Census {

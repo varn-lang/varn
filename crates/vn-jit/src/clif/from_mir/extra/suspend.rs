@@ -64,8 +64,13 @@ pub(in crate::clif::from_mir) fn fused_await_calls(
     let mut fused = rustc_hash::FxHashMap::default();
     for blk in &mir.blocks {
         for pair in blk.insts.windows(2) {
-            let (Some(vn_types::ssa::SsaOp::Call { callee, args, .. }), Some(d)) =
-                (pair[0].op.source(), pair[0].dest)
+            let (
+                Some(
+                    vn_types::ssa::SsaOp::Call { callee, args, .. }
+                    | vn_types::ssa::SsaOp::CallDirect { callee, args, .. },
+                ),
+                Some(d),
+            ) = (pair[0].op.source(), pair[0].dest)
             else {
                 continue;
             };
