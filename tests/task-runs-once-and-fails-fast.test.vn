@@ -42,6 +42,55 @@ await describe("332 a Task runs once and Task.all stops at the first failure", a
         expect(ran).toBe(0);
     });
 
+    await it("tasks start in order, and not at all once the result is known", async () => {
+        const order: str[] = [];
+        const step = async (name: str): Task<str> => {
+            order.push(name);
+            return name;
+        };
+        const broken = async (): Task<str> => {
+            order.push("broken");
+            throw new Error("broken");
+        };
+        const spawned = spawn(step("spawned"));
+        order.push("after spawn");
+        expect((await Task.all([step("a"), step("b"), step("c")])).join("")).toBe("abc");
+        expect(await Task.race([step("first"), step("never")])).toBe("first");
+        try {
+            await Task.all([broken(), step("never")]);
+        } catch(e) {
+            order.push(e.message);
+        }
+        await spawned;
+        expect(order.join(" ")).toBe("after spawn a b c first broken broken spawned");
+    });
+
+    await it("groups nest deeper than the native stack", async () => {
+        const down = async (depth: int): Task<int> => {
+            if(depth == 0) {
+                return 0;
+            }
+            return (await Task.all([down(depth - 1)]))[0] + 1;
+        };
+        expect(await down(20000)).toBe(20000);
+    });
+
+    await it("a variable captured by a task keeps its value across Task.all", async () => {
+        let total = 0;
+        const add = async (n: int): Task<void> => {
+            total = total + n;
+            if(n % 2 == 0) {
+                await Task.yield();
+            }
+            total = total + n;
+        };
+        for(let i = 0; i < 300; i++) {
+            await Task.all([add(1), add(2), add(3)]);
+            total = total + 1;
+        }
+        expect(total).toBe(300 * 13);
+    });
+
     await it("Task.all takes started handles and unstarted tasks alike", async () => {
         const handles = [spawn(work(1)), spawn(work(1))];
         const fromHandles = await Task.all(handles);

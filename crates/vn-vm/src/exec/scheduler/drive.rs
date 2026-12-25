@@ -4,12 +4,13 @@ use std::sync::atomic::Ordering;
 use super::mount::mount;
 use super::pumps::{drain_hosts, has_pending_hosts, host_generation, host_wait, PumpGuard};
 use super::queue::{Delivery, ReadyTask, Start, TaskQueue};
-use super::suspend::{freeze, thaw};
+use super::suspend::{freeze, thaw, Frozen};
 use crate::exec::ctx::ExecCtx;
 use crate::exec::VmSuspend;
-use crate::generator::Entry;
+use crate::generator::{Entry, GenState};
 use crate::task::{
-    cancelled_error, interrupt, settle, stop_asked, Cancel, Outcome, Status, TaskCell,
+    cancelled_error, child_ended, interrupt, next_child, settle, stop_asked, Cancel, Outcome,
+    Status, TaskCell, Tie,
 };
 use crate::value::VmValue;
 
@@ -46,11 +47,15 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.jit.osr_request = None;
 }
 
-fn finish(queue: &TaskQueue, mut ctx: Box<ExecCtx>, output: &Rc<TaskCell>, res: Outcome) {
-    settle(&mut ctx, output, res);
-    stop_asked(&mut ctx);
+enum Ran {
+    Ended(Outcome),
+    Waits(Rc<TaskCell>, Box<Frozen>),
+}
+
+fn end(queue: &TaskQueue, mut ctx: Box<ExecCtx>, res: Outcome) -> Ran {
     recycle(&mut ctx);
     queue.give_spare(ctx);
+    Ran::Ended(res)
 }
 
 fn failure_value(ctx: &mut ExecCtx, err: crate::error::RuntimeError) -> VmValue {
@@ -77,43 +82,126 @@ pub(super) fn run_task(template: &mut ExecCtx, queue: &TaskQueue, ready: ReadyTa
         stop_asked(template);
         return;
     }
+    let ran = run_until_wait(template, queue, start, Some(&output), &mut step);
+    conclude(template, queue, ran, output, step);
+}
+
+fn conclude(
+    ctx: &mut ExecCtx,
+    queue: &TaskQueue,
+    ran: Ran,
+    output: Rc<TaskCell>,
+    step: Option<Rc<GenState>>,
+) {
+    match ran {
+        Ran::Ended(outcome) => settle(ctx, &output, outcome),
+        Ran::Waits(on, frozen) if on.is_yield() => queue.push_ready(ReadyTask {
+            start: Start::Resume(frozen, Delivery::Nothing),
+            output,
+            step,
+        }),
+        Ran::Waits(on, frozen) => {
+            queue.park(Rc::clone(&output), on, frozen, step);
+            if output.cancel() == Cancel::Asked {
+                interrupt(ctx, &output);
+            }
+        }
+    }
+    stop_asked(ctx);
+}
+
+fn run_until_wait(
+    template: &mut ExecCtx,
+    queue: &TaskQueue,
+    start: Start,
+    output: Option<&Rc<TaskCell>>,
+    step: &mut Option<Rc<GenState>>,
+) -> Ran {
     let mut ctx = queue
         .take_spare()
         .unwrap_or_else(|| Box::new(template.fork_for_task()));
-    ctx.task_output = Some(Rc::clone(&output));
-    let mut dest_reg = 0;
-    let resumed = matches!(start, Start::Resume(_, _));
-    let delivery = match start {
+    ctx.task_output = output.map(Rc::clone);
+    match start {
         Start::Fresh(lazy) => {
             mount(&mut ctx, &lazy, crate::frame::CallFrame::NO_RETURN_REG);
-            Delivery::Nothing
         }
         Start::Resume(mut frozen, delivery) => {
-            dest_reg = frozen.dest_reg;
+            let dest_reg = frozen.dest_reg;
             thaw(&mut ctx, &mut frozen);
             queue.give_shell(frozen);
-            delivery
+            deliver(&mut ctx, delivery, dest_reg);
         }
         Start::Step(state) => match ctx.enter_generator(&state, state.resume_input()) {
             Ok(Entry::Done(_)) => {
-                return match ctx.step_of(None) {
-                    Ok(done) => finish(queue, ctx, &output, Ok(done)),
-                    Err(err) => {
-                        let thrown = failure_value(&mut ctx, err);
-                        finish(queue, ctx, &output, Err(thrown))
-                    }
-                };
+                let done = ctx
+                    .step_of(None)
+                    .map_err(|err| failure_value(&mut ctx, err));
+                return end(queue, ctx, done);
             }
-            Ok(Entry::Mounted(_)) => {
-                step = Some(state);
-                Delivery::Nothing
-            }
+            Ok(Entry::Mounted(_)) => *step = Some(state),
             Err(err) => {
                 let thrown = failure_value(&mut ctx, err);
-                return finish(queue, ctx, &output, Err(thrown));
+                return end(queue, ctx, Err(thrown));
             }
         },
-    };
+    }
+    if let Some(state) = &*step
+        && ctx.running_generators.is_empty()
+    {
+        ctx.running_generators.push(Rc::clone(state));
+    }
+    let ran = ctx.run();
+    if let Ok(result) = ran {
+        let Some(VmSuspend::Await { cell, dest_reg }) = ctx.vm_suspend.take() else {
+            let outcome = match &*step {
+                Some(state) => ctx.finish_step(state, result),
+                None => Ok(result),
+            };
+            return ended(queue, ctx, outcome, step);
+        };
+        return suspend(queue, ctx, cell, dest_reg);
+    }
+    ended(queue, ctx, ran, step)
+}
+
+fn ended(
+    queue: &TaskQueue,
+    mut ctx: Box<ExecCtx>,
+    ran: crate::error::VmResult<VmValue>,
+    step: &Option<Rc<GenState>>,
+) -> Ran {
+    let outcome = ran.map_err(|err| {
+        if let Some(state) = step {
+            state.close();
+        }
+        failure_value(&mut ctx, err)
+    });
+    end(queue, ctx, outcome)
+}
+
+fn suspend(queue: &TaskQueue, mut ctx: Box<ExecCtx>, on: Rc<TaskCell>, dest_reg: u16) -> Ran {
+    let stats = &crate::profile::TASK_STATS;
+    stats.parks.fetch_add(1, Ordering::Relaxed);
+    if on.is_yield() {
+        stats.yields.fetch_add(1, Ordering::Relaxed);
+    }
+    match freeze(&mut ctx, dest_reg, queue.take_shell()) {
+        Ok(frozen) => {
+            stats.released.fetch_add(1, Ordering::Relaxed);
+            recycle(&mut ctx);
+            queue.give_spare(ctx);
+            Ran::Waits(on, frozen)
+        }
+        Err(reason) => {
+            let msg = format!("internal: task cannot be suspended: {reason}");
+            let err = ctx.heap.alloc_str(&msg);
+            end(queue, ctx, Err(err))
+        }
+    }
+}
+
+fn deliver(ctx: &mut ExecCtx, delivery: Delivery, dest_reg: u16) {
+    let asked = |output: &Rc<TaskCell>| output.cancel() == Cancel::Asked;
     match delivery {
         Delivery::Settled(cell) => {
             if matches!(cell.status(), Status::Resolved) {
@@ -122,79 +210,16 @@ pub(super) fn run_task(template: &mut ExecCtx, queue: &TaskQueue, ready: ReadyTa
                 ctx.reject_awaiter(cell.value());
             }
         }
-        Delivery::Cancelled => deliver_cancel(&mut ctx, &output),
-        Delivery::Nothing if resumed && output.cancel() == Cancel::Asked => {
-            deliver_cancel(&mut ctx, &output);
-        }
-        Delivery::Nothing if resumed => request_osr(&mut ctx),
-        Delivery::Nothing => {}
-    }
-    if let Some(state) = &step
-        && ctx.running_generators.is_empty()
-    {
-        ctx.running_generators.push(Rc::clone(state));
-    }
-    let result = match ctx.run() {
-        Ok(result) => result,
-        Err(err) => {
-            if let Some(state) = &step {
-                state.close();
-            }
-            let thrown = failure_value(&mut ctx, err);
-            return finish(queue, ctx, &output, Err(thrown));
-        }
-    };
-    let (handle, dest_reg) = match ctx.vm_suspend.take() {
-        Some(VmSuspend::Await { cell, dest_reg }) => (cell, dest_reg),
-        None => {
-            if let Some(state) = step {
-                return match ctx.finish_step(&state, result) {
-                    Ok(stepped) => finish(queue, ctx, &output, Ok(stepped)),
-                    Err(err) => {
-                        state.close();
-                        let thrown = failure_value(&mut ctx, err);
-                        finish(queue, ctx, &output, Err(thrown))
-                    }
-                };
-            }
-            return finish(queue, ctx, &output, Ok(result));
-        }
-    };
-    let stats = &crate::profile::TASK_STATS;
-    stats.parks.fetch_add(1, Ordering::Relaxed);
-    let yielded = handle.is_yield();
-    if yielded {
-        stats.yields.fetch_add(1, Ordering::Relaxed);
-    }
-    let frozen = match freeze(&mut ctx, dest_reg, queue.take_shell()) {
-        Ok(frozen) => frozen,
-        Err(reason) => {
-            let msg = format!("internal: task cannot be suspended: {reason}");
-            let err = ctx.heap.alloc_str(&msg);
-            return finish(queue, ctx, &output, Err(err));
-        }
-    };
-    stats.released.fetch_add(1, Ordering::Relaxed);
-    recycle(&mut ctx);
-    queue.give_spare(ctx);
-    if yielded {
-        queue.push_ready(ReadyTask {
-            start: Start::Resume(frozen, Delivery::Nothing),
-            output,
-            step,
-        });
-    } else {
-        let asked = output.cancel() == Cancel::Asked;
-        queue.park(Rc::clone(&output), handle, frozen, step);
-        if asked {
-            interrupt(template, &output);
-            stop_asked(template);
-        }
+        Delivery::Cancelled => deliver_cancel(ctx),
+        Delivery::Nothing if ctx.task_output.as_ref().is_some_and(asked) => deliver_cancel(ctx),
+        Delivery::Nothing => request_osr(ctx),
     }
 }
 
-fn deliver_cancel(ctx: &mut ExecCtx, output: &TaskCell) {
-    output.set_cancel(Cancel::Delivered);
+fn deliver_cancel(ctx: &mut ExecCtx) {
+    if let Some(output) = &ctx.task_output {
+        output.set_cancel(Cancel::Delivered);
+    }
     let reason = cancelled_error(ctx);
     ctx.reject_awaiter(reason);
 }
@@ -202,6 +227,53 @@ fn deliver_cancel(ctx: &mut ExecCtx, output: &TaskCell) {
 impl ExecCtx {
     pub(crate) fn queue(&self) -> &TaskQueue {
         &self.task_queue
+    }
+
+    pub(crate) fn start_awaited(&mut self, awaited: &Rc<TaskCell>) {
+        let queue = Rc::clone(&self.task_queue);
+        if !queue.may_nest() || crate::frame::native_stack_low(self.jit.stack_floor) {
+            if awaited.is_gather() {
+                self.enqueue_gathered(awaited);
+            }
+            return;
+        }
+        if awaited.is_gather() {
+            let detached = self.detach_upvalues();
+            let guard = PumpGuard::enter(self, awaited);
+            self.run_gathered(&queue, awaited);
+            drop(guard);
+            self.reattach_upvalues(detached);
+        } else if let Some(ready) = queue.pop_ready_for(awaited) {
+            let detached = self.detach_upvalues();
+            let guard = PumpGuard::enter(self, awaited);
+            run_task(self, &queue, ready);
+            drop(guard);
+            self.reattach_upvalues(detached);
+        }
+    }
+
+    fn run_gathered(&mut self, queue: &TaskQueue, parent: &Rc<TaskCell>) {
+        while let Some((index, child)) = next_child(self, parent) {
+            let ran = run_until_wait(self, queue, Start::Fresh(child), None, &mut None);
+            match ran {
+                Ran::Ended(outcome) => {
+                    child_ended(self, parent, index, Tie::Shared, outcome);
+                    stop_asked(self);
+                }
+                Ran::Waits(..) => {
+                    let output = parent.own_child(&mut self.heap, index);
+                    conclude(self, queue, ran, output, None);
+                }
+            }
+        }
+    }
+
+    fn enqueue_gathered(&mut self, parent: &Rc<TaskCell>) {
+        while let Some((index, child)) = next_child(self, parent) {
+            let output = parent.own_child(&mut self.heap, index);
+            super::enqueue_detached(self, child, output);
+        }
+        stop_asked(self);
     }
 
     pub fn pump_until(&mut self, target: &Rc<TaskCell>) {

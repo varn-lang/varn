@@ -152,10 +152,13 @@ impl TaskCell {
         ))
     }
 
-    pub(crate) fn own_child(&self, child: &Rc<TaskCell>) {
+    pub(crate) fn own_child(self: &Rc<Self>, heap: &mut HeapInner, index: u32) -> Rc<TaskCell> {
+        let child = Self::pending();
         if let Some(gather) = self.gather() {
-            gather.adopt(child);
+            gather.adopt(&child);
         }
+        child.gather_into(heap, self, index, Tie::Owned);
+        child
     }
 
     pub(super) fn gather(&self) -> Option<&Gather> {

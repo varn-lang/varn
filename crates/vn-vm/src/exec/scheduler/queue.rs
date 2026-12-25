@@ -9,6 +9,7 @@ use crate::generator::GenState;
 use crate::task::{Cancel, Inbox, LazyTask, TaskCell};
 
 const SPARE_CTX_LIMIT: usize = 8;
+const NESTED_RUNS: usize = 64;
 
 pub(crate) enum Delivery {
     Nothing,
@@ -149,6 +150,18 @@ impl TaskQueue {
 
     pub(crate) fn pop_ready(&self) -> Option<ReadyTask> {
         self.local.borrow_mut().ready.pop_front()
+    }
+
+    pub(crate) fn pop_ready_for(&self, awaited: &Rc<TaskCell>) -> Option<ReadyTask> {
+        let mut local = self.local.borrow_mut();
+        let next = local.ready.front()?;
+        Rc::ptr_eq(&next.output, awaited)
+            .then(|| local.ready.pop_front())
+            .flatten()
+    }
+
+    pub(crate) fn may_nest(&self) -> bool {
+        self.pumps.borrow().len() < NESTED_RUNS
     }
 
     pub(crate) fn take_spare(&self) -> Option<Box<ExecCtx>> {

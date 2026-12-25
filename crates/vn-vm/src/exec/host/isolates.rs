@@ -1,7 +1,7 @@
 use crate::exec::calls::PreparedCall;
 use crate::exec::ctx::ExecCtx;
 use crate::heap::HeapObj;
-use crate::task::{child_ended, settle, TaskCell, Tie};
+use crate::task::{settle, TaskCell};
 use crate::value::VmValue;
 use std::rc::Rc;
 use vn_types::NativeCtx;
@@ -167,17 +167,22 @@ impl ExecCtx {
         }
     }
 
+    pub(crate) fn lazy_task(&self, v: VmValue) -> Option<Rc<crate::task::LazyTask>> {
+        match self.heap.heap_ref(v).and_then(|at| self.heap.get(at)) {
+            Some(HeapObj::Task(lazy)) => Some(Rc::clone(lazy)),
+            Some(_) | None => None,
+        }
+    }
+
     fn start_task(
         &mut self,
         v: VmValue,
     ) -> Result<Option<std::rc::Rc<crate::task::TaskCell>>, String> {
-        let Some(HeapObj::Task(lazy)) = self.heap.heap_ref(v).and_then(|at| self.heap.get(at))
-        else {
+        let Some(lazy) = self.lazy_task(v) else {
             return Ok(None);
         };
-        let lazy = std::rc::Rc::clone(lazy);
         if !lazy.start() {
-            return Err(crate::task::lazy_started_twice().to_string());
+            return Err(crate::task::STARTED_TWICE.to_string());
         }
         let output = crate::task::TaskCell::pending();
         crate::exec::scheduler::enqueue_detached(self, lazy, std::rc::Rc::clone(&output));
@@ -217,37 +222,14 @@ pub(super) fn gather_tasks(
         return Err("parallel: argument must be an array".to_string());
     }
     let count = ctx.array_len(tasks);
-    let results = ctx
-        .heap
-        .alloc_array_vm(vn_core::ArrayStorage::Boxed, vec![VmValue::null(); count]);
+    let given: Vec<VmValue> = (0..count)
+        .map(|index| ctx.array_get(tasks, index).unwrap_or_else(VmValue::null))
+        .collect();
+    let results = ctx.heap.alloc_array_vm(vn_core::ArrayStorage::Boxed, given);
     let parent = TaskCell::gather_of(rule, results, count);
     let handle = crate::task::alloc_handle(&mut ctx.heap, Rc::clone(&parent));
     if count == 0 {
         settle(ctx, &parent, Ok(results));
-        return Ok(handle);
     }
-    for index in 0..count {
-        let Some(item) = ctx.array_get(tasks, index) else {
-            child_ended(ctx, &parent, index as u32, Tie::Shared, Ok(VmValue::null()));
-            continue;
-        };
-        let started = ctx.start_task(item)?;
-        let tie = match &started {
-            Some(child) => {
-                parent.own_child(child);
-                Tie::Owned
-            }
-            None => Tie::Shared,
-        };
-        let Some(child) = started.or_else(|| ctx.task_cell(item)) else {
-            child_ended(ctx, &parent, index as u32, tie, Ok(item));
-            continue;
-        };
-        if !child.gather_into(&mut ctx.heap, &parent, index as u32, tie) {
-            let outcome = crate::task::outcome_of_cell(&child);
-            child_ended(ctx, &parent, index as u32, tie, outcome);
-        }
-    }
-    crate::task::stop_asked(ctx);
     Ok(handle)
 }

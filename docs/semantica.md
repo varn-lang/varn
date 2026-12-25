@@ -306,6 +306,11 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   `TimeoutError`, pero los tres cancelan las tareas que ellos arrancaron y no
   devuelven el control hasta que han terminado su limpieza. Un `TaskHandle` que ya
   existía es de quien lo creó y no se cancela.
+- Esperar una tarea que no ha empezado la ejecuta en ese momento hasta su primera
+  espera real: vale para `await f()`, para las tareas de `Task.all` y `Task.race`,
+  en su orden, y para un `spawn` al que ya le toca el turno. `spawn` nunca ejecuta
+  la tarea antes de devolver su `TaskHandle`. Si `Task.race` ya tiene resultado o
+  `Task.all` ya ha fallado, las tareas que faltan por empezar no empiezan.
 - `TaskGroup.spawn` arranca la tarea al momento y devuelve su `TaskHandle`;
   `join()` y `await using` esperan a que todas acaben
   (`task-runs-once-and-fails-fast.test.vn`).

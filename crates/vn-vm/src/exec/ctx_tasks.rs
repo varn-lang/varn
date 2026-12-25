@@ -24,11 +24,7 @@ impl ExecCtx {
             Some(HeapObj::Task(lazy)) => {
                 let lazy = Rc::clone(lazy);
                 if !lazy.start() {
-                    let reason = super::exceptions::thrown_value_for(
-                        &crate::error::RuntimeError::new(crate::task::lazy_started_twice()),
-                        self,
-                    );
-                    return Ok(AwaitStep::Thrown(reason));
+                    return Ok(AwaitStep::Thrown(crate::task::lazy_started_twice(self)));
                 }
                 if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
                     return Err(crate::frame::call_depth_exceeded());
@@ -36,11 +32,17 @@ impl ExecCtx {
                 super::scheduler::mount(self, &lazy, dest_reg);
                 AwaitStep::Entered
             }
-            Some(HeapObj::TaskHandle(cell)) => match cell.status() {
-                Status::Resolved => AwaitStep::Ready(cell.value()),
-                Status::Rejected => AwaitStep::Thrown(cell.value()),
-                Status::Pending => AwaitStep::Pending(Rc::clone(cell)),
-            },
+            Some(HeapObj::TaskHandle(cell)) => {
+                let cell = Rc::clone(cell);
+                if cell.is_pending() {
+                    self.start_awaited(&cell);
+                }
+                match cell.status() {
+                    Status::Resolved => AwaitStep::Ready(cell.value()),
+                    Status::Rejected => AwaitStep::Thrown(cell.value()),
+                    Status::Pending => AwaitStep::Pending(cell),
+                }
+            }
             Some(
                 HeapObj::Str(_)
                 | HeapObj::Array(_)
