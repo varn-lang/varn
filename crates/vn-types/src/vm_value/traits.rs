@@ -45,18 +45,28 @@ fn whole_equals_float(whole: i128, float: f64) -> bool {
     float.fract() == 0.0 && float.abs() < 2f64.powi(100) && float as i128 == whole
 }
 
+fn hash_whole<H: std::hash::Hasher>(whole: i128, state: &mut H) {
+    match i64::try_from(whole) {
+        Ok(narrow) => state.write_u64(narrow as u64),
+        Err(_) => state.write_i128(whole),
+    }
+}
+
 impl std::hash::Hash for VmValue {
     /// Values that compare equal hash equal: a whole-number float hashes as the
     /// integer it equals, and `-0.0` as `0`.
     #[inline(always)]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        if self.is_int() {
+            return state.write_u64(self.payload);
+        }
         if let Some(whole) = self.integral() {
-            return whole.hash(state);
+            return hash_whole(whole, state);
         }
         if self.is_f64() {
             let float = self.as_f64();
             if float.fract() == 0.0 && float.abs() < 2f64.powi(100) {
-                return (float as i128).hash(state);
+                return hash_whole(float as i128, state);
             }
         }
         self.identity_tag().hash(state);
