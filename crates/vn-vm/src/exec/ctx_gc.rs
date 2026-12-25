@@ -74,7 +74,7 @@ impl ExecCtx {
         let start = std::time::Instant::now();
         let roots = self.gc_roots(Reach::Young);
         self.heap.minor_gc(&roots);
-        self.queue().season();
+        super::scheduler::season(self.queue());
         self.heap.gc_time.add_minor(start.elapsed());
     }
 

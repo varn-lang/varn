@@ -19,6 +19,25 @@ struct Hosts {
     cells: Vec<Option<Rc<TaskCell>>>,
     free: Vec<u32>,
     outstanding: usize,
+    unscanned: Vec<u32>,
+    scanned_once: Vec<u32>,
+}
+
+impl Hosts {
+    fn season(&mut self) {
+        self.scanned_once.clear();
+        std::mem::swap(&mut self.scanned_once, &mut self.unscanned);
+    }
+
+    fn collect_into(&self, reach: Reach, out: &mut Vec<Rc<TaskCell>>) {
+        match reach {
+            Reach::Young => {
+                let recent = self.unscanned.iter().chain(&self.scanned_once);
+                out.extend(recent.filter_map(|&at| self.cells[at as usize].clone()));
+            }
+            Reach::Whole => out.extend(self.cells.iter().flatten().map(Rc::clone)),
+        }
+    }
 }
 
 thread_local! {
@@ -33,6 +52,8 @@ fn with_hosts<R>(f: impl FnOnce(&mut Hosts) -> R) -> R {
             cells: Vec::new(),
             free: Vec::new(),
             outstanding: 0,
+            unscanned: Vec::new(),
+            scanned_once: Vec::new(),
         });
         f(state)
     })
@@ -51,9 +72,15 @@ pub(crate) fn adopt_host(cell: Rc<TaskCell>, promise: &HostPromise) {
                 hosts.cells.len() as u32 - 1
             }
         };
+        hosts.unscanned.push(index);
         (Arc::clone(&hosts.wakes), index)
     });
     promise.watch(WakeToken::new(&wakes, u64::from(index)));
+}
+
+pub(crate) fn season(queue: &TaskQueue) {
+    queue.season();
+    with_hosts(Hosts::season);
 }
 
 pub(crate) fn host_generation() -> u64 {
@@ -134,10 +161,6 @@ pub(crate) fn gc_scope(me: &ExecCtx, reach: Reach) -> GcScope {
         lazies: roots.lazies,
         gens: roots.gens,
     };
-    with_hosts(|hosts| {
-        scope
-            .cells
-            .extend(hosts.cells.iter().flatten().map(Rc::clone));
-    });
+    with_hosts(|hosts| hosts.collect_into(reach, &mut scope.cells));
     scope
 }
