@@ -65,6 +65,20 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     };
                     changed = true;
                 }
+                SsaOp::CallNativeOp {
+                    object,
+                    args,
+                    op_id,
+                } if *op_id == vn_core::op_id::KnownOp::MapGet.id()
+                    && args.len() == 1
+                    && map_values.contains(&object.0) =>
+                {
+                    inst.kind = SsaOp::MapGetIndex {
+                        object: *object,
+                        index: args[0],
+                    };
+                    changed = true;
+                }
                 SsaOp::SetIndex {
                     object,
                     index,

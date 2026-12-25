@@ -1,4 +1,5 @@
 use rustc_hash::FxHashMap;
+use vn_core::op_id::KnownOp;
 use vn_tir::BackendTy;
 use vn_types::ssa::SsaOp;
 
@@ -30,6 +31,7 @@ enum Key {
     FixedField(u32, u16),
     ArrayElem(u32, u32),
     MapElem(u32, u32),
+    NativeRead(u64, u32, Vec<u32>),
     ModuleSlot(u32, u16),
     Global(Arc<str>),
     GlobalIdx(u32),
@@ -44,6 +46,7 @@ impl Key {
             Key::FixedField(..)
                 | Key::ArrayElem(..)
                 | Key::MapElem(..)
+                | Key::NativeRead(..)
                 | Key::ModuleSlot(..)
                 | Key::Global(_)
                 | Key::GlobalIdx(_)
@@ -189,6 +192,20 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::ArrayGetIndex { object, index } => Key::ArrayElem(id(*object), id(*index)),
         SsaOp::BytesGetIndex { object, index } => Key::ArrayElem(id(*object), id(*index)),
         SsaOp::MapGetIndex { object, index } => Key::MapElem(id(*object), id(*index)),
+        SsaOp::CallNativeOp {
+            object,
+            args,
+            op_id,
+        } => {
+            if !KnownOp::of_id(*op_id).is_some_and(KnownOp::only_reads) {
+                return None;
+            }
+            Key::NativeRead(
+                *op_id,
+                id(*object),
+                args.iter().map(|arg| id(*arg)).collect(),
+            )
+        }
         SsaOp::ModuleSlot { object, slot } => Key::ModuleSlot(id(*object), *slot),
         SsaOp::LoadGlobal(name) => Key::Global(name.clone()),
         SsaOp::LoadGlobalIdx(slot) => Key::GlobalIdx(*slot),
@@ -254,7 +271,6 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         | SsaOp::GenSave
         | SsaOp::GenRestore
         | SsaOp::IntrinsicCall { .. }
-        | SsaOp::CallNativeOp { .. }
         | SsaOp::AssertNotNull { .. }
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ArrayLength { .. }

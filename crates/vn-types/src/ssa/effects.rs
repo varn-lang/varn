@@ -180,7 +180,7 @@ fn native(op_id: u64) -> Effects {
     let reads_text = [RuntimeOp::StrStep, RuntimeOp::CharOf]
         .iter()
         .any(|op| op.id() == op_id);
-    if reads_text {
+    if reads_text || KnownOp::of_id(op_id).is_some_and(KnownOp::only_reads) {
         return Effects::new(true, true, Views::Kept, false);
     }
     Effects::new(false, !may_call_back(op_id), Views::Lost, false)

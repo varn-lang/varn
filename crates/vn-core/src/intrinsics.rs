@@ -14,6 +14,8 @@ crate::named_enum! {
         From => "from",
         Length => "length",
         Size => "size",
+        Get => "get",
+        Has => "has",
         Name => "name",
         VariantName => "__variant_name__",
         Variant => "__variant__",

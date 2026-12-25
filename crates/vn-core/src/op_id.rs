@@ -35,10 +35,17 @@ pub enum KnownOp {
     MapValues,
     SetForEach,
     SetValues,
+    MapGet,
+    MapHas,
+    MapSize,
+    SetHas,
+    SetSize,
+    ArrayIncludes,
+    ArrayIndexOf,
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 31] = [
+    pub const ALL: [KnownOp; 38] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -70,6 +77,13 @@ impl KnownOp {
         KnownOp::MapValues,
         KnownOp::SetForEach,
         KnownOp::SetValues,
+        KnownOp::MapGet,
+        KnownOp::MapHas,
+        KnownOp::MapSize,
+        KnownOp::SetHas,
+        KnownOp::SetSize,
+        KnownOp::ArrayIncludes,
+        KnownOp::ArrayIndexOf,
     ];
 
     pub const fn id(self) -> u64 {
@@ -112,6 +126,13 @@ impl KnownOp {
             KnownOp::MapValues => (RuntimeKind::Map, crate::MemberKey::Values.name()),
             KnownOp::SetForEach => (RuntimeKind::Set, crate::MemberKey::ForEach.name()),
             KnownOp::SetValues => (RuntimeKind::Set, crate::MemberKey::Values.name()),
+            KnownOp::MapGet => (RuntimeKind::Map, crate::MemberKey::Get.name()),
+            KnownOp::MapHas => (RuntimeKind::Map, crate::MemberKey::Has.name()),
+            KnownOp::MapSize => (RuntimeKind::Map, crate::MemberKey::Size.name()),
+            KnownOp::SetHas => (RuntimeKind::Set, crate::MemberKey::Has.name()),
+            KnownOp::SetSize => (RuntimeKind::Set, crate::MemberKey::Size.name()),
+            KnownOp::ArrayIncludes => (RuntimeKind::Array, crate::MemberKey::Includes.name()),
+            KnownOp::ArrayIndexOf => (RuntimeKind::Array, crate::MemberKey::IndexOf.name()),
         }
     }
 
@@ -131,7 +152,14 @@ impl KnownOp {
             | KnownOp::ArraySlice
             | KnownOp::MapKeys
             | KnownOp::MapValues
-            | KnownOp::SetValues => false,
+            | KnownOp::SetValues
+            | KnownOp::MapGet
+            | KnownOp::MapHas
+            | KnownOp::MapSize
+            | KnownOp::SetHas
+            | KnownOp::SetSize
+            | KnownOp::ArrayIncludes
+            | KnownOp::ArrayIndexOf => false,
             KnownOp::GeneratorResume
             | KnownOp::ArrayNew
             | KnownOp::MapNew
@@ -148,6 +176,49 @@ impl KnownOp {
             | KnownOp::ArrayToSorted
             | KnownOp::MapForEach
             | KnownOp::SetForEach => true,
+        }
+    }
+
+    pub const fn only_reads(self) -> bool {
+        match self {
+            KnownOp::StrStartsWith
+            | KnownOp::StrEndsWith
+            | KnownOp::StrIndexOf
+            | KnownOp::StrIncludes
+            | KnownOp::MapGet
+            | KnownOp::MapHas
+            | KnownOp::MapSize
+            | KnownOp::SetHas
+            | KnownOp::SetSize
+            | KnownOp::ArrayIncludes
+            | KnownOp::ArrayIndexOf => true,
+            KnownOp::ArrayPush
+            | KnownOp::IntToString
+            | KnownOp::StrSlice
+            | KnownOp::StrSplit
+            | KnownOp::StrSubstring
+            | KnownOp::StrCharCodeAt
+            | KnownOp::GeneratorResume
+            | KnownOp::ArrayNew
+            | KnownOp::MapNew
+            | KnownOp::SetNew
+            | KnownOp::ArrayMap
+            | KnownOp::ArrayFilter
+            | KnownOp::ArrayReduce
+            | KnownOp::ArrayForEach
+            | KnownOp::ArrayEvery
+            | KnownOp::ArraySome
+            | KnownOp::ArrayFind
+            | KnownOp::ArrayFindIndex
+            | KnownOp::ArrayReserve
+            | KnownOp::ArraySort
+            | KnownOp::ArrayToSorted
+            | KnownOp::ArraySlice
+            | KnownOp::MapForEach
+            | KnownOp::MapKeys
+            | KnownOp::MapValues
+            | KnownOp::SetForEach
+            | KnownOp::SetValues => false,
         }
     }
 

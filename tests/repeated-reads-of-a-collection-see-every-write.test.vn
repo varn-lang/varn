@@ -1,0 +1,128 @@
+import { describe, it, expect } from "std:test";
+
+function grownSizes(m: Map<int, int>, n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        total = total + m.size
+        m.set(i, i)
+        total = total + m.size
+    }
+    return total
+}
+
+function stillThere(m: Map<int, int>, n: int): int {
+    let seen = 0
+    for(let i = 0; i < n; i = i + 1) {
+        if(m.has(3)) { seen = seen + 1 }
+        if(i == 10) { m.delete(3) }
+    }
+    return seen
+}
+
+function sumOf(m: Map<str, int>, n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        total = total + (m.get("a") ?? 100)
+    }
+    return total
+}
+
+function bump(m: Map<str, int>) {
+    m.set("a", (m.get("a") ?? 0) + 1)
+}
+
+function throughCalls(m: Map<str, int>, n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        bump(m)
+        total = total + (m.get("a") ?? 0)
+    }
+    return total
+}
+
+function sizeOrNone(m: Map<int, int>?, n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        if(m != null) { total = total + m.size }
+    }
+    return total
+}
+
+function placeOf(items: int[], n: int): int {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        total = total + (items.indexOf(7) ?? -1)
+        if(!items.includes(7)) { items.push(7) }
+    }
+    return total
+}
+
+function rarelyRead(s: Set<str>, n: int, limit: int): int {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        if(i > limit && s.has("x")) { total = total + s.size }
+    }
+    return total
+}
+
+async function acrossWaits(m: Map<str, int>, n: int): Task<int> {
+    let total = 0
+    for(let i = 0; i < n; i = i + 1) {
+        const before = m.get("a") ?? 0
+        await grow(m)
+        total = total + (m.get("a") ?? 0) - before
+    }
+    return total
+}
+
+async function grow(m: Map<str, int>) {
+    bump(m)
+}
+
+await describe("reading a collection again and again", async () => {
+    await it("sees what was written between two reads", async () => {
+        for(let round = 0; round < 20; round = round + 1) {
+            expect(grownSizes(new Map<int, int>(), 200)).toBe(40000)
+            const m = new Map<int, int>()
+            m.set(3, 3)
+            expect(stillThere(m, 200)).toBe(11)
+            expect(placeOf([1, 2], 200)).toBe(397)
+        }
+    })
+
+    await it("sees what another function writes", async () => {
+        for(let round = 0; round < 20; round = round + 1) {
+            const m = new Map<str, int>()
+            expect(sumOf(m, 100)).toBe(10000)
+            expect(throughCalls(m, 100)).toBe(5050)
+            expect(sumOf(m, 100)).toBe(10000)
+            expect(await acrossWaits(m, 50)).toBe(50)
+        }
+    })
+
+    await it("leaves absent collections and skipped reads alone", async () => {
+        const s = new Set<str>()
+        s.add("x")
+        const m = new Map<int, int>()
+        m.set(1, 1)
+        for(let round = 0; round < 20; round = round + 1) {
+            expect(sizeOrNone(null, 200)).toBe(0)
+            expect(sizeOrNone(m, 200)).toBe(200)
+            expect(rarelyRead(s, 200, 1000)).toBe(0)
+            expect(rarelyRead(s, 200, 99)).toBe(100)
+        }
+    })
+
+    await it("numbers that are equal are the same key", async () => {
+        const m = new Map<float, int>()
+        for(let i = 0; i < 40; i = i + 1) { m.set(i as float, i) }
+        m.set(0.5, 100)
+        let found = 0
+        for(let i = 0; i < 400; i = i + 1) {
+            if(m.get((i % 80) as float) != null) { found = found + 1 }
+        }
+        expect(found).toBe(200)
+        expect(m.get(0.5)).toBe(100)
+        expect(m.get(-0.0)).toBe(0)
+    })
+})

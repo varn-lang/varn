@@ -1,5 +1,6 @@
 use crate::ssa::ir::{BlockId, SsaFunc, Terminator};
 use rustc_hash::FxHashSet;
+use vn_core::op_id::KnownOp;
 use vn_tir::BackendTy;
 use vn_types::ssa::SsaOp;
 
@@ -194,6 +195,12 @@ fn reads_any_operand(func: &SsaFunc, kind: &SsaOp) -> bool {
     if let SsaOp::MapGetIndex { object, .. } = kind {
         return matches!(func.value_ty(*object), BackendTy::Map(..));
     }
+    if let SsaOp::CallNativeOp { object, .. } = kind {
+        return matches!(
+            func.value_ty(*object),
+            BackendTy::Map(..) | BackendTy::Set(_) | BackendTy::Array(_) | BackendTy::Str
+        );
+    }
     if let SsaOp::GetEnumTag { operand } | SsaOp::GetEnumName { operand } = kind {
         return matches!(func.value_ty(*operand), BackendTy::Enum(..));
     }
@@ -206,6 +213,9 @@ fn reads_any_operand(func: &SsaFunc, kind: &SsaOp) -> bool {
 fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
     if let SsaOp::GetFixedField { .. } | SsaOp::MapGetIndex { .. } = kind {
         return facts.memory_stable;
+    }
+    if let SsaOp::CallNativeOp { op_id, .. } = kind {
+        return facts.memory_stable && KnownOp::of_id(*op_id).is_some_and(KnownOp::only_reads);
     }
     if let SsaOp::Binary { op, .. } = kind {
         return matches!(

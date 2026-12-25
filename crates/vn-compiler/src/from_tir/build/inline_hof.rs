@@ -55,7 +55,14 @@ impl Shape {
             | KnownOp::ArraySlice
             | KnownOp::MapKeys
             | KnownOp::MapValues
-            | KnownOp::SetValues => None,
+            | KnownOp::SetValues
+            | KnownOp::MapGet
+            | KnownOp::MapHas
+            | KnownOp::MapSize
+            | KnownOp::SetHas
+            | KnownOp::SetSize
+            | KnownOp::ArrayIncludes
+            | KnownOp::ArrayIndexOf => None,
         }
     }
 
