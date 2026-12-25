@@ -284,6 +284,9 @@ impl TaskCell {
 
     pub(crate) fn trace(&self, value: &mut dyn FnMut(VmValue)) {
         value(self.value.get());
+        if let Some(handle) = self.owner.get() {
+            value(VmValue::from_heap(handle));
+        }
         for waiter in self.waiters.borrow().iter() {
             match waiter {
                 Waiter::Resume { .. } => {}

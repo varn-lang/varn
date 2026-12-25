@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use vn_types::{HostPromise, WakeQueue, WakeToken};
 
-use super::queue::TaskQueue;
+use super::queue::{Reach, TaskQueue};
 use super::suspend::Suspended;
 use crate::exec::ctx::ExecCtx;
 use crate::task::{LazyTask, TaskCell};
@@ -116,10 +116,10 @@ pub(crate) struct GcScope {
     pub(crate) gens: Vec<Rc<crate::generator::GenState>>,
 }
 
-pub(crate) fn gc_scope(me: &ExecCtx) -> GcScope {
+pub(crate) fn gc_scope(me: &ExecCtx, reach: Reach) -> GcScope {
     let queue = me.queue();
     let mut owners = vec![me as *const ExecCtx as *mut ExecCtx];
-    let roots = queue.collect_roots();
+    let roots = queue.collect_roots(reach);
     let mut cells = roots.cells;
     for pump in queue.pumps().borrow().iter() {
         cells.push(Rc::clone(&pump.awaited));

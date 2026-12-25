@@ -47,12 +47,14 @@ struct Parked {
     cells: Vec<Cell>,
     free: Vec<u32>,
     live: usize,
+    unscanned: Vec<(u32, u32)>,
+    scanned_once: Vec<(u32, u32)>,
 }
 
 impl Parked {
     fn insert(&mut self, task: ParkedTask) -> (u32, u32) {
         self.live += 1;
-        match self.free.pop() {
+        let place = match self.free.pop() {
             Some(index) => {
                 let cell = &mut self.cells[index as usize];
                 cell.task = Some(task);
@@ -65,7 +67,21 @@ impl Parked {
                 });
                 (self.cells.len() as u32 - 1, 0)
             }
-        }
+        };
+        self.unscanned.push(place);
+        place
+    }
+
+    fn at(&self, (index, generation): (u32, u32)) -> Option<&ParkedTask> {
+        let cell = self.cells.get(index as usize)?;
+        cell.task.as_ref().filter(|_| cell.generation == generation)
+    }
+
+    fn season(&mut self) {
+        let mut seen = std::mem::take(&mut self.scanned_once);
+        seen.retain(|&place| self.at(place).is_some_and(|task| task.step.is_some()));
+        seen.append(&mut self.unscanned);
+        self.scanned_once = seen;
     }
 
     fn remove(&mut self, index: u32, generation: u32) -> Option<ParkedTask> {
@@ -82,14 +98,50 @@ impl Parked {
 }
 
 #[derive(Default)]
+struct Ready {
+    tasks: VecDeque<ReadyTask>,
+    scanned_once: usize,
+    settled: usize,
+}
+
+impl Ready {
+    fn pop_front(&mut self) -> Option<ReadyTask> {
+        self.scanned_once = self.scanned_once.saturating_sub(1);
+        self.settled = self.settled.saturating_sub(1);
+        self.tasks.pop_front()
+    }
+
+    fn season(&mut self) {
+        self.settled = self.scanned_once;
+        let quiet = self.tasks.iter().skip(self.scanned_once);
+        self.scanned_once += quiet.take_while(|task| task.is_quiet()).count();
+    }
+}
+
+impl ReadyTask {
+    fn is_quiet(&self) -> bool {
+        match self.start {
+            Start::Fresh(_) | Start::Resume(..) => self.step.is_none(),
+            Start::Step(_) => false,
+        }
+    }
+}
+
+#[derive(Default)]
 struct Local {
-    ready: VecDeque<ReadyTask>,
+    ready: Ready,
     parked: Parked,
     #[allow(clippy::vec_box)]
     spare: Vec<Box<ExecCtx>>,
     #[allow(clippy::vec_box)]
     shells: Vec<Box<Frozen>>,
     held: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reach {
+    Young,
+    Whole,
 }
 
 #[derive(Default)]
@@ -109,6 +161,7 @@ fn token(index: u32, generation: u32) -> u64 {
     (u64::from(generation) << 32) | u64::from(index)
 }
 
+#[derive(Default)]
 pub(crate) struct QueueRoots {
     pub(crate) suspended: Vec<*const Suspended>,
     pub(crate) cells: Vec<Rc<TaskCell>>,
@@ -152,7 +205,7 @@ impl TaskQueue {
     }
 
     pub(crate) fn push_ready(&self, task: ReadyTask) {
-        self.local.borrow_mut().ready.push_back(task);
+        self.local.borrow_mut().ready.tasks.push_back(task);
     }
 
     pub(crate) fn pop_ready(&self) -> Option<ReadyTask> {
@@ -161,7 +214,7 @@ impl TaskQueue {
 
     pub(crate) fn pop_ready_for(&self, awaited: &Rc<TaskCell>) -> Option<ReadyTask> {
         let mut local = self.local.borrow_mut();
-        let next = local.ready.front()?;
+        let next = local.ready.tasks.front()?;
         Rc::ptr_eq(&next.output, awaited)
             .then(|| local.ready.pop_front())
             .flatten()
@@ -256,41 +309,62 @@ impl TaskQueue {
         }
     }
 
-    pub(crate) fn collect_roots(&self) -> QueueRoots {
-        let mut guard = self.local.borrow_mut();
-        let local = &mut *guard;
-        let mut roots = QueueRoots {
-            suspended: Vec::new(),
-            cells: Vec::new(),
-            lazies: Vec::new(),
-            gens: Vec::new(),
+    pub(crate) fn season(&self) {
+        let local = &mut *self.local.borrow_mut();
+        local.ready.season();
+        local.parked.season();
+    }
+
+    pub(crate) fn collect_roots(&self, reach: Reach) -> QueueRoots {
+        let local = &*self.local.borrow();
+        let mut roots = QueueRoots::default();
+        let quiet = match reach {
+            Reach::Young => local.ready.settled,
+            Reach::Whole => 0,
         };
-        for ready in local.ready.iter_mut() {
-            roots.cells.push(Rc::clone(&ready.output));
-            if let Some(step) = &ready.step {
-                roots.gens.push(Rc::clone(step));
-            }
-            match &mut ready.start {
-                Start::Fresh(lazy) => roots.lazies.push(Rc::clone(lazy)),
-                Start::Step(state) => roots.gens.push(Rc::clone(state)),
-                Start::Resume(held, delivery) => {
-                    roots.suspended.push(held);
-                    if let Delivery::Settled(cell) = delivery {
-                        roots.cells.push(Rc::clone(cell));
-                    }
+        for ready in local.ready.tasks.iter().skip(quiet) {
+            roots.ready(ready);
+        }
+        let parked = &local.parked;
+        match reach {
+            Reach::Young => {
+                let woken = self.inbox.borrow();
+                let woken = woken.iter().map(|&token| place(token));
+                let recent = parked.unscanned.iter().chain(&parked.scanned_once);
+                for task in recent.copied().chain(woken).filter_map(|p| parked.at(p)) {
+                    roots.parked(task);
                 }
             }
-        }
-        for cell in local.parked.cells.iter_mut() {
-            if let Some(parked) = cell.task.as_mut() {
-                roots.suspended.push(&parked.held);
-                roots.cells.push(Rc::clone(&parked.output));
-                roots.cells.push(Rc::clone(&parked.waiting_on));
-                if let Some(step) = &parked.step {
-                    roots.gens.push(Rc::clone(step));
+            Reach::Whole => {
+                for task in parked.cells.iter().filter_map(|cell| cell.task.as_ref()) {
+                    roots.parked(task);
                 }
             }
         }
         roots
+    }
+}
+
+impl QueueRoots {
+    fn ready(&mut self, ready: &ReadyTask) {
+        self.cells.push(Rc::clone(&ready.output));
+        self.gens.extend(ready.step.iter().map(Rc::clone));
+        match &ready.start {
+            Start::Fresh(lazy) => self.lazies.push(Rc::clone(lazy)),
+            Start::Step(state) => self.gens.push(Rc::clone(state)),
+            Start::Resume(held, delivery) => {
+                self.suspended.push(held);
+                if let Delivery::Settled(cell) = delivery {
+                    self.cells.push(Rc::clone(cell));
+                }
+            }
+        }
+    }
+
+    fn parked(&mut self, parked: &ParkedTask) {
+        self.suspended.push(&parked.held);
+        self.cells.push(Rc::clone(&parked.output));
+        self.cells.push(Rc::clone(&parked.waiting_on));
+        self.gens.extend(parked.step.iter().map(Rc::clone));
     }
 }

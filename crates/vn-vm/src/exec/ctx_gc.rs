@@ -1,4 +1,5 @@
 use super::ctx::ExecCtx;
+use super::scheduler::Reach;
 use super::VmSuspend;
 use vn_types::HeapRef;
 
@@ -71,28 +72,29 @@ impl ExecCtx {
     pub fn run_minor_gc(&mut self) {
         let _collecting = crate::cpu_profile::Activity::collecting();
         let start = std::time::Instant::now();
-        let roots = self.gc_roots();
+        let roots = self.gc_roots(Reach::Young);
         self.heap.minor_gc(&roots);
+        self.queue().season();
         self.heap.gc_time.add_minor(start.elapsed());
     }
 
     pub(crate) fn trigger_gc(&mut self) -> usize {
         let _collecting = crate::cpu_profile::Activity::collecting();
         let start = std::time::Instant::now();
-        let roots = self.gc_roots();
+        let roots = self.gc_roots(Reach::Whole);
         let freed = self.heap.collect(&roots);
         self.heap.gc_time.add_major(start.elapsed());
         freed
     }
 
-    pub(crate) fn gc_roots(&self) -> Vec<HeapRef> {
+    pub(crate) fn gc_roots(&self, reach: Reach) -> Vec<HeapRef> {
         let mut roots: Vec<HeapRef> = Vec::with_capacity(256);
         let value = |roots: &mut Vec<HeapRef>, v: crate::value::VmValue| {
             if v.is_heap() {
                 roots.push(v.as_heap());
             }
         };
-        let scope = super::scheduler::gc_scope(self);
+        let scope = super::scheduler::gc_scope(self, reach);
         for &owner in &scope.owners[1..] {
             unsafe { &*owner }.local_roots(&mut roots);
         }
