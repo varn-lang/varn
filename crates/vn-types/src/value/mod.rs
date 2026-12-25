@@ -9,6 +9,7 @@ mod object;
 mod ordered;
 mod sendable;
 mod shape;
+mod slot_index;
 mod variant;
 pub use crate::native::NativeFn;
 pub use alloc::{MapKey, MapRef, ObjRef, RuntimeString, SetRef, ValueMap, ValueSet};
@@ -18,8 +19,10 @@ pub use class::{find_method_with_owner, reserve_class_id, ClassObj};
 pub use instance::{InstanceData, InstanceRef, INST_CLASS_ID_OFF, INST_PAYLOAD_OFF};
 pub use module::{FrozenExport, FrozenModuleObj, ModuleObj};
 pub use object::{ObjData, OBJ_INLINE_LEN_OFF, OBJ_SHAPE_OFF, OBJ_VALUES_OFF};
+pub use ordered::TableLayout;
 pub use sendable::{SendEnumVariant, SendValue};
 pub use shape::{root_shape, Shape, ShapeRef, SHAPE_ID_OFF};
+pub use slot_index::SlotIndex;
 use std::rc::Rc;
 pub use variant::{
     variant_slot_off, VariantData, VariantDef, VariantRef, VARIANT_CLASS_ID_OFF, VARIANT_DEF_OFF,

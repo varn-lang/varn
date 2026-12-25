@@ -1,4 +1,4 @@
-use super::ordered::OrderedTable;
+use super::ordered::{OrderedTable, TableLayout};
 use crate::vm_value::VmValue;
 use std::cell::UnsafeCell;
 use std::ptr::NonNull;
@@ -34,6 +34,18 @@ impl ValueSet {
     }
 
     pub const LEN_OFF: usize = std::mem::offset_of!(Self, 0) + OrderedTable::<()>::LEN_OFF;
+    pub const LAYOUT: TableLayout = {
+        let start = std::mem::offset_of!(Self, 0);
+        let table = OrderedTable::<()>::LAYOUT;
+        TableLayout {
+            entries_ptr: start + table.entries_ptr,
+            entries_len: start + table.entries_len,
+            slots_ptr: start + table.slots_ptr,
+            slots_len: start + table.slots_len,
+            entry_bytes: table.entry_bytes,
+            key: table.key,
+        }
+    };
 
     #[inline(always)]
     pub fn len(&self) -> usize {

@@ -45,32 +45,43 @@ fn whole_equals_float(whole: i128, float: f64) -> bool {
     float.fract() == 0.0 && float.abs() < 2f64.powi(100) && float as i128 == whole
 }
 
-fn hash_whole<H: std::hash::Hasher>(whole: i128, state: &mut H) {
-    match i64::try_from(whole) {
-        Ok(narrow) => state.write_u64(narrow as u64),
-        Err(_) => state.write_i128(whole),
+impl VmValue {
+    pub const TAG_OFF: usize = std::mem::offset_of!(Self, tag);
+    pub const PAYLOAD_OFF: usize = std::mem::offset_of!(Self, payload);
+    pub const IDENTITY_MULTIPLIER: u64 = 0xD6E8_FEB8_6659_FD93;
+
+    /// Values that compare equal hash equal: a whole-number float hashes as the
+    /// integer it equals, and `-0.0` as `0`.
+    #[inline(always)]
+    pub fn hash_word(self) -> u64 {
+        if self.integral_kind() {
+            return self.payload;
+        }
+        if self.is_f64()
+            && let Some(whole) = whole_word(self.as_f64())
+        {
+            return whole;
+        }
+        self.payload ^ self.identity_tag().wrapping_mul(Self::IDENTITY_MULTIPLIER)
+    }
+}
+
+fn whole_word(float: f64) -> Option<u64> {
+    if float.fract() != 0.0 {
+        None
+    } else if float >= -(2f64.powi(63)) && float < 2f64.powi(63) {
+        Some(float as i64 as u64)
+    } else if (2f64.powi(63)..2f64.powi(64)).contains(&float) {
+        Some(float as u64)
+    } else {
+        None
     }
 }
 
 impl std::hash::Hash for VmValue {
-    /// Values that compare equal hash equal: a whole-number float hashes as the
-    /// integer it equals, and `-0.0` as `0`.
     #[inline(always)]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        if self.is_int() {
-            return state.write_u64(self.payload);
-        }
-        if let Some(whole) = self.integral() {
-            return hash_whole(whole, state);
-        }
-        if self.is_f64() {
-            let float = self.as_f64();
-            if float.fract() == 0.0 && float.abs() < 2f64.powi(100) {
-                return hash_whole(float as i128, state);
-            }
-        }
-        self.identity_tag().hash(state);
-        self.payload.hash(state);
+        state.write_u64(self.hash_word());
     }
 }
 

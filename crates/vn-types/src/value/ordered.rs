@@ -1,19 +1,15 @@
 use super::map::MapKey;
+use super::slot_index::{Probe, SlotIndex};
 use crate::memory::ExternalLedger;
 use crate::vm_value::{CellVec, VmValue};
-use rustc_hash::FxHashMap;
 
 const LINEAR_MAX: usize = 8;
 const TOMBSTONE: MapKey = MapKey(VmValue::from_raw_parts(u64::MAX, 1));
 
-fn index_bytes(capacity: usize) -> usize {
-    capacity * (std::mem::size_of::<(MapKey, u32)>() + 1)
-}
-
 #[derive(Clone, Debug)]
 pub struct OrderedTable<V: Copy> {
     entries: CellVec<(MapKey, V)>,
-    index: Option<FxHashMap<MapKey, u32>>,
+    index: SlotIndex,
     live: u32,
 }
 
@@ -27,14 +23,33 @@ impl<V: Copy> Default for OrderedTable<V> {
     fn default() -> Self {
         Self {
             entries: CellVec::new(),
-            index: None,
+            index: SlotIndex::default(),
             live: 0,
         }
     }
 }
 
+#[derive(Clone, Copy)]
+pub struct TableLayout {
+    pub entries_ptr: usize,
+    pub entries_len: usize,
+    pub slots_ptr: usize,
+    pub slots_len: usize,
+    pub entry_bytes: usize,
+    pub key: usize,
+}
+
 impl<V: Copy> OrderedTable<V> {
     pub const LEN_OFF: usize = std::mem::offset_of!(Self, live);
+    pub const ENTRY_VALUE_OFF: usize = std::mem::offset_of!((MapKey, V), 1);
+    pub const LAYOUT: TableLayout = TableLayout {
+        entries_ptr: std::mem::offset_of!(Self, entries) + CellVec::<(MapKey, V)>::PTR_OFF,
+        entries_len: std::mem::offset_of!(Self, entries) + CellVec::<(MapKey, V)>::LEN_OFF,
+        slots_ptr: std::mem::offset_of!(Self, index) + SlotIndex::SLOTS_PTR_OFF,
+        slots_len: std::mem::offset_of!(Self, index) + SlotIndex::SLOTS_LEN_OFF,
+        entry_bytes: Self::entry_bytes(),
+        key: std::mem::offset_of!((MapKey, V), 0) + std::mem::offset_of!(MapKey, 0),
+    };
 
     #[inline(always)]
     pub fn new() -> Self {
@@ -50,7 +65,7 @@ impl<V: Copy> OrderedTable<V> {
     pub unsafe fn inline(data: *mut u8, cap: usize) -> Self {
         Self {
             entries: unsafe { CellVec::inline(data as *mut (MapKey, V), 0, cap) },
-            index: None,
+            index: SlotIndex::default(),
             live: 0,
         }
     }
@@ -58,11 +73,11 @@ impl<V: Copy> OrderedTable<V> {
     pub fn with_capacity(cap: usize) -> Self {
         let mut t = Self {
             entries: CellVec::from_vec(Vec::with_capacity(cap)),
-            index: None,
+            index: SlotIndex::default(),
             live: 0,
         };
         if cap > LINEAR_MAX {
-            t.index = Some(FxHashMap::with_capacity_and_hasher(cap, Default::default()));
+            t.index = SlotIndex::for_entries(cap);
         }
         t
     }
@@ -77,11 +92,19 @@ impl<V: Copy> OrderedTable<V> {
         self.live == 0
     }
 
-    #[inline]
+    #[inline(always)]
+    fn holds(&self, position: usize, key: &MapKey) -> bool {
+        self.entries[position].0 == *key
+    }
+
+    #[inline(always)]
     fn position(&self, key: &MapKey) -> Option<usize> {
-        match &self.index {
-            Some(index) => index.get(key).map(|&p| p as usize),
-            None => self.entries.iter().position(|e| e.0 == *key),
+        if self.index.is_absent() {
+            return self.entries.iter().position(|e| e.0 == *key);
+        }
+        match self.index.probe(key, |at| self.holds(at, key)) {
+            Probe::Found(at) => Some(at),
+            Probe::Vacant(_) => None,
         }
     }
 
@@ -101,42 +124,43 @@ impl<V: Copy> OrderedTable<V> {
     }
 
     pub fn insert(&mut self, key: MapKey, val: V) -> Option<V> {
-        if let Some(p) = self.position(&key) {
-            return Some(std::mem::replace(&mut self.entries[p].1, val));
-        }
-        let heap_before = self.entries.heap_capacity();
-        let index_before = self.index.as_ref().map_or(0, |i| i.capacity());
-        let pos = self.entries.len() as u32;
+        let vacant = if self.index.is_absent() {
+            match self.entries.iter().position(|e| e.0 == key) {
+                Some(at) => return Some(std::mem::replace(&mut self.entries[at].1, val)),
+                None => None,
+            }
+        } else {
+            match self.index.probe(&key, |at| self.holds(at, &key)) {
+                Probe::Found(at) => {
+                    return Some(std::mem::replace(&mut self.entries[at].1, val));
+                }
+                Probe::Vacant(at) => Some(at),
+            }
+        };
+        let bytes_before = self.heap_bytes();
+        let position = self.entries.len();
         self.entries.push((key, val));
         self.live += 1;
-        match &mut self.index {
-            Some(index) => {
-                index.insert(key, pos);
-            }
-            None if self.entries.len() > LINEAR_MAX => self.rebuild_index(),
+        match vacant {
+            Some(at) if self.index.fits(position + 1) => self.index.occupy(at, &key, position),
+            Some(_) => self.rebuild_index(),
+            None if position + 1 > LINEAR_MAX => self.rebuild_index(),
             None => {}
         }
-        let heap_after = self.entries.heap_capacity();
-        if heap_after > heap_before {
-            ExternalLedger::grow((heap_after - heap_before) * std::mem::size_of::<(MapKey, V)>());
+        let bytes_after = self.heap_bytes();
+        if bytes_after > bytes_before {
+            ExternalLedger::grow((bytes_after - bytes_before) as usize);
         }
-        ExternalLedger::grow(
-            index_bytes(self.index.as_ref().map_or(0, |i| i.capacity()))
-                - index_bytes(index_before),
-        );
         None
     }
 
     pub fn heap_bytes(&self) -> u64 {
         (self.entries.heap_capacity() * std::mem::size_of::<(MapKey, V)>()
-            + index_bytes(self.index.as_ref().map_or(0, |i| i.capacity()))) as u64
+            + self.index.heap_bytes()) as u64
     }
 
     pub fn remove(&mut self, key: &MapKey) -> Option<V> {
         let p = self.position(key)?;
-        if let Some(index) = &mut self.index {
-            index.remove(key);
-        }
         let val = self.entries[p].1;
         self.entries[p].0 = TOMBSTONE;
         self.live -= 1;
@@ -149,25 +173,28 @@ impl<V: Copy> OrderedTable<V> {
 
     pub fn clear(&mut self) {
         self.entries.clear();
-        self.index = None;
+        self.index = SlotIndex::default();
         self.live = 0;
     }
 
     fn compact(&mut self) {
         self.entries.edit(|entries| entries.retain(is_live));
-        if self.index.is_some() || self.entries.len() > LINEAR_MAX {
+        if self.entries.len() > LINEAR_MAX {
             self.rebuild_index();
+        } else {
+            self.index = SlotIndex::default();
         }
     }
 
+    #[cold]
     fn rebuild_index(&mut self) {
-        let mut index = FxHashMap::with_capacity_and_hasher(self.entries.len(), Default::default());
-        for (pos, e) in self.entries.iter().enumerate() {
-            if is_live(e) {
-                index.insert(e.0, pos as u32);
+        let mut index = SlotIndex::for_entries(self.entries.len() + 1);
+        for (position, entry) in self.entries.iter().enumerate() {
+            if is_live(entry) {
+                index.append(&entry.0, position);
             }
         }
-        self.index = Some(index);
+        self.index = index;
     }
 
     #[inline]
@@ -198,7 +225,7 @@ impl<V: Copy> OrderedTable<V> {
     }
 
     pub fn drain(&mut self) -> impl Iterator<Item = (MapKey, V)> + '_ {
-        self.index = None;
+        self.index = SlotIndex::default();
         self.live = 0;
         let all = self.entries.as_slice().to_vec();
         self.entries.clear();
