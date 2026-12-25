@@ -76,7 +76,7 @@ pub(crate) extern "C" fn jit_set_property(
 
         match res {
             Ok(true) => {
-                if let Err(e) = ctx_ref.run_until_inner(caller_depth) {
+                if let Err(e) = ctx_ref.run_until_inner(caller_depth).into_result() {
                     jit_propagate_error(ctx_ref, e);
                 }
             }

@@ -1,40 +1,59 @@
-use crate::{native_ctx::NativeCtx, vm_value::VmValue, NativeError, NativeFnResult};
+use crate::{native_ctx::NativeCtx, vm_value::VmValue, NativeError};
 
 pub type NativeFn = fn(&mut dyn NativeCtx, &[VmValue]) -> NativeOutcome;
 
 const FAILED_TAG: u64 = u64::MAX - 1;
+const UNFINISHED_TAG: u64 = u64::MAX - 2;
 
 #[must_use]
 #[repr(transparent)]
-pub struct NativeOutcome(VmValue);
+pub struct Packed<E>(VmValue, std::marker::PhantomData<E>);
 
-impl NativeOutcome {
+pub type NativeOutcome = Packed<NativeError>;
+
+impl<E> Packed<E> {
     #[inline(always)]
-    pub fn into_result(self) -> NativeFnResult {
+    pub fn into_result(self) -> Result<VmValue, E> {
         if self.0.raw_tag() == FAILED_TAG {
             return Err(self.into_error());
         }
         Ok(self.0)
     }
 
+    #[inline(always)]
+    pub fn unfinished() -> Self {
+        Self(
+            VmValue::from_raw_parts(UNFINISHED_TAG, 0),
+            std::marker::PhantomData,
+        )
+    }
+
+    #[inline(always)]
+    pub fn is_unfinished(&self) -> bool {
+        self.0.raw_tag() == UNFINISHED_TAG
+    }
+
     #[cold]
-    fn into_error(self) -> NativeError {
-        let error = self.0.raw_payload() as *mut NativeError;
+    fn into_error(self) -> E {
+        let error = self.0.raw_payload() as *mut E;
         *unsafe { Box::from_raw(error) }
     }
 
     #[cold]
-    fn failed(error: NativeError) -> Self {
+    fn failed(error: E) -> Self {
         let error = Box::into_raw(Box::new(error));
-        Self(VmValue::from_raw_parts(FAILED_TAG, error as u64))
+        Self(
+            VmValue::from_raw_parts(FAILED_TAG, error as u64),
+            std::marker::PhantomData,
+        )
     }
 }
 
-impl From<NativeFnResult> for NativeOutcome {
+impl<E> From<Result<VmValue, E>> for Packed<E> {
     #[inline(always)]
-    fn from(result: NativeFnResult) -> Self {
+    fn from(result: Result<VmValue, E>) -> Self {
         match result {
-            Ok(value) => Self(value),
+            Ok(value) => Self(value, std::marker::PhantomData),
             Err(error) => Self::failed(error),
         }
     }

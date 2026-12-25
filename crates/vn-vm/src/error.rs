@@ -184,3 +184,4 @@ impl fmt::Display for RuntimeError {
 impl std::error::Error for RuntimeError {}
 
 pub type VmResult<T> = Result<T, RuntimeError>;
+pub type VmOutcome = vn_types::Packed<RuntimeError>;

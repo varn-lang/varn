@@ -33,7 +33,7 @@ pub use chunk::{
 pub use jit_fn::JitFn;
 pub use marshal::{Charset, FromArg, FromVm, IntoVm, TextArg, TextSlot, TextSource, VnArray};
 pub use module_graph::{CompiledProgram, ImportResolution, ModuleDiagnostics, TestEntry};
-pub use native::{EntryKind, NativeCallee, NativeFn, NativeOpEntry, NativeOutcome};
+pub use native::{EntryKind, NativeCallee, NativeFn, NativeOpEntry, NativeOutcome, Packed};
 pub use native_ctx::NativeCtx;
 pub use native_ctx::NativeFnResult;
 pub use native_error::{ErrorValue, NativeError, StdErrorInfo};

@@ -1,26 +1,7 @@
 use crate::closure::VmClosure;
-use crate::error::{RuntimeError, VmResult};
+use crate::error::VmOutcome;
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
-
-pub(crate) enum JitFrameOutcome {
-    Continue,
-
-    Done(VmValue),
-
-    Failed(RuntimeError),
-}
-
-impl JitFrameOutcome {
-    #[inline(always)]
-    pub(crate) fn into_result(self) -> Option<VmResult<VmValue>> {
-        match self {
-            JitFrameOutcome::Continue => None,
-            JitFrameOutcome::Done(v) => Some(Ok(v)),
-            JitFrameOutcome::Failed(e) => Some(Err(e)),
-        }
-    }
-}
 
 #[inline(always)]
 unsafe fn execute_jit_frame(
@@ -61,7 +42,7 @@ pub(crate) unsafe fn run_compiled_frame(
     depth: usize,
     is_first_entry: bool,
     is_osr: bool,
-) -> JitFrameOutcome {
+) -> VmOutcome {
     if is_first_entry {
         vn_jit_image::JitStats::bump(&vn_jit_image::JIT_STATS.jit_runs);
     }
@@ -85,7 +66,7 @@ pub(crate) unsafe fn run_compiled_frame(
 
     if unsafe { std::mem::take(&mut (*ctx).jit.suspended) } != 0 {
         unsafe { (*ctx).jit.error_flag = 0 };
-        return JitFrameOutcome::Done(VmValue::null());
+        return Ok(VmValue::null()).into();
     }
 
     if unsafe { (*ctx).jit.error_flag } != 0 {
@@ -107,45 +88,45 @@ pub(crate) unsafe fn run_compiled_frame(
             }
             if frame.awaited && unsafe { (*ctx).frames.len() } > depth {
                 unsafe { (*ctx).reject_awaiter(error_val) };
-                return JitFrameOutcome::Continue;
+                return VmOutcome::unfinished();
             }
         }
         if unsafe { crate::exec::exceptions::dispatch_to_handler(&mut *ctx, error_val, depth) } {
-            return JitFrameOutcome::Continue;
+            return VmOutcome::unfinished();
         }
         if let Some(e) = err_obj {
-            return JitFrameOutcome::Failed(e);
+            return Err(e).into();
         }
         let e = unsafe {
             crate::exec::exceptions::build_thrown_error(error_val, &(*ctx).heap, &(*ctx).frames)
         };
-        return JitFrameOutcome::Failed(e);
+        return Err(e).into();
     }
     let leave_at = unsafe { std::mem::take(&mut (*ctx).jit.leave_at) };
     if leave_at != 0 {
         unsafe { (*ctx).frames.resume_top_at((leave_at - 1) as usize) };
-        return JitFrameOutcome::Continue;
+        return VmOutcome::unfinished();
     }
     unsafe { finish_compiled_frame(ctx, depth, res) }
 }
 
 #[allow(dangerous_implicit_autorefs)]
-unsafe fn finish_compiled_frame(ctx: *mut ExecCtx, depth: usize, res: VmValue) -> JitFrameOutcome {
-    let final_val = match unsafe { (*ctx).complete_return(res) } {
+unsafe fn finish_compiled_frame(ctx: *mut ExecCtx, depth: usize, res: VmValue) -> VmOutcome {
+    let final_val = match unsafe { (*ctx).complete_return(res) }.into_result() {
         Ok(value) => value,
         Err(err) => {
             return match unsafe {
                 crate::exec::exceptions::handle_runtime_error(&mut *ctx, err, depth)
             } {
-                Ok(()) => JitFrameOutcome::Continue,
-                Err(err) => JitFrameOutcome::Failed(err),
+                Ok(()) => VmOutcome::unfinished(),
+                Err(err) => Err(err).into(),
             }
         }
     };
 
     if unsafe { (*ctx).frames.len() } == depth {
-        JitFrameOutcome::Done(final_val)
+        Ok(final_val).into()
     } else {
-        JitFrameOutcome::Continue
+        VmOutcome::unfinished()
     }
 }

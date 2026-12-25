@@ -1,20 +1,23 @@
-use crate::error::VmResult;
+use crate::error::{VmOutcome, VmResult};
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
 impl ExecCtx {
     pub fn reg_return(&mut self, base: usize, src: usize) -> VmResult<VmValue> {
         let val = self.stack.box_reg(base, src);
-        self.complete_return(val)
+        self.complete_return(val).into_result()
     }
 
-    pub(crate) fn complete_return(&mut self, val: VmValue) -> VmResult<VmValue> {
+    pub(crate) fn complete_return(&mut self, val: VmValue) -> VmOutcome {
         let returning_frame_idx = self.frames.len() - 1;
         let final_val =
             crate::exec::frame_ctrl::resolve_constructor_return(self, returning_frame_idx, val);
         let return_reg = self.frames[returning_frame_idx].return_reg;
         if return_reg != crate::frame::CallFrame::NO_RETURN_REG && returning_frame_idx > 0 {
-            self.store_call_result(returning_frame_idx - 1, return_reg as usize, final_val)?;
+            let caller = returning_frame_idx - 1;
+            if let Err(err) = self.store_call_result(caller, return_reg as usize, final_val) {
+                return Err(err).into();
+            }
         }
         let returning = &self.frames[returning_frame_idx];
         let base = returning.base;
@@ -32,7 +35,7 @@ impl ExecCtx {
             unsafe { &mut *self.modules.table.get() }.insert(module_id, cached);
         }
 
-        Ok(final_val)
+        Ok(final_val).into()
     }
 
     pub fn store_call_result(

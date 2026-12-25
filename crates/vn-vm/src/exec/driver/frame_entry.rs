@@ -1,13 +1,12 @@
 use super::jit_frame;
 use crate::closure::VmClosure;
-use crate::error::VmResult;
+use crate::error::VmOutcome;
 use crate::exec::ctx::ExecCtx;
-use crate::value::VmValue;
 
 pub enum Entry {
     Interpret,
     NextFrame,
-    Done(VmResult<VmValue>),
+    Done(VmOutcome),
 }
 
 #[inline(always)]
@@ -38,7 +37,7 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
                     let thrown = ctx.jit.native_result;
                     match crate::exec::exceptions::raise(ctx, thrown, depth) {
                         Ok(()) => return Entry::NextFrame,
-                        Err(err) => return Entry::Done(Err(err)),
+                        Err(err) => return Entry::Done(Err(err).into()),
                     }
                 }
                 None => None,
@@ -70,9 +69,10 @@ pub fn enter(ctx: &mut ExecCtx, closure: &VmClosure, frame_idx: usize, depth: us
                 is_osr,
             )
         };
-        return match outcome.into_result() {
-            None => Entry::NextFrame,
-            Some(result) => Entry::Done(result),
+        return if outcome.is_unfinished() {
+            Entry::NextFrame
+        } else {
+            Entry::Done(outcome)
         };
     } else if is_first_entry {
         vn_jit_image::JitStats::bump(&vn_jit_image::JIT_STATS.interp_runs);

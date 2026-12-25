@@ -10,7 +10,7 @@ use crate::reg_ops::enum_ops::exec_invoke_runtime_static_reg;
 use crate::reg_ops::enum_ops::exec_module_op_reg;
 use opgroups::*;
 use vn_core::OpCode;
-use vn_vm::error::VmResult;
+use vn_vm::error::VmOutcome;
 use vn_vm::exec::ctx::ExecCtx;
 use vn_vm::value::VmValue;
 pub(crate) mod debug;
@@ -40,13 +40,13 @@ pub struct OpcodeDriver;
 pub static OPCODE_DRIVER: OpcodeDriver = OpcodeDriver;
 
 impl vn_vm::exec::driver::FrameDriver for OpcodeDriver {
-    fn run_frames(&self, ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
+    fn run_frames(&self, ctx: &mut ExecCtx, depth: usize) -> VmOutcome {
         run_until_inner(ctx, depth)
     }
 }
 
 #[inline(never)]
-fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
+fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmOutcome {
     'frame_loop: while ctx.frames.len() > depth {
         let frame_idx = ctx.frames.len() - 1;
 
@@ -71,7 +71,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                         ctx.frames[frame_idx].ip = ip;
                         match vn_vm::exec::exceptions::handle_runtime_error(ctx, err, depth) {
                             Ok(()) => continue 'frame_loop,
-                            Err(err) => return Err(err),
+                            Err(err) => return Err(err).into(),
                         }
                     }
                 }
@@ -215,7 +215,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                                 continue 'frame_loop;
                             }
                             crate::ops_control_calls::ControlCallFlow::Return(v) => {
-                                return Ok(v);
+                                return Ok(v).into();
                             }
                         }
                     }
@@ -262,7 +262,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                     ctx.frames[frame_idx].ip = ip;
                     match vn_vm::exec::exceptions::raise(ctx, val, depth) {
                         Ok(()) => continue 'frame_loop,
-                        Err(err) => return Err(err),
+                        Err(err) => return Err(err).into(),
                     }
                 }
 
@@ -304,7 +304,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                         vn_vm::exec::ctx_tasks::AwaitStep::Thrown(val) => {
                             match vn_vm::exec::exceptions::raise(ctx, val, depth) {
                                 Ok(()) => continue 'frame_loop,
-                                Err(err) => return Err(err),
+                                Err(err) => return Err(err).into(),
                             }
                         }
                         vn_vm::exec::ctx_tasks::AwaitStep::Entered => continue 'frame_loop,
@@ -313,7 +313,7 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
                                 cell,
                                 dest_reg: first_reg as u16,
                             });
-                            return Ok(VmValue::null());
+                            return Ok(VmValue::null()).into();
                         }
                     }
                 }
@@ -358,9 +358,9 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmResult<VmValue> {
 
             if ctx.vm_suspend.is_some() {
                 ctx.frames[frame_idx].ip = ip;
-                return Ok(VmValue::null());
+                return Ok(VmValue::null()).into();
             }
         }
     }
-    Ok(VmValue::null())
+    Ok(VmValue::null()).into()
 }
