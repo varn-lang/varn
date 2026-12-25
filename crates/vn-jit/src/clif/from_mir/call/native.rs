@@ -8,8 +8,11 @@ use vn_core::intrinsic_ops::StrProbe;
 use vn_types::ssa::ValueId;
 mod helpers;
 mod reads;
+mod table_probe;
+mod writes;
 use helpers::*;
 pub(in crate::clif::from_mir) use reads::emit_map_get;
+pub(in crate::clif::from_mir) use writes::emit_map_set;
 
 pub(crate) fn emit_call_native_op(
     b: &mut FunctionBuilder,
@@ -23,6 +26,9 @@ pub(crate) fn emit_call_native_op(
         return Ok(read);
     }
     let frame = ctx.frame_for("native call")?;
+    if let Some(written) = writes::emit_write(b, ctx, values, object, args, op_id)? {
+        return Ok(written);
+    }
     if args.is_empty() && op_id == vn_core::op_id::KnownOp::IntToString.id() {
         return heap::emit_unary_boxed(b, ctx, values, object, ctx.helpers.to_string);
     }

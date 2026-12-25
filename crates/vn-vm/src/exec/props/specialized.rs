@@ -95,6 +95,8 @@ fn enum_variant_property(
             | MemberKey::Size
             | MemberKey::Get
             | MemberKey::Has
+            | MemberKey::Set
+            | MemberKey::Add
             | MemberKey::Variant
             | MemberKey::Callable
             | MemberKey::ToString

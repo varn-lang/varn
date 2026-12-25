@@ -61,6 +61,8 @@ impl Shape {
             | KnownOp::MapSize
             | KnownOp::SetHas
             | KnownOp::SetSize
+            | KnownOp::MapSet
+            | KnownOp::SetAdd
             | KnownOp::ArrayIncludes
             | KnownOp::ArrayIndexOf => None,
         }

@@ -292,6 +292,8 @@ pub struct JitHelpers {
     pub map_get: usize,
     pub map_has: usize,
     pub set_has: usize,
+    pub map_set: usize,
+    pub set_add: usize,
     pub str_index_of: usize,
     pub str_length: usize,
     pub str_own: usize,

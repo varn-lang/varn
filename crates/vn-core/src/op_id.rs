@@ -40,12 +40,14 @@ pub enum KnownOp {
     MapSize,
     SetHas,
     SetSize,
+    MapSet,
+    SetAdd,
     ArrayIncludes,
     ArrayIndexOf,
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 38] = [
+    pub const ALL: [KnownOp; 40] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -82,6 +84,8 @@ impl KnownOp {
         KnownOp::MapSize,
         KnownOp::SetHas,
         KnownOp::SetSize,
+        KnownOp::MapSet,
+        KnownOp::SetAdd,
         KnownOp::ArrayIncludes,
         KnownOp::ArrayIndexOf,
     ];
@@ -131,6 +135,8 @@ impl KnownOp {
             KnownOp::MapSize => (RuntimeKind::Map, crate::MemberKey::Size.name()),
             KnownOp::SetHas => (RuntimeKind::Set, crate::MemberKey::Has.name()),
             KnownOp::SetSize => (RuntimeKind::Set, crate::MemberKey::Size.name()),
+            KnownOp::MapSet => (RuntimeKind::Map, crate::MemberKey::Set.name()),
+            KnownOp::SetAdd => (RuntimeKind::Set, crate::MemberKey::Add.name()),
             KnownOp::ArrayIncludes => (RuntimeKind::Array, crate::MemberKey::Includes.name()),
             KnownOp::ArrayIndexOf => (RuntimeKind::Array, crate::MemberKey::IndexOf.name()),
         }
@@ -158,6 +164,8 @@ impl KnownOp {
             | KnownOp::MapSize
             | KnownOp::SetHas
             | KnownOp::SetSize
+            | KnownOp::MapSet
+            | KnownOp::SetAdd
             | KnownOp::ArrayIncludes
             | KnownOp::ArrayIndexOf => false,
             KnownOp::GeneratorResume
@@ -218,7 +226,9 @@ impl KnownOp {
             | KnownOp::MapKeys
             | KnownOp::MapValues
             | KnownOp::SetForEach
-            | KnownOp::SetValues => false,
+            | KnownOp::SetValues
+            | KnownOp::MapSet
+            | KnownOp::SetAdd => false,
         }
     }
 

@@ -34,7 +34,7 @@ pub(super) fn emit(
         value,
     } = op
     {
-        props::emit_set_index(b, ctx, values, *object, *index, *value)?;
+        super::call::emit_map_set(b, ctx, values, *object, *index, *value)?;
         return Ok(Some(None));
     } else if let SsaOp::ArrayPush { array, value } = op {
         props::emit_array_push(b, ctx, values, *array, *value)?;
