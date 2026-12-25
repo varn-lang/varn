@@ -370,7 +370,8 @@ impl NativeCtx for ExecCtx {
     }
 
     fn task_yield(&mut self) -> VmValue {
-        crate::task::alloc_handle(&mut self.heap, crate::task::TaskCell::yielded())
+        let turn = self.queue().turn();
+        crate::task::alloc_handle(&mut self.heap, turn)
     }
 
     fn task_cancel(&mut self, task: VmValue) -> Result<(), String> {

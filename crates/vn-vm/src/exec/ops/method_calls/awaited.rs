@@ -72,7 +72,8 @@ impl ExecCtx {
         }
     }
 
-    fn awaitable_closure(&self, callee: VmValue) -> Option<Rc<VmClosure>> {
+    #[inline(always)]
+    pub(crate) fn awaitable_closure(&self, callee: VmValue) -> Option<Rc<VmClosure>> {
         self.heap
             .closure_of(callee)
             .filter(|closure| enters_directly(closure))

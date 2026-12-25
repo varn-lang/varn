@@ -1,7 +1,7 @@
 use crate::exec::calls::PreparedCall;
 use crate::exec::ctx::ExecCtx;
 use crate::heap::HeapObj;
-use crate::task::{settle, TaskCell};
+use crate::task::{settle, TaskArgs, TaskCell};
 use crate::value::VmValue;
 use std::rc::Rc;
 use vn_types::NativeCtx;
@@ -40,6 +40,14 @@ impl ExecCtx {
         callee: VmValue,
         window: &[VmValue],
     ) -> crate::error::VmResult<Invoked> {
+        if let Some(closure) = self.awaitable_closure(callee) {
+            let args = TaskArgs::collect(window.iter().copied());
+            let task = crate::task::LazyTask::new(closure, args, None);
+            return Ok(Invoked::Value(crate::task::alloc_lazy(
+                &mut self.heap,
+                task,
+            )));
+        }
         self.stage.clear();
         self.stage.extend_from_slice(window);
         let arg_count = window.len();

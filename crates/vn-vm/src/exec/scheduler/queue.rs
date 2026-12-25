@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -98,6 +98,7 @@ pub(crate) struct TaskQueue {
     inbox: Inbox,
     stopping: RefCell<VecDeque<Rc<TaskCell>>>,
     pumps: RefCell<Vec<Pump>>,
+    turn: OnceCell<Rc<TaskCell>>,
 }
 
 fn place(token: u64) -> (u32, u32) {
@@ -118,6 +119,10 @@ pub(crate) struct QueueRoots {
 impl TaskQueue {
     pub(crate) fn pumps(&self) -> &RefCell<Vec<Pump>> {
         &self.pumps
+    }
+
+    pub(crate) fn turn(&self) -> Rc<TaskCell> {
+        Rc::clone(self.turn.get_or_init(TaskCell::yielded))
     }
 
     pub(crate) fn release(&self) {

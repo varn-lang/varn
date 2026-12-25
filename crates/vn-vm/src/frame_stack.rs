@@ -65,6 +65,15 @@ impl FrameStack {
     }
 
     #[inline(always)]
+    pub(crate) fn discard_top(&mut self) {
+        self.pending_ip = 0;
+        self.frames.truncate(self.frames.len().saturating_sub(1));
+        if let Some(ref c) = self.counters {
+            c.frame_pops.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    #[inline(always)]
     pub fn pop(&mut self) -> Option<CallFrame> {
         self.pending_ip = 0;
         let popped = self.frames.pop();

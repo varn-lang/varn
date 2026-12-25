@@ -16,14 +16,16 @@ impl ExecCtx {
         if return_reg != crate::frame::CallFrame::NO_RETURN_REG && returning_frame_idx > 0 {
             self.store_call_result(returning_frame_idx - 1, return_reg as usize, final_val)?;
         }
-        let frame = self.frames.pop().unwrap();
-        self.drop_frame_storage(frame.base);
+        let returning = &self.frames[returning_frame_idx];
+        let base = returning.base;
+        let proto = &returning.closure().proto;
+        let module_source = (proto.name.as_deref() == Some("<module>")
+            && !proto.chunk.source_file.is_empty())
+        .then(|| proto.chunk.source_file.to_string());
+        self.frames.discard_top();
+        self.drop_frame_storage(base);
 
-        let is_module_frame = frame.closure().proto.name.as_deref() == Some("<module>")
-            && !frame.closure().proto.chunk.source_file.is_empty();
-
-        if is_module_frame {
-            let source_file = frame.closure().proto.chunk.source_file.to_string();
+        if let Some(source_file) = module_source {
             let module_exports = self.modules.exports.remove(&returning_frame_idx);
             let cached = module_exports.unwrap_or(final_val);
             let module_id = vn_core::ModuleId::from_canonical_str(&source_file);

@@ -10,6 +10,7 @@ pub(super) enum Handoff {
     Ran(VmResult<VmValue>),
 }
 
+#[inline(always)]
 pub(super) unsafe fn hand_off(ctx: &mut ExecCtx, caller_depth: usize, out: *mut usize) -> Handoff {
     if ctx.call_depth() > crate::frame::MAX_CALL_DEPTH {
         return Handoff::Ran(Err(crate::frame::call_depth_exceeded()));
@@ -30,6 +31,7 @@ pub(super) unsafe fn hand_off(ctx: &mut ExecCtx, caller_depth: usize, out: *mut 
     Handoff::Ran(ctx.run_until(caller_depth))
 }
 
+#[inline(always)]
 pub(super) unsafe fn settle(ctx: &mut ExecCtx, handoff: Handoff) -> usize {
     match handoff {
         Handoff::Entry(entry) => entry,

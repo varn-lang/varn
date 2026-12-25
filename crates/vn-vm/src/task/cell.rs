@@ -307,9 +307,13 @@ pub(crate) fn settle(ctx: &mut ExecCtx, cell: &Rc<TaskCell>, outcome: Outcome) {
     };
     cell.status.set(status);
     cell.hold(&mut ctx.heap, value);
+    let waited = cell.waiters.borrow().first.is_some();
+    if !waited && status == Status::Resolved {
+        return;
+    }
     let waiters = std::mem::take(&mut *cell.waiters.borrow_mut());
     if status == Status::Rejected {
-        if waiters.first.is_some() || stopped_as_asked(ctx, cell, value) {
+        if waited || stopped_as_asked(ctx, cell, value) {
             cell.observed.set(true);
         } else {
             let text = rejection_text(&ctx.heap, value);
@@ -340,6 +344,7 @@ pub(super) fn outcome_of(cell: &TaskCell) -> Outcome {
     }
 }
 
+#[inline]
 pub(crate) fn alloc_lazy(heap: &mut HeapInner, task: LazyTask) -> VmValue {
     VmValue::from_heap(heap.alloc(HeapObj::Task(Rc::new(task))))
 }
