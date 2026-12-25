@@ -159,7 +159,7 @@ fn parse_stack(text: &str) -> Arc<StackTrace> {
 }
 
 pub(crate) fn stamp_thrown(heap: &mut Heap, val: VmValue, frames: &[CallFrame]) {
-    stamp_stack(heap, val, collect_frames(frames));
+    stamp_stack(heap, val, || collect_frames(frames));
 }
 
 fn trace_text(heap: &mut crate::heap::HeapInner, calls: Arc<StackTrace>) -> VmValue {
@@ -169,8 +169,8 @@ fn trace_text(heap: &mut crate::heap::HeapInner, calls: Arc<StackTrace>) -> VmVa
     heap.alloc_str_view(HeapStr::trace(calls))
 }
 
-fn stamp_stack(heap: &mut Heap, val: VmValue, calls: Arc<StackTrace>) {
-    if !val.is_heap() || calls.is_empty() {
+fn stamp_stack(heap: &mut Heap, val: VmValue, calls: impl FnOnce() -> Arc<StackTrace>) {
+    if !val.is_heap() {
         return;
     }
     let Some(class_id) = heap.instance(val.as_heap()).map(|inst| inst.class_id) else {
@@ -190,7 +190,7 @@ fn stamp_stack(heap: &mut Heap, val: VmValue, calls: Arc<StackTrace>) {
     if !unset {
         return;
     }
-    let text = trace_text(heap, calls);
+    let text = trace_text(heap, calls());
     heap.store_field(val.as_heap(), field, text);
 }
 
@@ -348,7 +348,7 @@ pub fn raise(
     depth: usize,
 ) -> Result<(), crate::error::RuntimeError> {
     let frames = collect_frames(&ctx.frames);
-    stamp_stack(&mut ctx.heap, val, Arc::clone(&frames));
+    stamp_stack(&mut ctx.heap, val, || Arc::clone(&frames));
     let err = build_thrown_chain(val, &ctx.heap, frames, MAX_CAUSE_DEPTH);
     let thrown = err.thrown.unwrap_or(VmValue::null());
     announce_throw(ctx, &err);

@@ -1,0 +1,28 @@
+import { describe, it, expect } from "std:test";
+import { cancel, sleep, spawn } from "std:task";
+
+async function waits(): Task<int> {
+    await sleep(60000);
+    return 1;
+}
+
+async function outer(): Task<int> {
+    const got = await waits();
+    return got + 1;
+}
+
+await describe("an error that reaches an await without a trace", async () => {
+    await it("tells where a cancelled task was waiting", async () => {
+        const handle = spawn(outer());
+        await sleep(1);
+        cancel(handle);
+        let stack = "";
+        try {
+            await handle;
+        } catch (e: Error) {
+            stack = e.stack;
+        }
+        expect(stack.includes("waits")).toBe(true);
+        expect(stack.includes("outer")).toBe(true);
+    });
+});
