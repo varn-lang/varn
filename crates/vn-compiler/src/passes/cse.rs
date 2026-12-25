@@ -61,8 +61,11 @@ pub fn run(func: &mut SsaFunc) -> bool {
         let mut table: FxHashMap<(Key, BackendTy), Value> = FxHashMap::default();
 
         for inst in &block.insts {
-            if !inst.kind.effects().removable {
+            let effects = inst.kind.effects();
+            if !effects.keeps_memory {
                 table.retain(|(k, _), _| !k.reads_memory());
+            }
+            if !effects.removable {
                 continue;
             }
             let Some(dest) = inst.dest else { continue };

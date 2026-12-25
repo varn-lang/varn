@@ -84,7 +84,7 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
             if !inst.kind.effects().keeps_globals {
                 facts.globals_stable = false;
             }
-            if !inst.kind.effects().removable {
+            if !inst.kind.effects().keeps_memory {
                 facts.memory_stable = false;
             }
         }
