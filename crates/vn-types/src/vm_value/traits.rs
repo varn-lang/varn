@@ -3,10 +3,30 @@ use std::fmt;
 use super::{VmValue, SSO_MAX_LEN};
 
 impl PartialEq for VmValue {
+    #[inline(always)]
     fn eq(&self, other: &Self) -> bool {
         if self.bits_eq(*other) {
             return true;
         }
+        let numeric = |value: &Self| {
+            matches!(
+                value.kind(),
+                super::KIND_INT | super::KIND_U64 | super::KIND_FLOAT
+            )
+        };
+        let same_whole = self.kind() == other.kind() && self.integral_kind();
+        !same_whole && numeric(self) && numeric(other) && self.equals_number(*other)
+    }
+}
+
+impl VmValue {
+    #[inline(always)]
+    fn integral_kind(self) -> bool {
+        matches!(self.kind(), super::KIND_INT | super::KIND_U64)
+    }
+
+    #[inline(never)]
+    fn equals_number(self, other: Self) -> bool {
         match (self.integral(), other.integral()) {
             (Some(left), Some(right)) => left == right,
             (Some(whole), None) if other.is_f64() => whole_equals_float(whole, other.as_f64()),
