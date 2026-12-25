@@ -10,8 +10,8 @@ use vn_sem::bind::{BindResult, TypeContext};
 use vn_sem::types::{ClassMemberInfo, ClassMemberKind, ObjectTypeMember, Type};
 
 pub(super) struct ClassRef {
-    name: String,
-    origin: Option<String>,
+    pub(super) name: String,
+    pub(super) origin: Option<String>,
 }
 
 impl ClassRef {

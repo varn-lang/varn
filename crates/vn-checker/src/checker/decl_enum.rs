@@ -21,6 +21,7 @@ impl<'r> Checker<'r> {
         }
 
         self.check_enum_variants(rec, e, bind);
+        self.check_builtin_contracts(&e.implements, bind);
         self.check_implements(
             Some(e.id),
             &e.implements,

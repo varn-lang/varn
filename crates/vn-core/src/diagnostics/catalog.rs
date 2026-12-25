@@ -102,6 +102,8 @@ crate::named_enum! {
         InvalidModifier = 4125 => "invalid-modifier",
         UnreachableCatchClause = 4126 => "unreachable-catch-clause",
         InvalidConstructor = 4127 => "invalid-constructor",
+        InvalidHeritage = 4128 => "invalid-heritage",
+        EnumAsValue = 4129 => "enum-as-value",
         CapabilityViolation = 4302 => "capability-violation",
         InvalidDecoratorSignature = 4401 => "invalid-decorator-signature",
         CompilationInternalError = 5005 => "compilation-internal-error",

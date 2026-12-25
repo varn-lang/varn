@@ -26,18 +26,21 @@ impl<'r> Checker<'r> {
         if !called && !computed && matches!(arena.expr(object).kind, ExprKind::Super) {
             self.note_inherited_read(rec, property, bind);
         }
-        if !computed {
+        if !computed || self.denotes_enum(rec, object, bind) {
             self.narrow.namespace_bases.insert(object);
-            if self.cursor.is_assignment_target && self.denotes_namespace(rec, object, bind) {
-                self.emit(
-                    vn_core::Diagnostic::error(
-                        vn_core::ErrorCode::NotAssignable,
-                        "a namespace member cannot be assigned from outside: \
-                         its exports are constant",
-                    )
-                    .with_range(*range),
-                );
-            }
+        }
+        if !computed
+            && self.cursor.is_assignment_target
+            && self.denotes_namespace(rec, object, bind)
+        {
+            self.emit(
+                vn_core::Diagnostic::error(
+                    vn_core::ErrorCode::NotAssignable,
+                    "a namespace member cannot be assigned from outside: \
+                     its exports are constant",
+                )
+                .with_range(*range),
+            );
         }
         self.check_expr(rec, object, bind);
         self.narrow.namespace_bases.remove(&object);

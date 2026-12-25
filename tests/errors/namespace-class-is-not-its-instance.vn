@@ -1,0 +1,3 @@
+// expect: error[VN3001]
+namespace Z { export class A { x: int = 4; } }
+const held: Z.A = Z.A;

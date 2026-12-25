@@ -14,14 +14,9 @@ impl<'r> Checker<'r> {
         c: &vn_core::ast::ClassDecl,
         bind: &BindResult,
     ) {
-        if c.modifiers.is_abstract
-            && let Some(id) = &c.id
-        {
-            let declared = self.declared_type_name(bind, *id, c.ast_id);
-            self.generics.abstract_classes.insert(declared);
-        }
         if let Some(parent) = c.super_class {
             self.check_expr(rec, parent, bind);
+            self.check_parent(rec, parent, bind);
         }
         let name =
             c.id.map(|id| self.declared_type_name(bind, id, c.ast_id))
@@ -54,6 +49,7 @@ impl<'r> Checker<'r> {
         self.cursor.declaring_host = false;
         self.check_member_modifiers(c, bind);
         self.check_class_overrides(c, &superclass_members, bind);
+        self.check_builtin_contracts(&c.implements, bind);
         self.check_implements(
             c.id,
             &c.implements,

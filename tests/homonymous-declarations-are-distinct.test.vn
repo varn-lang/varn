@@ -1,0 +1,90 @@
+import { describe, it, expect } from "std:test";
+import * as lib from "./helpers/homonyms.vn";
+import { Nest, Wrap } from "./helpers/homonyms.vn";
+
+class Base {
+    q: str = "local";
+}
+
+class In<T> {
+    own: T;
+
+    constructor(own: T) {
+        this.own = own;
+    }
+}
+
+class Failure extends Error {
+    other: str = "local";
+}
+
+class FromModule extends lib.Base {}
+
+namespace Local {
+    export class In {
+        k: int = 5;
+    }
+
+    export class Son extends In {}
+
+    export type Pair<T> = [In, T];
+
+    export function make(): In {
+        return new In();
+    }
+}
+
+class FromNamespace extends Local.In {}
+
+type Id = int;
+type Tagged<T> = { id: Id, tag: T };
+
+function shadowed(): int {
+    type Id = str;
+    const word: Id = "four";
+    const tagged: Tagged<Id> = { id: 4, tag: word };
+    return tagged.id + tagged.tag.length;
+}
+
+function shadowedByParameter<Id>(tag: Id): int {
+    const tagged: Tagged<Id> = { id: 9, tag: tag };
+    return tagged.id;
+}
+
+await describe("two declarations with one name", async () => {
+    await it("builds the class the path names", async () => {
+        expect(new Nest.In<int>(1).held).toBe(1);
+        expect(new lib.Nest.In<int>(2).held).toBe(2);
+        expect(new In<int>(3).own).toBe(3);
+        expect(new Local.In().k).toBe(5);
+    });
+
+    await it("inherits from the class the path names", async () => {
+        expect(new FromModule().x).toBe(1);
+        expect(new FromNamespace().k).toBe(5);
+        expect(new Local.Son().k + Local.make().k).toBe(10);
+    });
+
+    await it("tests and catches by the class the path names", async () => {
+        const held: unknown = new lib.Base();
+        expect(held is lib.Base).toBe(true);
+        expect(held is Base).toBe(false);
+        let caught = "";
+        try {
+            throw new lib.Failure("x");
+        } catch (e: Failure) {
+            caught = e.other;
+        } catch (e: lib.Failure) {
+            caught = `${e.code}`;
+        }
+        expect(caught).toBe("7");
+    });
+
+    await it("resolves an alias in the scope that declares it", async () => {
+        const wrap: Wrap<int> = { base: new lib.Base(), held: 3 };
+        const pair: Local.Pair<str> = [new Local.In(), "a"];
+        expect(wrap.base.x + pair[0].k).toBe(6);
+        expect(shadowed()).toBe(8);
+        expect(shadowedByParameter("a")).toBe(9);
+    });
+});

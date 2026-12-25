@@ -34,6 +34,26 @@ manda el código (Ley 12).
   cualquier otro caso; en un tipo es siempre un
   record. Una clase se construye solo con `new`
   (`records-are-values.test.vn`, `record-is-not-a-map.vn`).
+- Una declaración se identifica por su nombre y su módulo: dos clases homónimas de
+  módulos distintos son tipos distintos, para asignar, heredar, `is` y `catch`
+  (`homonymous-declarations-are-distinct.test.vn`,
+  `imported-class-is-not-its-namesake.vn`).
+- Tras `import * as m`, `m.X` nombra el mismo tipo que `import { X }`, también en
+  una anotación, en `extends` y a través de un namespace del módulo
+  (`types-of-a-whole-module-import.test.vn`).
+- El nombre de una clase, solo o tras un namespace, es un valor de tipo `Class<X>`.
+  `new` recibe una `Class`, nunca una instancia ni una clase abstracta, venga de
+  donde venga (`new-takes-a-class-not-an-instance.vn`,
+  `abstract-class-is-not-constructed-through-an-alias.vn`). Un enum es solo un
+  tipo: como valor se escribe una de sus variantes (`enum-as-value.vn`).
+- `extends` recibe el nombre de una clase; no una constante, una interfaz, un enum
+  ni un struct, que es un valor sin descendientes. Los tipos que el lenguaje
+  representa por sí mismo (primitivos, `Array`, `Map`, `Set`, `Bytes`, `Task` y las
+  vistas `Readonly*`) no se extienden ni se implementan: se guardan en un campo o
+  se amplían con una `extension` (`class-extends-a-collection.vn`,
+  `class-extends-a-constant.vn`, `class-extends-a-struct.vn`).
+- Un tipo que no es genérico no admite argumentos de tipo
+  (`plain-type-takes-no-type-arguments.vn`).
 - Un tipo con miembros nombrados (clase, struct, interface, record, enum) se lee y
   escribe solo con `.campo`; `[]` queda para `Array`, `Map`, `str`, `Bytes`,
   `Range` y tuplas (`class-is-not-indexed-by-name.vn`,
@@ -63,7 +83,9 @@ manda el código (Ley 12).
 - Una variable guarda su tipo declarado; un `true | false` es un `bool`
   (`boolean-discriminant-narrows.test.vn`).
 - Un alias vale en todo su alcance, también antes de declararse
-  (`type-alias-before-its-declaration.test.vn`).
+  (`type-alias-before-its-declaration.test.vn`). Los nombres de su cuerpo son los del
+  lugar donde se declara, no los de donde se usa
+  (`homonymous-declarations-are-distinct.test.vn`).
 - `type UserId = unique int` declara un tipo distinto sobre un número, `str`,
   `char`, `bool`, `bigint` o `decimal`. Se entra y se sale solo con `as`, se
   compara y ordena solo consigo mismo, y no tiene miembros ni aritmética. En

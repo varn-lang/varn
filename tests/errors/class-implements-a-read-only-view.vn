@@ -1,0 +1,10 @@
+// expect: error[VN4128]
+class Doubles implements ReadonlyMap<int, int> {
+    size: int = 1;
+    get(key: int): int? { return key * 2; }
+    has(key: int): bool { return true; }
+    keys(): ReadonlyArray<int> { return [1]; }
+    values(): ReadonlyArray<int> { return [2]; }
+    entries(): ReadonlyArray<[int, int]> { return []; }
+    forEach(callback: (value: int, key: int, map: ReadonlyMap<int, int>) => void): void {}
+}

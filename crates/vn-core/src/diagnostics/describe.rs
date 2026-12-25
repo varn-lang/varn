@@ -92,6 +92,7 @@ impl ErrorCode {
             | ErrorCode::UseBeforeAssignment
             | ErrorCode::MissingReturn
             | ErrorCode::NamespaceAsValue
+            | ErrorCode::EnumAsValue
             | ErrorCode::MutableExport
             | ErrorCode::UninitializedField
             | ErrorCode::InvalidFinallyExit
@@ -117,6 +118,7 @@ impl ErrorCode {
             | ErrorCode::YieldOutsideGenerator
             | ErrorCode::InvalidModifier
             | ErrorCode::InvalidConstructor
+            | ErrorCode::InvalidHeritage
             | ErrorCode::CapabilityViolation
             | ErrorCode::InvalidDecoratorSignature
             | ErrorCode::CompilationInternalError => DiagnosticKind::Error,
@@ -205,6 +207,7 @@ impl ErrorCode {
             ErrorCode::InvalidUsingTarget => "`using` needs a resource that can be disposed.",
             ErrorCode::UseBeforeAssignment => "A variable is read before every path has assigned it.",
             ErrorCode::MissingReturn => "A function with a return type can finish without returning a value.",
+            ErrorCode::EnumAsValue => "An enum is used where a value is required.",
             ErrorCode::NamespaceAsValue => "A namespace is used where a value is required.",
             ErrorCode::MutableExport => "A module exports a mutable binding.",
             ErrorCode::UninitializedField => "A class field is neither initialized nor assigned by every constructor path.",
@@ -222,6 +225,7 @@ impl ErrorCode {
             ErrorCode::IncompatibleOverride => "An override changes the member signature in an incompatible way.",
             ErrorCode::InterfaceNotSatisfied => "A class declares an interface it does not fully implement.",
             ErrorCode::InvalidConstructor => "A struct constructor does not take the fields of the struct in order and with their types.",
+            ErrorCode::InvalidHeritage => "A class or interface extends or implements something that cannot have descendants.",
             ErrorCode::InvalidModifier => "A class member combines modifiers that cannot go together or declares a member kind twice.",
             ErrorCode::YieldOutsideGenerator => "A `yield` appears outside a generator function.",
             ErrorCode::InvalidEnumValue => "The explicit values of an enum are not all integers or all strings, repeat, or follow a string value without their own.",

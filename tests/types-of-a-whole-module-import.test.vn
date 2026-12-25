@@ -1,0 +1,74 @@
+import { describe, it, expect } from "std:test";
+import * as test from "std:test";
+import * as lib from "./helpers/homonyms.vn";
+import { Base, Point } from "./helpers/homonyms.vn";
+
+class Mine extends lib.Base implements lib.Named {
+    name: str = "mine";
+}
+
+function describeBoth(base: lib.Base, named: lib.Named): str {
+    return `${base.x}${named.name}`;
+}
+
+await describe("the types of `import * as`", async () => {
+    await it("annotates with a class, a struct, an enum, an interface and an alias", async () => {
+        const base: lib.Base = new lib.Base();
+        const point: lib.Point = new lib.Point(1, 2);
+        const color: lib.Color = lib.Color.Blue;
+        const id: lib.Id = 4;
+        expect(base.x + point.y + id).toBe(7);
+        expect(color == lib.Color.Blue).toBe(true);
+        expect(describeBoth(new Mine(), new Mine())).toBe("1mine");
+    });
+
+    await it("is the same type as the one imported by name", async () => {
+        const base: Base = new lib.Base();
+        const point: lib.Point = new Point(3, 4);
+        const inherited: Base = new Mine();
+        expect(base.x + point.x + inherited.x).toBe(5);
+    });
+
+    await it("expands a generic alias where it was declared", async () => {
+        const pair: lib.Pair<int> = [1, 2];
+        const wrap: lib.Wrap<str> = { base: new lib.Base(), held: "held" };
+        expect(pair[1]).toBe(2);
+        expect(wrap.base.x).toBe(1);
+        expect(wrap.held).toBe("held");
+    });
+
+    await it("completes the type arguments a class gives by default", async () => {
+        const duo: lib.Duo<int> = new lib.Duo<int>(1, "xyz");
+        expect(duo.b.length).toBe(3);
+    });
+
+    await it("reaches a namespace of the module", async () => {
+        const two: lib.Nest.Two<int> = { left: new lib.Nest.In<int>(1), right: new lib.Nest.In<int>(2) };
+        expect(two.left.held + two.right.held).toBe(3);
+    });
+
+    await it("reads a class as a value, and tests and catches by it", async () => {
+        const made: Class<lib.Base> = lib.Base;
+        const unknownValue: unknown = new made();
+        expect(unknownValue is lib.Base).toBe(true);
+        const caught: str[] = [];
+        for (let i = 0; i < 3; i += 1) {
+            try {
+                if (i == 0) {
+                    throw new lib.Failure("a");
+                }
+                if (i == 1) {
+                    throw new test.AssertionError("b");
+                }
+                throw new Error("c");
+            } catch (e: lib.Failure) {
+                caught.push(`failure ${e.code}`);
+            } catch (e: test.AssertionError) {
+                caught.push(`assertion ${e.message}`);
+            } catch (e) {
+                caught.push(e.message);
+            }
+        }
+        expect(caught.join(",")).toBe("failure 7,assertion b,c");
+    });
+});

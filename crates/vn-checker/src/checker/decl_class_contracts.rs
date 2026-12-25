@@ -3,6 +3,7 @@ use vn_core::ast::ClassMember;
 use vn_core::{Diagnostic, ErrorCode};
 use vn_sem::bind::BindResult;
 use vn_sem::types::{ClassMemberInfo, ClassMemberKind};
+mod heritage;
 mod implements;
 mod members;
 

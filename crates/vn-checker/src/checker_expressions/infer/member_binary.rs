@@ -42,6 +42,9 @@ pub(super) fn infer_member_type(
     if let Some(ty) = checker.narrowed_member_read(rec, expr, bind) {
         return ty;
     }
+    if let Some(class) = checker.namespaced_class(rec, object, &obj_ty, prop_name_str, bind) {
+        return class;
+    }
     let receiver = match &checker.cursor.current_class {
         Some(class) if matches!(arena.expr(object).kind, ExprKind::Super) => {
             Type::named_with_origin(

@@ -53,11 +53,6 @@ pub(super) fn init_checker<'r>(
         );
 
         checker.infer.positional_tuples = super::positional_tuples::positional_tuples(ast_arena);
-        for (name, class_info) in &bind.type_members.classes {
-            if class_info.is_abstract {
-                checker.generics.abstract_classes.insert(name.clone());
-            }
-        }
         checker
     })
 }

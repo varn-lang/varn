@@ -19,19 +19,18 @@ impl<'r> Checker<'r> {
         if callee_ty.is_error() {
             return Type::Unknown;
         }
-        let callee_ty = if callee_ty.builtin_of(&self.ty_table) == Some(vn_core::BuiltinType::Class)
-        {
-            callee_ty.builtin_arg(0, &self.ty_table)
-        } else {
-            callee_ty
-        };
+        if callee_ty.builtin_of(&self.ty_table) != Some(vn_core::BuiltinType::Class) {
+            return Type::Error;
+        }
+        let callee_ty = callee_ty.builtin_arg(0, &self.ty_table);
         let callee_kind = self.ty_table.get(callee_ty.0);
         match callee_kind {
             TypeKind::Named(name, origin) => {
                 let name_str = bind.interner.resolve(name).to_string();
                 let origin_str = origin.map(|o| std::sync::Arc::from(bind.interner.resolve(o)));
                 if !type_args.is_empty() {
-                    let args = self.written_arguments(&name_str, type_args, bind);
+                    let args =
+                        self.written_arguments(&name_str, origin_str.as_ref(), type_args, bind);
                     Type::generic_with_origin(
                         name_str,
                         args,
@@ -42,7 +41,6 @@ impl<'r> Checker<'r> {
                     contextual
                 } else if let Some(args) = self.instantiation_from_args(
                     rec,
-                    callee,
                     &name_str,
                     origin_str.as_ref(),
                     ctor_args,
@@ -85,60 +83,14 @@ impl<'r> Checker<'r> {
             | TypeKind::Record(_)
             | TypeKind::Interface(_)
             | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => {
-                if let vn_core::ast::ExprKind::Identifier { name } =
-                    &self.ast_arena.expr(callee).kind
-                {
-                    let name_str = bind.interner.resolve(*name).to_string();
-                    let view = vn_sem::bind::BindView::new(bind, self.resolver)
-                        .at(self.cursor.current_scope);
-                    let origin = vn_sem::resolve::nominal_origin(
-                        &name_str,
-                        Some(&view),
-                        std::sync::Arc::make_mut(&mut self.ty_table),
-                    );
-                    let origin_str = origin.map(|o| self.resolve_bind_atom(bind, o));
-                    if !type_args.is_empty() {
-                        let args = self.written_arguments(&name_str, type_args, bind);
-                        Type::generic_atom(
-                            *name,
-                            args,
-                            origin,
-                            &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                        )
-                    } else if let Some(contextual) = self.expected_instantiation(expr, *name) {
-                        contextual
-                    } else if let Some(args) = self.instantiation_from_args(
-                        rec,
-                        callee,
-                        &name_str,
-                        origin_str.as_ref(),
-                        ctor_args,
-                        bind,
-                    ) {
-                        Type::generic_atom(
-                            *name,
-                            args,
-                            origin,
-                            &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                        )
-                    } else {
-                        Type::named_with_origin_atom(
-                            *name,
-                            origin,
-                            &mut *std::sync::Arc::make_mut(&mut self.ty_table),
-                        )
-                    }
-                } else {
-                    Type::Unknown
-                }
-            }
+            | TypeKind::TypePredicate { .. } => Type::Error,
         }
     }
 
     fn written_arguments(
         &mut self,
         class: &str,
+        origin: Option<&std::sync::Arc<str>>,
         type_args: &[vn_core::ast::TypeNode],
         bind: &BindResult,
     ) -> Vec<Type> {
@@ -149,19 +101,33 @@ impl<'r> Checker<'r> {
                 self.resolve_type_node_cached(arg, bind)
             })
             .collect();
-        let view = vn_sem::bind::BindView::new(bind, self.resolver).at(self.cursor.current_scope);
-        vn_sem::resolve::complete_arguments(
-            class,
+        let accepted = self.declared_params(class, origin.map(|o| o.as_ref()), bind);
+        vn_sem::resolve::complete_with(
+            &accepted,
             &written,
-            Some(&view),
             std::sync::Arc::make_mut(&mut self.ty_table),
         )
+    }
+
+    pub(in super::super) fn declared_params(
+        &mut self,
+        class: &str,
+        origin: Option<&str>,
+        bind: &BindResult,
+    ) -> vn_sem::resolve::TypeParamList {
+        let view = vn_sem::bind::BindView::new(bind, self.resolver);
+        vn_sem::resolve::params_of(
+            class,
+            origin,
+            &view,
+            std::sync::Arc::make_mut(&mut self.ty_table),
+        )
+        .unwrap_or_default()
     }
 
     fn instantiation_from_args(
         &mut self,
         rec: &mut Recorder,
-        callee: ExprId,
         class: &str,
         origin: Option<&std::sync::Arc<str>>,
         ctor_args: &[vn_core::ast::Arg],
@@ -197,7 +163,7 @@ impl<'r> Checker<'r> {
             rec,
             bind,
         );
-        let defaults = self.declared_type_defaults(callee, bind);
+        let defaults = self.declared_params(class, origin.map(|o| o.as_ref()), bind);
         let mut filled = rustc_hash::FxHashMap::default();
         let mut args = Vec::with_capacity(type_params.len());
         for (i, p) in type_params.iter().enumerate() {
@@ -206,23 +172,13 @@ impl<'r> Checker<'r> {
                 Some(inferred) => *inferred,
                 None => defaults
                     .get(i)
-                    .copied()
-                    .flatten()?
+                    .and_then(|(_, default)| *default)?
                     .map_generics(&filled, std::sync::Arc::make_mut(&mut self.ty_table)),
             };
             filled.insert(atom, arg);
             args.push(arg);
         }
         Some(args)
-    }
-
-    fn declared_type_defaults(&self, callee: ExprId, bind: &BindResult) -> Vec<Option<Type>> {
-        let vn_core::ast::ExprKind::Identifier { name } = &self.ast_arena.expr(callee).kind else {
-            return Vec::new();
-        };
-        bind.type_symbol(bind.interner.resolve(*name))
-            .map(|sid| bind.arena.get(sid).type_param_defaults.clone())
-            .unwrap_or_default()
     }
 
     fn expected_instantiation(&mut self, expr: ExprId, name: vn_core::Atom) -> Option<Type> {

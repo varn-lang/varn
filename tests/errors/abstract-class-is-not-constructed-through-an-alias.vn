@@ -1,0 +1,4 @@
+// expect: error[VN4107]
+abstract class Shape { abstract area(): int; }
+const held = Shape;
+new held();

@@ -1,0 +1,4 @@
+// expect: error[VN3003]
+class A {}
+const held = new A();
+new held();

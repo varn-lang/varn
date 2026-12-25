@@ -22,6 +22,7 @@ impl<'r> Checker<'r> {
 
             Decl::Interface(interface) => {
                 self.check_interface_this(&interface.body);
+                self.check_builtin_contracts(&interface.extends, bind);
                 self.next_child_scope(bind);
             }
 
