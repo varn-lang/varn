@@ -52,18 +52,27 @@ impl<'a> FnEmitter<'a> {
         {
             return bool_lit_at(held == tested, span);
         }
-        match self.type_test(&v, type_ann, span) {
+        self.holds_annotation(&v, type_ann, span)
+    }
+
+    pub(super) fn holds_annotation(
+        &mut self,
+        v: &TirExpr,
+        type_ann: &vn_core::ast::TypeNode,
+        span: Span,
+    ) -> TirExpr {
+        match self.type_test(v, type_ann, span) {
             Some(test) => test,
             None => {
                 let Some(target) = self.annotation_target(type_ann) else {
-                    unreachable!("the checker records the type of every `is` target")
+                    unreachable!("the checker records the type of every tested annotation")
                 };
-                shape_test(v, target, span)
+                shape_test(v.clone(), target, span)
             }
         }
     }
 
-    pub(super) fn type_test(
+    fn type_test(
         &mut self,
         v: &TirExpr,
         type_ann: &vn_core::ast::TypeNode,

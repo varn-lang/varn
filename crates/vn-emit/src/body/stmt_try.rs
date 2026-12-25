@@ -1,34 +1,10 @@
 use super::context::FnEmitter;
 use super::finally_splice;
-use super::small_utils::bool_lit;
 use std::sync::Arc;
 use vn_core::ast::{Pattern, StmtId};
 use vn_tir::{BackendTy, DynReason, Resolution, Span, TirExpr, TirExprKind, TirStmt};
 
 impl<'a> FnEmitter<'a> {
-    pub(super) fn catch_type_names(&self, t: &vn_core::ast::TypeNode) -> Vec<Arc<str>> {
-        use vn_core::TypeKind;
-        match &t.kind {
-            TypeKind::Named(path, ()) => vec![Arc::from(path.scoped(self.m.interner).as_str())],
-            TypeKind::Union(items) => items
-                .iter()
-                .flat_map(|x| self.catch_type_names(x))
-                .collect(),
-            TypeKind::Primitive(_)
-            | TypeKind::Unique(..)
-            | TypeKind::Literal(_)
-            | TypeKind::This
-            | TypeKind::Array(_)
-            | TypeKind::Tuple(_)
-            | TypeKind::Generic(..)
-            | TypeKind::Fn(_)
-            | TypeKind::Record(_)
-            | TypeKind::Interface(_)
-            | TypeKind::EnumVariant { .. }
-            | TypeKind::TypePredicate { .. } => vec![],
-        }
-    }
-
     pub(super) fn type_test_of_name(&mut self, value: TirExpr, name: &str) -> TirExpr {
         let span = value.span;
         if let Some(class) = self.class_named(name) {
@@ -108,24 +84,7 @@ impl<'a> FnEmitter<'a> {
         };
         for c in typed.iter().rev() {
             let annotation = c.type_ann.as_ref().unwrap();
-            let cond = match self.type_test(&e_var(Span::EMPTY), annotation, Span::EMPTY) {
-                Some(test) => test,
-                None => self
-                    .catch_type_names(annotation)
-                    .into_iter()
-                    .map(|n| self.type_test_of_name(e_var(Span::EMPTY), &n))
-                    .reduce(|a, b| TirExpr {
-                        kind: TirExprKind::Select {
-                            cond: Box::new(a),
-                            then_val: Box::new(bool_lit(true)),
-                            else_val: Box::new(b),
-                        },
-                        ty: BackendTy::Bool,
-                        res: Resolution::None,
-                        span: Span::EMPTY,
-                    })
-                    .unwrap_or_else(|| bool_lit(true)),
-            };
+            let cond = self.holds_annotation(&e_var(Span::EMPTY), annotation, Span::EMPTY);
             let then_body = lower_clause(self, c);
             chain = vec![TirStmt::If {
                 cond,
