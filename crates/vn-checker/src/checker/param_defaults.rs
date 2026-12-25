@@ -35,8 +35,7 @@ impl Checker<'_> {
                 if checker.value_fits(rec, &declared, &given, Some(default), Some(bind)) {
                     return;
                 }
-                let declared_s = declared.display(&checker.ty_table, &bind.interner);
-                let given_s = given.display(&checker.ty_table, &bind.interner);
+                let (declared_s, given_s) = declared.display_pair(&given, &checker.ty_table, &bind.interner);
                 let range = checker.ast_arena.expr(default).range;
                 checker.emit(
                     Diagnostic::error(

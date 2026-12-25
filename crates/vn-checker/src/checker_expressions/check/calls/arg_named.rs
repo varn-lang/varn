@@ -155,8 +155,8 @@ impl<'r> Checker<'r> {
                     Arg::Named { value, .. } => *value,
                 };
                 if !self.value_fits(rec, &param_ty, &arg_ty, Some(expr), Some(bind)) {
-                    let arg_ty_s = arg_ty.display(&self.ty_table, &bind.interner);
-                    let param_ty_s = param_ty.display(&self.ty_table, &bind.interner);
+                    let (arg_ty_s, param_ty_s) =
+                        arg_ty.display_pair(&param_ty, &self.ty_table, &bind.interner);
                     let msg = if let Some(lbl) = label_opt {
                         format!(
                             "named argument '{lbl}' of type '{arg_ty_s}' is not assignable to parameter of type '{param_ty_s}'"
@@ -234,8 +234,7 @@ impl<'r> Checker<'r> {
         let element = super::param_types::compatible_param_type(rest, &self.ty_table);
         for ty in given {
             if !self.value_fits(rec, &element, &ty, Some(expr), Some(bind)) {
-                let ty = ty.display(&self.ty_table, &bind.interner);
-                let element = element.display(&self.ty_table, &bind.interner);
+                let (ty, element) = ty.display_pair(&element, &self.ty_table, &bind.interner);
                 self.emit(
                     Diagnostic::error(
                         ErrorCode::TypeMismatch,

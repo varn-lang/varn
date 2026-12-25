@@ -4,6 +4,7 @@ pub struct TypeDisplay<'t> {
     ty: Type,
     table: &'t CheckerTyTable,
     interner: &'t vn_core::AtomInterner,
+    located: bool,
 }
 
 impl Type {
@@ -16,7 +17,22 @@ impl Type {
             ty: *self,
             table,
             interner,
+            located: false,
         }
+    }
+
+    pub fn display_pair<'t>(
+        &self,
+        other: &Type,
+        table: &'t CheckerTyTable,
+        interner: &'t vn_core::AtomInterner,
+    ) -> (TypeDisplay<'t>, TypeDisplay<'t>) {
+        let mut one = self.display(table, interner);
+        let mut two = other.display(table, interner);
+        let namesakes = self.0 != other.0 && one.to_string() == two.to_string();
+        one.located = namesakes;
+        two.located = namesakes;
+        (one, two)
     }
 }
 
@@ -26,6 +42,18 @@ impl<'t> TypeDisplay<'t> {
             ty: Type::resolved(id),
             table: self.table,
             interner: self.interner,
+            located: self.located,
+        }
+    }
+
+    fn home(&self, f: &mut fmt::Formatter<'_>, origin: Option<vn_core::Atom>) -> fmt::Result {
+        match origin.filter(|_| self.located) {
+            Some(module) => write!(
+                f,
+                " ({})",
+                vn_core::paths::portable_path(&self.name(module))
+            ),
+            None => Ok(()),
         }
     }
 
@@ -98,10 +126,11 @@ impl fmt::Display for TypeDisplay<'_> {
                         write!(f, "namespace")
                     }
                 } else {
-                    write!(f, "{name_str}")
+                    write!(f, "{name_str}")?;
+                    self.home(f, origin)
                 }
             }
-            TypeKind::Generic(name, args, _origin) => {
+            TypeKind::Generic(name, args, origin) => {
                 write!(f, "{}<", self.name(name))?;
                 for (i, arg) in table.get_list(args).iter().enumerate() {
                     if i > 0 {
@@ -109,7 +138,8 @@ impl fmt::Display for TypeDisplay<'_> {
                     }
                     write!(f, "{}", self.child(*arg))?;
                 }
-                write!(f, ">")
+                write!(f, ">")?;
+                self.home(f, origin)
             }
             TypeKind::Fn(fid) => {
                 let ft = table.get_function(fid);

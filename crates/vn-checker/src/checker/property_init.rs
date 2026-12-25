@@ -29,8 +29,7 @@ impl Checker<'_> {
                 return;
             }
             let key = bind.interner.resolve(key);
-            let declared = declared.display(&checker.ty_table, &bind.interner);
-            let given = given.display(&checker.ty_table, &bind.interner);
+            let (declared, given) = declared.display_pair(&given, &checker.ty_table, &bind.interner);
             checker.emit(
                 Diagnostic::error(
                     ErrorCode::TypeMismatch,

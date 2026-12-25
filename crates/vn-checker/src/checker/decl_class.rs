@@ -360,8 +360,7 @@ impl<'r> Checker<'r> {
                 continue;
             }
             let name = bind.interner.resolve(*key);
-            let got_s = got.display(&self.ty_table, &bind.interner);
-            let taken_s = taken.display(&self.ty_table, &bind.interner);
+            let (got_s, taken_s) = got.display_pair(&taken, &self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
                     ErrorCode::IncompatibleOverride,

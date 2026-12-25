@@ -130,8 +130,7 @@ impl<'r> Checker<'r> {
                     .with_range(range),
                 );
             } else if !valid {
-                let l_ty_s = l_ty.display(&self.ty_table, &bind.interner);
-                let r_ty_s = r_ty.display(&self.ty_table, &bind.interner);
+                let (l_ty_s, r_ty_s) = l_ty.display_pair(&r_ty, &self.ty_table, &bind.interner);
                 self.emit(
                     Diagnostic::error(
                         ErrorCode::InvalidTypeOperator,

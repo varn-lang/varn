@@ -81,8 +81,8 @@ impl<'r> Checker<'r> {
                 deferred || self.value_fits(rec, &check_expected, &actual, argument, Some(bind))
             };
             if !fits {
-                let expected_s = expected.display(&self.ty_table, &bind.interner);
-                let actual_s = actual.display(&self.ty_table, &bind.interner);
+                let (expected_s, actual_s) =
+                    expected.display_pair(&actual, &self.ty_table, &bind.interner);
                 self.emit(
                     Diagnostic::error(ErrorCode::TypeMismatch, format!(
                         "type mismatch: function is declared to return '{expected_s}', but returns '{actual_s}'"

@@ -141,8 +141,8 @@ impl<'r> Checker<'r> {
                     let is_compatible =
                         self.value_fits(rec, ann_ty, &init_ty, Some(init_expr), Some(bind));
                     if !is_empty_array && !is_compatible && !init_rejected {
-                        let ann_ty_s = ann_ty.display(&self.ty_table, &bind.interner);
-                        let init_ty_s = init_ty.display(&self.ty_table, &bind.interner);
+                        let (ann_ty_s, init_ty_s) =
+                            ann_ty.display_pair(&init_ty, &self.ty_table, &bind.interner);
                         self.emit(
                             Diagnostic::error(ErrorCode::TypeMismatch, format!(
                                 "type mismatch: declared as '{ann_ty_s}' but initialised with '{init_ty_s}'"

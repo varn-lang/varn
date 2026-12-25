@@ -114,8 +114,7 @@ impl<'r> Checker<'r> {
         if !self.value_fits(rec, &target, &source, Some(expression), Some(bind))
             && self.is_another_collection(source, target, bind)
         {
-            let source_s = source.display(&self.ty_table, &bind.interner);
-            let target_s = target.display(&self.ty_table, &bind.interner);
+            let (source_s, target_s) = source.display_pair(&target, &self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
                     ErrorCode::InvalidAsCast,
@@ -130,8 +129,7 @@ impl<'r> Checker<'r> {
         if self.cast_related(rec, &source, &target, Some(expression), bind) {
             return;
         }
-        let source_s = source.display(&self.ty_table, &bind.interner);
-        let target_s = target.display(&self.ty_table, &bind.interner);
+        let (source_s, target_s) = source.display_pair(&target, &self.ty_table, &bind.interner);
         self.emit(
             Diagnostic::error(
                 ErrorCode::InvalidAsCast,

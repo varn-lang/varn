@@ -44,8 +44,7 @@ impl<'r> Checker<'r> {
         let domain_ok = |t: &Type| t.is_error() || *t == Type::Int || *t == Type::Char;
         let same = lo.is_error() || hi.is_error() || lo == hi;
         if !(domain_ok(&lo) && domain_ok(&hi) && same) {
-            let lo_s = lo.display(&self.ty_table, &bind.interner);
-            let hi_s = hi.display(&self.ty_table, &bind.interner);
+            let (lo_s, hi_s) = lo.display_pair(&hi, &self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
                     ErrorCode::TypeMismatch,

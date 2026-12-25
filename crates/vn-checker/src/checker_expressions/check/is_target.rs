@@ -96,8 +96,7 @@ impl<'r> Checker<'r> {
         if comparable && !another {
             return;
         }
-        let held_s = held.display(&self.ty_table, &bind.interner);
-        let target_s = target.display(&self.ty_table, &bind.interner);
+        let (held_s, target_s) = held.display_pair(&target, &self.ty_table, &bind.interner);
         self.emit(
             Diagnostic::error(
                 ErrorCode::IsNeverTrue,

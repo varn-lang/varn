@@ -206,8 +206,8 @@ impl<'r> Checker<'r> {
                     && !given.is_error()
                     && !self.value_fits(rec, value_ty, &given, Some(*expr), Some(bind))
                 {
-                    let given_s = given.display(&self.ty_table, &bind.interner);
-                    let value_s = value_ty.display(&self.ty_table, &bind.interner);
+                    let (given_s, value_s) =
+                        given.display_pair(&value_ty, &self.ty_table, &bind.interner);
                     self.emit(
                         vn_core::Diagnostic::error(
                             vn_core::ErrorCode::MatchPatternTypeMismatch,

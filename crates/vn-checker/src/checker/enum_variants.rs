@@ -124,8 +124,8 @@ impl Checker<'_> {
                 if checker.value_fits(rec, &declared, &given, Some(argument), Some(bind)) {
                     return;
                 }
-                let declared = declared.display(&checker.ty_table, &bind.interner);
-                let given = given.display(&checker.ty_table, &bind.interner);
+                let (declared, given) =
+                    declared.display_pair(&given, &checker.ty_table, &bind.interner);
                 let range = checker.ast_arena.expr(argument).range;
                 checker.emit(
                     Diagnostic::error(

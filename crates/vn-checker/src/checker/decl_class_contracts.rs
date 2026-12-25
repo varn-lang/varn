@@ -110,8 +110,7 @@ impl<'r> Checker<'r> {
         if self.types_compatible_cached(&by_position.0, &by_position.1, Some(bind)) {
             return;
         }
-        let own_s = own.display(&self.ty_table, &bind.interner);
-        let inherited_s = inherited.display(&self.ty_table, &bind.interner);
+        let (own_s, inherited_s) = own.display_pair(&inherited, &self.ty_table, &bind.interner);
         self.emit(
             Diagnostic::error(
                 ErrorCode::IncompatibleOverride,

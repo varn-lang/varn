@@ -173,9 +173,8 @@ impl<'r> Checker<'r> {
                 if !is_empty_array_arg
                     && !self.value_fits(rec, &param_ty, &effective_arg_ty, Some(expr), Some(bind))
                 {
-                    let effective_arg_ty_s =
-                        effective_arg_ty.display(&self.ty_table, &bind.interner);
-                    let param_ty_s = param_ty.display(&self.ty_table, &bind.interner);
+                    let (effective_arg_ty_s, param_ty_s) =
+                        effective_arg_ty.display_pair(&param_ty, &self.ty_table, &bind.interner);
                     self.emit(
                         Diagnostic::error(ErrorCode::TypeMismatch, format!(
                             "argument of type '{effective_arg_ty_s}' is not assignable to parameter of type '{param_ty_s}'"

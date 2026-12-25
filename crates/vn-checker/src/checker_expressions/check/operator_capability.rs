@@ -109,8 +109,7 @@ impl Checker<'_> {
         if let Some(param) = resolved.param
             && !self.value_fits(rec, &param, &r_ty, Some(right), Some(bind))
         {
-            let recv_s = l_ty.display(&self.ty_table, &bind.interner);
-            let param_s = param.display(&self.ty_table, &bind.interner);
+            let (recv_s, param_s) = l_ty.display_pair(&param, &self.ty_table, &bind.interner);
             let arg_s = r_ty.display(&self.ty_table, &bind.interner);
             self.emit(
                     Diagnostic::error(

@@ -61,8 +61,8 @@ impl<'r> Checker<'r> {
                     && let (Some(err_e), Some(err_r)) = (args.get(1), ret_args.get(1))
                     && !self.types_compatible_cached(err_r, err_e, Some(bind))
                 {
-                    let err_e_s = err_e.display(&self.ty_table, &bind.interner);
-                    let err_r_s = err_r.display(&self.ty_table, &bind.interner);
+                    let (err_e_s, err_r_s) =
+                        err_e.display_pair(&err_r, &self.ty_table, &bind.interner);
                     self.emit(
                                 Diagnostic::error(
                                     ErrorCode::TypeMismatch,

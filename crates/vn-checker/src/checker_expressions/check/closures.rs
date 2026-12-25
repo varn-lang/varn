@@ -224,8 +224,8 @@ impl<'r> Checker<'r> {
             if let Some(declared) = declared
                 && !self.value_fits(rec, &declared, &given, Some(arg), Some(bind))
             {
-                let declared_s = declared.display(&self.ty_table, &bind.interner);
-                let given_s = given.display(&self.ty_table, &bind.interner);
+                let (declared_s, given_s) =
+                    declared.display_pair(&given, &self.ty_table, &bind.interner);
                 self.emit(
                         vn_core::Diagnostic::error(
                             vn_core::ErrorCode::TypeMismatch,
@@ -286,8 +286,8 @@ impl<'r> Checker<'r> {
                         && !is_void
                         && !self.types_compatible_cached(&expected, &actual, Some(bind))
                     {
-                        let expected_s = expected.display(&self.ty_table, &bind.interner);
-                        let actual_s = actual.display(&self.ty_table, &bind.interner);
+                        let (expected_s, actual_s) =
+                            expected.display_pair(&actual, &self.ty_table, &bind.interner);
                         self.emit(
                             Diagnostic::error(ErrorCode::TypeMismatch, format!(
                                 "type mismatch: arrow function is declared to return '{expected_s}', but returns '{actual_s}'"

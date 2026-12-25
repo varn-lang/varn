@@ -109,8 +109,8 @@ impl<'r> Checker<'r> {
             }
         };
         if !is_empty_array_val && !accepted && valid_target && reassignable && !value_rejected {
-            let value_ty_s = value_ty.display(&self.ty_table, &bind.interner);
-            let target_ty_s = target_ty.display(&self.ty_table, &bind.interner);
+            let (value_ty_s, target_ty_s) =
+                value_ty.display_pair(&target_ty, &self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
                     ErrorCode::TypeMismatch,

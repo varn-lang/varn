@@ -209,8 +209,8 @@ impl<'r> Checker<'r> {
                         if !actual.is_error()
                             && !self.value_fits(rec, expected, &actual, Some(*value), Some(bind))
                         {
-                            let actual_s = actual.display(&self.ty_table, &bind.interner);
-                            let expected_s = expected.display(&self.ty_table, &bind.interner);
+                            let (actual_s, expected_s) =
+                                actual.display_pair(&expected, &self.ty_table, &bind.interner);
                             self.emit(
                                 Diagnostic::error(
                                     ErrorCode::TypeMismatch,

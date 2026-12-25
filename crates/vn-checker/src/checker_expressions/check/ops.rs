@@ -170,8 +170,7 @@ impl<'r> Checker<'r> {
             .insert(value.index(), extension);
         let place = self.assign_target_type(rec, target, bind);
         if !self.types_compatible_cached(&place, &result, Some(bind)) {
-            let result_s = result.display(&self.ty_table, &bind.interner);
-            let place_s = place.display(&self.ty_table, &bind.interner);
+            let (result_s, place_s) = result.display_pair(&place, &self.ty_table, &bind.interner);
             self.emit(
                 Diagnostic::error(
                     ErrorCode::TypeMismatch,
