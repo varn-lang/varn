@@ -286,10 +286,9 @@ impl VmArray {
         true
     }
 
-    pub fn slice_repr(&self, start: usize, end: usize) -> Option<ArrayRepr> {
-        fn copy<T: Packed>(items: &CellVec<T>, start: usize, end: usize) -> Option<ArrayRepr> {
-            let range = items.as_slice().get(start..end)?;
-            Some(T::wrap(CellVec::from_vec(range.to_vec())))
+    pub fn slice_repr(&self, start: usize, end: usize) -> ArrayRepr {
+        fn copy<T: Packed>(items: &CellVec<T>, start: usize, end: usize) -> ArrayRepr {
+            T::wrap(CellVec::from_vec(items.as_slice()[start..end].to_vec()))
         }
         match self.repr() {
             ArrayRepr::I64(items) => copy(items, start, end),
@@ -305,7 +304,50 @@ impl VmArray {
             ArrayRepr::U32(items) => copy(items, start, end),
             ArrayRepr::F32(items) => copy(items, start, end),
             ArrayRepr::U64(items) => copy(items, start, end),
-            ArrayRepr::Boxed(_) => None,
+            ArrayRepr::Boxed(items) => ArrayRepr::boxed(items.as_slice()[start..end].to_vec()),
+        }
+    }
+
+    /// Copies `start..end` to `data`. The caller guarantees `cap` writable
+    /// slots, at least as many as the range holds, that outlive the result.
+    #[inline(always)]
+    pub unsafe fn slice_inline(
+        &self,
+        start: usize,
+        end: usize,
+        data: *mut u8,
+        cap: usize,
+    ) -> ArrayRepr {
+        #[inline(always)]
+        unsafe fn copy<T: Copy>(range: &[T], data: *mut u8, cap: usize) -> CellVec<T> {
+            let into = data as *mut T;
+            unsafe {
+                std::ptr::copy_nonoverlapping(range.as_ptr(), into, range.len());
+                CellVec::inline(into, range.len(), cap)
+            }
+        }
+        macro_rules! copied {
+            ($items:expr) => {
+                Packed::wrap(unsafe { copy(&$items.as_slice()[start..end], data, cap) })
+            };
+        }
+        match self.repr() {
+            ArrayRepr::I64(items) => copied!(items),
+            ArrayRepr::F64(items) => copied!(items),
+            ArrayRepr::Char(items) => copied!(items),
+            ArrayRepr::Bool(items) => copied!(items),
+            ArrayRepr::Ref(items) => copied!(items),
+            ArrayRepr::I8(items) => copied!(items),
+            ArrayRepr::U8(items) => copied!(items),
+            ArrayRepr::I16(items) => copied!(items),
+            ArrayRepr::U16(items) => copied!(items),
+            ArrayRepr::I32(items) => copied!(items),
+            ArrayRepr::U32(items) => copied!(items),
+            ArrayRepr::F32(items) => copied!(items),
+            ArrayRepr::U64(items) => copied!(items),
+            ArrayRepr::Boxed(items) => ArrayRepr::Boxed(BoxedElems::new(unsafe {
+                copy(&items.as_slice()[start..end], data, cap)
+            })),
         }
     }
 }

@@ -98,23 +98,46 @@ impl CellSpace {
         items: &[vn_types::VmValue],
         state: SlotState,
     ) -> HeapRef {
+        use vn_types::vm_value::ArrayRepr;
+        let storage = ArrayRepr::effective_storage(storage, items);
+        self.place_array_inline(tuple, storage, items.len(), state, |data, cap| unsafe {
+            ArrayRepr::write_inline(storage, items, data, cap)
+        })
+    }
+
+    #[inline(always)]
+    pub(crate) fn alloc_array_copy(
+        &mut self,
+        source: vn_types::VmArray,
+        range: std::ops::Range<usize>,
+        state: SlotState,
+    ) -> HeapRef {
+        let storage = source.repr().storage();
+        self.place_array_inline(false, storage, range.len(), state, |data, cap| unsafe {
+            source.slice_inline(range.start, range.end, data, cap)
+        })
+    }
+
+    #[inline(always)]
+    fn place_array_inline(
+        &mut self,
+        tuple: bool,
+        storage: vn_core::ArrayStorage,
+        len: usize,
+        state: SlotState,
+        fill: impl FnOnce(*mut u8, usize) -> vn_types::vm_value::ArrayRepr,
+    ) -> HeapRef {
         use vn_types::cell::{CELL_CLASSES, HEADER_BYTES};
         use vn_types::vm_value::ArrayRepr;
         const _: () = assert!(std::mem::align_of::<vn_types::VmValue>() <= 8);
-        let storage = ArrayRepr::effective_storage(storage, items);
         let elem = storage.elem_bytes();
         let tail = std::mem::size_of::<HeapObj>();
         let data_off = tail + std::mem::size_of::<ArrayRepr>();
-        let wanted = if items.is_empty() {
-            MIN_INLINE_ELEMS
-        } else {
-            items.len()
-        };
+        let wanted = if len == 0 { MIN_INLINE_ELEMS } else { len };
         let r = self.take_cell(data_off + wanted * elem, 0, state);
         let span = CELL_CLASSES[header(r).class as usize] - HEADER_BYTES;
         let cap = (span - data_off) / elem;
-        let repr =
-            unsafe { ArrayRepr::write_inline(storage, items, body::<u8>(r).add(data_off), cap) };
+        let repr = fill(unsafe { body::<u8>(r).add(data_off) }, cap);
         let arr = unsafe { vn_types::VmArray::init_at(body::<u8>(r).add(tail).cast(), repr) };
         Self::place(
             r,

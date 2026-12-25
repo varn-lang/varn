@@ -176,9 +176,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     fn array_reverse(&mut self, _arr: VmValue) -> bool {
         false
     }
-    fn array_slice(&mut self, _arr: VmValue, _start: usize, _end: usize) -> Option<VmValue> {
-        None
-    }
+    fn array_slice(&mut self, arr: VmValue, start: usize, end: usize) -> VmValue;
 
     fn get_field(&self, obj: VmValue, key: &str) -> Option<VmValue>;
     fn set_field(&mut self, obj: VmValue, key: &str, val: VmValue);

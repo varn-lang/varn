@@ -120,18 +120,14 @@ pub(crate) fn array_reverse(heap: &Heap, arr: VmValue) -> bool {
     false
 }
 
-pub(crate) fn array_slice_repr(
-    heap: &Heap,
-    arr: VmValue,
-    start: usize,
-    end: usize,
-) -> Option<vn_types::vm_value::ArrayRepr> {
+pub(crate) fn array_slice(heap: &mut Heap, arr: VmValue, start: usize, end: usize) -> VmValue {
     if arr.is_heap()
-        && let Some(HeapObj::Array(a)) = heap.get(arr.as_heap())
+        && let Some(&(HeapObj::Array(a) | HeapObj::Tuple(a))) = heap.get(arr.as_heap())
     {
-        return a.slice_repr(start, end);
+        let end = end.min(a.len());
+        return heap.alloc_array_copy_vm(a, start.min(end)..end);
     }
-    None
+    heap.alloc_array_inferred_vm(Vec::new())
 }
 
 pub(crate) fn array_append(heap: &mut Heap, into: VmValue, from: VmValue, spare: usize) -> bool {

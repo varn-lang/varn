@@ -104,16 +104,7 @@ natives! {
         slice(ctx, this, start, end) => {
             let (si, ei) = vn_core::slice_range(this.len(ctx), start, end)
                 .map_err(NativeError::range_error)?;
-            if let Some(copied) = ctx.array_slice(this.raw(), si, ei) {
-                return Ok(copied);
-            }
-            let mut items = Vec::with_capacity(ei.saturating_sub(si));
-            for i in si..ei {
-                if let Some(v) = this.get(ctx, i) {
-                    items.push(v);
-                }
-            }
-            Ok(ctx.alloc_array_inferred(items))
+            Ok(ctx.array_slice(this.raw(), si, ei))
         },
         at(ctx, this, index) => {
             let len = this.len(ctx) as i64;

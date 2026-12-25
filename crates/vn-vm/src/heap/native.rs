@@ -225,6 +225,10 @@ impl NativeCtx for Heap {
         }
     }
 
+    fn array_slice(&mut self, arr: VmValue, start: usize, end: usize) -> VmValue {
+        crate::heap_array::array_slice(self, arr, start, end)
+    }
+
     fn get_object_shape(&self, obj: VmValue) -> Option<vn_types::ShapeRef> {
         if obj.is_heap()
             && let Some(HeapObj::Object(o)) = self.get(obj.as_heap())

@@ -74,6 +74,23 @@ impl HeapInner {
         VmValue::from_heap(r)
     }
 
+    pub(crate) fn alloc_array_copy_vm(
+        &mut self,
+        source: vn_types::VmArray,
+        range: std::ops::Range<usize>,
+    ) -> VmValue {
+        if range.len() > super::cells::INLINE_ARRAY_MAX {
+            return self.alloc_array_repr(false, source.slice_repr(range.start, range.end));
+        }
+        if let Some(h) = &self.hotspot {
+            h.borrow_mut().record_alloc("array");
+        }
+        let r = self.cells.alloc_array_copy(source, range, SlotState::Young);
+        self.young.born.push(r);
+        self.note_new_cell(r);
+        VmValue::from_heap(r)
+    }
+
     #[inline(always)]
     pub(crate) fn alloc_array_inline_vm(
         &mut self,

@@ -104,11 +104,5 @@ pub(super) fn join(ctx: &mut dyn NativeCtx, into: VnArray, from: VnArray, spare:
 
 pub(super) fn copy_of(ctx: &mut dyn NativeCtx, this: VnArray) -> VnArray {
     let len = this.len(ctx);
-    match ctx.array_slice(this.raw(), 0, len) {
-        Some(copy) => VnArray(copy),
-        None => {
-            let items = this.to_vec(ctx);
-            VnArray(ctx.alloc_array_inferred(items))
-        }
-    }
+    VnArray(ctx.array_slice(this.raw(), 0, len))
 }
