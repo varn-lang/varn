@@ -6,8 +6,8 @@ use vn_types::value::{
 use vn_types::HeapRef;
 
 pub(crate) const INLINE_ARRAY_MAX: usize = 32;
-pub(crate) const MAP_INLINE_MAX: usize = 8;
-pub(crate) const MIN_INLINE_MAP_ENTRIES: usize = 2;
+pub(crate) const TABLE_INLINE_MAX: usize = 8;
+pub(crate) const UNSIZED_TABLE_ENTRIES: usize = 4;
 const MIN_INLINE_ELEMS: usize = 4;
 
 impl CellSpace {
@@ -170,6 +170,22 @@ impl CellSpace {
         let r = self.take_cell(tail + bytes, 0, state);
         let s = unsafe { vn_types::value::SetRef::init_at(body::<u8>(r).add(tail).cast(), set) };
         Self::place(r, HeapObj::Set(s));
+        r
+    }
+
+    #[inline(always)]
+    pub(crate) fn alloc_set_inline(&mut self, entries: usize, state: SlotState) -> HeapRef {
+        use vn_types::cell::{CELL_CLASSES, HEADER_BYTES};
+        use vn_types::value::{SetRef, ValueSet};
+        let tail = std::mem::size_of::<HeapObj>();
+        let table_off = tail + std::mem::size_of::<ValueSet>();
+        let entry = ValueSet::entry_bytes();
+        let r = self.take_cell(table_off + entries * entry, 0, state);
+        let span = CELL_CLASSES[header(r).class as usize] - HEADER_BYTES;
+        let cap = (span - table_off) / entry;
+        let table = unsafe { ValueSet::inline(body::<u8>(r).add(table_off), cap) };
+        let set = unsafe { SetRef::init_at(body::<u8>(r).add(tail).cast(), table) };
+        Self::place(r, HeapObj::Set(set));
         r
     }
 

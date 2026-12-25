@@ -62,16 +62,6 @@ impl HeapInner {
         VmValue::from_heap(self.alloc(HeapObj::BoundMethod(Box::new(bound))))
     }
 
-    pub(crate) fn alloc_set_vm(&mut self, set: vn_types::value::ValueSet) -> VmValue {
-        if let Some(h) = &self.hotspot {
-            h.borrow_mut()
-                .record_alloc(vn_core::RuntimeKind::Set.name());
-        }
-        let r = self.cells.alloc_set(set, super::cells::SlotState::Young);
-        self.young.born.push(r);
-        VmValue::from_heap(r)
-    }
-
     pub(crate) fn alloc_class_vm(&mut self, class: Rc<vn_types::ClassObj>) -> VmValue {
         VmValue::from_heap(self.alloc(HeapObj::Class(class)))
     }

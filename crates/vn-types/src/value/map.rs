@@ -19,6 +19,20 @@ pub type ValueMap = OrderedTable<VmValue>;
 pub struct ValueSet(OrderedTable<()>);
 
 impl ValueSet {
+    pub const fn entry_bytes() -> usize {
+        OrderedTable::<()>::entry_bytes()
+    }
+
+    /// Empty set over `cap` caller-owned entry slots; the set never frees them.
+    #[inline(always)]
+    pub unsafe fn inline(data: *mut u8, cap: usize) -> Self {
+        Self(unsafe { OrderedTable::inline(data, cap) })
+    }
+
+    pub fn with_capacity(cap: usize) -> Self {
+        Self(OrderedTable::with_capacity(cap))
+    }
+
     #[inline(always)]
     pub fn len(&self) -> usize {
         self.0.len()

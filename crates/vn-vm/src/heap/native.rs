@@ -41,11 +41,12 @@ impl NativeCtx for Heap {
     }
 
     fn alloc_set(&mut self, items: Vec<VmValue>) -> VmValue {
-        let mut set = vn_types::value::ValueSet::default();
-        for item in items {
-            set.insert(self.deref_mut().canonical_map_key(item));
-        }
-        self.deref_mut().alloc_set_vm(set)
+        let heap = self.deref_mut();
+        let keys: Vec<MapKey> = items
+            .into_iter()
+            .map(|item| heap.canonical_map_key(item))
+            .collect();
+        heap.alloc_set_of(&keys)
     }
 
     fn alloc_enum_variant(

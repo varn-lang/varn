@@ -101,12 +101,11 @@ impl ExecCtx {
         map
     }
     pub(super) fn host_alloc_set(&mut self, items: Vec<VmValue>) -> VmValue {
-        let mut set = vn_types::value::ValueSet::default();
+        let mut keys = Vec::with_capacity(items.len());
         for item in items {
-            let key = self.map_key(item).unwrap_or(vn_types::value::MapKey(item));
-            set.insert(key);
+            keys.push(self.map_key(item).unwrap_or(vn_types::value::MapKey(item)));
         }
-        self.heap.alloc_set_vm(set)
+        self.heap.alloc_set_of(&keys)
     }
     pub(super) fn host_alloc_instance(&mut self, class_name: &str) -> Option<VmValue> {
         let class_obj = match vn_core::StdErrorClass::of(class_name) {

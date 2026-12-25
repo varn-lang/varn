@@ -1,4 +1,4 @@
-use super::cells::{INLINE_ARRAY_MAX, MAP_INLINE_MAX};
+use super::cells::{INLINE_ARRAY_MAX, TABLE_INLINE_MAX, UNSIZED_TABLE_ENTRIES};
 use super::obj::HeapObj;
 use super::structs::HeapInner;
 use crate::value::VmValue;
@@ -87,17 +87,48 @@ impl HeapInner {
     }
 
     pub fn alloc_map_sized(&mut self, hint: usize) -> VmValue {
-        if hint > MAP_INLINE_MAX {
+        if hint > TABLE_INLINE_MAX {
             return self.alloc_map_vm(vn_types::value::ValueMap::with_capacity(hint));
         }
         if let Some(h) = &self.hotspot {
             h.borrow_mut()
                 .record_alloc(vn_core::RuntimeKind::Map.name());
         }
-        let entries = hint.max(super::cells::MIN_INLINE_MAP_ENTRIES);
+        let entries = if hint == 0 {
+            UNSIZED_TABLE_ENTRIES
+        } else {
+            hint
+        };
         let r = self
             .cells
             .alloc_map_inline(entries, super::cells::SlotState::Young);
+        self.young.born.push(r);
+        VmValue::from_heap(r)
+    }
+
+    pub(crate) fn alloc_set_of(&mut self, keys: &[vn_types::value::MapKey]) -> VmValue {
+        use super::cells::SlotState;
+        if let Some(h) = &self.hotspot {
+            h.borrow_mut()
+                .record_alloc(vn_core::RuntimeKind::Set.name());
+        }
+        let r = if keys.len() > TABLE_INLINE_MAX {
+            let set = vn_types::value::ValueSet::with_capacity(keys.len());
+            self.cells.alloc_set(set, SlotState::Young)
+        } else {
+            let entries = if keys.is_empty() {
+                UNSIZED_TABLE_ENTRIES
+            } else {
+                keys.len()
+            };
+            self.cells.alloc_set_inline(entries, SlotState::Young)
+        };
+        if let HeapObj::Set(set) = self.cells.get(r) {
+            let set = set.write();
+            for key in keys {
+                set.insert(*key);
+            }
+        }
         self.young.born.push(r);
         VmValue::from_heap(r)
     }

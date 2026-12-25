@@ -1,0 +1,93 @@
+import { describe, it, expect } from "std:test";
+
+await describe("maps and sets of every size", async () => {
+    await it("keep order and content while they grow", async () => {
+        for (let size = 0; size < 40; size++) {
+            const m = new Map<str, int>();
+            const s = new Set<str>();
+            for (let i = 0; i < size; i++) {
+                m.set(`key ${i}`, i);
+                s.add(`a longer key that is not short ${i}`);
+                s.add(`a longer key that is not short ${i}`);
+            }
+            expect(m.size).toBe(size);
+            expect(s.size).toBe(size);
+            let at = 0;
+            for (const [k, v] of m) {
+                expect(k).toBe(`key ${at}`);
+                expect(v).toBe(at);
+                at = at + 1;
+            }
+            at = 0;
+            for (const k of s) {
+                expect(k).toBe(`a longer key that is not short ${at}`);
+                at = at + 1;
+            }
+            for (let i = 0; i < size; i += 2) {
+                expect(m.delete(`key ${i}`)).toBeTruthy();
+                expect(s.delete(`a longer key that is not short ${i}`)).toBeTruthy();
+            }
+            expect(m.size).toBe(size / 2);
+            expect(s.size).toBe(size / 2);
+            expect(m.has("key 0")).toBeFalsy();
+            m.set("key 0", 99);
+            expect(m.get("key 0") ?? 0).toBe(99);
+        }
+    });
+
+    await it("start from the values they are given", async () => {
+        for (let size = 0; size < 20; size++) {
+            const items: int[] = [];
+            for (let i = 0; i < size; i++) {
+                items.push(i * 3);
+                items.push(i * 3);
+            }
+            const s = new Set<int>(items);
+            expect(s.size).toBe(size);
+            s.add(-1);
+            expect(s.size).toBe(size + 1);
+            expect(s.has(-1)).toBeTruthy();
+            expect(s.has(0)).toBe(size > 0);
+        }
+    });
+
+    await it("tell numbers apart by value", async () => {
+        const floats = new Set<float>();
+        floats.add(0.0);
+        floats.add(-0.0);
+        floats.add(1.5);
+        floats.add(1.5);
+        expect(floats.size).toBe(2);
+        const wide = new Set<int>();
+        wide.add(9007199254740992);
+        wide.add(9007199254740993);
+        expect(wide.size).toBe(2);
+        const small = new Map<u8, i16>();
+        small.set(200 as u8, -5 as i16);
+        small.set(200 as u8, 7 as i16);
+        expect(small.size).toBe(1);
+        for (const [k, v] of small) {
+            expect(k is u8).toBeTruthy();
+            expect(v is i16).toBeTruthy();
+        }
+    });
+
+    await it("survive collections while they are being filled", async () => {
+        const kept: Set<str>[] = [];
+        for (let i = 0; i < 20000; i++) {
+            const s = new Set<str>();
+            for (let j = 0; j < i % 12; j++) {
+                s.add(`element number ${j} of a set`);
+            }
+            if (i % 1999 == 0) {
+                kept.push(s);
+            }
+        }
+        for (let k = 0; k < kept.length; k++) {
+            expect(kept[k].size).toBe(k * 1999 % 12);
+            for (let j = 0; j < kept[k].size; j++) {
+                expect(kept[k].has(`element number ${j} of a set`)).toBeTruthy();
+            }
+        }
+    });
+});
