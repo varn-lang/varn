@@ -33,12 +33,9 @@ natives! {
             map
         },
         get(ctx, this, key) => {
-            let Some(m) = get_map(ctx, this) else {
-                return Ok(None);
-            };
-            let k = ctx.map_key(key)?;
-            let found = m.read().get(&k).copied();
-            Ok(found)
+            get_map(ctx, this)
+                .zip(ctx.find_key(key))
+                .and_then(|(m, k)| m.read().get(&k).copied())
         },
         set(ctx, this, key, value) => {
             if let Some(m) = get_map(ctx, this) {
@@ -54,21 +51,15 @@ natives! {
             Ok(())
         },
         has(ctx, this, key) => {
-            match get_map(ctx, this) {
-                Some(m) => {
-                    let k = ctx.map_key(key)?;
-                    Ok(m.read().contains_key(&k))
-                }
-                None => Ok(false),
+            match (get_map(ctx, this), ctx.find_key(key)) {
+                (Some(m), Some(k)) => m.read().contains_key(&k),
+                (Some(_) | None, None) | (None, Some(_)) => false,
             }
         },
         delete(ctx, this, key) => {
-            match get_map(ctx, this) {
-                Some(m) => {
-                    let k = ctx.map_key(key)?;
-                    Ok(m.write().remove(&k).is_some())
-                }
-                None => Ok(false),
+            match (get_map(ctx, this), ctx.find_key(key)) {
+                (Some(m), Some(k)) => m.write().remove(&k).is_some(),
+                (Some(_) | None, None) | (None, Some(_)) => false,
             }
         },
         clear(ctx, this) => {

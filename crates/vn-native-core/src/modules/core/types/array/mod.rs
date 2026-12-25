@@ -3,7 +3,6 @@
 mod ordering;
 
 use vn_macros::natives;
-use vn_types::vm_value::Found;
 use vn_types::{NativeCtx, NativeError, VmValue, VnArray};
 mod helpers;
 use helpers::*;
@@ -135,50 +134,12 @@ natives! {
                 })
                 .collect::<Vec<_>>()
         },
-        includes(ctx, this, search) => {
-            match ctx.array_find(this.raw(), search, false) {
-                Found::At(_) => return true,
-                Found::Absent => return false,
-                Found::Unsupported => {}
-            }
-            let len = this.len(ctx);
-            for i in 0..len {
-                if let Some(v) = this.get(ctx, i)
-                    && vm_eq(ctx, v, search) {
-                        return true;
-                    }
-            }
-            false
-        },
+        includes(ctx, this, search) => ctx.array_index_of(this.raw(), search, false).is_some(),
         indexOf(ctx, this, search) => {
-            match ctx.array_find(this.raw(), search, false) {
-                Found::At(at) => return Some(at as i64),
-                Found::Absent => return None,
-                Found::Unsupported => {}
-            }
-            let len = this.len(ctx);
-            for i in 0..len {
-                if let Some(v) = this.get(ctx, i)
-                    && vm_eq(ctx, v, search) {
-                        return Some(i as i64);
-                    }
-            }
-            None
+            ctx.array_index_of(this.raw(), search, false).map(|at| at as i64)
         },
         lastIndexOf(ctx, this, search) => {
-            match ctx.array_find(this.raw(), search, true) {
-                Found::At(at) => return Some(at as i64),
-                Found::Absent => return None,
-                Found::Unsupported => {}
-            }
-            let len = this.len(ctx);
-            for i in (0..len).rev() {
-                if let Some(v) = this.get(ctx, i)
-                    && vm_eq(ctx, v, search) {
-                        return Some(i as i64);
-                    }
-            }
-            None
+            ctx.array_index_of(this.raw(), search, true).map(|at| at as i64)
         },
         concat(ctx, this, items) => {
             let mut added = 0usize;

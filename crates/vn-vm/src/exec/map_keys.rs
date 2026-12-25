@@ -1,6 +1,9 @@
 use super::ctx::ExecCtx;
 use crate::heap::HeapObj;
 use crate::value::VmValue;
+use vn_types::value::MapKey;
+
+type KeyBucket = (u32, i64);
 
 const TUPLE_BUCKET: u32 = u32::MAX;
 const ENUM_BUCKET: u32 = u32::MAX - 1;
@@ -21,22 +24,48 @@ impl ExecCtx {
         if key.is_f64() {
             return same_value_zero(key.as_f64());
         }
-        match self.instance_class_id(key) {
-            Some(class_id) => self.value_instance_key(key, class_id),
-            None => match self.composite_bucket(key) {
-                Some(bucket) => self.structural_key(key, bucket),
-                None => key,
-            },
+        let Some(bucket) = self.structural_bucket(key) else {
+            return key;
+        };
+        if let Some(known) = self.known_key(key, bucket) {
+            return known;
         }
+        unsafe { &mut *self.hashable_keys.get() }
+            .entry(bucket)
+            .or_default()
+            .push(key);
+        key
     }
 
-    fn value_instance_key(&mut self, key: VmValue, class_id: u32) -> VmValue {
-        let is_value =
-            vn_types::ClassObj::find_by_id(class_id).is_some_and(|class| class.layout().is_value);
-        if !is_value {
-            return key;
+    pub fn probe_key(&self, key: VmValue) -> VmValue {
+        if key.is_f64() {
+            return same_value_zero(key.as_f64());
         }
-        self.structural_key(key, class_id)
+        self.structural_bucket(key)
+            .and_then(|bucket| self.known_key(key, bucket))
+            .unwrap_or(key)
+    }
+
+    pub(crate) fn find_map_key(&self, key: VmValue) -> Option<MapKey> {
+        self.heap.lookup_map_key(self.probe_key(key))
+    }
+
+    fn structural_bucket(&self, key: VmValue) -> Option<KeyBucket> {
+        let family = match self.instance_class_id(key) {
+            Some(class_id) => vn_types::ClassObj::find_by_id(class_id)
+                .is_some_and(|class| class.layout().is_value)
+                .then_some(class_id),
+            None => self.composite_bucket(key),
+        }?;
+        Some((family, super::value_hash::structural_hash(key, &self.heap)))
+    }
+
+    fn known_key(&self, key: VmValue, bucket: KeyBucket) -> Option<VmValue> {
+        unsafe { &*self.hashable_keys.get() }
+            .get(&bucket)?
+            .iter()
+            .copied()
+            .find(|&known| known == key || super::compare::same_value(known, key, &self.heap))
     }
 
     fn composite_bucket(&self, v: VmValue) -> Option<u32> {
@@ -72,24 +101,6 @@ impl ExecCtx {
             )
             | None => None,
         }
-    }
-
-    fn structural_key(&mut self, key: VmValue, bucket: u32) -> VmValue {
-        let bucket_key = (bucket, super::value_hash::structural_hash(key, &self.heap));
-        let candidates = unsafe { &*self.hashable_keys.get() }
-            .get(&bucket_key)
-            .cloned()
-            .unwrap_or_default();
-        for rep in candidates {
-            if rep == key || super::compare::same_value(rep, key, &self.heap) {
-                return rep;
-            }
-        }
-        unsafe { &mut *self.hashable_keys.get() }
-            .entry(bucket_key)
-            .or_default()
-            .push(key);
-        key
     }
 
     fn instance_class_id(&self, v: VmValue) -> Option<u32> {

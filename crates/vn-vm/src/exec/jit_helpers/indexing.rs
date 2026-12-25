@@ -10,7 +10,7 @@ pub(crate) extern "C" fn jit_get_index(
     unsafe {
         let ctx_ref = &mut *ctx;
         let args = &*args;
-        let key = ctx_ref.canonical_key(args.key);
+        let key = ctx_ref.probe_key(args.key);
         match crate::exec::collections::get_index(args.obj, key, &mut ctx_ref.heap) {
             Ok(v) => ctx_ref.jit.native_result = v,
             Err(e) => jit_propagate_error(ctx_ref, e),
@@ -43,7 +43,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
     key_payload: u64,
 ) {
     let obj = VmValue::from_raw_parts(obj_tag, obj_payload);
-    let key = unsafe { (*ctx).canonical_key(VmValue::from_raw_parts(key_tag, key_payload)) };
+    let key = unsafe { (*ctx).probe_key(VmValue::from_raw_parts(key_tag, key_payload)) };
 
     if obj.is_heap() {
         let heap_idx = obj.as_heap();

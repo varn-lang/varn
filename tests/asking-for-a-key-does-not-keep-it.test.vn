@@ -1,0 +1,64 @@
+import { describe, it, expect } from "std:test";
+
+enum Mark { None, At(int) }
+
+function long(n: int): str {
+    return `a text long enough to live in the heap ${n}`
+}
+
+await describe("asking a map or a set for a key", async () => {
+    await it("finds keys by value whatever their type", async () => {
+        const texts = new Map<str, int>()
+        const pairs = new Map<[int, int], int>()
+        const bigs = new Map<bigint, int>()
+        const floats = new Map<float, int>()
+        const marks = new Set<Mark>()
+        for(let i = 0; i < 50; i = i + 1) {
+            texts.set(long(i), i)
+            pairs.set([i, i + 1], i)
+            bigs.set(10000000000000000000000n + (i as bigint), i)
+            marks.add(Mark.At(i))
+        }
+        floats.set(0.0 / 0.0, 1)
+        floats.set(0.0, 2)
+        for(let round = 0; round < 200; round = round + 1) {
+            const i = round % 100
+            const known = i < 50
+            expect(texts.has(long(i))).toBe(known)
+            expect(texts.get(long(i)) == i).toBe(known)
+            expect(texts[long(i)] == i).toBe(known)
+            expect(pairs.has([i, i + 1])).toBe(known)
+            expect(pairs.get([i, i + 1]) == i).toBe(known)
+            expect(pairs[[i, i + 1]] == i).toBe(known)
+            expect(bigs.has(10000000000000000000000n + (i as bigint))).toBe(known)
+            expect(marks.has(Mark.At(i))).toBe(known)
+            expect(floats.get(0.0 / 0.0)).toBe(1)
+            expect(floats.get(-0.0)).toBe(2)
+        }
+    })
+
+    await it("a key asked for first can be stored afterwards", async () => {
+        const pairs = new Map<[int, str], int>()
+        expect(pairs.has([1, long(1)])).toBe(false)
+        expect(pairs.get([1, long(1)])).toBe(null)
+        expect(pairs.delete([1, long(1)])).toBe(false)
+        pairs.set([1, long(1)], 7)
+        expect(pairs.get([1, long(1)])).toBe(7)
+        expect(pairs.delete([1, long(1)])).toBe(true)
+        expect(pairs.has([1, long(1)])).toBe(false)
+        expect(pairs.size).toBe(0)
+    })
+
+    await it("arrays find by value from both ends", async () => {
+        const pairs: [int, int][] = [[1, 2], [3, 4], [1, 2]]
+        expect(pairs.indexOf([1, 2])).toBe(0)
+        expect(pairs.lastIndexOf([1, 2])).toBe(2)
+        expect(pairs.includes([3, 4])).toBe(true)
+        expect(pairs.indexOf([4, 3])).toBe(null)
+        const texts = [long(1), "b", long(1)]
+        expect(texts.indexOf(long(1))).toBe(0)
+        expect(texts.lastIndexOf(long(1))).toBe(2)
+        expect(texts.includes("c")).toBe(false)
+        expect([1.0, 0.0 / 0.0].includes(0.0 / 0.0)).toBe(true)
+    })
+})

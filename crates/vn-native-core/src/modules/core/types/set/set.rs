@@ -39,21 +39,15 @@ natives! {
             Ok(())
         },
         has(ctx, this, value) => {
-            match get_set(ctx, this) {
-                Some(s) => {
-                    let k = ctx.map_key(value)?;
-                    Ok(s.read().contains(&k))
-                }
-                None => Ok(false),
+            match (get_set(ctx, this), ctx.find_key(value)) {
+                (Some(s), Some(k)) => s.read().contains(&k),
+                (Some(_) | None, None) | (None, Some(_)) => false,
             }
         },
         delete(ctx, this, value) => {
-            match get_set(ctx, this) {
-                Some(s) => {
-                    let k = ctx.map_key(value)?;
-                    Ok(s.write().remove(&k))
-                }
-                None => Ok(false),
+            match (get_set(ctx, this), ctx.find_key(value)) {
+                (Some(s), Some(k)) => s.write().remove(&k),
+                (Some(_) | None, None) | (None, Some(_)) => false,
             }
         },
         clear(ctx, this) => {

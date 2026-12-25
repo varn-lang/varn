@@ -156,14 +156,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     }
     fn array_for_each(&self, arr: VmValue, f: &mut dyn FnMut(VmValue, usize));
     fn array_repack(&mut self, _arr: VmValue, _storage: vn_core::ArrayStorage) {}
-    fn array_find(
-        &self,
-        _arr: VmValue,
-        _needle: VmValue,
-        _from_end: bool,
-    ) -> crate::vm_value::Found {
-        crate::vm_value::Found::Unsupported
-    }
+    fn array_index_of(&self, arr: VmValue, needle: VmValue, from_end: bool) -> Option<usize>;
     fn array_fill_range(
         &mut self,
         _arr: VmValue,
@@ -335,6 +328,10 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
 
     fn map_key(&mut self, v: VmValue) -> Result<crate::value::MapKey, crate::NativeError> {
         Ok(crate::value::MapKey(v))
+    }
+
+    fn find_key(&self, v: VmValue) -> Option<crate::value::MapKey> {
+        Some(crate::value::MapKey(v))
     }
 
     fn str_map_key(&mut self, s: &str) -> crate::value::MapKey {

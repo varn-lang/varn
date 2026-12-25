@@ -79,7 +79,7 @@ pub(crate) fn exec_assert_not_null(v: VmValue) -> VmResult<()> {
 }
 
 pub(crate) fn exec_get_index(cx: &mut ExecCtx, obj: VmValue, key_nv: VmValue) -> VmResult<VmValue> {
-    let key_nv = cx.canonical_key(key_nv);
+    let key_nv = cx.probe_key(key_nv);
     vn_vm::exec::collections::get_index(obj, key_nv, &mut cx.heap)
 }
 
@@ -137,7 +137,7 @@ pub(crate) fn exec_map_get_index(
     obj: VmValue,
     key_nv: VmValue,
 ) -> VmResult<VmValue> {
-    let key_nv = cx.canonical_key(key_nv);
+    let key_nv = cx.probe_key(key_nv);
     vn_vm::exec::collections::map_get_index(obj, key_nv, &mut cx.heap)
 }
 

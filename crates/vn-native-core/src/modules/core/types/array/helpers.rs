@@ -1,9 +1,5 @@
 use super::*;
 
-pub(super) fn vm_eq(ctx: &dyn NativeCtx, a: VmValue, b: VmValue) -> bool {
-    ctx.same_value_zero(a, b)
-}
-
 pub(super) fn room_for(ctx: &mut dyn NativeCtx, array: &VnArray, extra: usize) -> Result<(), NativeError> {
     if array.len(ctx).saturating_add(extra) > vn_core::MAX_ARRAY_LEN {
         return Err(NativeError::range_error(format!(

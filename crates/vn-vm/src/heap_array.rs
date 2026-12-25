@@ -65,18 +65,35 @@ pub(crate) fn array_for_each(heap: &Heap, arr: VmValue, f: &mut dyn FnMut(VmValu
     }
 }
 
-pub(crate) fn array_find(
+pub(crate) fn array_index_of(
     heap: &Heap,
     arr: VmValue,
     needle: VmValue,
     from_end: bool,
-) -> vn_types::vm_value::Found {
-    if arr.is_heap()
-        && let Some(HeapObj::Array(a) | HeapObj::Tuple(a)) = heap.get(arr.as_heap())
-    {
-        return a.find(needle, from_end);
+) -> Option<usize> {
+    use vn_types::vm_value::Found;
+    if !arr.is_heap() {
+        return None;
     }
-    vn_types::vm_value::Found::Unsupported
+    let Some(HeapObj::Array(items) | HeapObj::Tuple(items)) = heap.get(arr.as_heap()) else {
+        return None;
+    };
+    match items.find(needle, from_end) {
+        Found::At(at) => return Some(at),
+        Found::Absent => return None,
+        Found::Unsupported => {}
+    }
+    let matches = |&at: &usize| {
+        items
+            .get_vm(at)
+            .is_some_and(|item| crate::exec::compare::same_value(item, needle, heap))
+    };
+    let mut positions = 0..items.len();
+    if from_end {
+        positions.rev().find(matches)
+    } else {
+        positions.find(matches)
+    }
 }
 
 pub(crate) fn array_fill_range(

@@ -29,6 +29,10 @@ impl NativeCtx for ExecCtx {
         self.host_map_key(v)
     }
 
+    fn find_key(&self, v: VmValue) -> Option<vn_types::value::MapKey> {
+        self.find_map_key(v)
+    }
+
     fn str_map_key(&mut self, s: &str) -> vn_types::value::MapKey {
         self.host_str_map_key(s)
     }
@@ -137,13 +141,8 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_set(&mut self.heap, arr, idx, val)
     }
 
-    fn array_find(
-        &self,
-        arr: VmValue,
-        needle: VmValue,
-        from_end: bool,
-    ) -> vn_types::vm_value::Found {
-        crate::heap_array::array_find(&self.heap, arr, needle, from_end)
+    fn array_index_of(&self, arr: VmValue, needle: VmValue, from_end: bool) -> Option<usize> {
+        crate::heap_array::array_index_of(&self.heap, arr, needle, from_end)
     }
 
     fn array_fill_range(&mut self, arr: VmValue, value: VmValue, start: usize, end: usize) -> bool {

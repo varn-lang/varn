@@ -182,6 +182,10 @@ impl NativeCtx for Heap {
         crate::heap_array::array_len(self, arr)
     }
 
+    fn array_index_of(&self, arr: VmValue, needle: VmValue, from_end: bool) -> Option<usize> {
+        crate::heap_array::array_index_of(self, arr, needle, from_end)
+    }
+
     fn array_get(&self, arr: VmValue, idx: usize) -> Option<VmValue> {
         crate::heap_array::array_get(self, arr, idx)
     }
@@ -327,6 +331,10 @@ impl NativeCtx for Heap {
 
     fn map_key(&mut self, v: VmValue) -> Result<MapKey, vn_types::NativeError> {
         Ok(self.deref_mut().canonical_map_key(v))
+    }
+
+    fn find_key(&self, v: VmValue) -> Option<MapKey> {
+        self.lookup_map_key(v)
     }
 
     fn str_map_key(&mut self, s: &str) -> MapKey {
