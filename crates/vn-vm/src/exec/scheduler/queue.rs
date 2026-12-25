@@ -215,6 +215,10 @@ impl TaskQueue {
         self.local.borrow_mut().ready.tasks.push_back(task);
     }
 
+    pub(crate) fn ready_count(&self) -> usize {
+        self.local.borrow().ready.tasks.len()
+    }
+
     pub(crate) fn pop_ready(&self) -> Option<ReadyTask> {
         self.local.borrow_mut().ready.pop_front()
     }

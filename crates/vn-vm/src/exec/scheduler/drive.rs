@@ -329,6 +329,18 @@ impl ExecCtx {
         }
     }
 
+    pub(crate) fn give_turn(&mut self, turn: &Rc<TaskCell>) {
+        let detached = self.detach_upvalues();
+        let guard = PumpGuard::enter(self, turn);
+        let queue = &*Rc::clone(&self.task_queue);
+        self.gather_ready(queue);
+        for _ in 0..queue.ready_count() {
+            self.run_next_ready(queue);
+        }
+        drop(guard);
+        self.reattach_upvalues(detached);
+    }
+
     pub(crate) fn drain_tasks(&mut self) {
         let detached = self.detach_upvalues();
         let idle = TaskCell::pending();
@@ -348,11 +360,15 @@ impl ExecCtx {
         self.reattach_upvalues(detached);
     }
 
-    fn run_next_ready(&mut self, queue: &TaskQueue) -> bool {
+    fn gather_ready(&mut self, queue: &TaskQueue) {
         for cell in drain_hosts() {
             crate::exec::host_tasks::complete_host(self, &cell);
         }
         queue.collect_resumes();
+    }
+
+    fn run_next_ready(&mut self, queue: &TaskQueue) -> bool {
+        self.gather_ready(queue);
         let Some(ready) = queue.pop_ready() else {
             return false;
         };

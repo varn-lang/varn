@@ -310,7 +310,15 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   espera real: vale para `await f()`, para las tareas de `Task.all` y `Task.race`,
   en su orden, y para un `spawn` al que ya le toca el turno. `spawn` nunca ejecuta
   la tarea antes de devolver su `TaskHandle`. Si `Task.race` ya tiene resultado o
-  `Task.all` ya ha fallado, las tareas que faltan por empezar no empiezan.
+  `Task.all` ya ha fallado, las tareas que faltan por empezar no empiezan. Al
+  arrancar un grupo grande, cada 64 tareas que quedan esperando ceden el turno a
+  las que ya están listas, así que un grupo de miles no detiene a las demás
+  (`starting-a-group-lets-others-run.test.vn`).
+- `await Task.yield()` deja correr una vez a cada tarea que ya estaba lista, también
+  desde el módulo principal (`yielding-from-a-module-gives-a-turn.test.vn`).
+- Un error que llega a una espera sin traza propia (una cancelación, un fallo de
+  entrada y salida) lleva la de la tarea que esperaba
+  (`awaited-errors-tell-where.test.vn`).
 - `TaskGroup.spawn` arranca la tarea al momento y devuelve su `TaskHandle`;
   `join()` y `await using` esperan a que todas acaben
   (`task-runs-once-and-fails-fast.test.vn`).

@@ -1,0 +1,44 @@
+import { describe, it, expect } from "std:test";
+import { Task, sleep, spawn } from "std:task";
+
+const order: str[] = [];
+
+async function worker(name: str): Task<void> {
+    order.push(`${name} first`);
+    await Task.yield();
+    order.push(`${name} second`);
+}
+
+spawn(worker("a"));
+spawn(worker("b"));
+order.push("module starts");
+await Task.yield();
+order.push("module again");
+await Task.yield();
+order.push("module ends");
+
+class Flag {
+    mut up: bool = false;
+}
+
+const flag = new Flag();
+async function raise(): Task<void> {
+    await sleep(1);
+    flag.up = true;
+}
+spawn(raise());
+while (!flag.up) {
+    await Task.yield();
+}
+
+await describe("yielding from a module", async () => {
+    await it("runs every task that was ready, once", async () => {
+        expect(order.join(", ")).toBe(
+            "module starts, a first, b first, module again, a second, b second, module ends",
+        );
+    });
+
+    await it("lets a module wait for a flag", async () => {
+        expect(flag.up).toBe(true);
+    });
+});

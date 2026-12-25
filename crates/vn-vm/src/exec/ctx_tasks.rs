@@ -72,6 +72,7 @@ impl ExecCtx {
     pub fn settle_awaited(&mut self, cell: &Rc<TaskCell>) -> Result<VmValue, VmValue> {
         if cell.is_pending() {
             if cell.is_yield() {
+                self.give_turn(cell);
                 return Ok(VmValue::null());
             }
             self.pump_until(cell);
