@@ -7,6 +7,7 @@ use super::suspend::{Frozen, Suspended};
 use crate::exec::ctx::ExecCtx;
 use crate::generator::GenState;
 use crate::task::{Cancel, Inbox, LazyTask, TaskCell};
+use crate::value::VmValue;
 
 const SPARE_CTX_LIMIT: usize = 8;
 const HELD_TASKS: usize = 64;
@@ -151,6 +152,7 @@ pub(crate) struct TaskQueue {
     stopping: RefCell<VecDeque<Rc<TaskCell>>>,
     pumps: RefCell<Vec<Pump>>,
     turn: OnceCell<Rc<TaskCell>>,
+    nothing: OnceCell<Rc<TaskCell>>,
 }
 
 fn place(token: u64) -> (u32, u32) {
@@ -176,6 +178,11 @@ impl TaskQueue {
 
     pub(crate) fn turn(&self) -> Rc<TaskCell> {
         Rc::clone(self.turn.get_or_init(TaskCell::yielded))
+    }
+
+    pub(crate) fn nothing(&self) -> Rc<TaskCell> {
+        let settled = || TaskCell::settled(Ok(VmValue::null()));
+        Rc::clone(self.nothing.get_or_init(settled))
     }
 
     pub(crate) fn release(&self) {

@@ -126,6 +126,16 @@ impl TaskCell {
         Rc::new(Self::new(false, None, VmValue::null()))
     }
 
+    pub(crate) fn settled(outcome: Outcome) -> Rc<Self> {
+        let (status, value) = match outcome {
+            Ok(value) => (Status::Resolved, value),
+            Err(error) => (Status::Rejected, error),
+        };
+        let cell = Self::new(false, None, value);
+        cell.status.set(status);
+        Rc::new(cell)
+    }
+
     pub(crate) fn yielded() -> Rc<Self> {
         Rc::new(Self::new(true, None, VmValue::null()))
     }
