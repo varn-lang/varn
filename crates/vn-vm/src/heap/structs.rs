@@ -74,8 +74,28 @@ struct TypeTable {
     births: FxHashMap<Box<str>, Births>,
     by_spelling: FxHashMap<String, u32>,
     distinct: Vec<std::rc::Rc<vn_core::TypeDesc>>,
+    narrow_elements: Vec<[u32; 2]>,
     homes: FxHashMap<(Box<str>, Box<str>), u32>,
     identities: FxHashMap<*const vn_core::TypeDesc, u32>,
+}
+
+fn narrow_elements(container: &vn_core::TypeDesc) -> [u32; 2] {
+    let narrow = |element: &vn_core::TypeDesc| {
+        let vn_core::TypeDesc::Num(kind) = element else {
+            return 0;
+        };
+        vn_types::vm_value::NARROW_TYPES
+            .iter()
+            .position(|narrow| narrow == kind)
+            .map_or(0, |at| at as u32 + 1)
+    };
+    if let vn_core::TypeDesc::Map(key, element) = container {
+        [narrow(key), narrow(element)]
+    } else if let vn_core::TypeDesc::Set(element) = container {
+        [narrow(element); 2]
+    } else {
+        [0; 2]
+    }
 }
 
 impl TypeTable {
@@ -100,6 +120,7 @@ impl TypeTable {
         let at = match self.distinct.iter().position(|d| d.equivalent(&desc)) {
             Some(at) => at,
             None => {
+                self.narrow_elements.push(narrow_elements(&desc));
                 self.distinct.push(std::rc::Rc::new(desc));
                 self.distinct.len() - 1
             }
@@ -121,6 +142,14 @@ impl HeapInner {
     pub(crate) fn type_desc(&self, type_id: u32) -> Option<std::rc::Rc<vn_core::TypeDesc>> {
         let at = (type_id as usize).checked_sub(1)?;
         self.types.borrow().distinct.get(at).cloned()
+    }
+
+    #[inline]
+    pub(crate) fn narrow_element(&self, container: u32, position: usize) -> u32 {
+        (container as usize)
+            .checked_sub(1)
+            .and_then(|at| self.types.borrow().narrow_elements.get(at).copied())
+            .map_or(0, |elements| elements[position.min(1)])
     }
 
     pub(crate) fn class_home_id(&self, module: &str, name: &str) -> u32 {
