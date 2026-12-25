@@ -90,6 +90,36 @@ impl Heap {
         );
         unsafe { arr.drop_at() };
 
+        let mut table_cell = std::mem::MaybeUninit::<vn_types::value::ValueMap>::uninit();
+        let map = unsafe {
+            vn_types::value::MapRef::init_at(
+                table_cell.as_mut_ptr(),
+                vn_types::value::ValueMap::new(),
+            )
+        };
+        let mut set_cell = std::mem::MaybeUninit::<vn_types::value::ValueSet>::uninit();
+        let set = unsafe {
+            vn_types::value::SetRef::init_at(
+                set_cell.as_mut_ptr(),
+                vn_types::value::ValueSet::with_capacity(0),
+            )
+        };
+        let tables = [
+            (HeapObj::Map(map), table_cell.as_ptr() as usize),
+            (HeapObj::Set(set), set_cell.as_ptr() as usize),
+        ];
+        for (obj, table) in &tables {
+            let base = obj as *const HeapObj as *const u8;
+            let held =
+                unsafe { *(base.add(payload_off - vn_types::cell::HEADER_BYTES) as *const usize) };
+            assert_eq!(
+                held, *table,
+                "Map and Set must share the array payload slot"
+            );
+        }
+        unsafe { map.drop_at() };
+        unsafe { set.drop_at() };
+
         let none_slot: Option<HeapObj> = None;
         let none_tag = unsafe { *(&none_slot as *const _ as *const u8) } as usize;
         assert_ne!(array_tag, none_tag, "Option<HeapObj> niche probe failed");

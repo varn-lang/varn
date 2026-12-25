@@ -34,6 +34,8 @@ impl<V: Copy> Default for OrderedTable<V> {
 }
 
 impl<V: Copy> OrderedTable<V> {
+    pub const LEN_OFF: usize = std::mem::offset_of!(Self, live);
+
     #[inline(always)]
     pub fn new() -> Self {
         Self::default()

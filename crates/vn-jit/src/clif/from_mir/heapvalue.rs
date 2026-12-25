@@ -302,7 +302,7 @@ pub(super) fn emit(
     } else if let SsaOp::GetIndex { object, index } = op {
         Out::Boxed(props::emit_get_index(b, ctx, values, *object, *index)?)
     } else if let SsaOp::MapGetIndex { object, index } = op {
-        Out::Boxed(props::emit_get_index(b, ctx, values, *object, *index)?)
+        Out::Boxed(super::call::emit_map_get(b, ctx, values, *object, *index)?)
     } else if let SsaOp::GetFixedField {
         object,
         slot,

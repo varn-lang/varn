@@ -33,6 +33,8 @@ impl ValueSet {
         Self(OrderedTable::with_capacity(cap))
     }
 
+    pub const LEN_OFF: usize = std::mem::offset_of!(Self, 0) + OrderedTable::<()>::LEN_OFF;
+
     #[inline(always)]
     pub fn len(&self) -> usize {
         self.0.len()

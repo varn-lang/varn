@@ -7,7 +7,9 @@ use super::method::probe::str_probe;
 use vn_core::intrinsic_ops::StrProbe;
 use vn_types::ssa::ValueId;
 mod helpers;
+mod reads;
 use helpers::*;
+pub(in crate::clif::from_mir) use reads::emit_map_get;
 
 pub(crate) fn emit_call_native_op(
     b: &mut FunctionBuilder,
@@ -17,6 +19,9 @@ pub(crate) fn emit_call_native_op(
     args: &[ValueId],
     op_id: u64,
 ) -> Result<Value, String> {
+    if let Some(read) = reads::emit_read(b, ctx, values, object, args, op_id)? {
+        return Ok(read);
+    }
     let frame = ctx.frame_for("native call")?;
     if args.is_empty() && op_id == vn_core::op_id::KnownOp::IntToString.id() {
         return heap::emit_unary_boxed(b, ctx, values, object, ctx.helpers.to_string);

@@ -1,4 +1,5 @@
 use super::Ctx;
+use vn_core::op_id::KnownOp;
 use vn_types::mir::{MirOp, MirProto};
 use vn_types::ssa::SsaOp;
 
@@ -9,11 +10,13 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &MirOp) -> bool {
     if let SsaOp::SelfCall { .. } = op {
         return ctx.frame.is_some();
     }
+    if let SsaOp::CallNativeOp { op_id, .. } = op {
+        return !KnownOp::of_id(*op_id).is_some_and(KnownOp::only_reads);
+    }
     matches!(
         op,
         SsaOp::Call { .. }
             | SsaOp::CallDirect { .. }
-            | SsaOp::CallNativeOp { .. }
             | SsaOp::MethodCall { .. }
             | SsaOp::InvokeSlot { .. }
             | SsaOp::InterfaceGet { .. }
@@ -28,7 +31,6 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &MirOp) -> bool {
             | SsaOp::GetProperty { .. }
             | SsaOp::SetProperty { .. }
             | SsaOp::GetIndex { .. }
-            | SsaOp::MapGetIndex { .. }
             | SsaOp::SetIndex { .. }
             | SsaOp::MapSetIndex { .. }
             | SsaOp::GetPropertyMaybe { .. }
