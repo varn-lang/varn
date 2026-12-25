@@ -27,21 +27,13 @@ impl NameIndex {
     }
 
     pub fn parent_class_id(&self, parent: &vn_sem::bind::ClassParent) -> Option<ClassId> {
-        if let Some(id) = self.classes.get(parent.name.as_ref()).copied() {
-            return Some(id);
-        }
-        if let Some(origin) = parent.origin.as_deref()
-            && let Some(id) = self
+        match parent.origin.as_deref() {
+            Some(origin) if origin != self.module.as_ref() => self
                 .foreign_classes
                 .get(&(parent.name.clone(), Arc::from(origin)))
-                .copied()
-        {
-            return Some(id);
+                .copied(),
+            Some(_) | None => self.classes.get(parent.name.as_ref()).copied(),
         }
-        self.foreign_classes
-            .iter()
-            .find(|((name, _), _)| name.as_ref() == parent.name.as_ref())
-            .map(|(_, &id)| id)
     }
 
     pub fn foreign_parent_info<'a>(

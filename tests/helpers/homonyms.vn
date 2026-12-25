@@ -1,0 +1,63 @@
+export class Base {
+    x: int = 1;
+
+    static make(): Base {
+        return new Base();
+    }
+}
+
+export class Box<T> {
+    held: T;
+
+    constructor(held: T) {
+        this.held = held;
+    }
+}
+
+export class Duo<A, B = str> {
+    a: A;
+    b: B;
+
+    constructor(a: A, b: B) {
+        this.a = a;
+        this.b = b;
+    }
+}
+
+export class Failure extends Error {
+    code: int = 7;
+}
+
+export abstract class Shape {
+    abstract area(): int;
+}
+
+export interface Named {
+    name: str;
+}
+
+export struct Point {
+    x: int;
+    y: int;
+}
+
+export enum Color {
+    Red,
+    Blue,
+}
+
+export type Id = int;
+export type Pair<T> = [T, T];
+export type Wrap<T> = { base: Base, held: T };
+
+export namespace Nest {
+    export class In<T> {
+        held: T;
+
+        constructor(held: T) {
+            this.held = held;
+        }
+    }
+
+    export type Two<T> = { left: In<T>, right: In<T> };
+}

@@ -142,7 +142,11 @@ impl<'r> Checker<'r> {
                     class_origin.as_deref(),
                 )
                 .is_some()
-            && !vn_sem::compat::class_declares(&view, &class, class_origin.as_deref(), &interface)
+            && !vn_sem::compat::class_declares(
+                &view,
+                (&class, class_origin.as_deref()),
+                (&interface, interface_origin.as_deref()),
+            )
     }
 
     fn instantiate_interface(

@@ -63,6 +63,11 @@ impl<'r> BindView<'r> {
         }
     }
 
+    pub(crate) fn same_module(&self, one: Option<&str>, other: Option<&str>) -> bool {
+        let here = self.bind.source_file.as_ref();
+        one.unwrap_or(here) == other.unwrap_or(here)
+    }
+
     fn owned_by(mut parent: super::ClassParent, origin: Option<&str>) -> super::ClassParent {
         if parent.origin.is_none() {
             parent.origin = origin.map(Arc::from);

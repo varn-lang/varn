@@ -117,13 +117,10 @@ fn emit_class_in_scope(
     };
 
     if let Some(sup) = class.super_class {
-        if let vn_core::ast::ExprKind::Identifier { name } = &ast_arena.expr(sup).kind {
-            def.parent = crate::namespace_scope::scoped_lookup(
-                class_name.rsplit_once("::").map(|(outer, _)| outer),
-                ctx.interner.resolve(*name),
-                |key| ctx.names.class_id(key),
-            );
-        }
+        def.parent = bind
+            .class_parents
+            .get(&class_name)
+            .and_then(|parent| ctx.names.parent_class_id(parent));
         let (pre, x) = lower_outer(
             sup,
             ast_arena,

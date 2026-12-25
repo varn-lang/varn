@@ -41,11 +41,13 @@ impl<'a> FnEmitter<'a> {
             ExprKind::Identifier { name } => self.class_named(self.m.interner.resolve(*name)),
 
             ExprKind::Member {
+                object,
                 property,
                 computed: false,
                 ..
-            } => Self::member_name(self.ast_arena, *property, self.m.interner)
-                .and_then(|n| self.m.names.class_id(&n)),
+            } => self
+                .namespace_member(*object, *property)
+                .and_then(|path| self.m.names.class_id(&path)),
             ExprKind::IntLiteral { .. }
             | ExprKind::FloatLiteral { .. }
             | ExprKind::BigIntLiteral { .. }

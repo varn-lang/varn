@@ -14,22 +14,12 @@ pub fn compatible_named(
     in_progress: &mut FxHashSet<(Type, Type, usize)>,
     table: &CheckerTyTable,
 ) -> bool {
-    if declared == inferred {
-        if origin_decl == origin_inf || origin_decl.is_none() || origin_inf.is_none() {
-            return true;
-        }
-        let origin_decl_str = origin_decl.unwrap_or("");
-        let origin_inf_str = origin_inf.unwrap_or("");
-        if origin_decl_str == origin_inf_str
-            || origin_decl_str.ends_with(origin_inf_str)
-            || origin_inf_str.ends_with(origin_decl_str)
-        {
-            return true;
-        }
-    }
     let Some(bind) = bind else {
         return true;
     };
+    if declared == inferred && bind.same_module(origin_decl, origin_inf) {
+        return true;
+    }
     use crate::types::TypeContext;
 
     if bind
@@ -45,7 +35,7 @@ pub fn compatible_named(
         let mut current = inferred.to_owned();
         let mut current_origin = origin_inf.map(str::to_owned);
         loop {
-            if current == declared {
+            if current == declared && bind.same_module(current_origin.as_deref(), origin_decl) {
                 return true;
             }
             match bind.class_parent(&current, current_origin.as_deref()) {
@@ -64,7 +54,7 @@ pub fn compatible_named(
         && bind
             .type_members(crate::types::DeclKind::Class, inferred, origin_inf)
             .is_some()
-        && !class_declares(bind, inferred, origin_inf, declared)
+        && !class_declares(bind, (inferred, origin_inf), (declared, origin_decl))
     {
         return false;
     }
@@ -114,15 +104,19 @@ fn with_this_as(ty: Type, class: &str, origin: Option<&str>, table: &mut Checker
     Type::resolved(table.intern(vn_core::TypeKind::Fn(id)))
 }
 
-pub fn class_declares(bind: &BindView, class: &str, origin: Option<&str>, interface: &str) -> bool {
+pub fn class_declares(
+    bind: &BindView,
+    class: (&str, Option<&str>),
+    interface: (&str, Option<&str>),
+) -> bool {
     let mut pending: Vec<(String, Option<String>)> =
-        vec![(class.to_owned(), origin.map(str::to_owned))];
-    let mut seen: FxHashSet<String> = FxHashSet::default();
+        vec![(class.0.to_owned(), class.1.map(str::to_owned))];
+    let mut seen: FxHashSet<(String, Option<String>)> = FxHashSet::default();
     while let Some((name, from)) = pending.pop() {
-        if name == interface {
+        if name == interface.0 && bind.same_module(from.as_deref(), interface.1) {
             return true;
         }
-        if !seen.insert(name.clone()) {
+        if !seen.insert((name.clone(), from.clone())) {
             continue;
         }
         for parent in bind.heritage(&name, from.as_deref()) {

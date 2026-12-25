@@ -1,0 +1,4 @@
+// expect: error[VN3001]
+import * as lib from "./../helpers/homonyms.vn";
+class Base { q: str = "local"; }
+const held: Base = new lib.Base();

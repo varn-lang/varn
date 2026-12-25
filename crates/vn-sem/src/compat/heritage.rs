@@ -4,13 +4,6 @@ use crate::types::{CheckerTyId, CheckerTyTable};
 use std::sync::Arc;
 use vn_core::TypeKind;
 
-pub(super) fn origin_matches(a: Option<&str>, b: Option<&str>) -> bool {
-    let (Some(a), Some(b)) = (a, b) else {
-        return true;
-    };
-    a == b || a.ends_with(b) || b.ends_with(a)
-}
-
 fn is_closed(
     id: CheckerTyId,
     params: &[Arc<str>],
@@ -64,7 +57,7 @@ pub(super) fn upcast_args(
     let mut seen: Vec<(String, Option<String>)> = Vec::new();
     let mut pending = vec![(name.to_owned(), origin.map(str::to_owned), args.to_vec())];
     while let Some((name, origin, args)) = pending.pop() {
-        if name == target && origin_matches(origin.as_deref(), target_origin) {
+        if name == target && bind.same_module(origin.as_deref(), target_origin) {
             return Some(args);
         }
         if seen.iter().any(|(n, o)| *n == name && *o == origin) {
