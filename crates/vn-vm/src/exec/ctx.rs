@@ -192,7 +192,7 @@ pub struct ExecCtx {
 
     pub stage: Vec<VmValue>,
 
-    pub(crate) task_queue: std::cell::OnceCell<super::scheduler::TaskQueue>,
+    pub(crate) task_queue: Rc<super::scheduler::TaskQueue>,
 
     pub debug: Option<crate::debug::SharedDebug>,
 }
@@ -244,7 +244,7 @@ impl ExecCtx {
             fs_root: None,
             hashable_keys: Rc::new(std::cell::UnsafeCell::new(FxHashMap::default())),
             stage: Vec::with_capacity(32),
-            task_queue: std::cell::OnceCell::new(),
+            task_queue: Rc::default(),
             debug: None,
         };
 
@@ -422,7 +422,7 @@ impl ExecCtx {
             fs_root: self.fs_root.clone(),
             hashable_keys: Rc::clone(&self.hashable_keys),
             stage: Vec::new(),
-            task_queue: std::cell::OnceCell::new(),
+            task_queue: Rc::clone(&self.task_queue),
             debug: self.debug.clone(),
         }
     }

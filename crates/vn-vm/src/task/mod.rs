@@ -4,13 +4,17 @@ use std::rc::Rc;
 
 use crate::value::VmValue;
 
+mod cancel;
 mod cell;
 mod errors;
+mod gather;
 mod lazy;
 
+pub(crate) use cancel::{cancel, cancelled_error, interrupt, stop_asked};
 pub use cell::TaskCell;
-pub(crate) use cell::{alloc_handle, alloc_lazy, gather_one, outcome_of_cell, settle, Status};
+pub(crate) use cell::{alloc_handle, alloc_lazy, outcome_of_cell, settle, Cancel, Status};
 pub(crate) use errors::{derives_from_error, error_value};
+pub(crate) use gather::{child_ended, Tie};
 pub use lazy::LazyTask;
 pub(crate) use lazy::TaskArgs;
 

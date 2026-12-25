@@ -3,12 +3,12 @@ use super::*;
 impl ExecCtx {
     pub(super) fn host_task_resolved(&mut self, value: VmValue) -> VmValue {
         let cell = crate::task::TaskCell::pending();
-        crate::task::settle(&mut self.heap, &cell, Ok(value));
+        crate::task::settle(self, &cell, Ok(value));
         crate::task::alloc_handle(&mut self.heap, cell)
     }
     pub(super) fn host_task_rejected(&mut self, value: VmValue) -> VmValue {
         let cell = crate::task::TaskCell::pending();
-        crate::task::settle(&mut self.heap, &cell, Err(value));
+        crate::task::settle(self, &cell, Err(value));
         crate::task::alloc_handle(&mut self.heap, cell)
     }
     pub(super) fn host_spawn_isolate(

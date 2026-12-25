@@ -245,17 +245,6 @@ pub(crate) fn thrown_value_for(err: &RuntimeError, ctx: &mut crate::exec::ExecCt
     error_value(&mut ctx.heap, err, std_class.map(|info| &**info))
 }
 
-pub(crate) fn cancelled_value(heap: &mut crate::heap::HeapInner, message: &str) -> Option<VmValue> {
-    let mut err = RuntimeError::new(message);
-    err.std = Some(Box::new(vn_types::StdErrorInfo {
-        class: vn_core::StdErrorClass::Cancelled,
-        fields: Vec::new(),
-    }));
-    heap.get_intrinsic_class(vn_core::StdErrorClass::Cancelled.name())?;
-    let std_class = err.std.as_deref();
-    Some(error_value(heap, &err, std_class))
-}
-
 fn error_value(
     heap: &mut crate::heap::HeapInner,
     err: &RuntimeError,

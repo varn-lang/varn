@@ -1,10 +1,9 @@
-import { CancelledError, TimeoutError } from "std:error";
-import { parallel$, sleep$ } from "runtime:task";
-import { cancel, spawn, Task } from "std:task/combinators";
+import { CancelledError } from "std:error";
+import { parallel$ } from "runtime:task";
+import { cancel, spawn, Task, within } from "std:task/combinators";
 
-async function timeoutJoin<T>(ms: int): Task<T> {
-    await sleep$(ms);
-    throw new TimeoutError("TaskGroup.join timed out");
+async function gather<T>(tasks: ReadonlyArray<Task<T>>): Task<Array<T>> {
+    return await parallel$<T>(tasks);
 }
 
 async function wrapTask<T>(task: Task<T>, group: TaskGroup<T>): Task<T> {
@@ -24,14 +23,12 @@ export class TaskGroup<T> {
     tasks: Array<TaskHandle<T>>;
     mut isCancelled: bool;
     private _finallyCbs: Array<() => void>;
-    private mut _inflight: Array<TaskHandle<Array<T>>>;
     private mut _finalized: bool;
 
     constructor() {
         this.tasks = [];
         this.isCancelled = false;
         this._finallyCbs = [];
-        this._inflight = [];
         this._finalized = false;
     }
 
@@ -44,44 +41,21 @@ export class TaskGroup<T> {
         return handle;
     }
 
-    async runAll(): Task<Array<T>> {
-        try {
-            const res = await parallel$<T>(this.tasks);
-            this._runFinally();
-            return res;
-        } catch(e) {
-            this.cancel();
-            this._runFinally();
-            throw e;
-        }
-    }
-
-    async joinInner(): Task<Array<T>> {
-        const driver = spawn(this.runAll());
-        this._inflight.push(driver);
-        try {
-            return await driver;
-        } catch(e) {
-            this.cancel();
-            this._runFinally();
-            throw e;
-        }
-    }
-
     async join(timeoutMs?: int): Task<Array<T>> {
         if(this.isCancelled) {
             throw new CancelledError("TaskGroup is cancelled");
         }
-        if(timeoutMs == null) {
-            return await this.joinInner();
-        }
         try {
-            const res = await Task.race([this.joinInner(), timeoutJoin<Array<T>>(timeoutMs)]);
-            this._cancelInflight();
-            return res;
+            if(timeoutMs == null) {
+                return await parallel$<T>(this.tasks);
+            }
+            return await within(gather<T>(this.tasks), timeoutMs, "TaskGroup.join timed out");
         } catch(e) {
-            this._cancelInflight();
+            this.cancel();
+            await this._ended();
             throw e;
+        } finally {
+            this._runFinally();
         }
     }
 
@@ -108,21 +82,18 @@ export class TaskGroup<T> {
 
     cancel(): void {
         this.isCancelled = true;
-        this._cancelInflight();
-    }
-
-    private _cancelInflight(): void {
-        for(let i = 0; i < this._inflight.length; i = i + 1) {
-            cancel(this._inflight[i]);
-        }
-        this._inflight = [];
         for(let i = 0; i < this.tasks.length; i = i + 1) {
             cancel(this.tasks[i]);
         }
     }
 
+    private async _ended(): Task<void> {
+        await Task.allSettled(this.tasks);
+    }
+
     async disposeAsync(): Task<void> {
         this.cancel();
+        await this._ended();
         this._runFinally();
     }
 }

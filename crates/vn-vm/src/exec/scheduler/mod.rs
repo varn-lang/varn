@@ -6,7 +6,7 @@ mod suspend;
 
 pub(crate) use drive::request_osr;
 pub(crate) use mount::mount;
-pub(crate) use pumps::{adopt_host, gc_scope, queue_for};
+pub(crate) use pumps::{adopt_host, gc_scope};
 pub(crate) use queue::{ReadyTask, Start, TaskQueue};
 pub(crate) use suspend::Frozen;
 
@@ -15,7 +15,7 @@ pub(crate) fn enqueue_detached(
     task: std::rc::Rc<crate::task::LazyTask>,
     output: std::rc::Rc<crate::task::TaskCell>,
 ) {
-    queue_for(exec).push_ready(ReadyTask {
+    exec.queue().push_ready(ReadyTask {
         start: Start::Fresh(task),
         output,
         step: None,

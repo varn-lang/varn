@@ -256,7 +256,11 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
     fn task_from_host(&mut self, _promise: crate::HostPromise, _open: crate::HostOpen) -> VmValue {
         VmValue::null()
     }
-    fn task_gather(&mut self, _tasks: VmValue) -> Result<VmValue, String> {
+    fn task_gather(
+        &mut self,
+        _tasks: VmValue,
+        _rule: crate::GatherRule,
+    ) -> Result<VmValue, String> {
         Err("task_gather: unsupported in this context".into())
     }
     fn task_yield(&mut self) -> VmValue {

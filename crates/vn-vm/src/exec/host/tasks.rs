@@ -37,27 +37,12 @@ impl ExecCtx {
         crate::exec::scheduler::adopt_host(cell, &promise);
         handle
     }
+
     pub(super) fn host_task_cancel(&mut self, task: VmValue) -> Result<(), String> {
-        let cell = match self.task_cell(task) {
-            Some(cell) => cell,
-            None => return Err("cancel: expected a task handle".to_string()),
-        };
-        if cell.is_yield() {
-            return Ok(());
-        }
-        if let Some(promise) = cell.host_promise() {
-            promise.reject_msg("Task cancelled");
-        }
-        self.std_error_class(vn_core::StdErrorClass::Cancelled);
-        let reason = crate::exec::exceptions::cancelled_value(&mut self.heap, "Task cancelled")
-            .unwrap_or_else(|| {
-                crate::exec::exceptions::thrown_value_for(
-                    &crate::error::RuntimeError::new("Task cancelled"),
-                    self,
-                )
-            });
-        crate::task::settle(&mut self.heap, &cell, Err(reason));
-        cell.acknowledge();
+        let cell = self
+            .task_cell(task)
+            .ok_or_else(|| "cancel: expected a task handle".to_string())?;
+        crate::task::cancel(self, &cell);
         Ok(())
     }
 }

@@ -17,6 +17,12 @@ pub struct Vm {
     pub ctx: ExecCtx,
 }
 
+impl Drop for Vm {
+    fn drop(&mut self) {
+        self.ctx.queue().release();
+    }
+}
+
 impl Vm {
     pub fn new(
         precompiled: Rc<rustc_hash::FxHashMap<ModuleId, Rc<vn_types::FunctionProto>>>,

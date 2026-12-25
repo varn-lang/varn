@@ -6,6 +6,12 @@ use std::sync::Mutex;
 pub type Completion = Result<SendValue, SendValue>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GatherRule {
+    All,
+    First,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostOpen {
     Plain,
     ReceiveNext,
@@ -121,11 +127,11 @@ impl HostPromise {
         self.slot().done.clone()
     }
 
-    pub fn complete(&self, result: Completion) {
+    pub fn offer(&self, result: Completion) -> Result<(), Completion> {
         let (first, more) = {
             let mut slot = self.slot();
             if slot.done.is_some() {
-                return;
+                return Err(result);
             }
             slot.done = Some(result);
             (slot.first.take(), std::mem::take(&mut slot.more))
@@ -133,6 +139,11 @@ impl HostPromise {
         for token in first.into_iter().chain(more) {
             token.fire();
         }
+        Ok(())
+    }
+
+    pub fn complete(&self, result: Completion) {
+        let _already_done = self.offer(result);
     }
 
     #[inline]

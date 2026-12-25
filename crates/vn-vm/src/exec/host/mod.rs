@@ -361,9 +361,12 @@ impl NativeCtx for ExecCtx {
         self.host_alloc_bound_native(receiver, func, name, mask)
     }
 
-    fn task_gather(&mut self, tasks: VmValue) -> Result<VmValue, String> {
-        self.std_error_class(vn_core::StdErrorClass::Cancelled);
-        isolates::gather_tasks(self, tasks)
+    fn task_gather(
+        &mut self,
+        tasks: VmValue,
+        rule: vn_types::GatherRule,
+    ) -> Result<VmValue, String> {
+        isolates::gather_tasks(self, tasks, rule)
     }
 
     fn task_yield(&mut self) -> VmValue {

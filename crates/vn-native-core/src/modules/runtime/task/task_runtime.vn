@@ -9,6 +9,8 @@ export declare function sleep$(ms: int): TaskHandle<void>;
 @capability()
 export declare function parallel$<T>(tasks: ReadonlyArray<Task<T> >): TaskHandle<Array<T> >;
 @capability()
+export declare function race$<T>(tasks: ReadonlyArray<Task<T> >): TaskHandle<T>;
+@capability()
 export declare function cancelTask$<T>(handle: TaskHandle<T>): void;
 @capability()
 export declare function yieldTask$(): TaskHandle<void>;

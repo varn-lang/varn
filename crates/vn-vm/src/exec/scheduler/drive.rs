@@ -8,10 +8,15 @@ use super::suspend::{freeze, thaw};
 use crate::exec::ctx::ExecCtx;
 use crate::exec::VmSuspend;
 use crate::generator::Entry;
-use crate::task::{settle, Outcome, Status, TaskCell};
+use crate::task::{
+    cancelled_error, interrupt, settle, stop_asked, Cancel, Outcome, Status, TaskCell,
+};
 use crate::value::VmValue;
 
 const SPARE_VEC_CAPACITY: usize = 64;
+const DEADLOCK: &str =
+    "deadlock: this await can never complete, nothing left can finish the task it waits for";
+
 fn recycle(ctx: &mut ExecCtx) {
     ctx.stack.gpr.clear();
     ctx.stack.fpr.clear();
@@ -42,7 +47,8 @@ fn recycle(ctx: &mut ExecCtx) {
 }
 
 fn finish(queue: &TaskQueue, mut ctx: Box<ExecCtx>, output: &Rc<TaskCell>, res: Outcome) {
-    settle(&mut ctx.heap, output, res);
+    settle(&mut ctx, output, res);
+    stop_asked(&mut ctx);
     recycle(&mut ctx);
     queue.give_spare(ctx);
 }
@@ -59,13 +65,16 @@ pub(crate) fn request_osr(ctx: &mut ExecCtx) {
     }
 }
 
-pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) {
+pub(super) fn run_task(template: &mut ExecCtx, queue: &TaskQueue, ready: ReadyTask) {
     let ReadyTask {
         start,
         output,
         mut step,
     } = ready;
-    if !output.is_pending() {
+    if output.cancel() == Cancel::Asked && matches!(start, Start::Fresh(_)) {
+        let reason = cancelled_error(template);
+        settle(template, &output, Err(reason));
+        stop_asked(template);
         return;
     }
     let mut ctx = queue
@@ -105,14 +114,20 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
             }
         },
     };
-    if let Delivery::Settled(cell) = delivery {
-        if matches!(cell.status(), Status::Resolved) {
-            ctx.resolve_awaiter(dest_reg, cell.value());
-        } else {
-            ctx.reject_awaiter(cell.value());
+    match delivery {
+        Delivery::Settled(cell) => {
+            if matches!(cell.status(), Status::Resolved) {
+                ctx.resolve_awaiter(dest_reg, cell.value());
+            } else {
+                ctx.reject_awaiter(cell.value());
+            }
         }
-    } else if resumed {
-        request_osr(&mut ctx);
+        Delivery::Cancelled => deliver_cancel(&mut ctx, &output),
+        Delivery::Nothing if resumed && output.cancel() == Cancel::Asked => {
+            deliver_cancel(&mut ctx, &output);
+        }
+        Delivery::Nothing if resumed => request_osr(&mut ctx),
+        Delivery::Nothing => {}
     }
     if let Some(state) = &step
         && ctx.running_generators.is_empty()
@@ -169,27 +184,41 @@ pub(super) fn run_task(template: &ExecCtx, queue: &TaskQueue, ready: ReadyTask) 
             step,
         });
     } else {
-        queue.park(output, handle, frozen, step);
+        let asked = output.cancel() == Cancel::Asked;
+        queue.park(Rc::clone(&output), handle, frozen, step);
+        if asked {
+            interrupt(template, &output);
+            stop_asked(template);
+        }
     }
+}
+
+fn deliver_cancel(ctx: &mut ExecCtx, output: &TaskCell) {
+    output.set_cancel(Cancel::Delivered);
+    let reason = cancelled_error(ctx);
+    ctx.reject_awaiter(reason);
 }
 
 impl ExecCtx {
     pub(crate) fn queue(&self) -> &TaskQueue {
-        self.task_queue.get_or_init(TaskQueue::new)
+        &self.task_queue
     }
 
     pub fn pump_until(&mut self, target: &Rc<TaskCell>) {
         let detached = self.detach_upvalues();
         self.pump_detached(target);
         self.reattach_upvalues(detached);
+        if target.is_pending() {
+            let stuck = failure_value(self, crate::error::RuntimeError::new(DEADLOCK));
+            settle(self, target, Err(stuck));
+        }
     }
 
     pub(crate) fn drain_tasks(&mut self) {
         let detached = self.detach_upvalues();
         let idle = TaskCell::pending();
         let _guard = PumpGuard::enter(self, &idle);
-        let queue: *const TaskQueue = self.queue();
-        let queue = unsafe { &*queue };
+        let queue = &*Rc::clone(&self.task_queue);
         loop {
             let entered = host_generation();
             if self.run_next_ready(queue) {
@@ -218,14 +247,16 @@ impl ExecCtx {
 
     fn pump_detached(&mut self, target: &Rc<TaskCell>) {
         let _guard = PumpGuard::enter(self, target);
-        let queue: *const TaskQueue = self.queue();
-        let queue = unsafe { &*queue };
+        let queue = &*Rc::clone(&self.task_queue);
         loop {
             if !target.is_pending() {
                 return;
             }
             let entered = host_generation();
             if !self.run_next_ready(queue) {
+                if !(queue.has_inbox() || has_pending_hosts()) {
+                    return;
+                }
                 host_wait(entered, || !target.is_pending() || queue.has_inbox());
             }
         }

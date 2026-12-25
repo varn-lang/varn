@@ -1,7 +1,9 @@
 use crate::exec::calls::PreparedCall;
 use crate::exec::ctx::ExecCtx;
 use crate::heap::HeapObj;
+use crate::task::{child_ended, settle, TaskCell, Tie};
 use crate::value::VmValue;
+use std::rc::Rc;
 use vn_types::NativeCtx;
 
 pub(crate) enum Invoked {
@@ -206,7 +208,11 @@ impl ExecCtx {
     }
 }
 
-pub(super) fn gather_tasks(ctx: &mut ExecCtx, tasks: VmValue) -> Result<VmValue, String> {
+pub(super) fn gather_tasks(
+    ctx: &mut ExecCtx,
+    tasks: VmValue,
+    rule: vn_types::GatherRule,
+) -> Result<VmValue, String> {
     if !ctx.is_array(tasks) {
         return Err("parallel: argument must be an array".to_string());
     }
@@ -214,29 +220,34 @@ pub(super) fn gather_tasks(ctx: &mut ExecCtx, tasks: VmValue) -> Result<VmValue,
     let results = ctx
         .heap
         .alloc_array_vm(vn_core::ArrayStorage::Boxed, vec![VmValue::null(); count]);
-    let parent = crate::task::TaskCell::gather(results, count);
-    let handle = crate::task::alloc_handle(&mut ctx.heap, std::rc::Rc::clone(&parent));
+    let parent = TaskCell::gather_of(rule, results, count);
+    let handle = crate::task::alloc_handle(&mut ctx.heap, Rc::clone(&parent));
+    if count == 0 {
+        settle(ctx, &parent, Ok(results));
+        return Ok(handle);
+    }
     for index in 0..count {
         let Some(item) = ctx.array_get(tasks, index) else {
-            crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(VmValue::null()));
+            child_ended(ctx, &parent, index as u32, Tie::Shared, Ok(VmValue::null()));
             continue;
         };
         let started = ctx.start_task(item)?;
-        if let Some(child) = &started {
-            parent.own_child(child);
-        }
+        let tie = match &started {
+            Some(child) => {
+                parent.own_child(child);
+                Tie::Owned
+            }
+            None => Tie::Shared,
+        };
         let Some(child) = started.or_else(|| ctx.task_cell(item)) else {
-            crate::task::gather_one(&mut ctx.heap, &parent, index as u32, Ok(item));
+            child_ended(ctx, &parent, index as u32, tie, Ok(item));
             continue;
         };
-        if !child.gather_into(&mut ctx.heap, &parent, index as u32) {
+        if !child.gather_into(&mut ctx.heap, &parent, index as u32, tie) {
             let outcome = crate::task::outcome_of_cell(&child);
-            crate::task::gather_one(&mut ctx.heap, &parent, index as u32, outcome);
+            child_ended(ctx, &parent, index as u32, tie, outcome);
         }
     }
-    if count == 0 {
-        let value = parent.value();
-        crate::task::settle(&mut ctx.heap, &parent, Ok(value));
-    }
+    crate::task::stop_asked(ctx);
     Ok(handle)
 }

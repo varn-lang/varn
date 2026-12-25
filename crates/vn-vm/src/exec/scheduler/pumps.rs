@@ -9,9 +9,8 @@ use super::suspend::Frozen;
 use crate::exec::ctx::ExecCtx;
 use crate::task::{LazyTask, TaskCell};
 
-struct Pump {
+pub(crate) struct Pump {
     ctx: *mut ExecCtx,
-    queue: *const TaskQueue,
     awaited: Rc<TaskCell>,
 }
 
@@ -23,7 +22,6 @@ struct Hosts {
 }
 
 thread_local! {
-    static PUMPS: RefCell<Vec<Pump>> = const { RefCell::new(Vec::new()) };
     static HOSTS: RefCell<Option<Hosts>> = const { RefCell::new(None) };
 }
 
@@ -91,32 +89,22 @@ pub(super) fn has_pending_hosts() -> bool {
     with_hosts(|hosts| hosts.outstanding > 0)
 }
 
-pub(super) struct PumpGuard;
+pub(super) struct PumpGuard(Rc<TaskQueue>);
 
 impl PumpGuard {
-    pub(super) fn enter(ctx: &ExecCtx, awaited: &Rc<TaskCell>) -> Self {
-        let pump = Pump {
-            ctx: ctx as *const ExecCtx as *mut ExecCtx,
-            queue: ctx.queue() as *const TaskQueue,
+    pub(super) fn enter(ctx: &mut ExecCtx, awaited: &Rc<TaskCell>) -> Self {
+        let queue = Rc::clone(&ctx.task_queue);
+        queue.pumps().borrow_mut().push(Pump {
+            ctx,
             awaited: Rc::clone(awaited),
-        };
-        PUMPS.with(|pumps| pumps.borrow_mut().push(pump));
-        Self
+        });
+        Self(queue)
     }
 }
 
 impl Drop for PumpGuard {
     fn drop(&mut self) {
-        PUMPS.with(|pumps| {
-            pumps.borrow_mut().pop();
-        });
-    }
-}
-
-pub(crate) fn queue_for(exec: &ExecCtx) -> &TaskQueue {
-    match PUMPS.with(|pumps| pumps.borrow().last().map(|pump| pump.queue)) {
-        Some(queue) => unsafe { &*queue },
-        None => exec.queue(),
+        self.0.pumps().borrow_mut().pop();
     }
 }
 
@@ -129,40 +117,23 @@ pub(crate) struct GcScope {
 }
 
 pub(crate) fn gc_scope(me: &ExecCtx) -> GcScope {
+    let queue = me.queue();
     let mut owners = vec![me as *const ExecCtx as *mut ExecCtx];
-    let mut queues: Vec<*const TaskQueue> = Vec::new();
-    let mut awaited: Vec<Rc<TaskCell>> = Vec::new();
-    PUMPS.with(|pumps| {
-        for pump in pumps.borrow().iter() {
-            awaited.push(Rc::clone(&pump.awaited));
-            if !owners.contains(&pump.ctx) {
-                owners.push(pump.ctx);
-            }
-            if !queues.contains(&pump.queue) {
-                queues.push(pump.queue);
-            }
-        }
-    });
-    if let Some(own) = me.task_queue.get() {
-        let own = own as *const TaskQueue;
-        if !queues.contains(&own) {
-            queues.push(own);
+    let roots = queue.collect_roots();
+    let mut cells = roots.cells;
+    for pump in queue.pumps().borrow().iter() {
+        cells.push(Rc::clone(&pump.awaited));
+        if !owners.contains(&pump.ctx) {
+            owners.push(pump.ctx);
         }
     }
     let mut scope = GcScope {
         owners,
-        frozen: Vec::new(),
-        cells: awaited,
-        lazies: Vec::new(),
-        gens: Vec::new(),
+        frozen: roots.frozen,
+        cells,
+        lazies: roots.lazies,
+        gens: roots.gens,
     };
-    for queue in queues {
-        let roots = unsafe { &*queue }.collect_roots();
-        scope.frozen.extend(roots.frozen);
-        scope.cells.extend(roots.cells);
-        scope.lazies.extend(roots.lazies);
-        scope.gens.extend(roots.gens);
-    }
     with_hosts(|hosts| {
         scope
             .cells

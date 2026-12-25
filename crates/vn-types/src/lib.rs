@@ -40,7 +40,7 @@ pub use native_error::{ErrorValue, NativeError, StdErrorInfo};
 pub use native_provider::NativeGroup;
 pub use resource::ResourceStore;
 pub use sandbox::Sandbox;
-pub use task::{Completion, HostOpen, HostPromise};
+pub use task::{Completion, GatherRule, HostOpen, HostPromise};
 pub use upvalue::UpvalueSource;
 pub use value::{
     find_method_with_owner, root_shape, ClassObj, ModuleObj, ObjData, RuntimeString, Shape,

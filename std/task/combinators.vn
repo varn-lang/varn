@@ -2,10 +2,9 @@ import {
     spawn$,
     sleep$,
     parallel$,
+    race$,
     cancelTask$,
     yieldTask$,
-    channel$,
-    Channel,
 } from "runtime:task";
 import { TimeoutError } from "std:error";
 
@@ -29,32 +28,13 @@ async function wrapSettledOne<T>(task: Task<T>): Task<Result<T, Error>> {
     }
 }
 
-class Settled<T> {
-    mut result: Result<T, Error>? = null;
-}
-
-async function raceOne<T>(
-    index: int,
-    handle: TaskHandle<T>,
-    settled: Settled<T>[],
-    done: Channel<int>,
-): Task<void> {
-    try {
-        settled[index].result = Result.Ok(await handle);
-    } catch(err) {
-        settled[index].result = Result.Err(err as Error);
-    }
-    await done.tx.send(index);
-}
-
-class Deadline {
-    mut expired: bool = false;
-}
-
-async function expire<T>(deadline: Deadline, target: TaskHandle<T>, ms: int): Task<void> {
+async function expireAfter<T>(ms: int, message: str): Task<T> {
     await sleep$(ms);
-    deadline.expired = true;
-    cancelTask$(target);
+    throw new TimeoutError(message);
+}
+
+export async function within<T>(task: Task<T>, ms: int, message: str): Task<T> {
+    return await race$<T>([task, expireAfter<T>(ms, message)]);
 }
 
 export namespace Task {
@@ -77,45 +57,11 @@ export namespace Task {
     }
 
     export async function timeout<T>(task: Task<T>, ms: int): Task<T> {
-        const deadline = new Deadline();
-        const target = spawn$(task);
-        const timer = spawn$(expire(deadline, target, ms));
-        try {
-            return await target;
-        } catch(err) {
-            if(deadline.expired) {
-                throw new TimeoutError(`timed out after ${ms}ms`);
-            }
-            throw err;
-        } finally {
-            cancelTask$(timer);
-        }
+        return await within(task, ms, `timed out after ${ms}ms`);
     }
 
-    export async function race<T>(tasks: Array<Task<T>>): Task<T> {
-        if(tasks.length == 0) {
-            throw new RangeError("Task.race requires at least one task");
-        }
-        const done = channel$<int>(tasks.length);
-        const settled: Settled<T>[] = [];
-        const handles: Array<TaskHandle<T>> = [];
-        for(let i = 0; i < tasks.length; i = i + 1) {
-            settled.push(new Settled<T>());
-            handles.push(spawn(tasks[i]));
-        }
-        for(let i = 0; i < handles.length; i = i + 1) {
-            spawn(raceOne(i, handles[i], settled, done));
-        }
-        const winner = await done.rx.receive();
-        for(let i = 0; i < handles.length; i = i + 1) {
-            cancel(handles[i]);
-        }
-        return match (settled[winner].result!) {
-            Ok(value) => value,
-            Err(error) => {
-                throw error;
-            }
-        };
+    export async function race<T>(tasks: ReadonlyArray<Task<T>>): Task<T> {
+        return await race$<T>(tasks);
     }
 }
 

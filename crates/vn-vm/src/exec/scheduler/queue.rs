@@ -2,17 +2,18 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
+use super::pumps::Pump;
 use super::suspend::Frozen;
 use crate::exec::ctx::ExecCtx;
 use crate::generator::GenState;
-use crate::task::{Inbox, LazyTask, TaskCell};
+use crate::task::{Cancel, Inbox, LazyTask, TaskCell};
 
 const SPARE_CTX_LIMIT: usize = 8;
-const SWEEP_FLOOR: usize = 1024;
 
 pub(crate) enum Delivery {
     Nothing,
     Settled(Rc<TaskCell>),
+    Cancelled,
 }
 
 pub(crate) enum Start {
@@ -39,45 +40,15 @@ struct Cell {
     task: Option<ParkedTask>,
 }
 
+#[derive(Default)]
 struct Parked {
     cells: Vec<Cell>,
     free: Vec<u32>,
     live: usize,
-    sweep_at: usize,
-}
-
-impl Default for Parked {
-    fn default() -> Self {
-        Self {
-            cells: Vec::new(),
-            free: Vec::new(),
-            live: 0,
-            sweep_at: SWEEP_FLOOR,
-        }
-    }
 }
 
 impl Parked {
-    fn sweep_abandoned(&mut self) {
-        for (index, cell) in self.cells.iter_mut().enumerate() {
-            let abandoned = cell
-                .task
-                .as_ref()
-                .is_some_and(|parked| !parked.output.is_pending());
-            if abandoned {
-                cell.task = None;
-                cell.generation = cell.generation.wrapping_add(1);
-                self.free.push(index as u32);
-                self.live -= 1;
-            }
-        }
-        self.sweep_at = SWEEP_FLOOR.max(self.live * 2);
-    }
-
     fn insert(&mut self, task: ParkedTask) -> (u32, u32) {
-        if self.live >= self.sweep_at {
-            self.sweep_abandoned();
-        }
         self.live += 1;
         match self.free.pop() {
             Some(index) => {
@@ -118,9 +89,16 @@ struct Local {
     shells: Vec<Box<Frozen>>,
 }
 
+#[derive(Default)]
 pub(crate) struct TaskQueue {
     local: RefCell<Local>,
     inbox: Inbox,
+    stopping: RefCell<VecDeque<Rc<TaskCell>>>,
+    pumps: RefCell<Vec<Pump>>,
+}
+
+fn place(token: u64) -> (u32, u32) {
+    ((token & 0xFFFF_FFFF) as u32, (token >> 32) as u32)
 }
 
 fn token(index: u32, generation: u32) -> u64 {
@@ -135,11 +113,34 @@ pub(crate) struct QueueRoots {
 }
 
 impl TaskQueue {
-    pub(crate) fn new() -> Self {
-        Self {
-            local: RefCell::new(Local::default()),
-            inbox: Inbox::default(),
-        }
+    pub(crate) fn pumps(&self) -> &RefCell<Vec<Pump>> {
+        &self.pumps
+    }
+
+    pub(crate) fn release(&self) {
+        let held = std::mem::take(&mut *self.local.borrow_mut());
+        self.stopping.borrow_mut().clear();
+        drop(held);
+    }
+
+    pub(crate) fn ask_to_stop(&self, cell: &Rc<TaskCell>) {
+        self.stopping.borrow_mut().push_back(Rc::clone(cell));
+    }
+
+    pub(crate) fn next_to_stop(&self) -> Option<Rc<TaskCell>> {
+        self.stopping.borrow_mut().pop_front()
+    }
+
+    pub(crate) fn wake(&self, token: u64) {
+        self.inbox.borrow_mut().push_back(token);
+    }
+
+    pub(crate) fn wait_of(&self, cell: &TaskCell) -> Option<(u64, Rc<TaskCell>)> {
+        let token = cell.parked()?;
+        let (index, _) = place(token);
+        let local = self.local.borrow();
+        let parked = local.parked.cells.get(index as usize)?.task.as_ref()?;
+        Some((token, Rc::clone(&parked.waiting_on)))
     }
 
     pub(crate) fn push_ready(&self, task: ReadyTask) {
@@ -173,11 +174,7 @@ impl TaskQueue {
     }
 
     pub(crate) fn has_live_parked(&self) -> bool {
-        self.local.borrow().parked.cells.iter().any(|cell| {
-            cell.task
-                .as_ref()
-                .is_some_and(|parked| parked.output.is_pending())
-        })
+        self.local.borrow().parked.live > 0
     }
 
     pub(crate) fn has_inbox(&self) -> bool {
@@ -192,33 +189,36 @@ impl TaskQueue {
         step: Option<Rc<GenState>>,
     ) {
         let (index, generation) = self.local.borrow_mut().parked.insert(ParkedTask {
-            output,
+            output: Rc::clone(&output),
             waiting_on: Rc::clone(&waiting_on),
             frozen,
             step,
         });
-        waiting_on.watch(&self.inbox, token(index, generation));
+        let token = token(index, generation);
+        output.set_parked(Some(token));
+        waiting_on.watch(&self.inbox, token);
     }
 
     pub(crate) fn collect_resumes(&self) {
         loop {
-            let Some(raw) = self.inbox.borrow_mut().pop_front() else {
+            let Some(token) = self.inbox.borrow_mut().pop_front() else {
                 return;
             };
-            let index = (raw & 0xFFFF_FFFF) as u32;
-            let generation = (raw >> 32) as u32;
+            let (index, generation) = place(token);
             let Some(parked) = self.local.borrow_mut().parked.remove(index, generation) else {
                 continue;
             };
-            if !parked.output.is_pending() {
-                continue;
-            }
-            if parked.waiting_on.is_pending() {
+            parked.output.set_parked(None);
+            let delivery = if !parked.waiting_on.is_pending() {
+                Delivery::Settled(parked.waiting_on)
+            } else if parked.output.cancel() == Cancel::Asked {
+                Delivery::Cancelled
+            } else {
                 self.park(parked.output, parked.waiting_on, parked.frozen, parked.step);
                 continue;
-            }
+            };
             self.push_ready(ReadyTask {
-                start: Start::Resume(parked.frozen, Delivery::Settled(parked.waiting_on)),
+                start: Start::Resume(parked.frozen, delivery),
                 output: parked.output,
                 step: parked.step,
             });

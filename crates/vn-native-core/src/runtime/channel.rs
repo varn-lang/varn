@@ -65,7 +65,7 @@ pub fn create(capacity: usize) -> u64 {
     id
 }
 
-pub fn send(id: u64, val: SendValue) -> SendOutcome {
+pub fn send(id: u64, mut val: SendValue) -> SendOutcome {
     let Some(core) = core_of(id) else {
         return SendOutcome::Closed;
     };
@@ -74,10 +74,11 @@ pub fn send(id: u64, val: SendValue) -> SendOutcome {
         return SendOutcome::Closed;
     }
 
-    if let Some(w) = st.recv_waiters.pop_front() {
-        drop(st);
-        w.resolve(val);
-        return SendOutcome::Sent;
+    while let Some(waiter) = st.recv_waiters.pop_front() {
+        val = match waiter.offer(Ok(val)) {
+            Ok(()) => return SendOutcome::Sent,
+            Err(Ok(undelivered) | Err(undelivered)) => undelivered,
+        };
     }
     if st.queue.len() < core.capacity {
         st.queue.push_back(val);
@@ -94,10 +95,11 @@ pub fn try_receive(id: u64) -> RecvOutcome {
     };
     let mut st = core.state.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(v) = st.queue.pop_front() {
-        if let Some((pv, ptask)) = st.send_waiters.pop_front() {
-            st.queue.push_back(pv);
-            drop(st);
-            ptask.resolve(SendValue::Bool(true));
+        while let Some((waiting, sender)) = st.send_waiters.pop_front() {
+            if sender.offer(Ok(SendValue::Bool(true))).is_ok() {
+                st.queue.push_back(waiting);
+                break;
+            }
         }
         return RecvOutcome::Item(v);
     }

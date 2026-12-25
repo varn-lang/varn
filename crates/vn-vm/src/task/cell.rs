@@ -1,12 +1,15 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use vn_types::{HostOpen, HostPromise};
+use vn_types::{GatherRule, HostOpen, HostPromise};
 
+use crate::exec::ExecCtx;
 use crate::heap::{HeapInner, HeapObj, Owner};
 use crate::value::VmValue;
 
+use super::cancel::is_cancellation;
 use super::errors::rejection_text;
+use super::gather::{child_ended, Gather, Tie};
 use super::*;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Status {
@@ -15,9 +18,32 @@ pub(crate) enum Status {
     Rejected,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Cancel {
+    No,
+    Asked,
+    Delivered,
+}
+
 pub(crate) enum Waiter {
-    Resume { inbox: Inbox, token: u64 },
-    Gather { parent: Rc<TaskCell>, index: u32 },
+    Resume {
+        inbox: Inbox,
+        token: u64,
+    },
+    Gather {
+        parent: Rc<TaskCell>,
+        index: u32,
+        tie: Tie,
+    },
+}
+
+impl Waiter {
+    fn resumes(&self, asked: u64) -> bool {
+        match self {
+            Waiter::Resume { token, .. } => *token == asked,
+            Waiter::Gather { .. } => false,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -41,16 +67,21 @@ impl Waiters {
             .chain(self.more.iter().flat_map(|more| more.iter()))
     }
 
+    fn forget(&mut self, token: u64) {
+        if self.first.as_ref().is_some_and(|w| w.resumes(token)) {
+            self.first = self.more.as_mut().and_then(|more| more.pop());
+        } else if let Some(more) = &mut self.more
+            && let Some(at) = more.iter().position(|w| w.resumes(token))
+        {
+            more.swap_remove(at);
+        }
+    }
+
     fn drain(self) -> impl Iterator<Item = Waiter> {
         self.first
             .into_iter()
             .chain(self.more.into_iter().flat_map(|more| *more))
     }
-}
-
-struct Gather {
-    owned: RefCell<Vec<Rc<TaskCell>>>,
-    remaining: Cell<usize>,
 }
 
 struct Extra {
@@ -62,8 +93,10 @@ pub struct TaskCell {
     pub(crate) owner: Owner,
     status: Cell<Status>,
     yielded: bool,
-    value: Cell<VmValue>,
     observed: Cell<bool>,
+    cancel: Cell<Cancel>,
+    parked: Cell<Option<u64>>,
+    value: Cell<VmValue>,
     waiters: RefCell<Waiters>,
     extra: Option<Box<Extra>>,
 }
@@ -80,8 +113,10 @@ impl TaskCell {
             owner: Owner::default(),
             status: Cell::new(Status::Pending),
             yielded,
-            value: Cell::new(value),
             observed: Cell::new(false),
+            cancel: Cell::new(Cancel::No),
+            parked: Cell::new(None),
+            value: Cell::new(value),
             waiters: RefCell::new(Waiters::default()),
             extra: extra.map(Box::new),
         }
@@ -106,27 +141,24 @@ impl TaskCell {
         ))
     }
 
-    pub(crate) fn gather(results: VmValue, count: usize) -> Rc<Self> {
+    pub(crate) fn gather_of(rule: GatherRule, results: VmValue, count: usize) -> Rc<Self> {
         Rc::new(Self::new(
             false,
             Some(Extra {
                 host: RefCell::new(None),
-                gather: Some(Gather {
-                    owned: RefCell::new(Vec::with_capacity(count)),
-                    remaining: Cell::new(count),
-                }),
+                gather: Some(Gather::new(rule, count)),
             }),
             results,
         ))
     }
 
     pub(crate) fn own_child(&self, child: &Rc<TaskCell>) {
-        if let Some(gather) = self.gather_state() {
-            gather.owned.borrow_mut().push(Rc::clone(child));
+        if let Some(gather) = self.gather() {
+            gather.adopt(child);
         }
     }
 
-    fn gather_state(&self) -> Option<&Gather> {
+    pub(super) fn gather(&self) -> Option<&Gather> {
         self.extra.as_ref().and_then(|extra| extra.gather.as_ref())
     }
 
@@ -138,6 +170,52 @@ impl TaskCell {
     #[inline]
     pub(crate) fn is_pending(&self) -> bool {
         self.status.get() == Status::Pending
+    }
+
+    pub(crate) fn is_gather(&self) -> bool {
+        self.gather().is_some()
+    }
+
+    pub(crate) fn is_host(&self) -> bool {
+        self.extra
+            .as_ref()
+            .is_some_and(|extra| extra.host.borrow().is_some())
+    }
+
+    #[inline]
+    pub(crate) fn cancel(&self) -> Cancel {
+        self.cancel.get()
+    }
+
+    pub(crate) fn set_cancel(&self, cancel: Cancel) {
+        self.cancel.set(cancel);
+    }
+
+    pub(crate) fn parked(&self) -> Option<u64> {
+        self.parked.get()
+    }
+
+    pub(crate) fn set_parked(&self, token: Option<u64>) {
+        self.parked.set(token);
+    }
+
+    pub(super) fn held(&self) -> VmValue {
+        self.value.get()
+    }
+
+    pub(super) fn hold(&self, heap: &mut HeapInner, value: VmValue) {
+        self.value.set(value);
+        heap.owner_barrier(&self.owner, value);
+    }
+
+    pub(crate) fn only_waited_by(&self, token: u64) -> bool {
+        let waiters = self.waiters.borrow();
+        let mut waiting = waiters.iter();
+        waiting.next().is_some_and(|w| w.resumes(token)) && waiting.next().is_none()
+    }
+
+    pub(crate) fn forget_waiter(&self, token: u64) {
+        self.waiters.borrow_mut().forget(token);
     }
 
     #[inline]
@@ -185,6 +263,7 @@ impl TaskCell {
         heap: &mut HeapInner,
         parent: &Rc<TaskCell>,
         index: u32,
+        tie: Tie,
     ) -> bool {
         if !self.is_pending() {
             return false;
@@ -192,6 +271,7 @@ impl TaskCell {
         self.waiters.borrow_mut().push(Waiter::Gather {
             parent: Rc::clone(parent),
             index,
+            tie,
         });
         if let Some(gathering) = parent.owner.get() {
             heap.owner_barrier(&self.owner, VmValue::from_heap(gathering));
@@ -214,8 +294,8 @@ impl TaskCell {
     }
 }
 
-pub(crate) fn settle(heap: &mut HeapInner, cell: &Rc<TaskCell>, outcome: Outcome) {
-    if cell.status.get() != Status::Pending {
+pub(crate) fn settle(ctx: &mut ExecCtx, cell: &Rc<TaskCell>, outcome: Outcome) {
+    if !cell.is_pending() {
         return;
     }
     let (status, value) = match outcome {
@@ -223,22 +303,30 @@ pub(crate) fn settle(heap: &mut HeapInner, cell: &Rc<TaskCell>, outcome: Outcome
         Err(e) => (Status::Rejected, e),
     };
     cell.status.set(status);
-    cell.value.set(value);
-    heap.owner_barrier(&cell.owner, value);
+    cell.hold(&mut ctx.heap, value);
     let waiters = std::mem::take(&mut *cell.waiters.borrow_mut());
     if status == Status::Rejected {
-        if waiters.first.is_some() {
+        if waiters.first.is_some() || stopped_as_asked(ctx, cell, value) {
             cell.observed.set(true);
         } else {
-            let text = rejection_text(heap, value);
-            heap.unobserved_rejections.push((Rc::clone(cell), text));
+            let text = rejection_text(&ctx.heap, value);
+            ctx.heap.unobserved_rejections.push((Rc::clone(cell), text));
         }
     }
     for waiter in waiters.drain() {
         match waiter {
             Waiter::Resume { inbox, token } => inbox.borrow_mut().push_back(token),
-            Waiter::Gather { parent, index } => gather_one(heap, &parent, index, outcome_of(cell)),
+            Waiter::Gather { parent, index, tie } => {
+                child_ended(ctx, &parent, index, tie, outcome_of(cell));
+            }
         }
+    }
+}
+
+fn stopped_as_asked(ctx: &mut ExecCtx, cell: &TaskCell, error: VmValue) -> bool {
+    match cell.cancel() {
+        Cancel::No => false,
+        Cancel::Asked | Cancel::Delivered => is_cancellation(ctx, error),
     }
 }
 
@@ -246,77 +334,6 @@ pub(super) fn outcome_of(cell: &TaskCell) -> Outcome {
     match cell.status.get() {
         Status::Resolved => Ok(cell.value()),
         Status::Rejected | Status::Pending => Err(cell.value()),
-    }
-}
-
-pub(crate) fn gather_one(
-    heap: &mut HeapInner,
-    parent: &Rc<TaskCell>,
-    index: u32,
-    outcome: Outcome,
-) {
-    let Some(gather) = parent.gather_state() else {
-        return;
-    };
-    if !parent.is_pending() {
-        return;
-    }
-    match outcome {
-        Ok(value) => {
-            let results = parent.value.get();
-            if results.is_heap() {
-                let idx = results.as_heap();
-                let array = match heap.get(idx) {
-                    Some(HeapObj::Array(a)) => Some(*a),
-                    Some(
-                        HeapObj::Str(_)
-                        | HeapObj::Tuple(_)
-                        | HeapObj::Object(_)
-                        | HeapObj::Buffer(_)
-                        | HeapObj::Module(_)
-                        | HeapObj::FrozenModule(_)
-                        | HeapObj::VmClosure(_)
-                        | HeapObj::Class(_)
-                        | HeapObj::NativeFn(..)
-                        | HeapObj::BoundMethod(_)
-                        | HeapObj::Map(_)
-                        | HeapObj::Set(_)
-                        | HeapObj::Task(_)
-                        | HeapObj::TaskHandle(_)
-                        | HeapObj::Range(_)
-                        | HeapObj::BigInt(_)
-                        | HeapObj::Decimal(_)
-                        | HeapObj::Generator(_)
-                        | HeapObj::Spread(_)
-                        | HeapObj::Upvalue(_),
-                    )
-                    | None => None,
-                };
-                if let Some(array) = array {
-                    array.set_vm(index as usize, value);
-                    heap.write_barrier(idx, value);
-                }
-            }
-        }
-        Err(error) => {
-            settle(heap, parent, Err(error));
-            let owned = std::mem::take(&mut *gather.owned.borrow_mut());
-            let reason = if owned.is_empty() {
-                error
-            } else {
-                crate::exec::exceptions::cancelled_value(heap, "Task cancelled").unwrap_or(error)
-            };
-            for child in owned {
-                settle(heap, &child, Err(reason));
-                child.acknowledge();
-            }
-            return;
-        }
-    }
-    let remaining = gather.remaining.get().saturating_sub(1);
-    gather.remaining.set(remaining);
-    if remaining == 0 {
-        settle(heap, parent, Ok(parent.value.get()));
     }
 }
 

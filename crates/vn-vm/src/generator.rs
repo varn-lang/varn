@@ -251,7 +251,7 @@ impl ExecCtx {
 
     pub(crate) fn step_generator_task(&mut self, generator: &Rc<GenState>) -> VmValue {
         let output = crate::task::TaskCell::pending();
-        crate::exec::scheduler::queue_for(self).push_ready(crate::exec::scheduler::ReadyTask {
+        self.queue().push_ready(crate::exec::scheduler::ReadyTask {
             start: crate::exec::scheduler::Start::Step(Rc::clone(generator)),
             output: Rc::clone(&output),
             step: None,

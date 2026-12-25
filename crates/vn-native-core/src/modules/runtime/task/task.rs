@@ -1,7 +1,7 @@
 use vn_core::StdErrorClass;
 use vn_macros::natives;
 use vn_types::value::{endpoint_id, ChannelEndpoint, SendValue};
-use vn_types::{HostOpen, NativeCtx, NativeError, VmValue};
+use vn_types::{GatherRule, HostOpen, NativeCtx, NativeError, VmValue};
 
 fn reject_with_message(ctx: &mut dyn NativeCtx, message: &str) -> VmValue {
     let error = SendValue::error_value(ctx, StdErrorClass::Std.name(), message);
@@ -23,12 +23,14 @@ vn_macros::vn_record! {
 natives! {
     spawn(ctx, target, args) => (ctx.spawn_vm(target, args)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
     sleep(ctx, ms) => ctx.suspend_timer(ms.max(0) as u64),
-    parallel(ctx, tasks) => (ctx.task_gather(tasks)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
-    cancelTask(ctx, handle_nv) => {
-        ctx.task_cancel(handle_nv).map_err(|e| NativeError::std(StdErrorClass::Std, e))?;
-        crate::runtime::timer::note_cancel();
-        Ok(())
+    parallel(ctx, tasks) => (ctx.task_gather(tasks, GatherRule::All)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
+    race(ctx, tasks) => {
+        if ctx.array_len(tasks) == 0 {
+            return Err(NativeError::range_error("Task.race requires at least one task".to_string()));
+        }
+        (ctx.task_gather(tasks, GatherRule::First)).map_err(|e| NativeError::std(StdErrorClass::Std, e))
     },
+    cancelTask(ctx, handle_nv) => (ctx.task_cancel(handle_nv)).map_err(|e| NativeError::std(StdErrorClass::Std, e)),
     yieldTask(ctx) => ctx.task_yield(),
     channel(ctx, capacity) => {
         if capacity < 1 {

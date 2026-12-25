@@ -34,7 +34,10 @@ impl Ord for TimerEntry {
 struct WheelState {
     queue: BinaryHeap<std::cmp::Reverse<TimerEntry>>,
     seq: u64,
+    purge_at: usize,
 }
+
+const PURGE_FLOOR: usize = 1024;
 
 struct Wheel {
     state: Mutex<WheelState>,
@@ -45,6 +48,7 @@ static WHEEL: Wheel = Wheel {
     state: Mutex::new(WheelState {
         queue: BinaryHeap::new(),
         seq: 0,
+        purge_at: PURGE_FLOOR,
     }),
     wake: Condvar::new(),
 };
@@ -95,6 +99,7 @@ pub fn sleep_task(ms: u64) -> HostPromise {
     let wheel = wheel();
     let becomes_earliest = {
         let mut guard = wheel.state.lock().unwrap_or_else(|e| e.into_inner());
+        guard.purge_if_grown();
         let seq = guard.seq;
         guard.seq = guard.seq.wrapping_add(1);
         let earliest = guard
@@ -132,23 +137,22 @@ fn take_due(state: &mut WheelState) -> Vec<HostPromise> {
 }
 
 static PURGED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-static CANCELLED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 pub fn purged() -> u64 {
     PURGED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-pub fn note_cancel() {
-    if CANCELLED
-        .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-        .is_multiple_of(1024)
-    {
-        let mut guard = wheel().state.lock().unwrap_or_else(|e| e.into_inner());
-        let before = guard.queue.len();
-        guard.queue.retain(|entry| entry.0.task.is_pending());
+impl WheelState {
+    fn purge_if_grown(&mut self) {
+        if self.queue.len() < self.purge_at {
+            return;
+        }
+        let before = self.queue.len();
+        self.queue.retain(|entry| entry.0.task.is_pending());
         PURGED.fetch_add(
-            (before - guard.queue.len()) as u64,
+            (before - self.queue.len()) as u64,
             std::sync::atomic::Ordering::Relaxed,
         );
+        self.purge_at = PURGE_FLOOR.max(self.queue.len() * 2);
     }
 }

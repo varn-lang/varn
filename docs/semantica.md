@@ -291,9 +291,26 @@ comprueba contra una referencia independiente (`scripts/oracle/run.py`):
   arrancar la misma otra vez lanza un error en lugar de repetir sus efectos; para
   compartir el resultado se hace `spawn` y se espera el `TaskHandle`, que se puede
   esperar cuantas veces haga falta (`task-runs-once-and-fails-fast.test.vn`).
-- `Task.all` rechaza en cuanto una tarea falla, con el error de esa tarea, y cancela
-  las que ella misma arrancó; `TaskGroup.spawn` arranca la tarea al momento y devuelve
-  su `TaskHandle` (`task-runs-once-and-fails-fast.test.vn`).
+- Cancelar una tarea lanza `CancelledError` dentro de ella, en el `await` donde
+  espera, y corren sus `catch`, `finally` y `using`; el que espera su
+  `TaskHandle` recibe el resultado cuando la limpieza ha terminado. Es la regla de
+  Python y Kotlin: Rust también limpia al soltar un futuro, y una promesa de
+  JavaScript no se puede cancelar. La cancelación llega una sola vez, así que la
+  limpieza puede usar `await`; una tarea que aún no había empezado no llega a
+  correr, y la que está corriendo la recibe en su siguiente espera.
+- Lo que la tarea esperaba se cancela con ella solo si nadie más lo espera: un
+  `receive()` o un `lock()` cancelado no se queda con el mensaje ni con el
+  cerrojo del siguiente (`cancelling-a-task-runs-its-cleanup.test.vn`).
+- Las tareas que se arrancan juntas terminan juntas: `Task.all` rechaza con el
+  primer error, `Task.race` da el primer resultado y `Task.timeout` lanza
+  `TimeoutError`, pero los tres cancelan las tareas que ellos arrancaron y no
+  devuelven el control hasta que han terminado su limpieza. Un `TaskHandle` que ya
+  existía es de quien lo creó y no se cancela.
+- `TaskGroup.spawn` arranca la tarea al momento y devuelve su `TaskHandle`;
+  `join()` y `await using` esperan a que todas acaben
+  (`task-runs-once-and-fails-fast.test.vn`).
+- Una espera que ya no puede terminar porque no queda nada que pueda acabarla es un
+  error, no un cuelgue.
 
 ## 5. Clases y construcción
 

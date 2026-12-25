@@ -15,7 +15,7 @@ pub(crate) fn complete_host(ctx: &mut ExecCtx, cell: &Rc<TaskCell>) {
         return;
     };
     let outcome = materialize(ctx, done, open);
-    settle(&mut ctx.heap, cell, outcome);
+    settle(ctx, cell, outcome);
 }
 
 fn open_value(ctx: &mut ExecCtx, sv: &SendValue) -> Outcome {

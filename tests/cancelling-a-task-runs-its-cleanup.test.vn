@@ -1,0 +1,276 @@
+import { describe, it, expect } from "std:test";
+import {
+    spawn,
+    cancel,
+    channel,
+    delay,
+    sleep,
+    Mutex,
+    Semaphore,
+    Task,
+    TaskGroup,
+} from "std:task";
+import { CancelledError, TimeoutError } from "std:error";
+
+class Log {
+    lines: str[] = [];
+    add(line: str): void {
+        this.lines.push(line);
+    }
+    text(): str {
+        return this.lines.join(" ");
+    }
+}
+
+class Handle {
+    constructor(private log: Log) {}
+    dispose(): void {
+        this.log.add("disposed");
+    }
+}
+
+async function inner(log: Log, ms: int): Task<int> {
+    try {
+        await delay(ms);
+        log.add("inner-done");
+        return 1;
+    } finally {
+        log.add("inner-finally");
+    }
+}
+
+async function outer(log: Log, ms: int): Task<int> {
+    using handle = new Handle(log);
+    try {
+        return await inner(log, ms);
+    } catch(e: CancelledError) {
+        log.add("caught");
+        throw e;
+    } finally {
+        await delay(1);
+        log.add("outer-finally");
+    }
+}
+
+async function failing(ms: int): Task<int> {
+    await delay(ms);
+    throw new Error("failed");
+}
+
+async function isCancelled<T>(task: Task<T>): Task<bool> {
+    try {
+        await task;
+    } catch(e) {
+        return e is CancelledError;
+    }
+    return false;
+}
+
+const cleaned = "inner-finally caught outer-finally disposed";
+
+await describe("a cancelled task", async () => {
+    await it("sees the cancellation where it waits and cleans up", async () => {
+        const log = new Log();
+        const handle = spawn(outer(log, 5000));
+        await delay(2);
+        cancel(handle);
+        expect(await isCancelled(handle)).toBeTruthy();
+        expect(log.text()).toBe(cleaned);
+    });
+
+    await it("never runs if it had not started", async () => {
+        const log = new Log();
+        const handle = spawn(outer(log, 1));
+        cancel(handle);
+        expect(await isCancelled(handle)).toBeTruthy();
+        expect(log.text()).toBe("");
+    });
+
+    await it("may finish with a value of its own", async () => {
+        const stubborn = async (): Task<str> => {
+            try {
+                await delay(5000);
+            } catch(_e: CancelledError) {
+                return "kept";
+            }
+            return "finished";
+        };
+        const handle = spawn(stubborn());
+        await delay(2);
+        cancel(handle);
+        expect(await handle).toBe("kept");
+    });
+
+    await it("is told at its next wait when it is running", async () => {
+        const handles: TaskHandle<int>[] = [];
+        const itself = async (): Task<int> => {
+            cancel(handles[0]);
+            let turns = 0;
+            try {
+                while(true) {
+                    turns = turns + 1;
+                    await Task.yield();
+                }
+            } catch(_e: CancelledError) {
+                return turns;
+            }
+        };
+        handles.push(spawn(itself()));
+        expect(await handles[0]).toBe(1);
+    });
+
+    await it("leaves alone a handle that others wait for", async () => {
+        const gate = channel<int>(1);
+        const opened = async (): Task<int> => await gate.rx.receive();
+        const shared = spawn(opened());
+        const follow = async (): Task<int> => await shared;
+        const first = spawn(follow());
+        const second = spawn(follow());
+        await delay(2);
+        cancel(first);
+        expect(await isCancelled(first)).toBeTruthy();
+        await gate.tx.send(1);
+        expect(await second).toBe(1);
+    });
+
+    await it("cancels a started wait only once", async () => {
+        const timer = sleep(5000);
+        cancel(timer);
+        cancel(timer);
+        expect(await isCancelled(timer)).toBeTruthy();
+    });
+});
+
+await describe("tasks started together end together", async () => {
+    await it("Task.all fails once its other tasks have cleaned up", async () => {
+        const log = new Log();
+        let message = "";
+        try {
+            await Task.all([outer(log, 5000), failing(2)]);
+        } catch(e) {
+            message = e.message;
+        }
+        expect(message).toBe("failed");
+        expect(log.text()).toBe(cleaned);
+    });
+
+    await it("cancelling the one that waits cancels nested groups", async () => {
+        const log = new Log();
+        const nested = async (): Task<int> => {
+            const both = await Task.all([outer(log, 5000), Task.race([outer(log, 5000)])]);
+            return both.length;
+        };
+        const handle = spawn(nested());
+        await delay(2);
+        cancel(handle);
+        expect(await isCancelled(handle)).toBeTruthy();
+        expect(log.lines.filter((line) => line == "disposed").length).toBe(2);
+        expect(log.lines.filter((line) => line == "inner-done").length).toBe(0);
+    });
+
+    await it("Task.race ends when the losers have cleaned up", async () => {
+        const log = new Log();
+        const quick = async (): Task<int> => {
+            await delay(2);
+            return 7;
+        };
+        expect(await Task.race([outer(log, 5000), quick()])).toBe(7);
+        expect(log.text()).toBe(cleaned);
+    });
+
+    await it("Task.timeout cleans up what ran out of time", async () => {
+        const log = new Log();
+        let late = false;
+        try {
+            await Task.timeout(outer(log, 5000), 3);
+        } catch(e) {
+            late = e is TimeoutError;
+        }
+        expect(late).toBeTruthy();
+        expect(log.text()).toBe(cleaned);
+        expect(await Task.timeout(inner(log, 1), 5000)).toBe(1);
+    });
+
+    await it("a group waits for its tasks after a failure", async () => {
+        const log = new Log();
+        await using group = new TaskGroup<int>();
+        group.spawn(outer(log, 5000));
+        group.spawn(failing(2));
+        let message = "";
+        try {
+            await group.join();
+        } catch(e) {
+            message = e.message;
+        }
+        expect(message).toBe("failed");
+        expect(log.text()).toBe(cleaned);
+    });
+});
+
+await describe("a cancelled wait takes nothing with it", async () => {
+    await it("a cancelled receive leaves the message for the next one", async () => {
+        const ch = channel<int>(1);
+        const take = async (): Task<int> => await ch.rx.receive();
+        const gone = spawn(take());
+        await delay(2);
+        cancel(gone);
+        expect(await isCancelled(gone)).toBeTruthy();
+        await ch.tx.send(7);
+        expect(await Task.timeout(take(), 2000)).toBe(7);
+    });
+
+    await it("a cancelled send does not deliver", async () => {
+        const ch = channel<int>(1);
+        await ch.tx.send(1);
+        const put = async (n: int): Task<void> => {
+            await ch.tx.send(n);
+        };
+        const gone = spawn(put(2));
+        const stays = spawn(put(3));
+        await delay(2);
+        cancel(gone);
+        expect(await isCancelled(gone)).toBeTruthy();
+        expect(await ch.rx.receive()).toBe(1);
+        expect(await ch.rx.receive()).toBe(3);
+        await stays;
+    });
+
+    await it("locks and permits pass on to the next one", async () => {
+        const mutex = new Mutex();
+        const permits = new Semaphore(1);
+        await mutex.lock();
+        await permits.acquire();
+        const lock = async (): Task<void> => {
+            await mutex.lock();
+        };
+        const acquire = async (): Task<void> => {
+            await permits.acquire();
+        };
+        const waits = [spawn(lock()), spawn(acquire())];
+        await delay(2);
+        for(const wait of waits) {
+            cancel(wait);
+            expect(await isCancelled(wait)).toBeTruthy();
+        }
+        mutex.unlock();
+        permits.release();
+        await Task.timeout(lock(), 2000);
+        await Task.timeout(acquire(), 2000);
+    });
+});
+
+await describe("a wait that cannot end", async () => {
+    await it("is an error and not a hang", async () => {
+        const handles: TaskHandle<int>[] = [];
+        const itself = async (): Task<int> => await handles[0];
+        handles.push(spawn(itself()));
+        await delay(1);
+        let message = "";
+        try {
+            await handles[0];
+        } catch(e) {
+            message = e.message;
+        }
+        expect(message).toContain("deadlock");
+    });
+});
