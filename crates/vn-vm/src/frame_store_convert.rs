@@ -162,10 +162,10 @@ impl FrameStore {
         }
     }
 
-    pub fn adopt_values(&mut self, id: usize, start: usize, vals: &[VmValue], nregs: usize) {
-        for r in start..start + nregs {
-            let v = vals.get(r - start).copied().unwrap_or_else(VmValue::null);
-            let (class, i) = self.slot(id, r);
+    pub fn adopt_values(&mut self, id: usize, vals: &[VmValue]) {
+        let frame = &self.allocs[id];
+        for (&v, &(class, idx)) in vals.iter().zip(&frame.layout.slots[..vals.len()]) {
+            let i = frame.bases[class.index()] as usize + idx as usize;
             match class {
                 SlotClass::Gpr => self.gpr[i] = if v.is_int() { v.as_int() } else { 0 },
                 SlotClass::Uns => self.gpr[i] = if v.is_u64() { v.as_u64() as i64 } else { 0 },

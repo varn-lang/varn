@@ -320,8 +320,6 @@ pub(crate) fn dispatch_to_handler(
         };
         let f2 = ctx.frames.len() - 1;
         let b2 = ctx.frames[f2].base;
-        let nregs = ctx.frames[f2].closure().proto.register_count as usize;
-        ctx.stack.ensure_frame_size(b2, nregs);
         if ctx.stack.unbox_into_reg(b2, err_reg, thrown_val).is_err() {
             return false;
         }

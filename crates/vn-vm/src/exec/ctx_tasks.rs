@@ -88,7 +88,6 @@ impl ExecCtx {
             return;
         };
         let (base, nregs) = (frame.base, frame.closure().proto.register_count as usize);
-        self.stack.ensure_frame_size(base, nregs);
         if (dest_reg as usize) < nregs {
             let _ = self.stack.unbox_into_reg(base, dest_reg as usize, resolved);
         }

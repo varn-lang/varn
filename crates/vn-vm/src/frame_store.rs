@@ -116,29 +116,6 @@ impl FrameStore {
         self.allocs.get(from).map_or([0; 4], |alloc| alloc.bases)
     }
 
-    pub fn ensure_frame_size(&mut self, id: usize, register_count: usize) {
-        let (bases, counts) = {
-            let a = &self.allocs[id];
-            (a.bases, a.layout.counts)
-        };
-        let need = |base: u32, count: u32, len: usize| base as usize + count as usize > len;
-        if need(bases[0], counts[0], self.gpr.len()) {
-            self.gpr.resize(bases[0] as usize + counts[0] as usize, 0);
-        }
-        if need(bases[1], counts[1], self.fpr.len()) {
-            self.fpr.resize(bases[1] as usize + counts[1] as usize, 0.0);
-        }
-        if need(bases[2], counts[2], self.refs.len()) {
-            self.refs
-                .resize(bases[2] as usize + counts[2] as usize, None);
-        }
-        if need(bases[3], counts[3], self.dyn_.len()) {
-            self.dyn_
-                .resize(bases[3] as usize + counts[3] as usize, VmValue::null());
-        }
-        let _ = register_count;
-    }
-
     #[inline(always)]
     pub(crate) fn slot(&self, id: usize, reg: usize) -> (SlotClass, usize) {
         let a = &self.allocs[id];

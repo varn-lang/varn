@@ -27,8 +27,7 @@ impl TaskArgs {
     }
 
     pub(crate) fn move_into(&self, stack: &mut FrameStore, frame: usize) {
-        let values = self.values();
-        stack.adopt_values(frame, 0, values, values.len());
+        stack.adopt_values(frame, self.values());
     }
 
     pub(crate) fn values(&self) -> &[VmValue] {

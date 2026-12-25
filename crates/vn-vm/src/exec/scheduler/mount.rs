@@ -22,7 +22,7 @@ pub(crate) fn mount_call(
     return_reg: u16,
 ) {
     let alloc = ctx.stack.push_frame(&closure.proto);
-    ctx.stack.adopt_values(alloc, 0, window, window.len());
+    ctx.stack.adopt_values(alloc, window);
     push_mounted(ctx, closure, class, alloc, return_reg);
 }
 

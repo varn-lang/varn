@@ -91,8 +91,6 @@ pub fn unwind_to_handler(
 
     let target = ctx.frames.len() - 1;
     let base = ctx.frames[target].base;
-    let nregs = ctx.frames[target].closure().proto.register_count as usize;
-    ctx.stack.ensure_frame_size(base, nregs);
 
     ctx.stack
         .unbox_into_reg(base, handler.err_reg as usize, thrown)?;

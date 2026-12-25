@@ -191,8 +191,7 @@ impl ExecCtx {
                 return Ok(Entry::Done(VmValue::null()));
             };
             let alloc = self.stack.push_frame(&body.closure.proto);
-            self.stack
-                .adopt_values(alloc, 0, &body.args, body.args.len());
+            self.stack.adopt_values(alloc, &body.args);
             let mut frame = CallFrame::new_owned(Rc::clone(&body.closure), alloc);
             frame.current_class = body.current_class.clone();
             self.frames.push(frame);
