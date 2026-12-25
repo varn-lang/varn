@@ -1,0 +1,5 @@
+// expect: error[VN4129]
+function make<T>(value: T): T {
+    return T(value);
+}
+print(make<int>(1));

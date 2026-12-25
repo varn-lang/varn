@@ -13,7 +13,7 @@ impl<'r> Checker<'r> {
         bind: &BindResult,
     ) {
         let held = self.infer_type(rec, clause, bind);
-        if held.is_error() || self.denotes_enum(rec, clause, bind) {
+        if held.is_error() || self.names_only_a_type(rec, clause, bind) {
             return;
         }
         let range = self.ast_arena.expr(clause).range;

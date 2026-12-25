@@ -21,7 +21,11 @@ impl<'r> Checker<'r> {
         let constructed = self.infer_type(rec, callee, bind);
         self.reject_unknown_operand(&constructed, "construct from", range);
         let is_class = constructed.builtin_of(&self.ty_table) == Some(vn_core::BuiltinType::Class);
-        if !is_class && !constructed.is_error() && constructed != vn_sem::types::Type::Unknown {
+        if !is_class
+            && !constructed.is_error()
+            && constructed != vn_sem::types::Type::Unknown
+            && !self.names_only_a_type(rec, callee, bind)
+        {
             self.emit(
                 vn_core::Diagnostic::error(
                     vn_core::ErrorCode::NotCallable,

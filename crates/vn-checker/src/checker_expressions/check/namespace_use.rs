@@ -6,6 +6,32 @@ use vn_sem::bind::BindResult;
 use vn_sem::symbol::SymbolKind;
 use vn_sem::types::Type;
 
+const fn type_only(kind: SymbolKind) -> Option<&'static str> {
+    match kind {
+        SymbolKind::Enum => Some("an enum is a type, not a value: name one of its variants"),
+        SymbolKind::Interface => {
+            Some("an interface is a type, not a value: it has no representation at runtime")
+        }
+        SymbolKind::TypeAlias => {
+            Some("a type alias is a type, not a value: convert with `value as T`")
+        }
+        SymbolKind::TypeParameter => {
+            Some("a type parameter is a type, not a value: convert with `value as T`")
+        }
+        SymbolKind::Var
+        | SymbolKind::Let
+        | SymbolKind::Const
+        | SymbolKind::Function
+        | SymbolKind::Class
+        | SymbolKind::Parameter
+        | SymbolKind::Property
+        | SymbolKind::Method
+        | SymbolKind::Namespace
+        | SymbolKind::Extension
+        | SymbolKind::EnumMember => None,
+    }
+}
+
 impl<'r> Checker<'r> {
     pub(super) fn require_namespace_member_use(
         &mut self,
@@ -13,17 +39,18 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
     ) {
-        if self.narrow.namespace_bases.remove(&expr) {
+        let is_base = self.narrow.namespace_bases.remove(&expr);
+        if let Some(kind) = self.named_kind(rec, expr, bind)
+            && let Some(message) = type_only(kind)
+            && !(is_base && kind == SymbolKind::Enum)
+        {
+            self.emit(
+                Diagnostic::error(ErrorCode::TypeAsValue, message)
+                    .with_range(self.ast_arena.expr(expr).range),
+            );
             return;
         }
-        if self.denotes_enum(rec, expr, bind) {
-            self.emit(
-                Diagnostic::error(
-                    ErrorCode::EnumAsValue,
-                    "an enum is a type, not a value: name one of its variants",
-                )
-                .with_range(self.ast_arena.expr(expr).range),
-            );
+        if is_base {
             return;
         }
         if !self.denotes_namespace(rec, expr, bind) {
@@ -101,13 +128,32 @@ impl<'r> Checker<'r> {
         expr: ExprId,
         bind: &BindResult,
     ) -> bool {
+        self.named_kind(rec, expr, bind) == Some(SymbolKind::Enum)
+    }
+
+    pub(crate) fn names_only_a_type(
+        &mut self,
+        rec: &mut Recorder,
+        expr: ExprId,
+        bind: &BindResult,
+    ) -> bool {
+        self.named_kind(rec, expr, bind)
+            .is_some_and(|kind| type_only(kind).is_some())
+    }
+
+    fn named_kind(
+        &mut self,
+        rec: &mut Recorder,
+        expr: ExprId,
+        bind: &BindResult,
+    ) -> Option<SymbolKind> {
         let node = self.ast_arena.expr(expr);
         if let ExprKind::Identifier { name } = node.kind {
             return bind
                 .scopes
                 .get(self.cursor.current_scope)
                 .resolve(name, &bind.scopes)
-                .is_some_and(|id| bind.arena.get(id).kind == SymbolKind::Enum);
+                .map(|id| bind.arena.get(id).kind);
         }
         let ExprKind::Member {
             object,
@@ -116,15 +162,14 @@ impl<'r> Checker<'r> {
             ..
         } = node.kind
         else {
-            return false;
+            return None;
         };
         if !self.denotes_namespace(rec, object, bind) {
-            return false;
+            return None;
         }
         let namespace = self.infer_type(rec, object, bind);
-        self.property_name(property, bind).is_some_and(|member| {
-            self.namespaced_kind(&namespace, member.as_str(), bind) == Some(SymbolKind::Enum)
-        })
+        let member = self.property_name(property, bind)?;
+        self.namespaced_kind(&namespace, member.as_str(), bind)
     }
 
     pub(crate) fn denotes_namespace(

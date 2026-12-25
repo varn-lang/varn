@@ -45,7 +45,10 @@ manda el código (Ley 12).
   `new` recibe una `Class`, nunca una instancia ni una clase abstracta, venga de
   donde venga (`new-takes-a-class-not-an-instance.vn`,
   `abstract-class-is-not-constructed-through-an-alias.vn`). Un enum es solo un
-  tipo: como valor se escribe una de sus variantes (`enum-as-value.vn`).
+  tipo: como valor se escribe una de sus variantes (`enum-as-value.vn`). Una
+  interfaz, un alias o un parámetro de tipo tampoco son valores
+  (`interface-as-value.vn`, `type-alias-as-value.vn`,
+  `type-parameter-as-value.vn`).
 - `extends` recibe el nombre de una clase; no una constante, una interfaz, un enum
   ni un struct, que es un valor sin descendientes. Los tipos que el lenguaje
   representa por sí mismo (primitivos, `Array`, `Map`, `Set`, `Bytes`, `Task` y las
@@ -88,10 +91,11 @@ manda el código (Ley 12).
   (`homonymous-declarations-are-distinct.test.vn`).
 - `type UserId = unique int` declara un tipo distinto sobre un número, `str`,
   `char`, `bool`, `bigint` o `decimal`. Se entra y se sale solo con `as`, se
-  compara y ordena solo consigo mismo, y no tiene miembros ni aritmética. En
-  ejecución es su tipo base, así que `is UserId` no existe
-  (`unique-types.test.vn`, `unique-types-do-not-mix.vn`,
-  `unique-type-has-no-arithmetic.vn`, `unique-type-is-not-tested-at-runtime.vn`).
+  compara y ordena solo consigo mismo, y no tiene miembros ni aritmética. El
+  valor lleva su tipo en ejecución: `is UserId` lo distingue de su base y de otro
+  tipo `unique` (`unique-types.test.vn`, `unique-types-do-not-mix.vn`,
+  `unique-type-has-no-arithmetic.vn`,
+  `a-unique-type-answers-its-own-type.test.vn`).
 
 ## 2. Nulabilidad y estrechamiento
 

@@ -92,7 +92,7 @@ impl ErrorCode {
             | ErrorCode::UseBeforeAssignment
             | ErrorCode::MissingReturn
             | ErrorCode::NamespaceAsValue
-            | ErrorCode::EnumAsValue
+            | ErrorCode::TypeAsValue
             | ErrorCode::MutableExport
             | ErrorCode::UninitializedField
             | ErrorCode::InvalidFinallyExit
@@ -207,7 +207,7 @@ impl ErrorCode {
             ErrorCode::InvalidUsingTarget => "`using` needs a resource that can be disposed.",
             ErrorCode::UseBeforeAssignment => "A variable is read before every path has assigned it.",
             ErrorCode::MissingReturn => "A function with a return type can finish without returning a value.",
-            ErrorCode::EnumAsValue => "An enum is used where a value is required.",
+            ErrorCode::TypeAsValue => "The name of a type is used where a value is required.",
             ErrorCode::NamespaceAsValue => "A namespace is used where a value is required.",
             ErrorCode::MutableExport => "A module exports a mutable binding.",
             ErrorCode::UninitializedField => "A class field is neither initialized nor assigned by every constructor path.",
