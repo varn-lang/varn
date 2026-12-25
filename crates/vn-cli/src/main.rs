@@ -1,11 +1,13 @@
 #[cfg(not(feature = "dhat-heap"))]
 #[global_allocator]
-static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static ALLOC: allocator::Mimalloc = allocator::Mimalloc;
 
 #[cfg(feature = "dhat-heap")]
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
 
+#[cfg(not(feature = "dhat-heap"))]
+mod allocator;
 mod bench;
 mod bootstrap;
 mod cli;
@@ -35,9 +37,6 @@ use cli::Cli;
 
 use std::process;
 use vn_core::term::terminal;
-
-#[cfg(feature = "dhat-heap")]
-use mimalloc as _;
 
 fn main() {
     #[cfg(feature = "dhat-heap")]
