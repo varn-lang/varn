@@ -56,6 +56,13 @@ impl ObjData<[Cell<VmValue>]> {
         self.inline_len() + self.overflow().map_or(0, |o| o.len())
     }
 
+    /// Every field, when all of them live in the object's own cell.
+    #[inline(always)]
+    pub fn own_fields(&self) -> Option<&[VmValue]> {
+        let fields = std::ptr::from_ref(&self.values) as *const [VmValue];
+        self.overflow().is_none().then(|| unsafe { &*fields })
+    }
+
     #[inline(always)]
     pub fn field_at(&self, slot: usize) -> Option<VmValue> {
         match self.values.get(slot) {

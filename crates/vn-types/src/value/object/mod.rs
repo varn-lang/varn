@@ -49,10 +49,8 @@ impl ObjData {
             ptr::write(ptr::addr_of_mut!((*data)._pad), 0);
             ptr::write(ptr::addr_of_mut!((*data).overflow), UnsafeCell::new(None));
             let vals = ptr::addr_of_mut!((*data).values) as *mut Cell<VmValue>;
-            ptr::write_bytes(vals, 0, n);
-            for (i, v) in values.iter().enumerate() {
-                (*vals.add(i)).set(*v);
-            }
+            ptr::copy_nonoverlapping(values.as_ptr(), vals.cast(), values.len());
+            ptr::write_bytes(vals.add(values.len()), 0, n - values.len());
             ObjRef(ptr::NonNull::new_unchecked(data))
         }
     }

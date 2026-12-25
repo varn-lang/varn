@@ -1,9 +1,10 @@
 use super::*;
 
 impl Boundary for ExecCtx {
-    fn copy(&mut self, value: VmValue) -> NativeFnResult {
+    fn copy(&mut self, value: VmValue) -> vn_types::NativeOutcome {
         crate::exec::props::copy_value(value, &mut self.heap)
             .map_err(|error| NativeError::type_error(error.to_string()))
+            .into()
     }
 
     fn meta(&mut self, target: VmValue, key: vn_core::MetaKey) -> NativeFnResult {

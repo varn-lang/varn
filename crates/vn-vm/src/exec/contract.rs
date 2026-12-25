@@ -204,7 +204,7 @@ fn copy_native(ctx: &mut dyn NativeCtx, args: &[VmValue]) -> NativeFnResult {
         return Err(NativeError::type_error("copy: expected one value"));
     };
     match ctx.boundary_mut() {
-        Some(boundary) => boundary.copy(*value),
+        Some(boundary) => boundary.copy(*value).into_result(),
         None => Err(NativeError::type_error("copy: this context has no heap")),
     }
 }

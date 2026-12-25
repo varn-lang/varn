@@ -1,0 +1,60 @@
+import { describe, it, expect } from "std:test";
+
+type Wide = { a: int, b: str, c: float, d: bool, e: int[], f: str, g: int, h: int, i: int, j: int, k: str, note?: str };
+
+function repeated(piece: str, times: int): str {
+    let s = "";
+    for (let i = 0; i < times; i++) {
+        s = s + piece;
+    }
+    return s;
+}
+
+await describe("texts built in a loop", async () => {
+    await it("hold every piece at every length", async () => {
+        for (const piece of ["a", "ab", "ñ", "日", "abcdefghijklmn", "una pieza que no cabe en un valor corto"]) {
+            for (let times = 0; times < 60; times++) {
+                const built = repeated(piece, times);
+                expect(built).toBe(piece.repeat(times));
+                expect(built.length).toBe(piece.length * times);
+            }
+        }
+    });
+
+    await it("leave the earlier texts as they were", async () => {
+        const seen: str[] = [];
+        let s = "";
+        for (let i = 0; i < 50; i++) {
+            seen.push(s);
+            s = s + "xy";
+        }
+        for (let i = 0; i < 50; i++) {
+            expect(seen[i]).toBe("xy".repeat(i));
+        }
+    });
+});
+
+await describe("a copied record", async () => {
+    await it("keeps its other fields, their order and the original", async () => {
+        const first: Wide = { a: 1, b: "b", c: 2.5, d: true, e: [1, 2], f: "a longer text than a short one", g: 7, h: 8, i: 9, j: 10, k: "k" };
+        const kept: Wide[] = [];
+        for (let i = 0; i < 20000; i++) {
+            const copy = first with { g: i, f: `text number ${i} of the copies` };
+            if (i % 1777 == 0) {
+                kept.push(copy);
+            }
+        }
+        for (let at = 0; at < kept.length; at++) {
+            const i = at * 1777;
+            expect(kept[at].g).toBe(i);
+            expect(kept[at].f).toBe(`text number ${i} of the copies`);
+            expect(kept[at].k).toBe("k");
+            expect(kept[at].c).toBe(2.5);
+            expect(kept[at].e[1]).toBe(2);
+            expect(kept[at].note ?? "none").toBe("none");
+        }
+        expect(first.g).toBe(7);
+        const turned: { x: int, y: int } = { y: 2, x: 1 };
+        expect(`${turned with { x: 5 }}`).toBe(`${{ y: 2, x: 5 }}`);
+    });
+});
