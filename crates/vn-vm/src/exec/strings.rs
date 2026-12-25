@@ -240,7 +240,31 @@ pub fn str_own(v: VmValue, heap: &mut Heap) -> VmValue {
     }
 }
 
+#[inline(always)]
 pub fn str_append(
+    into: VmValue,
+    piece: VmValue,
+    heap: &mut Heap,
+) -> crate::error::VmResult<VmValue> {
+    if piece.is_sso() {
+        if into.is_sso() {
+            let (held, added) = (into.sso_len(), piece.sso_len());
+            if held + added <= vn_types::vm_value::SSO_MAX_LEN {
+                let text = into.sso_bits() | (piece.sso_bits() << (held * 8));
+                return Ok(VmValue::from_sso_bits(held + added, text));
+            }
+        } else if into.is_heap()
+            && let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap())
+            && text.append_short(piece)
+        {
+            return Ok(into);
+        }
+    }
+    append_growing(into, piece, heap)
+}
+
+#[inline(never)]
+fn append_growing(
     into: VmValue,
     piece: VmValue,
     heap: &mut Heap,
@@ -258,12 +282,6 @@ pub fn str_append(
     } else {
         piece
     };
-    if piece.is_sso()
-        && let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap())
-        && text.append_short(piece)
-    {
-        return Ok(into);
-    }
     let Some(text) = text_of(into, heap) else {
         return Ok(into);
     };
