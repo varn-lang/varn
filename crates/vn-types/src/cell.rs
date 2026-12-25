@@ -9,8 +9,28 @@ pub const CELL_CLASSES: [usize; 24] = [
     1024, 1536, 2048,
 ];
 
-pub fn class_for(bytes: usize) -> Option<usize> {
-    CELL_CLASSES.iter().position(|&c| c >= bytes)
+const CLASS_GRANULE: usize = 8;
+const LARGEST_CLASS: usize = CELL_CLASSES[CELL_CLASSES.len() - 1];
+const CLASS_BY_GRANULES: [u8; LARGEST_CLASS / CLASS_GRANULE + 1] = {
+    let mut classes = [0; LARGEST_CLASS / CLASS_GRANULE + 1];
+    let mut class = 0;
+    let mut granules = 0;
+    while granules < classes.len() {
+        if granules * CLASS_GRANULE > CELL_CLASSES[class] {
+            class += 1;
+        }
+        classes[granules] = class as u8;
+        granules += 1;
+    }
+    classes
+};
+
+#[inline(always)]
+pub const fn class_for(bytes: usize) -> Option<usize> {
+    if bytes > LARGEST_CLASS {
+        return None;
+    }
+    Some(CLASS_BY_GRANULES[bytes.div_ceil(CLASS_GRANULE)] as usize)
 }
 
 pub fn cells_per_block(cell: usize) -> usize {

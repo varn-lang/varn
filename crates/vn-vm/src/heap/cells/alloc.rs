@@ -122,15 +122,19 @@ impl CellSpace {
                     lane.bump += cell as u64;
                     return unsafe { HeapRef::from_addr_unchecked(r) };
                 }
-                self.detach(class);
-                continue;
             }
-            let block = self.block_with_room(class);
-            self.activate(class, block);
+            self.refill(class);
         }
     }
 
-    #[inline]
+    #[cold]
+    fn refill(&mut self, class: usize) {
+        self.detach(class);
+        let block = self.block_with_room(class);
+        self.activate(class, block);
+    }
+
+    #[inline(always)]
     pub(in crate::heap) fn take_cell(
         &mut self,
         body_bytes: usize,
@@ -138,20 +142,9 @@ impl CellSpace {
         state: SlotState,
     ) -> HeapRef {
         let bytes = HEADER_BYTES + body_bytes;
-        assert!(
-            bytes <= u32::MAX as usize,
-            "a single cell over 4 GiB is not supported"
-        );
         let (r, class) = match class_for(bytes) {
             Some(class) => (self.take(class), class as u8),
-            None => {
-                let ptr = unsafe { alloc_zeroed(large_layout(bytes)) };
-                let ptr = NonNull::new(ptr)
-                    .unwrap_or_else(|| std::alloc::handle_alloc_error(large_layout(bytes)));
-                let r = unsafe { HeapRef::from_addr_unchecked(ptr.as_ptr() as u64) };
-                self.large.insert(r.addr(), bytes);
-                (r, CELL_CLASS_LARGE)
-            }
+            None => (self.take_large(bytes), CELL_CLASS_LARGE),
         };
         *header(r) = ObjHeader {
             state: state as u8,
@@ -166,6 +159,20 @@ impl CellSpace {
         if self.native {
             self.native_roots.push(r);
         }
+        r
+    }
+
+    #[cold]
+    fn take_large(&mut self, bytes: usize) -> HeapRef {
+        assert!(
+            bytes <= u32::MAX as usize,
+            "a single cell over 4 GiB is not supported"
+        );
+        let ptr = unsafe { alloc_zeroed(large_layout(bytes)) };
+        let ptr = NonNull::new(ptr)
+            .unwrap_or_else(|| std::alloc::handle_alloc_error(large_layout(bytes)));
+        let r = unsafe { HeapRef::from_addr_unchecked(ptr.as_ptr() as u64) };
+        self.large.insert(r.addr(), bytes);
         r
     }
 
