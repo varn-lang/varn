@@ -14,6 +14,7 @@ use crate::task::{
 };
 use crate::value::VmValue;
 
+const STARTS_PER_TURN: usize = 64;
 const SPARE_VEC_CAPACITY: usize = 64;
 const DEADLOCK: &str =
     "deadlock: this await can never complete, nothing left can finish the task it waits for";
@@ -280,6 +281,7 @@ impl ExecCtx {
     }
 
     fn run_gathered(&mut self, queue: &TaskQueue, parent: &Rc<TaskCell>) {
+        let mut waiting = 0;
         while let Some((index, child)) = next_child(self, parent) {
             let ran = run_until_wait(self, queue, Start::Fresh(child), None, &mut None);
             match ran {
@@ -292,7 +294,19 @@ impl ExecCtx {
                     held.belongs_to(&output);
                     let ran = Ran::Waits(on, held);
                     conclude(self, queue, ran, output, None);
+                    waiting += 1;
+                    if waiting % STARTS_PER_TURN == 0 {
+                        self.take_turns(queue);
+                    }
                 }
+            }
+        }
+    }
+
+    fn take_turns(&mut self, queue: &TaskQueue) {
+        for _ in 0..STARTS_PER_TURN {
+            if !self.run_next_ready(queue) {
+                return;
             }
         }
     }
