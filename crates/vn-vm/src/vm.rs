@@ -98,20 +98,11 @@ impl Vm {
                 ))
             })?;
         let returned = self.ctx.invoke(callee, &[callee])?;
-        let lazy = returned
-            .is_heap()
-            .then(|| self.ctx.heap.get(returned.as_heap()))
-            .flatten()
-            .and_then(|obj| {
-                if let crate::heap::HeapObj::Task(lazy) = obj {
-                    Some(Rc::clone(lazy))
-                } else {
-                    None
-                }
-            });
-        let cell = match lazy {
-            Some(lazy) => Some(self.ctx.run_lazy_task_sync(lazy)),
-            None => self.ctx.task_cell(returned),
+        let cell = match self.ctx.claim_task(returned) {
+            crate::task::Claim::Fresh(task) => Some(self.ctx.run_lazy_task_sync(task)),
+            crate::task::Claim::Taken | crate::task::Claim::NotATask => {
+                self.ctx.task_cell(returned)
+            }
         };
         let Some(cell) = cell else {
             return self.finish_tasks();

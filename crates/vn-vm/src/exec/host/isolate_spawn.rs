@@ -1,5 +1,4 @@
 use crate::exec::ctx::ExecCtx;
-use crate::heap::HeapObj;
 use vn_types::NativeCtx;
 
 pub(super) fn spawn_isolate(
@@ -88,38 +87,8 @@ pub(super) fn spawn_isolate(
             machine.ctx.worker_entry.set(true);
             match machine.ctx.call_vm(func_nv, &vm_args) {
                 Ok(res) => {
-                    let lazy = if res.is_heap() {
-                        match machine.ctx.heap.get(res.as_heap()) {
-                            Some(HeapObj::Task(lazy)) => Some(std::rc::Rc::clone(lazy)),
-                            Some(
-                                HeapObj::Str(_)
-                                | HeapObj::Array(_)
-                                | HeapObj::Tuple(_)
-                                | HeapObj::Object(_)
-                                | HeapObj::Buffer(_)
-                                | HeapObj::Module(_)
-                                | HeapObj::FrozenModule(_)
-                                | HeapObj::VmClosure(_)
-                                | HeapObj::Class(_)
-                                | HeapObj::NativeFn(..)
-                                | HeapObj::BoundMethod(_)
-                                | HeapObj::Map(_)
-                                | HeapObj::Set(_)
-                                | HeapObj::TaskHandle(_)
-                                | HeapObj::Range(_)
-                                | HeapObj::BigInt(_)
-                                | HeapObj::Decimal(_)
-                                | HeapObj::Generator(_)
-                                | HeapObj::Spread(_)
-                                | HeapObj::Upvalue(_),
-                            )
-                            | None => None,
-                        }
-                    } else {
-                        None
-                    };
-                    let settled = match lazy {
-                        Some(lazy) => {
+                    let settled = match machine.ctx.claim_task(res) {
+                        crate::task::Claim::Fresh(lazy) => {
                             let cell = machine.ctx.run_lazy_task_sync(lazy);
                             if cell.status() == crate::task::Status::Rejected {
                                 let thrown = cell.value();
@@ -135,7 +104,7 @@ pub(super) fn spawn_isolate(
                             }
                             cell.value()
                         }
-                        None => res,
+                        crate::task::Claim::Taken | crate::task::Claim::NotATask => res,
                     };
                     match machine.ctx.to_sendable(settled) {
                         Ok(sent) => done_t.resolve(sent),

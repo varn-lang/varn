@@ -1,4 +1,3 @@
-use std::cell::Cell;
 use std::rc::Rc;
 
 use vn_types::ClassObj;
@@ -10,36 +9,29 @@ use crate::value::VmValue;
 const INLINE_ARGS: usize = 3;
 
 pub(crate) enum TaskArgs {
-    Inline(u8, [Cell<VmValue>; INLINE_ARGS]),
-    Heap(Vec<Cell<VmValue>>),
+    Inline(u8, [VmValue; INLINE_ARGS]),
+    Heap(Vec<VmValue>),
 }
 
 impl TaskArgs {
-    pub(crate) fn collect(mut values: impl ExactSizeIterator<Item = VmValue>) -> Self {
+    pub(crate) fn collect(values: impl ExactSizeIterator<Item = VmValue>) -> Self {
         let len = values.len();
         if len > INLINE_ARGS {
-            return TaskArgs::Heap(values.map(Cell::new).collect());
+            return TaskArgs::Heap(values.collect());
         }
-        let inline = [
-            Cell::new(VmValue::null()),
-            Cell::new(VmValue::null()),
-            Cell::new(VmValue::null()),
-        ];
-        for slot in inline.iter().take(len) {
-            if let Some(v) = values.next() {
-                slot.set(v);
-            }
+        let mut inline = [VmValue::null(); INLINE_ARGS];
+        for (slot, value) in inline.iter_mut().zip(values) {
+            *slot = value;
         }
         TaskArgs::Inline(len as u8, inline)
     }
 
     pub(crate) fn move_into(&self, stack: &mut FrameStore, frame: usize) {
-        for (reg, cell) in self.cells().iter().enumerate() {
-            stack.adopt_values(frame, reg, &[cell.get()], 1);
-        }
+        let values = self.values();
+        stack.adopt_values(frame, 0, values, values.len());
     }
 
-    pub(crate) fn cells(&self) -> &[Cell<VmValue>] {
+    pub(crate) fn values(&self) -> &[VmValue] {
         match self {
             TaskArgs::Inline(len, inline) => &inline[..*len as usize],
             TaskArgs::Heap(values) => values,
@@ -51,7 +43,42 @@ pub struct LazyTask {
     pub(crate) closure: Rc<VmClosure>,
     pub(crate) args: TaskArgs,
     pub(crate) current_class: Option<Rc<ClassObj>>,
-    pub(crate) started: Cell<bool>,
+}
+
+pub enum TaskStart {
+    Waiting(Box<LazyTask>),
+    Taken,
+}
+
+pub(crate) enum Claim {
+    NotATask,
+    Taken,
+    Fresh(Box<LazyTask>),
+}
+
+impl TaskStart {
+    pub(crate) fn claim(&mut self) -> Claim {
+        match std::mem::replace(self, TaskStart::Taken) {
+            TaskStart::Waiting(task) => Claim::Fresh(task),
+            TaskStart::Taken => Claim::Taken,
+        }
+    }
+
+    pub(crate) fn trace_values(&self, f: &mut dyn FnMut(VmValue)) {
+        match self {
+            TaskStart::Waiting(task) => task.trace_values(f),
+            TaskStart::Taken => {}
+        }
+    }
+}
+
+impl std::fmt::Debug for TaskStart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TaskStart::Waiting(task) => task.fmt(f),
+            TaskStart::Taken => f.write_str("Task(started)"),
+        }
+    }
 }
 
 impl std::fmt::Debug for LazyTask {
@@ -77,18 +104,11 @@ impl LazyTask {
             closure,
             args,
             current_class,
-            started: Cell::new(false),
         }
-    }
-
-    pub(crate) fn start(&self) -> bool {
-        !self.started.replace(true)
     }
 
     pub(crate) fn trace_values(&self, f: &mut dyn FnMut(VmValue)) {
-        for cell in self.args.cells() {
-            f(cell.get());
-        }
+        self.args.values().iter().for_each(|&value| f(value));
         for uv in &self.closure.upvalues {
             f(uv.as_value());
         }

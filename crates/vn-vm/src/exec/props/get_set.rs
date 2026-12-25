@@ -158,7 +158,7 @@ pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> V
         heap.write_barrier(idx, val);
         return Ok(());
     }
-    match heap.get(idx).cloned() {
+    match heap.get(idx) {
         Some(HeapObj::Object(o)) => {
             o.set_field_str(key, val);
             heap.write_barrier(idx, val);
@@ -212,7 +212,7 @@ pub(super) fn resolve_own_data_property(obj: VmValue, key: &str, heap: &Heap) ->
         let f = layout.get_field(key)?;
         return inst.read_field(f);
     }
-    match heap.get(obj.as_heap()).cloned() {
+    match heap.get(obj.as_heap()) {
         Some(HeapObj::Object(o)) => o.get(key),
         Some(HeapObj::Array(a)) | Some(HeapObj::Tuple(a)) if key == MemberKey::Length.name() => {
             Some(VmValue::from_int(a.len() as i64))

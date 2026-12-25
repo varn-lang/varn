@@ -20,7 +20,7 @@ pub(crate) enum Delivery {
 }
 
 pub(crate) enum Start {
-    Fresh(Rc<LazyTask>),
+    Fresh(Box<LazyTask>),
     Resume(Suspended, Delivery),
     Step(Rc<GenState>),
 }
@@ -167,7 +167,7 @@ fn token(index: u32, generation: u32) -> u64 {
 pub(crate) struct QueueRoots {
     pub(crate) suspended: Vec<*const Suspended>,
     pub(crate) cells: Vec<Rc<TaskCell>>,
-    pub(crate) lazies: Vec<Rc<LazyTask>>,
+    pub(crate) lazies: Vec<*const LazyTask>,
     pub(crate) gens: Vec<Rc<GenState>>,
 }
 
@@ -361,7 +361,7 @@ impl QueueRoots {
         self.cells.push(Rc::clone(&ready.output));
         self.gens.extend(ready.step.iter().map(Rc::clone));
         match &ready.start {
-            Start::Fresh(lazy) => self.lazies.push(Rc::clone(lazy)),
+            Start::Fresh(lazy) => self.lazies.push(&**lazy),
             Start::Step(state) => self.gens.push(Rc::clone(state)),
             Start::Resume(held, delivery) => {
                 self.suspended.push(held);

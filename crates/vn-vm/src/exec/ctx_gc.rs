@@ -101,8 +101,8 @@ impl ExecCtx {
         for cell in &scope.cells {
             cell.trace(&mut |v| value(&mut roots, v));
         }
-        for lazy in &scope.lazies {
-            lazy.trace_values(&mut |v| value(&mut roots, v));
+        for &lazy in &scope.lazies {
+            unsafe { &*lazy }.trace_values(&mut |v| value(&mut roots, v));
         }
         for state in &scope.gens {
             state.trace(&mut |v| value(&mut roots, v));

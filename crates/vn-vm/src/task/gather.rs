@@ -5,7 +5,7 @@ use vn_types::GatherRule;
 
 use super::cancel::stop_asked;
 use super::cell::{outcome_of_cell, settle, Status, TaskCell};
-use super::lazy::LazyTask;
+use super::lazy::{Claim, LazyTask};
 use super::{lazy_started_twice, Outcome};
 use crate::exec::ExecCtx;
 use crate::heap::{HeapInner, HeapObj};
@@ -58,7 +58,7 @@ fn store(heap: &mut HeapInner, parent: &TaskCell, index: u32, value: VmValue) {
     }
 }
 
-pub(crate) fn next_child(ctx: &mut ExecCtx, parent: &Rc<TaskCell>) -> Option<(u32, Rc<LazyTask>)> {
+pub(crate) fn next_child(ctx: &mut ExecCtx, parent: &Rc<TaskCell>) -> Option<(u32, Box<LazyTask>)> {
     let gather = parent.gather()?;
     while gather.verdict.get().is_none() {
         let given = results(&ctx.heap, parent)?;
@@ -68,18 +68,20 @@ pub(crate) fn next_child(ctx: &mut ExecCtx, parent: &Rc<TaskCell>) -> Option<(u3
         }
         let given = given.get_vm(index as usize)?;
         gather.next.set(index + 1);
-        if let Some(lazy) = ctx.lazy_task(given) {
-            if lazy.start() {
-                return Some((index, lazy));
+        match ctx.claim_task(given) {
+            Claim::Fresh(task) => return Some((index, task)),
+            Claim::Taken => {
+                let reason = lazy_started_twice(ctx);
+                child_ended(ctx, parent, index, Tie::Shared, Err(reason));
             }
-            let reason = lazy_started_twice(ctx);
-            child_ended(ctx, parent, index, Tie::Shared, Err(reason));
-        } else if let Some(child) = ctx.task_cell(given) {
-            if !child.gather_into(&mut ctx.heap, parent, index, Tie::Shared) {
-                child_ended(ctx, parent, index, Tie::Shared, outcome_of_cell(&child));
-            }
-        } else {
-            child_ended(ctx, parent, index, Tie::Shared, Ok(given));
+            Claim::NotATask => match ctx.task_cell(given) {
+                Some(child) => {
+                    if !child.gather_into(&mut ctx.heap, parent, index, Tie::Shared) {
+                        child_ended(ctx, parent, index, Tie::Shared, outcome_of_cell(&child));
+                    }
+                }
+                None => child_ended(ctx, parent, index, Tie::Shared, Ok(given)),
+            },
         }
         stop_asked(ctx);
     }

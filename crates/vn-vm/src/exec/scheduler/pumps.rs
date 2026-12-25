@@ -139,7 +139,7 @@ pub(crate) struct GcScope {
     pub(crate) owners: Vec<*mut ExecCtx>,
     pub(crate) suspended: Vec<*const Suspended>,
     pub(crate) cells: Vec<Rc<TaskCell>>,
-    pub(crate) lazies: Vec<Rc<LazyTask>>,
+    pub(crate) lazies: Vec<*const LazyTask>,
     pub(crate) gens: Vec<Rc<crate::generator::GenState>>,
 }
 

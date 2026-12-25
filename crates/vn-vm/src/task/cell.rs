@@ -359,7 +359,7 @@ pub(super) fn outcome_of(cell: &TaskCell) -> Outcome {
 
 #[inline]
 pub(crate) fn alloc_lazy(heap: &mut HeapInner, task: LazyTask) -> VmValue {
-    VmValue::from_heap(heap.alloc(HeapObj::Task(Rc::new(task))))
+    VmValue::from_heap(heap.alloc(HeapObj::Task(TaskStart::Waiting(Box::new(task)))))
 }
 
 pub(crate) fn alloc_handle(heap: &mut HeapInner, cell: Rc<TaskCell>) -> VmValue {

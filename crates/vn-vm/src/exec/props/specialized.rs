@@ -24,7 +24,7 @@ pub(super) fn resolve_specialized_property(
     if !obj.is_heap() {
         return None;
     }
-    match heap.get(obj.as_heap()).cloned() {
+    match heap.get(obj.as_heap()) {
         Some(HeapObj::Class(cls)) => cls.get_static(key).or_else(|| cls.find_method(key)).map(Ok),
         Some(HeapObj::Array(arr)) => {
             if key == MemberKey::Length.name() {
@@ -49,6 +49,7 @@ pub(super) fn resolve_specialized_property(
             None
         }
         Some(HeapObj::Map(m)) => {
+            let m = *m;
             let found = heap
                 .lookup_str_map_key(key)
                 .and_then(|k| m.read().get(&k).copied());

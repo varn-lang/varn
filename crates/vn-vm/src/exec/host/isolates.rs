@@ -1,7 +1,7 @@
 use crate::exec::calls::PreparedCall;
 use crate::exec::ctx::ExecCtx;
 use crate::heap::HeapObj;
-use crate::task::{settle, TaskArgs, TaskCell};
+use crate::task::{settle, Claim, TaskArgs, TaskCell};
 use crate::value::VmValue;
 use std::rc::Rc;
 use vn_types::NativeCtx;
@@ -137,10 +137,10 @@ impl ExecCtx {
         }
     }
 
-    pub(crate) fn lazy_task(&self, v: VmValue) -> Option<Rc<crate::task::LazyTask>> {
-        match self.heap.heap_ref(v).and_then(|at| self.heap.get(at)) {
-            Some(HeapObj::Task(lazy)) => Some(Rc::clone(lazy)),
-            Some(_) | None => None,
+    pub(crate) fn claim_task(&mut self, v: VmValue) -> Claim {
+        match self.heap.heap_ref(v).and_then(|at| self.heap.get_mut(at)) {
+            Some(HeapObj::Task(start)) => start.claim(),
+            Some(_) | None => Claim::NotATask,
         }
     }
 
@@ -148,12 +148,11 @@ impl ExecCtx {
         &mut self,
         v: VmValue,
     ) -> Result<Option<std::rc::Rc<crate::task::TaskCell>>, String> {
-        let Some(lazy) = self.lazy_task(v) else {
-            return Ok(None);
+        let lazy = match self.claim_task(v) {
+            Claim::NotATask => return Ok(None),
+            Claim::Taken => return Err(crate::task::STARTED_TWICE.to_string()),
+            Claim::Fresh(lazy) => lazy,
         };
-        if !lazy.start() {
-            return Err(crate::task::STARTED_TWICE.to_string());
-        }
         let output = crate::task::TaskCell::pending();
         crate::exec::scheduler::enqueue_detached(self, lazy, std::rc::Rc::clone(&output));
         Ok(Some(output))

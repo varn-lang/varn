@@ -15,9 +15,9 @@ pub use cell::TaskCell;
 pub(crate) use cell::{alloc_handle, alloc_lazy, settle, Cancel, Status};
 pub(crate) use errors::{derives_from_error, error_value};
 pub(crate) use gather::{child_ended, next_child, Tie};
-pub use lazy::LazyTask;
-pub(crate) use lazy::TaskArgs;
 pub(crate) use lazy::STARTED_TWICE;
+pub(crate) use lazy::{Claim, TaskArgs};
+pub use lazy::{LazyTask, TaskStart};
 
 pub(crate) type Outcome = Result<VmValue, VmValue>;
 pub(crate) type Inbox = Rc<RefCell<VecDeque<u64>>>;

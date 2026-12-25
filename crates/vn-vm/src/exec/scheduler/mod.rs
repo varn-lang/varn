@@ -12,7 +12,7 @@ pub(crate) use suspend::Suspended;
 
 pub(crate) fn enqueue_detached(
     exec: &crate::exec::ctx::ExecCtx,
-    task: std::rc::Rc<crate::task::LazyTask>,
+    task: Box<crate::task::LazyTask>,
     output: std::rc::Rc<crate::task::TaskCell>,
 ) {
     exec.queue().push_ready(ReadyTask {

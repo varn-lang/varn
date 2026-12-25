@@ -134,7 +134,7 @@ fn run_until_wait(
         }
         Start::Fresh(lazy) => {
             let mut ctx = spare_ctx(template, queue, output);
-            mount(&mut ctx, &lazy, crate::frame::CallFrame::NO_RETURN_REG);
+            mount(&mut ctx, *lazy, crate::frame::CallFrame::NO_RETURN_REG);
             ctx
         }
         Start::Step(state) => {

@@ -8,7 +8,7 @@ use vn_types::{
     ClassObj, NativeFn, VmArray,
 };
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 #[repr(u8)]
 pub enum HeapObj {
     Str(HeapStr),
@@ -26,7 +26,7 @@ pub enum HeapObj {
     BoundMethod(Box<BoundMethod>),
     Map(MapRef),
     Set(SetRef),
-    Task(Rc<crate::task::LazyTask>),
+    Task(crate::task::TaskStart),
     TaskHandle(Rc<crate::task::TaskCell>),
     Range(RangeData),
     BigInt(Box<num_bigint::BigInt>),

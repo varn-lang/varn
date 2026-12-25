@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::closure::VmClosure;
 use crate::error::VmResult;
 use crate::heap::HeapObj;
-use crate::task::{LazyTask, Status, TaskCell};
+use crate::task::{Claim, LazyTask, Status, TaskCell};
 use crate::value::VmValue;
 
 use super::ctx::ExecCtx;
@@ -21,15 +21,14 @@ impl ExecCtx {
             return Ok(AwaitStep::Ready(value));
         }
         let step = match self.heap.get(value.as_heap()) {
-            Some(HeapObj::Task(lazy)) => {
-                let lazy = Rc::clone(lazy);
-                if !lazy.start() {
-                    return Ok(AwaitStep::Thrown(crate::task::lazy_started_twice(self)));
-                }
+            Some(HeapObj::Task(_)) => {
                 if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
                     return Err(crate::frame::call_depth_exceeded());
                 }
-                super::scheduler::mount(self, &lazy, dest_reg);
+                let Claim::Fresh(task) = self.claim_task(value) else {
+                    return Ok(AwaitStep::Thrown(crate::task::lazy_started_twice(self)));
+                };
+                super::scheduler::mount(self, *task, dest_reg);
                 AwaitStep::Entered
             }
             Some(HeapObj::TaskHandle(cell)) => {
@@ -136,7 +135,7 @@ impl ExecCtx {
         );
     }
 
-    pub fn run_lazy_task_sync(&mut self, task: Rc<LazyTask>) -> Rc<TaskCell> {
+    pub fn run_lazy_task_sync(&mut self, task: Box<LazyTask>) -> Rc<TaskCell> {
         let output = TaskCell::pending();
         self.queue().push_ready(super::scheduler::ReadyTask {
             start: super::scheduler::Start::Fresh(task),
