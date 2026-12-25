@@ -59,7 +59,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
     }
 
     if a.is_sso() && b.is_heap() {
-        if let Some(HeapObj::Str(s)) = heap.get(b.as_heap()) {
+        if let Some(HeapObj::Str(_, s)) = heap.get(b.as_heap()) {
             if s.byte_len() != a.sso_len() {
                 return false;
             }
@@ -68,7 +68,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
         return false;
     }
     if b.is_sso() && a.is_heap() {
-        if let Some(HeapObj::Str(s)) = heap.get(a.as_heap()) {
+        if let Some(HeapObj::Str(_, s)) = heap.get(a.as_heap()) {
             if s.byte_len() != b.sso_len() {
                 return false;
             }
@@ -94,7 +94,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
             return false;
         };
         return match x {
-            HeapObj::Str(sa) => matches!(y, HeapObj::Str(sb)
+            HeapObj::Str(_, sa) => matches!(y, HeapObj::Str(_, sb)
                 if sa.byte_len() == sb.byte_len() && sa.as_str() == sb.as_str()),
             HeapObj::BigInt(p) => matches!(y, HeapObj::BigInt(q) if p == q),
             HeapObj::Decimal(p) => matches!(y, HeapObj::Decimal(q) if p == q),
@@ -132,7 +132,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 return **da == rhs;
             }
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)
@@ -166,7 +166,7 @@ pub fn eq(a: VmValue, b: VmValue, heap: &Heap) -> bool {
                 return lhs == **db;
             }
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)

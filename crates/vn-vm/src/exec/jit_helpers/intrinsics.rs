@@ -114,7 +114,7 @@ fn ascii_view(heap: &crate::heap::Heap, receiver: VmValue) -> Option<&str> {
     if !receiver.is_heap() {
         return None;
     }
-    let Some(crate::heap::HeapObj::Str(h)) = heap.get(receiver.as_heap()) else {
+    let Some(crate::heap::HeapObj::Str(_, h)) = heap.get(receiver.as_heap()) else {
         return None;
     };
 
@@ -131,7 +131,7 @@ pub(super) unsafe fn borrow_str_fast<'a>(
         return Some(v.sso_as_str(buf));
     }
     if v.is_heap()
-        && let Some(HeapObj::Str(h)) = heap.get(v.as_heap())
+        && let Some(HeapObj::Str(_, h)) = heap.get(v.as_heap())
     {
         return Some(h.as_str());
     }

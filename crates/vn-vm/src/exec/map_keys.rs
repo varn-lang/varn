@@ -89,7 +89,7 @@ impl ExecCtx {
             Some(HeapObj::Tuple(_)) => Some(TUPLE_BUCKET),
             Some(HeapObj::Object(_)) => Some(RECORD_BUCKET),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Buffer(_)
                 | HeapObj::Module(_)

@@ -33,7 +33,7 @@ impl ExecCtx {
                     vn_types::value::BoundMethodTarget::Native { .. } => None,
                 },
                 Some(
-                    HeapObj::Str(_)
+                    HeapObj::Str(..)
                     | HeapObj::Array(_)
                     | HeapObj::Tuple(_)
                     | HeapObj::Object(_)
@@ -103,7 +103,7 @@ impl ExecCtx {
                     HeapObj::Object(oref) => {
                         format!("obj:{:p}", oref.read() as *const _ as *const u8)
                     }
-                    HeapObj::Str(_)
+                    HeapObj::Str(..)
                     | HeapObj::Array(_)
                     | HeapObj::Tuple(_)
                     | HeapObj::Buffer(_)

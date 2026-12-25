@@ -100,7 +100,7 @@ fn decimal_of(v: VmValue, heap: &Heap) -> Option<Decimal> {
     match heap.get(v.as_heap()) {
         Some(HeapObj::Decimal(d)) => Some((**d).clone()),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -156,8 +156,8 @@ pub fn add(a: VmValue, b: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
         return crate::exec::strings::str_concat(a, b, heap);
     }
     if a.is_heap() || b.is_heap() {
-        let a_is_str = a.is_heap() && matches!(heap.get(a.as_heap()), Some(HeapObj::Str(_)));
-        let b_is_str = b.is_heap() && matches!(heap.get(b.as_heap()), Some(HeapObj::Str(_)));
+        let a_is_str = a.is_heap() && matches!(heap.get(a.as_heap()), Some(HeapObj::Str(..)));
+        let b_is_str = b.is_heap() && matches!(heap.get(b.as_heap()), Some(HeapObj::Str(..)));
         if a_is_str || b_is_str {
             return crate::exec::strings::str_concat(a, b, heap);
         }

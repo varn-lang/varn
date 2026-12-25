@@ -123,7 +123,7 @@ pub(crate) fn stringify_csv(
                     }
                 }
                 Some(
-                    HeapObj::Str(_)
+                    HeapObj::Str(..)
                     | HeapObj::Tuple(_)
                     | HeapObj::Buffer(_)
                     | HeapObj::Module(_)
@@ -148,7 +148,7 @@ pub(crate) fn stringify_csv(
             Ok(out)
         }
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
             | HeapObj::Buffer(_)
@@ -216,7 +216,7 @@ fn write_vm_value_csv(out: &mut String, ctx: &ExecCtx, val: VmValue, delimiter: 
     if !val.is_heap() {
         return;
     }
-    if let Some(HeapObj::Str(h)) = ctx.heap.get(val.as_heap()) {
+    if let Some(HeapObj::Str(_, h)) = ctx.heap.get(val.as_heap()) {
         write_csv_cell(out, h.as_str(), delimiter);
     } else if let Some(big) = ctx.heap.bigint_of(val) {
         out.push_str(&big.to_string());

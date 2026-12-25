@@ -5,7 +5,7 @@ use super::super::super::Ctx;
 use crate::clif::emit::cold_block;
 use vn_types::register_meta::SlotKind;
 use vn_types::value::{SlotIndex, TableLayout};
-use vn_types::vm_value::{KIND_INT, KIND_MASK, KIND_SSO};
+use vn_types::vm_value::{KIND_HEAP, KIND_INT, KIND_MASK, KIND_SSO};
 use vn_types::VmValue;
 
 pub(super) struct Outcomes {
@@ -29,14 +29,14 @@ impl Outcomes {
 #[derive(Clone, Copy)]
 enum Key {
     Int { payload: Value },
-    ShortText { tag: Value, payload: Value },
+    Text { tag: Value, payload: Value },
 }
 
 impl Key {
     fn hash_word(self, b: &mut FunctionBuilder) -> Value {
         match self {
             Key::Int { payload } => payload,
-            Key::ShortText { tag, payload } => {
+            Key::Text { tag, payload } => {
                 let identity = b.ins().imul_imm_s(tag, VmValue::IDENTITY_MULTIPLIER as i64);
                 b.ins().bxor(payload, identity)
             }
@@ -56,11 +56,8 @@ pub(super) fn emit_probe(
     let key = match kind {
         SlotKind::Int => Key::Int { payload },
         SlotKind::Str => {
-            let short = b.create_block();
-            let is_short = has_kind(b, tag, KIND_SSO);
-            b.ins().brif(is_short, short, &[], to.undecided, &[]);
-            b.switch_to_block(short);
-            Key::ShortText { tag, payload }
+            let (tag, payload) = emit_text_key(b, ctx, (tag, payload), to.undecided);
+            Key::Text { tag, payload }
         }
         SlotKind::U64
         | SlotKind::Float
@@ -97,6 +94,50 @@ pub(super) fn emit_probe(
 fn has_kind(b: &mut FunctionBuilder, tag: Value, kind: u64) -> Value {
     let held = b.ins().band_imm_u(tag, KIND_MASK as i64);
     b.ins().icmp_imm_u(IntCC::Equal, held, kind as i64)
+}
+
+fn emit_text_key(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    (tag, payload): (Value, Value),
+    undecided: Block,
+) -> (Value, Value) {
+    let flags = MemFlagsData::trusted();
+    let layout = &ctx.helpers.str_layout;
+    let long = b.create_block();
+    let numbered = b.create_block();
+    let ready = b.create_block();
+    let key_tag = b.append_block_param(ready, types::I64);
+    let key = b.append_block_param(ready, types::I64);
+    let is_short = has_kind(b, tag, KIND_SSO);
+    b.ins()
+        .brif(is_short, ready, &[tag.into(), payload.into()], long, &[]);
+
+    b.switch_to_block(long);
+    let is_cell = has_kind(b, tag, KIND_HEAP);
+    b.ins().brif(is_cell, numbered, &[], undecided, &[]);
+
+    b.switch_to_block(numbered);
+    let slot = b.ins().uload32(flags, payload, layout.key_off as i32);
+    let exec_ctx = super::super::super::heap::exec_ctx(ctx);
+    let heap = b.ins().load(
+        types::I64,
+        flags,
+        exec_ctx,
+        ctx.helpers.heap_field_offset as i32,
+    );
+    let cells = b
+        .ins()
+        .load(types::I64, flags, heap, layout.key_cells_off as i32);
+    let offset = b.ins().ishl_imm_u(slot, 3);
+    let at = b.ins().iadd(cells, offset);
+    let cell = b.ins().load(types::I64, flags, at, 0);
+    let cell_tag = b.ins().iconst(types::I64, KIND_HEAP as i64);
+    b.ins()
+        .brif(cell, ready, &[cell_tag.into(), cell.into()], undecided, &[]);
+
+    b.switch_to_block(ready);
+    (key_tag, key)
 }
 
 fn emit_scan(
@@ -203,7 +244,7 @@ fn emit_compare(
             let same = b.ins().icmp(IntCC::Equal, held, payload);
             b.ins().brif(same, to.found, &[entry.into()], next, &[]);
         }
-        Key::ShortText { tag, payload } => {
+        Key::Text { tag, payload } => {
             let tags = b.ins().bxor(held_tag, tag);
             let payloads = b.ins().bxor(held, payload);
             let differ = b.ins().bor(tags, payloads);

@@ -166,7 +166,7 @@ impl ExecCtx {
                 let is_str = obj.is_sso()
                     || matches!(
                         self.heap.get(obj.as_heap()),
-                        Some(crate::heap::HeapObj::Str(_))
+                        Some(crate::heap::HeapObj::Str(..))
                     );
                 if let Some(cls) = crate::exec::props::get_class(obj, &self.heap) {
                     let entry = vn_types::chunk::CacheEntry {
@@ -256,7 +256,7 @@ impl ExecCtx {
                         }
                     }
                     Some(
-                        crate::heap::HeapObj::Str(_)
+                        crate::heap::HeapObj::Str(..)
                         | crate::heap::HeapObj::Array(_)
                         | crate::heap::HeapObj::Tuple(_)
                         | crate::heap::HeapObj::Buffer(_)

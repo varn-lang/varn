@@ -35,7 +35,7 @@ impl ExecCtx {
             return text.sso_char_len() as i64;
         }
         match text.is_heap().then(|| self.heap.get(text.as_heap())) {
-            Some(Some(HeapObj::Str(s))) => s.char_len() as i64,
+            Some(Some(HeapObj::Str(_, s))) => s.char_len() as i64,
             Some(_) | None => 0,
         }
     }
@@ -43,7 +43,7 @@ impl ExecCtx {
     pub fn exec_str_slice(&mut self, s: VmValue, idx: VmValue) -> VmResult<VmValue> {
         let start = idx.as_i32().max(0) as usize;
         if s.is_heap() {
-            if let Some(HeapObj::Str(st)) = self.heap.get(s.as_heap()) {
+            if let Some(HeapObj::Str(_, st)) = self.heap.get(s.as_heap()) {
                 if st.is_ascii() {
                     let len = st.byte_len();
                     let off = start.min(len);

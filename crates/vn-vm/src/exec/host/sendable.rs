@@ -106,7 +106,7 @@ fn plain_sendable(ctx: &ExecCtx, val: VmValue) -> Result<vn_types::value::SendVa
             });
         }
         match ctx.heap.get(val.as_heap()) {
-            Some(HeapObj::Str(s)) => Ok(vn_types::value::SendValue::Str(s.to_string())),
+            Some(HeapObj::Str(_, s)) => Ok(vn_types::value::SendValue::Str(s.to_string())),
             Some(HeapObj::Array(arr)) => {
                 let mut items = Vec::with_capacity(arr.len());
                 for i in 0..arr.len() {

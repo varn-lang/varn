@@ -1,4 +1,5 @@
 use super::*;
+use crate::heap::text_keys::TextKeys;
 
 const AHEAD: usize = 64;
 const PARENTS_AHEAD: usize = 16;
@@ -75,7 +76,7 @@ impl CellSpace {
         has_references(r)
     }
 
-    pub(crate) fn mark_major(&self, r: HeapRef) -> bool {
+    pub(crate) fn mark_major(&self, r: HeapRef, text_keys: &TextKeys) -> bool {
         let h = header(r);
         let state = h.state & STATE_MASK;
         if state == SlotState::Free as u8 {
@@ -98,7 +99,16 @@ impl CellSpace {
         if fresh && state != SlotState::Old as u8 {
             set_age(r, SlotState::Old);
         }
-        fresh && has_references(r)
+        if !fresh {
+            return false;
+        }
+        if self.body_of(r) == CellBody::Object
+            && let HeapObj::Str(key, _) = self.get(r)
+        {
+            text_keys.settle(key);
+            return false;
+        }
+        has_references(r)
     }
 
     #[inline(always)]

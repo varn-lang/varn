@@ -14,7 +14,7 @@ pub(crate) fn freeze_module(
     let m = match heap.get(raw_idx) {
         Some(HeapObj::Module(m)) => m.clone(),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -62,7 +62,7 @@ fn freeze_value(val: VmValue, heap: &crate::heap::HeapInner) -> Option<FrozenExp
     }
 
     match heap.get(val.as_heap()) {
-        Some(HeapObj::Str(s)) => Some(FrozenExport::Str(Arc::from(s.as_ref()))),
+        Some(HeapObj::Str(_, s)) => Some(FrozenExport::Str(Arc::from(s.as_ref()))),
         Some(HeapObj::NativeFn(f, name, mask)) => Some(FrozenExport::NativeFn(*f, name, *mask)),
         Some(HeapObj::Class(_)) => None,
         Some(HeapObj::VmClosure(_)) => None,

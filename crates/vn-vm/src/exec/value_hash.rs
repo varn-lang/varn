@@ -124,7 +124,7 @@ fn feed(v: VmValue, heap: &Heap, h: &mut rustc_hash::FxHasher, depth: u32) {
             d.to_string().hash(h);
         }
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Buffer(_)
             | HeapObj::Module(_)

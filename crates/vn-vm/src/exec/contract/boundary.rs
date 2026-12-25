@@ -88,7 +88,7 @@ impl Boundary for ExecCtx {
         let parent = match self.heap.heap_ref(home).and_then(|at| self.heap.get(at)) {
             Some(HeapObj::Class(class)) => class.superclass.borrow().clone(),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)

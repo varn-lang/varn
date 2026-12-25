@@ -26,7 +26,7 @@ impl HeapInner {
     pub fn closure_of(&self, v: VmValue) -> Option<&Rc<crate::closure::VmClosure>> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::VmClosure(c) => Some(c),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -71,7 +71,7 @@ impl HeapInner {
     pub fn native_of(&self, v: VmValue) -> Option<(vn_types::NativeFn, &'static str, u64)> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::NativeFn(f, name, mask) => Some((*f, *name, *mask)),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -100,7 +100,7 @@ impl HeapInner {
     ) -> Option<std::rc::Rc<crate::generator::GenState>> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::Generator(g) => Some(g.clone()),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -126,7 +126,7 @@ impl HeapInner {
     pub(crate) fn bigint_of(&self, v: VmValue) -> Option<num_bigint::BigInt> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::BigInt(b) => Some((**b).clone()),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -152,7 +152,7 @@ impl HeapInner {
     pub(crate) fn decimal_of(&self, v: VmValue) -> Option<bigdecimal::BigDecimal> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::Decimal(d) => Some((**d).clone()),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -178,7 +178,7 @@ impl HeapInner {
     pub(crate) fn range_of(&self, v: VmValue) -> Option<vn_types::value::RangeData> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::Range(r) => Some(r.clone()),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -204,7 +204,7 @@ impl HeapInner {
     pub(crate) fn map_of(&self, v: VmValue) -> Option<vn_types::value::MapRef> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::Map(m) => Some(*m),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -230,7 +230,7 @@ impl HeapInner {
     pub(crate) fn set_of(&self, v: VmValue) -> Option<vn_types::value::SetRef> {
         match self.get(self.heap_ref(v)?)? {
             HeapObj::Set(s) => Some(*s),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

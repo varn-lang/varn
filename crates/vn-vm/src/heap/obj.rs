@@ -1,4 +1,5 @@
 use super::str::HeapStr;
+use super::text_keys::TextKey;
 use crate::closure::VmClosure;
 use crate::value::VmValue;
 use std::rc::Rc;
@@ -11,7 +12,7 @@ use vn_types::{
 #[derive(Debug)]
 #[repr(u8)]
 pub enum HeapObj {
-    Str(HeapStr),
+    Str(TextKey, HeapStr),
     Array(VmArray),
     Tuple(VmArray),
     Object(ObjRef),
@@ -37,12 +38,22 @@ pub enum HeapObj {
 }
 
 impl HeapObj {
+    #[inline(always)]
+    pub(crate) fn text_to_change(&mut self) -> Option<&mut HeapStr> {
+        if let HeapObj::Str(key, text) = self {
+            key.forget();
+            return Some(text);
+        }
+        None
+    }
+
     pub(crate) fn header_bits(&self) -> u8 {
         use vn_types::cell::{STATE_NEEDS_DROP, STATE_SIDE_TABLE};
         match self {
-            HeapObj::Class(_) | HeapObj::Generator(_) | HeapObj::VmClosure(_) | HeapObj::Str(_) => {
-                STATE_NEEDS_DROP | STATE_SIDE_TABLE
-            }
+            HeapObj::Class(_)
+            | HeapObj::Generator(_)
+            | HeapObj::VmClosure(_)
+            | HeapObj::Str(..) => STATE_NEEDS_DROP | STATE_SIDE_TABLE,
             HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Array(_)
@@ -64,7 +75,7 @@ impl HeapObj {
     #[inline(always)]
     pub(crate) fn may_hold_references(&self) -> bool {
         match self {
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::BigInt(_)
             | HeapObj::Decimal(_)
             | HeapObj::Range(_)
@@ -91,7 +102,7 @@ impl HeapObj {
     pub(crate) fn tag(&self) -> vn_core::RuntimeKind {
         use vn_core::RuntimeKind;
         match self {
-            HeapObj::Str(_) => RuntimeKind::Str,
+            HeapObj::Str(..) => RuntimeKind::Str,
             HeapObj::Array(_) => RuntimeKind::Array,
             HeapObj::Tuple(_) => RuntimeKind::Tuple,
             HeapObj::Object(_) | HeapObj::Module(_) | HeapObj::FrozenModule(_) => {

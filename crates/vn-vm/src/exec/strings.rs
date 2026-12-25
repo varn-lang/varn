@@ -9,7 +9,7 @@ pub(crate) fn fast_length(val: VmValue, heap: &Heap) -> Option<VmValue> {
     }
     if val.is_heap() {
         match heap.get(val.as_heap()) {
-            Some(HeapObj::Str(s)) => {
+            Some(HeapObj::Str(_, s)) => {
                 return Some(VmValue::from_i32(s.char_len() as i32));
             }
             Some(HeapObj::Array(arr)) => {
@@ -47,7 +47,7 @@ fn text_bytes(v: VmValue, heap: &Heap) -> Option<usize> {
         return Some(v.sso_len());
     }
     if v.is_heap()
-        && let Some(HeapObj::Str(s)) = heap.get(v.as_heap())
+        && let Some(HeapObj::Str(_, s)) = heap.get(v.as_heap())
     {
         return Some(s.byte_len());
     }
@@ -71,7 +71,7 @@ fn with_piece<R>(v: VmValue, heap: &Heap, take: impl FnOnce(&str, bool) -> R) ->
         return take(v.sso_as_str(&mut buf), v.sso_is_ascii());
     }
     if v.is_heap()
-        && let Some(HeapObj::Str(s)) = heap.get(v.as_heap())
+        && let Some(HeapObj::Str(_, s)) = heap.get(v.as_heap())
     {
         return take(s.as_str(), s.is_ascii());
     }
@@ -357,7 +357,7 @@ fn push_piece(buf: &mut Appendable, v: VmValue, heap: &Heap, growth: Growth) -> 
 
 fn text_of(v: VmValue, heap: &Heap) -> Option<&HeapStr> {
     if v.is_heap()
-        && let Some(HeapObj::Str(text)) = heap.get(v.as_heap())
+        && let Some(HeapObj::Str(_, text)) = heap.get(v.as_heap())
     {
         return Some(text);
     }
@@ -407,7 +407,7 @@ fn appendable_text(buf: Appendable, ascii: bool) -> HeapStr {
 }
 
 pub fn str_own(v: VmValue, heap: &mut Heap) -> VmValue {
-    match text_of(v, heap).map(HeapStr::owned_copy) {
+    match text_of(v, heap).cloned() {
         Some(copy) => heap.alloc_str_view(copy),
         None => v,
     }
@@ -427,7 +427,9 @@ pub fn str_append(
                 return Ok(VmValue::from_sso_bits(held + added, text));
             }
         } else if into.is_heap()
-            && let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap())
+            && let Some(text) = heap
+                .get_mut(into.as_heap())
+                .and_then(HeapObj::text_to_change)
             && text.append_short(piece)
         {
             return Ok(into);
@@ -478,7 +480,10 @@ fn append_growing(
             joined
         }
     };
-    if let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap()) {
+    if let Some(text) = heap
+        .get_mut(into.as_heap())
+        .and_then(HeapObj::text_to_change)
+    {
         *text = grown;
     }
     Ok(into)
@@ -494,7 +499,10 @@ fn append_inline(into: VmValue, piece: VmValue, heap: &mut Heap) -> bool {
     let Some((added, added_ascii)) = copied else {
         return false;
     };
-    let Some(HeapObj::Str(text)) = heap.get_mut(into.as_heap()) else {
+    let Some(text) = heap
+        .get_mut(into.as_heap())
+        .and_then(HeapObj::text_to_change)
+    else {
         return false;
     };
     let whole_ascii = text.is_ascii() && added_ascii;
@@ -534,7 +542,7 @@ pub fn to_string(val: VmValue, heap: &mut Heap) -> VmValue {
         return VmValue::try_from_sso("null").unwrap();
     }
     if val.is_heap()
-        && let Some(HeapObj::Str(_)) = heap.get(val.as_heap())
+        && let Some(HeapObj::Str(..)) = heap.get(val.as_heap())
     {
         return val;
     }

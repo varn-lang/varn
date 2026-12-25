@@ -223,7 +223,7 @@ impl CellSpace {
             HeapObj::Array(a) | HeapObj::Tuple(a) => unsafe { a.drop_at() },
             HeapObj::Map(m) => unsafe { m.drop_at() },
             HeapObj::Set(t) => unsafe { t.drop_at() },
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Buffer(_)
             | HeapObj::Module(_)
             | HeapObj::FrozenModule(_)

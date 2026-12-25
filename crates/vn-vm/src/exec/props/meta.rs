@@ -36,7 +36,7 @@ fn class_of(obj: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
     }
     match heap.get(obj.as_heap())? {
         HeapObj::Object(_) | HeapObj::Class(_) => get_class(obj, heap),
-        HeapObj::Str(_)
+        HeapObj::Str(..)
         | HeapObj::Array(_)
         | HeapObj::Tuple(_)
         | HeapObj::Buffer(_)
@@ -157,7 +157,7 @@ pub(crate) fn resolve_meta(obj: VmValue, key: MetaKey, heap: &mut Heap) -> VmRes
                         |c| c.name.as_str().into(),
                     )),
                     Some(
-                        HeapObj::Str(_)
+                        HeapObj::Str(..)
                         | HeapObj::Array(_)
                         | HeapObj::Tuple(_)
                         | HeapObj::Buffer(_)

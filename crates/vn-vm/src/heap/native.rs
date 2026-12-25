@@ -126,7 +126,7 @@ impl NativeCtx for Heap {
             return Some(std::sync::Arc::from(v.sso_as_str(&mut buf)));
         }
         if v.is_heap()
-            && let Some(HeapObj::Str(s)) = self.get(v.as_heap())
+            && let Some(HeapObj::Str(_, s)) = self.get(v.as_heap())
         {
             return Some(s.to_shared());
         }
@@ -138,7 +138,7 @@ impl NativeCtx for Heap {
             return None;
         }
         let cell = arg.as_heap();
-        let Some(HeapObj::Str(held)) = self.get(cell) else {
+        let Some(HeapObj::Str(_, held)) = self.get(cell) else {
             return None;
         };
         Some(vn_types::TextArg {
@@ -158,7 +158,7 @@ impl NativeCtx for Heap {
             return v.sso_as_str(&mut buf).is_ascii();
         }
         if v.is_heap()
-            && let Some(HeapObj::Str(s)) = self.get(v.as_heap())
+            && let Some(HeapObj::Str(_, s)) = self.get(v.as_heap())
         {
             return s.is_ascii();
         }

@@ -140,7 +140,7 @@ impl HeapInner {
             return;
         };
         match obj {
-            HeapObj::Str(s) => Self::write_text(s.as_ref(), out, nested),
+            HeapObj::Str(_, s) => Self::write_text(s.as_ref(), out, nested),
             HeapObj::Array(a) => {
                 let items: Vec<VmValue> = (0..a.len()).filter_map(|i| a.get_vm(i)).collect();
                 self.write_list("[", "]", items.into_iter(), out, path);

@@ -7,7 +7,6 @@ pub(crate) mod ascii_flag {
     pub const UNKNOWN: u8 = 0;
     pub const YES: u8 = 1;
     pub const NO: u8 = 2;
-    pub const INTERNED_BIT: u8 = 0x80;
 
     #[inline]
     pub const fn known(ascii: bool) -> u8 {
@@ -64,7 +63,7 @@ impl HeapStr {
     /// Full-length views over an append-only buffer. The buffer only grows
     /// (`reserve`/`push_str`); every view length stays a valid prefix, so all
     /// borrows derived here are transient and no writer overlaps a live one.
-    /// Only `Shared` strings enter the interner; an `Ext` tip is never interned.
+    /// Only a `Shared` text becomes a map key in place; an `Ext` tip is copied.
     #[inline]
     pub(crate) fn ext(buf: Rc<std::cell::UnsafeCell<String>>, len: usize, ascii: u8) -> Self {
         HeapStr::Ext {
@@ -148,15 +147,19 @@ impl HeapStr {
     }
 
     #[inline]
-    pub(crate) fn ascii_state(&self) -> u8 {
+    fn ascii_flag(&self) -> &std::cell::Cell<u8> {
         match self {
-            HeapStr::Shared(_, ascii) => ascii.get() & !ascii_flag::INTERNED_BIT,
-            HeapStr::Ext { ascii, .. } => ascii.get() & !ascii_flag::INTERNED_BIT,
-            HeapStr::Inline { ascii, .. } => ascii.get() & !ascii_flag::INTERNED_BIT,
-            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
-                ascii.get() & !ascii_flag::INTERNED_BIT
-            }
+            HeapStr::Shared(_, ascii)
+            | HeapStr::Ext { ascii, .. }
+            | HeapStr::Inline { ascii, .. }
+            | HeapStr::View { ascii, .. }
+            | HeapStr::Trace { ascii, .. } => ascii,
         }
+    }
+
+    #[inline]
+    pub(crate) fn ascii_state(&self) -> u8 {
+        self.ascii_flag().get()
     }
 
     #[inline]
@@ -166,7 +169,8 @@ impl HeapStr {
             ascii_flag::NO => false,
             _ => {
                 let is = self.as_str().is_ascii();
-                self.set_ascii_state(if is { ascii_flag::YES } else { ascii_flag::NO });
+                self.ascii_flag()
+                    .set(if is { ascii_flag::YES } else { ascii_flag::NO });
                 is
             }
         }
@@ -220,24 +224,6 @@ impl HeapStr {
     }
 
     #[inline]
-    fn set_ascii_state(&self, state: u8) {
-        match self {
-            HeapStr::Shared(_, ascii) => {
-                ascii.set(state | (ascii.get() & ascii_flag::INTERNED_BIT))
-            }
-            HeapStr::Ext { ascii, .. } => {
-                ascii.set(state | (ascii.get() & ascii_flag::INTERNED_BIT))
-            }
-            HeapStr::Inline { ascii, .. } => {
-                ascii.set(state | (ascii.get() & ascii_flag::INTERNED_BIT))
-            }
-            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
-                ascii.set(state | (ascii.get() & ascii_flag::INTERNED_BIT))
-            }
-        }
-    }
-
-    #[inline]
     pub(crate) fn append_short(&mut self, piece: vn_types::VmValue) -> bool {
         const WORD: usize = std::mem::size_of::<u128>();
         let text = piece.sso_bits();
@@ -282,47 +268,6 @@ impl HeapStr {
             | HeapStr::Shared(..)
             | HeapStr::Trace { .. }
             | HeapStr::View { .. } => false,
-        }
-    }
-
-    pub(crate) fn owned_copy(&self) -> Self {
-        let copy = self.clone();
-        copy.unmark_interned();
-        copy
-    }
-
-    #[inline]
-    pub(crate) fn is_interned(&self) -> bool {
-        match self {
-            HeapStr::Shared(_, ascii) => ascii.get() & ascii_flag::INTERNED_BIT != 0,
-            HeapStr::Ext { ascii, .. } => ascii.get() & ascii_flag::INTERNED_BIT != 0,
-            HeapStr::Inline { ascii, .. } => ascii.get() & ascii_flag::INTERNED_BIT != 0,
-            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
-                ascii.get() & ascii_flag::INTERNED_BIT != 0
-            }
-        }
-    }
-
-    #[inline]
-    pub(crate) fn mark_interned(&self) {
-        match self {
-            HeapStr::Shared(_, ascii) => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
-            HeapStr::Ext { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
-            HeapStr::Inline { ascii, .. } => ascii.set(ascii.get() | ascii_flag::INTERNED_BIT),
-            HeapStr::View { ascii, .. } | HeapStr::Trace { ascii, .. } => {
-                ascii.set(ascii.get() | ascii_flag::INTERNED_BIT)
-            }
-        }
-    }
-
-    fn unmark_interned(&self) {
-        let state = self.ascii_state();
-        match self {
-            HeapStr::Shared(_, ascii)
-            | HeapStr::Ext { ascii, .. }
-            | HeapStr::Inline { ascii, .. }
-            | HeapStr::Trace { ascii, .. }
-            | HeapStr::View { ascii, .. } => ascii.set(state),
         }
     }
 

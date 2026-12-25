@@ -112,7 +112,7 @@ impl ExecCtx {
         match self.heap.get(v.as_heap()) {
             Some(HeapObj::TaskHandle(cell)) => Some(std::rc::Rc::clone(cell)),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)

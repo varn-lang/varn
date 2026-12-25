@@ -6,13 +6,16 @@ impl HeapInner {
     pub(super) fn mark_and_sweep(&mut self, roots: &[HeapRef]) -> usize {
         let mark_started = std::time::Instant::now();
         self.cells.clear_stale_marks();
+        self.text_keys.begin_full_mark();
+        let (cells, text_keys) = (&self.cells, &self.text_keys);
+        let mark = |r| cells.mark_major(r, text_keys);
         let mut work = std::mem::take(&mut self.major_work);
         for &root in roots {
-            work.reach(root, |r| self.cells.mark_major(r));
+            work.reach(root, mark);
         }
-        while let Some(r) = work.next(|r| self.cells.mark_major(r)) {
-            for_each_child(&self.cells, r, &self.identity_index, None, &mut |child| {
-                work.reach(child, |r| self.cells.mark_major(r));
+        while let Some(r) = work.next(mark) {
+            for_each_child(cells, r, &self.identity_index, None, &mut |child| {
+                work.reach(child, mark);
             });
         }
         self.major_work = work;

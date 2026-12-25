@@ -11,7 +11,7 @@ fn str_of<'a>(v: VmValue, heap: &'a Heap, buf: &'a mut [u8; SSO_MAX_LEN]) -> Opt
         return Some(v.sso_as_str(buf));
     }
     if v.is_heap()
-        && let Some(HeapObj::Str(hs)) = heap.get(v.as_heap())
+        && let Some(HeapObj::Str(_, hs)) = heap.get(v.as_heap())
     {
         return Some(hs.as_str());
     }

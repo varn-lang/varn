@@ -6,7 +6,7 @@ pub(crate) fn object_rest(obj: VmValue, exclude: &[String], heap: &mut Heap) -> 
         let maybe_obj = match heap.get(heap_idx) {
             Some(HeapObj::Object(o)) => Some(*o),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Buffer(_)
@@ -41,7 +41,7 @@ pub(crate) fn object_rest(obj: VmValue, exclude: &[String], heap: &mut Heap) -> 
         let maybe_map = match heap.get(heap_idx) {
             Some(HeapObj::Map(m)) => Some(*m),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)
@@ -87,7 +87,7 @@ pub fn object_merge(target: VmValue, spread: VmValue, heap: &mut Heap) -> VmResu
     let target_obj = match heap.get(target.as_heap()) {
         Some(HeapObj::Object(o)) => *o,
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)
@@ -126,7 +126,7 @@ pub fn object_merge(target: VmValue, spread: VmValue, heap: &mut Heap) -> VmResu
         let maybe_map = match heap.get(spread_idx) {
             Some(HeapObj::Map(m)) => Some(*m),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)

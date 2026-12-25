@@ -66,7 +66,7 @@ pub fn expand_spread_args(
         let inner = match heap.heap_ref(nv).and_then(|i| heap.get(i)) {
             Some(HeapObj::Spread(inner)) => *inner,
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)
@@ -111,7 +111,7 @@ pub fn push_spread_elements(heap: &mut Heap, inner: VmValue, out: &mut Vec<VmVal
                 out.push(heap.alloc_tuple_vm(vec![k, v]));
             }
         }
-        Some(HeapObj::Str(s)) => {
+        Some(HeapObj::Str(_, s)) => {
             out.extend(s.as_str().chars().map(VmValue::from_char));
         }
         Some(HeapObj::Range(r)) => {

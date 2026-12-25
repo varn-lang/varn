@@ -31,7 +31,7 @@ impl Heap {
         };
 
         let interners = InternerSizes {
-            strings: inner.string_interner.len(),
+            strings: inner.text_keys.len(),
             bigints: inner.bigint_interner.len(),
             decimals: inner.decimal_interner.len(),
         };

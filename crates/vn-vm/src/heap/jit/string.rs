@@ -1,4 +1,7 @@
-use super::super::structs::Heap;
+use super::super::obj::HeapObj;
+use super::super::structs::{Heap, HeapInner};
+use super::super::text_keys::{TextKey, TextKeys};
+use super::super::young::YoungGen;
 
 impl Heap {
     pub(crate) fn jit_str_layout() -> vn_jit_image::JitStrLayout {
@@ -151,6 +154,14 @@ impl Heap {
             "a HeapStr field sits where the discriminant is read"
         );
 
+        let keyed = HeapObj::Str(TextKey::default(), HeapStr::inline("ab"));
+        let HeapObj::Str(key, _) = &keyed else {
+            unreachable!("the probe is a text")
+        };
+        let key_off = vn_types::cell::HEADER_BYTES + std::ptr::from_ref(key) as usize
+            - &raw const keyed as usize;
+        YoungGen::probe_born_layout();
+
         vn_jit_image::JitStrLayout {
             shared_disc,
             shared_arc_off: arc_off,
@@ -166,7 +177,11 @@ impl Heap {
             view_len_off,
             view_ascii_off,
             ascii_yes: ascii_flag::YES as usize,
-            ascii_mask: !ascii_flag::INTERNED_BIT as usize,
+            key_off,
+            key_cells_off: super::RCBOX_PREFIX
+                + std::mem::offset_of!(HeapInner, text_keys)
+                + TextKeys::CELLS_OFF
+                + vn_types::cell::VEC_PTR_OFF,
         }
     }
 }

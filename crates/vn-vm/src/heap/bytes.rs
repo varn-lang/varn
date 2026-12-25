@@ -13,7 +13,7 @@ pub(crate) fn external_bytes(cells: &CellSpace, r: HeapRef) -> u64 {
 #[inline(always)]
 pub(crate) fn held_by(obj: &HeapObj) -> u64 {
     match obj {
-        HeapObj::Str(s) => s.external_bytes(),
+        HeapObj::Str(_, s) => s.external_bytes(),
         HeapObj::Array(a) | HeapObj::Tuple(a) => a.repr().heap_bytes(),
         HeapObj::Object(o) => o.borrow().heap_bytes(),
         HeapObj::Buffer(b) => b.heap_bytes(),

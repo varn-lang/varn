@@ -34,7 +34,7 @@ pub(crate) extern "C" fn jit_str_starts_with(
         }
         if receiver.is_heap()
             && search.is_sso()
-            && let Some(HeapObj::Str(h)) = heap.get(receiver.as_heap())
+            && let Some(HeapObj::Str(_, h)) = heap.get(receiver.as_heap())
         {
             let n_len = search.sso_len();
             let s_bytes = h.as_str().as_bytes();
@@ -51,7 +51,7 @@ pub(crate) extern "C" fn jit_str_starts_with(
         }
         if receiver.is_heap()
             && search.is_heap()
-            && let (Some(HeapObj::Str(h1)), Some(HeapObj::Str(h2))) =
+            && let (Some(HeapObj::Str(_, h1)), Some(HeapObj::Str(_, h2))) =
                 (heap.get(receiver.as_heap()), heap.get(search.as_heap()))
         {
             return if h1.as_str().as_bytes().starts_with(h2.as_str().as_bytes()) {
@@ -110,7 +110,7 @@ pub(crate) extern "C" fn jit_str_ends_with(
         }
         if receiver.is_heap()
             && search.is_sso()
-            && let Some(HeapObj::Str(h)) = heap.get(receiver.as_heap())
+            && let Some(HeapObj::Str(_, h)) = heap.get(receiver.as_heap())
         {
             let n_len = search.sso_len();
             let s_bytes = h.as_str().as_bytes();
@@ -127,7 +127,7 @@ pub(crate) extern "C" fn jit_str_ends_with(
         }
         if receiver.is_heap()
             && search.is_heap()
-            && let (Some(HeapObj::Str(h1)), Some(HeapObj::Str(h2))) =
+            && let (Some(HeapObj::Str(_, h1)), Some(HeapObj::Str(_, h2))) =
                 (heap.get(receiver.as_heap()), heap.get(search.as_heap()))
         {
             return if h1.as_str().as_bytes().ends_with(h2.as_str().as_bytes()) {

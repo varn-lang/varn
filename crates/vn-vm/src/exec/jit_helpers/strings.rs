@@ -81,7 +81,7 @@ fn text_range(
         let short = text.sso_as_str(&mut buf);
         (short, short.is_ascii())
     } else if text.is_heap()
-        && let Some(HeapObj::Str(long)) = ctx.heap.get(text.as_heap())
+        && let Some(HeapObj::Str(_, long)) = ctx.heap.get(text.as_heap())
     {
         (long.as_str(), long.is_ascii())
     } else {

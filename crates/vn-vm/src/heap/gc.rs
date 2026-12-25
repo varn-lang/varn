@@ -140,11 +140,11 @@ impl HeapInner {
 
     pub(crate) fn compact_interners(&mut self) {
         let cells = &self.cells;
-        let doomed = |r: &mut HeapRef| cells.state(*r) == SlotState::Free || cells.will_die(*r);
-        self.string_interner.retain(|_, idx| !doomed(idx));
-        self.bigint_interner.retain(|_, idx| !doomed(idx));
-        self.decimal_interner.retain(|_, idx| !doomed(idx));
-        self.identity_index.retain(|_, idx| !doomed(idx));
+        let doomed = |r: HeapRef| cells.state(r) == SlotState::Free || cells.will_die(r);
+        self.text_keys.end_full_mark(doomed);
+        self.bigint_interner.retain(|_, idx| !doomed(*idx));
+        self.decimal_interner.retain(|_, idx| !doomed(*idx));
+        self.identity_index.retain(|_, idx| !doomed(*idx));
     }
 
     pub(super) fn major_threshold(live_bytes: u64, nursery_bytes: u64) -> u64 {

@@ -4401,6 +4401,7 @@ name = "vn-vm"
 version = "0.2.0"
 dependencies = [
  "bigdecimal",
+ "hashbrown 0.17.1",
  "itoa",
  "libc",
  "memchr",

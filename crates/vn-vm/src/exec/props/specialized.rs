@@ -36,7 +36,7 @@ pub(super) fn resolve_specialized_property(
                     .ok_or_else(|| format!("index {n} out of bounds for array")),
             )
         }
-        Some(HeapObj::Str(_)) => {
+        Some(HeapObj::Str(..)) => {
             if key == MemberKey::Length.name() {
                 return Some(Ok(VmValue::from_int(heap.str_repr(obj).len() as i64)));
             }

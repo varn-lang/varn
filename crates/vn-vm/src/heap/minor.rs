@@ -163,12 +163,8 @@ impl HeapInner {
             if self.identity_index.get(&key) == Some(&r) {
                 self.identity_index.remove(&key);
             }
-        } else if let HeapObj::Str(s) = obj
-            && s.is_interned()
-            && self.string_interner.get(s.as_str()) == Some(&r)
-        {
-            let content = s.to_shared();
-            self.string_interner.remove(&content);
+        } else if let HeapObj::Str(key, text) = obj {
+            self.text_keys.release(r, key, text.as_str());
         }
     }
 

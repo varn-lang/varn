@@ -24,7 +24,7 @@ fn bigint_of(v: VmValue, heap: &Heap) -> Option<BigInt> {
     match heap.get(v.as_heap()) {
         Some(HeapObj::BigInt(b)) => Some((**b).clone()),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

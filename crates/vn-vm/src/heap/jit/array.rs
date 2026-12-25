@@ -124,7 +124,10 @@ impl Heap {
         let none_tag = unsafe { *(&none_slot as *const _ as *const u8) } as usize;
         assert_ne!(array_tag, none_tag, "Option<HeapObj> niche probe failed");
 
-        let str_slot: Option<HeapObj> = Some(HeapObj::Str(super::super::str::HeapStr::inline("")));
+        let str_slot: Option<HeapObj> = Some(HeapObj::Str(
+            super::super::text_keys::TextKey::default(),
+            super::super::str::HeapStr::inline(""),
+        ));
         let str_tag = unsafe { *(&str_slot as *const _ as *const u8) } as usize;
         assert_ne!(str_tag, none_tag, "Option<HeapObj> niche probe failed");
         assert_ne!(

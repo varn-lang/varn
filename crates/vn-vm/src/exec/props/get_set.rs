@@ -15,7 +15,7 @@ pub fn find_getter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
         Some(HeapObj::Object(_)) => None,
         Some(HeapObj::Class(cls)) => cls.find_static_accessor(vn_core::AccessorKind::Get, key),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)
@@ -47,7 +47,7 @@ pub fn find_setter(obj: VmValue, key: &str, heap: &Heap) -> Option<VmValue> {
         Some(HeapObj::Object(_)) => None,
         Some(HeapObj::Class(cls)) => cls.find_static_accessor(vn_core::AccessorKind::Set, key),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)
@@ -175,7 +175,7 @@ pub fn set_property(obj: VmValue, key: &str, val: VmValue, heap: &mut Heap) -> V
             Ok(())
         }
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)
@@ -233,7 +233,7 @@ pub(super) fn resolve_own_data_property(obj: VmValue, key: &str, heap: &Heap) ->
             }
         }
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)

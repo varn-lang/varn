@@ -16,7 +16,7 @@ pub(super) fn class_for_property(val: VmValue, heap: &Heap) -> Option<Rc<ClassOb
     let kind = match heap.get(val.as_heap())? {
         HeapObj::BigInt(_) => vn_core::RuntimeKind::BigInt,
         HeapObj::Decimal(_) => vn_core::RuntimeKind::Decimal,
-        HeapObj::Str(_)
+        HeapObj::Str(..)
         | HeapObj::Array(_)
         | HeapObj::Tuple(_)
         | HeapObj::Object(_)
@@ -69,7 +69,7 @@ pub fn get_class(val: VmValue, heap: &Heap) -> Option<Rc<ClassObj>> {
         return match heap.get(val.as_heap()) {
             Some(HeapObj::Class(cls)) => Some(cls.clone()),
             Some(HeapObj::Array(_) | HeapObj::Tuple(_)) => intrinsic(vn_core::RuntimeKind::Array),
-            Some(HeapObj::Str(_)) => intrinsic(vn_core::RuntimeKind::Str),
+            Some(HeapObj::Str(..)) => intrinsic(vn_core::RuntimeKind::Str),
             Some(HeapObj::Map(_)) => intrinsic(vn_core::RuntimeKind::Map),
             Some(HeapObj::Set(_)) => intrinsic(vn_core::RuntimeKind::Set),
             Some(HeapObj::Range(_)) => intrinsic(vn_core::RuntimeKind::Range),
@@ -133,7 +133,7 @@ pub fn bind_method_to_receiver(
             heap.alloc_bound_native(receiver, f, name, mask)
         }
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

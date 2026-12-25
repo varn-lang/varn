@@ -64,7 +64,7 @@ fn numeric_of(v: VmValue, heap: &Heap) -> VmResult<Numeric> {
         Some(HeapObj::BigInt(b)) => Ok(Numeric::Big((**b).clone())),
         Some(HeapObj::Decimal(d)) => Ok(Numeric::Dec((**d).clone())),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

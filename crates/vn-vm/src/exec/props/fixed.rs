@@ -55,7 +55,7 @@ pub fn get_fixed_field(obj: VmValue, slot: usize, heap: &mut Heap) -> VmResult<V
             Some(HeapObj::Object(o)) => o.field_at(slot),
             Some(HeapObj::Class(cls)) => cls.static_at(slot),
             Some(
-                HeapObj::Str(_)
+                HeapObj::Str(..)
                 | HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Buffer(_)
@@ -120,7 +120,7 @@ pub fn set_fixed_field(obj: VmValue, slot: usize, val: VmValue, heap: &mut Heap)
                 Some(HeapObj::Object(o)) => Some(Target::Obj(*o, heap_idx)),
                 Some(HeapObj::Class(cls)) => Some(Target::Class(cls.clone())),
                 Some(
-                    HeapObj::Str(_)
+                    HeapObj::Str(..)
                     | HeapObj::Array(_)
                     | HeapObj::Tuple(_)
                     | HeapObj::Buffer(_)

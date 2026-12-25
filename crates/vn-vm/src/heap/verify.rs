@@ -146,22 +146,21 @@ impl HeapInner {
     }
 
     fn interner_problems(&self, problems: &mut Vec<String>) {
-        for (content, &r) in &self.string_interner {
-            if self.cells.state(r) == SlotState::Free {
-                problems.push(format!("the interner maps {content:?} to freed cell {r:?}"));
+        for cell in self.text_keys.held_cells() {
+            if self.cells.state(cell) == SlotState::Free {
+                problems.push(format!("a text key names a freed cell: {cell:?}"));
             }
         }
         for r in self.cells.refs() {
             if self.cells.body_of(r) != CellBody::Object {
                 continue;
             }
-            if let super::obj::HeapObj::Str(s) = self.cells.get(r)
-                && s.is_interned()
-                && self.string_interner.get(s.as_str()) != Some(&r)
+            if let super::obj::HeapObj::Str(key, text) = self.cells.get(r)
+                && let Some(cell) = self.text_keys.known(key)
+                && Some(cell) != self.text_keys.find(&self.cells, text.as_str()).cell()
             {
                 problems.push(format!(
-                    "live interned string {:?} {r:?} is not what the interner returns for it",
-                    s.as_str()
+                    "text {text:?} {r:?} remembers {cell:?}, which is not its key"
                 ));
             }
         }
@@ -183,7 +182,7 @@ impl HeapInner {
         }
         match self.cells.get(r) {
             super::obj::HeapObj::Class(c) => c.name.to_string(),
-            super::obj::HeapObj::Str(_)
+            super::obj::HeapObj::Str(..)
             | super::obj::HeapObj::Array(_)
             | super::obj::HeapObj::Tuple(_)
             | super::obj::HeapObj::Object(_)

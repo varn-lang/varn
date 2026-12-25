@@ -61,10 +61,9 @@ fn ascii_cell(
         let is_form = b.ins().icmp_imm_u(IntCC::Equal, form, disc as i64);
         go_on_if(b, is_form, other);
         let flag = b.ins().uload8(types::I64, TRUSTED, base, ascii_off as i32);
-        let state = b.ins().band_imm_u(flag, text.ascii_mask as i64);
         let is_ascii = b
             .ins()
-            .icmp_imm_u(IntCC::Equal, state, text.ascii_yes as i64);
+            .icmp_imm_u(IntCC::Equal, flag, text.ascii_yes as i64);
         go_on_if(b, is_ascii, slow);
     };
     let word =

@@ -234,7 +234,7 @@ pub(crate) fn exec_call_reg(
                     }
                 }
                 Some(
-                    vn_vm::heap::HeapObj::Str(_)
+                    vn_vm::heap::HeapObj::Str(..)
                     | vn_vm::heap::HeapObj::Array(_)
                     | vn_vm::heap::HeapObj::Tuple(_)
                     | vn_vm::heap::HeapObj::Object(_)

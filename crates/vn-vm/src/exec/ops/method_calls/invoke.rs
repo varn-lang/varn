@@ -94,7 +94,7 @@ impl ExecCtx {
                         ":instance"
                     } else {
                         match self.heap.get(v.as_heap()) {
-                            Some(crate::heap::HeapObj::Str(_)) => ":str",
+                            Some(crate::heap::HeapObj::Str(..)) => ":str",
                             Some(crate::heap::HeapObj::Array(_)) => ":array",
                             Some(crate::heap::HeapObj::Object(_)) => ":object",
                             Some(_) => ":heap-other",

@@ -33,7 +33,7 @@ pub(crate) fn store_element(items: &vn_types::VmArray, index: i64, val: VmValue)
 pub(crate) fn char_code_at(heap: &Heap, text: VmValue, index: i64) -> VmResult<i64> {
     let s = heap.str_repr_borrowed(text);
     let ascii = match text.is_heap().then(|| heap.get(text.as_heap())).flatten() {
-        Some(HeapObj::Str(h)) => h.is_ascii(),
+        Some(HeapObj::Str(_, h)) => h.is_ascii(),
         _ => s.is_ascii(),
     };
     let at = usize::try_from(index).ok();
@@ -169,7 +169,7 @@ pub fn get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValu
             let key_str = if key.is_sso() {
                 key.sso_as_str(&mut buf)
             } else if key.is_heap() {
-                if let Some(HeapObj::Str(s)) = heap.get(key.as_heap()) {
+                if let Some(HeapObj::Str(_, s)) = heap.get(key.as_heap()) {
                     s.as_str()
                 } else {
                     ""
@@ -184,7 +184,7 @@ pub fn get_index(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmResult<VmValu
                 Ok(o.borrow().get_field(&key_s).unwrap_or(VmValue::null()))
             }
         }
-        Some(HeapObj::Str(_)) => char_index(heap, obj, heap.as_int(key)),
+        Some(HeapObj::Str(..)) => char_index(heap, obj, heap.as_int(key)),
         Some(HeapObj::Range(r)) => {
             let r = r.clone();
             let at = heap.as_int(key);
@@ -236,7 +236,7 @@ fn index_instance_fallback(obj: VmValue, key: VmValue, heap: &mut Heap) -> VmRes
         key.sso_as_str(&mut buf).to_string()
     } else if key.is_heap() {
         match heap.get(key.as_heap()) {
-            Some(HeapObj::Str(s)) => s.as_str().to_string(),
+            Some(HeapObj::Str(_, s)) => s.as_str().to_string(),
             Some(
                 HeapObj::Array(_)
                 | HeapObj::Tuple(_)
@@ -292,7 +292,7 @@ pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> V
             let key_str = if key.is_sso() {
                 key.sso_as_str(&mut buf)
             } else if key.is_heap() {
-                if let Some(HeapObj::Str(s)) = heap.get(key.as_heap()) {
+                if let Some(HeapObj::Str(_, s)) = heap.get(key.as_heap()) {
                     s.as_str()
                 } else {
                     ""
@@ -324,7 +324,7 @@ pub fn set_index(obj: VmValue, key: VmValue, val: VmValue, heap: &mut Heap) -> V
             Ok(())
         }
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Tuple(_)
             | HeapObj::Module(_)
             | HeapObj::FrozenModule(_)

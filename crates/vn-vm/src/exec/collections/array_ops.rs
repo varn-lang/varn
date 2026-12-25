@@ -5,7 +5,7 @@ pub(crate) fn array_length(val: VmValue, heap: &Heap) -> VmResult<VmValue> {
         if let Some(HeapObj::Array(a) | HeapObj::Tuple(a)) = heap.get(val.as_heap()) {
             return Ok(VmValue::from_i32(a.len() as i32));
         }
-        if let Some(HeapObj::Str(s)) = heap.get(val.as_heap()) {
+        if let Some(HeapObj::Str(_, s)) = heap.get(val.as_heap()) {
             return Ok(VmValue::from_i32(s.chars().count() as i32));
         }
     }
@@ -94,7 +94,7 @@ pub(crate) fn array_extend(dst: VmValue, src: VmValue, heap: &mut Heap) -> VmRes
                 items.push(heap.alloc_tuple_vm(vec![k, v]));
             }
         }
-        Some(HeapObj::Str(s)) => {
+        Some(HeapObj::Str(_, s)) => {
             let chars: Vec<VmValue> = s.as_str().chars().map(VmValue::from_char).collect();
             if da_len.saturating_add(chars.len()) > vn_core::MAX_ARRAY_LEN {
                 return Err(array_too_long());

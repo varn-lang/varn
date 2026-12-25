@@ -1,5 +1,7 @@
 use super::obj::HeapObj;
+use super::str::HeapStr;
 use super::structs::{Heap, HeapInner};
+use super::text_keys::Found;
 use crate::exec::reified::sealed_element;
 use crate::value::VmValue;
 use vn_types::value::MapKey;
@@ -9,9 +11,10 @@ impl HeapInner {
         if let Some(sso) = VmValue::try_from_sso(s) {
             return Some(MapKey(sso));
         }
-        self.string_interner
-            .get(s)
-            .map(|&packed| MapKey(VmValue::from_heap(packed)))
+        self.text_keys
+            .find(&self.cells, s)
+            .cell()
+            .map(|cell| MapKey(VmValue::from_heap(cell)))
     }
 
     pub(crate) fn lookup_map_key(&self, v: VmValue) -> Option<MapKey> {
@@ -25,12 +28,11 @@ impl HeapInner {
             return Some(MapKey(v));
         }
         match self.get(v.as_heap()) {
-            Some(HeapObj::Str(s)) => {
-                if s.is_interned() {
-                    return Some(MapKey(v));
-                }
-                self.lookup_str_map_key(s.as_str())
-            }
+            Some(HeapObj::Str(key, text)) => self
+                .text_keys
+                .find_cell(&self.cells, key, text.as_str())
+                .cell()
+                .map(|cell| MapKey(VmValue::from_heap(cell))),
             Some(HeapObj::BigInt(b)) => self
                 .bigint_interner
                 .get(b)
@@ -73,56 +75,24 @@ impl HeapInner {
         if !v.is_heap() {
             return MapKey(v);
         }
-        let heap_idx = v.as_heap();
-        let str_action = match self.get(heap_idx) {
-            Some(HeapObj::Str(s)) => {
-                if s.is_interned() {
-                    return MapKey(v);
+        let cell = v.as_heap();
+        match self.get(cell) {
+            Some(HeapObj::Str(key, text)) => {
+                let hash = match self.text_keys.find_cell(&self.cells, key, text.as_str()) {
+                    Found::Key(known) => return MapKey(VmValue::from_heap(known)),
+                    Found::Unknown(hash) => hash,
+                };
+                match text {
+                    HeapStr::Shared(..) | HeapStr::Inline { .. } => {
+                        self.text_keys.adopt(&self.cells, cell, hash);
+                        MapKey(v)
+                    }
+                    HeapStr::Ext { .. } | HeapStr::View { .. } | HeapStr::Trace { .. } => {
+                        let text = text.to_shared();
+                        MapKey(self.alloc_text_key(text, hash))
+                    }
                 }
-                if let Some(k) = self.lookup_str_map_key(s.as_str()) {
-                    return k;
-                }
-                Some((
-                    s.as_str().to_owned(),
-                    matches!(s, super::str::HeapStr::Shared(..)),
-                ))
             }
-            Some(
-                HeapObj::Array(_)
-                | HeapObj::Tuple(_)
-                | HeapObj::Object(_)
-                | HeapObj::Buffer(_)
-                | HeapObj::Module(_)
-                | HeapObj::FrozenModule(_)
-                | HeapObj::VmClosure(_)
-                | HeapObj::Class(_)
-                | HeapObj::NativeFn(..)
-                | HeapObj::BoundMethod(_)
-                | HeapObj::Map(_)
-                | HeapObj::Set(_)
-                | HeapObj::Task(_)
-                | HeapObj::TaskHandle(_)
-                | HeapObj::Range(_)
-                | HeapObj::BigInt(_)
-                | HeapObj::Decimal(_)
-                | HeapObj::Generator(_)
-                | HeapObj::Spread(_)
-                | HeapObj::Upvalue(_),
-            )
-            | None => None,
-        };
-        if let Some((s_owned, was_shared)) = str_action {
-            if was_shared {
-                let key: vn_types::RuntimeString = std::sync::Arc::from(s_owned.as_str());
-                if let Some(HeapObj::Str(hs)) = self.get_mut(heap_idx) {
-                    hs.mark_interned();
-                }
-                self.string_interner.insert(key, heap_idx);
-                return MapKey(v);
-            }
-            return MapKey(self.alloc_str_interned(s_owned));
-        }
-        match self.get(v.as_heap()) {
             Some(HeapObj::BigInt(b)) => {
                 let b = b.clone();
                 MapKey(self.alloc_bigint(*b))
@@ -132,8 +102,7 @@ impl HeapInner {
                 MapKey(self.intern_decimal(*d))
             }
             Some(
-                HeapObj::Str(_)
-                | HeapObj::Array(_)
+                HeapObj::Array(_)
                 | HeapObj::Tuple(_)
                 | HeapObj::Object(_)
                 | HeapObj::Buffer(_)

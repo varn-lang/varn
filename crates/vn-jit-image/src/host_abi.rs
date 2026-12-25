@@ -162,7 +162,8 @@ pub struct JitStrLayout {
     pub view_len_off: usize,
     pub view_ascii_off: usize,
     pub ascii_yes: usize,
-    pub ascii_mask: usize,
+    pub key_off: usize,
+    pub key_cells_off: usize,
 }
 
 #[derive(Debug, Clone, Copy)]

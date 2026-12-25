@@ -102,7 +102,7 @@ impl NativeCtx for ExecCtx {
     }
 
     fn is_string(&self, v: VmValue) -> bool {
-        v.is_sso() || (v.is_heap() && matches!(self.heap.get(v.as_heap()), Some(HeapObj::Str(_))))
+        v.is_sso() || (v.is_heap() && matches!(self.heap.get(v.as_heap()), Some(HeapObj::Str(..))))
     }
 
     fn is_array(&self, v: VmValue) -> bool {

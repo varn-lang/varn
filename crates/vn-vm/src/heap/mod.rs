@@ -18,6 +18,7 @@ mod owner;
 pub(crate) mod str;
 pub(crate) mod strings;
 pub(crate) mod structs;
+pub(crate) mod text_keys;
 pub(crate) mod values;
 pub(crate) mod variants;
 pub(crate) mod verify;

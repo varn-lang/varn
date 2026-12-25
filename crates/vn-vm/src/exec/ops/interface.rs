@@ -73,7 +73,7 @@ fn carries_core_members(heap: &Heap, receiver: VmValue) -> bool {
             | HeapObj::BoundMethod(_),
         ) => true,
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

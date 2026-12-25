@@ -93,7 +93,7 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
         let held = ctx.heap.get(val.as_heap());
         let nests = !matches!(
             held,
-            Some(HeapObj::Str(_) | HeapObj::BigInt(_) | HeapObj::Decimal(_))
+            Some(HeapObj::Str(..) | HeapObj::BigInt(_) | HeapObj::Decimal(_))
         );
         if nests && depth >= MAX_NESTING {
             raise("nesting is deeper than 128 levels or the value contains a cycle");
@@ -101,7 +101,7 @@ pub(super) fn write_json_vm(ctx: &ExecCtx, val: VmValue, out: &mut String, depth
             return;
         }
         match held {
-            Some(HeapObj::Str(text)) => {
+            Some(HeapObj::Str(_, text)) => {
                 write_quoted_str(text.as_str(), out);
                 return;
             }

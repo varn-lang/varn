@@ -2,6 +2,7 @@ use super::cells::SlotState;
 use super::obj::HeapObj;
 use super::str::{HeapStr, INLINE_STR_CAP};
 use super::structs::HeapInner;
+use super::text_keys::{Found, TextHash, TextKey};
 use crate::value::VmValue;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -42,7 +43,7 @@ impl HeapInner {
         if let Some(sso) = VmValue::try_from_sso(s_ref) {
             return sso;
         }
-        if let Some(&idx) = self.string_interner.get(s_ref) {
+        if let Some(idx) = self.text_keys.find(&self.cells, s_ref).cell() {
             return VmValue::from_heap(idx);
         }
         self.alloc_str_view(HeapStr::shared(Arc::from(s_ref)))
@@ -53,19 +54,18 @@ impl HeapInner {
         if let Some(sso) = VmValue::try_from_sso(s_ref) {
             return sso;
         }
-        if let Some(&idx) = self.string_interner.get(s_ref) {
-            return VmValue::from_heap(idx);
+        match self.text_keys.find(&self.cells, s_ref) {
+            Found::Key(cell) => VmValue::from_heap(cell),
+            Found::Unknown(hash) => self.alloc_text_key(Arc::from(s_ref), hash),
         }
-        let rs: RuntimeString = Arc::from(s_ref);
-        let idx = self
-            .cells
-            .alloc(HeapObj::Str(HeapStr::shared(rs.clone())), SlotState::Old);
-        self.note_old(idx);
-        if let HeapObj::Str(hs) = self.cells.get(idx) {
-            hs.mark_interned();
-        }
-        self.string_interner.insert(rs, idx);
-        VmValue::from_heap(idx)
+    }
+
+    pub(crate) fn alloc_text_key(&mut self, text: RuntimeString, hash: TextHash) -> VmValue {
+        let text = HeapObj::Str(TextKey::default(), HeapStr::shared(text));
+        let cell = self.cells.alloc(text, SlotState::Old);
+        self.note_old(cell);
+        self.text_keys.adopt(&self.cells, cell, hash);
+        VmValue::from_heap(cell)
     }
 
     pub(crate) fn alloc_str_unshared(&mut self, s: &str) -> VmValue {
@@ -88,15 +88,18 @@ impl HeapInner {
 
     #[inline]
     pub(crate) fn alloc_inline_text(&mut self, text: &str, ascii: bool) -> VmValue {
-        let cell = self.alloc(HeapObj::Str(HeapStr::inline_room(text.len(), ascii)));
-        if let HeapObj::Str(HeapStr::Inline { bytes, .. }) = self.cells.get_mut(cell) {
+        let cell = self.alloc(HeapObj::Str(
+            TextKey::default(),
+            HeapStr::inline_room(text.len(), ascii),
+        ));
+        if let HeapObj::Str(_, HeapStr::Inline { bytes, .. }) = self.cells.get_mut(cell) {
             bytes[..text.len()].copy_from_slice(text.as_bytes());
         }
         VmValue::from_heap(cell)
     }
 
     pub(crate) fn alloc_str_view(&mut self, hs: HeapStr) -> VmValue {
-        VmValue::from_heap(self.alloc(HeapObj::Str(hs)))
+        VmValue::from_heap(self.alloc(HeapObj::Str(TextKey::default(), hs)))
     }
 
     pub(crate) fn alloc_substr(
@@ -135,7 +138,7 @@ impl HeapInner {
         byte_len: usize,
     ) -> VmValue {
         if v.is_heap()
-            && let Some(HeapObj::Str(held)) = self.get(v.as_heap())
+            && let Some(HeapObj::Str(_, held)) = self.get(v.as_heap())
         {
             let whole = held.as_str();
             let part = clamped(whole, byte_start, byte_len);
@@ -177,7 +180,7 @@ impl HeapInner {
             }
             return;
         }
-        if let Some(HeapObj::Str(hs)) = v.is_heap().then(|| self.get(v.as_heap())).flatten() {
+        if let Some(HeapObj::Str(_, hs)) = v.is_heap().then(|| self.get(v.as_heap())).flatten() {
             let whole = hs.as_str();
             let parts = ranges
                 .iter()
@@ -188,25 +191,28 @@ impl HeapInner {
             }
         }
         let source = match v.is_heap().then(|| self.get(v.as_heap())).flatten() {
-            Some(HeapObj::Str(HeapStr::Shared(base, ascii))) => StrSource::Base(
+            Some(HeapObj::Str(_, HeapStr::Shared(base, ascii))) => StrSource::Base(
                 Arc::clone(base),
                 0usize,
-                ascii.get() & !super::str::ascii_flag::INTERNED_BIT == super::str::ascii_flag::YES,
+                ascii.get() == super::str::ascii_flag::YES,
             ),
-            Some(HeapObj::Str(HeapStr::View {
-                base, start, ascii, ..
-            })) => StrSource::Base(
+            Some(HeapObj::Str(
+                _,
+                HeapStr::View {
+                    base, start, ascii, ..
+                },
+            )) => StrSource::Base(
                 Arc::clone(base),
                 *start,
-                ascii.get() & !super::str::ascii_flag::INTERNED_BIT == super::str::ascii_flag::YES,
+                ascii.get() == super::str::ascii_flag::YES,
             ),
-            Some(HeapObj::Str(held @ HeapStr::Trace { .. })) => {
+            Some(HeapObj::Str(_, held @ HeapStr::Trace { .. })) => {
                 StrSource::Base(held.to_shared(), 0, held.is_ascii())
             }
-            Some(HeapObj::Str(HeapStr::Ext { buf, len, .. })) => {
+            Some(HeapObj::Str(_, HeapStr::Ext { buf, len, .. })) => {
                 StrSource::Buffer(Rc::clone(buf), *len)
             }
-            Some(HeapObj::Str(HeapStr::Inline { len, bytes, .. })) => {
+            Some(HeapObj::Str(_, HeapStr::Inline { len, bytes, .. })) => {
                 StrSource::Inline(*bytes, *len as usize)
             }
             _ => {
@@ -249,7 +255,7 @@ impl HeapInner {
         if !nv.is_heap() {
             return None;
         }
-        if let Some(HeapObj::Str(s)) = self.get(nv.as_heap()) {
+        if let Some(HeapObj::Str(_, s)) = self.get(nv.as_heap()) {
             return Some(s.to_shared());
         }
         None
@@ -260,7 +266,7 @@ impl HeapInner {
             return true;
         }
         if nv.is_heap() {
-            return matches!(self.get(nv.as_heap()), Some(HeapObj::Str(_)));
+            return matches!(self.get(nv.as_heap()), Some(HeapObj::Str(..)));
         }
         false
     }
@@ -272,7 +278,7 @@ impl HeapInner {
             return Some(s.to_owned());
         }
         if nv.is_heap()
-            && let Some(HeapObj::Str(s)) = self.get(nv.as_heap())
+            && let Some(HeapObj::Str(_, s)) = self.get(nv.as_heap())
         {
             return Some(s.to_string());
         }
@@ -281,7 +287,7 @@ impl HeapInner {
 
     pub(crate) fn str_repr_borrowed<'a>(&'a self, nv: VmValue) -> std::borrow::Cow<'a, str> {
         if nv.is_heap()
-            && let Some(HeapObj::Str(s)) = self.get(nv.as_heap())
+            && let Some(HeapObj::Str(_, s)) = self.get(nv.as_heap())
         {
             return std::borrow::Cow::Borrowed(s.as_ref());
         }
@@ -305,7 +311,7 @@ impl HeapInner {
             let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
             let _ = out.write_str(nv.sso_as_str(&mut buf));
         } else if nv.is_heap() {
-            if let Some(HeapObj::Str(s)) = self.get(nv.as_heap()) {
+            if let Some(HeapObj::Str(_, s)) = self.get(nv.as_heap()) {
                 let _ = out.write_str(s.as_ref());
                 return;
             }
@@ -339,7 +345,7 @@ impl HeapInner {
         if !text.is_heap() {
             return VmValue::null();
         }
-        let Some(HeapObj::Str(long)) = self.get(text.as_heap()) else {
+        let Some(HeapObj::Str(_, long)) = self.get(text.as_heap()) else {
             return VmValue::null();
         };
         let found = if long.is_ascii() {

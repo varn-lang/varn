@@ -6,8 +6,8 @@ use crate::value::VmValue;
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 use std::rc::Rc;
+use vn_types::ClassObj;
 use vn_types::HeapRef;
-use vn_types::{ClassObj, RuntimeString};
 
 #[derive(Clone, Copy, Default)]
 pub struct GcTime {
@@ -49,7 +49,7 @@ pub struct HeapInner {
     pub(crate) recalibrate_threshold: bool,
     pub(crate) young: YoungGen,
     pub(crate) cells: CellSpace,
-    pub(super) string_interner: FxHashMap<RuntimeString, HeapRef>,
+    pub(super) text_keys: super::text_keys::TextKeys,
     pub(crate) unobserved_rejections: Vec<(Rc<crate::task::TaskCell>, String)>,
     pub(super) bigint_interner: FxHashMap<num_bigint::BigInt, HeapRef>,
     pub(super) decimal_interner: FxHashMap<bigdecimal::BigDecimal, HeapRef>,
@@ -236,7 +236,7 @@ impl HeapInner {
             cells,
             intrinsic_classes: FxHashMap::default(),
             kind_classes: std::array::from_fn(|_| None),
-            string_interner: FxHashMap::default(),
+            text_keys: Default::default(),
             unobserved_rejections: Vec::new(),
             bigint_interner: FxHashMap::default(),
             decimal_interner: FxHashMap::default(),
@@ -268,7 +268,7 @@ impl HeapInner {
             HeapObj::Class(c) => Some(Rc::as_ptr(c) as usize),
             HeapObj::Generator(g) => Some(Rc::as_ptr(g) as usize),
             HeapObj::VmClosure(c) => Some(Rc::as_ptr(c) as usize),
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

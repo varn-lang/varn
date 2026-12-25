@@ -34,7 +34,7 @@ pub fn try_prepare_call_fast(
             PreparedCall::RawNativeImmediate(*f, *mask, arg_count),
             false,
         )),
-        HeapObj::Str(_)
+        HeapObj::Str(..)
         | HeapObj::Array(_)
         | HeapObj::Tuple(_)
         | HeapObj::Object(_)
@@ -228,7 +228,7 @@ pub fn prepare_call(
                 staging.clear();
                 return Ok(PreparedCall::PushValue(instance_nv));
             }
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)

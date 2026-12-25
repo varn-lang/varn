@@ -23,7 +23,7 @@ fn text_bytes<'a>(
         return None;
     }
     match heap.get(v.as_heap()) {
-        Some(HeapObj::Str(s)) => Some(s.as_str().as_bytes()),
+        Some(HeapObj::Str(_, s)) => Some(s.as_str().as_bytes()),
         Some(
             HeapObj::Array(_)
             | HeapObj::Tuple(_)

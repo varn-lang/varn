@@ -116,7 +116,7 @@ fn expand(
             };
             Some(push_elements(x, y, pending, null))
         }
-        HeapObj::Str(_)
+        HeapObj::Str(..)
         | HeapObj::Buffer(_)
         | HeapObj::Module(_)
         | HeapObj::FrozenModule(_)

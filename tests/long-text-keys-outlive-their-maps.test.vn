@@ -1,0 +1,68 @@
+import { describe, it, expect } from "std:test";
+
+function keyOf(round: int, at: int): str {
+    return `a rather long key ${round} of ${at}`;
+}
+
+function fill(round: int, count: int): Map<str, int> {
+    const held = new Map<str, int>();
+    for (let at = 0; at < count; at++) {
+        held.set(keyOf(round, at), round * 1000 + at);
+    }
+    return held;
+}
+
+function sumOf(held: Map<str, int>, keys: str[]): int {
+    let total = 0;
+    for (const key of keys) {
+        total = total + (held.get(key) ?? -1);
+    }
+    return total;
+}
+
+await describe("a long text used as a key", async () => {
+    await it("finds its entry again after the map that first knew it is gone", async () => {
+        const count = 50;
+        const kept: str[] = [];
+        for (let at = 0; at < count; at++) {
+            kept.push(keyOf(0, at));
+        }
+        for (let round = 0; round < 400; round++) {
+            const other = fill(round + 1, count);
+            expect(sumOf(other, kept)).toBe(-count);
+            const mine = fill(0, count);
+            expect(sumOf(mine, kept)).toBe(1225);
+            expect(sumOf(mine, kept)).toBe(1225);
+        }
+    });
+
+    await it("stops being that key once it grows", async () => {
+        const held = new Map<str, int>();
+        held.set("a rather long key", 1);
+        held.set("a rather long key!", 2);
+        held.set("a rather long key! and a much longer tail after it", 3);
+        let text = "";
+        let found = 0;
+        for (const piece of ["a rather ", "long key", "!", " and a much longer tail after it"]) {
+            text = text + piece;
+            found = found * 10 + (held.get(text) ?? 0);
+            found = found * 10 + (held.get(text) ?? 0);
+        }
+        expect(found).toBe(112233);
+    });
+
+    await it("is the same key however the text was made", async () => {
+        const held = new Set<str>();
+        const whole = "prefix: a key taken from the middle of a text; suffix";
+        const part = whole.slice(8, 45);
+        held.add(part);
+        expect(held.has("a key taken from the middle of a text")).toBe(true);
+        expect(held.has(["a key taken", "from the middle", "of a text"].join(" "))).toBe(true);
+        expect(held.has(whole)).toBe(false);
+        expect(held.size).toBe(1);
+        held.delete("a key taken from the middle of a text");
+        expect(held.has(part)).toBe(false);
+        held.add(part);
+        expect(held.has(part)).toBe(true);
+    });
+});

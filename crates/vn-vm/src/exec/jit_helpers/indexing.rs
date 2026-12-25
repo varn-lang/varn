@@ -70,7 +70,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                     Some(key.sso_as_str(&mut buf))
                 } else if key.is_heap() {
                     match ctx_ref.heap.get(key.as_heap()) {
-                        Some(crate::heap::HeapObj::Str(s)) => Some(s.as_str()),
+                        Some(crate::heap::HeapObj::Str(_, s)) => Some(s.as_str()),
                         Some(
                             crate::heap::HeapObj::Array(_)
                             | crate::heap::HeapObj::Tuple(_)
@@ -114,7 +114,7 @@ pub(crate) unsafe extern "C" fn jit_array_get_fast(
                 return;
             }
             Some(
-                crate::heap::HeapObj::Str(_)
+                crate::heap::HeapObj::Str(..)
                 | crate::heap::HeapObj::Tuple(_)
                 | crate::heap::HeapObj::Buffer(_)
                 | crate::heap::HeapObj::Module(_)
@@ -184,7 +184,7 @@ pub(crate) unsafe extern "C" fn jit_array_set_fast(
                 Some(key.sso_as_str(&mut buf))
             } else if key.is_heap() {
                 match ctx_ref.heap.get(key.as_heap()) {
-                    Some(crate::heap::HeapObj::Str(s)) => Some(s.as_str()),
+                    Some(crate::heap::HeapObj::Str(_, s)) => Some(s.as_str()),
                     Some(
                         crate::heap::HeapObj::Array(_)
                         | crate::heap::HeapObj::Tuple(_)

@@ -76,7 +76,7 @@ pub fn type_test(obj: VmValue, class_nv: VmValue, heap: &Heap) -> bool {
     let cls = match heap.get(class_nv.as_heap()) {
         Some(HeapObj::Class(c)) => c,
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Object(_)
@@ -113,7 +113,7 @@ pub fn class_test(obj: VmValue, cls: &ClassObj, heap: &Heap) -> bool {
     match cls.name.as_str() {
         n if n == vn_core::RuntimeKind::Str.name() => {
             return obj.is_sso()
-                || (obj.is_heap() && matches!(heap.get(obj.as_heap()), Some(HeapObj::Str(_))))
+                || (obj.is_heap() && matches!(heap.get(obj.as_heap()), Some(HeapObj::Str(..))))
         }
         n if n == vn_core::RuntimeKind::Int.name() => {
             return obj.is_int()
@@ -158,7 +158,7 @@ pub fn object_class(obj: VmValue, heap: &Heap) -> Option<std::rc::Rc<ClassObj>> 
     match heap.get(obj.as_heap()) {
         Some(
             HeapObj::Object(_)
-            | HeapObj::Str(_)
+            | HeapObj::Str(..)
             | HeapObj::Array(_)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)
@@ -219,7 +219,7 @@ pub fn op_in(key: VmValue, obj: VmValue, heap: &Heap) -> bool {
             .lookup_map_key(key)
             .is_some_and(|k| m.read().contains_key(&k)),
         Some(
-            HeapObj::Str(_)
+            HeapObj::Str(..)
             | HeapObj::Tuple(_)
             | HeapObj::Buffer(_)
             | HeapObj::Module(_)

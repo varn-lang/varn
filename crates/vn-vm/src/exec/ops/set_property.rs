@@ -83,7 +83,7 @@ impl ExecCtx {
                                     }
                                 }
                                 Some(
-                                    crate::heap::HeapObj::Str(_)
+                                    crate::heap::HeapObj::Str(..)
                                     | crate::heap::HeapObj::Array(_)
                                     | crate::heap::HeapObj::Tuple(_)
                                     | crate::heap::HeapObj::Buffer(_)
@@ -151,7 +151,7 @@ impl ExecCtx {
                             return Ok(false);
                         }
                         Some(
-                            crate::heap::HeapObj::Str(_)
+                            crate::heap::HeapObj::Str(..)
                             | crate::heap::HeapObj::Array(_)
                             | crate::heap::HeapObj::Tuple(_)
                             | crate::heap::HeapObj::Buffer(_)

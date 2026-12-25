@@ -340,7 +340,7 @@ impl ExecCtx {
                             self.globals_mut().set_by_name(name, class_nv);
                         }
                     }
-                    crate::heap::HeapObj::Str(_)
+                    crate::heap::HeapObj::Str(..)
                     | crate::heap::HeapObj::Array(_)
                     | crate::heap::HeapObj::Tuple(_)
                     | crate::heap::HeapObj::Object(_)
