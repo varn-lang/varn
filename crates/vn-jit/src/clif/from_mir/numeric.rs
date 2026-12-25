@@ -128,6 +128,35 @@ fn emit_narrow(
     Ok(value)
 }
 
+fn emit_whole(b: &mut FunctionBuilder, ctx: &Ctx<'_>, value: Value) -> Result<Value, String> {
+    const TWO_POW_63: f64 = 9_223_372_036_854_775_808.0;
+    let in_range = b.create_block();
+    let rejected = cold_block(b);
+    let merge = b.create_block();
+    b.append_block_param(merge, types::I64);
+
+    let limit = b.ins().f64const(TWO_POW_63);
+    let magnitude = b.ins().fabs(value);
+    let fits = b.ins().fcmp(FloatCC::LessThan, magnitude, limit);
+    b.ins().brif(fits, in_range, &[], rejected, &[]);
+
+    b.switch_to_block(in_range);
+    let whole = b.ins().fcvt_to_sint(types::I64, value);
+    let back = b.ins().fcvt_from_sint(types::F64, whole);
+    let exact = b.ins().fcmp(FloatCC::Equal, back, value);
+    b.ins().brif(exact, merge, &[whole.into()], rejected, &[]);
+
+    b.switch_to_block(rejected);
+    let boxed = box_f64(b, value);
+    let converted = convert_boxed(b, ctx, boxed, ValueConv::FloatToInt)?;
+    super::store::drop_home_addrs(ctx);
+    let (_, payload) = b.ins().isplit(converted);
+    b.ins().jump(merge, &[payload.into()]);
+
+    b.switch_to_block(merge);
+    Ok(b.block_params(merge)[0])
+}
+
 pub(super) fn emit_convert(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -141,6 +170,10 @@ pub(super) fn emit_convert(
     }
     if ctx.mir.reinterprets(operand, conv) {
         return Ok(Out::Native(load_value(b, ctx, values, operand)?));
+    }
+    if ctx.mir.inline_whole(operand, conv) {
+        let a = load_value(b, ctx, values, operand)?;
+        return Ok(Out::Native(emit_whole(b, ctx, a)?));
     }
     if let Some(kind) = ctx.mir.inline_narrow(operand, conv) {
         let a = load_value(b, ctx, values, operand)?;

@@ -180,6 +180,10 @@ impl MirProto {
         conv == ValueConv::IntToFloat && self.value_ty(operand) == SlotKind::Int
     }
 
+    pub fn inline_whole(&self, operand: ValueId, conv: ValueConv) -> bool {
+        conv == ValueConv::FloatToInt && self.value_ty(operand) == SlotKind::Float
+    }
+
     pub fn inline_narrow(&self, operand: ValueId, conv: ValueConv) -> Option<IntKind> {
         if self.value_ty(operand) != SlotKind::Int {
             return None;
@@ -203,6 +207,7 @@ impl MirProto {
     fn plain_convert(&self, operand: ValueId, conv: ValueConv) -> bool {
         self.is_inline_convert(operand, conv)
             || self.reinterprets(operand, conv)
+            || self.inline_whole(operand, conv)
             || self.inline_narrow(operand, conv).is_some()
     }
 }
