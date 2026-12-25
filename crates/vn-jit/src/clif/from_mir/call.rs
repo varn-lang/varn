@@ -8,7 +8,7 @@ mod scratch;
 mod slow_note;
 
 pub(super) use base::{emit_call, emit_self_call_framed};
-pub(super) use direct::{entry_out_slot, run_entered, run_entered_or};
+pub(super) use direct::{entry_out_slot, run_awaited, run_entered_or};
 pub(super) use invoke::{boxed_window, emit_invoke};
 pub(super) use method::{emit_invoke_slot, emit_is_str, emit_method_call, InvokeTarget};
 pub(super) use native::emit_call_native_op;

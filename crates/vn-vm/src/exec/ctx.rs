@@ -26,13 +26,12 @@ type SharedHashableKeys = Rc<std::cell::UnsafeCell<FxHashMap<(u32, i64), Vec<VmV
 
 #[repr(C)]
 pub struct JitState {
-    pub suspend_buf: *mut JmpBuf,
     pub panic_error: Option<VmValue>,
     pub panic_obj: Option<crate::error::RuntimeError>,
-    pub suspend_resume_ip: Option<usize>,
     pub native_result: VmValue,
     pub error_flag: u64,
     pub leave_at: u64,
+    pub suspended: u64,
     pub osr_ip: u64,
     pub stack_floor: u64,
     pub frameless_depth: usize,
@@ -45,14 +44,13 @@ pub struct JitState {
 impl JitState {
     fn fresh(stack_floor: u64) -> Self {
         Self {
-            suspend_buf: std::ptr::null_mut(),
             panic_error: None,
             panic_obj: None,
-            suspend_resume_ip: None,
             generator_frame: std::ptr::null(),
             native_result: VmValue::null(),
             error_flag: 0,
             leave_at: 0,
+            suspended: 0,
             osr_ip: 0,
             stack_floor,
             frameless_depth: 0,
@@ -64,14 +62,13 @@ impl JitState {
 
     fn fork_from(&self) -> Self {
         Self {
-            suspend_buf: std::ptr::null_mut(),
             panic_error: None,
             panic_obj: None,
-            suspend_resume_ip: None,
             generator_frame: std::ptr::null(),
             native_result: VmValue::null(),
             error_flag: 0,
             leave_at: 0,
+            suspended: 0,
             osr_ip: 0,
             stack_floor: self.stack_floor,
             frameless_depth: 0,
@@ -427,5 +424,3 @@ impl ExecCtx {
         }
     }
 }
-
-pub use crate::arch::{vm_longjmp as my_longjmp, vm_setjmp as my_setjmp, JmpBuf};

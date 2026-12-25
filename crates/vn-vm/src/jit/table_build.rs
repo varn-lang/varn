@@ -24,6 +24,8 @@ macro_rules! fill_tail {
                 + std::mem::offset_of!(ctx::JitState, osr_ip),
             jit_leave_at_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
                 + std::mem::offset_of!(ctx::JitState, leave_at),
+            jit_suspended_offset: std::mem::offset_of!(ctx::ExecCtx, jit)
+                + std::mem::offset_of!(ctx::JitState, suspended),
             jit_site_ip_offset: std::mem::offset_of!(ctx::ExecCtx, frames)
                 + crate::frame_stack::FrameStack::pending_field_offset(),
             jit_exit_offset: std::mem::offset_of!(ctx::ExecCtx, jit)

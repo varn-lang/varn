@@ -40,16 +40,32 @@ pub(crate) fn run_entered_or(
     Ok(b.block_params(merge)[0])
 }
 
-pub(crate) fn run_entered(
+pub(crate) fn run_awaited(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     entry: Value,
     out: Value,
 ) -> Result<Value, String> {
     let (result, base) = call_entry(b, ctx, entry, out)?;
-    call_helper_void(b, ctx.cc, ctx.helpers.jit_call_leave, &[ctx.exec_ctx, base]);
-    crate::clif::from_mir::exceptions::check_error_branch(b, ctx)?;
+    crate::clif::from_mir::exceptions::leave_if_suspended(b, ctx);
+    leave_entered(b, ctx, base)?;
     Ok(result)
+}
+
+fn run_entered(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    entry: Value,
+    out: Value,
+) -> Result<Value, String> {
+    let (result, base) = call_entry(b, ctx, entry, out)?;
+    leave_entered(b, ctx, base)?;
+    Ok(result)
+}
+
+fn leave_entered(b: &mut FunctionBuilder, ctx: &Ctx<'_>, base: Value) -> Result<(), String> {
+    call_helper_void(b, ctx.cc, ctx.helpers.jit_call_leave, &[ctx.exec_ctx, base]);
+    crate::clif::from_mir::exceptions::check_error_branch(b, ctx)
 }
 
 pub(crate) fn call_entry(

@@ -46,11 +46,12 @@ pub(super) fn await_(
                     .icmp_imm_u(cranelift_codegen::ir::condcodes::IntCC::NotEqual, entry, 0);
             b.ins().brif(taken, entered, &[], declined, &[]);
             b.switch_to_block(entered);
-            let result = super::super::call::run_entered(b, ctx, entry, out)?;
+            let result = super::super::call::run_awaited(b, ctx, entry, out)?;
             super::super::store::drop_home_addrs(ctx);
             home_store(b, ctx, ctx.mir.reg(d), result)?;
             b.ins().jump(merge, &[]);
             b.switch_to_block(declined);
+            super::super::exceptions::leave_if_suspended(b, ctx);
             b.ins().jump(merge, &[]);
             b.switch_to_block(merge);
         }
@@ -58,6 +59,7 @@ pub(super) fn await_(
             let v = boxed_value(b, ctx, values, operand)?;
             let (t, p) = b.ins().isplit(v);
             call_helper_void(b, ctx.cc, h.await_helper, &[ectx, t, p, dv, rv]);
+            super::super::exceptions::leave_if_suspended(b, ctx);
         }
     }
     super::super::store::drop_home_addrs(ctx);

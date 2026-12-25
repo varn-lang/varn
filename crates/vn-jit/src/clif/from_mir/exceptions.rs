@@ -213,6 +213,21 @@ pub(super) fn check_error_branch(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Resu
     Ok(())
 }
 
+pub(super) fn leave_if_suspended(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
+    let suspended = b.ins().load(
+        types::I64,
+        MemFlagsData::trusted(),
+        ctx.exec_ctx,
+        ctx.helpers.jit_suspended_offset as i32,
+    );
+    let leave = cold_block(b);
+    let stay = b.create_block();
+    b.ins().brif(suspended, leave, &[], stay, &[]);
+    b.switch_to_block(leave);
+    emit_placeholder_return(b, ctx);
+    b.switch_to_block(stay);
+}
+
 pub(super) fn call_checked(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

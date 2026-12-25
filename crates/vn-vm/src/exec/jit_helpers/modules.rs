@@ -1,5 +1,4 @@
 use super::construct::jit_propagate_error;
-use super::suspend::jit_suspend_at;
 use crate::exec::ctx::ExecCtx;
 use crate::value::VmValue;
 
@@ -33,7 +32,8 @@ pub(crate) extern "C" fn jit_load_module(
                 }
             };
         if ctx_ref.vm_suspend.is_some() {
-            jit_suspend_at(ctx_ref, self_idx, own_ip);
+            ctx_ref.frames[self_idx].ip = own_ip;
+            ctx_ref.jit.suspended = 1;
         } else if let Err(e) = ctx_ref.check_import_layout(loaded, &spec, &closure_ref.proto) {
             jit_propagate_error(ctx_ref, e);
             return;

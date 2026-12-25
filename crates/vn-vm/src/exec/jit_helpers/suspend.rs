@@ -2,18 +2,6 @@ use crate::exec::ctx::ExecCtx;
 use crate::exec::ctx_tasks::AwaitStep;
 use crate::value::VmValue;
 
-pub(super) unsafe fn jit_suspend_at(ctx: &mut ExecCtx, frame_idx: usize, resume_ip: usize) -> ! {
-    ctx.frames[frame_idx].ip = resume_ip;
-
-    ctx.jit.suspend_resume_ip = None;
-
-    let buf = ctx.jit.suspend_buf;
-    if buf.is_null() {
-        panic!("JIT suspend triggered but no jump buffer registered");
-    }
-    unsafe { crate::exec::ctx::my_longjmp(buf, 2) }
-}
-
 #[vn_macros::jit_slow(field = "spawn")]
 pub(crate) extern "C" fn jit_spawn(ctx: *mut ExecCtx, task_tag: u64, task_payload: u64) {
     unsafe {
@@ -138,55 +126,30 @@ unsafe fn settle_await(
     dest: u16,
     resume_ip: usize,
 ) {
-    let resume_at = match step {
+    match step {
         Ok(AwaitStep::Ready(v)) => {
             ctx.resume_with_awaited(dest, v);
-            return;
         }
         Ok(AwaitStep::Thrown(v)) => {
             ctx.jit.native_result = v;
             ctx.jit.error_flag = 1;
-            return;
         }
         Ok(AwaitStep::Entered) => {
-            if !unsafe { run_entered(ctx, caller_depth) } {
-                return;
-            }
-            None
+            ctx.jit.suspended = u64::from(unsafe { run_entered(ctx, caller_depth) });
         }
         Ok(AwaitStep::Pending(cell)) => {
             ctx.vm_suspend = Some(crate::exec::VmSuspend::Await {
                 cell,
                 dest_reg: dest,
             });
-            Some(resume_ip)
+            ctx.frames.resume_top_at(resume_ip);
+            ctx.jit.suspended = 1;
         }
-        Err(e) => {
-            unsafe { super::construct::jit_propagate_error(ctx, e) };
-            return;
-        }
-    };
-    ctx.jit.suspend_resume_ip = resume_at;
-    let buf = ctx.jit.suspend_buf;
-    if buf.is_null() {
-        unsafe {
-            super::construct::jit_propagate_error(
-                ctx,
-                crate::error::RuntimeError::new(
-                    "JIT suspend triggered but no jump buffer registered",
-                ),
-            )
-        };
-        return;
+        Err(e) => unsafe { super::construct::jit_propagate_error(ctx, e) },
     }
-    unsafe { crate::exec::ctx::my_longjmp(buf, 2) }
 }
-
 unsafe fn run_entered(ctx: &mut ExecCtx, caller_depth: usize) -> bool {
-    let outer = std::mem::replace(&mut ctx.jit.suspend_buf, std::ptr::null_mut());
-    let ran = ctx.run_until(caller_depth);
-    ctx.jit.suspend_buf = outer;
-    match ran {
+    match ctx.run_until(caller_depth) {
         Ok(_) => ctx.vm_suspend.is_some(),
         Err(e) => {
             unsafe { super::construct::jit_propagate_error(ctx, e) };

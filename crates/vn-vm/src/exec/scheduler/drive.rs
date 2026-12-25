@@ -38,10 +38,9 @@ fn recycle(ctx: &mut ExecCtx) {
     ctx.stage.clear();
     ctx.vm_suspend = None;
     ctx.task_output = None;
-    ctx.jit.suspend_buf = std::ptr::null_mut();
     ctx.jit.panic_error = None;
     ctx.jit.panic_obj = None;
-    ctx.jit.suspend_resume_ip = None;
+    ctx.jit.suspended = 0;
     ctx.jit.native_result = VmValue::null();
     ctx.jit.error_flag = 0;
     ctx.jit.osr_request = None;

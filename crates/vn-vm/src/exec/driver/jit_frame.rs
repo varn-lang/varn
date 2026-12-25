@@ -22,47 +22,28 @@ impl JitFrameOutcome {
     }
 }
 
-#[inline(never)]
+#[inline(always)]
 unsafe fn execute_jit_frame(
     ctx: *mut ExecCtx,
     jit_fn: vn_jit_image::JitFn,
     closure_ptr: *const VmClosure,
     base: usize,
-) -> Result<VmValue, i32> {
+) -> VmValue {
     let exits_len = unsafe { (*ctx).jit.exits_saved.len() };
     let frameless_depth = unsafe { (*ctx).jit.frameless_depth };
     unsafe { (*ctx).jit.exits_saved.push((*ctx).jit.exit) };
     unsafe { (*ctx).jit.exit = vn_jit_image::stack_roots::JitExit::default() };
-    let mut jmp_buf = crate::exec::ctx::JmpBuf::default();
-    let jmp_res = std::hint::black_box(unsafe { crate::exec::ctx::my_setjmp(&mut jmp_buf) });
-
-    if jmp_res == 0 {
-        let saved_suspend = unsafe { (*ctx).jit.suspend_buf };
-        let is_outer = saved_suspend.is_null();
-        if is_outer {
-            unsafe { (*ctx).jit.suspend_buf = &mut jmp_buf as *mut crate::exec::ctx::JmpBuf };
-        }
-        let val = unsafe {
-            (jit_fn)(
-                std::ptr::null_mut(),
-                closure_ptr as *const std::ffi::c_void,
-                base,
-                ctx as *mut std::ffi::c_void,
-            )
-        };
-        std::hint::black_box(ctx);
-        unsafe { restore_exit(ctx, exits_len) };
-        unsafe { (*ctx).jit.frameless_depth = frameless_depth };
-        if is_outer {
-            unsafe { (*ctx).jit.suspend_buf = saved_suspend };
-        }
-        Ok(val)
-    } else {
-        unsafe { restore_exit(ctx, exits_len) };
-        unsafe { (*ctx).jit.frameless_depth = frameless_depth };
-        unsafe { (*ctx).jit.suspend_buf = std::ptr::null_mut() };
-        Err(jmp_res)
-    }
+    let val = unsafe {
+        (jit_fn)(
+            std::ptr::null_mut(),
+            closure_ptr as *const std::ffi::c_void,
+            base,
+            ctx as *mut std::ffi::c_void,
+        )
+    };
+    unsafe { restore_exit(ctx, exits_len) };
+    unsafe { (*ctx).jit.frameless_depth = frameless_depth };
+    val
 }
 
 unsafe fn restore_exit(ctx: *mut ExecCtx, exits_len: usize) {
@@ -102,68 +83,49 @@ pub(crate) unsafe fn run_compiled_frame(
     }
     let res = unsafe { execute_jit_frame(ctx, jit_fn, closure_ptr, base) };
 
-    let res = match res {
-        Ok(val) => {
-            if unsafe { (*ctx).jit.error_flag } != 0 {
-                unsafe { (*ctx).jit.error_flag = 0 };
-                let thrown = unsafe { (*ctx).jit.native_result };
-                let stored_obj = unsafe { (*ctx).jit.panic_obj.take() };
-                let stored_val = unsafe { (*ctx).jit.panic_error.take() };
-                let (error_val, err_obj) = match stored_val {
-                    Some(val) if val == thrown => (val, stored_obj),
-                    Some(_) | None => (thrown, None),
-                };
-                if unsafe { (*ctx).frames.len() } > depth {
-                    let frame = unsafe { (*ctx).frames.pop() }.unwrap();
-                    unsafe { (*ctx).drop_frame_storage(frame.base) };
-                    unsafe {
-                        (*ctx)
-                            .try_handlers
-                            .retain(|h| h.frame_depth <= (*ctx).frames.len());
-                    }
-                    if frame.awaited && unsafe { (*ctx).frames.len() } > depth {
-                        unsafe { (*ctx).reject_awaiter(error_val) };
-                        return JitFrameOutcome::Continue;
-                    }
-                }
-                if unsafe {
-                    crate::exec::exceptions::dispatch_to_handler(&mut *ctx, error_val, depth)
-                } {
-                    return JitFrameOutcome::Continue;
-                }
-                if let Some(e) = err_obj {
-                    return JitFrameOutcome::Failed(e);
-                }
-                let e = unsafe {
-                    crate::exec::exceptions::build_thrown_error(
-                        error_val,
-                        &(*ctx).heap,
-                        &(*ctx).frames,
-                    )
-                };
-                return JitFrameOutcome::Failed(e);
+    if unsafe { std::mem::take(&mut (*ctx).jit.suspended) } != 0 {
+        unsafe { (*ctx).jit.error_flag = 0 };
+        return JitFrameOutcome::Done(VmValue::null());
+    }
+
+    if unsafe { (*ctx).jit.error_flag } != 0 {
+        unsafe { (*ctx).jit.error_flag = 0 };
+        let thrown = unsafe { (*ctx).jit.native_result };
+        let stored_obj = unsafe { (*ctx).jit.panic_obj.take() };
+        let stored_val = unsafe { (*ctx).jit.panic_error.take() };
+        let (error_val, err_obj) = match stored_val {
+            Some(val) if val == thrown => (val, stored_obj),
+            Some(_) | None => (thrown, None),
+        };
+        if unsafe { (*ctx).frames.len() } > depth {
+            let frame = unsafe { (*ctx).frames.pop() }.unwrap();
+            unsafe { (*ctx).drop_frame_storage(frame.base) };
+            unsafe {
+                (*ctx)
+                    .try_handlers
+                    .retain(|h| h.frame_depth <= (*ctx).frames.len());
             }
-            let leave_at = unsafe { std::mem::take(&mut (*ctx).jit.leave_at) };
-            if leave_at != 0 {
-                unsafe { (*ctx).frames.resume_top_at((leave_at - 1) as usize) };
+            if frame.awaited && unsafe { (*ctx).frames.len() } > depth {
+                unsafe { (*ctx).reject_awaiter(error_val) };
                 return JitFrameOutcome::Continue;
             }
-            val
         }
-        Err(code) => {
-            if code == 2 {
-                unsafe { (*ctx).jit.error_flag = 0 };
-                if let Some(resume_ip) = unsafe { (*ctx).jit.suspend_resume_ip.take() } {
-                    let frame_idx2 = unsafe { (*ctx).frames.len() } - 1;
-                    unsafe { (*ctx).frames[frame_idx2].ip = resume_ip };
-                }
-                return JitFrameOutcome::Done(VmValue::null());
-            } else {
-                panic!("Unknown longjmp code: {}", code);
-            }
+        if unsafe { crate::exec::exceptions::dispatch_to_handler(&mut *ctx, error_val, depth) } {
+            return JitFrameOutcome::Continue;
         }
-    };
-
+        if let Some(e) = err_obj {
+            return JitFrameOutcome::Failed(e);
+        }
+        let e = unsafe {
+            crate::exec::exceptions::build_thrown_error(error_val, &(*ctx).heap, &(*ctx).frames)
+        };
+        return JitFrameOutcome::Failed(e);
+    }
+    let leave_at = unsafe { std::mem::take(&mut (*ctx).jit.leave_at) };
+    if leave_at != 0 {
+        unsafe { (*ctx).frames.resume_top_at((leave_at - 1) as usize) };
+        return JitFrameOutcome::Continue;
+    }
     unsafe { finish_compiled_frame(ctx, depth, res) }
 }
 

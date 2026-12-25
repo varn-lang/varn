@@ -64,12 +64,13 @@ pub(super) fn load_module(
     let idx = super::super::props::str_idx(ctx, source)? as i64;
     let siv = b.ins().iconst(types::I64, idx);
     let oiv = b.ins().iconst(types::I64, i64::from(own_ip));
-    crate::clif::from_mir::exceptions::call_checked(
-        b,
-        ctx,
-        h.load_module,
-        &[ectx, f.closure, siv, oiv],
-    )?;
+    use crate::clif::from_mir::exceptions;
+    exceptions::note_site(b, ctx);
+    exceptions::clear_error_flag(b, ctx)?;
+    let args = [ectx, f.closure, siv, oiv];
+    crate::clif::emit::call_helper_void(b, ctx.cc, h.load_module, &args);
+    exceptions::leave_if_suspended(b, ctx);
+    exceptions::check_error_branch(b, ctx)?;
     Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
 }
 

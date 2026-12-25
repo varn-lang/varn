@@ -209,10 +209,7 @@ impl ExecCtx {
     }
 
     pub(crate) fn run_generator(&mut self, depth: usize) -> VmResult<VmValue> {
-        let outer = std::mem::replace(&mut self.jit.suspend_buf, std::ptr::null_mut());
-        let ran = self.run_until(depth);
-        self.jit.suspend_buf = outer;
-        match ran {
+        match self.run_until(depth) {
             Err(e) => {
                 self.abandon_generator(depth);
                 Err(e)
