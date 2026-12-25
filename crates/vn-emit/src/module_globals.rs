@@ -198,6 +198,7 @@ pub(super) fn assign_global_slots(
     declared: &FxHashSet<Arc<str>>,
     enums: &[EnumInfo],
     member_types_in: &[(Arc<str>, Option<vn_sem::types::Type>)],
+    type_objects: &FxHashSet<Arc<str>>,
 ) -> GlobalSlots {
     let interner = &bind.interner;
     let mut global_slots: FxHashMap<Arc<str>, u32> = FxHashMap::default();
@@ -267,7 +268,7 @@ pub(super) fn assign_global_slots(
                     } else {
                         false
                     };
-                    if names_itself {
+                    if names_itself || type_objects.contains(&name) {
                         BackendTy::ClassObject(types.intern(lowered))
                     } else {
                         lowered

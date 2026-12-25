@@ -97,6 +97,7 @@ pub struct WildcardImport {
 #[derive(Clone, Debug)]
 pub struct WildcardMember {
     pub name: Arc<str>,
+    pub kind: crate::symbol::SymbolKind,
     pub ty: Option<Type>,
     pub decode_op: Option<Arc<str>>,
 }

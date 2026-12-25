@@ -105,6 +105,7 @@ pub fn emit_module(
         &declared,
         &enums,
         &member_types,
+        &wildcard.type_objects,
     );
 
     let core_ops = module_globals::core_method_ops(library, bind);

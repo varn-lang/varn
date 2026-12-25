@@ -211,17 +211,19 @@ impl<'r> super::Binder<'r> {
                 {
                     let mut members: Vec<vn_sem::bind::WildcardMember> = exports
                         .keys()
-                        .filter(|key| !key.contains("::"))
                         .filter_map(|key| {
                             let symbol = exports.get(key.as_str())?;
                             use vn_sem::symbol::SymbolKind as K;
-                            matches!(symbol.kind, K::Var | K::Let | K::Const | K::Function).then(
-                                || vn_sem::bind::WildcardMember {
-                                    name: Arc::from(key.as_str()),
-                                    ty: symbol.ty,
-                                    decode_op: symbol.decode_op.clone(),
-                                },
+                            matches!(
+                                symbol.kind,
+                                K::Var | K::Let | K::Const | K::Function | K::Class | K::Enum
                             )
+                            .then(|| vn_sem::bind::WildcardMember {
+                                name: Arc::from(key.as_str()),
+                                kind: symbol.kind,
+                                ty: symbol.ty,
+                                decode_op: symbol.decode_op.clone(),
+                            })
                         })
                         .collect();
                     members.sort_by(|a, b| a.name.cmp(&b.name));

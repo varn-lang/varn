@@ -67,16 +67,13 @@ impl<'a> FnEmitter<'a> {
     }
 
     pub(super) fn wildcard_member(&mut self, object: ExprId, property: ExprId) -> Option<Arc<str>> {
-        let ExprKind::Identifier { name } = &self.ast_arena.expr(object).kind else {
-            return None;
-        };
-        let local = self.m.interner.resolve(*name);
-        let member = Self::member_name(self.ast_arena, property, self.m.interner)?;
-        let key = vn_core::well_known::wildcard_member_key(local, &member);
+        let (local, member) =
+            crate::wildcard::rooted_path(self.ast_arena, self.m.interner, object, property)?;
+        let key = vn_core::well_known::wildcard_member_key(&local, &member);
         if !self.m.globals.contains_key(key.as_str()) {
             return None;
         }
-        matches!(self.resolve_name(local), Resolution::GlobalSlot(_)).then(|| Arc::from(key))
+        matches!(self.resolve_name(&local), Resolution::GlobalSlot(_)).then(|| Arc::from(key))
     }
 
     pub(super) fn named_call_target(
