@@ -1,0 +1,103 @@
+import { describe, it, expect } from "std:test";
+
+enum Mark { None, At(int) }
+
+function long(n: int): str {
+    return `a text long enough to live in the heap ${n}`
+}
+
+function range(n: int): int[] {
+    const out: int[] = []
+    for(let i = 0; i < n; i = i + 1) { out.push(i) }
+    return out
+}
+
+await describe("taking part of an array", async () => {
+    await it("keeps every kind of element at every length", async () => {
+        for(let n = 0; n < 80; n = n + 7) {
+            const ints = range(n)
+            const texts = ints.map((i) => i % 2 == 0 ? `${i}` : long(i))
+            const floats = ints.map((i) => i as float + 0.5)
+            const flags = ints.map((i) => i % 3 == 0)
+            const marks = ints.map((i) => i % 4 == 0 ? Mark.None : Mark.At(i))
+            const maybe: (int?)[] = ints.map((i): int? => i % 5 == 0 ? null : i)
+            for(let from = 0; from <= n; from = from + 5) {
+                expect(ints.slice(from).length).toBe(n - from)
+                expect(texts.slice(from).length).toBe(n - from)
+                for(let i = from; i < n; i = i + 1) {
+                    expect(ints.slice(from)[i - from]).toBe(i)
+                    expect(texts.slice(from)[i - from]).toBe(texts[i])
+                    expect(floats.slice(from)[i - from]).toBe(floats[i])
+                    expect(flags.slice(from)[i - from]).toBe(flags[i])
+                    expect(marks.slice(from)[i - from]).toBe(marks[i])
+                    expect(maybe.slice(from)[i - from]).toBe(maybe[i])
+                }
+            }
+        }
+    })
+
+    await it("is a copy that grows and changes on its own", async () => {
+        const source = [1, 2, 3, 4]
+        const part = source.slice(1, 3)
+        part[0] = 20
+        for(let i = 0; i < 100; i = i + 1) { part.push(i) }
+        expect(source).toEqual([1, 2, 3, 4])
+        expect(part.length).toBe(102)
+        expect(part[0]).toBe(20)
+        const none = source.slice(2, 2)
+        none.push(9)
+        expect(none).toEqual([9])
+        const words = ["a", long(1)]
+        const copy = words.slice()
+        copy.push("b")
+        copy[1] = "c"
+        expect(words[1]).toBe(long(1))
+        expect(copy.join()).toBe("a,c,b")
+        expect(words.toReversed()).toEqual([long(1), "a"])
+    })
+})
+
+await describe("joining an array", async () => {
+    await it("writes each element as text", async () => {
+        const none: int[] = []
+        const maybe: (int?)[] = [1, null, 3]
+        expect(none.join("-")).toBe("")
+        expect([7].join("-")).toBe("7")
+        expect([1, -2, 3].join("-")).toBe("1--2-3")
+        expect(maybe.join()).toBe("1,null,3")
+        expect([1.5, 2.0].join(" ")).toBe("1.5 2.0")
+        expect([true, false].join("")).toBe("truefalse")
+        expect(["ñ", "a"].join("é")).toBe("ñéa")
+        expect(["ñ", "a"].join("é").length).toBe(3)
+        expect(["x", "y"].join("ñ")[1]).toBe("ñ")
+        expect([[1, 2], [3]].join(";")).toBe(`${[1, 2]};${[3]}`)
+    })
+
+    await it("agrees with adding the pieces one by one", async () => {
+        const separators = ["", ",", " - ", long(0)]
+        for(let n = 0; n < 60; n = n + 3) {
+            const texts = range(n).map((i) => i % 3 == 0 ? long(i) : `${i}`)
+            for(const separator of separators) {
+                let slow = ""
+                for(let i = 0; i < n; i = i + 1) {
+                    if(i > 0) { slow = slow + separator }
+                    slow = slow + texts[i]
+                }
+                const joined = texts.join(separator)
+                expect(joined).toBe(slow)
+                const longer = joined + "!"
+                expect(joined).toBe(slow)
+                expect(longer.length).toBe(slow.length + 1)
+            }
+        }
+    })
+
+    await it("refuses a text beyond the limit", async () => {
+        const big = "x".repeat(200000000)
+        const parts: str[] = []
+        for(let i = 0; i < 3; i = i + 1) { parts.push(big) }
+        let refused = false
+        try { parts.join("") } catch(e: RangeError) { refused = true }
+        expect(refused).toBe(true)
+    })
+})

@@ -70,7 +70,7 @@ impl HeapInner {
 
     pub(crate) fn alloc_str_unshared(&mut self, s: &str) -> VmValue {
         if s.len() <= INLINE_STR_CAP {
-            return self.alloc_inline_text(s);
+            return self.alloc_inline_text(s, s.is_ascii());
         }
         self.alloc_str_view(HeapStr::shared(Arc::from(s)))
     }
@@ -81,16 +81,14 @@ impl HeapInner {
             return sso;
         }
         if s_ref.len() <= INLINE_STR_CAP {
-            return self.alloc_inline_text(s_ref);
+            return self.alloc_inline_text(s_ref, s_ref.is_ascii());
         }
         self.alloc_str_view(HeapStr::shared(Arc::from(s_ref)))
     }
 
-    fn alloc_inline_text(&mut self, text: &str) -> VmValue {
-        let cell = self.alloc(HeapObj::Str(HeapStr::inline_room(
-            text.len(),
-            text.is_ascii(),
-        )));
+    #[inline]
+    pub(crate) fn alloc_inline_text(&mut self, text: &str, ascii: bool) -> VmValue {
+        let cell = self.alloc(HeapObj::Str(HeapStr::inline_room(text.len(), ascii)));
         if let HeapObj::Str(HeapStr::Inline { bytes, .. }) = self.cells.get_mut(cell) {
             bytes[..text.len()].copy_from_slice(text.as_bytes());
         }

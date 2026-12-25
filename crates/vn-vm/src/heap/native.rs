@@ -229,6 +229,14 @@ impl NativeCtx for Heap {
         crate::heap_array::array_slice(self, arr, start, end)
     }
 
+    fn array_join(
+        &mut self,
+        arr: VmValue,
+        separator: &str,
+    ) -> Result<VmValue, vn_types::NativeError> {
+        Ok(crate::exec::strings::join_array(arr, separator, self)?)
+    }
+
     fn get_object_shape(&self, obj: VmValue) -> Option<vn_types::ShapeRef> {
         if obj.is_heap()
             && let Some(HeapObj::Object(o)) = self.get(obj.as_heap())

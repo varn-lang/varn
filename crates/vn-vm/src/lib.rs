@@ -22,7 +22,6 @@ pub use generator::{generator_slot_read, generator_slot_write};
 pub mod globals;
 pub mod heap;
 pub(crate) mod heap_array;
-mod heap_str_alloc;
 pub(crate) mod home_trace;
 pub mod jit;
 pub(crate) mod linker;

@@ -177,6 +177,7 @@ pub trait NativeCtx: crate::Buffers + crate::Sandbox {
         false
     }
     fn array_slice(&mut self, arr: VmValue, start: usize, end: usize) -> VmValue;
+    fn array_join(&mut self, arr: VmValue, separator: &str) -> Result<VmValue, crate::NativeError>;
 
     fn get_field(&self, obj: VmValue, key: &str) -> Option<VmValue>;
     fn set_field(&mut self, obj: VmValue, key: &str, val: VmValue);

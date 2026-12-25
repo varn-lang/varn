@@ -169,6 +169,18 @@ impl NativeCtx for ExecCtx {
         crate::heap_array::array_slice(&mut self.heap, arr, start, end)
     }
 
+    fn array_join(
+        &mut self,
+        arr: VmValue,
+        separator: &str,
+    ) -> Result<VmValue, vn_types::NativeError> {
+        Ok(crate::exec::strings::join_array(
+            arr,
+            separator,
+            &mut self.heap,
+        )?)
+    }
+
     fn array_push(&mut self, arr: VmValue, val: VmValue) {
         crate::heap_array::array_push(&mut self.heap, arr, val)
     }

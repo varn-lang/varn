@@ -68,39 +68,9 @@ natives! {
             Ok(())
         },
         join(ctx, this, separator) => {
-            let sep = separator.unwrap_or(",");
-            let len = this.len(ctx);
-            if len == 0 {
-                return String::new();
-            }
-            let mut out = String::with_capacity(len * (sep.len() + 8));
-            let mut first = true;
-            let mut buf = [0u8; vn_types::vm_value::SSO_MAX_LEN];
-            for i in 0..len {
-                if !first {
-                    out.push_str(sep);
-                } else {
-                    first = false;
-                }
-                if let Some(v) = this.get(ctx, i) {
-                    if v.is_sso() {
-                        out.push_str(v.sso_as_str(&mut buf));
-                    } else {
-                        out.push_str(&ctx.str_repr_borrowed(v));
-                    }
-                }
-            }
-            out
+            Ok(ctx.array_join(this.raw(), separator.unwrap_or(","))?)
         },
-        toString(ctx, this) => {
-            let len = this.len(ctx);
-            let mut parts = Vec::with_capacity(len);
-            for i in 0..len {
-                let v = this.get(ctx, i).unwrap_or_else(VmValue::null);
-                parts.push(ctx.str_repr(v));
-            }
-            parts.join(",")
-        },
+        toString(ctx, this) => Ok(ctx.array_join(this.raw(), ",")?),
         slice(ctx, this, start, end) => {
             let (si, ei) = vn_core::slice_range(this.len(ctx), start, end)
                 .map_err(NativeError::range_error)?;

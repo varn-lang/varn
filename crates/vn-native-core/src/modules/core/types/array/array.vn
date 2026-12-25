@@ -10,7 +10,7 @@ export declare class Array<T> {
     pop(): T?;
     shift(): T?;
     @throws(RangeError) unshift(...items: T[]): void;
-    join(separator?: str): str;
+    @throws(RangeError) join(separator?: str): str;
     entries(): [int, T][];
     @throws(RangeError) slice(start?: int, end?: int): T[];
     at(index: int): T?;
@@ -37,7 +37,7 @@ export declare class Array<T> {
     includes(search: T): bool;
     indexOf(search: T): int?;
     lastIndexOf(search: T): int?;
-    toString(): str;
+    @throws(RangeError) toString(): str;
 }
 
 /**

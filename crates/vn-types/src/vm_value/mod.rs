@@ -336,6 +336,11 @@ impl VmValue {
     }
 
     #[inline(always)]
+    pub fn sso_is_ascii(self) -> bool {
+        (self.payload | (self.tag >> SSO_TEXT_SHIFT)) & SSO_HIGH_BITS == 0
+    }
+
+    #[inline(always)]
     pub fn sso_copy_bytes(self, buf: &mut [u8; SSO_MAX_LEN]) -> usize {
         buf.copy_from_slice(&self.sso_bits().to_le_bytes()[..SSO_MAX_LEN]);
         self.sso_len()
