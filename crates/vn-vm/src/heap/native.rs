@@ -1,5 +1,4 @@
 use super::obj::HeapObj;
-use super::str::HeapStr;
 use super::structs::Heap;
 use crate::value::VmValue;
 use std::ops::{Deref, DerefMut};
@@ -135,11 +134,7 @@ impl NativeCtx for Heap {
         None
     }
 
-    fn text_arg<'a>(
-        &self,
-        arg: &'a VmValue,
-        slot: &'a mut vn_types::TextSlot,
-    ) -> Option<vn_types::TextArg<'a>> {
+    fn text_arg<'a>(&self, arg: &'a VmValue) -> Option<vn_types::TextArg<'a>> {
         if !arg.is_heap() {
             return None;
         }
@@ -147,17 +142,10 @@ impl NativeCtx for Heap {
         let Some(HeapObj::Str(held)) = self.get(cell) else {
             return None;
         };
-        let ascii = held.is_ascii();
-        Some(match held {
-            HeapStr::Ext { .. } => slot.copy(held.to_shared(), ascii),
-            HeapStr::Shared(..)
-            | HeapStr::Inline { .. }
-            | HeapStr::View { .. }
-            | HeapStr::Trace { .. } => vn_types::TextArg {
-                text: unsafe { std::mem::transmute::<&str, &'a str>(held.as_str()) },
-                charset: vn_types::Charset::of(ascii),
-                source: vn_types::TextSource::Cell(cell),
-            },
+        Some(vn_types::TextArg {
+            text: unsafe { std::mem::transmute::<&str, &'a str>(held.as_str()) },
+            charset: vn_types::Charset::of(held.is_ascii()),
+            source: vn_types::TextSource::Cell(cell),
         })
     }
 

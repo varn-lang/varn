@@ -162,19 +162,6 @@ impl FromVm for String {
 #[derive(Default)]
 pub struct TextSlot {
     short: [u8; crate::vm_value::SSO_MAX_LEN],
-    copied: Option<std::sync::Arc<str>>,
-}
-
-impl TextSlot {
-    #[inline]
-    pub fn copy(&mut self, text: std::sync::Arc<str>, ascii: bool) -> TextArg<'_> {
-        let copied = self.copied.insert(text);
-        TextArg {
-            text: copied,
-            charset: Charset::of(ascii),
-            source: TextSource::Copied(copied),
-        }
-    }
 }
 
 #[repr(usize)]
@@ -198,14 +185,13 @@ impl Charset {
 pub struct TextArg<'a> {
     pub text: &'a str,
     pub charset: Charset,
-    pub source: TextSource<'a>,
+    pub source: TextSource,
 }
 
 #[derive(Clone, Copy)]
-pub enum TextSource<'a> {
+pub enum TextSource {
     Short,
     Cell(crate::vm_value::HeapRef),
-    Copied(&'a std::sync::Arc<str>),
 }
 
 pub trait FromArg<'a>: Sized {
@@ -231,7 +217,7 @@ impl<'a> FromArg<'a> for TextArg<'a> {
                 source: TextSource::Short,
             });
         }
-        ctx.text_arg(arg, slot)
+        ctx.text_arg(arg)
             .ok_or_else(|| NativeError::type_error(format!("expected str, got {arg:?}")))
     }
 }

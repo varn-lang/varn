@@ -306,20 +306,44 @@ fn write_piece(out: &mut String, v: VmValue, heap: &Heap) -> bool {
 
 type Appendable = Rc<std::cell::UnsafeCell<String>>;
 
-fn make_room(buf: &Appendable, extra: usize) {
-    let text = unsafe { &mut *buf.get() };
-    let before = text.capacity();
-    if text.len() + extra > before {
-        text.reserve(extra.max(before));
-        vn_types::memory::ExternalLedger::grow(text.capacity() - before);
+#[derive(Clone, Copy)]
+enum Growth {
+    KeepingTheOldText,
+    ReplacingTheOldText,
+}
+
+impl Growth {
+    const fn holders(self) -> usize {
+        match self {
+            Self::KeepingTheOldText => 1,
+            Self::ReplacingTheOldText => 2,
+        }
     }
 }
 
-fn push_piece(buf: &Appendable, v: VmValue, heap: &Heap) -> bool {
-    make_room(buf, text_bytes(v, heap).unwrap_or(0));
+fn make_room(buf: &mut Appendable, extra: usize, growth: Growth) {
+    let text = unsafe { &mut *buf.get() };
+    let before = text.capacity();
+    if text.len() + extra <= before {
+        return;
+    }
+    let added = extra.max(before);
+    if Rc::strong_count(buf) <= growth.holders() {
+        text.reserve(added);
+        vn_types::memory::ExternalLedger::grow(text.capacity() - before);
+        return;
+    }
+    let mut moved = String::with_capacity(text.len() + added);
+    moved.push_str(text);
+    vn_types::memory::ExternalLedger::grow(moved.capacity());
+    *buf = Rc::new(std::cell::UnsafeCell::new(moved));
+}
+
+fn push_piece(buf: &mut Appendable, v: VmValue, heap: &Heap, growth: Growth) -> bool {
+    make_room(buf, text_bytes(v, heap).unwrap_or(0), growth);
     with_piece(v, heap, |piece, ascii| {
         if text_bytes(v, heap).is_none() {
-            make_room(buf, piece.len());
+            make_room(buf, piece.len(), growth);
         }
         unsafe {
             let into = (&mut *buf.get()).as_mut_vec();
@@ -354,11 +378,12 @@ fn tip_of(text: &HeapStr) -> Option<Appendable> {
 fn append_to_tip(parts: &[VmValue], total: usize, heap: &mut Heap) -> Option<VmValue> {
     let (&first, rest) = parts.split_first()?;
     let text = text_of(first, heap)?;
-    let buf = tip_of(text)?;
+    let mut buf = tip_of(text)?;
     let mut ascii = text.is_ascii();
-    make_room(&buf, total - text.byte_len());
+    let growth = Growth::KeepingTheOldText;
+    make_room(&mut buf, total - text.byte_len(), growth);
     for &v in rest {
-        ascii &= push_piece(&buf, v, heap);
+        ascii &= push_piece(&mut buf, v, heap, growth);
     }
     Some(heap.alloc_str_view(appendable_text(buf, ascii)))
 }
@@ -438,9 +463,10 @@ fn append_growing(
         return Err(too_long());
     }
     let grown = match tip_of(text) {
-        Some(buf) => {
+        Some(mut buf) => {
             let ascii = text.is_ascii();
-            let ascii = push_piece(&buf, piece, heap) && ascii;
+            let growth = Growth::ReplacingTheOldText;
+            let ascii = push_piece(&mut buf, piece, heap, growth) && ascii;
             appendable_text(buf, ascii)
         }
         None => {

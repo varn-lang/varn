@@ -69,12 +69,8 @@ impl NativeCtx for ExecCtx {
         self.heap.str_shared(v)
     }
 
-    fn text_arg<'a>(
-        &self,
-        arg: &'a VmValue,
-        slot: &'a mut vn_types::TextSlot,
-    ) -> Option<vn_types::TextArg<'a>> {
-        self.heap.text_arg(arg, slot)
+    fn text_arg<'a>(&self, arg: &'a VmValue) -> Option<vn_types::TextArg<'a>> {
+        self.heap.text_arg(arg)
     }
 
     fn str_sub(&mut self, base: &vn_types::TextArg<'_>, start: usize, len: usize) -> VmValue {
