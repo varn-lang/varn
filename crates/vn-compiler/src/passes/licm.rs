@@ -1,4 +1,5 @@
 use crate::ssa::ir::{BlockId, SsaFunc, Terminator};
+use rustc_hash::FxHashSet;
 use vn_tir::BackendTy;
 use vn_types::ssa::SsaOp;
 
@@ -94,6 +95,7 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
     let mut changed = false;
     loop {
         let mut moved_any = false;
+        let carried = carried_constants(func, &in_loop, &def_in_loop, &always_entered, facts);
         for (b, &is_in) in in_loop.iter().enumerate().take(n) {
             if !is_in || b == pre.0 as usize {
                 continue;
@@ -101,11 +103,11 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
             let mut i = 0;
             while i < func.blocks[b].insts.len() {
                 let inst = &func.blocks[b].insts[i];
-                let movable = hoistable(&inst.kind, facts)
-                    && (always_entered[b] || reads_any_operand(func, &inst.kind))
-                    && operands(&inst.kind)
-                        .iter()
-                        .all(|v| !def_in_loop[v.0 as usize]);
+                let movable = inst.dest.is_some_and(|d| carried.contains(&d.0))
+                    || leaves_loop(func, &inst.kind, always_entered[b], facts)
+                        && operands(&inst.kind)
+                            .iter()
+                            .all(|v| !def_in_loop[v.0 as usize]);
                 if movable {
                     let inst = func.blocks[b].insts.remove(i);
                     if let Some(d) = inst.dest {
@@ -131,6 +133,45 @@ struct LoopFacts {
     globals_stable: bool,
 
     memory_stable: bool,
+}
+
+fn leaves_loop(func: &SsaFunc, kind: &SsaOp, always_entered: bool, facts: LoopFacts) -> bool {
+    hoistable(kind, facts) && (always_entered || reads_any_operand(func, kind))
+}
+
+fn carried_constants(
+    func: &SsaFunc,
+    in_loop: &[bool],
+    def_in_loop: &[bool],
+    always_entered: &[bool],
+    facts: LoopFacts,
+) -> FxHashSet<u32> {
+    let looped = || {
+        func.blocks
+            .iter()
+            .enumerate()
+            .filter(|(b, _)| in_loop[*b])
+            .flat_map(|(b, block)| block.insts.iter().map(move |inst| (b, inst)))
+    };
+    let constants: FxHashSet<u32> = looped()
+        .filter(|(_, inst)| inst.kind.is_constant())
+        .filter_map(|(_, inst)| inst.dest.map(|d| d.0))
+        .collect();
+    let mut carried = FxHashSet::default();
+    for (b, inst) in looped() {
+        if !leaves_loop(func, &inst.kind, always_entered[b], facts) {
+            continue;
+        }
+        let inner: Vec<u32> = operands(&inst.kind)
+            .iter()
+            .map(|v| v.0)
+            .filter(|v| def_in_loop[*v as usize])
+            .collect();
+        if inner.iter().all(|v| constants.contains(v)) {
+            carried.extend(inner);
+        }
+    }
+    carried
 }
 
 fn always_entered(func: &SsaFunc, header: BlockId) -> Vec<bool> {
