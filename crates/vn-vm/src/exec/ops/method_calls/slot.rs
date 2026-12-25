@@ -97,7 +97,7 @@ impl ExecCtx {
         )
     }
 
-    fn dispatch_slot_method(
+    pub(super) fn dispatch_slot_method(
         &mut self,
         method_val: VmValue,
         owner: Option<Rc<ClassObj>>,
@@ -140,7 +140,7 @@ impl ExecCtx {
     }
 }
 
-fn slot_method(cls: &Rc<ClassObj>, slot: usize) -> Option<(VmValue, Option<Rc<ClassObj>>)> {
+pub(super) fn slot_method(cls: &Rc<ClassObj>, slot: usize) -> Option<(VmValue, Option<Rc<ClassObj>>)> {
     let vtable = cls.vtable.borrow();
     if slot >= vtable.len() {
         return None;
@@ -150,7 +150,7 @@ fn slot_method(cls: &Rc<ClassObj>, slot: usize) -> Option<(VmValue, Option<Rc<Cl
     Some((method, owner))
 }
 
-fn slot_out_of_range(cls: &Rc<ClassObj>, slot: usize) -> RuntimeError {
+pub(super) fn slot_out_of_range(cls: &Rc<ClassObj>, slot: usize) -> RuntimeError {
     RuntimeError::new(format!(
         "InvokeSlot: slot {slot} out of range for class '{}' (vtable len {})",
         cls.name,

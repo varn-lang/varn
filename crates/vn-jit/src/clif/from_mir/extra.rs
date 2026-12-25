@@ -6,7 +6,7 @@ mod modules;
 mod props;
 mod suspend;
 
-pub(super) use suspend::{fused_await_calls, spill};
+pub(super) use suspend::{fused_await_calls, spill, FusedAwait};
 
 use super::store::Out;
 use super::Ctx;

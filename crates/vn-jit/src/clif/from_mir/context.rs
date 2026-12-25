@@ -70,7 +70,7 @@ pub(super) struct Ctx<'a> {
 
     pub try_live: FxHashSet<ValueId>,
 
-    pub fused_awaits: FxHashMap<ValueId, (ValueId, Vec<ValueId>)>,
+    pub fused_awaits: FxHashMap<ValueId, super::extra::FusedAwait>,
 
     pub pure_try: std::cell::RefCell<PureTryState>,
 

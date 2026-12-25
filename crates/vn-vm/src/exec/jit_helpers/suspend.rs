@@ -55,23 +55,70 @@ pub(crate) extern "C" fn jit_await_call(
     out: *mut usize,
 ) -> usize {
     unsafe {
-        let ctx_ref = &mut *ctx;
         let window = std::slice::from_raw_parts(window, total);
-        let caller_depth = ctx_ref.frames.len();
-        ctx_ref.frames[caller_depth - 1].ip = resume_ip;
-        let dest = dest_reg as u16;
-        let step = ctx_ref.await_call(window[0], window, dest);
-        if let Ok(AwaitStep::Entered) = step
-            && let Some(entry) = mounted_entry(ctx_ref, caller_depth)
-        {
-            let top = &ctx_ref.frames[caller_depth];
-            out.write(std::rc::Rc::as_ptr(&top.closure) as usize);
-            out.add(1).write(top.base);
-            return entry;
-        }
-        settle_await(ctx_ref, step, caller_depth, dest, resume_ip);
-        0
+        enter_or_settle(&mut *ctx, dest_reg as u16, resume_ip, out, |ctx, dest| {
+            ctx.await_call(window, dest)
+        })
     }
+}
+
+#[vn_macros::jit_slow(field = "await_slot")]
+pub(crate) extern "C" fn jit_await_slot(
+    ctx: *mut ExecCtx,
+    slot: usize,
+    window: *const VmValue,
+    total: usize,
+    dest_reg: u32,
+    resume_ip: usize,
+    out: *mut usize,
+) -> usize {
+    unsafe {
+        let window = std::slice::from_raw_parts(window, total);
+        enter_or_settle(&mut *ctx, dest_reg as u16, resume_ip, out, |ctx, dest| {
+            ctx.await_slot(slot, window, dest)
+        })
+    }
+}
+
+#[vn_macros::jit_slow(field = "await_interface")]
+pub(crate) extern "C" fn jit_await_interface(
+    ctx: *mut ExecCtx,
+    selector: usize,
+    window: *const VmValue,
+    total: usize,
+    dest_reg: u32,
+    resume_ip: usize,
+    out: *mut usize,
+) -> usize {
+    unsafe {
+        let window = std::slice::from_raw_parts(window, total);
+        enter_or_settle(&mut *ctx, dest_reg as u16, resume_ip, out, |ctx, dest| {
+            ctx.await_interface(selector as u32, window, dest)
+        })
+    }
+}
+
+#[inline(always)]
+unsafe fn enter_or_settle(
+    ctx: &mut ExecCtx,
+    dest: u16,
+    resume_ip: usize,
+    out: *mut usize,
+    begin: impl FnOnce(&mut ExecCtx, u16) -> crate::error::VmResult<AwaitStep>,
+) -> usize {
+    let caller_depth = ctx.frames.len();
+    ctx.frames[caller_depth - 1].ip = resume_ip;
+    let step = begin(ctx, dest);
+    if let Ok(AwaitStep::Entered) = step
+        && let Some(entry) = mounted_entry(ctx, caller_depth)
+    {
+        let top = &ctx.frames[caller_depth];
+        unsafe { out.write(std::rc::Rc::as_ptr(&top.closure) as usize) };
+        unsafe { out.add(1).write(top.base) };
+        return entry;
+    }
+    unsafe { settle_await(ctx, step, caller_depth, dest, resume_ip) };
+    0
 }
 
 fn mounted_entry(ctx: &ExecCtx, caller_depth: usize) -> Option<usize> {

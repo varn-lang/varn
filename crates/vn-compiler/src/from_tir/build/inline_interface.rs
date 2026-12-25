@@ -25,7 +25,7 @@ impl<'m> Builder<'m> {
         args: &'a [TirArg],
         site: CallSite,
     ) -> Option<InterfacePlan<'a>> {
-        if self.mode == crate::from_tir::CompileMode::Debuggable || !self.inlining.is_empty() {
+        if self.mode == crate::from_tir::CompileMode::Debuggable || self.inlining.len() >= 4 {
             return None;
         }
         let exprs: Option<Vec<_>> = args
@@ -146,7 +146,9 @@ impl<'m> Builder<'m> {
                 continue;
             };
             let func = self.devirtualized_method(class, name)?;
-            if !self.method_inlinable(func, args, site) || self.gslot(&def.name).is_none() {
+            if self.inlining.iter().any(|frame| frame.func == func)
+                || !self.method_inlinable(func, args, site)
+                || self.gslot(&def.name).is_none() {
                 return None;
             }
             found.push(Implementor {

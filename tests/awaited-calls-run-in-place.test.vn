@@ -1,0 +1,137 @@
+import { describe, it, expect } from "std:test";
+import { Task } from "std:task";
+
+async function leaf(n: int): Task<int> {
+    if (n < 0) {
+        throw new RangeError("negative");
+    }
+    return n + 1;
+}
+
+async function waits(n: int): Task<int> {
+    await Task.yield();
+    return n * 2;
+}
+
+async function both(n: int): Task<int> {
+    const first = await leaf(n);
+    const second = await waits(first);
+    return first + second;
+}
+
+async function countdown(n: int): Task<int> {
+    if (n == 0) {
+        await Task.yield();
+        return 0;
+    }
+    return 1 + (await countdown(n - 1));
+}
+
+interface Store {
+    read(id: int): Task<int>;
+}
+
+class Memory implements Store {
+    private offset: int = 10;
+
+    async read(id: int): Task<int> {
+        return this.offset + id;
+    }
+}
+
+class Slow implements Store {
+    async read(id: int): Task<int> {
+        await Task.yield();
+        return await leaf(id);
+    }
+}
+
+class Service {
+    store: Store;
+
+    constructor(store: Store) {
+        this.store = store;
+    }
+
+    async load(id: int): Task<int> {
+        return (await this.store.read(id)) * 100;
+    }
+}
+
+class Base {
+    async name(): Task<str> {
+        return "base";
+    }
+}
+
+class Child extends Base {
+    override async name(): Task<str> {
+        return "child of " + (await super.name());
+    }
+}
+
+async function describeIt(value: Base): Task<str> {
+    return await value.name();
+}
+
+await describe("awaited calls", async () => {
+    await it("mix bodies that wait with bodies that do not", async () => {
+        let total = 0;
+        for (let i = 0; i < 200; i++) {
+            total = total + (await both(i));
+        }
+        expect(total).toBe(60300);
+    });
+
+    await it("throw where they are awaited", async () => {
+        let seen: str[] = [];
+        for (const n of [1, -1, 2]) {
+            try {
+                seen.push(`${await both(n)}`);
+            } catch (error: RangeError) {
+                seen.push(error.message);
+            }
+        }
+        expect(seen.join(",")).toBe("6,negative,9");
+    });
+
+    await it("recurse and wait at the bottom", async () => {
+        let total = 0;
+        for (let i = 0; i < 50; i++) {
+            total = total + (await countdown(40));
+        }
+        expect(total).toBe(2000);
+    });
+
+    await it("reach every implementation of an interface", async () => {
+        let total = 0;
+        const services = [new Service(new Memory()), new Service(new Slow())];
+        for (let i = 0; i < 100; i++) {
+            for (const service of services) {
+                total = total + (await service.load(i));
+            }
+        }
+        expect(total).toBe(1100000);
+    });
+
+    await it("dispatch overridden methods and super", async () => {
+        const names: str[] = [];
+        for (const value of [new Base(), new Child()]) {
+            names.push(await describeIt(value));
+        }
+        expect(names.join(",")).toBe("base,child of base");
+    });
+
+    await it("read and write captured variables", async () => {
+        let count = 0;
+        const bump = async (by: int): Task<int> => {
+            count = count + by;
+            await Task.yield();
+            return count;
+        };
+        for (let i = 0; i < 20; i++) {
+            expect(await bump(2)).toBe(count);
+        }
+        expect(count).toBe(40);
+    });
+});

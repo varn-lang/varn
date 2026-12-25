@@ -1,3 +1,4 @@
+mod awaited;
 mod ic;
 mod intrinsic;
 mod invoke;

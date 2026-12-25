@@ -6,7 +6,7 @@ use super::super::Ctx;
 use super::extra_shared::native;
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
-use vn_types::ssa::ValueId;
+use vn_types::ssa::{SsaOp, ValueId};
 
 pub(super) fn await_(
     b: &mut FunctionBuilder,
@@ -24,12 +24,22 @@ pub(super) fn await_(
     let dv = b.ins().iconst(types::I64, i64::from(ctx.mir.reg(d)));
     let rv = b.ins().iconst(types::I64, i64::from(resume_ip));
     match ctx.fused_awaits.get(&operand) {
-        Some((callee, args)) => {
-            let callee_v = load_value(b, ctx, values, *callee)?;
-            let window = super::super::call::boxed_window(b, ctx, values, callee_v, args)?;
+        Some(FusedAwait { head, args, target }) => {
+            let head_v = boxed_value(b, ctx, values, *head)?;
+            let window = super::super::call::boxed_window(b, ctx, values, head_v, args)?;
             let total = b.ins().iconst(types::I64, (args.len() + 1) as i64);
             let out = super::super::call::entry_out_slot(b);
-            let entry = call_helper(b, ctx.cc, h.await_call, &[ectx, window, total, dv, rv, out]);
+            let (helper, member) = match target {
+                AwaitTarget::Callee => (h.await_call, None),
+                AwaitTarget::Slot(slot) => (h.await_slot, Some(i64::from(*slot))),
+                AwaitTarget::Selector(selector) => {
+                    (h.await_interface, Some(i64::from(*selector)))
+                }
+            };
+            let mut argv = vec![ectx];
+            argv.extend(member.map(|m| b.ins().iconst(types::I64, m)));
+            argv.extend([window, total, dv, rv, out]);
+            let entry = call_helper(b, ctx.cc, helper, &argv);
             let entered = b.create_block();
             let declined = b.create_block();
             let merge = b.create_block();
@@ -57,25 +67,55 @@ pub(super) fn await_(
     Ok(Some(Some(Out::Boxed(home_load(b, ctx, ctx.mir.reg(d))?))))
 }
 
+pub(in crate::clif::from_mir) enum AwaitTarget {
+    Callee,
+    Slot(u16),
+    Selector(u32),
+}
+
+pub(in crate::clif::from_mir) struct FusedAwait {
+    head: ValueId,
+    args: Vec<ValueId>,
+    target: AwaitTarget,
+}
+
+fn awaitable(op: &SsaOp) -> Option<FusedAwait> {
+    let (head, args, target) = if let SsaOp::Call { callee, args, .. }
+    | SsaOp::CallDirect { callee, args, .. } = op
+    {
+        (callee, args, AwaitTarget::Callee)
+    } else if let SsaOp::InvokeSlot { recv, slot, args } = op {
+        (recv, args, AwaitTarget::Slot(*slot))
+    } else if let SsaOp::InterfaceInvoke {
+        recv,
+        selector,
+        args,
+    } = op
+    {
+        (recv, args, AwaitTarget::Selector(*selector))
+    } else {
+        return None;
+    };
+    Some(FusedAwait {
+        head: *head,
+        args: args.clone(),
+        target,
+    })
+}
+
 pub(in crate::clif::from_mir) fn fused_await_calls(
     mir: &vn_types::mir::MirProto,
     try_live: &rustc_hash::FxHashSet<ValueId>,
-) -> rustc_hash::FxHashMap<ValueId, (ValueId, Vec<ValueId>)> {
+) -> rustc_hash::FxHashMap<ValueId, FusedAwait> {
     let mut fused = rustc_hash::FxHashMap::default();
     for blk in &mir.blocks {
         for pair in blk.insts.windows(2) {
-            let (
-                Some(
-                    vn_types::ssa::SsaOp::Call { callee, args, .. }
-                    | vn_types::ssa::SsaOp::CallDirect { callee, args, .. },
-                ),
-                Some(d),
-            ) = (pair[0].op.source(), pair[0].dest)
+            let (Some(call), Some(d)) = (pair[0].op.source().and_then(awaitable), pair[0].dest)
             else {
                 continue;
             };
             let (
-                Some(vn_types::ssa::SsaOp::Await { operand }),
+                Some(SsaOp::Await { operand }),
                 Some(vn_types::mir::MirResume { live, .. }),
             ) = (pair[1].op.source(), &pair[1].resume)
             else {
@@ -84,9 +124,9 @@ pub(in crate::clif::from_mir) fn fused_await_calls(
             if *operand == d
                 && !live.contains(&d)
                 && !try_live.contains(&d)
-                && super::super::store::is_heap(mir.value_ty(*callee))
+                && super::super::store::is_heap(mir.value_ty(call.head))
             {
-                fused.insert(d, (*callee, args.clone()));
+                fused.insert(d, call);
             }
         }
     }

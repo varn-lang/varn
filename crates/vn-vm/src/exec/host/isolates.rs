@@ -53,44 +53,6 @@ impl ExecCtx {
         self.run_prepared(prepared)
     }
 
-    pub(crate) fn await_call(
-        &mut self,
-        callee: VmValue,
-        window: &[VmValue],
-        dest: u16,
-    ) -> crate::error::VmResult<crate::exec::ctx_tasks::AwaitStep> {
-        self.stage.clear();
-        self.stage.extend_from_slice(window);
-        let prepared = match self.prepare_call(callee, window.len()) {
-            Ok(p) => p,
-            Err(e) => {
-                self.stage.clear();
-                return Err(e);
-            }
-        };
-        let value = match prepared {
-            PreparedCall::Async(task) => {
-                self.stage.clear();
-                if self.call_depth() >= crate::frame::MAX_CALL_DEPTH {
-                    return Err(crate::frame::call_depth_exceeded());
-                }
-                crate::exec::scheduler::mount(self, &task, dest);
-                return Ok(crate::exec::ctx_tasks::AwaitStep::Entered);
-            }
-            PreparedCall::Frame(_)
-            | PreparedCall::Constructor(..)
-            | PreparedCall::NativeImmediate(..)
-            | PreparedCall::RawNativeImmediate(..)
-            | PreparedCall::NativeConstructor(..)
-            | PreparedCall::PushValue(_)
-            | PreparedCall::Generator { .. } => match self.run_prepared(prepared)? {
-                Invoked::Value(v) => v,
-                Invoked::Pushed(depth) => self.run_until(depth)?,
-            },
-        };
-        self.begin_await(value, dest)
-    }
-
     fn run_prepared(&mut self, prepared: PreparedCall) -> crate::error::VmResult<Invoked> {
         let res = match prepared {
             PreparedCall::NativeImmediate(f, mask, arg_count) => self

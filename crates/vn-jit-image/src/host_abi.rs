@@ -175,6 +175,8 @@ pub struct JitHelpers {
     pub array_push: usize,
     pub assert_not_null: usize,
     pub await_call: usize,
+    pub await_slot: usize,
+    pub await_interface: usize,
     pub await_helper: usize,
     pub generator_enter: usize,
     pub generator_leave: usize,
