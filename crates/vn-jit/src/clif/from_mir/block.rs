@@ -80,7 +80,10 @@ pub(super) fn lower_block(
             if !polls(*then_blk) && !polls(*else_blk)
     ));
     for inst in &blk.insts {
-        if inst.def().is_some_and(|d| ctx.fused_awaits.contains_key(&d)) {
+        if inst
+            .def()
+            .is_some_and(|d| ctx.fused_awaits.contains_key(&d))
+        {
             continue;
         }
         if matches!(inst.op.source(), Some(vn_types::ssa::SsaOp::CatchParam)) {

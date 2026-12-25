@@ -105,9 +105,13 @@ impl ExecCtx {
         for state in &scope.gens {
             state.trace(&mut |v| value(&mut roots, v));
         }
-        for &frozen in &scope.frozen {
-            let st: &super::scheduler::Frozen = unsafe { &*frozen };
-            st.trace(&mut |v| value(&mut roots, v));
+        for &suspended in &scope.suspended {
+            match unsafe { &*suspended } {
+                super::scheduler::Suspended::Held(ctx, _) => ctx.local_roots(&mut roots),
+                super::scheduler::Suspended::Frozen(frozen) => {
+                    frozen.trace(&mut |v| value(&mut roots, v));
+                }
+            }
         }
         self.local_roots(&mut roots);
         roots.extend_from_slice(self.heap.cells.native_roots());

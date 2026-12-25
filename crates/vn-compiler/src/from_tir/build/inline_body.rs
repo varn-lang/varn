@@ -87,7 +87,9 @@ impl<'m> Builder<'m> {
     pub(super) fn closure_inlinable(&self, f: FnId, arity: usize) -> bool {
         self.mode != crate::from_tir::CompileMode::Debuggable
             && self.tir.function(f).is_some_and(|tf| {
-                !tf.has_this && tf.params.len() == arity && body_inlinable(tf, CallSite::Called, false, true)
+                !tf.has_this
+                    && tf.params.len() == arity
+                    && body_inlinable(tf, CallSite::Called, false, true)
             })
     }
 

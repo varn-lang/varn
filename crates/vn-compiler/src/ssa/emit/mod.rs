@@ -224,7 +224,7 @@ pub(crate) fn emit_function_meta(
         Vec::new()
     };
     let suspend_live = if f.is_async {
-        suspend_live_table(&ssa, &reg, &inst_next, nparams)
+        super::suspend::suspend_live_regs(&ssa, &reg, &inst_next, nparams)
     } else {
         Vec::new()
     };
@@ -284,18 +284,6 @@ pub(crate) fn emit_function_meta(
         param_contract: None,
         param_types: std::cell::OnceCell::new(),
     })
-}
-
-fn suspend_live_table(
-    ssa: &SsaFunc,
-    reg: &[u8],
-    inst_next: &[Vec<usize>],
-    nparams: usize,
-) -> Vec<vn_types::chunk::SuspendLive> {
-    super::suspend::suspend_live_regs(ssa, reg, inst_next, nparams)
-        .into_iter()
-        .map(|(resume_ip, regs)| vn_types::chunk::SuspendLive { resume_ip, regs })
-        .collect()
 }
 
 fn emit_inst(

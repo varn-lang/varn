@@ -155,12 +155,7 @@ pub fn closure_body_inlinable(tf: &TirFunction, site: CallSite) -> bool {
     inlinable_with(tf, site, false, true)
 }
 
-fn inlinable_with(
-    tf: &TirFunction,
-    site: CallSite,
-    force: bool,
-    upvalues_allowed: bool,
-) -> bool {
+fn inlinable_with(tf: &TirFunction, site: CallSite, force: bool, upvalues_allowed: bool) -> bool {
     if !site.runs_in_place(tf) || tf.is_generator || tf.has_rest {
         return false;
     }

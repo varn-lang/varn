@@ -1,6 +1,9 @@
 use super::emit::var_reg;
 use super::ir::{SsaFunc, SsaVar};
+use super::ir::{Terminator, Value};
 use super::liveness::Liveness;
+use vn_tir::BackendTy;
+use vn_types::chunk::SuspendLive;
 use vn_types::ssa::SsaOp;
 
 pub fn suspend_live_regs(
@@ -8,7 +11,7 @@ pub fn suspend_live_regs(
     reg: &[u8],
     inst_next: &[Vec<usize>],
     nparams: usize,
-) -> Vec<(u32, Vec<u16>)> {
+) -> Vec<SuspendLive> {
     let lv = Liveness::analyze(ssa);
     let homes = captured_home_regs(ssa, nparams);
     let mut table = Vec::new();
@@ -47,11 +50,34 @@ pub fn suspend_live_regs(
             }
             regs.sort_unstable();
             regs.dedup();
-            table.push((resume_ip, regs));
+            table.push(SuspendLive {
+                resume_ip,
+                regs,
+                returns_awaited: i + 1 == block.insts.len()
+                    && returns_awaited(ssa, &block.term, inst.dest),
+            });
         }
     }
-    table.sort_by_key(|(ip, _)| *ip);
+    table.sort_by_key(|at| at.resume_ip);
     table
+}
+
+fn returns_awaited(ssa: &SsaFunc, after: &Terminator, awaited: Option<Value>) -> bool {
+    let (Terminator::Jump { target, .. }, Some(awaited)) = (after, awaited) else {
+        return false;
+    };
+    let rest = &ssa.blocks[target.0 as usize];
+    if !rest.insts.is_empty() || !rest.params.is_empty() {
+        return false;
+    }
+    match &rest.term {
+        Terminator::Return(Some(value)) => *value == awaited,
+        Terminator::Return(None) => ssa.value_ty(awaited) == BackendTy::Void,
+        Terminator::Jump { .. }
+        | Terminator::Branch { .. }
+        | Terminator::Throw(_)
+        | Terminator::Unreachable => false,
+    }
 }
 
 pub(crate) fn captured_home_regs(ssa: &SsaFunc, nparams: usize) -> Vec<u16> {

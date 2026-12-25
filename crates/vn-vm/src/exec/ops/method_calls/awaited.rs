@@ -66,8 +66,7 @@ impl ExecCtx {
                 let depth = self.frames.len();
                 let callee = self.interface_get(receiver, selector)?;
                 let args = MethodArgs::Boxed(&window[1..]);
-                let outcome =
-                    self.finish_generic_method_call(callee, receiver, args, depth - 1)?;
+                let outcome = self.finish_generic_method_call(callee, receiver, args, depth - 1)?;
                 self.await_outcome(outcome, depth, dest)
             }
         }

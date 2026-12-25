@@ -5,7 +5,7 @@ use std::sync::Arc;
 use vn_types::{HostPromise, WakeQueue, WakeToken};
 
 use super::queue::TaskQueue;
-use super::suspend::Frozen;
+use super::suspend::Suspended;
 use crate::exec::ctx::ExecCtx;
 use crate::task::{LazyTask, TaskCell};
 
@@ -110,7 +110,7 @@ impl Drop for PumpGuard {
 
 pub(crate) struct GcScope {
     pub(crate) owners: Vec<*mut ExecCtx>,
-    pub(crate) frozen: Vec<*mut Frozen>,
+    pub(crate) suspended: Vec<*const Suspended>,
     pub(crate) cells: Vec<Rc<TaskCell>>,
     pub(crate) lazies: Vec<Rc<LazyTask>>,
     pub(crate) gens: Vec<Rc<crate::generator::GenState>>,
@@ -129,7 +129,7 @@ pub(crate) fn gc_scope(me: &ExecCtx) -> GcScope {
     }
     let mut scope = GcScope {
         owners,
-        frozen: roots.frozen,
+        suspended: roots.suspended,
         cells,
         lazies: roots.lazies,
         gens: roots.gens,

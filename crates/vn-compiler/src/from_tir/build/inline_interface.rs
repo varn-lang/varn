@@ -148,7 +148,8 @@ impl<'m> Builder<'m> {
             let func = self.devirtualized_method(class, name)?;
             if self.inlining.iter().any(|frame| frame.func == func)
                 || !self.method_inlinable(func, args, site)
-                || self.gslot(&def.name).is_none() {
+                || self.gslot(&def.name).is_none()
+            {
                 return None;
             }
             found.push(Implementor {

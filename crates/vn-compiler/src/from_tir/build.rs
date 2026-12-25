@@ -129,9 +129,7 @@ impl<'m> Builder<'m> {
 
             TirExprKind::Assign { target, value } => self.lower_assign_expr(target, value),
 
-            TirExprKind::Await { future } => {
-                self.lower_await(future, ty)
-            }
+            TirExprKind::Await { future } => self.lower_await(future, ty),
             TirExprKind::Yield { value, .. } => {
                 let v = match value {
                     Some(e) => self.lower_expr(e)?,

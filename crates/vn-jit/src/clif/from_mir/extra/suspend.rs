@@ -32,9 +32,7 @@ pub(super) fn await_(
             let (helper, member) = match target {
                 AwaitTarget::Callee => (h.await_call, None),
                 AwaitTarget::Slot(slot) => (h.await_slot, Some(i64::from(*slot))),
-                AwaitTarget::Selector(selector) => {
-                    (h.await_interface, Some(i64::from(*selector)))
-                }
+                AwaitTarget::Selector(selector) => (h.await_interface, Some(i64::from(*selector))),
             };
             let mut argv = vec![ectx];
             argv.extend(member.map(|m| b.ins().iconst(types::I64, m)));
@@ -80,22 +78,21 @@ pub(in crate::clif::from_mir) struct FusedAwait {
 }
 
 fn awaitable(op: &SsaOp) -> Option<FusedAwait> {
-    let (head, args, target) = if let SsaOp::Call { callee, args, .. }
-    | SsaOp::CallDirect { callee, args, .. } = op
-    {
-        (callee, args, AwaitTarget::Callee)
-    } else if let SsaOp::InvokeSlot { recv, slot, args } = op {
-        (recv, args, AwaitTarget::Slot(*slot))
-    } else if let SsaOp::InterfaceInvoke {
-        recv,
-        selector,
-        args,
-    } = op
-    {
-        (recv, args, AwaitTarget::Selector(*selector))
-    } else {
-        return None;
-    };
+    let (head, args, target) =
+        if let SsaOp::Call { callee, args, .. } | SsaOp::CallDirect { callee, args, .. } = op {
+            (callee, args, AwaitTarget::Callee)
+        } else if let SsaOp::InvokeSlot { recv, slot, args } = op {
+            (recv, args, AwaitTarget::Slot(*slot))
+        } else if let SsaOp::InterfaceInvoke {
+            recv,
+            selector,
+            args,
+        } = op
+        {
+            (recv, args, AwaitTarget::Selector(*selector))
+        } else {
+            return None;
+        };
     Some(FusedAwait {
         head: *head,
         args: args.clone(),
@@ -114,10 +111,8 @@ pub(in crate::clif::from_mir) fn fused_await_calls(
             else {
                 continue;
             };
-            let (
-                Some(SsaOp::Await { operand }),
-                Some(vn_types::mir::MirResume { live, .. }),
-            ) = (pair[1].op.source(), &pair[1].resume)
+            let (Some(SsaOp::Await { operand }), Some(vn_types::mir::MirResume { live, .. })) =
+                (pair[1].op.source(), &pair[1].resume)
             else {
                 continue;
             };

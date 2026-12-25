@@ -140,7 +140,10 @@ impl ExecCtx {
     }
 }
 
-pub(super) fn slot_method(cls: &Rc<ClassObj>, slot: usize) -> Option<(VmValue, Option<Rc<ClassObj>>)> {
+pub(super) fn slot_method(
+    cls: &Rc<ClassObj>,
+    slot: usize,
+) -> Option<(VmValue, Option<Rc<ClassObj>>)> {
     let vtable = cls.vtable.borrow();
     if slot >= vtable.len() {
         return None;

@@ -3,12 +3,13 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use super::pumps::Pump;
-use super::suspend::Frozen;
+use super::suspend::{Frozen, Suspended};
 use crate::exec::ctx::ExecCtx;
 use crate::generator::GenState;
 use crate::task::{Cancel, Inbox, LazyTask, TaskCell};
 
 const SPARE_CTX_LIMIT: usize = 8;
+const HELD_TASKS: usize = 64;
 const NESTED_RUNS: usize = 64;
 
 pub(crate) enum Delivery {
@@ -19,7 +20,7 @@ pub(crate) enum Delivery {
 
 pub(crate) enum Start {
     Fresh(Rc<LazyTask>),
-    Resume(Box<Frozen>, Delivery),
+    Resume(Suspended, Delivery),
     Step(Rc<GenState>),
 }
 
@@ -32,7 +33,7 @@ pub(crate) struct ReadyTask {
 struct ParkedTask {
     output: Rc<TaskCell>,
     waiting_on: Rc<TaskCell>,
-    frozen: Box<Frozen>,
+    held: Suspended,
     step: Option<Rc<GenState>>,
 }
 
@@ -88,6 +89,7 @@ struct Local {
     spare: Vec<Box<ExecCtx>>,
     #[allow(clippy::vec_box)]
     shells: Vec<Box<Frozen>>,
+    held: usize,
 }
 
 #[derive(Default)]
@@ -107,7 +109,7 @@ fn token(index: u32, generation: u32) -> u64 {
 }
 
 pub(crate) struct QueueRoots {
-    pub(crate) frozen: Vec<*mut Frozen>,
+    pub(crate) suspended: Vec<*const Suspended>,
     pub(crate) cells: Vec<Rc<TaskCell>>,
     pub(crate) lazies: Vec<Rc<LazyTask>>,
     pub(crate) gens: Vec<Rc<GenState>>,
@@ -164,6 +166,17 @@ impl TaskQueue {
         self.pumps.borrow().len() < NESTED_RUNS
     }
 
+    pub(crate) fn may_hold(&self) -> bool {
+        let mut local = self.local.borrow_mut();
+        let room = local.held < HELD_TASKS;
+        local.held += usize::from(room);
+        room
+    }
+
+    pub(crate) fn let_go(&self) {
+        self.local.borrow_mut().held -= 1;
+    }
+
     pub(crate) fn take_spare(&self) -> Option<Box<ExecCtx>> {
         self.local.borrow_mut().spare.pop()
     }
@@ -198,13 +211,13 @@ impl TaskQueue {
         &self,
         output: Rc<TaskCell>,
         waiting_on: Rc<TaskCell>,
-        frozen: Box<Frozen>,
+        held: Suspended,
         step: Option<Rc<GenState>>,
     ) {
         let (index, generation) = self.local.borrow_mut().parked.insert(ParkedTask {
             output: Rc::clone(&output),
             waiting_on: Rc::clone(&waiting_on),
-            frozen,
+            held,
             step,
         });
         let token = token(index, generation);
@@ -227,11 +240,11 @@ impl TaskQueue {
             } else if parked.output.cancel() == Cancel::Asked {
                 Delivery::Cancelled
             } else {
-                self.park(parked.output, parked.waiting_on, parked.frozen, parked.step);
+                self.park(parked.output, parked.waiting_on, parked.held, parked.step);
                 continue;
             };
             self.push_ready(ReadyTask {
-                start: Start::Resume(parked.frozen, delivery),
+                start: Start::Resume(parked.held, delivery),
                 output: parked.output,
                 step: parked.step,
             });
@@ -242,7 +255,7 @@ impl TaskQueue {
         let mut guard = self.local.borrow_mut();
         let local = &mut *guard;
         let mut roots = QueueRoots {
-            frozen: Vec::new(),
+            suspended: Vec::new(),
             cells: Vec::new(),
             lazies: Vec::new(),
             gens: Vec::new(),
@@ -255,8 +268,8 @@ impl TaskQueue {
             match &mut ready.start {
                 Start::Fresh(lazy) => roots.lazies.push(Rc::clone(lazy)),
                 Start::Step(state) => roots.gens.push(Rc::clone(state)),
-                Start::Resume(frozen, delivery) => {
-                    roots.frozen.push(&mut **frozen as *mut Frozen);
+                Start::Resume(held, delivery) => {
+                    roots.suspended.push(held);
                     if let Delivery::Settled(cell) = delivery {
                         roots.cells.push(Rc::clone(cell));
                     }
@@ -265,7 +278,7 @@ impl TaskQueue {
         }
         for cell in local.parked.cells.iter_mut() {
             if let Some(parked) = cell.task.as_mut() {
-                roots.frozen.push(&mut *parked.frozen as *mut Frozen);
+                roots.suspended.push(&parked.held);
                 roots.cells.push(Rc::clone(&parked.output));
                 roots.cells.push(Rc::clone(&parked.waiting_on));
                 if let Some(step) = &parked.step {

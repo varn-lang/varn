@@ -2,6 +2,7 @@
 pub struct SuspendLive {
     pub resume_ip: u32,
     pub regs: Vec<u16>,
+    pub returns_awaited: bool,
 }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]

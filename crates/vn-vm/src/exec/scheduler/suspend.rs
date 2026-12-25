@@ -1,10 +1,13 @@
+use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
 use crate::closure::VmUpvalue;
 use crate::exec::ctx::ExecCtx;
 use crate::frame::{CallFrame, TryHandler};
 use crate::frame_store::{FrameStore, SlotAddr};
+use crate::task::TaskCell;
 use crate::value::VmValue;
+use vn_types::chunk::SuspendLive;
 use vn_types::register_meta::SlotClass;
 
 pub(crate) struct Frozen {
@@ -15,6 +18,11 @@ pub(crate) struct Frozen {
     pub(crate) dest_reg: u16,
     jit_error_flag: u64,
     jit_native_result: VmValue,
+}
+
+pub(crate) enum Suspended {
+    Held(Box<ExecCtx>, u16),
+    Frozen(Box<Frozen>),
 }
 
 impl Default for Frozen {
@@ -48,15 +56,41 @@ impl Frozen {
     }
 }
 
+fn resume_point(frame: &CallFrame) -> Option<&SuspendLive> {
+    let table = &frame.closure().proto.suspend_live;
+    let ip = u32::try_from(frame.ip).ok()?;
+    let at = table.binary_search_by_key(&ip, |e| e.resume_ip).ok()?;
+    Some(&table[at])
+}
+
+fn leave_returning_frames(ctx: &mut ExecCtx, dest_reg: u16) -> u16 {
+    let mut dest_reg = dest_reg;
+    while ctx.frames.len() > 1 {
+        let depth = ctx.frames.len();
+        let returns = ctx.frames.last().is_some_and(|frame| {
+            frame.awaited && resume_point(frame).is_some_and(|at| at.returns_awaited)
+        });
+        if !returns
+            || ctx
+                .try_handlers
+                .last()
+                .is_some_and(|h| h.frame_depth >= depth)
+        {
+            break;
+        }
+        if let Some(frame) = ctx.frames.pop() {
+            dest_reg = frame.return_reg;
+            ctx.drop_frame_storage(frame.base);
+        }
+    }
+    dest_reg
+}
+
 fn release_dead_registers(ctx: &mut ExecCtx) {
     let Some(frame) = ctx.frames.last() else {
         return;
     };
-    let table = &frame.closure().proto.suspend_live;
-    let live = u32::try_from(frame.ip)
-        .ok()
-        .and_then(|ip| table.binary_search_by_key(&ip, |e| e.resume_ip).ok())
-        .map(|at| &table[at].regs);
+    let live = resume_point(frame).map(|at| &at.regs);
     let stats = &crate::profile::TASK_STATS;
     let Some(live) = live else {
         stats.prune_miss.fetch_add(1, Ordering::Relaxed);
@@ -77,11 +111,16 @@ fn release_dead_registers(ctx: &mut ExecCtx) {
     }
 }
 
-pub(crate) fn freeze(
-    ctx: &mut ExecCtx,
-    dest_reg: u16,
-    mut into: Box<Frozen>,
-) -> Result<Box<Frozen>, &'static str> {
+impl Suspended {
+    pub(crate) fn belongs_to(&mut self, output: &Rc<TaskCell>) {
+        match self {
+            Suspended::Held(ctx, _) => ctx.task_output = Some(Rc::clone(output)),
+            Suspended::Frozen(_) => {}
+        }
+    }
+}
+
+pub(crate) fn settle_wait(ctx: &mut ExecCtx, dest_reg: u16) -> Result<u16, &'static str> {
     if !ctx.modules.exports.is_empty()
         || !ctx.pending_constructors.is_empty()
         || !ctx.pending_setters.is_empty()
@@ -89,22 +128,36 @@ pub(crate) fn freeze(
         return Err("module or constructor state is live");
     }
     ctx.frames.settle();
+    let dest_reg = leave_returning_frames(ctx, dest_reg);
     for (_, uv) in &ctx.open_upvalues {
         uv.close(&ctx.stack, &mut ctx.heap);
     }
     release_dead_registers(ctx);
+    Ok(dest_reg)
+}
+
+pub(crate) fn hold(mut ctx: Box<ExecCtx>, dest_reg: u16) -> Suspended {
+    ctx.stage.clear();
+    Suspended::Held(ctx, dest_reg)
+}
+
+pub(crate) fn reopen_upvalues(ctx: &mut ExecCtx) {
+    for (slot, uv) in &ctx.open_upvalues {
+        uv.reopen(*slot, &mut ctx.stack);
+    }
+}
+
+pub(crate) fn freeze(ctx: &mut ExecCtx, dest_reg: u16, mut into: Box<Frozen>) -> Suspended {
     into.exchange_stack(ctx);
     into.dest_reg = dest_reg;
     into.jit_error_flag = std::mem::replace(&mut ctx.jit.error_flag, 0);
     into.jit_native_result = std::mem::replace(&mut ctx.jit.native_result, VmValue::null());
-    Ok(into)
+    Suspended::Frozen(into)
 }
 
 pub(crate) fn thaw(ctx: &mut ExecCtx, frozen: &mut Frozen) {
     frozen.exchange_stack(ctx);
-    for (slot, uv) in &ctx.open_upvalues {
-        uv.reopen(*slot, &mut ctx.stack);
-    }
+    reopen_upvalues(ctx);
     ctx.jit.error_flag = std::mem::replace(&mut frozen.jit_error_flag, 0);
     ctx.jit.native_result = std::mem::replace(&mut frozen.jit_native_result, VmValue::null());
 }
