@@ -211,7 +211,7 @@ impl<'r> super::super::Binder<'r> {
                         self.resolve_type(&t.alias)
                     } else {
                         Type::named_with_origin(
-                            t_id_rc.clone(),
+                            self.type_name_of(t.id, t.ast_id),
                             Some(Arc::from(self.source_file.as_ref())),
                             &mut *std::sync::Arc::make_mut(&mut self.ty_table),
                         )

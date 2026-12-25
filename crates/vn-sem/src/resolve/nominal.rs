@@ -2,10 +2,7 @@ use crate::types::{CheckerTyTable, Type, TypeContext};
 use vn_core::ast::TypeNode;
 use vn_core::TypeKind;
 
-const MAX_ALIAS_EXPANSION: usize = 64;
-
 use super::aliases::try_stdlib_generic_alias;
-use super::contexts::AliasSubstitutionContext;
 use super::names::written_name;
 use super::resolve_type_node;
 
@@ -29,29 +26,15 @@ pub(super) fn resolve_generic_type(
         .map(|m| resolve_type_node(m, ctx, table))
         .collect();
 
-    if let Some(member) = super::qualified::qualified_type(&written.segments, ctx, table) {
+    if let Some(alias) = super::declared_alias(&written.segments, ctx, table) {
+        return alias.expand(&resolved_args, ctx, table);
+    }
+    if let Some(member) = super::qualified_type(&written.segments, ctx, table) {
         if let TypeKind::Named(declared, origin) = table.get(member.0) {
-            return Type::generic_atom(declared, resolved_args, origin, table);
+            let args = complete_qualified(&written.segments, &resolved_args, ctx, table);
+            return Type::generic_atom(declared, args, origin, table);
         }
         return member;
-    }
-
-    if let Some((params, alias_node)) = ctx.and_then(|c| c.get_alias_node(&name_str))
-        && !params.is_empty()
-    {
-        let args = complete_arguments(&name_str, &resolved_args, ctx, table);
-        if args.len() != params.len() {
-            return Type::Error;
-        }
-        if ctx.map_or(0, |c| c.alias_expansion_depth()) >= MAX_ALIAS_EXPANSION {
-            return Type::Error;
-        }
-        let alias_ctx = AliasSubstitutionContext {
-            inner: ctx,
-            params,
-            args,
-        };
-        return resolve_type_node(&alias_node, Some(&alias_ctx), table);
     }
 
     if let Some(ty) = try_stdlib_generic_alias(&name_str, &resolved_args, ctx, table) {
@@ -59,6 +42,13 @@ pub(super) fn resolve_generic_type(
     }
 
     let origin = nominal_origin(&name_str, ctx, table);
+    let name = match ctx
+        .and_then(|c| c.resolve_symbol(&name_str))
+        .map(|declared| table.get(declared.0))
+    {
+        Some(TypeKind::Named(declared, home)) if home == origin => declared,
+        Some(_) | None => name,
+    };
     let args = complete_arguments(&name_str, &resolved_args, ctx, table);
     Type::generic_atom(name, args, origin, table)
 }
@@ -69,24 +59,20 @@ pub fn complete_arguments(
     ctx: Option<&dyn TypeContext>,
     table: &mut CheckerTyTable,
 ) -> Vec<Type> {
-    let Some(defaults) = ctx.and_then(|c| c.generic_defaults(name)) else {
+    let Some(defaults) = ctx.and_then(|c| super::declared::accepted_by(name, c)) else {
         return given.to_vec();
     };
-    let mut mapping: rustc_hash::FxHashMap<vn_core::Atom, Type> = defaults
-        .iter()
-        .map(|(param, _)| *param)
-        .zip(given.iter().copied())
-        .collect();
-    let mut args = given.to_vec();
-    for (param, default) in defaults.into_iter().skip(given.len()) {
-        let Some(default) = default else {
-            return given.to_vec();
-        };
-        let filled = default.map_generics(&mapping, table);
-        mapping.insert(param, filled);
-        args.push(filled);
-    }
-    args
+    super::declared::complete_with(&defaults, given, table)
+}
+
+fn complete_qualified(
+    segments: &[std::sync::Arc<str>],
+    given: &[Type],
+    ctx: Option<&dyn TypeContext>,
+    table: &mut CheckerTyTable,
+) -> Vec<Type> {
+    let accepted = super::declared_type_params(segments, ctx, table).unwrap_or_default();
+    super::declared::complete_with(&accepted, given, table)
 }
 
 pub fn nominal_origin(
@@ -100,9 +86,9 @@ pub fn nominal_origin(
     if ctx
         .and_then(|c| c.symbol_kind(name_str))
         .is_some_and(|k| !k.denotes_type())
-        && let Some(core) = core_type_origin(name_str, ctx)
+        && let Some(core) = ctx.and_then(|c| core_type(name_str, c))
     {
-        return Some(core);
+        return core.origin_module;
     }
     ctx.and_then(|c| c.resolve_symbol(name_str))
         .and_then(|t| match table.get(t.0) {
@@ -124,13 +110,12 @@ pub fn nominal_origin(
         .or(source_origin)
 }
 
-fn core_type_origin(name_str: &str, ctx: Option<&dyn TypeContext>) -> Option<vn_core::Atom> {
-    let core = ctx?.resolver()?.core_exports();
-    let sym = core.symbols.get(name_str)?;
-    sym.kind
-        .denotes_type()
-        .then_some(sym.origin_module)
-        .flatten()
+pub(super) fn core_type(name: &str, ctx: &dyn TypeContext) -> Option<crate::symbol::Symbol> {
+    let core = ctx.resolver()?.core_exports();
+    core.symbols
+        .get(name)
+        .filter(|symbol| symbol.kind.denotes_type() && symbol.origin_module.is_some())
+        .cloned()
 }
 
 pub(super) fn resolve_named_type(
@@ -142,7 +127,13 @@ pub(super) fn resolve_named_type(
     use super::aliases::resolve_primitive;
     let written = written_name(path, ctx, interner, table);
     let name_str = written.text.clone();
-    if let Some(member) = super::qualified::qualified_type(&written.segments, ctx, table) {
+    if let Some(member) = super::qualified_type(&written.segments, ctx, table) {
+        if let TypeKind::Named(declared, origin) = table.get(member.0) {
+            let args = complete_qualified(&written.segments, &[], ctx, table);
+            if !args.is_empty() {
+                return Type::generic_atom(declared, args, origin, table);
+            }
+        }
         return member;
     }
     let prim = resolve_primitive(&name_str, ctx, table);
@@ -150,22 +141,8 @@ pub(super) fn resolve_named_type(
         return prim;
     }
 
-    if let Some((params, alias_node)) = ctx.and_then(|c| c.get_alias_node(&name_str)) {
-        if params.is_empty() {
-            return resolve_type_node(&alias_node, ctx, table);
-        }
-        let args = complete_arguments(&name_str, &[], ctx, table);
-        if args.len() == params.len() {
-            if ctx.map_or(0, |c| c.alias_expansion_depth()) >= MAX_ALIAS_EXPANSION {
-                return Type::Error;
-            }
-            let alias_ctx = AliasSubstitutionContext {
-                inner: ctx,
-                params,
-                args,
-            };
-            return resolve_type_node(&alias_node, Some(&alias_ctx), table);
-        }
+    if let Some(alias) = super::declared_alias(&written.segments, ctx, table) {
+        return alias.expand(&[], ctx, table);
     }
 
     if let Some(resolved) = ctx.and_then(|c| c.resolve_symbol(&name_str)) {

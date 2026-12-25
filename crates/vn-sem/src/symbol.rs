@@ -101,6 +101,8 @@ pub struct Symbol {
     pub original_name: Option<Atom>,
     #[serde(skip)]
     pub alias_node: Option<Box<TypeNode>>,
+    #[serde(skip)]
+    pub alias_scope: crate::scope::ScopeId,
     pub slot_idx: Option<usize>,
 
     #[serde(default)]
@@ -132,17 +134,37 @@ pub struct Symbol {
 }
 
 impl Symbol {
-    pub fn alias_signature(
+    pub fn type_param_list(
         &self,
         interner: &vn_core::AtomInterner,
-    ) -> Option<(Vec<String>, TypeNode)> {
-        let node = self.alias_node.as_ref()?;
-        let params = self
-            .type_params
-            .iter()
-            .map(|s| interner.resolve(*s).to_string())
-            .collect();
-        Some((params, (**node).clone()))
+    ) -> Option<Vec<(Atom, Option<Type>)>> {
+        match self.kind {
+            SymbolKind::Class
+            | SymbolKind::Interface
+            | SymbolKind::TypeAlias
+            | SymbolKind::Enum => (!self.type_params.is_empty()).then(|| {
+                self.type_params
+                    .iter()
+                    .map(|param| Atom::of(interner.resolve(*param)))
+                    .zip(self.type_param_defaults.iter().copied())
+                    .collect()
+            }),
+            SymbolKind::Var
+            | SymbolKind::Let
+            | SymbolKind::Const
+            | SymbolKind::Function
+            | SymbolKind::Parameter
+            | SymbolKind::Property
+            | SymbolKind::Method
+            | SymbolKind::TypeParameter
+            | SymbolKind::Namespace
+            | SymbolKind::Extension
+            | SymbolKind::EnumMember => None,
+        }
+    }
+
+    pub fn is_generic_alias(&self) -> bool {
+        self.alias_node.is_some()
     }
 }
 
@@ -171,6 +193,7 @@ impl Symbol {
             re_export_path: Vec::new(),
             original_name: None,
             alias_node: None,
+            alias_scope: 0,
             slot_idx: None,
             intrinsic_wire: None,
             deprecated: None,

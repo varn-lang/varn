@@ -1,6 +1,7 @@
 mod aliases;
 mod compound;
 mod contexts;
+mod declared;
 mod functions;
 mod names;
 mod nominal;
@@ -15,7 +16,8 @@ use vn_core::TypeKind;
 
 pub use aliases::{expand_alias, resolve_primitive};
 
-pub use qualified::qualified_type;
+pub use declared::{complete_with, declared_alias, declared_type_params, params_of, TypeParamList};
+pub use qualified::{module_named, qualified_type};
 
 pub fn resolve_type_node(
     node: &TypeNode,

@@ -24,8 +24,8 @@ impl<'r> Checker<'r> {
                 }
                 seen.push(text.clone());
                 let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
-                let (_, body) = view.get_alias_node(&text)?;
-                self.alias_reaches(&body, target, bind, seen)
+                let body = view.alias_symbol(&text)?.alias_node.as_deref()?;
+                self.alias_reaches(body, target, bind, seen)
             }
             TypeKind::Union(members) => members
                 .iter()
@@ -120,7 +120,7 @@ impl<'r> Checker<'r> {
             return true;
         }
         let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
-        if view.resolve_symbol(&text).is_some() || view.get_alias_node(&text).is_some() {
+        if view.resolve_symbol(&text).is_some() || view.alias_symbol(&text).is_some() {
             return true;
         }
         let table = std::sync::Arc::make_mut(&mut self.ty_table);
@@ -129,7 +129,9 @@ impl<'r> Checker<'r> {
             .iter()
             .map(|segment| Arc::from(bind.interner.resolve(segment.name)))
             .collect();
-        if vn_sem::resolve::qualified_type(&segments, Some(&view), table).is_some() {
+        if vn_sem::resolve::qualified_type(&segments, Some(&view), table).is_some()
+            || vn_sem::resolve::declared_alias(&segments, Some(&view), table).is_some()
+        {
             return true;
         }
         let unknown = match path.simple() {

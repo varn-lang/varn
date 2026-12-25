@@ -271,7 +271,6 @@ impl<'r> super::Binder<'r> {
                             s.name = local;
                             s.line = line;
 
-                            s.alias_node = resolved.alias_node.clone();
                             s.original_name = Some(self.intern_local(&imported));
                             s.origin_module = s.origin_module.or(module_path_atom);
                             if let (Some(ty), Some(origin)) = (&mut s.ty, &s.origin_module) {

@@ -1,10 +1,10 @@
 use crate::types::{CheckerTyTable, Type, TypeContext};
-use vn_core::ast::TypeNode;
 
 pub(super) struct AliasSubstitutionContext<'a> {
     pub(super) inner: Option<&'a dyn TypeContext>,
     pub(super) params: Vec<String>,
     pub(super) args: Vec<Type>,
+    pub(super) depth: usize,
 }
 
 impl AliasSubstitutionContext<'_> {
@@ -15,7 +15,7 @@ impl AliasSubstitutionContext<'_> {
 
 impl TypeContext for AliasSubstitutionContext<'_> {
     fn alias_expansion_depth(&self) -> usize {
-        1 + self.inner.map_or(0, |c| c.alias_expansion_depth())
+        self.depth
     }
 
     fn is_type_parameter(&self, name: &str) -> bool {
@@ -49,6 +49,22 @@ impl TypeContext for AliasSubstitutionContext<'_> {
         self.inner.and_then(|c| c.generic_defaults(name))
     }
 
+    fn declared_symbol(&self, name: &str, origin: Option<&str>) -> Option<crate::symbol::Symbol> {
+        self.inner.and_then(|c| c.declared_symbol(name, origin))
+    }
+
+    fn at_scope(&self, scope: crate::scope::ScopeId) -> Box<dyn TypeContext + '_> {
+        match self.inner {
+            Some(inner) => inner.at_scope(scope),
+            None => Box::new(AliasSubstitutionContext {
+                inner: None,
+                params: Vec::new(),
+                args: Vec::new(),
+                depth: self.depth,
+            }),
+        }
+    }
+
     fn symbol_origin(&self, name: &str) -> Option<vn_core::Atom> {
         self.inner.and_then(|c| c.symbol_origin(name))
     }
@@ -73,7 +89,10 @@ impl TypeContext for AliasSubstitutionContext<'_> {
         self.inner.and_then(|c| c.source_file())
     }
 
-    fn get_alias_node(&self, name: &str) -> Option<(Vec<String>, TypeNode)> {
-        self.inner.and_then(|c| c.get_alias_node(name))
+    fn alias_symbol(&self, name: &str) -> Option<&crate::symbol::Symbol> {
+        if self.binds_type_param(name) {
+            return None;
+        }
+        self.inner.and_then(|c| c.alias_symbol(name))
     }
 }

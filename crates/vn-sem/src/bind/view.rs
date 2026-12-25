@@ -4,7 +4,6 @@ use crate::types::DeclKind;
 use crate::types::TypeContext;
 use crate::types::{ClassMemberInfo, Type};
 use std::sync::Arc;
-use vn_core::ast::TypeNode;
 
 pub struct BindView<'r> {
     pub bind: &'r BindResult,
@@ -160,30 +159,17 @@ impl TypeContext for BindView<'_> {
         let scope = self.bind.scopes.get(self.scope);
         let atom = self.bind.interner.get(name)?;
         let id = scope.resolve(atom, &self.bind.scopes)?;
-        let sym = self.bind.arena.get(id);
-        match sym.kind {
-            crate::symbol::SymbolKind::Class
-            | crate::symbol::SymbolKind::Interface
-            | crate::symbol::SymbolKind::TypeAlias => (!sym.type_params.is_empty()).then(|| {
-                sym.type_params
-                    .iter()
-                    .map(|param| vn_core::Atom::of(self.bind.interner.resolve(*param)))
-                    .zip(sym.type_param_defaults.iter().copied())
-                    .collect()
-            }),
-            crate::symbol::SymbolKind::Var
-            | crate::symbol::SymbolKind::Let
-            | crate::symbol::SymbolKind::Const
-            | crate::symbol::SymbolKind::Function
-            | crate::symbol::SymbolKind::Enum
-            | crate::symbol::SymbolKind::Parameter
-            | crate::symbol::SymbolKind::Property
-            | crate::symbol::SymbolKind::Method
-            | crate::symbol::SymbolKind::TypeParameter
-            | crate::symbol::SymbolKind::Namespace
-            | crate::symbol::SymbolKind::Extension
-            | crate::symbol::SymbolKind::EnumMember => None,
-        }
+        self.bind.arena.get(id).type_param_list(&self.bind.interner)
+    }
+
+    fn declared_symbol(&self, name: &str, origin: Option<&str>) -> Option<crate::symbol::Symbol> {
+        let owner = self.foreign(origin);
+        let bind = owner.as_deref().unwrap_or(self.bind);
+        Some(bind.arena.get(bind.type_symbol(name)?).clone())
+    }
+
+    fn at_scope(&self, scope: ScopeId) -> Box<dyn TypeContext + '_> {
+        Box::new(BindView::new(self.bind, self.resolver).at(scope))
     }
 
     fn symbol_origin(&self, name: &str) -> Option<vn_core::Atom> {
@@ -215,19 +201,11 @@ impl TypeContext for BindView<'_> {
         Some(self.bind.source_file.as_ref())
     }
 
-    fn get_alias_node(&self, name: &str) -> Option<(Vec<String>, TypeNode)> {
+    fn alias_symbol(&self, name: &str) -> Option<&crate::symbol::Symbol> {
         let scope = self.bind.scopes.get(self.scope);
         let atom = self.bind.interner.get(name)?;
         let id = scope.resolve(atom, &self.bind.scopes)?;
-        let sym = self.bind.arena.get(id);
-        let node = sym.alias_node.as_ref()?;
-        Some((
-            sym.type_params
-                .iter()
-                .map(|s| self.bind.interner.resolve(*s).to_string())
-                .collect(),
-            *node.clone(),
-        ))
+        Some(self.bind.arena.get(id)).filter(|symbol| symbol.is_generic_alias())
     }
 
     fn resolve_type_alias(&self, name: &str, origin: Option<&str>) -> Option<Type> {

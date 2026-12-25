@@ -1,8 +1,34 @@
 use super::Binder;
-use vn_core::ast::TypeNode;
+use vn_sem::scope::ScopeId;
 use vn_sem::types::{ClassMemberInfo, Type, TypeContext};
 
-impl TypeContext for Binder<'_> {
+pub(crate) struct ScopedTypes<'b, 'r> {
+    binder: &'b Binder<'r>,
+    scope: ScopeId,
+}
+
+impl<'r> std::ops::Deref for ScopedTypes<'_, 'r> {
+    type Target = Binder<'r>;
+
+    fn deref(&self) -> &Binder<'r> {
+        self.binder
+    }
+}
+
+impl<'r> Binder<'r> {
+    pub(crate) fn types_here(&self) -> ScopedTypes<'_, 'r> {
+        self.types_at(self.current)
+    }
+
+    fn types_at(&self, scope: ScopeId) -> ScopedTypes<'_, 'r> {
+        ScopedTypes {
+            binder: self,
+            scope,
+        }
+    }
+}
+
+impl TypeContext for ScopedTypes<'_, '_> {
     fn resolver(&self) -> Option<&dyn vn_sem::resolver::ImportResolver> {
         Some(self.resolver)
     }
@@ -38,7 +64,7 @@ impl TypeContext for Binder<'_> {
     }
 
     fn is_type_parameter(&self, name: &str) -> bool {
-        let scope = self.scopes.get(self.current);
+        let scope = self.scopes.get(self.scope);
         self.interner
             .get(name)
             .and_then(|atom| scope.resolve(atom, &self.scopes))
@@ -46,51 +72,40 @@ impl TypeContext for Binder<'_> {
     }
 
     fn resolve_symbol(&self, name: &str) -> Option<Type> {
-        let scope = self.scopes.get(self.current);
+        let scope = self.scopes.get(self.scope);
         let atom = self.interner.get(name)?;
         let id = scope.resolve(atom, &self.scopes)?;
         self.arena.get(id).ty
     }
 
     fn generic_defaults(&self, name: &str) -> Option<Vec<(vn_core::Atom, Option<Type>)>> {
-        let scope = self.scopes.get(self.current);
+        let scope = self.scopes.get(self.scope);
         let atom = self.interner.get(name)?;
         let id = scope.resolve(atom, &self.scopes)?;
-        let sym = self.arena.get(id);
-        match sym.kind {
-            vn_sem::symbol::SymbolKind::Class
-            | vn_sem::symbol::SymbolKind::Interface
-            | vn_sem::symbol::SymbolKind::TypeAlias => (!sym.type_params.is_empty()).then(|| {
-                sym.type_params
-                    .iter()
-                    .map(|param| vn_core::Atom::of(self.interner.resolve(*param)))
-                    .zip(sym.type_param_defaults.iter().copied())
-                    .collect()
-            }),
-            vn_sem::symbol::SymbolKind::Var
-            | vn_sem::symbol::SymbolKind::Let
-            | vn_sem::symbol::SymbolKind::Const
-            | vn_sem::symbol::SymbolKind::Function
-            | vn_sem::symbol::SymbolKind::Enum
-            | vn_sem::symbol::SymbolKind::Parameter
-            | vn_sem::symbol::SymbolKind::Property
-            | vn_sem::symbol::SymbolKind::Method
-            | vn_sem::symbol::SymbolKind::TypeParameter
-            | vn_sem::symbol::SymbolKind::Namespace
-            | vn_sem::symbol::SymbolKind::Extension
-            | vn_sem::symbol::SymbolKind::EnumMember => None,
+        self.arena.get(id).type_param_list(&self.interner)
+    }
+
+    fn declared_symbol(&self, name: &str, origin: Option<&str>) -> Option<vn_sem::symbol::Symbol> {
+        if let Some(module) = origin.filter(|module| *module != self.source_file.as_ref()) {
+            let owner = vn_sem::resolve::module_named(module, self.resolver)?;
+            return Some(owner.arena.get(owner.type_symbol(name)?).clone());
         }
+        Some(self.arena.get(*self.type_symbols.get(name)?).clone())
+    }
+
+    fn at_scope(&self, scope: ScopeId) -> Box<dyn TypeContext + '_> {
+        Box::new(self.binder.types_at(scope))
     }
 
     fn symbol_origin(&self, name: &str) -> Option<vn_core::Atom> {
-        let scope = self.scopes.get(self.current);
+        let scope = self.scopes.get(self.scope);
         let atom = self.interner.get(name)?;
         let id = scope.resolve(atom, &self.scopes)?;
         self.arena.get(id).origin_module
     }
 
     fn symbol_kind(&self, name: &str) -> Option<vn_sem::symbol::SymbolKind> {
-        let scope = self.scopes.get(self.current);
+        let scope = self.scopes.get(self.scope);
         let atom = self.interner.get(name)?;
         let id = scope.resolve(atom, &self.scopes)?;
         Some(self.arena.get(id).kind)
@@ -100,10 +115,10 @@ impl TypeContext for Binder<'_> {
         Some(self.source_file.as_ref())
     }
 
-    fn get_alias_node(&self, name: &str) -> Option<(Vec<String>, TypeNode)> {
-        let scope = self.scopes.get(self.current);
+    fn alias_symbol(&self, name: &str) -> Option<&vn_sem::symbol::Symbol> {
+        let scope = self.scopes.get(self.scope);
         let atom = self.interner.get(name)?;
         let id = scope.resolve(atom, &self.scopes)?;
-        self.arena.get(id).alias_signature(&self.interner)
+        Some(self.arena.get(id)).filter(|symbol| symbol.is_generic_alias())
     }
 }

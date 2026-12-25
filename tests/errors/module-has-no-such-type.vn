@@ -1,0 +1,3 @@
+// expect: error[VN3002]
+import * as lib from "./../helpers/homonyms.vn";
+function f(b: lib.Missing) {}

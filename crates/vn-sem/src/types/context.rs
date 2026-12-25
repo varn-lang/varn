@@ -22,6 +22,12 @@ pub trait TypeContext {
         None
     }
 
+    fn declared_symbol(&self, _name: &str, _origin: Option<&str>) -> Option<crate::symbol::Symbol> {
+        None
+    }
+
+    fn at_scope(&self, scope: crate::scope::ScopeId) -> Box<dyn TypeContext + '_>;
+
     fn class_parent(&self, _name: &str, _origin: Option<&str>) -> Option<crate::bind::ClassParent> {
         None
     }
@@ -38,7 +44,7 @@ pub trait TypeContext {
     }
     fn source_file(&self) -> Option<&str>;
 
-    fn get_alias_node(&self, _name: &str) -> Option<(Vec<String>, vn_core::ast::TypeNode)> {
+    fn alias_symbol(&self, _name: &str) -> Option<&crate::symbol::Symbol> {
         None
     }
 

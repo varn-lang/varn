@@ -5,7 +5,6 @@ use crate::types::DeclKind;
 use crate::types::{ClassMemberInfo, ClassMemberKind, Type};
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
-use vn_core::ast::TypeNode;
 
 use super::extensions::Extensions;
 use super::members::{TypeMembers, VariantFields};
@@ -249,11 +248,11 @@ impl BindResult {
             .map_or(&[][..], Vec::as_slice)
     }
 
-    pub fn get_alias_node_local(&self, name: &str) -> Option<(Vec<String>, TypeNode)> {
-        let scope = self.scopes.get(self.global_scope);
+    pub fn generic_alias(&self, name: &str) -> Option<&crate::symbol::Symbol> {
         let atom = self.interner.get(name)?;
+        let scope = self.scopes.get(self.global_scope);
         let id = scope.resolve(atom, &self.scopes)?;
-        self.arena.get(id).alias_signature(&self.interner)
+        Some(self.arena.get(id)).filter(|symbol| symbol.is_generic_alias())
     }
 
     pub fn has_named_type(&self, name: &str) -> bool {

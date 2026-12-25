@@ -8,7 +8,7 @@ impl<'r> Binder<'r> {
     pub(crate) fn resolve_type(&mut self, node: &TypeNode) -> Type {
         self.reject_forbidden_type_forms(node);
         let mut table = std::mem::take(std::sync::Arc::make_mut(&mut self.ty_table));
-        let result = resolve_type_node(node, Some(self), &mut table);
+        let result = resolve_type_node(node, Some(&self.types_here()), &mut table);
         self.ty_table = std::sync::Arc::new(table);
         self.annotation_types.insert(node.id, result);
         result
@@ -21,7 +21,10 @@ impl<'r> Binder<'r> {
                 .simple()
                 .and_then(|name| self.interner.try_resolve(name))
                 == Some(vn_core::well_known::RECORD)
-                && self.symbol_kind(vn_core::well_known::RECORD).is_none()
+                && self
+                    .types_here()
+                    .symbol_kind(vn_core::well_known::RECORD)
+                    .is_none()
                 && self.reported_type_forms.insert(node.range.start.offset)
             {
                 self.emit(
@@ -34,7 +37,7 @@ impl<'r> Binder<'r> {
             }
             if self.reported_type_forms.insert(node.range.start.offset) {
                 let mut table = std::mem::take(std::sync::Arc::make_mut(&mut self.ty_table));
-                let ty = resolve_type_node(node, Some(&*self), &mut table);
+                let ty = resolve_type_node(node, Some(&self.types_here()), &mut table);
                 self.ty_table = std::sync::Arc::new(table);
                 self.generic_type_uses.push(vn_sem::bind::GenericTypeUse {
                     range: node.range,
@@ -51,7 +54,7 @@ impl<'r> Binder<'r> {
     pub(crate) fn infer_expr_type_self(&mut self, expr: vn_core::ast::ExprId) -> Type {
         let mut table = std::mem::take(std::sync::Arc::make_mut(&mut self.ty_table));
         let arena = self.ast_arena;
-        let result = infer_expr_type(expr, arena, Some(self), &mut table);
+        let result = infer_expr_type(expr, arena, Some(&self.types_here()), &mut table);
         self.ty_table = std::sync::Arc::new(table);
         result
     }

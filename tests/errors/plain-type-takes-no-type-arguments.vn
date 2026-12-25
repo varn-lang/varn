@@ -1,0 +1,3 @@
+// expect: error[VN3203]
+class A {}
+function f(a: A<int>) {}

@@ -12,16 +12,26 @@ pub(super) fn try_stdlib_generic_alias(
 ) -> Option<Type> {
     let bind_rc = ctx?.resolver()?.stdlib_bind(vn_core::TYPE_ALIASES_MODULE)?;
 
-    let (params, alias_node) = bind_rc.get_alias_node_local(name)?;
-    if params.is_empty() || params.len() != args.len() {
+    let alias = bind_rc.generic_alias(name)?;
+    let params: Vec<String> = alias
+        .type_params
+        .iter()
+        .map(|param| bind_rc.interner.resolve(*param).to_string())
+        .collect();
+    if params.len() != args.len() {
         return None;
     }
     let alias_ctx = AliasSubstitutionContext {
         inner: ctx,
         params,
         args: args.to_vec(),
+        depth: 1 + ctx.map_or(0, |c| c.alias_expansion_depth()),
     };
-    Some(resolve_type_node(&alias_node, Some(&alias_ctx), table))
+    Some(resolve_type_node(
+        alias.alias_node.as_ref()?,
+        Some(&alias_ctx),
+        table,
+    ))
 }
 
 pub fn resolve_primitive(

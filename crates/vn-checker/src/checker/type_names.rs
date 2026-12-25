@@ -122,7 +122,26 @@ impl<'r> Checker<'r> {
     ) {
         let text = path.dotted(&bind.interner);
         let view = BindView::new(bind, self.resolver).at(self.cursor.current_scope);
-        let Some(defaults) = view.generic_defaults(&text) else {
+        if text == vn_core::well_known::RECORD && view.symbol_kind(&text).is_none() {
+            return;
+        }
+        let segments: Vec<Arc<str>> = path
+            .segments
+            .iter()
+            .map(|segment| Arc::from(bind.interner.resolve(segment.name)))
+            .collect();
+        let table = std::sync::Arc::make_mut(&mut self.ty_table);
+        let Some(defaults) = vn_sem::resolve::declared_type_params(&segments, Some(&view), table)
+        else {
+            if given > 0 {
+                self.emit(
+                    Diagnostic::error(
+                        ErrorCode::WrongTypeArgCount,
+                        format!("'{text}' takes no type arguments"),
+                    )
+                    .with_range(node.range),
+                );
+            }
             return;
         };
         let accepted = defaults.len();

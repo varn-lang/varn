@@ -35,6 +35,14 @@ pub trait ImportResolver {
 
     fn stdlib_exports(&self, specifier: &str) -> Arc<ExportMap>;
 
+    fn exports_of(&self, module: &str) -> Arc<ExportMap> {
+        if self.library().is_known_module(module) {
+            self.stdlib_exports(module)
+        } else {
+            self.module_exports(module, &mut Vec::new())
+        }
+    }
+
     fn resolve_specifier(&self, base_dir: &Path, specifier: &str) -> Option<String>;
 
     fn record_dep(&self, importer: &str, imported: &str);

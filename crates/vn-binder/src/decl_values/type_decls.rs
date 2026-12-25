@@ -43,8 +43,13 @@ impl<'r> super::super::Binder<'r> {
             .collect();
         if has_type_params {
             sym.alias_node = Some(Box::new(t.alias.clone()));
+            sym.alias_scope = self.current;
         }
-        self.define(t.id, sym);
+        let sym_id = self.define(t.id, sym);
+        if has_type_params {
+            let name = self.declared_type_name(t.id, t.ast_id);
+            self.type_symbols.insert(name, sym_id);
+        }
         if has_type_params {
             let saved = self.current;
             self.current = self.scopes.push(vn_sem::scope::CheckerScope::new(

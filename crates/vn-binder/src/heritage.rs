@@ -16,14 +16,35 @@ impl<'r> super::Binder<'r> {
     }
 
     pub(crate) fn heritage_type(&mut self, expr: ExprId) -> Type {
-        if matches!(
-            self.ast_arena.expr(expr).kind,
-            ExprKind::Identifier { .. } | ExprKind::Member { .. }
-        ) {
-            self.infer_expr_type_self(expr)
-        } else {
-            Type::Unknown
+        let Some(path) = self.dotted_path(expr) else {
+            return Type::Unknown;
+        };
+        if path.len() == 1 {
+            return self.infer_expr_type_self(expr);
         }
+        let mut table = std::mem::take(std::sync::Arc::make_mut(&mut self.ty_table));
+        let found = vn_sem::resolve::qualified_type(&path, Some(&self.types_here()), &mut table);
+        self.ty_table = std::sync::Arc::new(table);
+        found.unwrap_or(Type::Unknown)
+    }
+
+    fn dotted_path(&self, expr: ExprId) -> Option<Vec<Arc<str>>> {
+        let node = self.ast_arena.expr(expr);
+        if let ExprKind::Identifier { name } = node.kind {
+            return Some(vec![Arc::from(self.interner.resolve(name))]);
+        }
+        let ExprKind::Member {
+            object,
+            property,
+            computed: false,
+            ..
+        } = node.kind
+        else {
+            return None;
+        };
+        let mut path = self.dotted_path(object)?;
+        path.extend(self.dotted_path(property)?);
+        Some(path)
     }
 
     fn heritage_edge(&mut self, node: &TypeNode) -> Option<ClassParent> {
