@@ -1,5 +1,5 @@
 use crate::inlinable::{body_inlinable, node_count, CallSite, PACKAGE_NODE_BUDGET};
-use crate::walk::stmts_mut;
+use crate::walk::{stmts_mut, visit_stmts};
 use crate::{
     BackendTy, FnId, PortableTable, Resolution, Span, TirExpr, TirExprKind, TirFunction, TirModule,
     TirStmt, TyTable,
@@ -65,52 +65,10 @@ fn literal_assignment(stmt: &TirStmt) -> Option<(u32, &TirExpr)> {
     is_literal(&value.kind).then_some((slot, value))
 }
 
-fn visit_stmts(stmts: &[TirStmt], f: &mut dyn FnMut(&TirExpr)) {
-    for stmt in stmts {
-        match stmt {
-            TirStmt::Expr(e) | TirStmt::Throw(e) => visit_expr(e, f),
-            TirStmt::Let { init, .. } => init.iter().for_each(|e| visit_expr(e, f)),
-            TirStmt::Return(value) => value.iter().for_each(|e| visit_expr(e, f)),
-            TirStmt::If {
-                cond,
-                then_body,
-                else_body,
-            } => {
-                visit_expr(cond, f);
-                visit_stmts(then_body, f);
-                visit_stmts(else_body, f);
-            }
-            TirStmt::Loop { cond, body } => {
-                visit_expr(cond, f);
-                visit_stmts(body, f);
-            }
-            TirStmt::Try {
-                body, catch_body, ..
-            } => {
-                visit_stmts(body, f);
-                visit_stmts(catch_body, f);
-            }
-            TirStmt::Break | TirStmt::Continue | TirStmt::NoMatch(_) | TirStmt::BuildClass(_) => {}
-        }
-    }
-}
-
-fn visit_expr(e: &TirExpr, f: &mut dyn FnMut(&TirExpr)) {
-    f(e);
-    if let TirExprKind::Seq { stmts, .. } = &e.kind {
-        visit_stmts(stmts, f);
-    }
-    for child in crate::children::child_exprs(e) {
-        visit_expr(child, f);
-    }
-}
-
 fn module_constants(module: &TirModule) -> FxHashMap<u32, TirExpr> {
     let mut assignments: FxHashMap<u32, u32> = FxHashMap::default();
     let mut count = |e: &TirExpr| {
-        if let TirExprKind::Assign { target, .. } = &e.kind
-            && let Resolution::GlobalSlot(slot) = target.res
-        {
+        if let Some(slot) = crate::globals::assigned_global(e) {
             *assignments.entry(slot).or_insert(0) += 1;
         }
     };

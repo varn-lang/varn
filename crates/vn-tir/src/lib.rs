@@ -37,6 +37,7 @@ pub use coverage::{Coverage, Loss};
 
 pub mod binding;
 pub mod children;
+pub mod globals;
 pub mod inlinable;
 pub mod link;
 pub mod package;

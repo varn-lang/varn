@@ -22,9 +22,19 @@ pub struct SsaFunc {
     pub call_shapes: Vec<vn_types::mir::CallShape>,
 
     pub plain_enums: std::sync::Arc<rustc_hash::FxHashSet<u32>>,
+
+    pub rebound_globals: std::sync::Arc<rustc_hash::FxHashSet<u32>>,
 }
 
 impl SsaFunc {
+    pub fn may_rebind(&self, op: &vn_types::ssa::SsaOp, slot: u32) -> bool {
+        if let vn_types::ssa::SsaOp::StoreGlobalIdx { slot: stored, .. } = op {
+            return *stored == slot;
+        }
+        let effects = op.effects();
+        effects.suspends || (!effects.keeps_globals && self.rebound_globals.contains(&slot))
+    }
+
     #[inline]
     pub fn block(&self, id: BlockId) -> &Block {
         &self.blocks[id.0 as usize]

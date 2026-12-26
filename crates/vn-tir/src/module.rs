@@ -172,6 +172,8 @@ pub struct TirModule {
 
     pub global_names: Vec<Arc<str>>,
 
+    pub rebound_globals: Arc<rustc_hash::FxHashSet<u32>>,
+
     pub class_defs: Vec<TirClassDef>,
     pub top_level: TirFunction,
 }

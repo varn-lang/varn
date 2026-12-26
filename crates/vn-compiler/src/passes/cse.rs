@@ -40,6 +40,13 @@ enum Key {
 }
 
 impl Key {
+    fn global_slot(&self) -> Option<u32> {
+        if let Key::GlobalIdx(slot) = self {
+            return Some(*slot);
+        }
+        None
+    }
+
     fn reads_memory(&self) -> bool {
         matches!(
             self,
@@ -66,7 +73,10 @@ pub fn run(func: &mut SsaFunc) -> bool {
         for inst in &block.insts {
             let effects = inst.kind.effects();
             if !effects.keeps_memory {
-                table.retain(|(k, _), _| !k.reads_memory());
+                table.retain(|(k, _), _| match k.global_slot() {
+                    Some(slot) => !func.may_rebind(&inst.kind, slot),
+                    None => !k.reads_memory(),
+                });
             }
             if !effects.removable {
                 continue;

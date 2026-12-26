@@ -272,12 +272,14 @@ pub fn emit_module(
         functions,
         globals,
         global_names,
+        rebound_globals: Default::default(),
         class_defs,
         top_level,
     };
     struct_links::export_declared(&mut module);
     struct_links::link_constructed(&mut module, constructed.into_inner(), &declared);
     module_locals::promote(&mut module, program, ast_arena, interner);
+    module.rebound_globals = Arc::new(vn_tir::globals::rebound_globals(&module));
     module
 }
 

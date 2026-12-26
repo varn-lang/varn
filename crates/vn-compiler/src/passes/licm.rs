@@ -1,5 +1,5 @@
 use crate::ssa::ir::{BlockId, SsaFunc, Terminator};
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use vn_core::op_id::KnownOp;
 use vn_tir::BackendTy;
 use vn_types::ssa::SsaOp;
@@ -15,7 +15,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
     };
     let mut changed = false;
 
-    let mut loops: rustc_hash::FxHashMap<BlockId, Vec<BlockId>> = rustc_hash::FxHashMap::default();
+    let mut loops: FxHashMap<BlockId, Vec<BlockId>> = FxHashMap::default();
     for b in 0..n {
         for succ in successors(&func.blocks[b].term) {
             if dom.dominates(succ.0 as usize, b) {
@@ -27,28 +27,19 @@ pub fn run(func: &mut SsaFunc) -> bool {
     let mut headers: Vec<BlockId> = loops.keys().copied().collect();
     headers.sort_by_key(|h| h.0);
     for header in headers {
-        let latches = &loops[&header];
-        changed |= hoist_loop(func, latches, header);
+        changed |= hoist_loop(func, &loops, header);
     }
 
     changed
 }
 
-fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool {
+fn hoist_loop(
+    func: &mut SsaFunc,
+    loops: &FxHashMap<BlockId, Vec<BlockId>>,
+    header: BlockId,
+) -> bool {
     let n = func.blocks.len();
-
-    let mut in_loop = vec![false; n];
-    in_loop[header.0 as usize] = true;
-    let mut stack = latches.to_vec();
-    while let Some(b) = stack.pop() {
-        if in_loop[b.0 as usize] {
-            continue;
-        }
-        in_loop[b.0 as usize] = true;
-        for &p in &func.blocks[b.0 as usize].preds {
-            stack.push(p);
-        }
-    }
+    let in_loop = members(func, &loops[&header], header);
 
     let entries: Vec<BlockId> = func.blocks[header.0 as usize]
         .preds
@@ -71,6 +62,7 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
     let mut facts = LoopFacts {
         globals_stable: true,
         memory_stable: true,
+        rebound: rebound_in(func, &in_loop),
     };
     for (b, block) in func.blocks.iter().enumerate() {
         if !in_loop[b] {
@@ -93,10 +85,11 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
     }
 
     let always_entered = always_entered(func, header);
+    let innermost = blocks_of_innermost(func, &in_loop, header, loops);
     let mut changed = false;
     loop {
         let mut moved_any = false;
-        let carried = carried_constants(func, &in_loop, &def_in_loop, &always_entered, facts);
+        let carried = carried_constants(func, &in_loop, &def_in_loop, &always_entered, &facts);
         for (b, &is_in) in in_loop.iter().enumerate().take(n) {
             if !is_in || b == pre.0 as usize {
                 continue;
@@ -105,7 +98,8 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
             while i < func.blocks[b].insts.len() {
                 let inst = &func.blocks[b].insts[i];
                 let movable = inst.dest.is_some_and(|d| carried.contains(&d.0))
-                    || leaves_loop(func, &inst.kind, always_entered[b], facts)
+                    || !(facts.outlives_calls(&inst.kind) && !innermost[b])
+                        && leaves_loop(func, &inst.kind, always_entered[b], &facts)
                         && operands(&inst.kind)
                             .iter()
                             .all(|v| !def_in_loop[v.0 as usize]);
@@ -129,14 +123,74 @@ fn hoist_loop(func: &mut SsaFunc, latches: &[BlockId], header: BlockId) -> bool 
     changed
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 struct LoopFacts {
     globals_stable: bool,
 
     memory_stable: bool,
+
+    rebound: FxHashSet<u32>,
 }
 
-fn leaves_loop(func: &SsaFunc, kind: &SsaOp, always_entered: bool, facts: LoopFacts) -> bool {
+impl LoopFacts {
+    fn outlives_calls(&self, kind: &SsaOp) -> bool {
+        !self.globals_stable && matches!(kind, SsaOp::LoadGlobalIdx(_))
+    }
+}
+
+fn blocks_of_innermost(
+    func: &SsaFunc,
+    in_loop: &[bool],
+    header: BlockId,
+    loops: &FxHashMap<BlockId, Vec<BlockId>>,
+) -> Vec<bool> {
+    let mut own = in_loop.to_vec();
+    for (&inner, latches) in loops {
+        if inner == header || !in_loop[inner.0 as usize] {
+            continue;
+        }
+        for (b, inside) in members(func, latches, inner).into_iter().enumerate() {
+            own[b] &= !inside;
+        }
+        for &entry in &func.blocks[inner.0 as usize].preds {
+            own[entry.0 as usize] = false;
+        }
+    }
+    own
+}
+
+fn members(func: &SsaFunc, latches: &[BlockId], header: BlockId) -> Vec<bool> {
+    let mut inside = vec![false; func.blocks.len()];
+    inside[header.0 as usize] = true;
+    let mut stack = latches.to_vec();
+    while let Some(b) = stack.pop() {
+        if std::mem::replace(&mut inside[b.0 as usize], true) {
+            continue;
+        }
+        stack.extend(func.blocks[b.0 as usize].preds.iter().copied());
+    }
+    inside
+}
+
+fn rebound_in(func: &SsaFunc, in_loop: &[bool]) -> FxHashSet<u32> {
+    let looped = || {
+        func.blocks
+            .iter()
+            .enumerate()
+            .filter(|(b, _)| in_loop[*b])
+            .flat_map(|(_, block)| &block.insts)
+    };
+    let mut loaded = FxHashSet::default();
+    for inst in looped() {
+        if let SsaOp::LoadGlobalIdx(slot) = &inst.kind {
+            loaded.insert(*slot);
+        }
+    }
+    loaded.retain(|&slot| looped().any(|inst| func.may_rebind(&inst.kind, slot)));
+    loaded
+}
+
+fn leaves_loop(func: &SsaFunc, kind: &SsaOp, always_entered: bool, facts: &LoopFacts) -> bool {
     hoistable(kind, facts) && (always_entered || reads_any_operand(func, kind))
 }
 
@@ -145,7 +199,7 @@ fn carried_constants(
     in_loop: &[bool],
     def_in_loop: &[bool],
     always_entered: &[bool],
-    facts: LoopFacts,
+    facts: &LoopFacts,
 ) -> FxHashSet<u32> {
     let looped = || {
         func.blocks
@@ -210,7 +264,7 @@ fn reads_any_operand(func: &SsaFunc, kind: &SsaOp) -> bool {
     true
 }
 
-fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
+fn hoistable(kind: &SsaOp, facts: &LoopFacts) -> bool {
     if let SsaOp::GetFixedField { .. } | SsaOp::MapGetIndex { .. } = kind {
         return facts.memory_stable;
     }
@@ -246,7 +300,10 @@ fn hoistable(kind: &SsaOp, facts: LoopFacts) -> bool {
     if let SsaOp::KindOf { .. } = kind {
         return true;
     }
-    if let SsaOp::LoadGlobal(_) | SsaOp::LoadGlobalIdx(_) | SsaOp::LoadNativeGlobalIdx(_) = kind {
+    if let SsaOp::LoadGlobalIdx(slot) = kind {
+        return !facts.rebound.contains(slot);
+    }
+    if let SsaOp::LoadGlobal(_) | SsaOp::LoadNativeGlobalIdx(_) = kind {
         return facts.globals_stable;
     }
     if let SsaOp::IsNull { .. }

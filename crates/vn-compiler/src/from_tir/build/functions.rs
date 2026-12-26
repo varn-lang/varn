@@ -127,6 +127,7 @@ fn build_inner(
         inline_scopes: b.inline_scopes,
         call_shapes: b.call_shapes,
         plain_enums: std::sync::Arc::new(tir.types.plain_enum_ids()),
+        rebound_globals: tir.rebound_globals.clone(),
     })
 }
 

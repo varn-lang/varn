@@ -186,3 +186,43 @@ pub fn expr_mut(expr: &mut TirExpr, f: &mut impl FnMut(&mut TirExpr)) {
         }
     }
 }
+
+pub fn visit_stmts(stmts: &[TirStmt], f: &mut dyn FnMut(&TirExpr)) {
+    for stmt in stmts {
+        match stmt {
+            TirStmt::Expr(e) | TirStmt::Throw(e) => visit_expr(e, f),
+            TirStmt::Let { init, .. } => init.iter().for_each(|e| visit_expr(e, f)),
+            TirStmt::Return(value) => value.iter().for_each(|e| visit_expr(e, f)),
+            TirStmt::If {
+                cond,
+                then_body,
+                else_body,
+            } => {
+                visit_expr(cond, f);
+                visit_stmts(then_body, f);
+                visit_stmts(else_body, f);
+            }
+            TirStmt::Loop { cond, body } => {
+                visit_expr(cond, f);
+                visit_stmts(body, f);
+            }
+            TirStmt::Try {
+                body, catch_body, ..
+            } => {
+                visit_stmts(body, f);
+                visit_stmts(catch_body, f);
+            }
+            TirStmt::Break | TirStmt::Continue | TirStmt::NoMatch(_) | TirStmt::BuildClass(_) => {}
+        }
+    }
+}
+
+fn visit_expr(e: &TirExpr, f: &mut dyn FnMut(&TirExpr)) {
+    f(e);
+    if let TirExprKind::Seq { stmts, .. } = &e.kind {
+        visit_stmts(stmts, f);
+    }
+    for child in crate::children::child_exprs(e) {
+        visit_expr(child, f);
+    }
+}

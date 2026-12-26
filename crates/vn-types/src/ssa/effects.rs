@@ -17,6 +17,7 @@ pub struct Effects {
     pub keeps_memory: bool,
     pub views: Views,
     pub stores_in_place: bool,
+    pub suspends: bool,
 }
 
 impl Effects {
@@ -32,6 +33,14 @@ impl Effects {
             keeps_memory: removable,
             views,
             stores_in_place,
+            suspends: false,
+        }
+    }
+
+    const fn suspending() -> Self {
+        Self {
+            suspends: true,
+            ..Self::new(false, false, Views::Lost, false)
         }
     }
 
@@ -133,14 +142,13 @@ impl SsaOp {
             | SsaOp::CallSpread { .. }
             | SsaOp::LoadModule { .. }
             | SsaOp::StoreModuleSlot { .. }
-            | SsaOp::Await { .. }
             | SsaOp::Spawn { .. }
-            | SsaOp::Yield { .. }
             | SsaOp::GenFrame
             | SsaOp::GenLoad { .. }
             | SsaOp::GenStore { .. }
             | SsaOp::GenSave
             | SsaOp::GenRestore => Effects::new(false, false, Views::Lost, false),
+            SsaOp::Await { .. } | SsaOp::Yield { .. } => Effects::suspending(),
             SsaOp::AllocInstance { .. }
             | SsaOp::MakeEnumVariant { .. }
             | SsaOp::NewVariant { .. }
