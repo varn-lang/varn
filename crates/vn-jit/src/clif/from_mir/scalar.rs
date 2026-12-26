@@ -218,7 +218,7 @@ pub(super) fn emit_inst(
             )?)))
         }
         SsaOp::InvokeSlot { recv, slot, args } => {
-            return Ok(Some(Out::Boxed(call::emit_invoke_slot(
+            return Ok(Some(call::emit_invoke_slot(
                 b,
                 ctx,
                 values,
@@ -227,14 +227,14 @@ pub(super) fn emit_inst(
                 args,
                 inst.cache_slot()?,
                 dest,
-            )?)))
+            )?))
         }
         SsaOp::InterfaceInvoke {
             recv,
             selector,
             args,
         } => {
-            return Ok(Some(Out::Boxed(call::emit_invoke_slot(
+            return Ok(Some(call::emit_invoke_slot(
                 b,
                 ctx,
                 values,
@@ -243,7 +243,7 @@ pub(super) fn emit_inst(
                 args,
                 inst.cache_slot()?,
                 dest,
-            )?)))
+            )?))
         }
         SsaOp::CallNativeOp {
             object,

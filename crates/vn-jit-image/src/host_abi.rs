@@ -116,6 +116,7 @@ pub struct JitCallLayout {
     pub self_closure_off: usize,
     pub self_depth_off: usize,
     pub frames_cap_off: usize,
+    pub classes_off: usize,
 
     pub frame_size: usize,
     pub frame_closure_off: usize,

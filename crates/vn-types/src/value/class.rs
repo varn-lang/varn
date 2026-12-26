@@ -1,3 +1,4 @@
+use super::class_directory::ClassDirectory;
 use super::RuntimeString;
 use crate::vm_value::VmValue;
 use rustc_hash::FxHashMap as HashMap;
@@ -13,9 +14,10 @@ pub fn reserve_class_id() -> u32 {
     NEXT_CLASS_ID.fetch_add(1, Ordering::Relaxed)
 }
 
-thread_local! {
-    static CLASS_REGISTRY: RefCell<HashMap<u32, std::rc::Weak<ClassObj>>> =
-        RefCell::new(HashMap::default());
+impl Drop for ClassObj {
+    fn drop(&mut self) {
+        ClassDirectory::forget(self);
+    }
 }
 
 #[derive(Debug)]
@@ -73,9 +75,7 @@ impl ClassObj {
         cls.id = id;
         cls.module = Arc::from(vn_core::paths::portable_path(module));
         let cls = Rc::new(cls);
-        CLASS_REGISTRY.with(|reg| {
-            reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));
-        });
+        ClassDirectory::register(&cls);
         cls
     }
 
@@ -84,14 +84,12 @@ impl ClassObj {
         cls.id = id;
         cls.module = Arc::from(vn_core::paths::portable_path(module));
         let cls = Rc::new(cls);
-        CLASS_REGISTRY.with(|reg| {
-            reg.borrow_mut().insert(cls.id, Rc::downgrade(&cls));
-        });
+        ClassDirectory::register(&cls);
         cls
     }
 
     pub fn find_by_id(id: u32) -> Option<Rc<Self>> {
-        CLASS_REGISTRY.with(|reg| reg.borrow().get(&id).and_then(|w| w.upgrade()))
+        ClassDirectory::find(id)
     }
 
     pub fn layout(&self) -> Rc<vn_core::layout::ClassLayout> {
@@ -132,6 +130,7 @@ impl ClassObj {
         *self.vtable.borrow_mut() = parent.vtable.borrow().clone();
         *self.vtable_owners.borrow_mut() = parent.vtable_owners.borrow().clone();
         *self.method_map.borrow_mut() = parent.method_map.borrow().clone();
+        ClassDirectory::publish_methods(self);
         self.vtable_version.fetch_add(1, Ordering::Relaxed);
         self.set_layout(parent.layout())
     }
@@ -184,6 +183,7 @@ impl ClassObj {
             }
         }
         drop((method_map, vtable, vtable_owners));
+        ClassDirectory::publish_methods(self);
         self.vtable_version.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -214,6 +214,7 @@ impl ClassObj {
             method_map.insert(name, idx);
         }
         drop((method_map, vtable, vtable_owners));
+        ClassDirectory::publish_methods(self);
         self.vtable_version.fetch_add(1, Ordering::Relaxed);
         true
     }

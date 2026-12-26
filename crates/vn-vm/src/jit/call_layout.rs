@@ -119,6 +119,8 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         class_vtable_ptr_off: vtable_vec_off + vec_ptr_off,
         class_vtable_len_off: vtable_vec_off + vec_len_off,
         class_vtable_version_off: std::mem::offset_of!(vn_types::ClassObj, vtable_version),
+        classes_off: std::mem::offset_of!(ExecCtx, jit)
+            + std::mem::offset_of!(crate::exec::ctx::JitState, classes),
         no_activation: CallFrame::NO_ACTIVATION,
         no_return_reg: CallFrame::NO_RETURN_REG as usize,
         max_call_depth: crate::frame::MAX_CALL_DEPTH,
