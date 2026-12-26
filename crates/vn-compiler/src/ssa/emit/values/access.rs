@@ -30,9 +30,17 @@ pub(super) fn emit_load_native_global_idx(
     Ok(())
 }
 
-pub(super) fn emit_load_upvalue(chunk: &mut Chunk, d: u8, uv: u32, line: u32) {
-    chunk.emit(OpCode::LoadUpvalue, line);
-    chunk.write(Chunk::pack(d, uv as u8), line);
+pub(super) fn emit_load_upvalue(
+    chunk: &mut Chunk,
+    d: u8,
+    closure: Option<u8>,
+    index: u32,
+    line: u32,
+) {
+    match closure {
+        Some(closure) => chunk.emit_rrr(OpCode::LoadUpvalueOf, d, closure, index as u8, line),
+        None => chunk.emit1(OpCode::LoadUpvalue, Chunk::pack(d, index as u8), line),
+    }
 }
 
 pub(super) fn emit_load_captured(chunk: &mut Chunk, d: u8, var: SsaVar, nparams: usize, line: u32) {

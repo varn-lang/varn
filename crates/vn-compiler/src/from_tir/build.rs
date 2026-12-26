@@ -302,5 +302,6 @@ impl<'m> Builder<'m> {
     }
 }
 
+pub use functions::build_module;
 pub(crate) use functions::defaulted_param_mask;
-pub use functions::{build_function, build_module, build_top_level};
+pub(crate) use functions::{build_function, build_top_level};

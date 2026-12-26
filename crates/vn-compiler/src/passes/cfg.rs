@@ -215,7 +215,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::LoadGlobal(_)
                         | SsaOp::LoadGlobalIdx(_)
                         | SsaOp::LoadNativeGlobalIdx(_)
-                        | SsaOp::LoadUpvalue(_)
+                        | SsaOp::LoadUpvalue { .. }
                         | SsaOp::StoreGlobal { .. }
                         | SsaOp::StoreGlobalIdx { .. }
                         | SsaOp::StoreUpvalue { .. }
@@ -285,6 +285,7 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::GetEnumTag { .. }
                         | SsaOp::InstanceClass { .. }
                         | SsaOp::ClassIdentity { .. }
+                        | SsaOp::ClosureFunction { .. }
                         | SsaOp::GetEnumName { .. }
                         | SsaOp::IsArray { .. }
                         | SsaOp::StrLength { .. }

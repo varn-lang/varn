@@ -3,7 +3,7 @@ pub mod arith;
 pub(crate) mod arith_big;
 pub mod calls;
 pub mod class;
-pub(crate) mod closures;
+pub mod closures;
 pub mod collections;
 pub mod compare;
 pub(crate) mod conform;

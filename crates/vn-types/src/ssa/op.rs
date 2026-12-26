@@ -7,6 +7,8 @@ use super::{BlockId, ValueId};
 pub const NOT_AN_INSTANCE: i64 = -1;
 pub const NOT_A_CLASS: i64 = -2;
 
+pub const NOT_OF_THIS_MODULE: i32 = -1;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum SsaOp {
     ConstInt(i64),
@@ -139,9 +141,13 @@ pub enum SsaOp {
         value: ValueId,
     },
 
-    LoadUpvalue(u32),
+    LoadUpvalue {
+        closure: Option<ValueId>,
+        index: u32,
+    },
 
     StoreUpvalue {
+        closure: Option<ValueId>,
         index: u32,
         value: ValueId,
     },
@@ -189,6 +195,10 @@ pub enum SsaOp {
     },
 
     ClassIdentity {
+        operand: ValueId,
+    },
+
+    ClosureFunction {
         operand: ValueId,
     },
 

@@ -107,6 +107,7 @@ pub struct JitCallLayout {
 
     pub closure_proto_off: usize,
     pub closure_upvalues_off: usize,
+    pub proto_function_off: usize,
     pub upvalue_value_off: usize,
     pub upvalue_open_off: usize,
 

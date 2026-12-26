@@ -34,7 +34,9 @@ impl OpCode {
             | Self::LoadGlobalIdx
             | Self::StoreGlobalIdx
             | Self::LoadUpvalue
+            | Self::LoadUpvalueOf
             | Self::StoreUpvalue
+            | Self::StoreUpvalueOf
             | Self::CloseUpvalue
             | Self::Negate
             | Self::Not
@@ -98,6 +100,7 @@ impl OpCode {
             | Self::GetEnumTag
             | Self::InstanceClass
             | Self::ClassIdentity
+            | Self::ClosureFunction
             | Self::GetEnumName
             | Self::CallNativeOpSpread
             | Self::Await

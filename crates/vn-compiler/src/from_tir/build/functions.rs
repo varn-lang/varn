@@ -1,4 +1,6 @@
 use super::context::{Builder, Result};
+use crate::from_tir::compile::ModuleScope;
+use crate::from_tir::function_values::FunctionValues;
 use crate::from_tir::CompileMode;
 use crate::ssa::ir::{SsaFunc, SsaVar, Terminator};
 use std::sync::Arc;
@@ -19,34 +21,28 @@ pub(crate) fn defaulted_param_mask(body: &[TirStmt], nparams: usize) -> Vec<bool
     mask
 }
 
-pub fn build_function(
-    tir: &TirModule,
+pub(crate) fn build_function(
+    scope: &ModuleScope,
     func: &TirFunction,
     self_fn: Option<vn_tir::FnId>,
-    lines: &[u32],
-    mode: CompileMode,
 ) -> Result<SsaFunc> {
-    build_inner(tir, func, false, &[], self_fn, lines, mode)
+    build_inner(scope, func, false, &[], self_fn)
 }
 
-pub fn build_top_level(
-    tir: &TirModule,
-    export_slots: &[Arc<str>],
-    lines: &[u32],
-    mode: CompileMode,
-) -> Result<SsaFunc> {
-    build_inner(tir, &tir.top_level, true, export_slots, None, lines, mode)
+pub(crate) fn build_top_level(scope: &ModuleScope, export_slots: &[Arc<str>]) -> Result<SsaFunc> {
+    build_inner(scope, &scope.tir.top_level, true, export_slots, None)
 }
 
 fn build_inner(
-    tir: &TirModule,
+    scope: &ModuleScope,
     func: &TirFunction,
     register_module_fns: bool,
     export_slots: &[Arc<str>],
     self_fn: Option<vn_tir::FnId>,
-    lines: &[u32],
-    mode: CompileMode,
 ) -> Result<SsaFunc> {
+    let ModuleScope {
+        tir, lines, mode, ..
+    } = *scope;
     let mut pinned = super::super::pinning::captured_vars(func);
     if mode == CompileMode::Debuggable {
         pinned.extend(
@@ -57,6 +53,7 @@ fn build_inner(
     }
     let mut b = Builder::with_pinned(tir, pinned, lines);
     b.mode = mode;
+    b.function_values = Some(&scope.values);
     b.self_fn = self_fn;
     b.member_of = super::conform::owner_of(tir, |id| {
         tir.function(id).is_some_and(|f| std::ptr::eq(f, func))
@@ -132,17 +129,17 @@ fn build_inner(
 }
 
 pub fn build_module(tir: &TirModule, lines: &[u32]) -> Result<Vec<SsaFunc>> {
-    let mut out = Vec::with_capacity(tir.functions.len() + 1);
-    out.push(build_function(
+    let scope = ModuleScope {
         tir,
-        &tir.top_level,
-        None,
+        values: FunctionValues::of(tir),
         lines,
-        CompileMode::Optimized,
-    )?);
+        mode: CompileMode::Optimized,
+    };
+    let mut out = Vec::with_capacity(tir.functions.len() + 1);
+    out.push(build_function(&scope, &tir.top_level, None)?);
     for (i, f) in tir.functions.iter().enumerate() {
         let id = Some(vn_tir::FnId(i as u32));
-        out.push(build_function(tir, f, id, lines, CompileMode::Optimized)?);
+        out.push(build_function(&scope, f, id)?);
     }
     Ok(out)
 }

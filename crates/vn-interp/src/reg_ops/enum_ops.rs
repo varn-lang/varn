@@ -43,7 +43,9 @@ pub(crate) fn exec_module_op_reg(
         | OpCode::LoadGlobalIdx
         | OpCode::StoreGlobalIdx
         | OpCode::LoadUpvalue
+        | OpCode::LoadUpvalueOf
         | OpCode::StoreUpvalue
+        | OpCode::StoreUpvalueOf
         | OpCode::CloseUpvalue
         | OpCode::Add
         | OpCode::Sub
@@ -130,6 +132,7 @@ pub(crate) fn exec_module_op_reg(
         | OpCode::GetEnumTag
         | OpCode::InstanceClass
         | OpCode::ClassIdentity
+        | OpCode::ClosureFunction
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

@@ -69,10 +69,15 @@ pub(super) fn runs_without_frame(proto: &FunctionProto, mir: &MirProto) -> bool 
 fn runs_bare(mir: &MirProto, inst: &MirInst) -> bool {
     let kind = |value| mir.value_ty(value);
     if let Some(op) = inst.op.source() {
-        if matches!(op, SsaOp::This | SsaOp::LoadUpvalue(_)) {
+        if matches!(op, SsaOp::This | SsaOp::LoadUpvalue { closure: None, .. }) {
             return true;
         }
-        if let SsaOp::StoreUpvalue { value, .. } = op {
+        if let SsaOp::StoreUpvalue {
+            closure: None,
+            value,
+            ..
+        } = op
+        {
             return !is_heap(kind(*value));
         }
         if let SsaOp::GetFixedField {

@@ -4,7 +4,9 @@ macro_rules! literals_vars_ops {
             | OpCode::StoreGlobal
             | OpCode::DefineGlobal
             | OpCode::LoadUpvalue
+            | OpCode::LoadUpvalueOf
             | OpCode::StoreUpvalue
+            | OpCode::StoreUpvalueOf
             | OpCode::CloseUpvalue
             | OpCode::LoadTrue
             | OpCode::LoadFalse

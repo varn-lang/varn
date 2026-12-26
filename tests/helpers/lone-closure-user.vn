@@ -1,0 +1,8 @@
+export function sum(f: (a: int) => int, n: int): int {
+  let total = 0;
+  try {
+    for (let i = 0; i < n; i++) { total = total + f(1); }
+  } catch (e: Error) { return -1; }
+  return total;
+}
+export function own(): (a: int) => int { return (a: int) => a + 7; }

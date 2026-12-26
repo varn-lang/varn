@@ -76,10 +76,7 @@ pub(crate) fn emit(
         .brif(is_closure, read, &[], slow_blk, &[not_closure]);
 
     b.switch_to_block(read);
-    let control = b
-        .ins()
-        .load(types::I64, m, slot, lay.closure_payload_off as i32);
-    let closure = b.ins().iadd_imm_u(control, lay.rc_value_off as i64);
+    let closure = super::super::super::closures::closure_in(b, ctx, slot);
     let proto_control = b
         .ins()
         .load(types::I64, m, closure, lay.closure_proto_off as i32);

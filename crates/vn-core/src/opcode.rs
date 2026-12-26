@@ -241,4 +241,7 @@ pub enum OpCode {
     StrOwn,
     InstanceClass,
     ClassIdentity,
+    ClosureFunction,
+    LoadUpvalueOf,
+    StoreUpvalueOf,
 }

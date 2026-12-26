@@ -242,7 +242,7 @@ impl<'m> Builder<'m> {
             params,
             this: Some(this),
             body: None,
-            upvalues: None,
+            captures: None,
         });
         let lowered = ctor
             .body

@@ -1,6 +1,7 @@
 pub mod build;
 pub mod compile;
 mod describe;
+mod function_values;
 mod pinning;
 
 pub use build::build_module;

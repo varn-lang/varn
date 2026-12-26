@@ -312,6 +312,7 @@ fn hoistable(kind: &SsaOp, facts: &LoopFacts) -> bool {
     | SsaOp::GetEnumTag { .. }
     | SsaOp::InstanceClass { .. }
     | SsaOp::ClassIdentity { .. }
+    | SsaOp::ClosureFunction { .. }
     | SsaOp::GetEnumName { .. }
     | SsaOp::StrLength { .. } = kind
     {

@@ -83,6 +83,14 @@ impl<'m> Builder<'m> {
         {
             return Ok(v);
         }
+        let dispatch = super::inline_dispatch::Dispatch::Function(callee.ty);
+        if !matches!(res, Resolution::DirectFn(_) | Resolution::NativeGlobal(_))
+            && !self.is_known_closure(&callee.res)
+            && let Some(plan) = self.dispatch_plan(dispatch, callee.ty, "", args, CallSite::Called)
+        {
+            let function = self.lower_expr(callee)?;
+            return self.inline_dispatch(plan, function, ty, None);
+        }
         let cv = match res {
             Resolution::DirectFn(f) => {
                 let name = self

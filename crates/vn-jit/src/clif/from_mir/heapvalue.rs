@@ -346,6 +346,10 @@ pub(super) fn emit(
         Out::Native(classops::emit_instance_class(b, ctx, values, *operand)?)
     } else if let SsaOp::ClassIdentity { operand } = op {
         Out::Native(classops::emit_class_identity(b, ctx, values, *operand)?)
+    } else if let SsaOp::ClosureFunction { operand } = op {
+        Out::Native(super::closures::emit_closure_function(
+            b, ctx, values, *operand,
+        )?)
     } else if let SsaOp::TypeTest { value, class } = op {
         let a = heap::boxed_parts(b, ctx, values, *value)?;
         let c = heap::boxed_parts(b, ctx, values, *class)?;

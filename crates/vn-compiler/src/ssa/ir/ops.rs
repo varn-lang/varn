@@ -23,7 +23,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
-        | SsaOp::LoadUpvalue(_)
+        | SsaOp::LoadUpvalue { .. }
         | SsaOp::StoreGlobal { .. }
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::StoreUpvalue { .. }
@@ -94,6 +94,7 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

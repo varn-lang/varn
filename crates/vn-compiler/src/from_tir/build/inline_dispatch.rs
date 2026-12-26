@@ -1,17 +1,18 @@
-use super::context::{Builder, Result};
+use super::context::{Builder, Captures, Result};
 use crate::ssa::ir::{BlockId, SsaVar, Terminator, Value};
 use std::sync::Arc;
 use vn_tir::inlinable::{node_count, CallSite, NODE_BUDGET};
 use vn_tir::{BackendTy, ClassId, DynReason, FnId, TirArg, TirClassDef};
 use vn_types::ssa::{SsaBinOp, SsaOp};
 
-const MAX_CLASSES: usize = 4;
+const MAX_TARGETS: usize = 4;
 const MAX_DEPTH: usize = 2;
 
 #[derive(Clone, Copy)]
 pub(super) enum Dispatch {
     Slot(u16),
     Selector(u32),
+    Function(BackendTy),
 }
 
 struct Receivers {
@@ -59,9 +60,15 @@ impl<'m> Builder<'m> {
         {
             return None;
         }
+        let targets = match dispatch {
+            Dispatch::Slot(_) | Dispatch::Selector(_) => {
+                self.dispatch_targets(&self.receivers(receiver)?, name, args, site)?
+            }
+            Dispatch::Function(callee) => self.function_targets(callee, args, site)?,
+        };
         Some(DispatchPlan {
             dispatch,
-            targets: self.dispatch_targets(&self.receivers(receiver)?, name, args, site)?,
+            targets,
             args,
         })
     }
@@ -79,7 +86,7 @@ impl<'m> Builder<'m> {
             args,
         } = plan;
         let argv = match dispatch {
-            Dispatch::Slot(_) => self.lower_args(args)?,
+            Dispatch::Slot(_) | Dispatch::Function(_) => self.lower_args(args)?,
             Dispatch::Selector(_) => {
                 let mut argv = Vec::with_capacity(args.len());
                 for arg in args {
@@ -92,7 +99,11 @@ impl<'m> Builder<'m> {
         self.inline_serial += 1;
         let result = SsaVar::Local(self.inline_serial * super::inline_body::LOCAL_SPAN);
         let join = self.new_block();
-        let found = self.emit(SsaOp::InstanceClass { operand: receiver }, BackendTy::INT);
+        let found = match dispatch {
+            Dispatch::Slot(_) | Dispatch::Selector(_) => SsaOp::InstanceClass { operand: receiver },
+            Dispatch::Function(_) => SsaOp::ClosureFunction { operand: receiver },
+        };
+        let found = self.emit(found, BackendTy::INT);
 
         let Targets {
             mut known,
@@ -106,8 +117,22 @@ impl<'m> Builder<'m> {
 
         for target in known {
             let hit = self.new_block();
-            for class in &target.classes {
-                self.enter_if_class(found, class, hit);
+            match dispatch {
+                Dispatch::Slot(_) | Dispatch::Selector(_) => {
+                    for class in &target.classes {
+                        let class = self.emit(
+                            self.global_load(class),
+                            BackendTy::Dynamic(DynReason::Runtime),
+                        );
+                        let wanted =
+                            self.emit(SsaOp::ClassIdentity { operand: class }, BackendTy::INT);
+                        self.enter_if_same(found, wanted, hit);
+                    }
+                }
+                Dispatch::Function(_) => {
+                    let wanted = self.int_value(i64::from(target.func.0));
+                    self.enter_if_same(found, wanted, hit);
+                }
             }
             let miss = self.current;
             self.seal_block(hit);
@@ -121,7 +146,7 @@ impl<'m> Builder<'m> {
             Some(target) => self.inline_target(target.func, &argv, args, receiver, ty)?,
             None => {
                 self.block_mut(self.current).cold = coverage == Coverage::Module;
-                self.dispatch_at_runtime(dispatch, receiver, argv, ty, awaited)
+                self.dispatch_at_runtime(dispatch, receiver, args, argv, ty, awaited)
             }
         };
         self.join_with(join, result, value);
@@ -136,12 +161,24 @@ impl<'m> Builder<'m> {
         &mut self,
         dispatch: Dispatch,
         receiver: Value,
-        argv: Vec<Value>,
+        args: &[TirArg],
+        mut argv: Vec<Value>,
         ty: BackendTy,
         awaited: Option<BackendTy>,
     ) -> Value {
         let answer_ty = awaited.unwrap_or(ty);
         let answered = match dispatch {
+            Dispatch::Function(callee) => {
+                let shape = self.declared_call_shape(callee, args, &mut argv);
+                self.emit(
+                    SsaOp::Call {
+                        callee: receiver,
+                        args: argv,
+                        shape,
+                    },
+                    answer_ty,
+                )
+            }
             Dispatch::Slot(slot) => self.emit(
                 SsaOp::InvokeSlot {
                     recv: receiver,
@@ -165,12 +202,7 @@ impl<'m> Builder<'m> {
         }
     }
 
-    fn enter_if_class(&mut self, found: Value, class: &str, hit: BlockId) {
-        let class = self.emit(
-            self.global_load(class),
-            BackendTy::Dynamic(DynReason::Runtime),
-        );
-        let wanted = self.emit(SsaOp::ClassIdentity { operand: class }, BackendTy::INT);
+    fn enter_if_same(&mut self, found: Value, wanted: Value, hit: BlockId) {
         let cond = self.emit(
             SsaOp::Binary {
                 op: SsaBinOp::IntEq,
@@ -206,10 +238,13 @@ impl<'m> Builder<'m> {
         let body = tir.function(func).ok_or(crate::OptError::Unsupported(
             "from_tir: dispatch target is missing",
         ))?;
-        let owner = body.this_class.ok_or(crate::OptError::Unsupported(
-            "from_tir: a dispatched method has no class",
-        ))?;
-        let this = self.emit(SsaOp::Cast { operand: receiver }, BackendTy::class(owner));
+        let (this, captures) = match body.this_class.filter(|_| body.has_this) {
+            Some(owner) => {
+                let this = self.emit(SsaOp::Cast { operand: receiver }, BackendTy::class(owner));
+                (Some(this), None)
+            }
+            None => (None, Some(Captures::HeldBy(receiver))),
+        };
         let given = argv
             .iter()
             .zip(args)
@@ -217,7 +252,7 @@ impl<'m> Builder<'m> {
             .map(|((value, arg), param)| self.widen_for(*value, arg.value().ty, *param))
             .collect();
         let returned = body.body_return_ty(&tir.types);
-        let value = self.inline_lowered_body(func, given, returned, Some(this), None)?;
+        let value = self.inline_lowered_body(func, given, returned, this, captures)?;
         if !self.is_open() {
             return Ok(value);
         }
@@ -258,7 +293,7 @@ impl<'m> Builder<'m> {
                 continue;
             }
             classes += 1;
-            if classes > MAX_CLASSES {
+            if classes > MAX_TARGETS {
                 return None;
             }
             let func = self.method_of_instances(def, name).filter(|&func| {
@@ -279,19 +314,50 @@ impl<'m> Builder<'m> {
                 }),
             }
         }
-        let nodes: usize = targets
+        let coverage = match (covered, sealed) {
+            (true, true) => Coverage::Whole,
+            (true, false) => Coverage::Module,
+            (false, _) => Coverage::Partial,
+        };
+        self.within_budget(targets, coverage)
+    }
+
+    fn function_targets(
+        &self,
+        callee: BackendTy,
+        args: &[TirArg],
+        site: CallSite,
+    ) -> Option<Targets> {
+        let BackendTy::Fn(sig) = callee.non_nullable(&self.tir.types) else {
+            return None;
+        };
+        let candidates = self.function_values?.of_signature(sig);
+        if candidates.len() > MAX_TARGETS {
+            return None;
+        }
+        let known: Vec<Target> = candidates
+            .iter()
+            .filter(|&&func| self.function_inlinable(func, args, site))
+            .map(|&func| Target {
+                func,
+                classes: Vec::new(),
+            })
+            .collect();
+        let coverage = if known.len() == candidates.len() {
+            Coverage::Module
+        } else {
+            Coverage::Partial
+        };
+        self.within_budget(known, coverage)
+    }
+
+    fn within_budget(&self, known: Vec<Target>, coverage: Coverage) -> Option<Targets> {
+        let nodes: usize = known
             .iter()
             .filter_map(|target| self.tir.function(target.func))
             .map(node_count)
             .sum();
-        (!targets.is_empty() && nodes <= NODE_BUDGET).then_some(Targets {
-            known: targets,
-            coverage: match (covered, sealed) {
-                (true, true) => Coverage::Whole,
-                (true, false) => Coverage::Module,
-                (false, _) => Coverage::Partial,
-            },
-        })
+        (!known.is_empty() && nodes <= NODE_BUDGET).then_some(Targets { known, coverage })
     }
 
     fn receivers(&self, ty: BackendTy) -> Option<Receivers> {

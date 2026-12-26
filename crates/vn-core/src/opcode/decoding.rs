@@ -179,6 +179,9 @@ impl OpCode {
             172 => Some(OpCode::StrOwn),
             173 => Some(OpCode::InstanceClass),
             174 => Some(OpCode::ClassIdentity),
+            175 => Some(OpCode::ClosureFunction),
+            176 => Some(OpCode::LoadUpvalueOf),
+            177 => Some(OpCode::StoreUpvalueOf),
             _ => None,
         }
     }

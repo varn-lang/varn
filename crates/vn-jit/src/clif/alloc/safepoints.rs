@@ -75,7 +75,9 @@ pub(crate) fn has_alloc_scan(
                     | OpCode::MakeClosure
                     | OpCode::MakeClass
                     | OpCode::LoadUpvalue
+                    | OpCode::LoadUpvalueOf
                     | OpCode::StoreUpvalue
+                    | OpCode::StoreUpvalueOf
                     | OpCode::CloseUpvalue
                     | OpCode::LoadStaticFn
                     | OpCode::LoadModule

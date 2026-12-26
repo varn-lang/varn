@@ -38,7 +38,8 @@ enum Key {
     Global(Arc<str>),
     GlobalIdx(u32),
     NativeGlobalIdx(u32),
-    Upvalue(u32),
+    Upvalue(Option<u32>, u32),
+    ClosureFunction(u32),
 }
 
 impl Key {
@@ -60,7 +61,7 @@ impl Key {
                 | Key::Global(_)
                 | Key::GlobalIdx(_)
                 | Key::NativeGlobalIdx(_)
-                | Key::Upvalue(_)
+                | Key::Upvalue(..)
         )
     }
 }
@@ -80,7 +81,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     None => !k.reads_memory(),
                 });
             }
-            if let Some((key, value)) = stored(&inst.kind) {
+            if let Some((key, value)) = stored(&inst.kind, &rewrites) {
                 table.insert((key, func.value_ty(value)), value);
             }
             if !effects.removable {
@@ -107,12 +108,18 @@ pub fn run(func: &mut SsaFunc) -> bool {
     func.replace_uses_with_map(&rewrites)
 }
 
-fn stored(kind: &SsaOp) -> Option<(Key, Value)> {
+fn stored(kind: &SsaOp, rewrites: &FxHashMap<Value, Value>) -> Option<(Key, Value)> {
     if let SsaOp::StoreGlobalIdx { slot, value } = kind {
         return Some((Key::GlobalIdx(*slot), *value));
     }
-    if let SsaOp::StoreUpvalue { index, value } = kind {
-        return Some((Key::Upvalue(*index), *value));
+    if let SsaOp::StoreUpvalue {
+        closure,
+        index,
+        value,
+    } = kind
+    {
+        let of = closure.map(|closure| resolve(rewrites, closure));
+        return Some((Key::Upvalue(of, *index), *value));
     }
     None
 }
@@ -208,6 +215,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::StrLength { operand } => Key::StrLength(id(*operand)),
         SsaOp::InstanceClass { operand } => Key::InstanceClass(id(*operand)),
         SsaOp::ClassIdentity { operand } => Key::ClassIdentity(id(*operand)),
+        SsaOp::ClosureFunction { operand } => Key::ClosureFunction(id(*operand)),
         SsaOp::GetEnumTag { operand } => Key::EnumTag(id(*operand)),
         SsaOp::GetEnumName { operand } => Key::EnumName(id(*operand)),
 
@@ -233,7 +241,7 @@ fn key_of(kind: &SsaOp, id: &impl Fn(Value) -> u32) -> Option<Key> {
         SsaOp::LoadGlobal(name) => Key::Global(name.clone()),
         SsaOp::LoadGlobalIdx(slot) => Key::GlobalIdx(*slot),
         SsaOp::LoadNativeGlobalIdx(slot) => Key::NativeGlobalIdx(*slot),
-        SsaOp::LoadUpvalue(i) => Key::Upvalue(*i),
+        SsaOp::LoadUpvalue { closure, index } => Key::Upvalue(closure.map(id), *index),
 
         SsaOp::ConstDecimal(_)
         | SsaOp::ConstType(_)

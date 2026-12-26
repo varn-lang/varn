@@ -17,7 +17,7 @@ fn op_color(op: OpCode) -> &'static str {
         LoadConst | LoadInt | LoadIntZero | LoadIntOne | LoadIntMinusOne | LoadGlobal
         | LoadGlobalIdx | LoadNativeGlobalIdx | StoreGlobal | StoreGlobalIdx | DefineGlobal
         | DefineGlobalIdx | LoadModule | LoadModuleSlot | StoreModuleSlot | LoadUpvalue
-        | StoreUpvalue => CYAN,
+        | LoadUpvalueOf | StoreUpvalue | StoreUpvalueOf => CYAN,
 
         MakeClass | MakeClosure | LoadStaticFn | BuildArray | BuildObject
         | BuildObjectWithShape | BuildStr | Method | DefineStatic | DefineGetter | DefineSetter
@@ -37,10 +37,11 @@ fn op_color(op: OpCode) -> &'static str {
         | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField | IfaceGet | IfaceSet
         | GetSuper | AllocInstance | KindOf | IsNull | IsArray | AssertNotNull | StrLength
         | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag
-        | InstanceClass | ClassIdentity | GetEnumName | Await | GenFrame | GenLoad | GenStore
-        | GenSave | GenRestore | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex
-        | ArraySetIndex | BytesGetIndex | BytesSetIndex | CallNativeOp | CallNativeOpSpread
-        | IntrinsicDirect | BuildMap | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
+        | InstanceClass | ClassIdentity | ClosureFunction | GetEnumName | Await | GenFrame
+        | GenLoad | GenStore | GenSave | GenRestore | InvokeRuntimeStatic | Intrinsic | Nop
+        | ArrayGetIndex | ArraySetIndex | BytesGetIndex | BytesSetIndex | CallNativeOp
+        | CallNativeOpSpread | IntrinsicDirect | BuildMap | MapGetIndex | MapSetIndex | Convert
+        | BytesLength => "",
     }
 }
 

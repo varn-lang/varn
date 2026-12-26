@@ -22,14 +22,26 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::LoadGlobal(name) => format!("global {name}"),
         SsaOp::LoadGlobalIdx(slot) => format!("global @{slot}"),
         SsaOp::LoadNativeGlobalIdx(slot) => format!("native-global @{slot}"),
-        SsaOp::LoadUpvalue(uv) => format!("upvalue #{uv}"),
+        SsaOp::LoadUpvalue { closure, index } => match closure {
+            Some(closure) => format!("upvalue #{index} of {}", val(*closure)),
+            None => format!("upvalue #{index}"),
+        },
         SsaOp::StoreGlobal { name, value } => format!("storeglobal {name} = {}", val(*value)),
         SsaOp::StoreGlobalIdx { slot, value } => {
             format!("storeglobal @{slot} = {}", val(*value))
         }
-        SsaOp::StoreUpvalue { index, value } => {
-            format!("storeupvalue #{index} = {}", val(*value))
-        }
+        SsaOp::StoreUpvalue {
+            closure,
+            index,
+            value,
+        } => match closure {
+            Some(closure) => format!(
+                "storeupvalue #{index} of {} = {}",
+                val(*closure),
+                val(*value)
+            ),
+            None => format!("storeupvalue #{index} = {}", val(*value)),
+        },
         SsaOp::Call { callee, args, .. } => format!("call {}{}", val(*callee), args_list(args)),
         SsaOp::CallDirect {
             target,
@@ -222,6 +234,7 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         SsaOp::GetEnumName { operand } => format!("enumname {}", val(*operand)),
         SsaOp::InstanceClass { operand } => format!("instanceclass {}", val(*operand)),
         SsaOp::ClassIdentity { operand } => format!("classidentity {}", val(*operand)),
+        SsaOp::ClosureFunction { operand } => format!("closurefunction {}", val(*operand)),
         SsaOp::GetEnumTag { operand } => format!("enumtag {}", val(*operand)),
         SsaOp::IsArray { operand } => format!("isarray {}", val(*operand)),
         SsaOp::StrLength { operand } => format!("strlen {}", val(*operand)),

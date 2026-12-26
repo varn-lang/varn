@@ -305,7 +305,7 @@ impl<'m> Builder<'m> {
             params: argv,
             this: None,
             body: None,
-            upvalues: None,
+            captures: None,
         });
         if let Some(offset) = super::stmt::stmt_offset(&tf.body[0]) {
             self.set_line_at(offset);

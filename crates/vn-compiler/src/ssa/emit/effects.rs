@@ -183,12 +183,22 @@ pub(super) fn emit_effect(
             return Ok(true);
         }
 
-        SsaOp::StoreUpvalue { index, value } => {
-            chunk.emit1(
-                OpCode::StoreUpvalue,
-                Chunk::pack(*index as u8, reg[value.0 as usize]),
-                line,
-            );
+        SsaOp::StoreUpvalue {
+            closure,
+            index,
+            value,
+        } => {
+            let value = reg[value.0 as usize];
+            match closure {
+                Some(closure) => chunk.emit_rrr(
+                    OpCode::StoreUpvalueOf,
+                    reg[closure.0 as usize],
+                    *index as u8,
+                    value,
+                    line,
+                ),
+                None => chunk.emit1(OpCode::StoreUpvalue, Chunk::pack(*index as u8, value), line),
+            }
             return Ok(true);
         }
         SsaOp::StoreCaptured { var, value } => {
@@ -254,7 +264,7 @@ pub(super) fn emit_effect(
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
-        | SsaOp::LoadUpvalue(_)
+        | SsaOp::LoadUpvalue { .. }
         | SsaOp::Call { .. }
         | SsaOp::CallDirect { .. }
         | SsaOp::AllocInstance { .. }
@@ -299,6 +309,7 @@ pub(super) fn emit_effect(
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

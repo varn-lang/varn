@@ -283,7 +283,9 @@ impl<'m> Builder<'m> {
             args,
             BackendTy::INT,
             None,
-            Some(comparator.closure.upvalues.clone()),
+            Some(super::context::Captures::Declared(
+                comparator.closure.upvalues.clone(),
+            )),
         )?;
         let zero = self.int_value(0);
         Ok(self.compare(SsaBinOp::IntGt, order, zero))
@@ -434,7 +436,7 @@ impl<'m> Builder<'m> {
         head
     }
 
-    fn int_value(&mut self, value: i64) -> Value {
+    pub(super) fn int_value(&mut self, value: i64) -> Value {
         self.emit(SsaOp::ConstInt(value), BackendTy::INT)
     }
 

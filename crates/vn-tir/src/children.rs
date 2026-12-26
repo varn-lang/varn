@@ -104,7 +104,29 @@ pub fn child_exprs(e: &TirExpr) -> Vec<&TirExpr> {
     out
 }
 
-fn stmt_exprs(s: &TirStmt) -> Vec<&TirExpr> {
+pub fn stmt_bodies(s: &TirStmt) -> Vec<&[TirStmt]> {
+    match s {
+        TirStmt::If {
+            then_body,
+            else_body,
+            ..
+        } => vec![then_body, else_body],
+        TirStmt::Loop { body, .. } => vec![body],
+        TirStmt::Try {
+            body, catch_body, ..
+        } => vec![body, catch_body],
+        TirStmt::Expr(_)
+        | TirStmt::Throw(_)
+        | TirStmt::Let { .. }
+        | TirStmt::Return(_)
+        | TirStmt::Break
+        | TirStmt::Continue
+        | TirStmt::NoMatch(_)
+        | TirStmt::BuildClass(_) => Vec::new(),
+    }
+}
+
+pub fn stmt_exprs(s: &TirStmt) -> Vec<&TirExpr> {
     match s {
         TirStmt::Expr(e) | TirStmt::Throw(e) => vec![e],
         TirStmt::Let { init, .. } => init.iter().collect(),

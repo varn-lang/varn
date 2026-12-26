@@ -85,13 +85,14 @@ impl SsaOp {
             | SsaOp::ArrayLength { .. }
             | SsaOp::StrLength { .. }
             | SsaOp::BytesLength { .. }
-            | SsaOp::LoadUpvalue(_)
+            | SsaOp::LoadUpvalue { .. }
             | SsaOp::IsNull { .. }
             | SsaOp::TypeTest { .. }
             | SsaOp::IsArray { .. }
             | SsaOp::GetEnumTag { .. }
             | SsaOp::InstanceClass { .. }
             | SsaOp::ClassIdentity { .. }
+            | SsaOp::ClosureFunction { .. }
             | SsaOp::GetFixedField { .. }
             | SsaOp::LoadGlobal(_) => Effects::new(true, true, Views::Kept, false),
             SsaOp::ConstStr(_)

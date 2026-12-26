@@ -19,10 +19,30 @@ impl<'m> Builder<'m> {
             if let Resolution::DirectFn(func) = future.res {
                 return self.try_inline_direct_call(func, args, CallSite::Awaited, ty);
             }
-            if let Resolution::Local(id) = callee.res {
-                return self.try_inline_closure_call(id.0, args, CallSite::Awaited, ty);
+            if let Resolution::Local(id) = callee.res
+                && let Some(value) =
+                    self.try_inline_closure_call(id.0, args, CallSite::Awaited, ty)?
+            {
+                return Ok(Some(value));
             }
-            return Ok(None);
+            if future.res.native_op().is_some()
+                || matches!(
+                    future.res,
+                    Resolution::NativeGlobal(_) | Resolution::Intrinsic(_)
+                )
+                || self.is_known_closure(&callee.res)
+            {
+                return Ok(None);
+            }
+            let dispatch = Dispatch::Function(callee.ty);
+            let Some(plan) = self.dispatch_plan(dispatch, callee.ty, "", args, CallSite::Awaited)
+            else {
+                return Ok(None);
+            };
+            let function = self.lower_expr(callee)?;
+            return self
+                .inline_dispatch(plan, function, ty, Some(future.ty))
+                .map(Some);
         }
         let TirExprKind::MethodCall { recv, name, args } = &future.kind else {
             return Ok(None);

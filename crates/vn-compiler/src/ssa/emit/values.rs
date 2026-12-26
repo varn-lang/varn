@@ -57,7 +57,10 @@ pub(super) fn emit_value(
         SsaOp::LoadNativeGlobalIdx(slot) => {
             access::emit_load_native_global_idx(chunk, d, *slot, line)?;
         }
-        SsaOp::LoadUpvalue(uv) => access::emit_load_upvalue(chunk, d, *uv, line),
+        SsaOp::LoadUpvalue { closure, index } => {
+            let closure = closure.map(|closure| reg[closure.0 as usize]);
+            access::emit_load_upvalue(chunk, d, closure, *index, line);
+        }
 
         SsaOp::Call { callee, args, .. } => {
             calls::emit_call(chunk, d, *callee, args, reg, call_base, line);
@@ -201,6 +204,9 @@ pub(super) fn emit_value(
         }
         SsaOp::ClassIdentity { operand } => {
             chunk.emit_rr(OpCode::ClassIdentity, d, reg[operand.0 as usize], line);
+        }
+        SsaOp::ClosureFunction { operand } => {
+            chunk.emit_rr(OpCode::ClosureFunction, d, reg[operand.0 as usize], line);
         }
         SsaOp::GetEnumTag { operand } => {
             scalars::emit_get_enum_tag(chunk, d, *operand, reg, line);

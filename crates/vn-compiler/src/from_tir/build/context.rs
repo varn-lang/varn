@@ -14,6 +14,7 @@ pub(crate) struct LoopCtx {
 
 pub(crate) struct Builder<'m> {
     pub(super) tir: &'m TirModule,
+    pub(super) function_values: Option<&'m crate::from_tir::function_values::FunctionValues>,
     pub(super) self_fn: Option<vn_tir::FnId>,
     pub(super) member_of: Option<std::sync::Arc<str>>,
     pub(super) defaulted: Vec<Option<vn_tir::BackendTy>>,
@@ -48,7 +49,12 @@ pub(super) struct InlineFrame {
     pub(super) params: Vec<Value>,
     pub(super) this: Option<Value>,
     pub(super) body: Option<InlineBody>,
-    pub(super) upvalues: Option<Vec<vn_tir::TirUpvalue>>,
+    pub(super) captures: Option<Captures>,
+}
+
+pub(super) enum Captures {
+    Declared(Vec<vn_tir::TirUpvalue>),
+    HeldBy(Value),
 }
 
 #[derive(Clone)]
@@ -73,6 +79,7 @@ impl<'m> Builder<'m> {
     ) -> Self {
         let mut b = Builder {
             tir,
+            function_values: None,
             self_fn: None,
             member_of: None,
             defaulted: Vec::new(),

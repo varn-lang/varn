@@ -179,7 +179,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::MakeClosure { .. }
         | SsaOp::LoadCaptured { .. }
         | SsaOp::StoreCaptured { .. }
-        | SsaOp::LoadUpvalue(..)
+        | SsaOp::LoadUpvalue { .. }
         | SsaOp::StoreUpvalue { .. }
         | SsaOp::CloseUpvalues { .. }
         | SsaOp::Cast { .. }
@@ -192,6 +192,7 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::BuildArray { .. }

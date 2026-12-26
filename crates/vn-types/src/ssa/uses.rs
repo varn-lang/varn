@@ -24,7 +24,6 @@ impl SsaOp {
             | SsaOp::GenSave
             | SsaOp::GenRestore
             | SsaOp::LoadCaptured { .. }
-            | SsaOp::LoadUpvalue(_)
             | SsaOp::This
             | SsaOp::GetSuper { .. }
             | SsaOp::GetSuperSlot { .. }
@@ -43,6 +42,7 @@ impl SsaOp {
             | SsaOp::GetEnumTag { operand }
             | SsaOp::InstanceClass { operand }
             | SsaOp::ClassIdentity { operand }
+            | SsaOp::ClosureFunction { operand }
             | SsaOp::GetEnumName { operand }
             | SsaOp::ArrayLength { operand }
             | SsaOp::StrLength { operand }
@@ -96,9 +96,19 @@ impl SsaOp {
             }
             SsaOp::StoreGlobalIdx { value, .. }
             | SsaOp::StoreCaptured { value, .. }
-            | SsaOp::StoreUpvalue { value, .. }
             | SsaOp::StoreGlobal { value, .. }
             | SsaOp::StoreModuleSlot { value, .. } => f(*value),
+            SsaOp::LoadUpvalue { closure, .. } => {
+                if let Some(closure) = closure {
+                    f(*closure);
+                }
+            }
+            SsaOp::StoreUpvalue { closure, value, .. } => {
+                if let Some(closure) = closure {
+                    f(*closure);
+                }
+                f(*value);
+            }
             SsaOp::MakeClosure { .. } => {}
             SsaOp::CloseUpvalues { .. } => {}
             SsaOp::TypeTest { value, class, .. } => {

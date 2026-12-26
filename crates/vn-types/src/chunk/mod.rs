@@ -141,7 +141,9 @@ impl Chunk {
             | OpCode::LoadGlobalIdx
             | OpCode::StoreGlobalIdx
             | OpCode::LoadUpvalue
+            | OpCode::LoadUpvalueOf
             | OpCode::StoreUpvalue
+            | OpCode::StoreUpvalueOf
             | OpCode::CloseUpvalue
             | OpCode::Add
             | OpCode::Sub
@@ -226,6 +228,7 @@ impl Chunk {
             | OpCode::GetEnumTag
             | OpCode::InstanceClass
             | OpCode::ClassIdentity
+            | OpCode::ClosureFunction
             | OpCode::GetEnumName
             | OpCode::CallNativeOpSpread
             | OpCode::Await

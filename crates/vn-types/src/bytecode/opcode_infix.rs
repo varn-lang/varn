@@ -43,7 +43,9 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::LoadGlobalIdx
         | O::StoreGlobalIdx
         | O::LoadUpvalue
+        | O::LoadUpvalueOf
         | O::StoreUpvalue
+        | O::StoreUpvalueOf
         | O::CloseUpvalue
         | O::Negate
         | O::Not
@@ -108,6 +110,7 @@ pub(super) fn infix(op: OpCode) -> Option<&'static str> {
         | O::GetEnumTag
         | O::InstanceClass
         | O::ClassIdentity
+        | O::ClosureFunction
         | O::GetEnumName
         | O::CallNativeOpSpread
         | O::Await

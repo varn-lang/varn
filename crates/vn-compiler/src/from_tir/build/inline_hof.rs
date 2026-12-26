@@ -236,7 +236,7 @@ impl<'m> Builder<'m> {
             call_args,
             call_ty,
             None,
-            Some(callback.upvalues),
+            Some(super::context::Captures::Declared(callback.upvalues)),
         )?;
 
         match shape {

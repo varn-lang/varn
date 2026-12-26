@@ -212,7 +212,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
-        | SsaOp::LoadUpvalue(_)
+        | SsaOp::LoadUpvalue { .. }
         | SsaOp::StoreGlobal { .. }
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::StoreUpvalue { .. }
@@ -275,6 +275,7 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

@@ -42,7 +42,9 @@ pub(crate) fn exec_generic_binary(
         | OpCode::LoadGlobalIdx
         | OpCode::StoreGlobalIdx
         | OpCode::LoadUpvalue
+        | OpCode::LoadUpvalueOf
         | OpCode::StoreUpvalue
+        | OpCode::StoreUpvalueOf
         | OpCode::CloseUpvalue
         | OpCode::Negate
         | OpCode::Not
@@ -117,6 +119,7 @@ pub(crate) fn exec_generic_binary(
         | OpCode::GetEnumTag
         | OpCode::InstanceClass
         | OpCode::ClassIdentity
+        | OpCode::ClosureFunction
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await
@@ -228,7 +231,9 @@ pub(crate) fn exec_unary(
         | OpCode::LoadGlobalIdx
         | OpCode::StoreGlobalIdx
         | OpCode::LoadUpvalue
+        | OpCode::LoadUpvalueOf
         | OpCode::StoreUpvalue
+        | OpCode::StoreUpvalueOf
         | OpCode::CloseUpvalue
         | OpCode::Add
         | OpCode::Sub
@@ -313,6 +318,7 @@ pub(crate) fn exec_unary(
         | OpCode::GetEnumTag
         | OpCode::InstanceClass
         | OpCode::ClassIdentity
+        | OpCode::ClosureFunction
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

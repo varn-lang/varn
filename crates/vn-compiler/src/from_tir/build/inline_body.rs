@@ -1,4 +1,4 @@
-use super::context::{Builder, InlineBody, InlineFrame, Result};
+use super::context::{Builder, Captures, InlineBody, InlineFrame, Result};
 use crate::ssa::ir::{SsaVar, Terminator, Value};
 use crate::OptError;
 use vn_tir::inlinable::CallSite;
@@ -46,7 +46,7 @@ impl<'m> Builder<'m> {
         call_ty: BackendTy,
         force: bool,
         this: Option<Value>,
-        upvalues: Option<Vec<vn_tir::TirUpvalue>>,
+        captures: Option<Captures>,
     ) -> Result<Option<Value>> {
         if self.mode == crate::from_tir::CompileMode::Debuggable {
             return Ok(None);
@@ -56,7 +56,7 @@ impl<'m> Builder<'m> {
             return Ok(None);
         };
         if !takes_plain(tf, args, this.is_some())
-            || !body_inlinable(tf, site, force, upvalues.is_some())
+            || !body_inlinable(tf, site, force, captures.is_some())
         {
             if force {
                 return Err(OptError::Unsupported(
@@ -74,7 +74,7 @@ impl<'m> Builder<'m> {
             };
             argv.push(self.lower_inlined_arg(e)?);
         }
-        self.inline_lowered_body(f, argv, call_ty, this, upvalues)
+        self.inline_lowered_body(f, argv, call_ty, this, captures)
             .map(Some)
     }
 
@@ -82,6 +82,17 @@ impl<'m> Builder<'m> {
         self.tir
             .function(f)
             .is_some_and(|tf| takes_plain(tf, args, true) && body_inlinable(tf, site, false, false))
+    }
+
+    pub(super) fn function_inlinable(&self, f: FnId, args: &[TirArg], site: CallSite) -> bool {
+        self.self_fn != Some(f)
+            && !self.inlining.iter().any(|frame| frame.func == f)
+            && self.tir.function(f).is_some_and(|tf| {
+                tf.type_args_param.is_none()
+                    && tf.type_scopes.is_empty()
+                    && takes_plain(tf, args, false)
+                    && body_inlinable(tf, site, false, true)
+            })
     }
 
     pub(super) fn closure_inlinable(&self, f: FnId, arity: usize) -> bool {
@@ -99,7 +110,7 @@ impl<'m> Builder<'m> {
         argv: Vec<Value>,
         call_ty: BackendTy,
         this: Option<Value>,
-        upvalues: Option<Vec<vn_tir::TirUpvalue>>,
+        captures: Option<Captures>,
     ) -> Result<Value> {
         let tf = self.tir.function(f).ok_or(OptError::Unsupported(
             "from_tir: inlined function is missing",
@@ -122,7 +133,7 @@ impl<'m> Builder<'m> {
                 result: SsaVar::Local(base + RESULT_SLOT),
                 ret_ty: tf.body_return_ty(&self.tir.types),
             }),
-            upvalues,
+            captures,
         });
         let lowered = self.lower_block(&tf.body);
         if lowered.is_ok() && self.is_open() {

@@ -108,6 +108,20 @@ pub(crate) fn exec_literals_vars_op(
             let val = cx.stack.box_reg(base, src);
             closure.upvalues[uv].write(val, &mut cx.stack, &mut cx.heap)?;
         }
+        OpCode::LoadUpvalueOf => {
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+            *ip += 1;
+            let of = cx.stack.box_reg(base, hi(w1));
+            let value = vn_vm::exec::closures::read_upvalue_of(cx, of, lo(w1))?;
+            cx.stack.unbox_into_reg(base, first_reg, value)?;
+        }
+        OpCode::StoreUpvalueOf => {
+            let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
+            *ip += 1;
+            let of = cx.stack.box_reg(base, first_reg);
+            let value = cx.stack.box_reg(base, lo(w1));
+            vn_vm::exec::closures::write_upvalue_of(cx, of, hi(w1), value)?;
+        }
         OpCode::CloseUpvalue => {
             let w1 = vn_vm::exec::fetch::peek_word(code, *ip);
             *ip += 1;
@@ -199,6 +213,7 @@ pub(crate) fn exec_literals_vars_op(
         | OpCode::GetEnumTag
         | OpCode::InstanceClass
         | OpCode::ClassIdentity
+        | OpCode::ClosureFunction
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

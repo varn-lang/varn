@@ -303,13 +303,17 @@ pub(super) fn emit_inst(
             closures::emit_store_captured(b, ctx, values, *var, *value)?;
             return Ok(None);
         }
-        SsaOp::LoadUpvalue(index) => {
+        SsaOp::LoadUpvalue { closure, index } => {
             return Ok(Some(Out::Boxed(closures::emit_load_upvalue(
-                b, ctx, *index,
-            ))))
+                b, ctx, values, *closure, *index,
+            )?)))
         }
-        SsaOp::StoreUpvalue { index, value } => {
-            closures::emit_store_upvalue(b, ctx, values, *index, *value)?;
+        SsaOp::StoreUpvalue {
+            closure,
+            index,
+            value,
+        } => {
+            closures::emit_store_upvalue(b, ctx, values, *closure, *index, *value)?;
             return Ok(None);
         }
         SsaOp::Try { .. } => {
@@ -349,6 +353,7 @@ pub(super) fn emit_inst(
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::KindOf { .. }
         | SsaOp::TypeTest { .. }

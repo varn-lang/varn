@@ -33,6 +33,8 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         O::StoreGlobalIdx | O::DefineGlobalIdx => (3, vec![r(hi(1)), imm_word(2, I::GlobalSlot)]),
         O::LoadUpvalue => (2, vec![w(hi(1)), imm(lo(1), I::Upvalue)]),
         O::StoreUpvalue => (2, vec![imm(hi(1), I::Upvalue), r(lo(1))]),
+        O::LoadUpvalueOf => (2, vec![w(hi(0)), r(hi(1)), imm(lo(1), I::Upvalue)]),
+        O::StoreUpvalueOf => (2, vec![r(hi(0)), imm(hi(1), I::Upvalue), r(lo(1))]),
 
         O::CloseUpvalue => (2, vec![r(hi(1))]),
         O::FreezeClass => (2, vec![r(hi(1))]),
@@ -56,6 +58,7 @@ pub fn layout(code: &[u16], offset: usize, constants: &[PoolEntry]) -> Option<La
         | O::GetEnumTag
         | O::InstanceClass
         | O::ClassIdentity
+        | O::ClosureFunction
         | O::GetEnumName
         | O::Await
         | O::Spawn => (2, vec![w(hi(0)), r(hi(1))]),

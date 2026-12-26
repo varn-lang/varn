@@ -29,7 +29,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::LoadGlobal(_)
         | other @ SsaOp::LoadGlobalIdx(_)
         | other @ SsaOp::LoadNativeGlobalIdx(_)
-        | other @ SsaOp::LoadUpvalue(_)
+        | other @ SsaOp::LoadUpvalue { .. }
         | other @ SsaOp::StoreGlobal { .. }
         | other @ SsaOp::StoreGlobalIdx { .. }
         | other @ SsaOp::StoreUpvalue { .. }
@@ -100,6 +100,7 @@ pub(super) fn why_not(kind: &SsaOp, value_tys: &[BackendTy]) -> String {
         | other @ SsaOp::GetEnumTag { .. }
         | other @ SsaOp::InstanceClass { .. }
         | other @ SsaOp::ClassIdentity { .. }
+        | other @ SsaOp::ClosureFunction { .. }
         | other @ SsaOp::GetEnumName { .. }
         | other @ SsaOp::IsArray { .. }
         | other @ SsaOp::StrLength { .. }

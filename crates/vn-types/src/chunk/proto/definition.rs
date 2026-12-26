@@ -33,6 +33,8 @@ pub struct FunctionProto {
     pub is_generator: bool,
     pub has_this: bool,
     pub upvalue_count: usize,
+    #[serde(default = "no_function")]
+    pub function: i32,
     pub cache_count: usize,
 
     pub direct_count: usize,
@@ -145,6 +147,10 @@ pub struct FunctionProto {
     #[serde(skip)]
     #[serde(default)]
     pub param_types: std::cell::OnceCell<Option<&'static vn_core::TypeDesc>>,
+}
+
+fn no_function() -> i32 {
+    crate::ssa::NOT_OF_THIS_MODULE
 }
 
 fn slot_kind_dynamic() -> crate::register_meta::SlotKind {

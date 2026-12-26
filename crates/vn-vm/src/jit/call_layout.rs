@@ -114,6 +114,7 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         closure_upvalues_off: std::mem::offset_of!(VmClosure, upvalues) + vec_ptr_off,
         upvalue_value_off: upvalue_cell_off() + std::mem::offset_of!(UpvalueCell, value),
         upvalue_open_off: upvalue_cell_off() + std::mem::offset_of!(UpvalueCell, open),
+        proto_function_off: std::mem::offset_of!(FunctionProto, function),
         proto_native_off: std::mem::offset_of!(FunctionProto, jit_native),
         proto_native_sig_off: std::mem::offset_of!(FunctionProto, jit_native_sig),
         proto_epoch_off: std::mem::offset_of!(FunctionProto, jit_epoch),

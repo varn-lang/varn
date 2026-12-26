@@ -176,7 +176,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
-        | SsaOp::LoadUpvalue(_)
+        | SsaOp::LoadUpvalue { .. }
         | SsaOp::StoreGlobal { .. }
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::StoreUpvalue { .. }
@@ -234,6 +234,7 @@ fn window_size(kind: &SsaOp) -> u32 {
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

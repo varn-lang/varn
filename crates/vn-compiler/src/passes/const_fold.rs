@@ -121,7 +121,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::LoadGlobal(_)
                 | SsaOp::LoadGlobalIdx(_)
                 | SsaOp::LoadNativeGlobalIdx(_)
-                | SsaOp::LoadUpvalue(_)
+                | SsaOp::LoadUpvalue { .. }
                 | SsaOp::StoreGlobal { .. }
                 | SsaOp::StoreGlobalIdx { .. }
                 | SsaOp::StoreUpvalue { .. }
@@ -190,6 +190,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
                 | SsaOp::GetEnumTag { .. }
                 | SsaOp::InstanceClass { .. }
                 | SsaOp::ClassIdentity { .. }
+                | SsaOp::ClosureFunction { .. }
                 | SsaOp::GetEnumName { .. }
                 | SsaOp::IsArray { .. }
                 | SsaOp::StrLength { .. }
@@ -224,7 +225,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::LoadGlobal(_)
         | SsaOp::LoadGlobalIdx(_)
         | SsaOp::LoadNativeGlobalIdx(_)
-        | SsaOp::LoadUpvalue(_)
+        | SsaOp::LoadUpvalue { .. }
         | SsaOp::StoreGlobal { .. }
         | SsaOp::StoreGlobalIdx { .. }
         | SsaOp::StoreUpvalue { .. }
@@ -292,6 +293,7 @@ fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp>
         | SsaOp::GetEnumTag { .. }
         | SsaOp::InstanceClass { .. }
         | SsaOp::ClassIdentity { .. }
+        | SsaOp::ClosureFunction { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

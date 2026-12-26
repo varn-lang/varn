@@ -1,0 +1,123 @@
+import { describe, expect, it } from "std:test";
+import { abs } from "std:math";
+import { Task } from "std:task";
+import { first } from "./helpers/lone-closure-a.vn";
+import { second } from "./helpers/lone-closure-b.vn";
+import { own, sum } from "./helpers/lone-closure-user.vn";
+
+function adder(by: int): (a: int) => int { return (a) => a + by; }
+
+function counter(): { bump: (by: str) => str, read: () => str } {
+  let held = "";
+  return { bump: (by: str) => { held = held + by; return held; }, read: () => held };
+}
+
+function twice(x: float): float { return x * 2.0; }
+function half(x: float): float { return x / 2.0; }
+
+class Node { constructor(public value: int, public next: Node | null) {} }
+
+await describe("a function value merged into its caller", async () => {
+  await it("reads what each closure captured", async () => {
+    const all = [adder(1), adder(10), adder(100)];
+    let total = 0;
+    for (let i = 0; i < 30000; i++) { total = total + all[i % 3](0); }
+    expect(total).toBe(1110000);
+  });
+
+  await it("writes the variable another closure reads", async () => {
+    const { bump, read } = counter();
+    const pick: (by: str) => str = bump;
+    let seen = 0;
+    for (let i = 0; i < 2000; i++) {
+      pick("x");
+      seen = seen + read().length;
+    }
+    expect(seen).toBe(2001000);
+  });
+
+  await it("shares a variable of the calling function", async () => {
+    let held = 0;
+    const steps: ((by: bool) => void)[] = [
+      (by: bool) => { held = held + 1; },
+      (by: bool) => { held = held + 100; },
+    ];
+    let sum = 0;
+    for (let i = 0; i < 20000; i++) {
+      const before = held;
+      steps[i & 1](true);
+      sum = sum + (held - before);
+      if (i == 10000) { held = 5; }
+    }
+    expect(sum).toBe(1010000);
+    expect(held).toBe(5 + 5000 * 100 + 4999);
+  });
+
+  await it("keeps the captured objects alive", async () => {
+    let head: Node | null = null;
+    const grow: ((v: int) => Node)[] = [
+      (v: int) => { head = new Node(v, head); return head; },
+      (v: int) => new Node(v, head),
+    ];
+    let total = 0;
+    for (let i = 0; i < 20000; i++) { total = total + grow[i & 1](i).value; }
+    let length = 0;
+    let at = head;
+    while (at != null) { length++; at = at.next; }
+    expect(total).toBe(199990000);
+    expect(length).toBe(10000);
+  });
+
+  await it("tells closures of other modules apart", async () => {
+    expect(sum(first, 20000)).toBe(20020000);
+    expect(sum(second, 20000)).toBe(100020000);
+    expect(sum(own(), 20000)).toBe(160000);
+    expect(sum(adder(2), 20000)).toBe(60000);
+  });
+
+  await it("calls a native function and a named one", async () => {
+    const all: ((x: float) => float)[] = [twice, half, abs];
+    let total = 0.0;
+    for (let i = 0; i < 30000; i++) { total = total + all[i % 3](-4.0); }
+    expect(total).toBe(-60000.0);
+  });
+
+  await it("skips a missing function", async () => {
+    const all: (((s: str) => int) | null)[] = [(s: str) => s.length, null];
+    let total = 0;
+    for (let i = 0; i < 20000; i++) { total = total + (all[i & 1]?.("abc") ?? 1); }
+    expect(total).toBe(40000);
+  });
+
+  await it("lets a closure call itself", async () => {
+    let down: (n: int, acc: int) => int = (n: int, acc: int) => acc;
+    down = (n: int, acc: int) => n <= 0 ? acc : down(n - 1, acc + n);
+    let total = 0;
+    for (let i = 0; i < 5000; i++) { total = total + down(4, 0); }
+    expect(total).toBe(50000);
+  });
+
+  await it("waits for an async function in place", async () => {
+    let seen = 0;
+    const jobs: ((n: int, s: str) => Task<int>)[] = [
+      async (n: int, s: str) => { seen++; return n + 1; },
+      async (n: int, s: str) => { await Task.yield(); return n + seen; },
+    ];
+    let total = 0;
+    for (let i = 0; i < 2000; i++) { total = total + await jobs[i & 1](1, ""); }
+    expect(total).toBe(2000 + 1000 + 500500);
+  });
+
+  await it("throws from the function that failed", async () => {
+    const all: ((n: int, why: str) => int)[] = [
+      (n: int, why: str) => { if (n == 9000) { throw new Error(why); } return n; },
+    ];
+    let reached = 0;
+    let why = "";
+    try {
+      for (let i = 0; i < 20000; i++) { reached = all[0](i, `at ${i}`); }
+    } catch (e: Error) { why = e.message; }
+    expect(why).toBe("at 9000");
+    expect(reached).toBe(8999);
+  });
+});

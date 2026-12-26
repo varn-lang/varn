@@ -242,6 +242,7 @@ pub(crate) fn emit_function_meta(
         is_generator: f.is_generator,
         has_this: f.has_this,
         upvalue_count: f.upvalue_count as usize,
+        function: vn_types::ssa::NOT_OF_THIS_MODULE,
         cache_count: ic.count() as usize,
         direct_count: direct.count() as usize,
         chunk,

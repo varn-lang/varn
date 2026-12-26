@@ -2,7 +2,7 @@ use rustc_hash::FxHashSet;
 use vn_tir::{Resolution, TirExpr, TirExprKind, TirStmt};
 
 use crate::ssa::ir::SsaVar;
-use vn_tir::children::child_exprs;
+use vn_tir::children::{child_exprs, stmt_bodies, stmt_exprs};
 
 pub(super) fn register_var(slot: vn_tir::TirSlot) -> Option<SsaVar> {
     match slot {
@@ -38,35 +38,10 @@ pub(super) fn captured_vars(func: &vn_tir::TirFunction) -> FxHashSet<SsaVar> {
     }
     fn walk_body(body: &[TirStmt], out: &mut FxHashSet<SsaVar>) {
         for stmt in body {
-            match stmt {
-                TirStmt::Expr(e) | TirStmt::Throw(e) => walk_expr(e, out),
-                TirStmt::Let { init: Some(e), .. } | TirStmt::Return(Some(e)) => walk_expr(e, out),
-                TirStmt::If {
-                    cond,
-                    then_body,
-                    else_body,
-                } => {
-                    walk_expr(cond, out);
-                    walk_body(then_body, out);
-                    walk_body(else_body, out);
-                }
-                TirStmt::Loop { cond, body } => {
-                    walk_expr(cond, out);
-                    walk_body(body, out);
-                }
-                TirStmt::Try {
-                    body, catch_body, ..
-                } => {
-                    walk_body(body, out);
-                    walk_body(catch_body, out);
-                }
-                TirStmt::Let { .. }
-                | TirStmt::Return(_)
-                | TirStmt::Break
-                | TirStmt::NoMatch(_)
-                | TirStmt::Continue
-                | TirStmt::BuildClass(_) => {}
-            }
+            stmt_exprs(stmt).into_iter().for_each(|e| walk_expr(e, out));
+            stmt_bodies(stmt)
+                .into_iter()
+                .for_each(|b| walk_body(b, out));
         }
     }
     walk_body(&func.body, &mut out);

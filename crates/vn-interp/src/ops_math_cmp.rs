@@ -144,7 +144,9 @@ pub(crate) fn exec_math_cmp_op(
         | OpCode::LoadGlobalIdx
         | OpCode::StoreGlobalIdx
         | OpCode::LoadUpvalue
+        | OpCode::LoadUpvalueOf
         | OpCode::StoreUpvalue
+        | OpCode::StoreUpvalueOf
         | OpCode::CloseUpvalue
         | OpCode::Jump
         | OpCode::JumpIfFalse
@@ -205,6 +207,7 @@ pub(crate) fn exec_math_cmp_op(
         | OpCode::GetEnumTag
         | OpCode::InstanceClass
         | OpCode::ClassIdentity
+        | OpCode::ClosureFunction
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

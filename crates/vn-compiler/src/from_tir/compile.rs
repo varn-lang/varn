@@ -9,6 +9,7 @@ use crate::ssa::emit::{emit_function_meta, slot_kind_of, FnMeta};
 use crate::OptError;
 
 use super::build::{build_function, build_top_level};
+use super::function_values::FunctionValues;
 use crate::ssa::ir::SsaVar;
 
 type Result<T> = std::result::Result<T, OptError>;
@@ -21,6 +22,7 @@ pub enum CompileMode {
 
 pub(crate) struct ModuleScope<'m> {
     pub tir: &'m TirModule,
+    pub values: FunctionValues,
     pub lines: &'m [u32],
     pub mode: CompileMode,
 }
@@ -133,9 +135,9 @@ fn compile_one(
 ) -> Result<FunctionProto> {
     let tir = scope.tir;
     let mut ssa = if is_top_level {
-        build_top_level(tir, export_slots, scope.lines, scope.mode)?
+        build_top_level(scope, export_slots)?
     } else {
-        build_function(tir, f, self_fn, scope.lines, scope.mode)?
+        build_function(scope, f, self_fn)?
     };
     crate::ssa::verify::recompute_preds(&mut ssa);
     let homes = match scope.mode {
@@ -160,6 +162,10 @@ fn compile_one(
     }
     let mut proto = emit_function_meta(ssa, &fn_meta(f, &scope.tir.types), source_file, scope)?;
     proto.state_size = state_size;
+    if let Some(id) = self_fn {
+        proto.function = i32::try_from(id.0)
+            .map_err(|_| OptError::Unsupported("from_tir: a module has too many functions"))?;
+    }
     if scope.mode == CompileMode::Debuggable {
         proto.locals = local_debug(f, scope.lines)?;
     }
@@ -202,6 +208,7 @@ pub fn compile_module(
     let lines = line_starts_of(source);
     let scope = ModuleScope {
         tir,
+        values: FunctionValues::of(tir),
         lines: &lines,
         mode,
     };

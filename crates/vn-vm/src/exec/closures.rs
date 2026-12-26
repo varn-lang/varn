@@ -1,6 +1,7 @@
-use crate::closure::VmClosure;
+use crate::closure::{VmClosure, VmUpvalue};
 use crate::error::{RuntimeError, VmResult};
 use crate::exec::ctx::ExecCtx;
+use crate::heap::Heap;
 use crate::value::VmValue;
 use std::rc::Rc;
 use vn_types::{FunctionProto, UpvalueSource};
@@ -67,4 +68,34 @@ impl ExecCtx {
         }
         Ok(val)
     }
+}
+
+pub fn closure_function(value: VmValue, running: &VmClosure, heap: &Heap) -> VmValue {
+    let function = heap
+        .closure_of(value)
+        .filter(|closure| closure.globals.slots == running.globals.slots)
+        .map_or(vn_types::ssa::NOT_OF_THIS_MODULE, |closure| {
+            closure.proto.function
+        });
+    VmValue::from_int(i64::from(function))
+}
+
+fn upvalue_of(cx: &ExecCtx, closure: VmValue, index: usize) -> VmResult<VmUpvalue> {
+    cx.heap
+        .closure_of(closure)
+        .and_then(|closure| closure.upvalues.get(index).copied())
+        .ok_or_else(|| RuntimeError::new("LoadUpvalueOf: the value holds no such capture"))
+}
+
+pub fn read_upvalue_of(cx: &ExecCtx, closure: VmValue, index: usize) -> VmResult<VmValue> {
+    Ok(upvalue_of(cx, closure, index)?.read(&cx.stack))
+}
+
+pub fn write_upvalue_of(
+    cx: &mut ExecCtx,
+    closure: VmValue,
+    index: usize,
+    value: VmValue,
+) -> VmResult<()> {
+    upvalue_of(cx, closure, index)?.write(value, &mut cx.stack, &mut cx.heap)
 }
