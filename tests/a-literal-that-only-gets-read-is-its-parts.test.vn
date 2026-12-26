@@ -1,0 +1,54 @@
+import { describe, expect, it } from "std:test";
+
+function split(a: int): [int, int] {
+  return [a & 7, a >> 3];
+}
+
+function named(a: int): { low: int, high: str } {
+  return { low: a & 7, high: `${a >> 3}` };
+}
+
+function wide(a: int): [int?, unknown, float] {
+  return [a, a, 0.5];
+}
+
+await describe("a literal that only gets read is its parts", async () => {
+  await it("a tuple in a loop", async () => {
+    let total = 0;
+    for (let i = 0; i < 5000; i++) {
+      const [low, high] = split(i);
+      total = total + low * 2 + high;
+    }
+    expect(total).toBe(1595000);
+  });
+
+  await it("a record and a tuple with wider slots", async () => {
+    let texts = 0;
+    let total = 0.0;
+    for (let i = 0; i < 1000; i++) {
+      const { low, high } = named(i);
+      texts = texts + low + high.length;
+      const [maybe, any, half] = wide(i);
+      total = total + ((maybe ?? 0) as float) + half;
+      if (any is int) {
+        total = total + 1.0;
+      }
+    }
+    expect(texts).toBe(5620);
+    expect(total).toBe(501000.0);
+  });
+
+  await it("an array that is also written keeps its writes", async () => {
+    const items = [1, 2, 3];
+    items[1] = 9;
+    expect(items[1]).toBe(9);
+    expect(items.length).toBe(3);
+    expect([4, 5, 6].length).toBe(3);
+    expect([4, 5, 6][2]).toBe(6);
+  });
+
+  await it("a read past the end still fails", async () => {
+    const items = [1, 2];
+    expect(() => { print(items[5]); }).toThrow();
+  });
+});
