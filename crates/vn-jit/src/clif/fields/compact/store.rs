@@ -59,8 +59,7 @@ pub(crate) fn store_compact_native(
     tag: Option<vn_core::FieldKind>,
     slot: usize,
 ) {
-    let slow = cold_block(b);
-    let cont = b.create_block();
+    let slow = io.not_an_instance(b);
 
     let (obj_tag, obj_payload) = b.ins().isplit(obj);
     let data_base = instance_base(b, io, obj, slow);
@@ -69,15 +68,12 @@ pub(crate) fn store_compact_native(
     match TypeLayout::of_field(tag).repr {
         ScalarRepr::Bool | ScalarRepr::NullableBool => {
             b.ins().istore8(m, native, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::Char | ScalarRepr::NullableChar => {
             b.ins().istore32(m, native, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::I64 | ScalarRepr::U64 => {
             b.ins().store(m, native, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::F64 => {
             let f = if matches!(value, SlotKind::Float) {
@@ -86,15 +82,12 @@ pub(crate) fn store_compact_native(
                 b.ins().fcvt_from_sint(types::F64, native)
             };
             b.ins().store(m, f, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::Narrow(width) => {
             emit::store_narrow(b, m, native, data_base, off, width);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::NullableNarrow(_) => {
             b.ins().store(m, native, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::NullableF32 => {
             let wide = if matches!(value, SlotKind::Float | SlotKind::F32) {
@@ -105,7 +98,6 @@ pub(crate) fn store_compact_native(
             let narrow = b.ins().fdemote(types::F32, wide);
             let rounded = b.ins().fpromote(types::F64, narrow);
             b.ins().store(m, rounded, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::F32 => {
             let wide = if matches!(value, SlotKind::Float | SlotKind::F32) {
@@ -115,16 +107,19 @@ pub(crate) fn store_compact_native(
             };
             let narrow = b.ins().fdemote(types::F32, wide);
             b.ins().store(m, narrow, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::Variant => {
             b.ins().store(m, native, data_base, off);
-            b.ins().jump(cont, &[]);
         }
         ScalarRepr::Ref | ScalarRepr::Boxed => {
-            b.ins().jump(slow, &[]);
+            unreachable!("native field store only targets scalar fields")
         }
     }
+    let Some(slow) = slow else {
+        return;
+    };
+    let cont = b.create_block();
+    b.ins().jump(cont, &[]);
 
     b.switch_to_block(slow);
     let slot_v = b.ins().iconst(types::I64, slot as i64);
@@ -168,16 +163,18 @@ pub(crate) fn store_compact(
     let (obj_tag, obj_payload) = b.ins().isplit(obj);
     let (raw_value_tag, payload) = b.ins().isplit(value);
     let value_tag = b.ins().band_imm_u(raw_value_tag, emit::KIND_MASK);
-    let kind = b.ins().band_imm_u(obj_tag, emit::KIND_MASK);
-    let heap_ok = b.ins().icmp_imm_u(IntCC::Equal, kind, KIND_HEAP as i64);
-    let heap = b.create_block();
-    b.ins().brif(heap_ok, heap, &[], slow, &[]);
-    b.switch_to_block(heap);
+    if !io.trusted_instance {
+        let kind = b.ins().band_imm_u(obj_tag, emit::KIND_MASK);
+        let heap_ok = b.ins().icmp_imm_u(IntCC::Equal, kind, KIND_HEAP as i64);
+        let heap = b.create_block();
+        b.ins().brif(heap_ok, heap, &[], slow, &[]);
+        b.switch_to_block(heap);
+    }
     let young = emit::is_young(b, obj_payload, &io.helpers.array_layout);
     b.ins().brif(young, inline, &[], slow, &[]);
 
     b.switch_to_block(inline);
-    let data_base = instance_base(b, io, obj, slow);
+    let data_base = instance_base(b, io, obj, (!io.trusted_instance).then_some(slow));
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::new();
     match TypeLayout::of_field(tag).repr {

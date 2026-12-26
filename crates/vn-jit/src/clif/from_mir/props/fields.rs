@@ -257,10 +257,8 @@ fn emit_get_fixed_field_native(
         | vn_types::register_meta::SlotKind::Variant
         | vn_types::register_meta::SlotKind::Dynamic => types::I64,
     };
-    let slow = cold_block(b);
-    let cont = b.create_block();
-    b.append_block_param(cont, merge_ty);
     let io = field_io(b, ctx, object)?;
+    let slow = io.not_an_instance(b);
     let data_base = instance_base(b, &io, obj, slow);
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
@@ -287,6 +285,11 @@ fn emit_get_fixed_field_native(
             return Err("from_mir: native field read of a non-scalar repr".into());
         }
     };
+    let Some(slow) = slow else {
+        return Ok(v);
+    };
+    let cont = b.create_block();
+    b.append_block_param(cont, merge_ty);
     b.ins().jump(cont, &[v.into()]);
     b.switch_to_block(slow);
     let (ot, op) = b.ins().isplit(obj);

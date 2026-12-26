@@ -27,16 +27,21 @@ pub(crate) struct FieldIo<'a> {
     pub trusted_instance: bool,
 }
 
+impl FieldIo<'_> {
+    pub(crate) fn not_an_instance(&self, b: &mut FunctionBuilder) -> Option<Block> {
+        (!self.trusted_instance).then(|| cold_block(b))
+    }
+}
+
 pub(crate) fn instance_base(
     b: &mut FunctionBuilder,
     io: &FieldIo,
     obj: Value,
-    slow: Block,
+    slow: Option<Block>,
 ) -> Value {
-    if io.trusted_instance {
-        emit::trusted_instance_payload(b, obj)
-    } else {
-        emit::emit_instance_payload(b, obj, &io.helpers.array_layout, slow)
+    match slow {
+        Some(slow) => emit::emit_instance_payload(b, obj, &io.helpers.array_layout, slow),
+        None => emit::trusted_instance_payload(b, obj),
     }
 }
 
@@ -48,10 +53,7 @@ pub(crate) fn load_compact(
     tag: Option<vn_core::FieldKind>,
     slot: usize,
 ) -> Value {
-    let slow = cold_block(b);
-    let cont = b.create_block();
-    b.append_block_param(cont, types::I128);
-
+    let slow = io.not_an_instance(b);
     let data_base = instance_base(b, io, obj, slow);
     let off = offset as i32;
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
@@ -120,6 +122,11 @@ pub(crate) fn load_compact(
         }
         ScalarRepr::Boxed => b.ins().load(types::I128, m, data_base, off),
     };
+    let Some(slow) = slow else {
+        return pair;
+    };
+    let cont = b.create_block();
+    b.append_block_param(cont, types::I128);
     b.ins().jump(cont, &[pair.into()]);
 
     b.switch_to_block(slow);
