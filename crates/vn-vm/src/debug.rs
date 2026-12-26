@@ -203,9 +203,7 @@ pub fn snapshot_globals(
         .enumerate()
         .filter(|(slot, _)| *slot != vn_core::well_known::MAIN_SLOT as usize)
         .filter_map(|(slot, name)| {
-            let value = ctx
-                .globals_ref()
-                .get_by_index(closure.module_base as usize + slot)?;
+            let value = closure.globals.get(slot as u32)?;
             (!value.is_null()).then(|| describe(ctx, name.to_string(), value))
         })
         .collect()

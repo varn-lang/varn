@@ -1,4 +1,5 @@
 use crate::frame_store::{FrameStore, SlotAddr};
+use crate::globals::ModuleGlobals;
 use crate::heap::{upvalue_cell, Heap, HeapObj};
 use crate::value::VmValue;
 use std::cell::RefCell;
@@ -85,7 +86,7 @@ pub struct VmClosure {
 
     pub direct_entries: *const DirectCallSlot,
 
-    pub module_base: u32,
+    pub globals: ModuleGlobals,
 }
 
 impl VmClosure {
@@ -109,7 +110,7 @@ impl VmClosure {
             feedback,
             ic_entries,
             direct_entries,
-            module_base: 0,
+            globals: ModuleGlobals::NONE,
         };
 
         let _ = settings;
@@ -137,7 +138,7 @@ impl VmClosure {
             feedback,
             ic_entries,
             direct_entries,
-            module_base: 0,
+            globals: ModuleGlobals::NONE,
         };
 
         let _ = settings;

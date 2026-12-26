@@ -1,14 +1,46 @@
 use crate::heap::Heap;
 use crate::value::VmValue;
 use rustc_hash::FxHashMap;
+use std::cell::UnsafeCell;
 use std::sync::Arc;
 
-#[derive(Clone)]
+#[derive(Debug, Clone, Copy)]
+#[repr(C)]
+pub struct ModuleGlobals {
+    pub slots: *mut VmValue,
+    len: u32,
+}
+
+impl ModuleGlobals {
+    pub(crate) const NONE: Self = Self {
+        slots: std::ptr::null_mut(),
+        len: 0,
+    };
+
+    #[inline(always)]
+    pub fn get(self, slot: u32) -> Option<VmValue> {
+        (slot < self.len).then(|| unsafe { *self.slots.add(slot as usize) })
+    }
+
+    #[inline(always)]
+    pub fn read(self, slot: u32) -> VmValue {
+        assert!(slot < self.len, "E_GLOBAL_OOB: get {slot} >= {}", self.len);
+        unsafe { *self.slots.add(slot as usize) }
+    }
+
+    #[inline(always)]
+    pub fn write(self, slot: u32, value: VmValue) {
+        assert!(slot < self.len, "E_GLOBAL_OOB: set {slot} >= {}", self.len);
+        unsafe { *self.slots.add(slot as usize) = value };
+    }
+}
+
 #[repr(C)]
 pub struct GlobalStore {
     pub values: Vec<VmValue>,
     names: FxHashMap<Arc<str>, usize>,
     pub idx_to_name: Vec<Arc<str>>,
+    modules: Vec<Box<[UnsafeCell<VmValue>]>>,
 }
 
 impl GlobalStore {
@@ -17,6 +49,7 @@ impl GlobalStore {
             values: Vec::new(),
             names: FxHashMap::default(),
             idx_to_name: Vec::new(),
+            modules: Vec::new(),
         }
     }
 
@@ -51,21 +84,31 @@ impl GlobalStore {
             values,
             names,
             idx_to_name,
+            modules: Vec::new(),
         }
     }
 
-    pub(crate) fn reserve_module_region(&mut self, count: u32, is_main: bool) -> u32 {
-        let base = self.values.len() as u32;
-        let empty: Arc<str> = Arc::from("");
-        for _ in 0..count {
-            self.values.push(VmValue::null());
-            self.idx_to_name.push(empty.clone());
-        }
+    pub(crate) fn reserve_module_region(&mut self, count: u32, is_main: bool) -> ModuleGlobals {
+        let region: Box<[UnsafeCell<VmValue>]> = (0..count)
+            .map(|_| UnsafeCell::new(VmValue::null()))
+            .collect();
+        let globals = ModuleGlobals {
+            slots: region.as_ptr().cast_mut().cast(),
+            len: count,
+        };
+        self.modules.push(region);
         let main_slot = vn_core::well_known::MAIN_SLOT;
         if main_slot < count {
-            self.values[(base + main_slot) as usize] = VmValue::from_bool(is_main);
+            globals.write(main_slot, VmValue::from_bool(is_main));
         }
-        base
+        globals
+    }
+
+    pub(crate) fn for_each(&self, mut visit: impl FnMut(VmValue)) {
+        self.values.iter().for_each(|&value| visit(value));
+        for region in &self.modules {
+            region.iter().for_each(|slot| visit(unsafe { *slot.get() }));
+        }
     }
 
     pub fn define(&mut self, name: &str, value: VmValue) -> usize {
@@ -89,24 +132,9 @@ impl GlobalStore {
         false
     }
 
-    #[inline(always)]
-    pub fn set_by_index(&mut self, idx: usize, value: VmValue) {
-        assert!(
-            idx < self.values.len(),
-            "E_GLOBAL_OOB: set_by_index {idx} >= {}",
-            self.values.len()
-        );
-        self.values[idx] = value;
-    }
-
     pub fn get_by_name(&self, name: &str) -> Option<VmValue> {
         let idx = *self.names.get(name)?;
         Some(self.values[idx])
-    }
-
-    #[inline(always)]
-    pub fn get_by_index(&self, idx: usize) -> Option<VmValue> {
-        self.values.get(idx).copied()
     }
 
     #[inline(always)]
@@ -117,16 +145,6 @@ impl GlobalStore {
             self.values.len()
         );
         self.values[idx]
-    }
-
-    #[inline(always)]
-    pub fn set_by_index_unchecked(&mut self, idx: usize, value: VmValue) {
-        assert!(
-            idx < self.values.len(),
-            "E_GLOBAL_OOB: set {idx} >= {}",
-            self.values.len()
-        );
-        self.values[idx] = value;
     }
 }
 

@@ -111,13 +111,11 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmOutcome {
 
             match op {
                 OpCode::LoadGlobalIdx => {
-                    let gidx = closure.module_base as usize
-                        + vn_vm::exec::fetch::peek_word(code, ip) as usize;
+                    let nv = closure
+                        .globals
+                        .read(vn_vm::exec::fetch::peek_word(code, ip).into());
                     ip += 1;
-
-                    let nv = ctx.globals_ref().get_by_index_unchecked(gidx);
                     tryv!(ctx.stack.unbox_into_reg(base, first_reg, nv));
-                    ctx.record_hotspot_global(gidx);
                 }
                 OpCode::LoadNativeGlobalIdx => {
                     let gidx = vn_vm::exec::fetch::peek_word(code, ip) as usize;
@@ -146,11 +144,9 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmOutcome {
                 }
                 OpCode::DefineGlobalIdx | OpCode::StoreGlobalIdx => {
                     let src = hi(vn_vm::exec::fetch::peek_word(code, ip));
-                    let gidx = closure.module_base as usize
-                        + vn_vm::exec::fetch::peek_word_at(code, ip, 1) as usize;
+                    let slot = vn_vm::exec::fetch::peek_word_at(code, ip, 1);
                     ip += 2;
-                    let val = reg_box!(src);
-                    ctx.globals_mut().set_by_index_unchecked(gidx, val);
+                    closure.globals.write(slot.into(), reg_box!(src));
                 }
                 OpCode::LoadInt => {
                     let val = vn_vm::exec::fetch::peek_word(code, ip) as i16;

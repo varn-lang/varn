@@ -51,11 +51,11 @@ impl Vm {
                 Rc::new(constants),
                 self.ctx.settings,
             );
-            entry.module_base = self
+            entry.globals = self
                 .ctx
                 .globals_mut()
                 .reserve_module_region(proto.global_count, true);
-            self.ctx.modules.main_base.get_or_insert(entry.module_base);
+            self.ctx.modules.main_globals.get_or_insert(entry.globals);
             self.ctx
                 .modules
                 .entry
@@ -84,19 +84,15 @@ impl Vm {
     }
 
     pub fn call_main_global(&mut self, global: u32) -> Result<(), crate::error::RuntimeError> {
-        let base =
-            self.ctx.modules.main_base.ok_or_else(|| {
+        let globals =
+            self.ctx.modules.main_globals.ok_or_else(|| {
                 crate::error::RuntimeError::new("the main module has not run yet")
             })?;
-        let callee = self
-            .ctx
-            .globals_mut()
-            .get_by_index(base as usize + global as usize)
-            .ok_or_else(|| {
-                crate::error::RuntimeError::new(format!(
-                    "module global {global} is outside the main module region"
-                ))
-            })?;
+        let callee = globals.get(global).ok_or_else(|| {
+            crate::error::RuntimeError::new(format!(
+                "module global {global} is outside the main module region"
+            ))
+        })?;
         let returned = self.ctx.invoke(callee, &[callee])?;
         let cell = match self.ctx.claim_task(returned) {
             crate::task::Claim::Fresh(task) => Some(self.ctx.run_lazy_task_sync(task)),

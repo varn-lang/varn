@@ -64,17 +64,11 @@ pub(crate) fn exec_literals_vars_op(
             cx.stack.mov(base, first_reg, hi(w1))?;
         }
         OpCode::LoadGlobalIdx => {
-            let gidx =
-                closure.module_base as usize + vn_vm::exec::fetch::peek_word(code, *ip) as usize;
+            let nv = closure
+                .globals
+                .read(vn_vm::exec::fetch::peek_word(code, *ip).into());
             *ip += 1;
-            debug_assert!(
-                gidx < cx.globals_ref().values.len(),
-                "LoadGlobalIdx out of bounds: {gidx} >= {}",
-                cx.globals_ref().values.len()
-            );
-            let nv = cx.globals_ref().values[gidx];
             cx.stack.unbox_into_reg(base, first_reg, nv)?;
-            cx.record_hotspot_global(gidx);
         }
         OpCode::LoadNativeGlobalIdx => {
             let gidx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
@@ -90,16 +84,11 @@ pub(crate) fn exec_literals_vars_op(
         }
         OpCode::StoreGlobalIdx | OpCode::DefineGlobalIdx => {
             let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
-            let gidx = closure.module_base as usize
-                + vn_vm::exec::fetch::peek_word_at(code, *ip, 1) as usize;
+            let slot = vn_vm::exec::fetch::peek_word_at(code, *ip, 1);
             *ip += 2;
-            debug_assert!(
-                gidx < cx.globals_ref().values.len(),
-                "StoreGlobalIdx out of bounds: {gidx} >= {}",
-                cx.globals_ref().values.len()
-            );
-            let val = cx.stack.box_reg(base, src);
-            cx.globals_mut().set_by_index_unchecked(gidx, val);
+            closure
+                .globals
+                .write(slot.into(), cx.stack.box_reg(base, src));
         }
         OpCode::LoadGlobal | OpCode::StoreGlobal | OpCode::DefineGlobal => {
             cx.frames[frame_idx].ip = *ip;

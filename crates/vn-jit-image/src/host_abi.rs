@@ -328,7 +328,7 @@ pub struct JitHelpers {
     pub jit_stack_floor_offset: usize,
     pub globals_offset: usize,
     pub globals_store_offset: usize,
-    pub closure_module_base_offset: usize,
+    pub closure_globals_offset: usize,
     pub closure_ic_entries_offset: usize,
     pub poly_ic_slot_size: usize,
 
@@ -368,7 +368,7 @@ impl JitHelpers {
             self.jit_stack_floor_offset,
             self.globals_offset,
             self.globals_store_offset,
-            self.closure_module_base_offset,
+            self.closure_globals_offset,
             self.closure_ic_entries_offset,
             self.poly_ic_slot_size,
             self.closure_direct_entries_offset,

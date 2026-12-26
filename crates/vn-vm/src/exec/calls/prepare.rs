@@ -73,7 +73,7 @@ fn describe_generator(
         Rc::new(constants),
         settings,
     );
-    gen_closure.module_base = nc.module_base;
+    gen_closure.globals = nc.globals;
     PreparedCall::Generator {
         closure: Rc::new(gen_closure),
         args,

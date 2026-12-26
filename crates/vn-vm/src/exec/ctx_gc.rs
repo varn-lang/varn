@@ -117,9 +117,7 @@ impl ExecCtx {
         }
         self.local_roots(&mut roots);
         roots.extend_from_slice(self.heap.cells.native_roots());
-        for &v in &self.globals_ref().values {
-            value(&mut roots, v);
-        }
+        self.globals_ref().for_each(|v| value(&mut roots, v));
         for &v in self.modules_ref().values() {
             value(&mut roots, v);
         }

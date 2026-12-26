@@ -86,9 +86,7 @@ pub(super) fn extension_call(
     let h = ctx.helpers;
     let f = ctx.frame_for("extra op")?;
     let callee = match slot {
-        Some(s) => {
-            super::super::globals::emit_load(b, ctx, s, super::super::globals::Region::Module)?
-        }
+        Some(s) => super::super::globals::emit_load(b, ctx, s)?,
         None => {
             let niv = b
                 .ins()

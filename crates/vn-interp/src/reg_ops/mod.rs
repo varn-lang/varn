@@ -63,33 +63,10 @@ pub(crate) fn exec_variable_op(
             let val = cx.stack.box_reg(base, src);
             cx.globals_mut().define(&name, val);
         }
-        OpCode::LoadGlobalIdx => {
-            let idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
-            *ip += 1;
-            let val = cx
-                .globals_ref()
-                .get_by_index(idx)
-                .unwrap_or(VmValue::null());
-            cx.stack.unbox_into_reg(base, first_reg, val)?;
-            cx.record_hotspot_global(idx);
-        }
-        OpCode::StoreGlobalIdx => {
-            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
-            *ip += 1;
-            let idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
-            *ip += 1;
-            let val = cx.stack.box_reg(base, src);
-            cx.globals_mut().set_by_index(idx, val);
-        }
-        OpCode::DefineGlobalIdx => {
-            let src = (vn_vm::exec::fetch::peek_word(code, *ip) >> 8) as usize;
-            *ip += 1;
-            let idx = vn_vm::exec::fetch::peek_word(code, *ip) as usize;
-            *ip += 1;
-            let val = cx.stack.box_reg(base, src);
-            cx.globals_mut().set_by_index(idx, val);
-        }
-        OpCode::LoadConst
+        OpCode::LoadGlobalIdx
+        | OpCode::StoreGlobalIdx
+        | OpCode::DefineGlobalIdx
+        | OpCode::LoadConst
         | OpCode::LoadNull
         | OpCode::LoadTrue
         | OpCode::LoadFalse

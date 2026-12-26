@@ -288,7 +288,7 @@ impl ExecCtx {
                     resolved.as_str()
                 )));
         }
-        let module_base = self
+        let module_globals = self
             .globals_mut()
             .reserve_module_region(proto.global_count, false);
 
@@ -313,7 +313,7 @@ impl ExecCtx {
         let mut closure = crate::exec::calls::build_closure(proto, &mut self.heap, self.settings);
         std::rc::Rc::get_mut(&mut closure)
             .expect("fresh module closure is uniquely owned")
-            .module_base = module_base;
+            .globals = module_globals;
         self.push_frame(closure)?;
         let frame_idx = self.frames.len() - 1;
         self.modules.exports.insert(frame_idx, module_val);

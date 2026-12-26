@@ -168,10 +168,10 @@ pub(super) fn emit(
         let class_v = heap::boxed_value(b, ctx, values, *class)?;
         Out::Boxed(classops::emit_make_enum_variant(b, ctx, def, class_v)?)
     } else if let SsaOp::LoadGlobalIdx(slot) = op {
-        let boxed = globals::emit_load(b, ctx, *slot, globals::Region::Module)?;
+        let boxed = globals::emit_load(b, ctx, *slot)?;
         Out::Boxed(boxed)
     } else if let SsaOp::LoadNativeGlobalIdx(slot) = op {
-        let boxed = globals::emit_load(b, ctx, *slot, globals::Region::Native)?;
+        let boxed = globals::emit_native_load(b, ctx, *slot)?;
         Out::Boxed(boxed)
     } else if let SsaOp::This = op {
         let boxed = props::emit_this(ctx)?;

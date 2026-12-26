@@ -36,10 +36,8 @@ macro_rules! fill_tail {
             globals_store_offset: 2 * std::mem::size_of::<usize>()
                 + std::mem::offset_of!(crate::globals::GlobalStore, values)
                 + array_layout.vec_ptr_off,
-            closure_module_base_offset: std::mem::offset_of!(
-                crate::closure::VmClosure,
-                module_base
-            ),
+            closure_globals_offset: std::mem::offset_of!(crate::closure::VmClosure, globals)
+                + std::mem::offset_of!(crate::globals::ModuleGlobals, slots),
             closure_ic_entries_offset: std::mem::offset_of!(
                 crate::closure::VmClosure,
                 ic_entries

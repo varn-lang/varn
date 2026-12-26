@@ -60,7 +60,7 @@ impl ExecCtx {
         let mut closure =
             VmClosure::with_upvalues(proto.clone(), captured, constants, self.settings);
 
-        closure.module_base = parent.module_base;
+        closure.globals = parent.globals;
         let val = self.heap.alloc_vm_closure(Rc::new(closure));
         if is_static {
             unsafe { &mut *self.modules.closures.get() }.insert(proto_ptr, (proto, val));
