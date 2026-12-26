@@ -273,6 +273,8 @@ pub(super) fn check_inst_types(func: &SsaFunc, inst: &Inst) -> VerifyResult {
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::InstanceClass { .. }
+        | SsaOp::ClassIdentity { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

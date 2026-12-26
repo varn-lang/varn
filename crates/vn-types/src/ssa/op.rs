@@ -4,6 +4,9 @@ use super::operands::{SsaObjectSpreadPart, SsaSpread, SsaUpvalue, SsaVar};
 use super::operators::{SsaBinOp, SsaUnOp};
 use super::{BlockId, ValueId};
 
+pub const NOT_AN_INSTANCE: i64 = -1;
+pub const NOT_A_CLASS: i64 = -2;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum SsaOp {
     ConstInt(i64),
@@ -163,7 +166,6 @@ pub enum SsaOp {
     TypeTest {
         value: ValueId,
         class: ValueId,
-        guard: bool,
     },
 
     KindOf {
@@ -179,6 +181,14 @@ pub enum SsaOp {
     },
 
     GetEnumTag {
+        operand: ValueId,
+    },
+
+    InstanceClass {
+        operand: ValueId,
+    },
+
+    ClassIdentity {
         operand: ValueId,
     },
 

@@ -40,6 +40,8 @@ impl SsaOp {
             | SsaOp::ToString { operand }
             | SsaOp::IsArray { operand }
             | SsaOp::GetEnumTag { operand }
+            | SsaOp::InstanceClass { operand }
+            | SsaOp::ClassIdentity { operand }
             | SsaOp::GetEnumName { operand }
             | SsaOp::ArrayLength { operand }
             | SsaOp::StrLength { operand }

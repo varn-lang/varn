@@ -103,6 +103,8 @@ pub(super) fn implied(op: OpCode) -> Option<&'static str> {
         | OpCode::MakeEnumVariant
         | OpCode::NewVariant
         | OpCode::GetEnumTag
+        | OpCode::InstanceClass
+        | OpCode::ClassIdentity
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

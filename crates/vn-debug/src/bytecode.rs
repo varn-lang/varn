@@ -37,10 +37,10 @@ fn op_color(op: OpCode) -> &'static str {
         | GetPropertyMaybe | SetProperty | GetFixedField | SetFixedField | IfaceGet | IfaceSet
         | GetSuper | AllocInstance | KindOf | IsNull | IsArray | AssertNotNull | StrLength
         | ArrayLength | ArrayPush | ArrayPop | ArrayExtend | WrapSpread | GetEnumTag
-        | GetEnumName | Await | GenFrame | GenLoad | GenStore | GenSave | GenRestore
-        | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex | ArraySetIndex | BytesGetIndex
-        | BytesSetIndex | CallNativeOp | CallNativeOpSpread | IntrinsicDirect | BuildMap
-        | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
+        | InstanceClass | ClassIdentity | GetEnumName | Await | GenFrame | GenLoad | GenStore
+        | GenSave | GenRestore | InvokeRuntimeStatic | Intrinsic | Nop | ArrayGetIndex
+        | ArraySetIndex | BytesGetIndex | BytesSetIndex | CallNativeOp | CallNativeOpSpread
+        | IntrinsicDirect | BuildMap | MapGetIndex | MapSetIndex | Convert | BytesLength => "",
     }
 }
 

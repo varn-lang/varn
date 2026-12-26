@@ -342,14 +342,11 @@ pub(super) fn emit(
     } else if let SsaOp::KindOf { operand } = op {
         let boxed = heap::emit_unary_boxed(b, ctx, values, *operand, ctx.helpers.kind_of_val)?;
         Out::Boxed(boxed)
-    } else if let SsaOp::TypeTest {
-        value,
-        class,
-        guard: true,
-    } = op
-    {
-        Out::Native(classops::emit_class_guard(b, ctx, values, *value, *class)?)
-    } else if let SsaOp::TypeTest { value, class, .. } = op {
+    } else if let SsaOp::InstanceClass { operand } = op {
+        Out::Native(classops::emit_instance_class(b, ctx, values, *operand)?)
+    } else if let SsaOp::ClassIdentity { operand } = op {
+        Out::Native(classops::emit_class_identity(b, ctx, values, *operand)?)
+    } else if let SsaOp::TypeTest { value, class } = op {
         let a = heap::boxed_parts(b, ctx, values, *value)?;
         let c = heap::boxed_parts(b, ctx, values, *class)?;
         let cond = super::super::generic::boxed_compare(

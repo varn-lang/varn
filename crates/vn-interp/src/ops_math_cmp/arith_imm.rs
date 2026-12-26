@@ -205,6 +205,8 @@ pub(crate) fn exec_imm(
         | OpCode::MakeEnumVariant
         | OpCode::NewVariant
         | OpCode::GetEnumTag
+        | OpCode::InstanceClass
+        | OpCode::ClassIdentity
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

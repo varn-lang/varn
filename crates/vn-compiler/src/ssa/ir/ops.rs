@@ -92,6 +92,8 @@ pub(crate) fn const_ty(kind: &SsaOp) -> Option<BackendTy> {
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::InstanceClass { .. }
+        | SsaOp::ClassIdentity { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

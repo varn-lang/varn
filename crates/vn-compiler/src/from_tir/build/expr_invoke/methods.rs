@@ -1,3 +1,4 @@
+use super::super::inline_dispatch::Dispatch;
 use super::*;
 use vn_tir::inlinable::CallSite;
 
@@ -125,6 +126,11 @@ impl<'m> Builder<'m> {
             return Ok(v);
         }
         if let Resolution::VtableSlot(slot) = res {
+            let dispatch = Dispatch::Slot(*slot);
+            if let Some(plan) = self.dispatch_plan(dispatch, recv.ty, name, args, CallSite::Called)
+            {
+                return self.inline_dispatch(plan, r, ty, None);
+            }
             let argv = self.lower_args(args)?;
             return Ok(self.emit(
                 SsaOp::InvokeSlot {
@@ -146,8 +152,10 @@ impl<'m> Builder<'m> {
             return Ok(v);
         }
         if let Resolution::InterfaceMember(selector) = res {
-            if let Some(plan) = self.interface_plan(name, args, CallSite::Called) {
-                return self.inline_interface_call(plan, r, *selector, ty, None);
+            let dispatch = Dispatch::Selector(*selector);
+            if let Some(plan) = self.dispatch_plan(dispatch, recv.ty, name, args, CallSite::Called)
+            {
+                return self.inline_dispatch(plan, r, ty, None);
             }
             let argv = self.lower_tagged_args(args)?;
             return Ok(self.emit(

@@ -190,6 +190,8 @@ fn annotate(op: &SsaOp, site: &Site) -> Option<(Option<u16>, Option<MirResume>)>
         | SsaOp::ToString { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::InstanceClass { .. }
+        | SsaOp::ClassIdentity { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::BuildStr { .. }
         | SsaOp::BuildArray { .. }

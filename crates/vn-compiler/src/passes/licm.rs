@@ -310,6 +310,8 @@ fn hoistable(kind: &SsaOp, facts: &LoopFacts) -> bool {
     | SsaOp::TypeTest { .. }
     | SsaOp::IsArray { .. }
     | SsaOp::GetEnumTag { .. }
+    | SsaOp::InstanceClass { .. }
+    | SsaOp::ClassIdentity { .. }
     | SsaOp::GetEnumName { .. }
     | SsaOp::StrLength { .. } = kind
     {

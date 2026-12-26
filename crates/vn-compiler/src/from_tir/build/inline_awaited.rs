@@ -1,4 +1,5 @@
 use super::context::{Builder, Result};
+use super::inline_dispatch::Dispatch;
 use crate::ssa::ir::Value;
 use vn_tir::inlinable::CallSite;
 use vn_tir::{BackendTy, Resolution, TirExpr, TirExprKind};
@@ -27,19 +28,17 @@ impl<'m> Builder<'m> {
             return Ok(None);
         };
         if let Resolution::InterfaceMember(selector) = future.res {
-            let Some(plan) = self.interface_plan(name, args, CallSite::Awaited) else {
-                return Ok(None);
-            };
-            let receiver = self.lower_expr(recv)?;
-            return self
-                .inline_interface_call(plan, receiver, selector, ty, Some(future.ty))
-                .map(Some);
+            return self.try_inline_awaited_dispatch(Dispatch::Selector(selector), future, ty);
         }
         if future.res.native_op().is_some() {
             return Ok(None);
         }
         let Some(func) = self.inlinable_method(recv, name, args, CallSite::Awaited) else {
-            return Ok(None);
+            let Resolution::VtableSlot(slot) = future.res else {
+                return Ok(None);
+            };
+            let dispatch = Dispatch::Slot(slot);
+            return self.try_inline_awaited_dispatch(dispatch, future, ty);
         };
         let receiver = self.lower_expr(recv)?;
         self.try_inline_body_call(
@@ -51,5 +50,23 @@ impl<'m> Builder<'m> {
             Some(receiver),
             None,
         )
+    }
+
+    fn try_inline_awaited_dispatch(
+        &mut self,
+        dispatch: Dispatch,
+        future: &TirExpr,
+        ty: BackendTy,
+    ) -> Result<Option<Value>> {
+        let TirExprKind::MethodCall { recv, name, args } = &future.kind else {
+            return Ok(None);
+        };
+        let Some(plan) = self.dispatch_plan(dispatch, recv.ty, name, args, CallSite::Awaited)
+        else {
+            return Ok(None);
+        };
+        let receiver = self.lower_expr(recv)?;
+        self.inline_dispatch(plan, receiver, ty, Some(future.ty))
+            .map(Some)
     }
 }

@@ -255,6 +255,8 @@ pub(crate) fn exec_float_arith(
         | OpCode::MakeEnumVariant
         | OpCode::NewVariant
         | OpCode::GetEnumTag
+        | OpCode::InstanceClass
+        | OpCode::ClassIdentity
         | OpCode::GetEnumName
         | OpCode::CallNativeOpSpread
         | OpCode::Await

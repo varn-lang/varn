@@ -112,6 +112,7 @@ fn emit_class_in_scope(
 
     let mut def = vn_tir::TirClassDef {
         name: class_name.clone(),
+        is_abstract: class.modifiers.is_abstract,
         class_id,
         ..Default::default()
     };

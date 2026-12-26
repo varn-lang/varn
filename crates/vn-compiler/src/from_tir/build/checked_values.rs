@@ -26,7 +26,6 @@ impl Builder<'_> {
             SsaOp::TypeTest {
                 value: v,
                 class: cls,
-                guard: false,
             },
             BackendTy::Bool,
         );

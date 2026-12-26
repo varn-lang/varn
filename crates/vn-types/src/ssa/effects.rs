@@ -90,6 +90,8 @@ impl SsaOp {
             | SsaOp::TypeTest { .. }
             | SsaOp::IsArray { .. }
             | SsaOp::GetEnumTag { .. }
+            | SsaOp::InstanceClass { .. }
+            | SsaOp::ClassIdentity { .. }
             | SsaOp::GetFixedField { .. }
             | SsaOp::LoadGlobal(_) => Effects::new(true, true, Views::Kept, false),
             SsaOp::ConstStr(_)

@@ -297,6 +297,8 @@ pub(super) fn emit_effect(
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::InstanceClass { .. }
+        | SsaOp::ClassIdentity { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

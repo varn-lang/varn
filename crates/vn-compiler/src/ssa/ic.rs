@@ -191,6 +191,8 @@ fn sites(kind: &SsaOp, has_dest: bool) -> u16 {
         | SsaOp::GetPropertyMaybe { .. }
         | SsaOp::ModuleSlot { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::InstanceClass { .. }
+        | SsaOp::ClassIdentity { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::StrLength { .. }

@@ -1,0 +1,142 @@
+import { describe, expect, it } from "std:test";
+
+import { Base, others, First } from "./helpers/dispatch-base.vn";
+
+interface Sized { size(by: int): int; }
+interface Tagged { tag(): str; }
+enum Color implements Tagged { Red, Green; tag(): str { return "color"; } }
+class Badge implements Tagged { tag(): str { return "badge"; } }
+class Sticker extends Badge { override tag(): str { return "sticker"; } }
+
+abstract class Node {
+  abstract value(): int;
+  label(): str { return "node"; }
+  grow(items: int[]): int { return items.length; }
+  maybe(): int | null { return null; }
+}
+class Leaf extends Node {
+  held: int;
+  constructor(held: int) { super(); this.held = held; }
+  override value(): int { return this.held; }
+  override maybe(): int { return this.held; }
+}
+class Sum extends Node {
+  left: Node;
+  right: Node;
+  constructor(left: Node, right: Node) { super(); this.left = left; this.right = right; }
+  override value(): int { return this.left.value() + this.right.value(); }
+  override label(): str { return "sum"; }
+}
+class Twice extends Node {
+  of: Node;
+  constructor(of: Node) { super(); this.of = of; }
+  override value(): int { return this.of.value() * 2; }
+  override grow(items: int[]): int { items.push(items.length); return items.length; }
+}
+
+class Near extends Base { override score(): int { return 1000; } }
+
+class Small implements Sized { size(by: int): int { return by; } }
+class Big implements Sized { size(by: int): int { return by * 10; } }
+class Growing implements Sized {
+  items: int[];
+  constructor(items: int[]) { this.items = items; }
+  size(by: int): int {
+    try { this.items.push(by); } finally { this.items[0] = this.items[0] + 1; }
+    return 0;
+  }
+}
+
+function total(nodes: Node[], rounds: int): int {
+  let sum = 0;
+  for (let i = 0; i < rounds; i++) { sum = sum + nodes[i % nodes.length].value(); }
+  return sum;
+}
+function sizes(sized: Sized[], items: int[], rounds: int): int {
+  let sum = 0;
+  for (let i = 0; i < rounds; i++) {
+    sum = sum + sized[i % sized.length].size(1) + items[items.length - 1];
+  }
+  return sum;
+}
+function calls(run: () => int): str[] {
+  try { run(); } catch (error) {
+    if (error is Error) { return error.stack.split("\n").map((line) => line.trim().split(" ")[1]); }
+  }
+  return [];
+}
+
+await describe("a dispatched method is merged into its caller", async () => {
+  await it("a tree walks itself", async () => {
+    const tree = new Sum(new Twice(new Leaf(3)), new Sum(new Leaf(4), new Twice(new Leaf(5))));
+    expect(total([tree, new Leaf(1), new Twice(tree)], 30000)).toBe(610000);
+  });
+
+  await it("a method some classes inherit", async () => {
+    const nodes: Node[] = [new Leaf(1), new Sum(new Leaf(1), new Leaf(2)), new Twice(new Leaf(1))];
+    let size = 0;
+    let absent = 0;
+    for (let i = 0; i < 9000; i++) {
+      size = size + nodes[i % 3].label().length;
+      if (nodes[i % 3].maybe() == null) { absent = absent + 1; }
+    }
+    expect(size).toBe(33000);
+    expect(absent).toBe(6000);
+  });
+
+  await it("a method that grows the array being read", async () => {
+    const nodes: Node[] = [new Leaf(1), new Twice(new Leaf(1))];
+    const items = [0];
+    let sum = 0;
+    for (let i = 0; i < 4000; i++) { sum = sum + nodes[i & 1].grow(items) + items[items.length - 1]; }
+    expect(items.length).toBe(2001);
+    expect(sum).toBe(8004000);
+  });
+
+  await it("an unmerged class changes the array the loop reads", async () => {
+    const items = [0];
+    expect(sizes([new Small(), new Big()], items, 20000)).toBe(110000);
+    const mixed: Sized[] = [new Small(), new Growing(items), new Big()];
+    expect(sizes(mixed, items, 30000)).toBe(139999);
+    expect(items.length).toBe(10001);
+    expect(items[0]).toBe(10000);
+  });
+
+  await it("a union of classes with the member in different places", async () => {
+    const loose: (Leaf | Small)[] = [new Leaf(1), new Small()];
+    let sum = 0;
+    for (let i = 0; i < 20000; i++) {
+      const one = loose[i & 1];
+      if (one is Leaf) { sum = sum + one.value(); } else { sum = sum + one.size(3); }
+    }
+    expect(sum).toBe(40000);
+  });
+
+  await it("an enum that implements the interface", async () => {
+    const tagged: Tagged[] = [Color.Red, new Badge(), new Sticker()];
+    let size = 0;
+    for (let i = 0; i < 30000; i++) { size = size + tagged[i % 3].tag().length; }
+    expect(size).toBe(170000);
+  });
+
+  await it("a class of another module this one does not see", async () => {
+    const all: Base[] = [new Near(), new First(), ...others()];
+    let sum = 0;
+    for (let i = 0; i < 40000; i++) { sum = sum + all[i & 3].score(); }
+    expect(sum).toBe(1111 * 10000);
+  });
+
+  await it("a class local to a function", async () => {
+    class Far extends Node { override value(): int { return 100; } }
+    expect(total([new Leaf(1), new Far()], 20000)).toBe(1010000);
+  });
+
+  await it("the trace names the merged method", async () => {
+    const nodes: Node[] = [new Leaf(9223372036854775807), new Leaf(1)];
+    const top = new Sum(nodes[0], nodes[1]);
+    for (let i = 0; i < 300; i++) {
+      expect(calls(() => top.value())[0]).toBe("Sum.value");
+      expect(calls(() => new Twice(top).value()).slice(0, 2).join(",")).toBe("Sum.value,Twice.value");
+    }
+  });
+});

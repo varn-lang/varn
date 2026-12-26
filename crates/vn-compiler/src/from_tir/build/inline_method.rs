@@ -66,7 +66,7 @@ impl<'m> Builder<'m> {
         Some(method.func)
     }
 
-    fn is_exported_class(&self, def: &TirClassDef) -> bool {
+    pub(super) fn is_exported_class(&self, def: &TirClassDef) -> bool {
         self.tir.exports.iter().any(|e| e.local == def.name)
     }
 
@@ -78,7 +78,7 @@ impl<'m> Builder<'m> {
         })
     }
 
-    fn descends_from(&self, def: &TirClassDef, class: ClassId) -> bool {
+    pub(super) fn descends_from(&self, def: &TirClassDef, class: ClassId) -> bool {
         let mut cur = def.parent;
         for _ in 0..=self.tir.class_defs.len() {
             let Some(p) = cur else {

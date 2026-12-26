@@ -264,6 +264,22 @@ pub fn get_enum_name(val: VmValue, heap: &mut Heap) -> VmResult<VmValue> {
     Ok(crate::heap::HeapInner::alloc_str(heap, &name))
 }
 
+pub fn instance_class(val: VmValue, heap: &Heap) -> VmValue {
+    let id = heap.instance_of(val).map(|instance| instance.class_id);
+    VmValue::from_int(id.map_or(vn_types::ssa::NOT_AN_INSTANCE, i64::from))
+}
+
+pub fn class_identity(val: VmValue, heap: &Heap) -> VmValue {
+    let id = if val.is_heap()
+        && let Some(HeapObj::Class(class)) = heap.get(val.as_heap())
+    {
+        i64::from(class.id)
+    } else {
+        vn_types::ssa::NOT_A_CLASS
+    };
+    VmValue::from_int(id)
+}
+
 pub fn get_enum_tag(val: VmValue, heap: &Heap) -> VmResult<VmValue> {
     if let Some(view) = heap.enum_view(val) {
         return Ok(VmValue::from_int(view.tag()));

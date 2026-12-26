@@ -60,6 +60,8 @@ impl TirFunction {
 pub struct TirClassDef {
     pub name: Arc<str>,
 
+    pub is_abstract: bool,
+
     pub class_id: Option<ClassId>,
     pub enum_id: Option<EnumId>,
 

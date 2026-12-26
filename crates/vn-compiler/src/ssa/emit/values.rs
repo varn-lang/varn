@@ -196,6 +196,12 @@ pub(super) fn emit_value(
         SsaOp::GetEnumName { operand } => {
             scalars::emit_get_enum_name(chunk, d, *operand, reg, line);
         }
+        SsaOp::InstanceClass { operand } => {
+            chunk.emit_rr(OpCode::InstanceClass, d, reg[operand.0 as usize], line);
+        }
+        SsaOp::ClassIdentity { operand } => {
+            chunk.emit_rr(OpCode::ClassIdentity, d, reg[operand.0 as usize], line);
+        }
         SsaOp::GetEnumTag { operand } => {
             scalars::emit_get_enum_tag(chunk, d, *operand, reg, line);
         }

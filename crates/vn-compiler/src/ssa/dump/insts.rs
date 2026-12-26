@@ -175,13 +175,8 @@ pub fn inst_kind(kind: &SsaOp) -> String {
             format!("invokeslot {}.#{slot}{}", val(*recv), args_list(args))
         }
         SsaOp::IsNull { operand } => format!("isnull {}", val(*operand)),
-        SsaOp::TypeTest {
-            value,
-            class,
-            guard,
-        } => {
-            let test = if *guard { "classguard" } else { "typetest" };
-            format!("{test} {} {}", val(*value), val(*class))
+        SsaOp::TypeTest { value, class } => {
+            format!("typetest {} {}", val(*value), val(*class))
         }
         SsaOp::Cast { operand } => format!("cast {}", val(*operand)),
         SsaOp::Convert { operand, conv } => format!("convert {} {conv:?}", val(*operand)),
@@ -225,6 +220,8 @@ pub fn inst_kind(kind: &SsaOp) -> String {
         }
         SsaOp::ModuleSlot { object, slot } => format!("moduleslot {}[{slot}]", val(*object)),
         SsaOp::GetEnumName { operand } => format!("enumname {}", val(*operand)),
+        SsaOp::InstanceClass { operand } => format!("instanceclass {}", val(*operand)),
+        SsaOp::ClassIdentity { operand } => format!("classidentity {}", val(*operand)),
         SsaOp::GetEnumTag { operand } => format!("enumtag {}", val(*operand)),
         SsaOp::IsArray { operand } => format!("isarray {}", val(*operand)),
         SsaOp::StrLength { operand } => format!("strlen {}", val(*operand)),

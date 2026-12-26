@@ -283,6 +283,8 @@ fn merge_blocks(func: &mut SsaFunc) -> bool {
                         | SsaOp::GetPropertyMaybe { .. }
                         | SsaOp::ModuleSlot { .. }
                         | SsaOp::GetEnumTag { .. }
+                        | SsaOp::InstanceClass { .. }
+                        | SsaOp::ClassIdentity { .. }
                         | SsaOp::GetEnumName { .. }
                         | SsaOp::IsArray { .. }
                         | SsaOp::StrLength { .. }

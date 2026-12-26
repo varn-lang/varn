@@ -10,7 +10,6 @@ use super::super::native_entry::{self, NativeCall};
 use super::super::slow_note::{code, enter_noted, note, noted_block};
 use super::cache::{instance_class, probe_ways, vtable_method, Site};
 use vn_jit_image::SlowCall;
-use vn_types::mir::{MirTy, RefShape};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 use vn_types::value::{ClassDirectory, ClassEntry};
@@ -102,14 +101,7 @@ pub(crate) fn emit_invoke_slot(
     let out_of_range = cold_block(b);
     let method = match target {
         InvokeTarget::Slot(slot) => {
-            let known = matches!(
-                ctx.mir.values[recv.0 as usize].ty,
-                MirTy::Ref {
-                    shape: RefShape::Instance,
-                    nullable: false,
-                }
-            );
-            if !known {
+            if !ctx.holds_instance(recv) {
                 instance_class(b, ctx, (rt, rp), cs, slow);
             }
             slot_method(b, ctx, rp, slot, out_of_range)

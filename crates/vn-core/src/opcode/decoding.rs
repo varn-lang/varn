@@ -177,6 +177,8 @@ impl OpCode {
             170 => Some(OpCode::NewVariant),
             171 => Some(OpCode::StrAppend),
             172 => Some(OpCode::StrOwn),
+            173 => Some(OpCode::InstanceClass),
+            174 => Some(OpCode::ClassIdentity),
             _ => None,
         }
     }

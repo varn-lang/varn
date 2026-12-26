@@ -205,6 +205,8 @@ pub(crate) fn exec_native_op(
         | OpCode::MakeEnumVariant
         | OpCode::NewVariant
         | OpCode::GetEnumTag
+        | OpCode::InstanceClass
+        | OpCode::ClassIdentity
         | OpCode::GetEnumName
         | OpCode::Await
         | OpCode::Spawn

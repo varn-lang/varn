@@ -347,6 +347,8 @@ pub(super) fn emit_inst(
         | SsaOp::IsNull { .. }
         | SsaOp::IsArray { .. }
         | SsaOp::GetEnumTag { .. }
+        | SsaOp::InstanceClass { .. }
+        | SsaOp::ClassIdentity { .. }
         | SsaOp::GetEnumName { .. }
         | SsaOp::KindOf { .. }
         | SsaOp::TypeTest { .. }

@@ -239,4 +239,6 @@ pub enum OpCode {
     NewVariant,
     StrAppend,
     StrOwn,
+    InstanceClass,
+    ClassIdentity,
 }

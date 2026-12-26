@@ -342,6 +342,8 @@ fn run_until_inner(ctx: &mut ExecCtx, depth: usize) -> VmOutcome {
                 OpCode::Try
                 | OpCode::PopTry
                 | OpCode::GetEnumTag
+                | OpCode::InstanceClass
+                | OpCode::ClassIdentity
                 | OpCode::GetEnumName
                 | OpCode::Spawn
                 | OpCode::LoadStaticFn => {

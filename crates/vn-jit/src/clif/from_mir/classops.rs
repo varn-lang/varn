@@ -173,36 +173,36 @@ pub(super) fn emit_make_enum_variant(
     ))
 }
 
-pub(super) fn emit_class_guard(
+pub(super) fn emit_instance_class(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &[Option<Value>],
-    value: ValueId,
-    class: ValueId,
+    operand: ValueId,
 ) -> Result<Value, String> {
     use cranelift_codegen::ir::condcodes::IntCC;
     use cranelift_codegen::ir::{types, MemFlagsData};
-    let layout = ctx.helpers.instance_alloc;
-    let m = MemFlagsData::trusted();
-    let (tag, payload) = super::heap::boxed_parts(b, ctx, values, value)?;
-    let (_, class_cell) = super::heap::boxed_parts(b, ctx, values, class)?;
-
+    let flags = MemFlagsData::trusted();
+    let id_off = (vn_types::cell::INST_CELL_DATA_OFF + vn_types::INST_CLASS_ID_OFF) as i32;
+    let (tag, cell) = super::heap::boxed_parts(b, ctx, values, operand)?;
+    if ctx.holds_instance(operand) {
+        return Ok(b.ins().uload32(flags, cell, id_off));
+    }
     let done = b.create_block();
-    b.append_block_param(done, types::I8);
-    let no = b.ins().iconst(types::I8, 0);
+    b.append_block_param(done, types::I64);
+    let none = b.ins().iconst(types::I64, vn_types::ssa::NOT_AN_INSTANCE);
 
     let kind = b.ins().band_imm_u(tag, super::super::emit::KIND_MASK);
     let is_heap = b
         .ins()
         .icmp_imm_u(IntCC::Equal, kind, super::super::emit::HEAP_KIND);
-    let cell = b.create_block();
-    b.ins().brif(is_heap, cell, &[], done, &[no.into()]);
+    let on_heap = b.create_block();
+    b.ins().brif(is_heap, on_heap, &[], done, &[none.into()]);
 
-    b.switch_to_block(cell);
+    b.switch_to_block(on_heap);
     let cell_kind = b.ins().uload8(
         types::I64,
-        m,
-        payload,
+        flags,
+        cell,
         ctx.helpers.array_layout.kind_off as i32,
     );
     let is_instance = b.ins().icmp_imm_u(
@@ -211,31 +211,58 @@ pub(super) fn emit_class_guard(
         vn_types::cell::CELL_KIND_INSTANCE as i64,
     );
     let instance = b.create_block();
-    b.ins().brif(is_instance, instance, &[], done, &[no.into()]);
+    b.ins()
+        .brif(is_instance, instance, &[], done, &[none.into()]);
 
     b.switch_to_block(instance);
-    let body = b.ins().iadd_imm_u(class_cell, 8);
-    let body_tag = b.ins().load(types::I8, m, body, 0);
-    let holds_class = b
-        .ins()
-        .icmp_imm_u(IntCC::Equal, body_tag, layout.class_tag as i64);
-    let class_block = b.create_block();
-    b.ins()
-        .brif(holds_class, class_block, &[], done, &[no.into()]);
+    let id = b.ins().uload32(flags, cell, id_off);
+    b.ins().jump(done, &[id.into()]);
 
-    b.switch_to_block(class_block);
-    let rc = b
+    b.switch_to_block(done);
+    Ok(b.block_params(done)[0])
+}
+
+pub(super) fn emit_class_identity(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    operand: ValueId,
+) -> Result<Value, String> {
+    use cranelift_codegen::ir::condcodes::IntCC;
+    use cranelift_codegen::ir::{types, MemFlagsData};
+    let flags = MemFlagsData::trusted();
+    let layout = ctx.helpers.instance_alloc;
+    let (tag, cell) = super::heap::boxed_parts(b, ctx, values, operand)?;
+    let done = b.create_block();
+    b.append_block_param(done, types::I64);
+    let none = b.ins().iconst(types::I64, vn_types::ssa::NOT_A_CLASS);
+
+    let kind = b.ins().band_imm_u(tag, super::super::emit::KIND_MASK);
+    let is_heap = b
         .ins()
-        .load(types::I64, m, body, layout.class_ref_off as i32);
-    let wanted = b.ins().load(types::I32, m, rc, layout.class_id_off as i32);
-    let found = b.ins().load(
-        types::I32,
-        m,
-        payload,
-        (vn_types::cell::INST_CELL_DATA_OFF + vn_types::INST_CLASS_ID_OFF) as i32,
+        .icmp_imm_u(IntCC::Equal, kind, super::super::emit::HEAP_KIND);
+    let on_heap = b.create_block();
+    b.ins().brif(is_heap, on_heap, &[], done, &[none.into()]);
+
+    b.switch_to_block(on_heap);
+    let cell_kind = b.ins().uload8(
+        types::I64,
+        flags,
+        cell,
+        ctx.helpers.array_layout.kind_off as i32,
     );
-    let same = b.ins().icmp(IntCC::Equal, wanted, found);
-    b.ins().jump(done, &[same.into()]);
+    let is_class = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, cell_kind, layout.class_tag as i64);
+    let class = b.create_block();
+    b.ins().brif(is_class, class, &[], done, &[none.into()]);
+
+    b.switch_to_block(class);
+    let class = b
+        .ins()
+        .load(types::I64, flags, cell, 8 + layout.class_ref_off as i32);
+    let id = b.ins().uload32(flags, class, layout.class_id_off as i32);
+    b.ins().jump(done, &[id.into()]);
 
     b.switch_to_block(done);
     Ok(b.block_params(done)[0])

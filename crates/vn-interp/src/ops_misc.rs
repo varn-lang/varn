@@ -40,6 +40,20 @@ pub(crate) fn exec_misc_op(
             let name = (vn_vm::exec::advanced::get_enum_name(v, &mut cx.heap))?;
             (cx.stack.unbox_into_reg(base, first_reg, name))?;
         }
+        OpCode::InstanceClass => {
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
+            *ip += 1;
+            let value = cx.stack.box_reg(base, src);
+            let id = vn_vm::exec::advanced::instance_class(value, &cx.heap);
+            (cx.stack.unbox_into_reg(base, first_reg, id))?;
+        }
+        OpCode::ClassIdentity => {
+            let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
+            *ip += 1;
+            let value = cx.stack.box_reg(base, src);
+            let id = vn_vm::exec::advanced::class_identity(value, &cx.heap);
+            (cx.stack.unbox_into_reg(base, first_reg, id))?;
+        }
         OpCode::GetEnumTag => {
             let src = hi(vn_vm::exec::fetch::peek_word(code, *ip));
             *ip += 1;

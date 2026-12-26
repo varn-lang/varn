@@ -96,6 +96,8 @@ impl OpCode {
             | Self::MakeEnumVariant
             | Self::NewVariant
             | Self::GetEnumTag
+            | Self::InstanceClass
+            | Self::ClassIdentity
             | Self::GetEnumName
             | Self::CallNativeOpSpread
             | Self::Await

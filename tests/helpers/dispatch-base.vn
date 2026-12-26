@@ -1,0 +1,10 @@
+export class Base {
+  score(): int { return 1; }
+}
+export class First extends Base {
+  override score(): int { return 10; }
+}
+class Hidden extends Base {
+  override score(): int { return 100; }
+}
+export function others(): Base[] { return [new Hidden(), new Base()]; }

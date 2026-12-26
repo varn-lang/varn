@@ -1,7 +1,7 @@
 use cranelift_codegen::ir::{Block, FuncRef, Value};
 use cranelift_codegen::isa::CallConv;
 use rustc_hash::{FxHashMap, FxHashSet};
-use vn_types::mir::MirProto;
+use vn_types::mir::{MirProto, MirTy, RefShape};
 use vn_types::register_meta::FrameLayout;
 use vn_types::ssa::ValueId;
 use vn_types::{FunctionProto, VmValue};
@@ -154,6 +154,16 @@ impl Shared<'_> {
 }
 
 impl Ctx<'_> {
+    pub(super) fn holds_instance(&self, value: ValueId) -> bool {
+        matches!(
+            self.mir.values[value.0 as usize].ty,
+            MirTy::Ref {
+                shape: RefShape::Instance,
+                nullable: false,
+            }
+        )
+    }
+
     pub(super) fn frame_for(&self, op: &str) -> Result<&FrameIo, String> {
         self.frame
             .as_ref()
