@@ -158,6 +158,10 @@ impl MirProto {
                     | SsaOp::ConstDecimal(_)
                     | SsaOp::ConstType(_)
                     | SsaOp::This
+                    | SsaOp::SetFixedField {
+                        access: vn_core::FieldAccess::Compact(_),
+                        ..
+                    }
             )
         );
         !allocation_free && !self.keeps_views(op)
