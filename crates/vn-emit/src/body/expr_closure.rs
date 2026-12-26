@@ -12,6 +12,7 @@ pub(super) enum ClosureBody {
 impl<'a> FnEmitter<'a> {
     pub(super) fn lower_closure(
         &mut self,
+        own_name: Option<vn_core::Atom>,
         params: &[vn_core::ast::Param],
         body: ClosureBody,
         is_async: bool,
@@ -21,12 +22,16 @@ impl<'a> FnEmitter<'a> {
         own_scope: Option<vn_tir::ParamOwner>,
         span: Span,
     ) -> TirExpr {
+        let name: Arc<str> = own_name.map_or_else(
+            || Arc::from(vn_core::well_known::CLOSURE_NAME),
+            |name| Arc::from(self.m.interner.resolve(name)),
+        );
         let func_id = vn_tir::FnId(self.closure_base + self.out_closures.len() as u32);
         let depth = self.tt.open_depth();
         let held = self.tt.take_outermost_touched();
         let (sig, mut param_tys, declared) = self.closure_signature(fn_ty, params.len());
         self.out_closures.push(TirFunction {
-            name: Arc::from("<closure>"),
+            name: Arc::clone(&name),
             sig: SigId(0),
             params: vec![],
             return_ty: BackendTy::Void,
@@ -125,7 +130,7 @@ impl<'a> FnEmitter<'a> {
         let captures = std::mem::take(&mut sub.captures);
 
         self.out_closures[slot] = TirFunction {
-            name: Arc::from("<closure>"),
+            name,
             sig,
             params: param_tys,
             return_ty: declared,

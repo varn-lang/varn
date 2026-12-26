@@ -1,0 +1,29 @@
+import { describe, expect, it } from "std:test";
+
+function firstCall(run: () => int): str {
+  try {
+    run();
+  } catch (error) {
+    if (error is Error) { return error.stack.split("\n")[0].trim().split(" ")[1]; }
+  }
+  return "";
+}
+
+const max = 9223372036854775807;
+
+await describe("a function keeps its name in the trace", async () => {
+  await it("one written as a value", async () => {
+    const add = function total(a: int): int { return a + max; };
+    expect(firstCall(() => add(1))).toBe("total");
+  });
+
+  await it("one declared inside another", async () => {
+    function nested(a: int): int { return a + max; }
+    expect(firstCall(() => nested(1))).toBe("nested");
+  });
+
+  await it("one without a name", async () => {
+    const add = (a: int): int => a + max;
+    expect(firstCall(() => add(1))).toBe("<closure>");
+  });
+});

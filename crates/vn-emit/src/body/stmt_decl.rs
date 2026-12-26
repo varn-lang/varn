@@ -31,6 +31,7 @@ impl<'a> FnEmitter<'a> {
             let local = self.bind_local(Arc::from(self.m.interner.resolve(f.id)), dyn_ty);
             let own_scope = self.open_function_params(f);
             let closure = self.lower_closure(
+                Some(f.id),
                 &f.params,
                 ClosureBody::Stmt(f.body),
                 f.modifiers.is_async,
@@ -111,6 +112,7 @@ impl<'a> FnEmitter<'a> {
                         .unwrap_or_else(|| unreachable!("the checker types every declaration"));
                     let own_scope = self.open_function_params(f);
                     let closure = self.lower_closure(
+                        Some(f.id),
                         &f.params,
                         ClosureBody::Stmt(f.body),
                         f.modifiers.is_async,

@@ -118,7 +118,7 @@ impl FnEmitter<'_> {
         };
         let func = FnId(self.closure_base + self.out_closures.len() as u32);
         self.out_closures.push(TirFunction {
-            name: Arc::from("<closure>"),
+            name: Arc::from(vn_core::well_known::CLOSURE_NAME),
             sig,
             params: signature.params.clone(),
             return_ty: signature.return_ty,
@@ -240,7 +240,7 @@ impl FnEmitter<'_> {
         };
         let closure = FnId(self.closure_base + self.out_closures.len() as u32);
         self.out_closures.push(TirFunction {
-            name: Arc::from("<closure>"),
+            name: Arc::from(vn_core::well_known::CLOSURE_NAME),
             sig,
             params: signature.params.clone(),
             return_ty: signature.return_ty,

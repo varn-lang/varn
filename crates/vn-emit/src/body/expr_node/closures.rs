@@ -12,6 +12,7 @@ impl<'a> FnEmitter<'a> {
     ) -> Option<TirExpr> {
         match &self.ast_arena.expr(e).kind {
             ExprKind::Function {
+                fn_id,
                 type_params,
                 params,
                 body,
@@ -23,6 +24,7 @@ impl<'a> FnEmitter<'a> {
                 let own_scope =
                     (!type_params.is_empty()).then(|| vn_tir::ParamOwner::Closure(e.index()));
                 let closure = self.lower_closure(
+                    *fn_id,
                     params,
                     ClosureBody::Stmt(*body),
                     *is_async,
@@ -51,8 +53,9 @@ impl<'a> FnEmitter<'a> {
                 self.open_closure_params(e, type_params);
                 let own_scope =
                     (!type_params.is_empty()).then(|| vn_tir::ParamOwner::Closure(e.index()));
-                let closure =
-                    self.lower_closure(params, cb, *is_async, false, ty, fn_ty, own_scope, span);
+                let closure = self.lower_closure(
+                    None, params, cb, *is_async, false, ty, fn_ty, own_scope, span,
+                );
                 self.tt.close_params();
                 Some(closure)
             }
