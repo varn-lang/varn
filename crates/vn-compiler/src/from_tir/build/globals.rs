@@ -42,7 +42,12 @@ impl<'m> Builder<'m> {
     }
 
     pub(super) fn widen_for(&mut self, v: Value, held: BackendTy, dest: BackendTy) -> Value {
-        if !held.remembers_its_type() || !matches!(dest.representation(), BackendTy::Dynamic(_)) {
+        let held = if held.remembers_its_type() {
+            held
+        } else {
+            self.value_ty(v)
+        };
+        if !held.remembers_its_type() || !dest.is_tagged_place() {
             return v;
         }
         match self.remember_type(v, held) {

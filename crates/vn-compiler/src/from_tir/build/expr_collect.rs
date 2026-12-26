@@ -224,11 +224,14 @@ impl<'m> Builder<'m> {
             .unwrap_or_default();
         for (at, x) in xs.iter().enumerate() {
             let value = self.lower_expr(x)?;
-            let value = match held.get(at) {
-                Some(dest) => self.widen_for(value, x.ty, *dest),
-                None => value,
-            };
-            vals.push(self.remember_number(value, x.ty)?);
+            let widens = held.get(at).is_some_and(|slot| slot.is_tagged_place());
+            vals.push(if widens {
+                self.widen_for(value, x.ty, held[at])
+            } else if x.ty.remembers_its_type() {
+                self.remember_type(value, x.ty)?
+            } else {
+                value
+            });
         }
         Ok(self.emit(SsaOp::BuildTuple { elements: vals }, ty))
     }

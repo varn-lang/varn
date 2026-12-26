@@ -180,6 +180,7 @@ impl<'m> Builder<'m> {
             }
             TirExprKind::ShapeTest { value, target } => {
                 let v = self.lower_expr(value)?;
+                let v = self.widen_for(v, value.ty, BackendTy::Dynamic(DynReason::Boxed));
                 let op = vn_core::runtime_ops::RuntimeOp::Fits.id();
                 self.lower_conform_op(v, *target, BackendTy::Bool, op)
             }

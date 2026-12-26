@@ -146,9 +146,17 @@ impl<'a> FnEmitter<'a> {
 
     pub(super) fn as_declared(&mut self, arg: TirExpr, param: BackendTy) -> TirExpr {
         if !param.admits_null() || arg.ty.admits_null() {
-            arg
+            self.held_as(arg, param)
         } else {
             self.cast_to(arg, param)
+        }
+    }
+
+    pub(super) fn held_as(&mut self, value: TirExpr, place: BackendTy) -> TirExpr {
+        if value.ty.remembers_its_type() && place.is_tagged_place() {
+            self.cast_to(value, place)
+        } else {
+            value
         }
     }
 

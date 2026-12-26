@@ -52,7 +52,8 @@ impl<'m> Builder<'m> {
         let InterfacePlan { implementors, args } = plan;
         let mut argv = Vec::with_capacity(args.len());
         for expr in args {
-            argv.push(self.lower_inlined_arg(expr)?);
+            let value = self.lower_inlined_arg(expr)?;
+            argv.push(self.tagged(value, expr.ty));
         }
         self.inline_serial += 1;
         let result = SsaVar::Local(self.inline_serial * super::inline_body::LOCAL_SPAN);

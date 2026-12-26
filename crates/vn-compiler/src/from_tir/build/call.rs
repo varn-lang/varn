@@ -395,6 +395,18 @@ impl<'m> Builder<'m> {
         Ok((vals, any_spread))
     }
 
+    pub(super) fn lower_tagged_args(&mut self, args: &[vn_tir::TirArg]) -> Result<Vec<Value>> {
+        let mut lowered = self.lower_args(args)?;
+        for (value, arg) in lowered.iter_mut().zip(args) {
+            *value = self.tagged(*value, arg.value().ty);
+        }
+        Ok(lowered)
+    }
+
+    pub(super) fn tagged(&mut self, value: Value, held: BackendTy) -> Value {
+        self.widen_for(value, held, BackendTy::Dynamic(vn_tir::DynReason::Boxed))
+    }
+
     pub(super) fn lower_args(&mut self, args: &[vn_tir::TirArg]) -> Result<Vec<Value>> {
         let mut out = Vec::with_capacity(args.len());
         for a in args {

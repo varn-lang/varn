@@ -178,6 +178,7 @@ impl<'a> FnEmitter<'a> {
         let info = ci
             .and_then(|ci| ci.static_at(slot))
             .or_else(|| self.enum_ref_of(&recv).and_then(|ei| ei.static_at(slot)));
+        let formal = info.and_then(|s| s.sig);
         let (sig, declared, typed) = info
             .map(|s| (checked.or(s.sig), s.ty, s.takes_type_args))
             .unwrap_or((checked, ty, false));
@@ -191,7 +192,8 @@ impl<'a> FnEmitter<'a> {
             span,
         };
         let targs = self.fill_omitted(targs, None, sig);
-        let (target, mut targs) = self.settle_args(None, Callee::Value(callee), targs, sig, span);
+        let (target, targs) = self.settle_args(None, Callee::Value(callee), targs, sig, span);
+        let mut targs = self.held_as_formals(targs, formal);
         if typed && targs.iter().all(|a| matches!(a, TirArg::Expr(_))) {
             self.push_type_args(&mut targs, call, sig);
         }
@@ -254,7 +256,7 @@ impl<'a> FnEmitter<'a> {
             && targs.iter().all(|a| !matches!(a, TirArg::Named { .. }));
         let res =
             self.method_resolution(recv.ty, &name, targs.len(), all_positional, spread_static);
-        let mut targs = targs;
+        let mut targs = self.held_as_formals(targs, table_sig);
         if all_positional && self.hands_type_args(&res, recv.ty, call) {
             self.push_type_args(&mut targs, call, method_sig.or(checked));
         }

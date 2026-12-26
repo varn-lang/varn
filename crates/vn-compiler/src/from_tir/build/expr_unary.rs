@@ -190,7 +190,7 @@ impl<'m> Builder<'m> {
     ) -> Result<Value> {
         use vn_core::NumericDomain as D;
         let v = self.lower_expr(operand)?;
-        if operand.ty.remembers_its_type() && matches!(ty, BackendTy::Dynamic(_)) {
+        if operand.ty.remembers_its_type() && ty.is_tagged_place() {
             let stamped = self.remember_type(v, operand.ty)?;
             return Ok(self.emit(SsaOp::Cast { operand: stamped }, ty));
         }

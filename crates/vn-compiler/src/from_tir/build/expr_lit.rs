@@ -75,7 +75,7 @@ impl<'m> Builder<'m> {
             };
             return Ok(self.emit(spread, ty));
         }
-        let argv = self.lower_args(args)?;
+        let argv = self.lower_tagged_args(args)?;
         Ok(self.emit(
             SsaOp::ExtensionCall {
                 func: func.clone(),

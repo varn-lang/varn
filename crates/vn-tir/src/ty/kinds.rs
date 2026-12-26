@@ -46,6 +46,13 @@ impl BackendTy {
         }
     }
 
+    pub fn is_tagged_place(self) -> bool {
+        matches!(
+            self.representation(),
+            BackendTy::Dynamic(_) | BackendTy::Nullable(_)
+        )
+    }
+
     pub fn representation(self) -> Self {
         match self {
             BackendTy::Unique(_, base) => base.representation(),

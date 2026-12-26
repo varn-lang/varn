@@ -42,7 +42,7 @@ impl<'a> FnEmitter<'a> {
                     Some(at) => given.swap_remove(at).1,
                     None => self.field_access(source.clone(), name, field_ty, span),
                 };
-                TirArg::Expr(value)
+                TirArg::Expr(self.held_as(value, field_ty))
             })
             .collect();
         self.m.constructed.borrow_mut().insert(class.0);

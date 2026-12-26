@@ -243,7 +243,8 @@ impl<'a> FnEmitter<'a> {
             Some(_) | None => (params, None),
         };
         let mut spread_seen = false;
-        args.into_iter()
+        let guarded = args
+            .into_iter()
             .enumerate()
             .map(|(i, arg)| match arg {
                 TirArg::Expr(e) if !spread_seen => match fixed.get(i).copied().or(rest) {
@@ -260,6 +261,33 @@ impl<'a> FnEmitter<'a> {
                 after @ TirArg::Expr(_) => after,
                 named @ TirArg::Named { .. } => named,
             })
-            .collect()
+            .collect();
+        self.held_as_formals(guarded, fallback)
+    }
+
+    pub(super) fn held_as_formals(
+        &mut self,
+        args: Vec<TirArg>,
+        formal: Option<SigId>,
+    ) -> Vec<TirArg> {
+        let Some(sig) = formal.and_then(|sig| self.tt.signature(sig)).cloned() else {
+            return args;
+        };
+        let (fixed, rest) = match sig.params.split_last() {
+            Some((BackendTy::Array(element), fixed)) if sig.has_rest => {
+                let element = self.tt.contains(*element).then(|| self.tt.get(*element));
+                (fixed, element)
+            }
+            Some(_) | None => (sig.params.as_slice(), None),
+        };
+        let places = fixed.iter().copied().chain(rest.into_iter().cycle());
+        let mut args = args;
+        for (arg, place) in args.iter_mut().zip(places) {
+            let TirArg::Expr(value) = arg else {
+                break;
+            };
+            *value = self.held_as(value.clone(), place);
+        }
+        args
     }
 }

@@ -247,6 +247,10 @@ impl<'a> FnEmitter<'a> {
         let v = self.as_assigned(op, v, declared);
         let rhs = self.assigned_rhs(op, t.clone(), v, source, span);
         let rhs = self.guard_dynamic(rhs, t.ty);
+        let rhs = match self.declared_field(&t) {
+            Some(declared) => self.held_as(rhs, declared),
+            None => rhs,
+        };
         TirExpr {
             kind: TirExprKind::Assign {
                 target: Box::new(t),
@@ -256,6 +260,19 @@ impl<'a> FnEmitter<'a> {
             res: Resolution::None,
             span,
         }
+    }
+
+    fn declared_field(&self, place: &TirExpr) -> Option<BackendTy> {
+        let TirExprKind::Field { object, .. } = &place.kind else {
+            return None;
+        };
+        if let Resolution::InterfaceMember(_) = place.res {
+            return Some(BackendTy::Dynamic(vn_tir::DynReason::Boxed));
+        }
+        let Resolution::FieldSlot(slot) = place.res else {
+            return None;
+        };
+        Some(self.class_of(object.ty)?.field_at(slot)?.ty)
     }
 
     pub(super) fn assigned_rhs(

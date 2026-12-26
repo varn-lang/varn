@@ -149,7 +149,7 @@ impl<'m> Builder<'m> {
             if let Some(plan) = self.interface_plan(name, args, CallSite::Called) {
                 return self.inline_interface_call(plan, r, *selector, ty, None);
             }
-            let argv = self.lower_args(args)?;
+            let argv = self.lower_tagged_args(args)?;
             return Ok(self.emit(
                 SsaOp::InterfaceInvoke {
                     recv: r,
