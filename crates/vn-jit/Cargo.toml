@@ -10,6 +10,7 @@ vn-jit-image = { path = "../vn-jit-image" }
 cranelift-frontend = { version = "0.136.2" }
 cranelift-native = { version = "0.136.2" }
 target-lexicon = "0.13.5"
+regalloc2 = "0.15.2"
 rustc-hash = { workspace = true }
 
 [target.'cfg(target_arch = "x86_64")'.dependencies]

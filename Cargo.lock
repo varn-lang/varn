@@ -4075,6 +4075,7 @@ dependencies = [
  "cranelift-codegen",
  "cranelift-frontend",
  "cranelift-native",
+ "regalloc2",
  "rustc-hash 1.1.0",
  "target-lexicon",
  "vn-core",

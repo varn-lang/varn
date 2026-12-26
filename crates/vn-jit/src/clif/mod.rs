@@ -7,6 +7,7 @@ pub(crate) mod floats;
 pub(crate) mod from_mir;
 pub(crate) mod generic;
 pub(crate) mod homes;
+pub(crate) mod live_ranges;
 pub mod lower;
 pub(crate) mod native_abi;
 pub(crate) mod piece;
@@ -129,6 +130,25 @@ pub(crate) fn with_ctx<R>(
     compile_in(&mut ctx, isa, take)
 }
 
+fn generate(
+    ctx: &mut Context,
+    isa: &dyn TargetIsa,
+) -> cranelift_codegen::CodegenResult<cranelift_codegen::CompiledCode> {
+    let mut control = ControlPlane::default();
+    ctx.verify_if(isa)?;
+    ctx.optimize(isa, &mut control)?;
+    live_ranges::narrow(&mut ctx.func);
+    ctx.verify_if(isa)?;
+    let stencil = isa.compile_function(
+        &ctx.func,
+        &ctx.domtree,
+        &mut regalloc2::Ctx::default(),
+        false,
+        &mut control,
+    )?;
+    Ok(stencil.apply_params(&ctx.func.params))
+}
+
 fn compile_in<R>(
     ctx: &mut Context,
     isa: &dyn TargetIsa,
@@ -141,14 +161,8 @@ fn compile_in<R>(
     let start = std::time::Instant::now();
     let mut take_opt = Some(take);
     let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let compiled = ctx.compile(isa, &mut ControlPlane::default());
-        match compiled {
-            Ok(c) => {
-                let take_fn = take_opt.take().unwrap();
-                take_fn(c)
-            }
-            Err(e) => Err(format!("clif compile: {e:?}")),
-        }
+        let compiled = generate(ctx, isa).map_err(|e| format!("clif compile: {e:?}"))?;
+        take_opt.take().unwrap()(&compiled)
     }));
     vn_jit_image::stats::JIT_STATS
         .backend_time_ns
