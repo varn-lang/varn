@@ -246,14 +246,20 @@ pub(super) fn emit_load(
         &[exec_ctx, ot, op, kt, kp],
     )?;
     let result = crate::clif::emit::load_native_result(b, ctx.helpers, exec_ctx);
-    let result = want.unbox_elem(b, result);
+    let result = match dest {
+        Some(dest) if want == ArrayStorage::Ref => {
+            heap::unbox_checked(b, ctx, ctx.mir.value_ty(dest), result)?
+        }
+        Some(_) | None => want.unbox_elem(b, result),
+    };
     super::store::drop_home_addrs(ctx);
     b.ins().jump(merge, &[result.into()]);
 
     b.switch_to_block(merge);
     let loaded = b.block_params(merge)[0];
     Ok(match kind {
-        ViewKind::Array(ArrayStorage::Ref | ArrayStorage::Boxed) => Out::Boxed(loaded),
+        ViewKind::Array(ArrayStorage::Ref) => Out::Trusted(loaded),
+        ViewKind::Array(ArrayStorage::Boxed) => Out::Boxed(loaded),
         ViewKind::Array(
             ArrayStorage::Int
             | ArrayStorage::Float
