@@ -44,10 +44,11 @@ pub(super) fn build(
     let frames = b
         .ins()
         .load(types::I64, m, exec_ctx, layout.frames_len_off as i32);
-    let frameless = b
-        .ins()
-        .load(types::I64, m, exec_ctx, layout.frameless_depth_off as i32);
-    let depth = b.ins().iadd(frames, frameless);
+    let depth = b.ins().iadd_imm_u(frames, 1);
+    b.ins()
+        .store(m, params[1], exec_ctx, layout.self_closure_off as i32);
+    b.ins()
+        .store(m, depth, exec_ctx, layout.self_depth_off as i32);
     let mut args = vec![exec_ctx, depth];
     args.extend_from_slice(&params[first_arg..]);
     b.ins().return_call(body_ref, &args);

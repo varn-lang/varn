@@ -1,6 +1,6 @@
 use vn_types::{NativeCallee, VmValue};
 
-pub const JIT_HELPERS_VERSION: u32 = 37;
+pub const JIT_HELPERS_VERSION: u32 = 38;
 
 pub const NATIVE_FRAMELESS: u64 = 1 << 63;
 
@@ -113,7 +113,8 @@ pub struct JitCallLayout {
 
     pub frames_ptr_off: usize,
     pub frames_len_off: usize,
-    pub frameless_depth_off: usize,
+    pub self_closure_off: usize,
+    pub self_depth_off: usize,
     pub frames_cap_off: usize,
 
     pub frame_size: usize,
@@ -247,6 +248,9 @@ pub struct JitHelpers {
     pub jit_call_spread_window: usize,
     pub jit_invoke_window: usize,
     pub jit_note_slow_call: usize,
+    pub jit_enter_raise: usize,
+    pub jit_leave_raise: usize,
+    pub jit_unwind_self: usize,
     pub jit_push_native_frame: usize,
     pub jit_release_closure: usize,
     pub load_global_by_name: usize,

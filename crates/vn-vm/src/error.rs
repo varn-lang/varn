@@ -35,6 +35,28 @@ impl StackTrace {
         self.inner.iter().chain(&self.outer)
     }
 
+    pub(crate) fn with_calls_at(&self, at: usize, calls: Vec<FrameInfo>) -> Self {
+        let mut inner = self.inner.clone();
+        let at = at.min(inner.len());
+        inner.splice(at..at, calls);
+        let mut outer = self.outer.clone();
+        let mut omitted = self.omitted;
+        let overflow = inner.split_off(inner.len().min(TRACE_INNER));
+        if omitted > 0 {
+            omitted += overflow.len();
+        } else {
+            outer.splice(0..0, overflow);
+            let dropped = outer.len().saturating_sub(TRACE_OUTER);
+            outer.drain(..dropped);
+            omitted = dropped;
+        }
+        Self {
+            inner,
+            omitted,
+            outer,
+        }
+    }
+
     pub fn entries(&self) -> impl Iterator<Item = TraceEntry<'_>> {
         let gap = (self.omitted > 0).then_some(TraceEntry::Omitted(self.omitted));
         self.inner

@@ -143,23 +143,80 @@ pub(in crate::clif) fn unbox_int(
     }
 }
 
-pub(crate) struct SiteStore {
-    pub offset: usize,
-    pub ip: u32,
+#[derive(Clone, Copy)]
+pub(crate) enum Site {
+    Framed {
+        offset: usize,
+        ip: u32,
+    },
+    Unframed {
+        closure: RunningClosure,
+        ip: u32,
+        enter: usize,
+        leave: usize,
+    },
 }
 
-pub(crate) fn store_site(
+#[derive(Clone, Copy)]
+pub(crate) enum RunningClosure {
+    Param(cranelift_codegen::ir::Value),
+    Noted { offset: usize },
+}
+
+impl RunningClosure {
+    pub(crate) fn value(
+        self,
+        b: &mut FunctionBuilder,
+        exec_ctx: cranelift_codegen::ir::Value,
+    ) -> cranelift_codegen::ir::Value {
+        match self {
+            RunningClosure::Param(closure) => closure,
+            RunningClosure::Noted { offset } => b.ins().load(
+                types::I64,
+                cranelift_codegen::ir::MemFlagsData::trusted(),
+                exec_ctx,
+                offset as i32,
+            ),
+        }
+    }
+}
+
+pub(crate) fn enter_site(
     b: &mut FunctionBuilder,
+    cc: cranelift_codegen::isa::CallConv,
     exec_ctx: cranelift_codegen::ir::Value,
-    site: &SiteStore,
+    site: &Site,
 ) {
-    let at = b.ins().iconst(types::I64, i64::from(site.ip));
-    b.ins().store(
-        cranelift_codegen::ir::MemFlagsData::trusted(),
-        at,
-        exec_ctx,
-        site.offset as i32,
-    );
+    match *site {
+        Site::Framed { offset, ip } => {
+            let at = b.ins().iconst(types::I64, i64::from(ip));
+            b.ins().store(
+                cranelift_codegen::ir::MemFlagsData::trusted(),
+                at,
+                exec_ctx,
+                offset as i32,
+            );
+        }
+        Site::Unframed {
+            closure, ip, enter, ..
+        } => {
+            let closure = closure.value(b, exec_ctx);
+            let at = b.ins().iconst(types::I64, i64::from(ip));
+            call_helper_void(b, cc, enter, &[exec_ctx, closure, at]);
+        }
+    }
+}
+
+pub(crate) fn leave_site(
+    b: &mut FunctionBuilder,
+    cc: cranelift_codegen::isa::CallConv,
+    exec_ctx: cranelift_codegen::ir::Value,
+    site: &Site,
+) {
+    match *site {
+        Site::Framed { .. } => {}
+        Site::Unframed { leave, .. } => call_helper_void(b, cc, leave, &[exec_ctx]),
+    }
 }
 
 pub(in crate::clif) fn guard_overflow(
@@ -176,7 +233,7 @@ pub(in crate::clif) fn guard_overflow(
     native_result_offset: i32,
     landing: Option<cranelift_codegen::ir::Block>,
     err_ret: Option<cranelift_codegen::ir::Block>,
-    site: Option<&SiteStore>,
+    site: Option<&Site>,
     unwind: impl FnOnce(&mut FunctionBuilder),
 ) -> cranelift_codegen::ir::Value {
     let raise = cold_block(b);
@@ -185,9 +242,6 @@ pub(in crate::clif) fn guard_overflow(
 
     b.switch_to_block(raise);
     unwind(b);
-    if let Some(site) = site {
-        store_site(b, exec_ctx, site);
-    }
     let (lhs, rhs) = operands(b);
     let ba = box_int(b, lhs);
     let bb = box_int(b, rhs);
@@ -203,6 +257,7 @@ pub(in crate::clif) fn guard_overflow(
         native_result_offset,
         landing,
         err_ret,
+        site,
     );
 
     b.switch_to_block(cont);
@@ -220,11 +275,18 @@ pub(in crate::clif) fn raise_and_leave(
     native_result_offset: i32,
     landing: Option<cranelift_codegen::ir::Block>,
     err_ret: Option<cranelift_codegen::ir::Block>,
+    site: Option<&Site>,
 ) {
     let m = cranelift_codegen::ir::MemFlagsData::trusted();
+    if let Some(site) = site {
+        enter_site(b, cc, exec_ctx, site);
+    }
     let zero = b.ins().iconst(types::I64, 0);
     b.ins().store(m, zero, exec_ctx, error_flag_offset);
     call_helper_void(b, cc, helper, args);
+    if let Some(site) = site {
+        leave_site(b, cc, exec_ctx, site);
+    }
     let flag = b.ins().load(types::I64, m, exec_ctx, error_flag_offset);
     let silent = cold_block(b);
     let raised = cold_block(b);

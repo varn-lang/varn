@@ -7,6 +7,7 @@ use vn_types::register_meta::SlotKind;
 use vn_types::ssa::SsaOp;
 use vn_types::FunctionProto;
 
+use super::super::emit::RunningClosure;
 use super::super::homes::Homes;
 use super::super::native_abi::NativeShape;
 use super::element::Views;
@@ -182,6 +183,7 @@ pub(super) struct EntryState {
     pub views: Views,
     pub exec_ctx: Value,
     pub self_abi: Option<super::context::SelfAbi>,
+    pub running: RunningClosure,
     pub frame: Option<FrameIo>,
     pub this: Option<Value>,
 }
@@ -215,6 +217,9 @@ pub(super) fn enter(
             self_abi: Some(super::context::SelfAbi {
                 depth: entry_params[1],
             }),
+            running: RunningClosure::Noted {
+                offset: helpers.call_layout.self_closure_off,
+            },
             frame: None,
             this: None,
         });
@@ -265,6 +270,7 @@ pub(super) fn enter(
         views,
         exec_ctx,
         self_abi: None,
+        running: RunningClosure::Param(closure),
         frame,
         this,
     })

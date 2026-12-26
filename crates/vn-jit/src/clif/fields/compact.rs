@@ -22,7 +22,7 @@ pub(crate) struct FieldIo<'a> {
     pub exec_ctx: Value,
     pub landing: Option<Block>,
     pub err_ret: Option<Block>,
-    pub site: Option<emit::SiteStore>,
+    pub site: Option<emit::Site>,
 
     pub trusted_instance: bool,
 }

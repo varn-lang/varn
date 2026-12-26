@@ -147,6 +147,7 @@ pub(in crate::clif) fn try_lower(
         },
         exec_ctx: est.exec_ctx,
         frame: est.frame,
+        running: est.running,
         activation,
         this: est.this,
         has_round: super::super::floats::has_round_support(isa),

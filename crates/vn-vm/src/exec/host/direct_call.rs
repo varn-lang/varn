@@ -72,7 +72,6 @@ impl ExecCtx {
         self.frames
             .push(CallFrame::new_owned(closure, CallFrame::NO_ACTIVATION));
         let exits_len = self.jit.exits_saved.len();
-        let frameless_depth = self.jit.frameless_depth;
         self.jit.exits_saved.push(self.jit.exit);
         self.jit.exit = vn_jit_image::stack_roots::JitExit::default();
         if self.jit.error_flag == 0 {
@@ -91,7 +90,6 @@ impl ExecCtx {
         }
         self.jit.exit = self.jit.exits_saved[exits_len];
         self.jit.exits_saved.truncate(exits_len);
-        self.jit.frameless_depth = frameless_depth;
 
         let result = if self.jit.error_flag != 0 {
             Err(self.take_native_failure())

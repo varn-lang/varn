@@ -2,7 +2,7 @@ use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 
-use super::super::emit::call_helper_void;
+use super::super::emit::{call_helper_void, enter_site, leave_site};
 use super::context::{Ctx, SelfAbi};
 use vn_jit_image::JitHelpers;
 
@@ -20,35 +20,6 @@ pub(super) fn guard_headroom(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
     guard_limit(b, ctx, exhausted, helpers.stack_overflow);
 }
 
-pub(super) fn enter_frameless(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
-    let lay = &ctx.helpers.call_layout;
-    let m = MemFlagsData::trusted();
-    let frames = b
-        .ins()
-        .load(types::I64, m, ctx.exec_ctx, lay.frames_len_off as i32);
-    let frameless = b
-        .ins()
-        .load(types::I64, m, ctx.exec_ctx, lay.frameless_depth_off as i32);
-    let depth = b.ins().iadd(frames, frameless);
-    let exhausted = b.ins().icmp_imm_u(
-        IntCC::UnsignedGreaterThanOrEqual,
-        depth,
-        lay.max_call_depth as i64,
-    );
-    guard_limit(b, ctx, exhausted, ctx.helpers.call_depth_overflow);
-    let next = b.ins().iadd_imm_u(frameless, 1);
-    b.ins()
-        .store(m, next, ctx.exec_ctx, lay.frameless_depth_off as i32);
-}
-
-pub(super) fn leave_frameless(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
-    let off = ctx.helpers.call_layout.frameless_depth_off as i32;
-    let m = MemFlagsData::trusted();
-    let depth = b.ins().load(types::I64, m, ctx.exec_ctx, off);
-    let next = b.ins().iadd_imm_s(depth, -1);
-    b.ins().store(m, next, ctx.exec_ctx, off);
-}
-
 fn guard_limit(b: &mut FunctionBuilder, ctx: &Ctx<'_>, exhausted: Value, helper: usize) {
     let raise = cold_block(b);
     let cont = b.create_block();
@@ -63,11 +34,17 @@ fn guard_limit(b: &mut FunctionBuilder, ctx: &Ctx<'_>, exhausted: Value, helper:
 fn raise_overflow(b: &mut FunctionBuilder, ctx: &Ctx<'_>, helper: usize) {
     let helpers = ctx.helpers;
     let m = MemFlagsData::trusted();
-    super::exceptions::note_site(b, ctx);
+    let site = super::exceptions::site(ctx);
+    if let Some(site) = &site {
+        enter_site(b, ctx.cc, ctx.exec_ctx, site);
+    }
     let zero = b.ins().iconst(types::I64, 0);
     let err_off = helpers.jit_error_flag_offset as i32;
     b.ins().store(m, zero, ctx.exec_ctx, err_off);
     call_helper_void(b, ctx.cc, helper, &[ctx.exec_ctx, zero, zero, zero, zero]);
+    if let Some(site) = &site {
+        leave_site(b, ctx.cc, ctx.exec_ctx, site);
+    }
     let (landing, err_ret) = ctx.exits(b);
     match (landing, err_ret) {
         (Some(handler), _) => {
@@ -119,6 +96,28 @@ pub(super) fn guard_self_call(b: &mut FunctionBuilder, ctx: &Ctx<'_>, abi: &Self
 
     b.switch_to_block(cont);
     b.ins().iadd_imm_u(abi.depth, 1)
+}
+
+pub(super) fn stop_if_self_call_failed(b: &mut FunctionBuilder, ctx: &Ctx<'_>, abi: &SelfAbi) {
+    let flag = b.ins().load(
+        types::I64,
+        MemFlagsData::trusted(),
+        ctx.exec_ctx,
+        ctx.helpers.jit_error_flag_offset as i32,
+    );
+    let failed = cold_block(b);
+    let cont = b.create_block();
+    b.ins().brif(flag, failed, &[], cont, &[]);
+
+    b.switch_to_block(failed);
+    let ip = b.ins().iconst(types::I64, i64::from(ctx.site_ip.get()));
+    let given = [ctx.exec_ctx, abi.depth, ip];
+    call_helper_void(b, ctx.cc, ctx.helpers.jit_unwind_self, &given);
+    let (_, leave) = ctx.exits(b);
+    b.ins()
+        .jump(leave.expect("a body without handlers returns"), &[]);
+
+    b.switch_to_block(cont);
 }
 
 pub(crate) fn publish(b: &mut FunctionBuilder, helpers: &JitHelpers, exec_ctx: Value) {

@@ -1,6 +1,6 @@
 use super::super::native_abi::{NativeClass, NativeShape};
 use super::{heap, home_store, Ctx};
-use crate::clif::emit::cold_block;
+use crate::clif::emit::{cold_block, Site};
 use cranelift_codegen::ir::{types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_jit_image::Activation;
@@ -142,17 +142,25 @@ pub(super) fn emit_throw_boxed(
     }
 }
 
-pub(super) fn site_store(ctx: &Ctx<'_>) -> Option<super::super::emit::SiteStore> {
+pub(super) fn site(ctx: &Ctx<'_>) -> Option<Site> {
     let ip = ctx.site_ip.get();
-    (ctx.frame.is_some() && ip != 0).then_some(super::super::emit::SiteStore {
+    if ctx.frame.is_none() {
+        return Some(Site::Unframed {
+            closure: ctx.running,
+            ip,
+            enter: ctx.helpers.jit_enter_raise,
+            leave: ctx.helpers.jit_leave_raise,
+        });
+    }
+    (ip != 0).then_some(Site::Framed {
         offset: ctx.helpers.jit_site_ip_offset,
         ip,
     })
 }
 
 pub(super) fn note_site(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
-    if let Some(site) = site_store(ctx) {
-        super::super::emit::store_site(b, ctx.exec_ctx, &site);
+    if let Some(site) = site(ctx).filter(|_| ctx.frame.is_some()) {
+        super::super::emit::enter_site(b, ctx.cc, ctx.exec_ctx, &site);
     }
 }
 

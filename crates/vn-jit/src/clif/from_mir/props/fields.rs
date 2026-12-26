@@ -22,7 +22,7 @@ fn field_io<'a>(
         exec_ctx: exec_ctx(ctx),
         landing,
         err_ret,
-        site: super::super::exceptions::site_store(ctx),
+        site: super::super::exceptions::site(ctx),
         trusted_instance: ctx.mir.value_ty(object) == vn_types::register_meta::SlotKind::Ref,
     })
 }

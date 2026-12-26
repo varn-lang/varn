@@ -231,7 +231,7 @@ fn guarded(
         res_off,
         landing,
         err_ret,
-        super::exceptions::site_store(ctx).as_ref(),
+        super::exceptions::site(ctx).as_ref(),
         |b| super::props::emit_unwind(b, ctx),
     )
 }
@@ -256,7 +256,6 @@ pub(super) fn emit_un(
             let cont = b.create_block();
             b.ins().brif(fits, cont, &[], raise, &[]);
             b.switch_to_block(raise);
-            super::exceptions::note_site(b, ctx);
             let boxed = box_int(b, a);
             let (tag, payload) = b.ins().isplit(boxed);
             raise_and_leave(
@@ -269,6 +268,7 @@ pub(super) fn emit_un(
                 res_off,
                 landing,
                 err_ret,
+                super::exceptions::site(ctx).as_ref(),
             );
             b.switch_to_block(cont);
             neg

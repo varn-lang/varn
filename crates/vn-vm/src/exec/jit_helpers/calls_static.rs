@@ -163,6 +163,45 @@ pub(crate) extern "C" fn jit_push_native_frame(ctx: *mut ExecCtx, closure: *cons
     }
 }
 
+#[vn_macros::jit_slow(field = "jit_enter_raise")]
+pub(crate) extern "C" fn jit_enter_raise(ctx: *mut ExecCtx, closure: *const VmClosure, ip: usize) {
+    let ctx = unsafe { &mut *ctx };
+    let proto = unsafe { &(*closure).proto };
+    ctx.jit.raised_ip = ip;
+    ctx.jit.unwound.clear();
+    let already_running = ctx
+        .frames
+        .last()
+        .is_some_and(|top| std::rc::Rc::ptr_eq(&top.closure().proto, proto));
+    ctx.jit.raise_pushed = !already_running;
+    if !already_running {
+        let owned = unsafe {
+            std::rc::Rc::increment_strong_count(closure);
+            std::rc::Rc::from_raw(closure)
+        };
+        ctx.frames
+            .push(CallFrame::new_owned(owned, CallFrame::NO_ACTIVATION));
+    }
+    ctx.frames.run_top_at(ip);
+}
+
+#[vn_macros::jit_slow(field = "jit_leave_raise")]
+pub(crate) extern "C" fn jit_leave_raise(ctx: *mut ExecCtx) {
+    let ctx = unsafe { &mut *ctx };
+    if ctx.jit.raise_pushed {
+        ctx.frames.pop();
+    }
+}
+
+#[vn_macros::jit_slow(field = "jit_unwind_self")]
+pub(crate) extern "C" fn jit_unwind_self(ctx: *mut ExecCtx, depth: usize, ip: usize) {
+    let ctx = unsafe { &mut *ctx };
+    ctx.jit.unwound.push(ip);
+    if depth == ctx.jit.self_depth {
+        crate::exec::exceptions::trace_self_calls(ctx);
+    }
+}
+
 #[vn_macros::jit_slow(field = "jit_release_closure")]
 pub(crate) extern "C" fn jit_release_closure(closure: *const VmClosure) {
     unsafe { drop(std::rc::Rc::from_raw(closure)) }

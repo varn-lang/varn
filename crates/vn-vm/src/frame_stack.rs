@@ -84,6 +84,10 @@ impl FrameStack {
         self.frames.push(frame);
     }
 
+    pub(crate) fn run_top_at(&mut self, ip: usize) {
+        self.pending_ip = ip;
+    }
+
     #[inline(always)]
     pub(crate) fn discard_top(&mut self) {
         self.pending_ip = 0;

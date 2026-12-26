@@ -8,7 +8,7 @@ pub(super) fn call_checked_void(
 ) {
     use cranelift_codegen::ir::MemFlagsData;
     if let Some(site) = &io.site {
-        emit::store_site(b, io.exec_ctx, site);
+        emit::enter_site(b, io.cc, io.exec_ctx, site);
     }
     let zero = b.ins().iconst(types::I64, 0);
     b.ins().store(
@@ -18,6 +18,9 @@ pub(super) fn call_checked_void(
         io.helpers.jit_error_flag_offset as i32,
     );
     call_helper_void(b, io.cc, helper, args);
+    if let Some(site) = &io.site {
+        emit::leave_site(b, io.cc, io.exec_ctx, site);
+    }
     let flag = b.ins().load(
         types::I64,
         MemFlagsData::trusted(),

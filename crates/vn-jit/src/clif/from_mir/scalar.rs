@@ -201,7 +201,9 @@ pub(super) fn emit_inst(
                 a.push(load_value(b, ctx, values, *v)?);
             }
             let call = b.ins().call(ctx.self_ref, &a);
-            b.inst_results(call)[0]
+            let returned = b.inst_results(call)[0];
+            super::stack_exit::stop_if_self_call_failed(b, ctx, abi);
+            returned
         }
         SsaOp::MethodCall { recv, name, args } => {
             return Ok(Some(Out::Boxed(call::emit_method_call(

@@ -15,15 +15,11 @@ use vn_types::ssa::ValueId;
 fn emit_pop_for(b: &mut FunctionBuilder, ctx: &Ctx<'_>, ectx: Value, frameless: Value) {
     let pop = b.create_block();
     let after = b.create_block();
-    let pop_frameless = b.create_block();
-    b.ins().brif(frameless, pop_frameless, &[], pop, &[]);
-
-    b.switch_to_block(pop_frameless);
-    stack_exit::leave_frameless(b, ctx);
-    b.ins().jump(after, &[]);
+    b.ins().brif(frameless, after, &[], pop, &[]);
 
     b.switch_to_block(pop);
     pop_frame(b, ctx, ectx);
+    stack_exit::publish(b, ctx.helpers, ectx);
     b.ins().jump(after, &[]);
 
     b.switch_to_block(after);
@@ -47,21 +43,16 @@ pub(super) fn enter_compiled(
     dest_kind: SlotKind,
 ) -> Result<Value, String> {
     let ectx = ctx.frame_for("compiled call")?.exec_ctx;
-    stack_exit::guard_headroom(b, ctx);
     let frameless_bit = b
         .ins()
         .band_imm_u(target.signature, NATIVE_FRAMELESS as i64);
     let frameless = b.ins().icmp_imm_u(IntCC::NotEqual, frameless_bit, 0);
     let push = b.create_block();
     let invoke = b.create_block();
-    let push_frameless = b.create_block();
-    b.ins().brif(frameless, push_frameless, &[], push, &[]);
-
-    b.switch_to_block(push_frameless);
-    stack_exit::enter_frameless(b, ctx);
-    b.ins().jump(invoke, &[]);
+    b.ins().brif(frameless, invoke, &[], push, &[]);
 
     b.switch_to_block(push);
+    stack_exit::guard_headroom(b, ctx);
     push_frame(b, ctx, ectx, target.closure)?;
     b.ins().jump(invoke, &[]);
 
@@ -82,8 +73,6 @@ pub(super) fn enter_compiled(
     let inst = b.ins().call_indirect(sig_ref, target.entry, &argv);
     let res = b.inst_results(inst).to_vec();
     emit_pop_for(b, ctx, ectx, frameless);
-
-    stack_exit::publish(b, ctx.helpers, ectx);
     crate::clif::from_mir::exceptions::check_error_branch(b, ctx)?;
     let result = box_call_result(
         b,
@@ -107,13 +96,9 @@ fn push_frame(
     let len = b.ins().load(types::I64, m, ectx, lay.frames_len_off as i32);
     let cap = b.ins().load(types::I64, m, ectx, lay.frames_cap_off as i32);
     let full = b.ins().icmp(IntCC::UnsignedGreaterThanOrEqual, len, cap);
-    let frameless = b
-        .ins()
-        .load(types::I64, m, ectx, lay.frameless_depth_off as i32);
-    let depth = b.ins().iadd(len, frameless);
     let deep = b.ins().icmp_imm_u(
         IntCC::UnsignedGreaterThanOrEqual,
-        depth,
+        len,
         lay.max_call_depth as i64,
     );
     let out_of_line = b.ins().bor(full, deep);

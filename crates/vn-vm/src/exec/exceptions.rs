@@ -234,6 +234,23 @@ fn build_thrown_chain(
     }
 }
 
+pub(crate) fn trace_self_calls(ctx: &mut crate::exec::ExecCtx) {
+    let proto = unsafe { &(*ctx.jit.self_closure).proto };
+    let mut raised = Vec::new();
+    frame_chain(proto, ctx.jit.raised_ip, &mut raised);
+    let mut callers = Vec::with_capacity(ctx.jit.unwound.len());
+    for ip in ctx.jit.unwound.drain(..) {
+        frame_chain(proto, ip, &mut callers);
+    }
+    let Some(mut error) = ctx.jit.panic_obj.take() else {
+        return;
+    };
+    error.trace = Arc::new(error.trace.with_calls_at(raised.len(), callers));
+    ctx.jit.native_result = thrown_value_for(&error, ctx);
+    ctx.jit.panic_error = Some(ctx.jit.native_result);
+    ctx.jit.panic_obj = Some(error);
+}
+
 pub(crate) fn thrown_value_for(err: &RuntimeError, ctx: &mut crate::exec::ExecCtx) -> VmValue {
     if let Some(v) = err.thrown {
         return v;

@@ -11,7 +11,6 @@ unsafe fn execute_jit_frame(
     base: usize,
 ) -> VmValue {
     let exits_len = unsafe { (*ctx).jit.exits_saved.len() };
-    let frameless_depth = unsafe { (*ctx).jit.frameless_depth };
     unsafe { (*ctx).jit.exits_saved.push((*ctx).jit.exit) };
     unsafe { (*ctx).jit.exit = vn_jit_image::stack_roots::JitExit::default() };
     let val = unsafe {
@@ -23,7 +22,6 @@ unsafe fn execute_jit_frame(
         )
     };
     unsafe { restore_exit(ctx, exits_len) };
-    unsafe { (*ctx).jit.frameless_depth = frameless_depth };
     val
 }
 
