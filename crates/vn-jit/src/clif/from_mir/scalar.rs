@@ -138,6 +138,7 @@ pub(super) fn emit_inst(
                     | SlotKind::Variant,
                     to,
                 ) if is_heap(to) => Out::Boxed(heap::boxed_value(b, ctx, values, *operand)?),
+                (from, to) if is_heap(from) && from == to => Out::Native(a),
                 (from, _) if is_heap(from) => Out::Boxed(a),
                 (from, to) => return Err(format!("from_mir: cast {from:?} -> {to:?}")),
             }));

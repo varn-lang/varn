@@ -85,6 +85,11 @@ impl SsaOp {
             | SsaOp::ArrayLength { .. }
             | SsaOp::StrLength { .. }
             | SsaOp::BytesLength { .. }
+            | SsaOp::LoadUpvalue(_)
+            | SsaOp::IsNull { .. }
+            | SsaOp::TypeTest { .. }
+            | SsaOp::IsArray { .. }
+            | SsaOp::GetEnumTag { .. }
             | SsaOp::GetFixedField { .. }
             | SsaOp::LoadGlobal(_) => Effects::new(true, true, Views::Kept, false),
             SsaOp::ConstStr(_)
@@ -94,12 +99,7 @@ impl SsaOp {
             | SsaOp::ConstType(_)
             | SsaOp::LoadNativeGlobalIdx(_)
             | SsaOp::MakeClosure { .. }
-            | SsaOp::LoadUpvalue(_)
-            | SsaOp::IsNull { .. }
-            | SsaOp::TypeTest { .. }
             | SsaOp::KindOf { .. }
-            | SsaOp::IsArray { .. }
-            | SsaOp::GetEnumTag { .. }
             | SsaOp::GetEnumName { .. } => Effects::new(true, true, Views::Lost, false),
             SsaOp::CallNativeOp { op_id, .. } => native(*op_id),
             SsaOp::SelfCall { .. }
