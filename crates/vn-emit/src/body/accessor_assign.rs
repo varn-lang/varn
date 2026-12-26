@@ -50,7 +50,8 @@ impl<'a> FnEmitter<'a> {
         ) {
             return None;
         }
-        let combine = assign_bin_op(op).ok()?;
+        let combine = assign_bin_op(op);
+        let reads = combine != Ok(None);
         let name = Self::member_name(self.ast_arena, property, self.m.interner)?;
         let class_ty = self.expr_ty(object);
         let setter = vn_core::AccessorKind::Set.key(&name);
@@ -104,9 +105,10 @@ impl<'a> FnEmitter<'a> {
         let static_class = named_enum.map(StaticOwner::Enum).or(static_class);
         let (set_slot, get_slot, param, is_static) = if let Some(ci) = static_class {
             let set_slot = ci.static_slot(&setter)?;
-            let get_slot = match combine {
-                Some(_) => Some(ci.static_slot(&getter)?),
-                None => None,
+            let get_slot = if reads {
+                Some(ci.static_slot(&getter)?)
+            } else {
+                None
             };
             (set_slot, get_slot, self.expr_ty(target), true)
         } else {
@@ -115,9 +117,10 @@ impl<'a> FnEmitter<'a> {
                 return None;
             }
             let set_slot = ci.method_slot(&setter)?;
-            let get_slot = match combine {
-                Some(_) => Some(ci.method_slot(&getter)?),
-                None => None,
+            let get_slot = if reads {
+                Some(ci.method_slot(&getter)?)
+            } else {
+                None
             };
             let param = ci
                 .method_at(set_slot)
@@ -128,10 +131,7 @@ impl<'a> FnEmitter<'a> {
         let obj = self.lower_expr(object);
         let source = value.source();
         let v = self.assign_value(value);
-        let v = match combine {
-            None => self.widened(v, param),
-            Some(_) => v,
-        };
+        let v = self.as_assigned(op, v, param);
         let obj = self.pin(obj);
         let static_callee = |slot: u16| {
             if is_static {
@@ -140,20 +140,41 @@ impl<'a> FnEmitter<'a> {
                 None
             }
         };
-        let new = match (combine, get_slot) {
-            (Some(bop), Some(get_slot)) => {
-                let read = self.accessor_call(
-                    obj.clone(),
-                    Arc::from(getter),
-                    get_slot,
-                    Vec::new(),
-                    param,
-                    static_callee(get_slot),
+        let read = get_slot.map(|slot| {
+            self.accessor_call(
+                obj.clone(),
+                Arc::from(getter),
+                slot,
+                Vec::new(),
+                param,
+                static_callee(slot),
+                span,
+            )
+        });
+        let new = match (combine, read) {
+            (Ok(Some(bop)), Some(read)) => self.combine(bop, read, v, param, source, span),
+            (Err(()), Some(read)) => {
+                let read = self.hoist(read);
+                let applies = self.logical_assign_applies(op, read.clone(), span);
+                let given = self.cast_to(v, param);
+                let given = self.guard_dynamic(given, param);
+                let call = self.accessor_call(
+                    obj,
+                    Arc::from(setter),
+                    set_slot,
+                    vec![TirArg::Expr(given)],
+                    BackendTy::Void,
+                    static_callee(set_slot),
                     span,
                 );
-                self.combine(bop, read, v, param, source, span)
+                self.pending.push(TirStmt::If {
+                    cond: applies,
+                    then_body: vec![TirStmt::Expr(call)],
+                    else_body: Vec::new(),
+                });
+                return Some(read);
             }
-            _ => v,
+            (Ok(_) | Err(()), _) => v,
         };
         let new = self.guard_dynamic(new, param);
         let new = self.hoist(new);

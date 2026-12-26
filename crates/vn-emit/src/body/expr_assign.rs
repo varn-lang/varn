@@ -296,36 +296,42 @@ impl<'a> FnEmitter<'a> {
         span: Span,
     ) -> TirExpr {
         let place_ty = read.ty;
-        let cond = match op {
-            AssignOp::Logical(LogicalOp::Nullish) => TirExpr {
-                kind: TirExprKind::Unary {
-                    op: TirUnOp::IsNull,
-                    operand: Box::new(read.clone()),
-                },
-                ty: BackendTy::Bool,
-                res: Resolution::None,
-                span,
-            },
-            AssignOp::Assign
-            | AssignOp::Compound(_)
-            | AssignOp::Logical(LogicalOp::And)
-            | AssignOp::Logical(LogicalOp::Or) => self.cast_to(read.clone(), BackendTy::Bool),
-        };
+        let applies = self.logical_assign_applies(op, read.clone(), span);
         let v = self.cast_to(v, place_ty);
-        let (then_val, else_val) = match op {
-            AssignOp::Logical(LogicalOp::Or) => (read, v),
-            AssignOp::Assign
-            | AssignOp::Compound(_)
-            | AssignOp::Logical(LogicalOp::And)
-            | AssignOp::Logical(LogicalOp::Nullish) => (v, read),
-        };
         TirExpr {
             kind: TirExprKind::Select {
-                cond: Box::new(cond),
-                then_val: Box::new(then_val),
-                else_val: Box::new(else_val),
+                cond: Box::new(applies),
+                then_val: Box::new(v),
+                else_val: Box::new(read),
             },
             ty: place_ty,
+            res: Resolution::None,
+            span,
+        }
+    }
+
+    pub(super) fn logical_assign_applies(
+        &mut self,
+        op: AssignOp,
+        read: TirExpr,
+        span: Span,
+    ) -> TirExpr {
+        let (op, operand) = match op {
+            AssignOp::Logical(LogicalOp::Nullish) => (TirUnOp::IsNull, read),
+            AssignOp::Logical(LogicalOp::Or) => (
+                TirUnOp::Scalar(vn_core::UnOp::Not),
+                self.cast_to(read, BackendTy::Bool),
+            ),
+            AssignOp::Assign | AssignOp::Compound(_) | AssignOp::Logical(LogicalOp::And) => {
+                return self.cast_to(read, BackendTy::Bool)
+            }
+        };
+        TirExpr {
+            kind: TirExprKind::Unary {
+                op,
+                operand: Box::new(operand),
+            },
+            ty: BackendTy::Bool,
             res: Resolution::None,
             span,
         }

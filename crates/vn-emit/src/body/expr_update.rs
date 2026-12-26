@@ -1,6 +1,7 @@
 use super::context::FnEmitter;
+use super::expr_assign::AssignValue;
 use super::small_utils::int_lit;
-use vn_core::ast::operators::UpdateOp;
+use vn_core::ast::operators::{AssignOp, UpdateOp};
 use vn_core::ast::ExprId;
 use vn_core::BinOp;
 use vn_tir::{BackendTy, Resolution, Span, TirExpr, TirExprKind, TirStmt};
@@ -38,11 +39,7 @@ impl<'a> FnEmitter<'a> {
             UpdateOp::Increment => BinOp::Add,
             UpdateOp::Decrement => BinOp::Sub,
         };
-        let step = if node_ty == BackendTy::FLOAT {
-            self.cast_to(int_lit(1), BackendTy::FLOAT)
-        } else {
-            int_lit(1)
-        };
+        let step = self.update_step(node_ty);
         let old = if prefix {
             read.clone()
         } else {
@@ -83,6 +80,14 @@ impl<'a> FnEmitter<'a> {
         old
     }
 
+    fn update_step(&mut self, place: BackendTy) -> TirExpr {
+        if place == BackendTy::FLOAT {
+            self.cast_to(int_lit(1), BackendTy::FLOAT)
+        } else {
+            int_lit(1)
+        }
+    }
+
     pub(super) fn lower_plain_update(
         &mut self,
         op: UpdateOp,
@@ -90,20 +95,29 @@ impl<'a> FnEmitter<'a> {
         prefix: bool,
         span: Span,
     ) -> TirExpr {
-        let value_field = self.is_value_field_place(operand);
-        self.place_target = !value_field;
-        let t = self.lower_expr(operand);
-        self.place_target = false;
-        let t = if value_field { t } else { self.pin_place(t) };
         let bop = match op {
             UpdateOp::Increment => BinOp::Add,
             UpdateOp::Decrement => BinOp::Sub,
         };
-        let step = if t.ty == BackendTy::FLOAT {
-            self.cast_to(int_lit(1), BackendTy::FLOAT)
-        } else {
-            int_lit(1)
-        };
+        let value_field = self.is_value_field_place(operand);
+        if !value_field {
+            let place = self.expr_ty(operand);
+            let step = self.update_step(place);
+            let stepped = self.lower_accessor_assign(
+                AssignOp::Compound(bop),
+                operand,
+                AssignValue::Lowered(step),
+                span,
+            );
+            if let Some(stepped) = stepped {
+                return stepped;
+            }
+        }
+        self.place_target = !value_field;
+        let t = self.lower_expr(operand);
+        self.place_target = false;
+        let t = if value_field { t } else { self.pin_place(t) };
+        let step = self.update_step(t.ty);
 
         let old = if prefix {
             t.clone()
