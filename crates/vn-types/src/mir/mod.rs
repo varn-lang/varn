@@ -8,7 +8,7 @@ mod op;
 mod portable;
 mod ty;
 
-pub use graph::{loop_body, FlowGraph};
+pub use graph::{loop_body, FlowGraph, LoopBody};
 pub use op::{MirOp, ViewKind};
 pub use portable::PortableMir;
 pub use ty::{MirTy, RefShape};

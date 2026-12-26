@@ -89,6 +89,7 @@ pub(super) struct Shared<'a> {
     pub mir: &'a MirProto,
     pub preds: &'a [Vec<usize>],
     pub rpo_pos: &'a [usize],
+    pub loops: &'a [vn_types::mir::LoopBody],
     pub shape: &'a NativeShape,
     pub landing_live: &'a LandingLive,
 }
@@ -121,6 +122,16 @@ pub(in crate::clif) struct Lowered {
     pub natives: Vec<u64>,
 
     pub frameless: bool,
+}
+
+impl Shared<'_> {
+    pub fn leaves_loop(&self, from: usize, to: vn_types::ssa::BlockId) -> bool {
+        self.loops
+            .iter()
+            .filter(|body| body.contains(&from))
+            .min_by_key(|body| body.len())
+            .is_some_and(|innermost| !innermost.contains(&(to.0 as usize)))
+    }
 }
 
 impl Ctx<'_> {

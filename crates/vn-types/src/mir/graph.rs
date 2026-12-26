@@ -10,7 +10,17 @@ pub struct FlowGraph {
     pub preds: Vec<Vec<usize>>,
 }
 
+pub type LoopBody = FxHashSet<usize>;
+
 impl FlowGraph {
+    pub fn loops(&self) -> Vec<LoopBody> {
+        self.rpo
+            .iter()
+            .map(|&header| self.loop_body(header))
+            .filter(|body| !body.is_empty())
+            .collect()
+    }
+
     pub fn of(mir: &MirProto) -> Self {
         let rpo = order(mir, mir.entry.0 as usize);
         let mut rpo_pos = vec![0usize; mir.blocks.len()];

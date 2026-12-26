@@ -54,18 +54,12 @@ fn region_exits<'s>(
     {
         return whole_rest;
     }
-    let loops: Vec<_> = reach
-        .rpo
-        .iter()
-        .map(|&header| {
-            vn_types::mir::loop_body(&reach.preds, &reach.rpo_pos, &reach.reached, header)
-        })
-        .collect();
     let mut region = rustc_hash::FxHashSet::default();
     for entry in entries {
         let start = entry.block.0 as usize;
         let enclosing = |block: usize| {
-            loops
+            reach
+                .loops
                 .iter()
                 .filter(|body| body.contains(&block))
                 .max_by_key(|body| body.len())

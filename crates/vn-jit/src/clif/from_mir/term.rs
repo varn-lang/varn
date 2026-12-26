@@ -57,13 +57,28 @@ fn condition(
     }
 }
 
+pub(super) struct Target {
+    pub block: cranelift_codegen::ir::Block,
+    pub leaves_loop: bool,
+}
+
+impl Target {
+    fn edge<'a>(&self, args: &'a [BlockArg]) -> super::super::emit::Edge<'a> {
+        super::super::emit::Edge {
+            to: self.block,
+            args,
+            leaves_loop: self.leaves_loop,
+        }
+    }
+}
+
 pub(super) fn emit_term(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
-    blocks: &[Option<cranelift_codegen::ir::Block>],
     values: &[Option<Value>],
     term: &SsaTerm,
     polls: impl Fn(BlockId) -> bool,
+    target_of: impl Fn(BlockId) -> Result<Target, String>,
 ) -> Result<(), String> {
     let loops = match term {
         SsaTerm::Jump { target, .. } => polls(*target),
@@ -116,8 +131,8 @@ pub(super) fn emit_term(
         }
         SsaTerm::Jump { target, args } => {
             let a: Vec<BlockArg> = resolve_args(b, ctx, values, args)?;
-            let t = block_of(blocks, *target)?;
-            b.ins().jump(t, &a);
+            let to = target_of(*target)?;
+            b.ins().jump(to.block, &a);
         }
         SsaTerm::Branch {
             cond,
@@ -133,20 +148,20 @@ pub(super) fn emit_term(
                 .filter(|p| p.dest == *cond);
             let t: Vec<BlockArg> = resolve_args(b, ctx, values, then_args)?;
             let e: Vec<BlockArg> = resolve_args(b, ctx, values, else_args)?;
-            let tb = block_of(blocks, *then_blk)?;
-            let eb = block_of(blocks, *else_blk)?;
+            let then_edge = target_of(*then_blk)?.edge(&t);
+            let else_edge = target_of(*else_blk)?.edge(&e);
             match pending {
                 Some(p) => super::super::generic::str_compare_branch(
                     b,
                     ctx.cc,
                     ctx.exec_ctx,
                     &p,
-                    (tb, &t),
-                    (eb, &e),
+                    then_edge,
+                    else_edge,
                 ),
                 None => {
                     let c = condition(b, ctx, values, *cond)?;
-                    b.ins().brif(c, tb, &t, eb, &e);
+                    super::super::emit::branch(b, c, then_edge, else_edge);
                 }
             }
         }
@@ -167,15 +182,4 @@ fn resolve_args(
     args.iter()
         .map(|v| load_value(b, ctx, values, *v).map(cranelift_codegen::ir::BlockArg::from))
         .collect()
-}
-
-fn block_of(
-    blocks: &[Option<cranelift_codegen::ir::Block>],
-    id: BlockId,
-) -> Result<cranelift_codegen::ir::Block, String> {
-    blocks
-        .get(id.0 as usize)
-        .copied()
-        .flatten()
-        .ok_or_else(|| format!("from_mir: block {id} not created"))
 }

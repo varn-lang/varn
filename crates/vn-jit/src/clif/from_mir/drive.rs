@@ -195,6 +195,7 @@ pub(in crate::clif) fn try_lower(
         mir,
         preds: &reach.preds,
         rpo_pos: &reach.rpo_pos,
+        loops: &reach.loops,
         shape: &shape,
         landing_live: &landing_live,
     };

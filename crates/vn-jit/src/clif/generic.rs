@@ -1,4 +1,4 @@
-use super::emit::{call_helper, call_helper_void};
+use super::emit::{branch, call_helper, call_helper_void, Edge};
 use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, Block, InstBuilder, MemFlagsData, Value};
 use cranelift_codegen::isa::CallConv;
@@ -199,19 +199,13 @@ pub(crate) struct PendingStrCmp {
     pub constant: Option<SsoConst>,
 }
 
-pub(crate) fn str_compare_branch(
+pub(in crate::clif) fn str_compare_branch(
     b: &mut FunctionBuilder,
     cc: CallConv,
     exec_ctx: cranelift_codegen::ir::Value,
     p: &PendingStrCmp,
-    then_edge: (
-        cranelift_codegen::ir::Block,
-        &[cranelift_codegen::ir::BlockArg],
-    ),
-    else_edge: (
-        cranelift_codegen::ir::Block,
-        &[cranelift_codegen::ir::BlockArg],
-    ),
+    then_edge: Edge<'_>,
+    else_edge: Edge<'_>,
 ) {
     let sso = vn_types::vm_value::KIND_SSO as i64;
     let (can_inline, matched) = match &p.constant {
@@ -247,16 +241,9 @@ pub(crate) fn str_compare_branch(
     } else {
         (else_edge, then_edge)
     };
-    b.ins().brif(
-        matched,
-        when_matched.0,
-        when_matched.1,
-        when_differs.0,
-        when_differs.1,
-    );
+    branch(b, matched, when_matched, when_differs);
 
     b.switch_to_block(slow_blk);
     let res = call_helper(b, cc, p.helper, &[exec_ctx, p.a.0, p.a.1, p.c.0, p.c.1]);
-    b.ins()
-        .brif(res, then_edge.0, then_edge.1, else_edge.0, else_edge.1);
+    branch(b, res, then_edge, else_edge);
 }

@@ -133,16 +133,19 @@ pub(super) struct Reach {
     pub rpo_pos: Vec<usize>,
     pub reached: Vec<bool>,
     pub preds: Vec<Vec<usize>>,
+    pub loops: Vec<vn_types::mir::LoopBody>,
     pub full_entry_stacks: Vec<Vec<usize>>,
 }
 
 pub(super) fn reachability(mir: &MirProto) -> Result<Reach, String> {
+    let graph = vn_types::mir::FlowGraph::of(mir);
+    let loops = graph.loops();
     let vn_types::mir::FlowGraph {
         rpo,
         rpo_pos,
         reached,
         preds,
-    } = vn_types::mir::FlowGraph::of(mir);
+    } = graph;
     let full_entry_stacks = super::try_stacks::try_entry_stacks(mir, &rpo, &reached)
         .ok_or_else(|| "from_mir: inconsistent try stacks".to_owned())?;
     Ok(Reach {
@@ -150,6 +153,7 @@ pub(super) fn reachability(mir: &MirProto) -> Result<Reach, String> {
         rpo_pos,
         reached,
         preds,
+        loops,
         full_entry_stacks,
     })
 }

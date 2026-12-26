@@ -121,7 +121,12 @@ pub(super) fn lower_block(
     }
     ctx.fuse_ok.set(false);
 
-    term::emit_term(b, ctx, view, values, &blk.term, polls)?;
+    term::emit_term(b, ctx, values, &blk.term, polls, |target| {
+        Ok(term::Target {
+            block: block_of(view, target)?,
+            leaves_loop: shared.leaves_loop(job.ssa_idx, target),
+        })
+    })?;
     if let Some(saved) = saved {
         for (slot, cur) in values.iter_mut().enumerate() {
             if saved[slot].is_some() {
@@ -130,6 +135,14 @@ pub(super) fn lower_block(
         }
     }
     Ok(())
+}
+
+fn block_of(blocks: &[Option<Block>], id: BlockId) -> Result<Block, String> {
+    blocks
+        .get(id.0 as usize)
+        .copied()
+        .flatten()
+        .ok_or_else(|| format!("from_mir: block {id} not created"))
 }
 
 fn entry_param(

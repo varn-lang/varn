@@ -2,8 +2,10 @@ use cranelift_codegen::ir::{condcodes::IntCC, types, AbiParam, InstBuilder, Sign
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
 
+mod branch;
 mod payload;
 
+pub(in crate::clif) use branch::*;
 pub(in crate::clif) use payload::*;
 
 pub(super) const KIND_MASK: i64 = vn_types::vm_value::KIND_MASK as i64;
