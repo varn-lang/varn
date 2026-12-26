@@ -186,7 +186,7 @@ pub(super) fn check_error_branch(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Resu
         let landing = st.stack.last().and_then(|h| st.clif_map.get(h).copied());
         (landing, st.err_ret)
     };
-    let cont = b.create_block();
+    let cont = crate::clif::emit::following_block(b);
     match (landing, err) {
         (Some(t), _) => {
             let err_blk = cold_block(b);

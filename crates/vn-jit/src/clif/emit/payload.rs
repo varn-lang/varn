@@ -76,6 +76,19 @@ pub(in crate::clif) fn call_helper_void(
     b.ins().call_indirect(sig_ref, ptr, args);
 }
 
+fn in_cold_block(b: &FunctionBuilder) -> bool {
+    b.current_block()
+        .is_some_and(|block| b.func.layout.is_cold(block))
+}
+
+pub(in crate::clif) fn following_block(b: &mut FunctionBuilder) -> cranelift_codegen::ir::Block {
+    if in_cold_block(b) {
+        cold_block(b)
+    } else {
+        b.create_block()
+    }
+}
+
 pub(in crate::clif) fn emit_array_payload(
     b: &mut FunctionBuilder,
     obj: cranelift_codegen::ir::Value,

@@ -202,9 +202,9 @@ pub(super) fn convert_boxed(
         return Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx));
     };
 
-    let pass = b.create_block();
+    let pass = crate::clif::emit::following_block(b);
     let slow = cold_block(b);
-    let merge = b.create_block();
+    let merge = crate::clif::emit::following_block(b);
     b.append_block_param(merge, types::I128);
     let kind = b
         .ins()
@@ -215,11 +215,11 @@ pub(super) fn convert_boxed(
             kind,
             vn_types::vm_value::KIND_NULL as i64,
         );
-        let next = b.create_block();
+        let next = crate::clif::emit::following_block(b);
         b.ins().brif(is_null, pass, &[], next, &[]);
         next
     } else {
-        let next = b.create_block();
+        let next = crate::clif::emit::following_block(b);
         b.ins().jump(next, &[]);
         next
     };

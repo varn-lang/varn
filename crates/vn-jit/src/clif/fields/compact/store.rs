@@ -24,7 +24,7 @@ pub(super) fn call_checked_void(
         io.exec_ctx,
         io.helpers.jit_error_flag_offset as i32,
     );
-    let cont = b.create_block();
+    let cont = emit::following_block(b);
     match (io.landing, io.err_ret) {
         (Some(t), _) => {
             let err_blk = cold_block(b);
