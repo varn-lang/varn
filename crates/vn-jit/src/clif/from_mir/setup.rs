@@ -137,6 +137,26 @@ pub(super) struct Reach {
     pub full_entry_stacks: Vec<Vec<usize>>,
 }
 
+pub(super) fn seal_headers_last(b: &mut FunctionBuilder, reach: &Reach, blocks: &[Option<Block>]) {
+    let headers: Vec<Block> = reach
+        .rpo
+        .iter()
+        .filter(|&&h| {
+            let looped = |&p: &usize| reach.reached[p] && reach.rpo_pos[h] <= reach.rpo_pos[p];
+            reach.preds[h].iter().any(looped)
+        })
+        .filter_map(|&h| blocks[h])
+        .collect();
+    let emitted: Vec<Block> = b.func.layout.blocks().collect();
+    for block in emitted.into_iter().filter(|block| !headers.contains(block)) {
+        b.seal_block(block);
+    }
+    for &header in headers.iter().rev() {
+        b.seal_block(header);
+    }
+    b.seal_all_blocks();
+}
+
 pub(super) fn reachability(mir: &MirProto) -> Result<Reach, String> {
     let graph = vn_types::mir::FlowGraph::of(mir);
     let loops = graph.loops();

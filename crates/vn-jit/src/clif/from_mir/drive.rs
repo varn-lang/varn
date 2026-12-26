@@ -249,7 +249,7 @@ pub(in crate::clif) fn try_lower(
 
     drop(emitting_ir);
     let ssa = vn_jit_image::timeline::span(vn_jit_image::timeline::Stage::Ssa);
-    b.seal_all_blocks();
+    setup::seal_headers_last(&mut b, &reach, &blocks);
     b.finalize(isa.frontend_config());
     drop(ssa);
     super::super::debug::capture_ir(&mut debug, &func);
