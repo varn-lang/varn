@@ -2,7 +2,7 @@ use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
-use super::super::super::emit::{is_young, HEAP_KIND, KIND_MASK};
+use super::super::super::emit::{is_past_the_barrier, HEAP_KIND, KIND_MASK};
 use super::super::heap::{boxed_parts, boxed_value};
 use super::super::store::drop_home_addrs;
 use super::super::Ctx;
@@ -38,7 +38,7 @@ pub(crate) fn emit_set_property(
     b.ins().brif(is_heap, chk, &[], slow, &[]);
     b.switch_to_block(chk);
 
-    let young = is_young(b, op, alay);
+    let free = is_past_the_barrier(b, op, alay);
     let cell_kind = b.ins().uload8(types::I64, m, op, alay.kind_off as i32);
     let is_instance = b.ins().icmp_imm_u(
         IntCC::Equal,
@@ -58,13 +58,13 @@ pub(crate) fn emit_set_property(
         frame.closure,
         cs,
         val,
-        young,
+        free,
         cont,
         slow,
     );
     b.switch_to_block(shaped_blk);
     let res = b.create_block();
-    b.ins().brif(young, res, &[], slow, &[]);
+    b.ins().brif(free, res, &[], slow, &[]);
     b.switch_to_block(res);
 
     let slot_addr = op;

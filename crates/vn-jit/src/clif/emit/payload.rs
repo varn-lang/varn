@@ -287,7 +287,7 @@ pub(in crate::clif) fn emit_instance_payload(
     )
 }
 
-pub(in crate::clif) fn is_young(
+pub(in crate::clif) fn is_past_the_barrier(
     b: &mut FunctionBuilder,
     addr: cranelift_codegen::ir::Value,
     alay: &vn_jit_image::JitArrayLayout,
@@ -298,7 +298,7 @@ pub(in crate::clif) fn is_young(
     b.ins().icmp_imm_u(
         IntCC::UnsignedGreaterThanOrEqual,
         state,
-        alay.young_state as i64,
+        alay.remembered_state as i64,
     )
 }
 

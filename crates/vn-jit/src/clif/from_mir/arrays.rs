@@ -173,12 +173,12 @@ pub(super) fn emit_push(
     b.switch_to_block(store);
     if !barrier_free {
         let cell = b.ins().isplit(obj).1;
-        let young = super::super::emit::is_young(b, cell, lay);
+        let free = super::super::emit::is_past_the_barrier(b, cell, lay);
         let filled = b.ins().icmp_imm_u(IntCC::NotEqual, len, 0);
         let fits = b
             .ins()
             .icmp_imm_u(IntCC::UnsignedLessThan, len, vn_core::MAX_ARRAY_LEN as i64);
-        let inline = b.ins().band(young, filled);
+        let inline = b.ins().band(free, filled);
         let mut inline = b.ins().band(inline, fits);
         if holds_refs {
             let tag = b.ins().isplit(raw).0;

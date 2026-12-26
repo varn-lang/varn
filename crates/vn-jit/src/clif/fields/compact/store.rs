@@ -170,8 +170,8 @@ pub(crate) fn store_compact(
         b.ins().brif(heap_ok, heap, &[], slow, &[]);
         b.switch_to_block(heap);
     }
-    let young = emit::is_young(b, obj_payload, &io.helpers.array_layout);
-    b.ins().brif(young, inline, &[], slow, &[]);
+    let free = emit::is_past_the_barrier(b, obj_payload, &io.helpers.array_layout);
+    b.ins().brif(free, inline, &[], slow, &[]);
 
     b.switch_to_block(inline);
     let data_base = instance_base(b, io, obj, (!io.trusted_instance).then_some(slow));

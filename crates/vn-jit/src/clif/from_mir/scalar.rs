@@ -82,6 +82,15 @@ pub(super) fn emit_inst(
             object,
             index,
             value,
+        } if ctx.mir.value_ty(*index) == vn_types::register_meta::SlotKind::Int => {
+            let key = load_value(b, ctx, values, *index)?;
+            element::emit_tagged_store(b, ctx, values, *object, key, *value)?;
+            return Ok(None);
+        }
+        SsaOp::ArraySetIndex {
+            object,
+            index,
+            value,
         }
         | SsaOp::BytesSetIndex {
             object,

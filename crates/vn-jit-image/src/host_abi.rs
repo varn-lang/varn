@@ -13,7 +13,7 @@ pub struct JitArrayLayout {
 
     pub kind_off: usize,
 
-    pub young_state: usize,
+    pub remembered_state: usize,
     pub state_mask: usize,
 
     pub vec_ptr_off: usize,

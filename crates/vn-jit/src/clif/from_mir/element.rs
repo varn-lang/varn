@@ -7,7 +7,9 @@ use vn_types::mir::{MirTy, ViewKind};
 use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
 
-use super::super::emit::{array_disc, box_int, emit_array_payload, HEAP_KIND, KIND_MASK};
+use super::super::emit::{
+    array_disc, box_int, emit_array_payload, is_past_the_barrier, HEAP_KIND, KIND_MASK,
+};
 use super::arrays::ElemCodegen;
 use super::{exceptions, heap, load_value, Ctx, Out};
 use crate::clif::emit::cold_block;
@@ -304,6 +306,71 @@ pub(super) fn emit_store(
 
     b.switch_to_block(slow);
     store_through_helper(b, ctx, values, access.array, key, value)?;
+    super::store::drop_home_addrs(ctx);
+    b.ins().jump(merge, &[]);
+
+    b.switch_to_block(merge);
+    Ok(())
+}
+
+pub(super) fn emit_tagged_store(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    array: ValueId,
+    key: Value,
+    value: ValueId,
+) -> Result<(), String> {
+    let lay = &ctx.helpers.array_layout;
+    let flags = MemFlagsData::trusted();
+    let slow = cold_block(b);
+    let merge = b.create_block();
+    let obj = heap::boxed_value(b, ctx, values, array)?;
+    let raw = heap::boxed_value(b, ctx, values, value)?;
+    let payload = emit_array_payload(b, obj, lay, slow);
+    let len = b
+        .ins()
+        .load(types::I64, flags, payload, lay.elems_len_off as i32);
+    let inside = b.ins().icmp(IntCC::UnsignedLessThan, key, len);
+    let (_, cell) = b.ins().isplit(obj);
+    let free = is_past_the_barrier(b, cell, lay);
+    let direct = b.ins().band(inside, free);
+    let chosen = b.create_block();
+    b.ins().brif(direct, chosen, &[], slow, &[]);
+
+    b.switch_to_block(chosen);
+    let data = b
+        .ins()
+        .load(types::I64, flags, payload, lay.elems_ptr_off as i32);
+    let disc = array_disc(b, payload, lay);
+    let wide = b.create_block();
+    let narrow = b.create_block();
+    let is_boxed = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Boxed.bits()));
+    b.ins().brif(is_boxed, wide, &[], narrow, &[]);
+
+    b.switch_to_block(narrow);
+    let holds_refs = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, disc, i64::from(ArrayStorage::Ref.bits()));
+    let (tag, _) = b.ins().isplit(raw);
+    let kind = b.ins().band_imm_u(tag, KIND_MASK);
+    let is_ref = b.ins().icmp_imm_u(IntCC::Equal, kind, HEAP_KIND);
+    let fits = b.ins().band(holds_refs, is_ref);
+    let by_ref = b.create_block();
+    b.ins().brif(fits, by_ref, &[], slow, &[]);
+
+    for (block, storage) in [(wide, ArrayStorage::Boxed), (by_ref, ArrayStorage::Ref)] {
+        b.switch_to_block(block);
+        let offset = b.ins().ishl_imm_u(key, storage.scale());
+        let at = b.ins().iadd(data, offset);
+        storage.store(b, raw, at);
+        b.ins().jump(merge, &[]);
+    }
+
+    b.switch_to_block(slow);
+    store_through_helper(b, ctx, values, array, key, value)?;
     super::store::drop_home_addrs(ctx);
     b.ins().jump(merge, &[]);
 
