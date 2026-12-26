@@ -37,7 +37,7 @@ pub(super) fn immediate_operand(kind: &SsaOp, imm: &[Option<i8>]) -> Option<Imme
         })
     };
     match op {
-        SsaBinOp::IntAdd => form(OpCode::AddImm, false).or_else(|| form(OpCode::AddImm, true)),
+        SsaBinOp::IntAdd => form(OpCode::AddImm, false),
         SsaBinOp::IntSub => form(OpCode::SubImm, false),
         SsaBinOp::IntLt => form(OpCode::LtImm, false).or_else(|| form(OpCode::GtImm, true)),
         SsaBinOp::IntLe => form(OpCode::LteImm, false).or_else(|| form(OpCode::GteImm, true)),

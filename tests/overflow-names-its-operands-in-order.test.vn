@@ -1,0 +1,70 @@
+import { describe, expect, it } from "std:test";
+
+const MAX = 9223372036854775807;
+const MIN = -MAX - 1;
+
+function constantFirst(start: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = 7 + t; }
+    return t;
+}
+
+function constantLast(start: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = t + 7; }
+    return t;
+}
+
+function stepFirst(start: int, k: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = k + t; }
+    return t;
+}
+
+function stepLast(start: int, k: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = t + k; }
+    return t;
+}
+
+function fall(start: int, k: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = t - k; }
+    return t;
+}
+
+function mirror(start: int, k: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = k - t; }
+    return t;
+}
+
+function double(start: int): int {
+    let t = start;
+    for (let i = 0; i < 20000; i++) { t = t + t; }
+    return t;
+}
+
+function fault(run: () => int): str {
+    try {
+        return `${run()}`;
+    } catch (e: IntegerOverflow) {
+        return e.message.split(": ")[1].split(" is outside")[0];
+    }
+}
+
+await describe("an overflow names its operands as they are written", async () => {
+    const near = MAX - 7 * 15000;
+    const low = MIN + 7 * 15000;
+    await it("whatever side the constant is on", async () => {
+        expect(fault(() => constantFirst(near))).toBe(`7 + ${MAX}`);
+        expect(fault(() => constantLast(near))).toBe(`${MAX} + 7`);
+    });
+    await it("whatever side the running value is on", async () => {
+        expect(fault(() => stepFirst(near, 7))).toBe(`7 + ${MAX}`);
+        expect(fault(() => stepLast(near, 7))).toBe(`${MAX} + 7`);
+        expect(fault(() => fall(low, 7))).toBe(`${MIN} - 7`);
+        expect(fault(() => mirror(MIN, 5))).toBe(`5 - ${MIN}`);
+        expect(fault(() => double(1))).toBe("4611686018427387904 + 4611686018427387904");
+    });
+});
