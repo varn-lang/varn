@@ -54,6 +54,7 @@ impl SsaFunc {
             term: Terminator::Unreachable,
             term_line: 0,
             term_scope: 0,
+            cold: false,
             preds: Vec::new(),
         });
         id
@@ -143,6 +144,7 @@ pub struct Block {
     pub term: Terminator,
     pub term_line: u32,
     pub term_scope: u32,
+    pub cold: bool,
 
     pub preds: Vec<BlockId>,
 }

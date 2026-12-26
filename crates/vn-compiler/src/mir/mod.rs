@@ -154,6 +154,7 @@ pub(crate) fn project(
             params: block.params.clone(),
             insts,
             term: project_term(&block.term),
+            cold: block.cold,
         });
     }
 

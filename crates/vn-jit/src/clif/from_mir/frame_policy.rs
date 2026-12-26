@@ -103,7 +103,10 @@ fn runs_bare(mir: &MirProto, inst: &MirInst) -> bool {
 fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
     let op = match op {
         MirOp::Source(op) => op,
-        MirOp::ArrayView { .. } | MirOp::Covers { .. } | MirOp::Forward { .. } => return false,
+        MirOp::ArrayView { .. }
+        | MirOp::RefreshView { .. }
+        | MirOp::Covers { .. }
+        | MirOp::Forward { .. } => return false,
         MirOp::ElementLoad { .. } | MirOp::ElementStore { .. } => return true,
     };
     matches!(

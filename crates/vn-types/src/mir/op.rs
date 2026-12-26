@@ -28,6 +28,10 @@ pub enum MirOp {
         array: ValueId,
         kind: ViewKind,
     },
+    RefreshView {
+        view: ValueId,
+        array: ValueId,
+    },
     ElementLoad {
         view: ValueId,
         array: ValueId,
@@ -55,6 +59,7 @@ impl MirOp {
         match self {
             MirOp::Source(op) => Some(op),
             MirOp::ArrayView { .. }
+            | MirOp::RefreshView { .. }
             | MirOp::ElementLoad { .. }
             | MirOp::ElementStore { .. }
             | MirOp::Covers { .. }
@@ -66,6 +71,10 @@ impl MirOp {
         match self {
             MirOp::Source(op) => op.for_each_use_mut(f),
             MirOp::ArrayView { array, .. } => f(array),
+            MirOp::RefreshView { view, array } => {
+                f(view);
+                f(array);
+            }
             MirOp::ElementLoad {
                 view, array, index, ..
             } => {
@@ -94,6 +103,10 @@ impl MirOp {
         match self {
             MirOp::Source(op) => op.for_each_use(f),
             MirOp::ArrayView { array, .. } => f(*array),
+            MirOp::RefreshView { view, array } => {
+                f(*view);
+                f(*array);
+            }
             MirOp::Forward { value } => f(*value),
             MirOp::Covers { guards } => guards.iter().for_each(|(view, _)| f(*view)),
             MirOp::ElementLoad {
@@ -141,6 +154,7 @@ impl MirProto {
                 }
             },
             MirOp::ArrayView { .. }
+            | MirOp::RefreshView { .. }
             | MirOp::ElementLoad { .. }
             | MirOp::ElementStore { .. }
             | MirOp::Covers { .. }

@@ -358,6 +358,7 @@ fn compact_cfg(func: &mut SsaFunc) -> Result<bool, crate::OptError> {
                 term: Terminator::Unreachable,
                 term_line: 0,
                 term_scope: 0,
+                cold: false,
                 preds: Vec::new(),
             },
         );

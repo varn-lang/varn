@@ -40,6 +40,9 @@ fn function(name: &str, mir: &MirProto, out: &mut String) {
             let text = match &inst.op {
                 MirOp::Source(op) => format!("{}{}", inst_kind(op), cold_path_mark(mir, inst)),
                 MirOp::Forward { value } => format!("forward v{}", value.0),
+                MirOp::RefreshView { view, array } => {
+                    format!("refresh v{} of v{}", view.0, array.0)
+                }
                 MirOp::ArrayView { array, kind } => format!("view v{} {kind:?}", array.0),
                 MirOp::ElementLoad {
                     view,

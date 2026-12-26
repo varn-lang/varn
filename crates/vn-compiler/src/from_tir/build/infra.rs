@@ -12,6 +12,7 @@ impl<'m> Builder<'m> {
             term: Terminator::Unreachable,
             term_line: 0,
             term_scope: 0,
+            cold: false,
             preds: Vec::new(),
         });
         self.sealed.push(false);

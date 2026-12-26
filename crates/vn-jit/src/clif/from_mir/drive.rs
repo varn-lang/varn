@@ -5,6 +5,7 @@ use super::{
     block, call, cfg, context, entry_plan, exceptions, osr, self_entry, setup, stack_exit, Ctx,
     Lowered,
 };
+use crate::clif::emit::mark_cold;
 use crate::clif::native_abi::ShapeSignatures;
 use cranelift_codegen::ir::{
     types, Block, ExtFuncData, ExternalName, Function, InstBuilder, UserExternalName, UserFuncName,
@@ -221,6 +222,7 @@ pub(in crate::clif) fn try_lower(
         }
         let cb = blocks[i].expect("block created");
         let is_call_entry = Some(i) == call_entry;
+        let first_new = b.func.dfg.num_blocks();
         block::lower_block(
             &mut b,
             &ctx,
@@ -235,6 +237,11 @@ pub(in crate::clif) fn try_lower(
             },
         )
         .map_err(|e| format!("{e} [bloque {i}]"))?;
+        if mir.blocks[i].cold {
+            for inner in first_new..b.func.dfg.num_blocks() {
+                mark_cold(&mut b, Block::from_u32(inner as u32));
+            }
+        }
         emitted[i] = true;
     }
 

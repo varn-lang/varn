@@ -10,6 +10,21 @@ struct Loop {
     preheader: usize,
     body: FxHashSet<usize>,
     stored_globals: FxHashSet<u32>,
+    repaired_in: FxHashSet<usize>,
+}
+
+pub(super) struct ViewHome<'a> {
+    pub preheader: usize,
+    pub repaired_in: &'a FxHashSet<usize>,
+}
+
+fn repairable(mir: &MirProto, block: usize) -> bool {
+    mir.blocks[block].cold
+        && mir.blocks[block].insts.iter().all(|inst| {
+            inst.op
+                .source()
+                .is_none_or(|op| !op.effects().suspends && inst.resume.is_none())
+        })
 }
 
 pub(super) struct Loops {
@@ -66,7 +81,17 @@ impl Loops {
                 continue;
             }
             let insts = || body.iter().flat_map(|&b| &mir.blocks[b].insts);
-            if insts().any(|i| !mir.keeps_views(&i.op)) {
+            let loses = |&block: &usize| {
+                mir.blocks[block]
+                    .insts
+                    .iter()
+                    .any(|i| !mir.keeps_views(&i.op))
+            };
+            let repaired_in: FxHashSet<usize> = body.iter().copied().filter(loses).collect();
+            if has_try && !repaired_in.is_empty() {
+                continue;
+            }
+            if !repaired_in.iter().all(|&block| repairable(mir, block)) {
                 continue;
             }
             let stored_globals = insts()
@@ -80,6 +105,7 @@ impl Loops {
                 preheader,
                 body,
                 stored_globals,
+                repaired_in,
             });
         }
         invariant.sort_by_key(|l| (std::cmp::Reverse(l.body.len()), l.header));
@@ -90,11 +116,14 @@ impl Loops {
         self.has_try
     }
 
-    pub(super) fn preheader_for(&self, block: usize, operand_block: usize) -> Option<usize> {
+    pub(super) fn home_for(&self, block: usize, operand_block: usize) -> Option<ViewHome<'_>> {
         self.invariant
             .iter()
             .find(|l| l.body.contains(&block) && !l.body.contains(&operand_block))
-            .map(|l| l.preheader)
+            .map(|l| ViewHome {
+                preheader: l.preheader,
+                repaired_in: &l.repaired_in,
+            })
     }
 
     pub(super) fn hoist_target(
@@ -108,7 +137,7 @@ impl Loops {
         self.invariant
             .iter()
             .find(|l| {
-                if !l.body.contains(&block) {
+                if !l.body.contains(&block) || !l.repaired_in.is_empty() {
                     return false;
                 }
                 if let SsaOp::LoadGlobalIdx(slot) = op {

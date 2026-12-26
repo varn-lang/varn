@@ -1,4 +1,5 @@
 use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 use vn_core::ArrayStorage;
 use vn_types::mir::{MirInst, MirOp, MirProto, MirTy, MirValue, ViewKind};
 use vn_types::ssa::{SsaOp, SsaTerm, ValueId};
@@ -12,6 +13,7 @@ pub(crate) fn place_views(mir: &mut MirProto) -> Result<(), crate::OptError> {
     let mut defined_in = definition_blocks(mir);
     hoist_invariants(mir, &loops, &mut defined_in);
     let mut placed: FxHashMap<(usize, ValueId, ViewKind), ValueId> = FxHashMap::default();
+    let mut repairs: BTreeMap<usize, Vec<(ValueId, ValueId)>> = BTreeMap::new();
     let mut appended: Vec<(usize, MirInst)> = Vec::new();
     for block in 0..mir.blocks.len() {
         let insts = std::mem::take(&mut mir.blocks[block].insts);
@@ -19,14 +21,20 @@ pub(crate) fn place_views(mir: &mut MirProto) -> Result<(), crate::OptError> {
         let mut out = Vec::with_capacity(insts.len());
         for mut inst in insts {
             if let Some((array, kind)) = access(mir, &inst) {
-                let hoist_to = loops.preheader_for(block, defined_in[array.0 as usize]);
-                let view = match hoist_to {
-                    Some(preheader) => {
-                        *placed.entry((preheader, array, kind)).or_insert_with(|| {
-                            let view = new_view(mir, kind);
-                            appended.push((preheader, view_inst(view, array, kind, &inst)));
-                            view
-                        })
+                let home = loops.home_for(block, defined_in[array.0 as usize]);
+                let view = match home {
+                    Some(home) => {
+                        *placed
+                            .entry((home.preheader, array, kind))
+                            .or_insert_with(|| {
+                                let view = new_view(mir, kind);
+                                appended
+                                    .push((home.preheader, view_inst(view, array, kind, &inst)));
+                                for &block in home.repaired_in {
+                                    repairs.entry(block).or_default().push((view, array));
+                                }
+                                view
+                            })
                     }
                     None => *available.entry((array, kind)).or_insert_with(|| {
                         let view = new_view(mir, kind);
@@ -46,7 +54,32 @@ pub(crate) fn place_views(mir: &mut MirProto) -> Result<(), crate::OptError> {
     for (block, inst) in appended {
         mir.blocks[block].insts.push(inst);
     }
+    for (block, mut views) in repairs {
+        views.sort_unstable();
+        repair_views(mir, block, &views);
+    }
     Ok(())
+}
+
+fn repair_views(mir: &mut MirProto, block: usize, views: &[(ValueId, ValueId)]) {
+    let insts = std::mem::take(&mut mir.blocks[block].insts);
+    let mut out = Vec::with_capacity(insts.len() + views.len());
+    for inst in insts {
+        let refreshes = !mir.keeps_views(&inst.op);
+        let (line, ip) = (inst.line, inst.ip);
+        out.push(inst);
+        if refreshes {
+            out.extend(views.iter().map(|&(view, array)| MirInst {
+                dest: None,
+                op: MirOp::RefreshView { view, array },
+                line,
+                ip,
+                cache: None,
+                resume: None,
+            }));
+        }
+    }
+    mir.blocks[block].insts = out;
 }
 
 fn access(mir: &MirProto, inst: &MirInst) -> Option<(ValueId, ViewKind)> {

@@ -292,6 +292,7 @@ fn load_before(
         args.push(loaded);
     }
     mir.blocks.push(MirBlock {
+        cold: false,
         params,
         insts,
         term: SsaTerm::Jump {
@@ -340,6 +341,7 @@ fn store_after(
         })
         .collect();
     mir.blocks.push(MirBlock {
+        cold: false,
         params: params.clone(),
         insts,
         term: SsaTerm::Jump {

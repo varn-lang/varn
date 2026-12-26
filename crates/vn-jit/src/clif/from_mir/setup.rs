@@ -5,7 +5,7 @@ use cranelift_frontend::FunctionBuilder;
 use vn_types::mir::{CompileKind, MirEntryKind, MirProto};
 use vn_types::FunctionProto;
 
-use super::super::emit::RunningClosure;
+use super::super::emit::{cold_block, RunningClosure};
 use super::super::homes::Homes;
 use super::super::native_abi::NativeShape;
 use super::element::Views;
@@ -91,7 +91,11 @@ pub(super) fn create_blocks(
         if Some(i) == call_entry {
             continue;
         }
-        let cb = b.create_block();
+        let cb = if blk.cold {
+            cold_block(b)
+        } else {
+            b.create_block()
+        };
         for &p in &blk.params {
             let ty = clif_ty(mir.value_ty(p)).ok_or("from_mir: unsupported block param")?;
             b.append_block_param(cb, ty);

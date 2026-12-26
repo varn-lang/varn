@@ -174,6 +174,7 @@ fn join_block(mir: &mut MirProto, found: &Loop, exit: usize) -> Join {
     let mut params = live.clone();
     params.extend(forwarded.iter().copied());
     mir.blocks.push(MirBlock {
+        cold: false,
         params,
         insts: Vec::new(),
         term: SsaTerm::Jump {
@@ -268,6 +269,7 @@ fn guard(mir: &mut MirProto, plan: &VersionPlan, clones: &BTreeMap<usize, BlockI
     let reg = params.first().map_or(0, |&param| mir.reg(param));
     let covered = fresh(mir, vn_types::mir::MirTy::Bool, reg);
     mir.blocks.push(MirBlock {
+        cold: false,
         params: params.clone(),
         insts: vec![MirInst {
             dest: Some(covered),

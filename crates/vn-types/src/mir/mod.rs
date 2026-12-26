@@ -30,6 +30,7 @@ pub struct MirBlock {
     pub params: Vec<ValueId>,
     pub insts: Vec<MirInst>,
     pub term: SsaTerm,
+    pub cold: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

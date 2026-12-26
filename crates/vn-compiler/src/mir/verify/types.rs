@@ -70,7 +70,9 @@ pub(super) fn instruction(mir: &MirProto, inst: &MirInst) -> Result<(), String> 
             unary_operand(*op).map_or(Ok(()), |wanted| expect(mir, *operand, wanted, "operand"))
         }
         MirOp::Source(_) => Ok(()),
-        MirOp::ArrayView { array, .. } => expect(mir, *array, Repr::Tagged, "array"),
+        MirOp::ArrayView { array, .. } | MirOp::RefreshView { array, .. } => {
+            expect(mir, *array, Repr::Tagged, "array")
+        }
         MirOp::ElementLoad {
             view: data,
             array,
