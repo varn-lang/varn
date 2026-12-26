@@ -89,7 +89,7 @@ impl GlobalStore {
     }
 
     pub(crate) fn reserve_module_region(&mut self, count: u32, is_main: bool) -> ModuleGlobals {
-        let region: Box<[UnsafeCell<VmValue>]> = (0..count)
+        let region: Box<[UnsafeCell<VmValue>]> = (0..count.max(1))
             .map(|_| UnsafeCell::new(VmValue::null()))
             .collect();
         let globals = ModuleGlobals {
