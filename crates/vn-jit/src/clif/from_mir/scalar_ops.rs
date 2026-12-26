@@ -2,7 +2,7 @@ use super::{boxed, Ctx};
 use crate::clif::emit::cold_block;
 use cranelift_codegen::ir::{
     condcodes::{FloatCC, IntCC},
-    types, InstBuilder, Value,
+    types, InstBuilder, Value, ValueDef,
 };
 use cranelift_frontend::FunctionBuilder;
 use vn_types::ssa::{SsaBinOp, SsaUnOp};
@@ -93,14 +93,22 @@ pub(super) fn checked_int(
     c: Value,
 ) -> Value {
     let helpers = ctx.helpers;
-    let (r, ovf, helper) = match op {
+    match op {
         SsaBinOp::IntAdd => {
             let (r, o) = b.ins().sadd_overflow(a, c);
-            (r, o, helpers.add)
+            let undone = undone_operand(b, a, c);
+            guarded(b, ctx, helpers.add, r, o, |b| match undone {
+                Undone::Left => (b.ins().isub(r, c), c),
+                Undone::Right => (a, b.ins().isub(r, a)),
+            })
         }
         SsaBinOp::IntSub => {
             let (r, o) = b.ins().ssub_overflow(a, c);
-            (r, o, helpers.sub)
+            let undone = undone_operand(b, a, c);
+            guarded(b, ctx, helpers.sub, r, o, |b| match undone {
+                Undone::Left => (b.ins().iadd(r, c), c),
+                Undone::Right => (a, b.ins().isub(a, r)),
+            })
         }
         SsaBinOp::IntMul
         | SsaBinOp::IntDiv
@@ -139,11 +147,24 @@ pub(super) fn checked_int(
         | SsaBinOp::U64(_)
         | SsaBinOp::Dyn(_) => {
             let (r, o) = b.ins().smul_overflow(a, c);
-            (r, o, helpers.mul)
+            guarded(b, ctx, helpers.mul, r, o, |_| (a, c))
         }
-    };
+    }
+}
 
-    guarded(b, ctx, helper, r, ovf, a, c)
+#[derive(Clone, Copy)]
+enum Undone {
+    Left,
+    Right,
+}
+
+fn undone_operand(b: &FunctionBuilder, left: Value, right: Value) -> Undone {
+    let merged = |v| matches!(b.func.dfg.value_def(v), ValueDef::Param(..));
+    if merged(right) && !merged(left) {
+        Undone::Right
+    } else {
+        Undone::Left
+    }
 }
 
 fn int_power(
@@ -160,7 +181,9 @@ fn int_power(
     b.ins().brif(is_square, squared, &[], general, &[]);
     b.switch_to_block(squared);
     let (square, overflow) = b.ins().smul_overflow(base, base);
-    let square = guarded(b, ctx, ctx.helpers.pow, square, overflow, base, exponent);
+    let square = guarded(b, ctx, ctx.helpers.pow, square, overflow, |_| {
+        (base, exponent)
+    });
     b.ins().jump(done, &[square.into()]);
     b.switch_to_block(general);
     let other = boxed::emit_bin(b, ctx, SsaBinOp::IntPow, base, exponent, false)?;
@@ -180,7 +203,7 @@ fn checked_shift(
     let out_of_range = b
         .ins()
         .icmp_imm_u(IntCC::UnsignedGreaterThan, c, vn_core::SHIFT_MAX);
-    guarded(b, ctx, helper, r, out_of_range, a, c)
+    guarded(b, ctx, helper, r, out_of_range, |_| (a, c))
 }
 
 fn guarded(
@@ -189,8 +212,7 @@ fn guarded(
     helper: usize,
     r: Value,
     fault: Value,
-    a: Value,
-    c: Value,
+    operands: impl FnOnce(&mut FunctionBuilder) -> (Value, Value),
 ) -> Value {
     use super::super::emit::guard_overflow;
     let helpers = ctx.helpers;
@@ -204,8 +226,7 @@ fn guarded(
         helper,
         r,
         fault,
-        a,
-        c,
+        operands,
         err_off,
         res_off,
         landing,

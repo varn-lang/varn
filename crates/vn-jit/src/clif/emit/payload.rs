@@ -156,8 +156,9 @@ pub(in crate::clif) fn guard_overflow(
     helper: usize,
     r: cranelift_codegen::ir::Value,
     overflow: cranelift_codegen::ir::Value,
-    lhs: cranelift_codegen::ir::Value,
-    rhs: cranelift_codegen::ir::Value,
+    operands: impl FnOnce(
+        &mut FunctionBuilder,
+    ) -> (cranelift_codegen::ir::Value, cranelift_codegen::ir::Value),
     error_flag_offset: i32,
     native_result_offset: i32,
     landing: Option<cranelift_codegen::ir::Block>,
@@ -174,6 +175,7 @@ pub(in crate::clif) fn guard_overflow(
     if let Some(site) = site {
         store_site(b, exec_ctx, site);
     }
+    let (lhs, rhs) = operands(b);
     let ba = box_int(b, lhs);
     let bb = box_int(b, rhs);
     let (a_tag, a_payload) = b.ins().isplit(ba);
