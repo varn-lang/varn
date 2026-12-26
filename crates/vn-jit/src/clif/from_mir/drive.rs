@@ -187,7 +187,13 @@ pub(in crate::clif) fn try_lower(
     }
     let mut values: Vec<Option<Value>> = vec![None; mir.values.len()];
 
-    osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &blocks)?;
+    let entrances = osr::create_entrances(&mut b, mir, &entries);
+    let view = context::View {
+        blocks: &blocks,
+        entrances: &entrances,
+    };
+    osr::emit_stubs(&mut b, &ctx, &mut values, kind, &entries, &view)?;
+    osr::emit_entrances(&mut b, &view);
 
     let mut emitted = vec![false; mir.blocks.len()];
 
@@ -218,7 +224,7 @@ pub(in crate::clif) fn try_lower(
             &mut b,
             &ctx,
             &mut values,
-            &blocks,
+            &view,
             &shared,
             context::BlockJob {
                 ssa_idx: i,

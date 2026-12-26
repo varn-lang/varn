@@ -1,9 +1,9 @@
-use cranelift_codegen::ir::{types, Block, InstBuilder, Value};
+use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
 
 use super::super::native_abi::{NativeClass, NativeShape};
-use super::context::{BlockJob, Shared};
+use super::context::{BlockJob, Shared, View};
 use super::frame_policy::may_push_frame;
 use super::{cfg, exceptions, heap, scalar, store, term, Ctx};
 use vn_jit_image::Activation;
@@ -13,7 +13,7 @@ pub(super) fn lower_block(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
-    view: &[Option<Block>],
+    view: &View<'_>,
     shared: &Shared<'_>,
     job: BlockJob,
 ) -> Result<(), String> {
@@ -69,8 +69,10 @@ pub(super) fn lower_block(
         store::define(b, ctx, values, err_val, err_param);
     }
 
+    let goes_back =
+        |target: BlockId| shared.rpo_pos[target.0 as usize] <= shared.rpo_pos[job.ssa_idx];
     let polls = |target: BlockId| {
-        shared.rpo_pos[target.0 as usize] <= shared.rpo_pos[job.ssa_idx]
+        goes_back(target)
             && cfg::loop_may_collect(shared.mir, shared.preds, target.0 as usize, job.ssa_idx)
     };
     *ctx.pending_cmp.borrow_mut() = None;
@@ -123,7 +125,7 @@ pub(super) fn lower_block(
 
     term::emit_term(b, ctx, values, &blk.term, polls, |target| {
         Ok(term::Target {
-            block: block_of(view, target)?,
+            block: view.target(target, goes_back(target))?,
             leaves_loop: shared.leaves_loop(job.ssa_idx, target),
         })
     })?;
@@ -135,14 +137,6 @@ pub(super) fn lower_block(
         }
     }
     Ok(())
-}
-
-fn block_of(blocks: &[Option<Block>], id: BlockId) -> Result<Block, String> {
-    blocks
-        .get(id.0 as usize)
-        .copied()
-        .flatten()
-        .ok_or_else(|| format!("from_mir: block {id} not created"))
 }
 
 fn entry_param(

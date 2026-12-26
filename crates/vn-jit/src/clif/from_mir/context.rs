@@ -94,6 +94,24 @@ pub(super) struct Shared<'a> {
     pub landing_live: &'a LandingLive,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct View<'a> {
+    pub blocks: &'a [Option<Block>],
+    pub entrances: &'a std::collections::BTreeMap<usize, Block>,
+}
+
+impl View<'_> {
+    pub fn target(&self, id: vn_types::ssa::BlockId, goes_back: bool) -> Result<Block, String> {
+        let at = id.0 as usize;
+        self.entrances
+            .get(&at)
+            .filter(|_| !goes_back)
+            .or(self.blocks.get(at).and_then(Option::as_ref))
+            .copied()
+            .ok_or_else(|| format!("from_mir: block {id} not created"))
+    }
+}
+
 /// Per-block varying inputs for `lower_block`: indices, the entry block and
 /// the codegen switches. Passed by value; every field is named at each call
 /// site so positional flag soup cannot silently swap.

@@ -1,4 +1,5 @@
 use rustc_hash::FxHashMap;
+use std::collections::BTreeMap;
 
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::{types, Block, BlockArg, InstBuilder, MemFlagsData, TrapCode, Value};
@@ -94,13 +95,45 @@ fn declare(
     }
 }
 
+pub(super) fn create_entrances(
+    b: &mut FunctionBuilder,
+    mir: &MirProto,
+    entries: &[&MirSecondaryEntry],
+) -> BTreeMap<usize, Block> {
+    entries
+        .iter()
+        .filter(|entry| matches!(entry.kind, MirEntryKind::Loop { .. }))
+        .map(|entry| {
+            let at = entry.block.0 as usize;
+            let entrance = b.create_block();
+            for &p in &mir.blocks[at].params {
+                let ty = clif_ty(mir.value_ty(p)).expect("header param created");
+                b.append_block_param(entrance, ty);
+            }
+            (at, entrance)
+        })
+        .collect()
+}
+
+pub(super) fn emit_entrances(b: &mut FunctionBuilder, view: &super::context::View<'_>) {
+    for (&at, &entrance) in view.entrances {
+        b.switch_to_block(entrance);
+        let args: Vec<BlockArg> = b
+            .block_params(entrance)
+            .iter()
+            .map(|&p| BlockArg::from(p))
+            .collect();
+        b.ins().jump(view.blocks[at].expect("block created"), &args);
+    }
+}
+
 pub(super) fn emit_stubs(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
     values: &mut [Option<Value>],
     kind: CompileKind,
     entries: &[&MirSecondaryEntry],
-    blocks: &[Option<Block>],
+    view: &super::context::View<'_>,
 ) -> Result<(), String> {
     if entries.is_empty() {
         return Ok(());
@@ -114,8 +147,8 @@ pub(super) fn emit_stubs(
     };
     for (entry, stub) in entries.iter().zip(stubs) {
         b.switch_to_block(stub);
-        let header = blocks[entry.block.0 as usize].expect("block created");
-        emit_entry(b, ctx, values, entry, header)?;
+        let into = view.target(entry.block, false)?;
+        emit_entry(b, ctx, values, entry, into)?;
     }
     Ok(())
 }
