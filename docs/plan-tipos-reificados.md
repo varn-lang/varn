@@ -115,6 +115,14 @@ Cada una cierra con el corpus, `compare.ps1` antes y después, y sus tests.
    fijo se estampa al entrar a un parámetro genérico, a un elemento de tupla, a
    un `Map` y a un `Set`; los arreglos empaquetados lo devuelven estampado al
    leerlo.
+   Un arreglo recuerda el tipo de sus elementos (`ArrayRepr::element`), que
+   recibe al sellarse: `Id[]` guarda enteros pelados y los entrega con su tipo
+   a quien los lee sin conocerlo.
+   **Pendiente:** un `unique str` guardado en un contenedor. Un texto corto vive
+   entero en la palabra y no tiene bits para su tipo, y la clave de un `Map` se
+   normaliza a esa forma. Reproduccion, que hoy imprime `false`:
+   `type Name = unique str; function front<T>(xs: T[]): unknown { return xs[0]; }`
+   `const xs: Name[] = ["x" as Name]; print(front(xs) is Name);`
 5. **Closures, tareas, generadores y rangos: hecha.** `TypeDesc::Callable`
    lleva parámetros y retorno; `TypeDesc::Handle` lleva la clase y el elemento
    de `Task`, `TaskHandle`, `Generator`, `AsyncGenerator` y `Range`. Al pasar a

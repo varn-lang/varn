@@ -62,26 +62,27 @@ impl ArrayRepr {
             | vn_core::ArrayStorage::F32 => None,
         };
         packed.unwrap_or_else(|| {
-            ArrayRepr::Boxed(BoxedElems::new(CellVec::from_vec(vec![value; len])))
+            ArrayRepr::Boxed(0, BoxedElems::new(CellVec::from_vec(vec![value; len])))
         })
     }
 }
 
 impl VmArray {
     pub fn find(&self, needle: VmValue, from_end: bool) -> Found {
+        let needle = self.bare(needle);
         match self.repr() {
-            ArrayRepr::I64(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::I8(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::U8(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::I16(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::U16(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::I32(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::U32(items) => find_narrow(items.as_slice(), needle, from_end),
-            ArrayRepr::U64(items) => match <u64 as Packed>::pack(needle) {
+            ArrayRepr::I64(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::I8(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::U8(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::I16(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::U16(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::I32(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::U32(_, items) => find_narrow(items.as_slice(), needle, from_end),
+            ArrayRepr::U64(_, items) => match <u64 as Packed>::pack(needle) {
                 Some(value) => found(find_in(items.as_slice(), value, from_end)),
                 None => Found::Unsupported,
             },
-            ArrayRepr::F64(items) => {
+            ArrayRepr::F64(_, items) => {
                 if !needle.is_f64() {
                     return Found::Unsupported;
                 }
@@ -90,7 +91,7 @@ impl VmArray {
                 }
                 found(find_in(items.as_slice(), needle.as_f64(), from_end))
             }
-            ArrayRepr::F32(items) => {
+            ArrayRepr::F32(_, items) => {
                 if !needle.is_f64() {
                     return Found::Unsupported;
                 }
@@ -102,38 +103,38 @@ impl VmArray {
                     None => Found::Absent,
                 }
             }
-            ArrayRepr::Char(items) => match needle.as_char() {
+            ArrayRepr::Char(_, items) => match needle.as_char() {
                 Some(value) => found(find_in(items.as_slice(), value, from_end)),
                 None => Found::Unsupported,
             },
-            ArrayRepr::Bool(items) => {
+            ArrayRepr::Bool(_, items) => {
                 if !needle.is_bool() {
                     return Found::Unsupported;
                 }
                 found(find_in(items.as_slice(), needle.as_bool(), from_end))
             }
-            ArrayRepr::Boxed(_) | ArrayRepr::Ref(_) => Found::Unsupported,
+            ArrayRepr::Boxed(..) | ArrayRepr::Ref(..) => Found::Unsupported,
         }
     }
 
     pub fn sort_natural(&self) -> bool {
         match self.repr_mut() {
-            ArrayRepr::I64(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::U64(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::I8(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::U8(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::I16(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::U16(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::I32(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::U32(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::Char(items) => items.as_mut_slice().sort_unstable(),
-            ArrayRepr::F64(items) => items
+            ArrayRepr::I64(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U64(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::I8(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U8(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::I16(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U16(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::I32(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::U32(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::Char(_, items) => items.as_mut_slice().sort_unstable(),
+            ArrayRepr::F64(_, items) => items
                 .as_mut_slice()
                 .sort_unstable_by(|a, b| vn_core::float_order(*a, *b)),
-            ArrayRepr::F32(items) => items
+            ArrayRepr::F32(_, items) => items
                 .as_mut_slice()
                 .sort_unstable_by(|a, b| vn_core::float_order(f64::from(*a), f64::from(*b))),
-            ArrayRepr::Boxed(_) | ArrayRepr::Bool(_) | ArrayRepr::Ref(_) => return false,
+            ArrayRepr::Boxed(..) | ArrayRepr::Bool(..) | ArrayRepr::Ref(..) => return false,
         }
         true
     }
@@ -150,7 +151,7 @@ impl VmArray {
         }
         fn join_packed<T: Packed>(into: &VmArray, from: &[T], spare: usize) -> bool {
             if into.is_empty() && T::items_mut(into.repr_mut()).is_none() {
-                *into.repr_mut() = T::wrap(CellVec::new());
+                into.replace(T::wrap(CellVec::new()));
             }
             T::items_mut(into.repr_mut())
                 .map(|items| join(items, from, spare))
@@ -159,49 +160,55 @@ impl VmArray {
         if self == other {
             return false;
         }
+        if self.is_empty() && self.repr().element() == 0 {
+            self.repr_mut().remember_element(other.repr().element());
+        }
+        if self.repr().element() != other.repr().element() {
+            return false;
+        }
         crate::match_repr!(
             other.repr(),
             items => items.is_empty() || join_packed(self, items.as_slice(), spare),
             boxed(boxed) => match self.repr_mut() {
-                ArrayRepr::Boxed(into)
+                ArrayRepr::Boxed(_, into)
                     if ArrayRepr::infer_storage(boxed) == vn_core::ArrayStorage::Boxed =>
                 {
                     join(&mut into.items, boxed, spare);
                     true
                 }
-                ArrayRepr::Boxed(_)
-                | ArrayRepr::I64(_)
-                | ArrayRepr::F64(_)
-                | ArrayRepr::Char(_)
-                | ArrayRepr::Bool(_)
-                | ArrayRepr::Ref(_)
-                | ArrayRepr::I8(_)
-                | ArrayRepr::U8(_)
-                | ArrayRepr::I16(_)
-                | ArrayRepr::U16(_)
-                | ArrayRepr::I32(_)
-                | ArrayRepr::U32(_)
-                | ArrayRepr::F32(_)
-                | ArrayRepr::U64(_) => false,
+                ArrayRepr::Boxed(..)
+                | ArrayRepr::I64(..)
+                | ArrayRepr::F64(..)
+                | ArrayRepr::Char(..)
+                | ArrayRepr::Bool(..)
+                | ArrayRepr::Ref(..)
+                | ArrayRepr::I8(..)
+                | ArrayRepr::U8(..)
+                | ArrayRepr::I16(..)
+                | ArrayRepr::U16(..)
+                | ArrayRepr::I32(..)
+                | ArrayRepr::U32(..)
+                | ArrayRepr::F32(..)
+                | ArrayRepr::U64(..) => false,
             },
         )
     }
 
     pub fn holds_references(&self) -> bool {
         match self.repr() {
-            ArrayRepr::Boxed(_) | ArrayRepr::Ref(_) => true,
-            ArrayRepr::I64(_)
-            | ArrayRepr::F64(_)
-            | ArrayRepr::Char(_)
-            | ArrayRepr::Bool(_)
-            | ArrayRepr::I8(_)
-            | ArrayRepr::U8(_)
-            | ArrayRepr::I16(_)
-            | ArrayRepr::U16(_)
-            | ArrayRepr::I32(_)
-            | ArrayRepr::U32(_)
-            | ArrayRepr::F32(_)
-            | ArrayRepr::U64(_) => false,
+            ArrayRepr::Boxed(..) | ArrayRepr::Ref(..) => true,
+            ArrayRepr::I64(..)
+            | ArrayRepr::F64(..)
+            | ArrayRepr::Char(..)
+            | ArrayRepr::Bool(..)
+            | ArrayRepr::I8(..)
+            | ArrayRepr::U8(..)
+            | ArrayRepr::I16(..)
+            | ArrayRepr::U16(..)
+            | ArrayRepr::I32(..)
+            | ArrayRepr::U32(..)
+            | ArrayRepr::F32(..)
+            | ArrayRepr::U64(..) => false,
         }
     }
 
@@ -215,24 +222,25 @@ impl VmArray {
             }
         }
         match self.repr_mut() {
-            ArrayRepr::Boxed(items) => grow(&mut items.items, additional),
-            ArrayRepr::I64(items) => grow(items, additional),
-            ArrayRepr::F64(items) => grow(items, additional),
-            ArrayRepr::Char(items) => grow(items, additional),
-            ArrayRepr::Bool(items) => grow(items, additional),
-            ArrayRepr::Ref(items) => grow(items, additional),
-            ArrayRepr::I8(items) => grow(items, additional),
-            ArrayRepr::U8(items) => grow(items, additional),
-            ArrayRepr::I16(items) => grow(items, additional),
-            ArrayRepr::U16(items) => grow(items, additional),
-            ArrayRepr::I32(items) => grow(items, additional),
-            ArrayRepr::U32(items) => grow(items, additional),
-            ArrayRepr::F32(items) => grow(items, additional),
-            ArrayRepr::U64(items) => grow(items, additional),
+            ArrayRepr::Boxed(_, items) => grow(&mut items.items, additional),
+            ArrayRepr::I64(_, items) => grow(items, additional),
+            ArrayRepr::F64(_, items) => grow(items, additional),
+            ArrayRepr::Char(_, items) => grow(items, additional),
+            ArrayRepr::Bool(_, items) => grow(items, additional),
+            ArrayRepr::Ref(_, items) => grow(items, additional),
+            ArrayRepr::I8(_, items) => grow(items, additional),
+            ArrayRepr::U8(_, items) => grow(items, additional),
+            ArrayRepr::I16(_, items) => grow(items, additional),
+            ArrayRepr::U16(_, items) => grow(items, additional),
+            ArrayRepr::I32(_, items) => grow(items, additional),
+            ArrayRepr::U32(_, items) => grow(items, additional),
+            ArrayRepr::F32(_, items) => grow(items, additional),
+            ArrayRepr::U64(_, items) => grow(items, additional),
         }
     }
 
     pub fn fill_range(&self, value: VmValue, start: usize, end: usize) -> bool {
+        let value = self.bare(value);
         fn fill<T: Packed>(
             items: &mut CellVec<T>,
             value: VmValue,
@@ -251,60 +259,66 @@ impl VmArray {
             }
         }
         match self.repr_mut() {
-            ArrayRepr::I64(items) => fill(items, value, start, end),
-            ArrayRepr::F64(items) => fill(items, value, start, end),
-            ArrayRepr::Char(items) => fill(items, value, start, end),
-            ArrayRepr::Bool(items) => fill(items, value, start, end),
-            ArrayRepr::I8(items) => fill(items, value, start, end),
-            ArrayRepr::U8(items) => fill(items, value, start, end),
-            ArrayRepr::I16(items) => fill(items, value, start, end),
-            ArrayRepr::U16(items) => fill(items, value, start, end),
-            ArrayRepr::I32(items) => fill(items, value, start, end),
-            ArrayRepr::U32(items) => fill(items, value, start, end),
-            ArrayRepr::F32(items) => fill(items, value, start, end),
-            ArrayRepr::U64(items) => fill(items, value, start, end),
-            ArrayRepr::Boxed(_) | ArrayRepr::Ref(_) => false,
+            ArrayRepr::I64(_, items) => fill(items, value, start, end),
+            ArrayRepr::F64(_, items) => fill(items, value, start, end),
+            ArrayRepr::Char(_, items) => fill(items, value, start, end),
+            ArrayRepr::Bool(_, items) => fill(items, value, start, end),
+            ArrayRepr::I8(_, items) => fill(items, value, start, end),
+            ArrayRepr::U8(_, items) => fill(items, value, start, end),
+            ArrayRepr::I16(_, items) => fill(items, value, start, end),
+            ArrayRepr::U16(_, items) => fill(items, value, start, end),
+            ArrayRepr::I32(_, items) => fill(items, value, start, end),
+            ArrayRepr::U32(_, items) => fill(items, value, start, end),
+            ArrayRepr::F32(_, items) => fill(items, value, start, end),
+            ArrayRepr::U64(_, items) => fill(items, value, start, end),
+            ArrayRepr::Boxed(..) | ArrayRepr::Ref(..) => false,
         }
     }
 
     pub fn reverse_in_place(&self) -> bool {
         match self.repr_mut() {
-            ArrayRepr::I64(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::F64(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::Char(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::Bool(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::I8(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::U8(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::I16(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::U16(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::I32(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::U32(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::F32(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::U64(items) => items.as_mut_slice().reverse(),
-            ArrayRepr::Boxed(_) | ArrayRepr::Ref(_) => return false,
+            ArrayRepr::I64(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::F64(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::Char(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::Bool(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::I8(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::U8(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::I16(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::U16(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::I32(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::U32(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::F32(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::U64(_, items) => items.as_mut_slice().reverse(),
+            ArrayRepr::Boxed(..) | ArrayRepr::Ref(..) => return false,
         }
         true
     }
 
     pub fn slice_repr(&self, start: usize, end: usize) -> ArrayRepr {
+        let mut copied = self.copied_range(start, end);
+        copied.remember_element(self.repr().element());
+        copied
+    }
+
+    fn copied_range(&self, start: usize, end: usize) -> ArrayRepr {
         fn copy<T: Packed>(items: &CellVec<T>, start: usize, end: usize) -> ArrayRepr {
             T::wrap(CellVec::from_vec(items.as_slice()[start..end].to_vec()))
         }
         match self.repr() {
-            ArrayRepr::I64(items) => copy(items, start, end),
-            ArrayRepr::F64(items) => copy(items, start, end),
-            ArrayRepr::Char(items) => copy(items, start, end),
-            ArrayRepr::Bool(items) => copy(items, start, end),
-            ArrayRepr::Ref(items) => copy(items, start, end),
-            ArrayRepr::I8(items) => copy(items, start, end),
-            ArrayRepr::U8(items) => copy(items, start, end),
-            ArrayRepr::I16(items) => copy(items, start, end),
-            ArrayRepr::U16(items) => copy(items, start, end),
-            ArrayRepr::I32(items) => copy(items, start, end),
-            ArrayRepr::U32(items) => copy(items, start, end),
-            ArrayRepr::F32(items) => copy(items, start, end),
-            ArrayRepr::U64(items) => copy(items, start, end),
-            ArrayRepr::Boxed(items) => ArrayRepr::boxed(items.as_slice()[start..end].to_vec()),
+            ArrayRepr::I64(_, items) => copy(items, start, end),
+            ArrayRepr::F64(_, items) => copy(items, start, end),
+            ArrayRepr::Char(_, items) => copy(items, start, end),
+            ArrayRepr::Bool(_, items) => copy(items, start, end),
+            ArrayRepr::Ref(_, items) => copy(items, start, end),
+            ArrayRepr::I8(_, items) => copy(items, start, end),
+            ArrayRepr::U8(_, items) => copy(items, start, end),
+            ArrayRepr::I16(_, items) => copy(items, start, end),
+            ArrayRepr::U16(_, items) => copy(items, start, end),
+            ArrayRepr::I32(_, items) => copy(items, start, end),
+            ArrayRepr::U32(_, items) => copy(items, start, end),
+            ArrayRepr::F32(_, items) => copy(items, start, end),
+            ArrayRepr::U64(_, items) => copy(items, start, end),
+            ArrayRepr::Boxed(_, items) => ArrayRepr::boxed(items.as_slice()[start..end].to_vec()),
         }
     }
 
@@ -331,23 +345,26 @@ impl VmArray {
                 Packed::wrap(unsafe { copy(&$items.as_slice()[start..end], data, cap) })
             };
         }
-        match self.repr() {
-            ArrayRepr::I64(items) => copied!(items),
-            ArrayRepr::F64(items) => copied!(items),
-            ArrayRepr::Char(items) => copied!(items),
-            ArrayRepr::Bool(items) => copied!(items),
-            ArrayRepr::Ref(items) => copied!(items),
-            ArrayRepr::I8(items) => copied!(items),
-            ArrayRepr::U8(items) => copied!(items),
-            ArrayRepr::I16(items) => copied!(items),
-            ArrayRepr::U16(items) => copied!(items),
-            ArrayRepr::I32(items) => copied!(items),
-            ArrayRepr::U32(items) => copied!(items),
-            ArrayRepr::F32(items) => copied!(items),
-            ArrayRepr::U64(items) => copied!(items),
-            ArrayRepr::Boxed(items) => ArrayRepr::Boxed(BoxedElems::new(unsafe {
-                copy(&items.as_slice()[start..end], data, cap)
-            })),
-        }
+        let mut range = match self.repr() {
+            ArrayRepr::I64(_, items) => copied!(items),
+            ArrayRepr::F64(_, items) => copied!(items),
+            ArrayRepr::Char(_, items) => copied!(items),
+            ArrayRepr::Bool(_, items) => copied!(items),
+            ArrayRepr::Ref(_, items) => copied!(items),
+            ArrayRepr::I8(_, items) => copied!(items),
+            ArrayRepr::U8(_, items) => copied!(items),
+            ArrayRepr::I16(_, items) => copied!(items),
+            ArrayRepr::U16(_, items) => copied!(items),
+            ArrayRepr::I32(_, items) => copied!(items),
+            ArrayRepr::U32(_, items) => copied!(items),
+            ArrayRepr::F32(_, items) => copied!(items),
+            ArrayRepr::U64(_, items) => copied!(items),
+            ArrayRepr::Boxed(_, items) => ArrayRepr::Boxed(
+                0,
+                BoxedElems::new(unsafe { copy(&items.as_slice()[start..end], data, cap) }),
+            ),
+        };
+        range.remember_element(self.repr().element());
+        range
     }
 }

@@ -69,33 +69,20 @@ pub(crate) struct Birth {
 
 type Births = Vec<(Vec<u64>, Birth)>;
 
+#[derive(Clone, Copy, Default)]
+struct Remembered {
+    entries: [u32; 2],
+    array: u32,
+}
+
 #[derive(Default)]
 struct TypeTable {
     births: FxHashMap<Box<str>, Births>,
     by_spelling: FxHashMap<String, u32>,
     distinct: Vec<std::rc::Rc<vn_core::TypeDesc>>,
-    narrow_elements: Vec<[u32; 2]>,
+    remembered_elements: Vec<Remembered>,
     homes: FxHashMap<(Box<str>, Box<str>), u32>,
     identities: FxHashMap<*const vn_core::TypeDesc, u32>,
-}
-
-fn narrow_elements(container: &vn_core::TypeDesc) -> [u32; 2] {
-    let narrow = |element: &vn_core::TypeDesc| {
-        let vn_core::TypeDesc::Num(kind) = element else {
-            return 0;
-        };
-        vn_types::vm_value::NARROW_TYPES
-            .iter()
-            .position(|narrow| narrow == kind)
-            .map_or(0, |at| at as u32 + 1)
-    };
-    if let vn_core::TypeDesc::Map(key, element) = container {
-        [narrow(key), narrow(element)]
-    } else if let vn_core::TypeDesc::Set(element) = container {
-        [narrow(element); 2]
-    } else {
-        [0; 2]
-    }
 }
 
 impl TypeTable {
@@ -112,6 +99,36 @@ impl TypeTable {
         table
     }
 
+    fn elements_of(&mut self, container: &vn_core::TypeDesc) -> Remembered {
+        let mut elements = Remembered::default();
+        if let vn_core::TypeDesc::Map(key, element) = container {
+            elements.entries = [self.remembered(key), self.remembered(element)];
+        } else if let vn_core::TypeDesc::Set(element) = container {
+            elements.entries = [self.remembered(element); 2];
+        } else if let vn_core::TypeDesc::Array(element) = container {
+            elements.array = self.remembered(element);
+        }
+        elements
+    }
+
+    fn remembered(&mut self, element: &vn_core::TypeDesc) -> u32 {
+        let element = if let vn_core::TypeDesc::Nullable(inner) = element {
+            inner
+        } else {
+            element
+        };
+        if let vn_core::TypeDesc::Num(kind) = element {
+            return vn_types::vm_value::NARROW_TYPES
+                .iter()
+                .position(|narrow| narrow == kind)
+                .map_or(0, |at| at as u32 + 1);
+        }
+        if let vn_core::TypeDesc::Unique { .. } = element {
+            return self.intern(element.clone());
+        }
+        0
+    }
+
     fn intern(&mut self, desc: vn_core::TypeDesc) -> u32 {
         let spelling = desc.encode();
         if let Some(&id) = self.by_spelling.get(&spelling) {
@@ -120,7 +137,8 @@ impl TypeTable {
         let at = match self.distinct.iter().position(|d| d.equivalent(&desc)) {
             Some(at) => at,
             None => {
-                self.narrow_elements.push(narrow_elements(&desc));
+                let elements = self.elements_of(&desc);
+                self.remembered_elements.push(elements);
                 self.distinct.push(std::rc::Rc::new(desc));
                 self.distinct.len() - 1
             }
@@ -145,11 +163,20 @@ impl HeapInner {
     }
 
     #[inline]
-    pub(crate) fn narrow_element(&self, container: u32, position: usize) -> u32 {
+    pub(crate) fn remembered_element(&self, container: u32, position: usize) -> u32 {
+        self.remembered_in(container).entries[position.min(1)]
+    }
+
+    #[inline]
+    fn remembered_in(&self, container: u32) -> Remembered {
         (container as usize)
             .checked_sub(1)
-            .and_then(|at| self.types.borrow().narrow_elements.get(at).copied())
-            .map_or(0, |elements| elements[position.min(1)])
+            .and_then(|at| self.types.borrow().remembered_elements.get(at).copied())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn type_token(&self, type_id: u32) -> vn_types::VmValue {
+        vn_types::VmValue::type_token(type_id, self.remembered_in(type_id).array)
     }
 
     pub(crate) fn class_home_id(&self, module: &str, name: &str) -> u32 {
@@ -223,7 +250,13 @@ impl HeapInner {
 
     #[inline(always)]
     pub(crate) fn set_type_id(&self, r: vn_types::HeapRef, type_id: u32) {
-        self.cells.set_type_id(r, type_id)
+        self.cells.set_type_id(r, type_id);
+        if let Some(HeapObj::Array(array)) = self.get(r) {
+            let element = self.remembered_in(type_id).array;
+            if element != 0 {
+                array.adopt_element(element);
+            }
+        }
     }
 
     pub(crate) fn new(settings: &crate::settings::ExecSettings) -> Self {

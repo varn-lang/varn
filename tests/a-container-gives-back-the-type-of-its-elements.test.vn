@@ -1,0 +1,103 @@
+import { describe, expect, it } from "std:test";
+
+type Id = unique int;
+type Rate = unique float;
+type Tiny = unique u8;
+
+const id = 3 as Id;
+
+function front<T>(items: T[]): unknown { return items[0]; }
+function last<T>(items: T[]): unknown { return items.at(-1); }
+function popped<T>(items: T[]): unknown { return items.pop(); }
+function mapped<T>(items: T[]): unknown { return items.map((x) => x)[0]; }
+function given<T>(...items: T[]): unknown { return items[0]; }
+function taken<T>(items: T[]): unknown {
+  const [first] = items;
+  return first;
+}
+
+function walked<T>(items: T[]): unknown {
+  let seen: unknown = null;
+  for (const item of items) { seen = item; }
+  return seen;
+}
+
+function pushed<T>(items: T[], value: T): unknown {
+  items.push(value);
+  return items[items.length - 1];
+}
+
+function read<T>(held: Map<str, T>): unknown { return held.get("a"); }
+
+function keyOf<K extends Hashable>(held: Map<K, int>): unknown {
+  let seen: unknown = null;
+  for (const [key, _] of held) { seen = key; }
+  return seen;
+}
+
+function memberOf<T extends Hashable>(held: Set<T>): unknown {
+  let seen: unknown = null;
+  for (const item of held) { seen = item; }
+  return seen;
+}
+
+class Late<T> { mut items: T[] = []; }
+
+await describe("a container gives back the type of its elements", async () => {
+  await it("an array read by generic code", async () => {
+    const ids: Id[] = [id, id];
+    const seen: unknown[] = [front(ids), last(ids), mapped(ids), taken(ids), walked(ids),
+      popped([...ids]), pushed([...ids], id), given(id), given(...ids)];
+    for (const one of seen) { expect(one is Id).toBe(true); }
+    for (let i = 0; i < 3000; i++) { expect(front(ids) is Id).toBe(true); }
+  });
+
+  await it("an array made from another", async () => {
+    const ids: Id[] = [id, id];
+    expect(front(ids.slice(0)) is Id).toBe(true);
+    expect(front(ids.map((x) => x)) is Id).toBe(true);
+    expect(front(ids.filter((x) => true)) is Id).toBe(true);
+    expect(front([...ids]) is Id).toBe(true);
+    expect(front(ids.concat(ids)) is Id).toBe(true);
+  });
+
+  await it("empty at birth, nullable and nested", async () => {
+    const late = new Late<Id>();
+    late.items.push(id);
+    expect(front(late.items) is Id).toBe(true);
+    const some: Id?[] = [id, null];
+    expect(front(some) is Id).toBe(true);
+    expect(last(some) == null).toBe(true);
+    const nested: Id[][] = [[id]];
+    expect(front(nested) is Id[]).toBe(true);
+    expect(front(nested[0]) is Id).toBe(true);
+  });
+
+  await it("other bases", async () => {
+    const rates: Rate[] = [1.5 as Rate];
+    const tiny: Tiny[] = [4 as Tiny];
+    expect(front(rates) is Rate).toBe(true);
+    expect(front(tiny) is Tiny).toBe(true);
+  });
+
+  await it("a map and a set", async () => {
+    const held = new Map<str, Id>();
+    held.set("a", id);
+    const keyed = new Map<Id, int>();
+    keyed.set(id, 7);
+    const members = new Set<Id>();
+    members.add(id);
+    expect(read(held) is Id).toBe(true);
+    expect(keyOf(keyed) is Id).toBe(true);
+    expect(memberOf(members) is Id).toBe(true);
+    expect(keyed.get(id)).toBe(7);
+    expect(members.has(id)).toBe(true);
+  });
+
+  await it("a search and a sort still find the plain value", async () => {
+    const ids: Id[] = [5 as Id, id, 4 as Id];
+    expect(ids.indexOf(id)).toBe(1);
+    expect(ids.includes(4 as Id)).toBe(true);
+    expect(ids.toReversed()[0] == (4 as Id)).toBe(true);
+  });
+});

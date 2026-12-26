@@ -137,9 +137,9 @@ pub(crate) fn sealed_element(
     if !value.carries_type() || value.type_bits() != 0 {
         return value;
     }
-    match heap.narrow_element(held_type(heap, container), position) {
+    match heap.remembered_element(held_type(heap, container), position) {
         0 => value,
-        narrow => value.with_type(narrow),
+        element => value.with_type(element),
     }
 }
 
@@ -186,7 +186,7 @@ pub(crate) fn born(heap: &Heap, value: VmValue, desc: &'static TypeDesc, scope: 
 
 pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
     if let Some(birth) = heap.birth(text, &[]) {
-        return VmValue::type_token(birth.type_id);
+        return heap.type_token(birth.type_id);
     }
     let type_id = parse_descriptor(text).map_or(0, |desc| identity(heap, desc, None));
     heap.remember_birth(
@@ -197,7 +197,7 @@ pub(crate) fn constant(heap: &Heap, text: &str) -> VmValue {
             nested: false,
         },
     );
-    VmValue::type_token(type_id)
+    heap.type_token(type_id)
 }
 
 pub(crate) fn merge_type_args(heap: &Heap, outer: VmValue, own: VmValue) -> NativeFnResult {
@@ -218,14 +218,12 @@ pub(crate) fn merge_type_args(heap: &Heap, outer: VmValue, own: VmValue) -> Nati
         },
         args: binding.args,
     }));
-    Ok(VmValue::type_token(
-        heap.intern_type(TypeDesc::Instance(merged)),
-    ))
+    Ok(heap.type_token(heap.intern_type(TypeDesc::Instance(merged))))
 }
 
 pub(crate) fn type_args(heap: &Heap, sources: [VmValue; 2], desc: VmValue) -> NativeFnResult {
     let type_id = born_in(heap, desc, sources)?;
-    Ok(VmValue::type_token(type_id))
+    Ok(heap.type_token(type_id))
 }
 
 pub(crate) fn close(

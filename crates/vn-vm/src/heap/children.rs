@@ -59,22 +59,22 @@ fn for_each_heap_child(
         | HeapObj::Buffer(_) => {}
         HeapObj::Module(m) => m.exports.iter().for_each(|&v| value(v)),
         HeapObj::Array(arr) | HeapObj::Tuple(arr) => match arr.repr() {
-            vn_types::ArrayRepr::Boxed(items) => items.iter().for_each(|&v| value(v)),
-            vn_types::ArrayRepr::Ref(items) => {
+            vn_types::ArrayRepr::Boxed(_, items) => items.iter().for_each(|&v| value(v)),
+            vn_types::ArrayRepr::Ref(_, items) => {
                 items.iter().for_each(|&r| value(VmValue::from_heap(r)))
             }
-            vn_types::ArrayRepr::I64(_)
-            | vn_types::ArrayRepr::F64(_)
-            | vn_types::ArrayRepr::Char(_)
-            | vn_types::ArrayRepr::Bool(_)
-            | vn_types::ArrayRepr::I8(_)
-            | vn_types::ArrayRepr::U8(_)
-            | vn_types::ArrayRepr::I16(_)
-            | vn_types::ArrayRepr::U16(_)
-            | vn_types::ArrayRepr::I32(_)
-            | vn_types::ArrayRepr::U32(_)
-            | vn_types::ArrayRepr::F32(_)
-            | vn_types::ArrayRepr::U64(_) => {}
+            vn_types::ArrayRepr::I64(..)
+            | vn_types::ArrayRepr::F64(..)
+            | vn_types::ArrayRepr::Char(..)
+            | vn_types::ArrayRepr::Bool(..)
+            | vn_types::ArrayRepr::I8(..)
+            | vn_types::ArrayRepr::U8(..)
+            | vn_types::ArrayRepr::I16(..)
+            | vn_types::ArrayRepr::U16(..)
+            | vn_types::ArrayRepr::I32(..)
+            | vn_types::ArrayRepr::U32(..)
+            | vn_types::ArrayRepr::F32(..)
+            | vn_types::ArrayRepr::U64(..) => {}
         },
         HeapObj::Object(obj_ref) => {
             obj_ref.borrow().for_each_field(|_, v| value(v));

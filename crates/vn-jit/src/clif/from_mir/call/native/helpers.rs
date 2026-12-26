@@ -138,8 +138,15 @@ pub(super) fn emit_stamp(
     );
     let unset = b.ins().iadd_imm_u(held, 1);
     let unset = b.ins().icmp_imm_u(IntCC::UnsignedLessThanOrEqual, unset, 1);
+    let unset_block = b.create_block();
     b.ins()
-        .brif(unset, write_block, &[], done_block, &[value.into()]);
+        .brif(unset, unset_block, &[], done_block, &[value.into()]);
+
+    b.switch_to_block(unset_block);
+    let element = b
+        .ins()
+        .ushr_imm_u(token_id, i64::from(vn_types::vm_value::TOKEN_ELEMENT_SHIFT));
+    b.ins().brif(element, shared_block, &[], write_block, &[]);
 
     b.switch_to_block(write_block);
     let id = b.ins().ireduce(types::I32, token_id);

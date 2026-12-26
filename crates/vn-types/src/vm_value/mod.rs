@@ -26,6 +26,8 @@ pub const KIND_ENUM: u64 = 9;
 
 pub const TYPE_SHIFT: u32 = 32;
 
+pub const TOKEN_ELEMENT_SHIFT: u32 = 32;
+
 const SSO_LEN_SHIFT: u32 = 8;
 
 pub const SSO_TEXT_SHIFT: u32 = 16;
@@ -127,10 +129,10 @@ impl VmValue {
     }
 
     #[inline(always)]
-    pub const fn type_token(type_id: u32) -> Self {
+    pub const fn type_token(type_id: u32, element: u32) -> Self {
         Self {
             tag: KIND_NULL,
-            payload: type_id as u64,
+            payload: type_id as u64 | (element as u64) << TOKEN_ELEMENT_SHIFT,
         }
     }
 

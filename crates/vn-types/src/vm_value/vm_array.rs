@@ -11,7 +11,7 @@ pub struct VmArray(NonNull<UnsafeCell<ArrayRepr>>);
 impl ArrayRepr {
     #[inline(always)]
     pub fn boxed(items: Vec<VmValue>) -> Self {
-        ArrayRepr::Boxed(BoxedElems::new(CellVec::from_vec(items)))
+        ArrayRepr::Boxed(0, BoxedElems::new(CellVec::from_vec(items)))
     }
 
     pub fn infer_storage(items: &[VmValue]) -> ArrayStorage {
@@ -90,7 +90,7 @@ impl ArrayRepr {
             boxed => {
                 let ptr = data as *mut VmValue;
                 unsafe { std::ptr::copy_nonoverlapping(items.as_ptr(), ptr, len) };
-                ArrayRepr::Boxed(BoxedElems::new(unsafe { CellVec::inline(ptr, len, cap) }))
+                ArrayRepr::Boxed(0, BoxedElems::new(unsafe { CellVec::inline(ptr, len, cap) }))
             },
         )
     }

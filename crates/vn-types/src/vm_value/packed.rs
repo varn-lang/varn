@@ -44,12 +44,12 @@ impl Packed for i64 {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::I64(items)
+        ArrayRepr::I64(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::I64(items) = repr {
+        if let ArrayRepr::I64(_, items) = repr {
             Some(items)
         } else {
             None
@@ -70,12 +70,12 @@ impl Packed for u64 {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::U64(items)
+        ArrayRepr::U64(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::U64(items) = repr {
+        if let ArrayRepr::U64(_, items) = repr {
             Some(items)
         } else {
             None
@@ -96,12 +96,12 @@ impl Packed for f64 {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::F64(items)
+        ArrayRepr::F64(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::F64(items) = repr {
+        if let ArrayRepr::F64(_, items) = repr {
             Some(items)
         } else {
             None
@@ -122,12 +122,12 @@ impl Packed for f32 {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::F32(items)
+        ArrayRepr::F32(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::F32(items) = repr {
+        if let ArrayRepr::F32(_, items) = repr {
             Some(items)
         } else {
             None
@@ -152,12 +152,12 @@ impl Packed for char {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::Char(items)
+        ArrayRepr::Char(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::Char(items) = repr {
+        if let ArrayRepr::Char(_, items) = repr {
             Some(items)
         } else {
             None
@@ -178,12 +178,12 @@ impl Packed for bool {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::Bool(items)
+        ArrayRepr::Bool(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::Bool(items) = repr {
+        if let ArrayRepr::Bool(_, items) = repr {
             Some(items)
         } else {
             None
@@ -204,12 +204,12 @@ impl Packed for HeapRef {
 
     #[inline(always)]
     fn wrap(items: CellVec<Self>) -> ArrayRepr {
-        ArrayRepr::Ref(items)
+        ArrayRepr::Ref(0, items)
     }
 
     #[inline(always)]
     fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-        if let ArrayRepr::Ref(items) = repr {
+        if let ArrayRepr::Ref(_, items) = repr {
             Some(items)
         } else {
             None
@@ -234,12 +234,12 @@ macro_rules! narrow_int {
 
             #[inline(always)]
             fn wrap(items: CellVec<Self>) -> ArrayRepr {
-                ArrayRepr::$variant(items)
+                ArrayRepr::$variant(0, items)
             }
 
             #[inline(always)]
             fn items_mut(repr: &mut ArrayRepr) -> Option<&mut CellVec<Self>> {
-                if let ArrayRepr::$variant(items) = repr {
+                if let ArrayRepr::$variant(_, items) = repr {
                     Some(items)
                 } else {
                     None
@@ -261,21 +261,28 @@ narrow_int!(
 #[macro_export]
 macro_rules! match_repr {
     ($repr:expr, $items:ident => $typed:expr, boxed($boxed:ident) => $generic:expr $(,)?) => {
+        $crate::match_repr!($repr, (_element, $items) => $typed, boxed($boxed) => $generic)
+    };
+    (
+        $repr:expr,
+        ($element:ident, $items:ident) => $typed:expr,
+        boxed($boxed:ident) => $generic:expr $(,)?
+    ) => {
         match $repr {
-            $crate::vm_value::ArrayRepr::Boxed($boxed) => $generic,
-            $crate::vm_value::ArrayRepr::I64($items) => $typed,
-            $crate::vm_value::ArrayRepr::F64($items) => $typed,
-            $crate::vm_value::ArrayRepr::Char($items) => $typed,
-            $crate::vm_value::ArrayRepr::Bool($items) => $typed,
-            $crate::vm_value::ArrayRepr::Ref($items) => $typed,
-            $crate::vm_value::ArrayRepr::I8($items) => $typed,
-            $crate::vm_value::ArrayRepr::U8($items) => $typed,
-            $crate::vm_value::ArrayRepr::I16($items) => $typed,
-            $crate::vm_value::ArrayRepr::U16($items) => $typed,
-            $crate::vm_value::ArrayRepr::I32($items) => $typed,
-            $crate::vm_value::ArrayRepr::U32($items) => $typed,
-            $crate::vm_value::ArrayRepr::F32($items) => $typed,
-            $crate::vm_value::ArrayRepr::U64($items) => $typed,
+            $crate::vm_value::ArrayRepr::Boxed(_, $boxed) => $generic,
+            $crate::vm_value::ArrayRepr::I64($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::F64($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::Char($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::Bool($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::Ref($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::I8($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::U8($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::I16($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::U16($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::I32($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::U32($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::F32($element, $items) => $typed,
+            $crate::vm_value::ArrayRepr::U64($element, $items) => $typed,
         }
     };
 }
