@@ -64,7 +64,8 @@ impl Shape {
             | KnownOp::MapSet
             | KnownOp::SetAdd
             | KnownOp::ArrayIncludes
-            | KnownOp::ArrayIndexOf => None,
+            | KnownOp::ArrayIndexOf
+            | KnownOp::ArrayPop => None,
         }
     }
 

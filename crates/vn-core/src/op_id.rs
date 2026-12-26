@@ -44,10 +44,11 @@ pub enum KnownOp {
     SetAdd,
     ArrayIncludes,
     ArrayIndexOf,
+    ArrayPop,
 }
 
 impl KnownOp {
-    pub const ALL: [KnownOp; 40] = [
+    pub const ALL: [KnownOp; 41] = [
         KnownOp::ArrayPush,
         KnownOp::IntToString,
         KnownOp::StrStartsWith,
@@ -88,6 +89,7 @@ impl KnownOp {
         KnownOp::SetAdd,
         KnownOp::ArrayIncludes,
         KnownOp::ArrayIndexOf,
+        KnownOp::ArrayPop,
     ];
 
     pub const fn id(self) -> u64 {
@@ -139,6 +141,7 @@ impl KnownOp {
             KnownOp::SetAdd => (RuntimeKind::Set, crate::MemberKey::Add.name()),
             KnownOp::ArrayIncludes => (RuntimeKind::Array, crate::MemberKey::Includes.name()),
             KnownOp::ArrayIndexOf => (RuntimeKind::Array, crate::MemberKey::IndexOf.name()),
+            KnownOp::ArrayPop => (RuntimeKind::Array, crate::MemberKey::Pop.name()),
         }
     }
 
@@ -167,7 +170,8 @@ impl KnownOp {
             | KnownOp::MapSet
             | KnownOp::SetAdd
             | KnownOp::ArrayIncludes
-            | KnownOp::ArrayIndexOf => false,
+            | KnownOp::ArrayIndexOf
+            | KnownOp::ArrayPop => false,
             KnownOp::GeneratorResume
             | KnownOp::ArrayNew
             | KnownOp::MapNew
@@ -228,7 +232,8 @@ impl KnownOp {
             | KnownOp::SetForEach
             | KnownOp::SetValues
             | KnownOp::MapSet
-            | KnownOp::SetAdd => false,
+            | KnownOp::SetAdd
+            | KnownOp::ArrayPop => false,
         }
     }
 

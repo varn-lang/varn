@@ -2,14 +2,17 @@ use cranelift_codegen::ir::{condcodes::IntCC, types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_core::ArrayStorage;
 use vn_types::mir::{MirTy, RefShape};
+use vn_types::register_meta::SlotKind;
 use vn_types::ssa::ValueId;
-use vn_types::vm_value::KIND_HEAP;
+use vn_types::vm_value::{ArrayRepr, KIND_HEAP};
 
 use super::super::emit::{
     array_disc, emit_array_payload, unbox_bool, unbox_char, unbox_f64_coerce, unbox_int,
 };
 use super::{heap, load_value, Ctx};
 use crate::clif::emit::cold_block;
+
+const ELEMENT_OFF: usize = ArrayRepr::ELEMENT_OFF;
 
 pub(super) trait ElemCodegen {
     fn scale(self) -> i64;
@@ -110,6 +113,102 @@ impl ElemCodegen for ArrayStorage {
             ArrayStorage::Bool => unbox_bool(b, v),
             ArrayStorage::Ref | ArrayStorage::Boxed => v,
         }
+    }
+}
+
+pub(super) fn poppable(ctx: &Ctx<'_>, array: ValueId) -> Option<ArrayStorage> {
+    let MirTy::Ref {
+        shape: RefShape::Array(storage),
+        ..
+    } = ctx.mir.values[array.0 as usize].ty
+    else {
+        return None;
+    };
+    match storage {
+        ArrayStorage::Boxed
+        | ArrayStorage::Int
+        | ArrayStorage::Float
+        | ArrayStorage::Char
+        | ArrayStorage::Bool
+        | ArrayStorage::Ref => Some(storage),
+        ArrayStorage::I8
+        | ArrayStorage::U8
+        | ArrayStorage::I16
+        | ArrayStorage::U16
+        | ArrayStorage::I32
+        | ArrayStorage::U32
+        | ArrayStorage::F32
+        | ArrayStorage::U64 => None,
+    }
+}
+
+pub(super) fn emit_pop(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    array: Value,
+    storage: ArrayStorage,
+    general: impl FnOnce(&mut FunctionBuilder) -> Result<Value, String>,
+) -> Result<Value, String> {
+    let lay = &ctx.helpers.array_layout;
+    let flags = cranelift_codegen::ir::MemFlagsData::trusted();
+    let slow = cold_block(b);
+    let filled = b.create_block();
+    let plain = b.create_block();
+    let merge = b.create_block();
+    let popped = b.append_block_param(merge, types::I128);
+    let payload = emit_array_payload(b, array, lay, slow);
+    let disc = array_disc(b, payload, lay);
+    let known = b
+        .ins()
+        .icmp_imm_u(IntCC::Equal, disc, i64::from(storage.bits()));
+    let element = b.ins().uload32(flags, payload, ELEMENT_OFF as i32);
+    let untyped = b.ins().icmp_imm_u(IntCC::Equal, element, 0);
+    let direct = b.ins().band(known, untyped);
+    b.ins().brif(direct, plain, &[], slow, &[]);
+
+    b.switch_to_block(plain);
+    let len = b
+        .ins()
+        .load(types::I64, flags, payload, lay.elems_len_off as i32);
+    b.ins().brif(len, filled, &[], slow, &[]);
+
+    b.switch_to_block(filled);
+    let left = b.ins().iadd_imm_s(len, -1);
+    b.ins()
+        .store(flags, left, payload, lay.elems_len_off as i32);
+    let data = b
+        .ins()
+        .load(types::I64, flags, payload, lay.elems_ptr_off as i32);
+    let offset = b.ins().ishl_imm_u(left, storage.scale());
+    let at = b.ins().iadd(data, offset);
+    let last = storage.load(b, at);
+    let last = heap::box_native(b, slot_of(storage), last);
+    b.ins().jump(merge, &[last.into()]);
+
+    b.switch_to_block(slow);
+    let asked = general(b)?;
+    b.ins().jump(merge, &[asked.into()]);
+
+    b.switch_to_block(merge);
+    Ok(popped)
+}
+
+fn slot_of(storage: ArrayStorage) -> SlotKind {
+    match storage {
+        ArrayStorage::Int
+        | ArrayStorage::I8
+        | ArrayStorage::U8
+        | ArrayStorage::I16
+        | ArrayStorage::U16
+        | ArrayStorage::I32
+        | ArrayStorage::U32 => SlotKind::Int,
+        ArrayStorage::U64 => SlotKind::U64,
+        ArrayStorage::Float => SlotKind::Float,
+        ArrayStorage::F32 => SlotKind::F32,
+        ArrayStorage::Char => SlotKind::Char,
+        ArrayStorage::Bool => SlotKind::Bool,
+        ArrayStorage::Ref => SlotKind::Ref,
+        ArrayStorage::Boxed => SlotKind::Dynamic,
     }
 }
 

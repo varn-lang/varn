@@ -1,7 +1,7 @@
 use cranelift_codegen::ir::{types, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 
-use super::super::{heap, text, Ctx};
+use super::super::{arrays, heap, text, Ctx};
 use super::invoke::boxed_window;
 use super::method::probe::str_probe;
 use vn_core::intrinsic_ops::StrProbe;
@@ -109,6 +109,26 @@ pub(crate) fn emit_call_native_op(
     if let Some(helper) = ranged.filter(|_| args.len() == 1 || args.len() == 2) {
         return emit_str_range(b, ctx, values, helper, receiver, args);
     }
+    if args.is_empty()
+        && op_id == vn_core::op_id::KnownOp::ArrayPop.id()
+        && let Some(storage) = arrays::poppable(ctx, object)
+    {
+        return arrays::emit_pop(b, ctx, receiver, storage, |b| {
+            emit_window(b, ctx, values, receiver, args, op_id)
+        });
+    }
+    emit_window(b, ctx, values, receiver, args, op_id)
+}
+
+fn emit_window(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    receiver: Value,
+    args: &[ValueId],
+    op_id: u64,
+) -> Result<Value, String> {
+    let frame = ctx.frame_for("native call")?;
     let window = boxed_window(b, ctx, values, receiver, args)?;
     let slot = {
         let mut natives = ctx.natives.borrow_mut();

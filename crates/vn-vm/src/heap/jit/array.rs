@@ -57,6 +57,12 @@ impl Heap {
                 unsafe { *(&ref_repr as *const _ as *const u8).add(ArrayRepr::DISC_OFF) };
             assert_eq!(ref_disc, 5, "ArrayRepr::Ref discriminant must read 5");
 
+            let mut typed = ArrayRepr::I64(0, CellVec::new());
+            typed.remember_element(u32::MAX);
+            let base = &typed as *const _ as *const u8;
+            let element = unsafe { *(base.add(ArrayRepr::ELEMENT_OFF) as *const u32) };
+            assert_eq!(element, u32::MAX, "ArrayRepr element type offset mismatch");
+
             (
                 ArrayRepr::DISC_OFF,
                 ptr_off,

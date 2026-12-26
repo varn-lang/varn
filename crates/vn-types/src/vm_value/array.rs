@@ -87,6 +87,8 @@ impl std::ops::Deref for BoxedElems {
 impl ArrayRepr {
     pub const DISC_OFF: usize = 0;
 
+    pub const ELEMENT_OFF: usize = 4;
+
     pub const ELEMS_UNION_OFF: usize = 8;
 
     #[inline(always)]
