@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::closure::VmClosure;
+use crate::closure::{UpvalueCell, VmClosure};
 use crate::exec::ctx::ExecCtx;
 use crate::frame::CallFrame;
 use crate::heap::HeapObj;
@@ -10,6 +10,18 @@ const RCBOX_PREFIX: usize = 2 * std::mem::size_of::<usize>();
 
 fn word_at(base: usize, off: usize) -> usize {
     unsafe { *((base + off) as *const usize) }
+}
+
+fn upvalue_cell_off() -> usize {
+    let captured = HeapObj::Upvalue(UpvalueCell::open(crate::frame_store::SlotAddr {
+        class: crate::frame_store::SlotClass::Dyn,
+        idx: 0,
+    }));
+    let HeapObj::Upvalue(cell) = &captured else {
+        unreachable!("the probe builds a captured variable")
+    };
+    std::ptr::from_ref(cell) as usize - std::ptr::from_ref(&captured) as usize
+        + vn_types::cell::HEADER_BYTES
 }
 
 pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
@@ -99,11 +111,16 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         rc_value_off: RCBOX_PREFIX,
         rc_strong_off,
         closure_proto_off,
+        closure_upvalues_off: std::mem::offset_of!(VmClosure, upvalues) + vec_ptr_off,
+        upvalue_value_off: upvalue_cell_off() + std::mem::offset_of!(UpvalueCell, value),
+        upvalue_open_off: upvalue_cell_off() + std::mem::offset_of!(UpvalueCell, open),
         proto_native_off: std::mem::offset_of!(FunctionProto, jit_native),
         proto_native_sig_off: std::mem::offset_of!(FunctionProto, jit_native_sig),
         proto_epoch_off: std::mem::offset_of!(FunctionProto, jit_epoch),
         frames_ptr_off: frames_off + vec_ptr_off,
         frames_len_off: frames_off + vec_len_off,
+        classes_off: std::mem::offset_of!(ExecCtx, jit)
+            + std::mem::offset_of!(crate::exec::ctx::JitState, classes),
         self_closure_off: std::mem::offset_of!(ExecCtx, jit)
             + std::mem::offset_of!(crate::exec::ctx::JitState, self_closure),
         self_depth_off: std::mem::offset_of!(ExecCtx, jit)
@@ -119,8 +136,6 @@ pub(crate) fn probe() -> vn_jit_image::JitCallLayout {
         class_vtable_ptr_off: vtable_vec_off + vec_ptr_off,
         class_vtable_len_off: vtable_vec_off + vec_len_off,
         class_vtable_version_off: std::mem::offset_of!(vn_types::ClassObj, vtable_version),
-        classes_off: std::mem::offset_of!(ExecCtx, jit)
-            + std::mem::offset_of!(crate::exec::ctx::JitState, classes),
         no_activation: CallFrame::NO_ACTIVATION,
         no_return_reg: CallFrame::NO_RETURN_REG as usize,
         max_call_depth: crate::frame::MAX_CALL_DEPTH,

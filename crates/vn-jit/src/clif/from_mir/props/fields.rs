@@ -338,32 +338,14 @@ pub(crate) fn emit_unwind(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
     }
 }
 
-pub(crate) fn emit_set_fixed_field(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &[Option<Value>],
-    object: ValueId,
-    value: ValueId,
-    slot: u16,
-    offset: u32,
-    access: vn_core::FieldAccess,
-) -> Result<(), String> {
+pub(crate) fn stores_in_place(
+    field: Option<vn_core::FieldKind>,
+    value: vn_types::register_meta::SlotKind,
+) -> bool {
     use vn_core::layout::{ScalarRepr, TypeLayout};
     use vn_types::register_meta::SlotKind;
-    let obj = boxed_value(b, ctx, values, object)?;
-    let vk = ctx.mir.value_ty(value);
-    let kind = match access {
-        vn_core::FieldAccess::Compact(kind) => kind,
-        vn_core::FieldAccess::Slot
-        | vn_core::FieldAccess::Variant
-        | vn_core::FieldAccess::Record(_) => {
-            let val = boxed_value(b, ctx, values, value)?;
-            return emit_set_slot_call(b, ctx, obj, val, slot);
-        }
-    };
-    let repr = TypeLayout::of_field(kind).repr;
-    let native = matches!(
-        (vk, repr),
+    matches!(
+        (value, TypeLayout::of_field(field).repr),
         (SlotKind::Int, ScalarRepr::I64)
             | (SlotKind::U64, ScalarRepr::U64)
             | (SlotKind::Bool, ScalarRepr::Bool)
@@ -377,8 +359,31 @@ pub(crate) fn emit_set_fixed_field(
             | (SlotKind::F32, ScalarRepr::F32)
             | (SlotKind::Int, ScalarRepr::Narrow(_))
             | (SlotKind::Int, ScalarRepr::F64)
-    );
-    if native {
+    )
+}
+
+pub(crate) fn emit_set_fixed_field(
+    b: &mut FunctionBuilder,
+    ctx: &Ctx<'_>,
+    values: &[Option<Value>],
+    object: ValueId,
+    value: ValueId,
+    slot: u16,
+    offset: u32,
+    access: vn_core::FieldAccess,
+) -> Result<(), String> {
+    let obj = boxed_value(b, ctx, values, object)?;
+    let vk = ctx.mir.value_ty(value);
+    let kind = match access {
+        vn_core::FieldAccess::Compact(kind) => kind,
+        vn_core::FieldAccess::Slot
+        | vn_core::FieldAccess::Variant
+        | vn_core::FieldAccess::Record(_) => {
+            let val = boxed_value(b, ctx, values, value)?;
+            return emit_set_slot_call(b, ctx, obj, val, slot);
+        }
+    };
+    if stores_in_place(kind, vk) {
         let raw = load_value(b, ctx, values, value)?;
         let io = field_io(b, ctx, object)?;
         store_compact_native(b, &io, obj, raw, vk, offset, kind, slot as usize);

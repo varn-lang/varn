@@ -1,0 +1,89 @@
+import { describe, expect, it } from "std:test";
+
+class Item {
+  mut count: int = 0;
+  mut ratio: float = 0.5;
+  mut tag: str = "a";
+  mut other: Item | null = null;
+  inc(): void { this.count = this.count + 1; }
+  add(by: int): int { this.count = this.count + by; return this.count; }
+  scale(by: float): float { this.ratio = this.ratio * by; return this.ratio; }
+  title(): str { return this.tag; }
+  peer(): Item | null { return this.other; }
+}
+
+function adder(by: int): (a: int) => int { return (a) => a + by; }
+function named(text: str): () => str { return () => text; }
+function counter(): { up: () => int, now: () => int } {
+  let n = 0;
+  return { up: () => { n = n + 1; return n; }, now: () => n };
+}
+function each(items: int[], run: (item: int) => void): void {
+  for (const item of items) { run(item); }
+}
+function callsIn(run: () => int): str[] {
+  try { run(); } catch (error) {
+    if (error is Error) { return error.stack.split("\n").map((line) => line.trim().split(" ")[1]); }
+  }
+  return [];
+}
+
+await describe("a leaf call reads and writes what it captured", async () => {
+  await it("a number and a text", async () => {
+    const adds = [adder(3), adder(4)];
+    const texts = [named("one"), named("a text that does not fit inline")];
+    let total = 0;
+    let size = 0;
+    for (let i = 0; i < 20000; i++) {
+      total = total + adds[i & 1](i & 7);
+      size = size + texts[i & 1]().length;
+    }
+    expect(total).toBe(140000);
+    expect(size).toBe(340000);
+  });
+
+  await it("two closures share a variable", async () => {
+    const one = counter();
+    const two = counter();
+    for (let i = 0; i < 20000; i++) { one.up(); if (i % 4 == 0) { two.up(); } }
+    expect(one.now()).toBe(20000);
+    expect(two.now()).toBe(5000);
+  });
+
+  await it("a variable whose function is still running", async () => {
+    const items: int[] = [];
+    for (let i = 0; i < 100; i++) { items.push(i); }
+    let sum = 0;
+    for (let r = 0; r < 200; r++) { each(items, (item) => { sum = sum + item; }); }
+    expect(sum).toBe(990000);
+  });
+
+  await it("methods over fields", async () => {
+    const items = [new Item(), new Item()];
+    items[0].other = items[1];
+    let last = 0;
+    for (let i = 0; i < 20000; i++) {
+      const item = items[i & 1];
+      item.inc();
+      last = item.add(2);
+      item.scale(1.0);
+    }
+    expect(last).toBe(30000);
+    expect(items[0].ratio).toBe(0.5);
+    expect(items[0].title()).toBe("a");
+    expect(items[0].peer()?.count).toBe(30000);
+    expect(items[1].peer()).toBe(null);
+  });
+
+  await it("a failure inside leaves the trace and the field intact", async () => {
+    const item = new Item();
+    const add = adder(9223372036854775807);
+    for (let i = 0; i < 400; i++) {
+      item.count = 9223372036854775807;
+      const calls = callsIn(() => item.add(1));
+      expect(calls[0]).toBe("Item.add");
+      expect(item.count).toBe(9223372036854775807);
+      expect(callsIn(() => add(1)).filter((call) => call == "<closure>").length > 1).toBe(true);
+    }
+  });
+});

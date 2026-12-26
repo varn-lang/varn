@@ -1,7 +1,11 @@
+use super::store::is_heap;
 use super::Ctx;
 use vn_core::op_id::KnownOp;
-use vn_types::mir::{MirOp, MirProto};
-use vn_types::ssa::SsaOp;
+use vn_core::FieldAccess;
+use vn_types::mir::{MirInst, MirOp, MirProto};
+use vn_types::register_meta::SlotKind;
+use vn_types::ssa::{SsaOp, SsaTerm};
+use vn_types::FunctionProto;
 
 pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &MirOp) -> bool {
     let Some(op) = op.source() else {
@@ -41,7 +45,62 @@ pub(super) fn may_push_frame(ctx: &Ctx<'_>, op: &MirOp) -> bool {
     )
 }
 
-pub(super) fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
+pub(super) fn runs_without_frame(proto: &FunctionProto, mir: &MirProto) -> bool {
+    let calls_itself = mir
+        .blocks
+        .iter()
+        .flat_map(|blk| &blk.insts)
+        .any(|inst| matches!(inst.op.source(), Some(SsaOp::SelfCall { .. })));
+    let whole = !calls_itself
+        || (proto.upvalue_count == 0
+            && proto.param_kinds.iter().all(|kind| !is_heap(*kind))
+            && !is_heap(proto.return_kind)
+            && mir.values.iter().all(|v| !is_heap(v.ty.slot_kind())));
+    let widened = |kind: SlotKind| kind == SlotKind::F32;
+    whole
+        && !proto.param_kinds.iter().copied().any(widened)
+        && !widened(proto.return_kind)
+        && mir.blocks.iter().all(|blk| {
+            !matches!(blk.term, SsaTerm::Throw(_))
+                && blk.insts.iter().all(|inst| runs_bare(mir, inst))
+        })
+}
+
+fn runs_bare(mir: &MirProto, inst: &MirInst) -> bool {
+    let kind = |value| mir.value_ty(value);
+    if let Some(op) = inst.op.source() {
+        if matches!(op, SsaOp::This | SsaOp::LoadUpvalue(_)) {
+            return true;
+        }
+        if let SsaOp::StoreUpvalue { value, .. } = op {
+            return !is_heap(kind(*value));
+        }
+        if let SsaOp::GetFixedField {
+            object,
+            access: FieldAccess::Compact(_),
+            ..
+        } = op
+        {
+            return kind(*object) == SlotKind::Ref;
+        }
+        if let SsaOp::SetFixedField {
+            object,
+            value,
+            access: FieldAccess::Compact(field),
+            ..
+        } = op
+        {
+            return kind(*object) == SlotKind::Ref
+                && super::props::stores_in_place(*field, kind(*value));
+        }
+    }
+    let mut reaches_heap = inst.def().is_some_and(|dest| is_heap(kind(dest)));
+    inst.op
+        .for_each_use(|value| reaches_heap |= is_heap(kind(value)));
+    !reaches_heap && !needs_frame(mir, &inst.op)
+}
+
+fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
     let op = match op {
         MirOp::Source(op) => op,
         MirOp::ArrayView { .. } | MirOp::Covers { .. } | MirOp::Forward { .. } => return false,
@@ -64,8 +123,6 @@ pub(super) fn needs_frame(mir: &MirProto, op: &MirOp) -> bool {
             | SsaOp::MakeClosure { .. }
             | SsaOp::LoadCaptured { .. }
             | SsaOp::StoreCaptured { .. }
-            | SsaOp::LoadUpvalue(_)
-            | SsaOp::StoreUpvalue { .. }
             | SsaOp::CloseUpvalues { .. }
             | SsaOp::Try { .. }
             | SsaOp::PopTry

@@ -3,16 +3,14 @@ use std::collections::BTreeMap;
 use cranelift_codegen::ir::{types, Block, InstBuilder, Value};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::mir::{CompileKind, MirEntryKind, MirProto};
-use vn_types::register_meta::SlotKind;
-use vn_types::ssa::SsaOp;
 use vn_types::FunctionProto;
 
 use super::super::emit::RunningClosure;
 use super::super::homes::Homes;
 use super::super::native_abi::NativeShape;
 use super::element::Views;
-use super::frame_policy::needs_frame;
-use super::store::{clif_ty, is_heap};
+use super::frame_policy::runs_without_frame;
+use super::store::clif_ty;
 use super::FrameIo;
 use vn_jit_image::Activation;
 use vn_jit_image::JitHelpers;
@@ -41,27 +39,7 @@ pub(super) fn prepare(
     {
         return Err("from_mir: not a leaf-compatible proto".into());
     }
-    let scalar = |k: SlotKind| {
-        matches!(
-            k,
-            SlotKind::Int
-                | SlotKind::U64
-                | SlotKind::Float
-                | SlotKind::Bool
-                | SlotKind::Char
-                | SlotKind::Variant
-        )
-    };
-    let frameless = !(mir.values.iter().any(|v| is_heap(v.ty.slot_kind()))
-        || !proto.param_kinds.iter().all(|k| scalar(*k))
-        || !scalar(proto.return_kind)
-        || proto.upvalue_count > 0
-        || mir.blocks.iter().any(|blk| {
-            blk.insts
-                .iter()
-                .any(|i| matches!(i.op.source(), Some(SsaOp::This)) || needs_frame(mir, &i.op))
-                || matches!(blk.term, vn_types::ssa::SsaTerm::Throw(_))
-        }));
+    let frameless = runs_without_frame(proto, mir);
     let frame_aware = activation == Activation::Framed || !frameless;
     let abi_params = if kind == CompileKind::Call {
         nparams
@@ -248,8 +226,8 @@ pub(super) fn enter(
         layout: vn_types::register_meta::FrameLayout::for_proto(proto),
     });
     let this = match (&frame, activation) {
-        (None, _) => None,
-        (Some(_), Activation::Native) => {
+        (None, Activation::Framed) => None,
+        (None | Some(_), Activation::Native) => {
             let v = b.ins().iconcat(entry_params[2], entry_params[3]);
             b.declare_value_needs_stack_map(v);
             Some(v)

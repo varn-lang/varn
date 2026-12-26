@@ -301,7 +301,7 @@ pub(super) fn emit_inst(
         SsaOp::LoadUpvalue(index) => {
             return Ok(Some(Out::Boxed(closures::emit_load_upvalue(
                 b, ctx, *index,
-            )?)))
+            ))))
         }
         SsaOp::StoreUpvalue { index, value } => {
             closures::emit_store_upvalue(b, ctx, values, *index, *value)?;

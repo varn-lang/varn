@@ -165,35 +165,25 @@ pub(super) fn note_site(b: &mut FunctionBuilder, ctx: &Ctx<'_>) {
 }
 
 pub(super) fn clear_error_flag(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Result<(), String> {
-    let Some(fr) = ctx.frame.as_ref() else {
-        return Ok(());
-    };
     let zero = b.ins().iconst(types::I64, 0);
     b.ins().store(
         MemFlagsData::trusted(),
         zero,
-        fr.exec_ctx,
+        ctx.exec_ctx,
         ctx.helpers.jit_error_flag_offset as i32,
     );
     Ok(())
 }
 
 pub(super) fn check_error_branch(b: &mut FunctionBuilder, ctx: &Ctx<'_>) -> Result<(), String> {
-    let Some(fr) = ctx.frame.as_ref() else {
-        return Ok(());
-    };
-    let ectx = fr.exec_ctx;
+    let ectx = ctx.exec_ctx;
     let flag = b.ins().load(
         types::I64,
         MemFlagsData::trusted(),
         ectx,
         ctx.helpers.jit_error_flag_offset as i32,
     );
-    let (landing, err) = {
-        let st = ctx.pure_try.borrow();
-        let landing = st.stack.last().and_then(|h| st.clif_map.get(h).copied());
-        (landing, st.err_ret)
-    };
+    let (landing, err) = ctx.exits(b);
     let cont = crate::clif::emit::following_block(b);
     match (landing, err) {
         (Some(t), _) => {
@@ -242,9 +232,15 @@ pub(super) fn call_checked(
     helper: usize,
     args: &[Value],
 ) -> Result<(), String> {
-    note_site(b, ctx);
+    let site = site(ctx);
+    if let Some(site) = &site {
+        super::super::emit::enter_site(b, ctx.cc, ctx.exec_ctx, site);
+    }
     clear_error_flag(b, ctx)?;
     super::super::emit::call_helper_void(b, ctx.cc, helper, args);
+    if let Some(site) = &site {
+        super::super::emit::leave_site(b, ctx.cc, ctx.exec_ctx, site);
+    }
     check_error_branch(b, ctx)
 }
 
@@ -254,9 +250,15 @@ pub(super) fn call_checked_value(
     helper: usize,
     args: &[Value],
 ) -> Result<Value, String> {
-    note_site(b, ctx);
+    let site = site(ctx);
+    if let Some(site) = &site {
+        super::super::emit::enter_site(b, ctx.cc, ctx.exec_ctx, site);
+    }
     clear_error_flag(b, ctx)?;
     let v = super::super::emit::call_helper(b, ctx.cc, helper, args);
+    if let Some(site) = &site {
+        super::super::emit::leave_site(b, ctx.cc, ctx.exec_ctx, site);
+    }
     check_error_branch(b, ctx)?;
     Ok(v)
 }

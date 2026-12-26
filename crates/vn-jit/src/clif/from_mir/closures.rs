@@ -1,7 +1,11 @@
-use cranelift_codegen::ir::{types, InstBuilder, StackSlotData, StackSlotKind, Value};
+use cranelift_codegen::ir::{
+    condcodes::IntCC, types, InstBuilder, MemFlagsData, StackSlotData, StackSlotKind, Value,
+};
 use cranelift_frontend::FunctionBuilder;
 use vn_types::ssa::{SsaUpvalue, SsaVar};
 use vn_types::UpvalueSource;
+
+use crate::clif::emit::cold_block;
 
 use super::{heap, home_load, home_store, Ctx};
 use vn_types::ssa::ValueId;
@@ -91,24 +95,45 @@ pub(super) fn emit_store_captured(
     home_store(b, ctx, captured_reg(ctx, var)?, boxed)
 }
 
-pub(super) fn emit_load_upvalue(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    index: u32,
-) -> Result<Value, String> {
-    let frame = ctx.frame_for("closure op")?;
-    let idx = b.ins().iconst(types::I64, i64::from(index));
-    crate::clif::from_mir::exceptions::call_checked(
-        b,
-        ctx,
-        ctx.helpers.load_upvalue,
-        &[frame.exec_ctx, frame.closure, idx],
-    )?;
-    Ok(crate::clif::emit::load_native_result(
-        b,
-        ctx.helpers,
-        frame.exec_ctx,
-    ))
+fn captured_cell(b: &mut FunctionBuilder, ctx: &Ctx<'_>, index: u32) -> (Value, Value) {
+    let lay = &ctx.helpers.call_layout;
+    let flags = MemFlagsData::trusted();
+    let closure = ctx.running.value(b, ctx.exec_ctx);
+    let cells = b
+        .ins()
+        .load(types::I64, flags, closure, lay.closure_upvalues_off as i32);
+    let cell = b.ins().load(types::I64, flags, cells, (index as i32) * 8);
+    let open = b
+        .ins()
+        .uload8(types::I64, flags, cell, lay.upvalue_open_off as i32);
+    (cell, open)
+}
+
+pub(super) fn emit_load_upvalue(b: &mut FunctionBuilder, ctx: &Ctx<'_>, index: u32) -> Value {
+    let (cell, open) = captured_cell(b, ctx, index);
+    let shared = cold_block(b);
+    let closed = b.create_block();
+    let merge = b.create_block();
+    let held = b.append_block_param(merge, types::I128);
+    b.ins().brif(open, shared, &[], closed, &[]);
+
+    b.switch_to_block(closed);
+    let value_off = ctx.helpers.call_layout.upvalue_value_off as i32;
+    let value = b
+        .ins()
+        .load(types::I128, MemFlagsData::trusted(), cell, value_off);
+    b.ins().jump(merge, &[value.into()]);
+
+    b.switch_to_block(shared);
+    let closure = ctx.running.value(b, ctx.exec_ctx);
+    let at = b.ins().iconst(types::I64, i64::from(index));
+    let given = [ctx.exec_ctx, closure, at];
+    crate::clif::emit::call_helper_void(b, ctx.cc, ctx.helpers.load_upvalue, &given);
+    let value = crate::clif::emit::load_native_result(b, ctx.helpers, ctx.exec_ctx);
+    b.ins().jump(merge, &[value.into()]);
+
+    b.switch_to_block(merge);
+    held
 }
 
 pub(super) fn emit_store_upvalue(
@@ -118,15 +143,39 @@ pub(super) fn emit_store_upvalue(
     index: u32,
     value: ValueId,
 ) -> Result<(), String> {
-    let frame = ctx.frame_for("closure op")?;
-    let (tag, payload) = heap::boxed_parts(b, ctx, values, value)?;
-    let idx = b.ins().iconst(types::I64, i64::from(index));
+    let boxed = heap::boxed_value(b, ctx, values, value)?;
+    let (cell, open) = captured_cell(b, ctx, index);
+    let alone = b.ins().icmp_imm_u(IntCC::Equal, open, 0);
+    let direct = if super::store::is_heap(ctx.mir.value_ty(value)) {
+        let free = crate::clif::emit::is_past_the_barrier(b, cell, &ctx.helpers.array_layout);
+        b.ins().band(alone, free)
+    } else {
+        alone
+    };
+    let through = cold_block(b);
+    let closed = b.create_block();
+    let done = b.create_block();
+    b.ins().brif(direct, closed, &[], through, &[]);
+
+    b.switch_to_block(closed);
+    let value_off = ctx.helpers.call_layout.upvalue_value_off as i32;
+    b.ins()
+        .store(MemFlagsData::trusted(), boxed, cell, value_off);
+    b.ins().jump(done, &[]);
+
+    b.switch_to_block(through);
+    let closure = ctx.running.value(b, ctx.exec_ctx);
+    let (tag, payload) = b.ins().isplit(boxed);
+    let at = b.ins().iconst(types::I64, i64::from(index));
     crate::clif::from_mir::exceptions::call_checked(
         b,
         ctx,
         ctx.helpers.store_upvalue,
-        &[frame.exec_ctx, frame.closure, idx, tag, payload],
+        &[ctx.exec_ctx, closure, at, tag, payload],
     )?;
+    b.ins().jump(done, &[]);
+
+    b.switch_to_block(done);
     Ok(())
 }
 

@@ -9,22 +9,36 @@ use vn_types::FunctionProto;
 use vn_types::HeapRef;
 
 #[derive(Debug, Clone, Copy)]
+#[repr(transparent)]
 pub struct VmUpvalue {
     cell: HeapRef,
 }
 
 #[derive(Debug, Clone, Copy)]
+#[repr(C)]
 pub struct UpvalueCell {
     pub value: VmValue,
-    pub slot: Option<SlotAddr>,
+    pub open: bool,
+    slot: SlotAddr,
+}
+
+impl UpvalueCell {
+    pub(crate) fn open(slot: SlotAddr) -> Self {
+        Self {
+            value: VmValue::null(),
+            open: true,
+            slot,
+        }
+    }
+
+    fn home(&self) -> Option<SlotAddr> {
+        self.open.then_some(self.slot)
+    }
 }
 
 impl VmUpvalue {
     pub(crate) fn open(slot: SlotAddr, heap: &mut Heap) -> Self {
-        let cell = heap.alloc(HeapObj::Upvalue(UpvalueCell {
-            value: VmValue::null(),
-            slot: Some(slot),
-        }));
+        let cell = heap.alloc(HeapObj::Upvalue(UpvalueCell::open(slot)));
         Self { cell }
     }
 
@@ -34,7 +48,7 @@ impl VmUpvalue {
 
     pub fn read(&self, store: &FrameStore) -> VmValue {
         let cell = upvalue_cell(self.cell);
-        match cell.slot {
+        match cell.home() {
             Some(slot) => store.get_addr(slot),
             None => cell.value,
         }
@@ -47,7 +61,7 @@ impl VmUpvalue {
         heap: &mut Heap,
     ) -> crate::error::VmResult<()> {
         let cell = upvalue_cell(self.cell);
-        match cell.slot {
+        match cell.home() {
             Some(slot) => store.set_addr(slot, val),
             None => {
                 cell.value = val;
@@ -59,8 +73,9 @@ impl VmUpvalue {
 
     pub(crate) fn close(&self, store: &FrameStore, heap: &mut Heap) {
         let cell = upvalue_cell(self.cell);
-        if let Some(slot) = cell.slot.take() {
+        if let Some(slot) = cell.home() {
             cell.value = store.get_addr(slot);
+            cell.open = false;
         }
         heap.write_barrier(self.cell, cell.value);
     }
@@ -68,8 +83,7 @@ impl VmUpvalue {
     pub(crate) fn reopen(&self, slot: SlotAddr, store: &mut FrameStore) {
         let cell = upvalue_cell(self.cell);
         let _ = store.set_addr(slot, cell.value);
-        cell.value = VmValue::null();
-        cell.slot = Some(slot);
+        *cell = UpvalueCell::open(slot);
     }
 }
 
