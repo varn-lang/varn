@@ -1,0 +1,84 @@
+import { describe, expect, it } from "std:test";
+
+let total = 0;
+let label: str = "";
+let small: u8 = 250;
+let maybe: int? = null;
+
+function bump(by: int): int {
+  total = total + by;
+  return total;
+}
+
+function run(turns: int): int {
+  let last = 0;
+  for (let i = 0; i < turns; i++) {
+    total = total + (i & 3);
+    last = total;
+    if (i % 100 == 0) {
+      bump(5);
+      last = total;
+    }
+  }
+  return last;
+}
+
+async function relabel(): Task<void> {
+  label = "after";
+}
+
+function overflowing(): u8 {
+  small = small + 3;
+  const seen = small;
+  small = small + 3;
+  return seen;
+}
+
+function counter(): { step: () => int; peek: () => int } {
+  let held = 0;
+  const step = () => {
+    held = held + 1;
+    const now = held;
+    held = held * 2;
+    return now + held;
+  };
+  return { step: step, peek: () => held };
+}
+
+await describe("a read sees the last write of a shared variable", async () => {
+  await it("in a loop that also calls a function that writes it", async () => {
+    total = 0;
+    expect(run(1000)).toBe(1550);
+    expect(total).toBe(1550);
+  });
+
+  await it("when the write fails halfway", async () => {
+    small = 250;
+    expect(() => { overflowing(); }).toThrow();
+    expect(small).toBe(253);
+  });
+
+  await it("when its type is wider than the value written", async () => {
+    maybe = 4;
+    const seen = maybe;
+    maybe = null;
+    expect(seen).toBe(4);
+    expect(maybe).toBe(null);
+  });
+
+  await it("across a suspension", async () => {
+    label = "before";
+    const other = relabel();
+    const early = label;
+    await other;
+    expect(early).toBe("before");
+    expect(label).toBe("after");
+  });
+
+  await it("inside a closure", async () => {
+    const c = counter();
+    expect(c.step()).toBe(3);
+    expect(c.step()).toBe(9);
+    expect(c.peek()).toBe(6);
+  });
+});

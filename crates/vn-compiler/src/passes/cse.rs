@@ -78,6 +78,9 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     None => !k.reads_memory(),
                 });
             }
+            if let Some((key, value)) = stored(&inst.kind) {
+                table.insert((key, func.value_ty(value)), value);
+            }
             if !effects.removable {
                 continue;
             }
@@ -100,6 +103,16 @@ pub fn run(func: &mut SsaFunc) -> bool {
     }
 
     func.replace_uses_with_map(&rewrites)
+}
+
+fn stored(kind: &SsaOp) -> Option<(Key, Value)> {
+    if let SsaOp::StoreGlobalIdx { slot, value } = kind {
+        return Some((Key::GlobalIdx(*slot), *value));
+    }
+    if let SsaOp::StoreUpvalue { index, value } = kind {
+        return Some((Key::Upvalue(*index), *value));
+    }
+    None
 }
 
 pub fn run_global(func: &mut SsaFunc) -> bool {
