@@ -77,7 +77,13 @@ fn walk(
         });
     } else {
         let constants = constants_for_inspect(proto);
-        let insp = inspect(proto, &constants, helpers, isa);
+        let insp = inspect(
+            proto,
+            &constants,
+            helpers,
+            isa,
+            vn_types::mir::CompileKind::Call,
+        );
         let tier = match &insp.route {
             Ok(()) => Tier::Clif,
             Err(e) => Tier::Bail(e.clone()),

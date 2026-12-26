@@ -44,7 +44,13 @@ fn render_recursive(
             .contains(needle.as_str())
     }) {
         let constants = constants_for_inspect(proto);
-        let insp = inspect(proto, &constants, helpers, isa);
+        let insp = inspect(
+            proto,
+            &constants,
+            helpers,
+            isa,
+            vn_types::mir::CompileKind::Call,
+        );
         render_one(&insp, flags);
     }
     for entry in &proto.chunk.constants {

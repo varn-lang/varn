@@ -1,6 +1,7 @@
 use vn_jit::clif::debug::{inspect, ClifInspection};
 use vn_jit::clif::lower::gate_reason;
 use vn_jit_image::JitHelpers;
+use vn_types::mir::CompileKind;
 use vn_types::{FunctionProto, PoolEntry};
 
 use crate::tiers::Tier;
@@ -78,6 +79,27 @@ fn runtime_note(proto: &FunctionProto, policy: TierPolicy, is_entry: bool) -> St
     }
 }
 
+fn unit_name(name: &str, unit: CompileKind) -> String {
+    match unit {
+        CompileKind::Call => name.to_owned(),
+        CompileKind::Loops(nest) => format!("{name} loops@{nest}"),
+        CompileKind::Resume(ip) => format!("{name} resume@{ip}"),
+    }
+}
+
+fn units_at_run_time(proto: &FunctionProto, is_entry: bool) -> Vec<CompileKind> {
+    let nests = proto
+        .mir
+        .get()
+        .filter(|_| is_entry)
+        .map(|mir| mir.loop_nests())
+        .unwrap_or_default();
+    if nests.is_empty() {
+        return vec![CompileKind::Call];
+    }
+    nests.into_iter().map(CompileKind::Loops).collect()
+}
+
 fn walk(
     proto: &FunctionProto,
     helpers: &JitHelpers,
@@ -88,7 +110,7 @@ fn walk(
 ) {
     let runtime = runtime_note(proto, policy, is_entry);
     let name = proto.name.as_deref().unwrap_or("<module>").to_owned();
-    let lines = (0..proto.chunk.code.len())
+    let lines: Vec<u32> = (0..proto.chunk.code.len())
         .map(|offset| proto.chunk.lines.get_line(offset))
         .collect();
     if let Some(reason) = gate_reason(proto) {
@@ -101,18 +123,20 @@ fn walk(
         });
     } else {
         let constants = constants_for_inspect(proto);
-        let inspection = inspect(proto, &constants, helpers, isa);
-        let tier = match &inspection.route {
-            Ok(()) => Tier::Clif,
-            Err(reason) => Tier::Bail(reason.clone()),
-        };
-        out.push(CompiledFunction {
-            name,
-            runtime,
-            tier,
-            inspection: Some(inspection),
-            lines,
-        });
+        for unit in units_at_run_time(proto, is_entry) {
+            let inspection = inspect(proto, &constants, helpers, isa, unit);
+            let tier = match &inspection.route {
+                Ok(()) => Tier::Clif,
+                Err(reason) => Tier::Bail(reason.clone()),
+            };
+            out.push(CompiledFunction {
+                name: unit_name(&name, unit),
+                runtime: runtime.clone(),
+                tier,
+                inspection: Some(inspection),
+                lines: lines.clone(),
+            });
+        }
     }
     for entry in &proto.chunk.constants {
         if let PoolEntry::Function(function) = entry {

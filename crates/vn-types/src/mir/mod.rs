@@ -229,6 +229,16 @@ impl MirProto {
         })
     }
 
+    pub fn loop_nests(&self) -> std::collections::BTreeSet<u32> {
+        self.secondary_entries
+            .iter()
+            .filter_map(|e| match e.kind {
+                MirEntryKind::Loop { nest } => Some(nest),
+                MirEntryKind::LoopExit | MirEntryKind::Resume | MirEntryKind::Catch => None,
+            })
+            .collect()
+    }
+
     pub fn nest_after(&self, nest: u32) -> Option<u32> {
         self.secondary_entries
             .iter()

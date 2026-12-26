@@ -100,16 +100,10 @@ pub fn inspect(
     constants: &[VmValue],
     helpers: &JitHelpers,
     isa: &OwnedTargetIsa,
+    unit: vn_types::mir::CompileKind,
 ) -> ClifInspection {
     let mut sink = ClifDebugSink::default();
-    let result = try_compile(
-        proto,
-        constants,
-        helpers,
-        isa,
-        vn_types::mir::CompileKind::Call,
-        Some(&mut sink),
-    );
+    let result = try_compile(proto, constants, helpers, isa, unit, Some(&mut sink));
     let (route, frame_aware, framed) = match &result {
         Ok(image) => (
             Ok(()),
