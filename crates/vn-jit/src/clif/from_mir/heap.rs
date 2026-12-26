@@ -186,28 +186,6 @@ pub(super) fn emit_build_str(
     emit_window_boxed(b, ctx, ctx.helpers.build_str, &vals, vals.len(), &[])
 }
 
-pub(super) fn emit_build_array(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &[Option<Value>],
-    elements: &[ValueId],
-    storage: vn_core::ArrayStorage,
-) -> Result<Value, String> {
-    let vals: Vec<Value> = elements
-        .iter()
-        .map(|v| boxed_value(b, ctx, values, *v))
-        .collect::<Result<_, _>>()?;
-    let storage_bits = b.ins().iconst(types::I64, storage.bits() as i64);
-    emit_window_boxed(
-        b,
-        ctx,
-        ctx.helpers.build_array_window,
-        &vals,
-        vals.len(),
-        &[storage_bits],
-    )
-}
-
 pub(super) fn emit_build_map(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,

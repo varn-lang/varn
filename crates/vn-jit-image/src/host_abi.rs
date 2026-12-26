@@ -25,6 +25,8 @@ pub struct JitArrayLayout {
 
     pub payload_off: usize,
 
+    pub repr_off: usize,
+
     pub disc_off: usize,
 
     pub elems_ptr_off: usize,

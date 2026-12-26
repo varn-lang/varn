@@ -37,6 +37,9 @@ pub fn cells_per_block(cell: usize) -> usize {
     (BLOCK_BYTES - BLOCK_HEAD_BYTES) / cell
 }
 
+pub const INLINE_ARRAY_MAX: usize = 32;
+pub const MIN_INLINE_ELEMS: usize = 4;
+
 pub const HEADER_BYTES: usize = 8;
 pub const HEADER_STATE_OFF: usize = 0;
 pub const HEADER_KIND_OFF: usize = 1;

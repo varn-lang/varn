@@ -20,6 +20,7 @@ mod globals;
 mod heap;
 mod heapvalue;
 mod int_div;
+mod new_array;
 mod new_cell;
 mod new_variant;
 mod numeric;

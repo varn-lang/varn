@@ -5,10 +5,8 @@ use vn_types::value::{
 };
 use vn_types::HeapRef;
 
-pub(crate) const INLINE_ARRAY_MAX: usize = 32;
 pub(crate) const TABLE_INLINE_MAX: usize = 8;
 pub(crate) const UNSIZED_TABLE_ENTRIES: usize = 4;
-const MIN_INLINE_ELEMS: usize = 4;
 
 impl CellSpace {
     #[inline(always)]
@@ -127,7 +125,7 @@ impl CellSpace {
         state: SlotState,
         fill: impl FnOnce(*mut u8, usize) -> vn_types::vm_value::ArrayRepr,
     ) -> HeapRef {
-        use vn_types::cell::{CELL_CLASSES, HEADER_BYTES};
+        use vn_types::cell::{CELL_CLASSES, HEADER_BYTES, MIN_INLINE_ELEMS};
         use vn_types::vm_value::ArrayRepr;
         const _: () = assert!(std::mem::align_of::<vn_types::VmValue>() <= 8);
         let elem = storage.elem_bytes();

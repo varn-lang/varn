@@ -145,6 +145,7 @@ impl Heap {
             tuple_tag,
             str_tag,
             payload_off,
+            repr_off: vn_types::cell::HEADER_BYTES + std::mem::size_of::<HeapObj>(),
             disc_off,
             elems_ptr_off,
             elems_len_off,

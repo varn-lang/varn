@@ -7,21 +7,6 @@ use cranelift_frontend::FunctionBuilder;
 use vn_types::ssa::ValueId;
 use vn_types::ssa::{SsaObjectSpreadPart, SsaSpread};
 
-pub(super) fn tuple(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    values: &mut [Option<Value>],
-    elements: &[ValueId],
-) -> Result<Option<Option<Out>>, String> {
-    let h = ctx.helpers;
-    let vals: Vec<Value> = elements
-        .iter()
-        .map(|v| boxed_value(b, ctx, values, *v))
-        .collect::<Result<_, _>>()?;
-    let r = window_result(b, ctx, h.build_tuple_window, &vals)?;
-    Ok(Some(Some(Out::Boxed(r))))
-}
-
 pub(super) fn array_spread(
     b: &mut FunctionBuilder,
     ctx: &Ctx<'_>,
@@ -95,18 +80,6 @@ pub(super) fn object_rest(
         &[ectx, ot, op_, addr, n],
     )?;
     Ok(Some(Some(Out::Boxed(native(b, ectx, h)))))
-}
-
-fn window_result(
-    b: &mut FunctionBuilder,
-    ctx: &Ctx<'_>,
-    helper: usize,
-    vals: &[Value],
-) -> Result<Value, String> {
-    let ectx = exec_ctx(ctx);
-    let (addr, n) = stage(b, ctx, vals);
-    crate::clif::from_mir::exceptions::call_checked(b, ctx, helper, &[ectx, addr, n])?;
-    Ok(crate::clif::emit::load_native_result(b, ctx.helpers, ectx))
 }
 
 fn emit_array_spread(

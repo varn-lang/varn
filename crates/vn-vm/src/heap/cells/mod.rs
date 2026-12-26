@@ -8,7 +8,8 @@ mod sweep;
 mod typed;
 
 pub(crate) use mark::MarkQueue;
-pub(crate) use typed::{INLINE_ARRAY_MAX, TABLE_INLINE_MAX, UNSIZED_TABLE_ENTRIES};
+pub(crate) use typed::{TABLE_INLINE_MAX, UNSIZED_TABLE_ENTRIES};
+pub(crate) use vn_types::cell::INLINE_ARRAY_MAX;
 
 use super::obj::HeapObj;
 use blocks::{block_of, cells_span, large_layout, Block, SizeClass};

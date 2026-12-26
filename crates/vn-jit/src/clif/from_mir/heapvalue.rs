@@ -6,7 +6,8 @@ use super::super::emit::unbox_int;
 use vn_types::Literal;
 
 use super::{
-    build_object, classops, globals, heap, load_value, new_variant, pool, props, text, Ctx, Out,
+    build_object, classops, globals, heap, load_value, new_array, new_variant, pool, props, text,
+    Ctx, Out,
 };
 use vn_types::ssa::ValueId;
 
@@ -291,8 +292,11 @@ pub(super) fn emit(
         let boxed = heap::emit_build_str(b, ctx, values, parts)?;
         Out::Boxed(boxed)
     } else if let SsaOp::BuildArray { elements, storage } = op {
-        let boxed = heap::emit_build_array(b, ctx, values, elements, *storage)?;
-        Out::Boxed(boxed)
+        let shape = new_array::Shape::Array(*storage);
+        Out::Boxed(new_array::emit(b, ctx, values, elements, shape)?)
+    } else if let SsaOp::BuildTuple { elements } = op {
+        let shape = new_array::Shape::Tuple;
+        Out::Boxed(new_array::emit(b, ctx, values, elements, shape)?)
     } else if let SsaOp::BuildMap { pairs } = op {
         let boxed = heap::emit_build_map(b, ctx, values, pairs)?;
         Out::Boxed(boxed)

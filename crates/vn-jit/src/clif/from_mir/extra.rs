@@ -28,8 +28,6 @@ pub(super) fn try_emit(
         modules::load_global(b, ctx, name)
     } else if let SsaOp::StoreGlobal { name, value } = op {
         modules::store_global(b, ctx, values, name, *value)
-    } else if let SsaOp::BuildTuple { elements } = op {
-        build::tuple(b, ctx, values, elements)
     } else if let SsaOp::BuildArraySpread { elements } = op {
         build::array_spread(b, ctx, values, elements)
     } else if let SsaOp::BuildObjectSpread { parts } = op {

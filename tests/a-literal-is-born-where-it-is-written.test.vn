@@ -1,0 +1,78 @@
+import { describe, expect, it } from "std:test";
+
+class Node {
+  id: int;
+  constructor(id: int) { this.id = id; }
+}
+
+function wide(i: int): unknown[] {
+  return [i, `v${i}`, i % 2 == 0, 0.5, null];
+}
+
+function maybe(i: int): (Node | null)[] {
+  return [i % 3 == 0 ? null : new Node(i), new Node(i + 1)];
+}
+
+await describe("a literal is born where it is written", async () => {
+  await it("every element width", async () => {
+    let total = 0;
+    let real = 0.0;
+    let truths = 0;
+    let last: char = 'a';
+    for (let i = 0; i < 4000; i++) {
+      const ints = [i, i + 1, i + 2];
+      const bytes: u8[] = [(i & 255) as u8, 7 as u8];
+      const shorts: i16[] = [((i & 255) - 128) as i16];
+      const words: u32[] = [i as u32, 4294967295];
+      const longs: u64[] = [i as u64, 1 as u64];
+      const halves: f32[] = [0.5 as f32, (i & 3) as f32];
+      const reals = [0.25, 1.5];
+      const flags = [i % 2 == 0, true];
+      const chars = ['x', 'é'];
+      ints.push(i);
+      bytes.push(1 as u8);
+      total = total + ints[3] + ints.length + (bytes[0] as int) + bytes.length + (shorts[0] as int)
+        + ((words[1] as int) & 1) + (longs[1] as int);
+      real = real + (halves[0] as float) + reals[1];
+      if (flags[0]) { truths++; }
+      last = chars[1];
+    }
+    expect(total).toBe(8526640);
+    expect(real).toBe(8000.0);
+    expect(truths).toBe(2000);
+    expect(last).toBe('é');
+  });
+
+  await it("mixed, empty and large", async () => {
+    const kept: unknown[][] = [];
+    for (let i = 0; i < 3000; i++) {
+      const row = wide(i);
+      if (i % 500 == 0) { kept.push(row); }
+      const none: int[] = [];
+      none.push(i);
+      expect(none[0]).toBe(i);
+    }
+    expect(kept.length).toBe(6);
+    expect(kept[5][1]).toBe("v2500");
+    expect(kept[5][4]).toBe(null);
+    const long = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+      21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34];
+    expect(long[33]).toBe(34);
+  });
+
+  await it("references, absent or not, and tuples", async () => {
+    const kept: (Node | null)[][] = [];
+    const pairs: [str, Node][] = [];
+    for (let i = 0; i < 5000; i++) {
+      const row = maybe(i);
+      const nodes = [new Node(i), new Node(i * 2)];
+      const pair: [str, Node] = [`n${i}`, nodes[1]];
+      if (i % 1000 == 0) { kept.push(row); pairs.push(pair); }
+    }
+    expect(kept[0][0] == null).toBe(true);
+    expect(kept[1][0]?.id).toBe(1000);
+    expect(kept[4][1]?.id).toBe(4001);
+    expect(pairs[4][0]).toBe("n4000");
+    expect(pairs[4][1].id).toBe(8000);
+  });
+});

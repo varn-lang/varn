@@ -3,7 +3,7 @@ use cranelift_frontend::FunctionBuilder;
 use vn_types::register_meta::SlotKind;
 
 use super::super::super::super::native_abi::{NativeClass, NativeShape};
-use super::super::super::{heap, load_value, Ctx};
+use super::super::super::{heap, load_value, new_array, Ctx};
 use vn_types::ssa::ValueId;
 
 pub(super) fn stage_argv(
@@ -32,7 +32,13 @@ pub(super) fn stage_argv(
         }
     }
     if let Some(rest) = rest {
-        let bundled = heap::emit_build_array(b, ctx, values, &args[fixed..], rest.storage)?;
+        let bundled = new_array::emit(
+            b,
+            ctx,
+            values,
+            &args[fixed..],
+            new_array::Shape::Array(rest.storage),
+        )?;
         let (t, p) = b.ins().isplit(bundled);
         argv.push(t);
         argv.push(p);
