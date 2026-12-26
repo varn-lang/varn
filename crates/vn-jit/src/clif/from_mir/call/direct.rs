@@ -4,7 +4,7 @@ use cranelift_codegen::ir::{
 use cranelift_frontend::FunctionBuilder;
 
 use super::super::super::abi::{wrapper_returns_via_sret, wrapper_signature};
-use super::super::super::emit::call_helper_void;
+use super::super::super::emit::{call_helper_void, cold_block, following_block};
 use super::super::{store, Ctx};
 
 pub(crate) fn entry_out_slot(b: &mut FunctionBuilder) -> Value {
@@ -18,9 +18,9 @@ pub(crate) fn run_entered_or(
     entry: Value,
     out: Value,
 ) -> Result<Value, String> {
-    let entered = b.create_block();
-    let declined = b.create_block();
-    let merge = b.create_block();
+    let entered = following_block(b);
+    let declined = cold_block(b);
+    let merge = following_block(b);
     b.append_block_param(merge, types::I128);
     let taken = b.ins().icmp_imm_u(IntCC::NotEqual, entry, 0);
     b.ins().brif(taken, entered, &[], declined, &[]);

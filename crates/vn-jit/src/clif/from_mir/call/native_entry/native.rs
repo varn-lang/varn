@@ -93,18 +93,18 @@ pub(crate) fn emit(
     let epoch = b
         .ins()
         .load(types::I64, m, proto, lay.proto_epoch_off as i32);
-    let has_entry = b.ins().icmp_imm_u(IntCC::NotEqual, entry, 0);
     let sig_core = b.ins().band_imm_u(sig, !NATIVE_FRAMELESS as i64);
-    let same_sig = b.ins().icmp_imm_u(IntCC::Equal, sig_core, id as i64);
+    let other_sig = b.ins().bxor_imm_u(sig_core, id as i64);
     let baked_epoch = crate::clif::reloc::abs_value(b, vn_jit_image::AbsSym::Epoch);
-    let same_epoch = b.ins().icmp(IntCC::Equal, epoch, baked_epoch);
-    let matched = b.ins().band(same_sig, same_epoch);
-    let enter = b.ins().band(has_entry, matched);
+    let other_epoch = b.ins().bxor(epoch, baked_epoch);
+    let differs = b.ins().bor(other_sig, other_epoch);
     let entered = b.create_block();
     let rejected = cold_block(b);
-    b.ins().brif(enter, entered, &[], rejected, &[]);
+    b.ins().brif(differs, rejected, &[], entered, &[]);
 
     b.switch_to_block(rejected);
+    let has_entry = b.ins().icmp_imm_u(IntCC::NotEqual, entry, 0);
+    let same_sig = b.ins().icmp_imm_u(IntCC::Equal, other_sig, 0);
     let signature = code(b, SlowCall::SignatureMismatch);
     let stale = code(b, SlowCall::StaleEpoch);
     let missing = code(b, SlowCall::CalleeNotNative);
