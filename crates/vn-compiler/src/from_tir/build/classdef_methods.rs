@@ -117,11 +117,7 @@ impl<'m> Builder<'m> {
                 name: a.key.clone(),
                 member: av,
                 kind: vn_core::MemberDef::Accessor {
-                    kind: if a.is_getter {
-                        vn_core::AccessorKind::Get
-                    } else {
-                        vn_core::AccessorKind::Set
-                    },
+                    kind: a.kind,
                     is_static: a.is_static,
                 },
             });

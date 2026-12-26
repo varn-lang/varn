@@ -86,6 +86,34 @@ pub struct TirClassDef {
     pub field_defaults: Vec<(u16, TirExpr)>,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct InstanceMember<'a> {
+    pub func: FnId,
+    pub decorators: &'a [TirExpr],
+}
+
+impl TirClassDef {
+    pub fn instance_member(&self, name: &str) -> Option<InstanceMember<'_>> {
+        if let Some((kind, property)) = vn_core::AccessorKind::of_key(name) {
+            return self
+                .accessors
+                .iter()
+                .find(|a| !a.is_static && a.kind == kind && a.key.as_ref() == property)
+                .map(|a| InstanceMember {
+                    func: a.func,
+                    decorators: &a.decorators,
+                });
+        }
+        self.methods
+            .iter()
+            .find(|m| !m.is_static && m.key.as_ref() == name)
+            .map(|m| InstanceMember {
+                func: m.func,
+                decorators: &m.decorators,
+            })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct TirClassMember {
     pub key: Arc<str>,
@@ -100,7 +128,7 @@ pub struct TirClassMember {
 pub struct TirClassAccessor {
     pub key: Arc<str>,
     pub func: FnId,
-    pub is_getter: bool,
+    pub kind: vn_core::AccessorKind,
     pub is_static: bool,
 
     pub decorators: Vec<TirExpr>,

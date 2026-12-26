@@ -256,7 +256,7 @@ pub(super) fn emit_class_members(
                 def.accessors.push(vn_tir::TirClassAccessor {
                     key: Arc::from(key_str),
                     func: id,
-                    is_getter: true,
+                    kind: vn_core::AccessorKind::Get,
                     is_static: modifiers.is_static,
                     decorators: decos,
                 });
@@ -321,7 +321,7 @@ pub(super) fn emit_class_members(
                 def.accessors.push(vn_tir::TirClassAccessor {
                     key: Arc::from(key_str),
                     func: id,
-                    is_getter: false,
+                    kind: vn_core::AccessorKind::Set,
                     is_static: modifiers.is_static,
                     decorators: decos,
                 });

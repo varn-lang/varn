@@ -39,11 +39,7 @@ impl<'m> Builder<'m> {
             if !def.decorators.is_empty() {
                 return false;
             }
-            if def
-                .methods
-                .iter()
-                .any(|m| !m.is_static && m.key.as_ref() == CONSTRUCTOR)
-            {
+            if def.instance_member(CONSTRUCTOR).is_some() {
                 return false;
             }
             match def.parent {

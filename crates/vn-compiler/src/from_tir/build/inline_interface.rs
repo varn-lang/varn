@@ -138,10 +138,7 @@ impl<'m> Builder<'m> {
     ) -> Option<Vec<Implementor>> {
         let mut found = Vec::new();
         for def in &self.tir.class_defs {
-            let declares = def
-                .methods
-                .iter()
-                .any(|m| !m.is_static && m.key.as_ref() == name);
+            let declares = def.instance_member(name).is_some();
             let (Some(class), true) = (def.class_id, declares) else {
                 continue;
             };

@@ -194,10 +194,7 @@ impl<'m> Builder<'m> {
         {
             return None;
         }
-        let member = def
-            .methods
-            .iter()
-            .find(|m| !m.is_static && m.key.as_ref() == CONSTRUCTOR)?;
+        let member = def.instance_member(CONSTRUCTOR)?;
         if self.inlining.iter().any(|f| f.func == member.func) {
             return None;
         }

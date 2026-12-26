@@ -46,20 +46,16 @@ impl<'m> Builder<'m> {
     }
 
     pub(super) fn devirtualized_method(&self, class: ClassId, name: &str) -> Option<FnId> {
-        let def = self.class_def_of(class)?;
+        let def = self.class_def(class)?;
         if !def.decorators.is_empty() || self.is_exported_class(def) {
             return None;
         }
         let mut owner = def;
         let method = loop {
-            if let Some(m) = owner
-                .methods
-                .iter()
-                .find(|m| !m.is_static && m.key.as_ref() == name)
-            {
-                break m;
+            if let Some(member) = owner.instance_member(name) {
+                break member;
             }
-            owner = self.class_def_of(owner.parent?)?;
+            owner = self.class_def(owner.parent?)?;
             if !owner.decorators.is_empty() || self.is_exported_class(owner) {
                 return None;
             }
@@ -70,13 +66,6 @@ impl<'m> Builder<'m> {
         Some(method.func)
     }
 
-    fn class_def_of(&self, class: ClassId) -> Option<&'m TirClassDef> {
-        self.tir
-            .class_defs
-            .iter()
-            .find(|d| d.class_id == Some(class))
-    }
-
     fn is_exported_class(&self, def: &TirClassDef) -> bool {
         self.tir.exports.iter().any(|e| e.local == def.name)
     }
@@ -84,9 +73,7 @@ impl<'m> Builder<'m> {
     fn subclass_overrides(&self, class: ClassId, name: &str) -> bool {
         self.tir.class_defs.iter().any(|d| {
             d.class_id != Some(class)
-                && d.methods
-                    .iter()
-                    .any(|m| !m.is_static && m.key.as_ref() == name)
+                && d.instance_member(name).is_some()
                 && self.descends_from(d, class)
         })
     }
@@ -100,7 +87,7 @@ impl<'m> Builder<'m> {
             if p == class {
                 return true;
             }
-            cur = self.class_def_of(p).and_then(|d| d.parent);
+            cur = self.class_def(p).and_then(|d| d.parent);
         }
         false
     }
