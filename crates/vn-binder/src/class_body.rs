@@ -3,7 +3,6 @@ use rustc_hash::FxHashSet;
 use std::sync::Arc;
 use vn_core::ast::{ClassDecl, ClassMember};
 use vn_sem::bind::PendingEnrich;
-use vn_sem::symbol::SymbolKind;
 use vn_sem::types::ClassMemberInfo;
 
 impl<'r> Binder<'r> {
@@ -51,6 +50,7 @@ impl<'r> Binder<'r> {
                     key,
                     return_type,
                     body: Some(body),
+                    range,
                     ..
                 } => {
                     if return_type.is_none() {
@@ -60,7 +60,7 @@ impl<'r> Binder<'r> {
                             body: *body,
                         });
                     }
-                    self.bind_stmt(*body);
+                    self.bind_inline_function(&[], &[], None, *body, range);
                 }
                 ClassMember::Setter {
                     key,
@@ -74,16 +74,7 @@ impl<'r> Binder<'r> {
                         key: *key,
                         body: *body,
                     });
-                    self.bind_stmt(*body);
-                    let ty = param.type_ann.as_ref().map(|ann| self.resolve_type(ann));
-                    self.bind_pattern(
-                        &param.pattern,
-                        SymbolKind::Parameter,
-                        range.start.line,
-                        None,
-                        ty,
-                        param.type_ann.is_some(),
-                    );
+                    self.bind_inline_function(&[], std::slice::from_ref(param), None, *body, range);
                 }
                 ClassMember::Property {
                     init: Some(init), ..

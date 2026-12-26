@@ -276,6 +276,7 @@ impl<'r> super::super::Binder<'r> {
                     key,
                     return_type,
                     body: Some(body),
+                    range,
                     ..
                 } => {
                     let body = *body;
@@ -287,7 +288,7 @@ impl<'r> super::super::Binder<'r> {
                         });
                     }
 
-                    self.bind_stmt(body);
+                    self.bind_inline_function(&[], &[], None, body, range);
                 }
                 ClassMember::Setter {
                     key,
@@ -302,16 +303,7 @@ impl<'r> super::super::Binder<'r> {
                         key: *key,
                         body,
                     });
-                    self.bind_stmt(body);
-                    let ty = param.type_ann.as_ref().map(|ann| self.resolve_type(ann));
-                    self.bind_pattern(
-                        &param.pattern,
-                        SymbolKind::Parameter,
-                        range.start.line,
-                        None,
-                        ty,
-                        param.type_ann.is_some(),
-                    );
+                    self.bind_inline_function(&[], std::slice::from_ref(param), None, body, range);
                 }
                 ClassMember::Property {
                     init: Some(init), ..

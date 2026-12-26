@@ -1,0 +1,78 @@
+import { describe, expect, it } from "std:test";
+
+class Account {
+  mut amount: int = 0;
+  mut owner: str = "";
+
+  get doubled(): int {
+    if (this.amount > 3) {
+      const result = this.amount * 2;
+      return result;
+    } else {
+      const result = "small";
+      return result.length;
+    }
+  }
+
+  set balance(next: int) {
+    if (next > 2) {
+      const adjusted = next + 1;
+      this.amount = adjusted;
+    } else {
+      const adjusted = "low";
+      this.owner = adjusted;
+    }
+  }
+
+  set title(next: str) {
+    this.owner = next;
+  }
+}
+
+enum Level {
+  Low,
+  High;
+
+  static mut seen: int = 0;
+  static mut label: str = "";
+
+  static set count(next: int) {
+    Level.seen = next;
+  }
+
+  static set name(next: str) {
+    Level.label = next;
+  }
+
+  get repeated(): str {
+    const part = "ab";
+    return part + part;
+  }
+}
+
+await describe("the body of an accessor is its own scope", async () => {
+  await it("two setters name their parameter alike", async () => {
+    const account = new Account();
+    account.balance = 5;
+    account.title = "Ada";
+    expect(account.amount).toBe(6);
+    expect(account.owner).toBe("Ada");
+  });
+
+  await it("branches of an accessor declare the same name with different types", async () => {
+    const account = new Account();
+    account.balance = 1;
+    expect(account.owner).toBe("low");
+    expect(account.doubled).toBe(5);
+    account.balance = 9;
+    expect(account.doubled).toBe(20);
+  });
+
+  await it("an enum has the same scopes", async () => {
+    Level.count = 4;
+    Level.name = "x";
+    expect(Level.seen).toBe(4);
+    expect(Level.label).toBe("x");
+    expect(Level.Low.repeated).toBe("abab");
+  });
+});
