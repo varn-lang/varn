@@ -1,7 +1,8 @@
 use super::context::{Builder, Result};
 use crate::ssa::ir::Value;
+use std::sync::Arc;
 use vn_tir::inlinable::CallSite;
-use vn_tir::{BackendTy, ClassId, FnId, TirArg, TirClassDef, TirExpr};
+use vn_tir::{BackendTy, ClassId, EnumId, FnId, TirArg, TirClassDef, TirExpr};
 
 impl<'m> Builder<'m> {
     pub(super) fn try_inline_method_call(
@@ -33,16 +34,31 @@ impl<'m> Builder<'m> {
         args: &[TirArg],
         site: CallSite,
     ) -> Option<FnId> {
-        let BackendTy::Class(class, _) = recv.ty else {
-            return None;
-        };
         if self.mode == crate::from_tir::CompileMode::Debuggable || self.inlining.len() >= 4 {
             return None;
         }
-        let func = self.devirtualized_method(class, name)?;
+        let func = if let BackendTy::Class(class, _) = recv.ty {
+            self.devirtualized_method(class, name)?
+        } else {
+            self.enum_method(recv.ty.enum_id()?, name)?
+        };
         (!self.inlining.iter().any(|frame| frame.func == func)
             && self.method_inlinable(func, args, site))
         .then_some(func)
+    }
+
+    fn enum_method(&self, id: EnumId, name: &str) -> Option<FnId> {
+        let Some(def) = self.tir.class_defs.iter().find(|d| d.enum_id == Some(id)) else {
+            let borrowed = (id, Arc::from(name));
+            return self.tir.enum_fast_paths.get(&borrowed).copied();
+        };
+        let method = def.instance_member(name)?;
+        let settled = method.decorators.is_empty()
+            && self
+                .tir
+                .function(method.func)
+                .is_some_and(|f| f.type_args_param.is_none());
+        settled.then_some(method.func)
     }
 
     pub(super) fn devirtualized_method(&self, class: ClassId, name: &str) -> Option<FnId> {

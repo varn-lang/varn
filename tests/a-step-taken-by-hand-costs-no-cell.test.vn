@@ -1,0 +1,266 @@
+import { describe, it, expect } from "std:test";
+import { judge, Verdict } from "./helpers/verdicts.vn";
+
+class Box {
+    value: int;
+    constructor(value: int) {
+        this.value = value;
+    }
+}
+
+function* upTo(end: int): Generator<int> {
+    for(let i = 0; i < end; i = i + 1) {
+        yield i;
+    }
+}
+
+function* maybe(end: int): Generator<int?> {
+    for(let i = 0; i < end; i = i + 1) {
+        yield i % 2 == 0 ? null : i;
+    }
+}
+
+function* boxes(end: int): Generator<Box> {
+    for(let i = 0; i < end; i = i + 1) {
+        yield new Box(i);
+    }
+}
+
+function* failsAt(limit: int): Generator<int> {
+    let i = 0;
+    while(true) {
+        if(i == limit) {
+            throw new RangeError(`stopped at ${i}`);
+        }
+        yield i;
+        i = i + 1;
+    }
+}
+
+function* repeated<T>(value: T, times: int): Generator<T> {
+    for(let i = 0; i < times; i = i + 1) {
+        yield value;
+    }
+}
+
+class Counting implements Iterator<int> {
+    mut at: int = 0;
+    end: int;
+    constructor(end: int) {
+        this.end = end;
+    }
+    next(): Step<int> {
+        if(this.at == this.end) {
+            return Step.Done;
+        }
+        this.at = this.at + 1;
+        return Step.Item(this.at - 1);
+    }
+}
+
+function byUnwrap(count: int): int {
+    const cursor = upTo(count).iter();
+    let sum = 0;
+    for(let i = 0; i < count; i = i + 1) {
+        sum = sum + cursor.next().unwrap();
+    }
+    return sum;
+}
+
+function byDone(count: int): int {
+    const cursor = upTo(count).iter();
+    let sum = 0;
+    while(true) {
+        const step = cursor.next();
+        if(step.isDone()) {
+            break;
+        }
+        sum = sum + step.unwrap();
+    }
+    return sum;
+}
+
+function byMatch(count: int): int {
+    const cursor = upTo(count).iter();
+    let sum = 0;
+    let open = true;
+    while(open) {
+        match (cursor.next()) {
+            Item(value) => {
+                sum = sum + value;
+            },
+            Done => {
+                open = false;
+            },
+        };
+    }
+    return sum;
+}
+
+function carried(count: int): int {
+    const cursor = upTo(count).iter();
+    let sum = 0;
+    let step = cursor.next();
+    while(!step.isDone()) {
+        sum = sum + step.unwrap();
+        step = cursor.next();
+    }
+    return sum;
+}
+
+function through(source: Iterator<int>): int {
+    let sum = 0;
+    let step = source.next();
+    while(!step.isDone()) {
+        sum = sum + step.unwrap();
+        step = source.next();
+    }
+    return sum;
+}
+
+function firstOf<T>(source: Generator<T>): T {
+    return source.iter().next().unwrap();
+}
+
+function kept(count: int): Step<int>[] {
+    const cursor = upTo(count).iter();
+    const all: Step<int>[] = [];
+    for(let i = 0; i <= count; i = i + 1) {
+        all.push(cursor.next());
+    }
+    return all;
+}
+
+function failure(run: () => unknown): str {
+    try {
+        run();
+    } catch(error) {
+        return error is Error ? `${error.name}: ${error.message}`: "not an error";
+    }
+    return "";
+}
+
+function calls(run: () => unknown, name: str): int {
+    try {
+        run();
+    } catch(error) {
+        if(error is Error) {
+            return error.stack.split("\n").filter((line) => line.includes(name)).length;
+        }
+    }
+    return 0;
+}
+
+await describe("a step taken by hand costs no cell", async () => {
+    await it("adds the same in every form", async () => {
+        const total = 4999 * 5000 / 2;
+        for(let i = 0; i < 20; i = i + 1) {
+            expect(byUnwrap(5000)).toBe(total);
+            expect(byDone(5000)).toBe(total);
+            expect(byMatch(5000)).toBe(total);
+            expect(carried(5000)).toBe(total);
+            expect(through(new Counting(5000))).toBe(total);
+        }
+    });
+
+    await it("tells a null item from the end", async () => {
+        const cursor = maybe(5000).iter();
+        let nulls = 0;
+        let sum = 0;
+        while(true) {
+            const step = cursor.next();
+            if(step.isDone()) {
+                break;
+            }
+            const value = step.unwrap();
+            if(value == null) {
+                nulls = nulls + 1;
+            } else {
+                sum = sum + value;
+            }
+        }
+        expect(nulls).toBe(2500);
+        expect(sum).toBe(2500 * 2500);
+        expect(cursor.next().isDone()).toBe(true);
+    });
+
+    await it("hands over references and open types", async () => {
+        const cursor = boxes(3000).iter();
+        let sum = 0;
+        for(let i = 0; i < 3000; i = i + 1) {
+            sum = sum + cursor.next().unwrap().value;
+        }
+        expect(sum).toBe(2999 * 3000 / 2);
+        expect(firstOf(repeated("a", 2))).toBe("a");
+        expect(firstOf(repeated(1.5, 2))).toBe(1.5);
+        expect(firstOf(repeated<int?>(null, 2)) == null).toBe(true);
+    });
+
+    await it("a step that is kept is a whole value", async () => {
+        const all = kept(300);
+        expect(all.length).toBe(301);
+        expect(all[299].unwrap()).toBe(299);
+        expect(all[300].isDone()).toBe(true);
+        expect(all[300] == Step.Done).toBe(true);
+        expect(all[7] is Step<int>).toBe(true);
+    });
+
+    await it("fails where the body fails, and is done afterwards", async () => {
+        for(const limit of [0, 1, 700]) {
+            const cursor = failsAt(limit).iter();
+            const run = () => {
+                while(true) {
+                    cursor.next().unwrap();
+                }
+            };
+            expect(failure(run)).toBe(`RangeError: stopped at ${limit}`);
+            expect(cursor.next().isDone()).toBe(true);
+        }
+    });
+
+    await it("a closed cursor has no more steps", async () => {
+        const cursor = upTo(10).iter();
+        expect(cursor.next().unwrap()).toBe(0);
+        cursor.close();
+        expect(cursor.next().isDone()).toBe(true);
+        expect(failure(() => cursor.next().unwrap())).toBe("Error: called unwrap on Done");
+        expect(calls(() => cursor.next().unwrap(), "Step.unwrap")).toBe(1);
+    });
+});
+
+await describe("a short method of an imported enum runs in place", async () => {
+    await it("answers for every variant", async () => {
+        let accepted = 0;
+        let known = 0;
+        let chosen = 0;
+        for(let i = -1000; i <= 1000; i = i + 1) {
+            const verdict = judge(i);
+            if(verdict.accepted()) {
+                accepted = accepted + verdict.take();
+            }
+            if(verdict.known) {
+                known = known + 1;
+                chosen = chosen + verdict.choose(1, -1);
+            }
+        }
+        expect(accepted).toBe(500500);
+        expect(known).toBe(2000);
+        expect(chosen).toBe(0);
+        expect(judge(3).text()).toBe("accepted 3");
+        expect(judge(0).text()).toBe("unknown");
+    });
+
+    await it("throws as the method itself does", async () => {
+        expect(failure(() => judge(-4).take())).toBe("RangeError: rejected: below -4");
+        expect(failure(() => judge(0).take())).toBe("Error: nothing is known");
+        expect(failure(() => judge(0).choose(5, 6))).toBe("Error: neither 5 nor 6");
+        expect(calls(() => judge(0).take(), "Verdict.take")).toBe(1);
+    });
+
+    await it("takes a value of another type", async () => {
+        const held: Verdict<str> = Verdict.Accepted("text");
+        expect(held.take().length).toBe(4);
+        const empty: Verdict<int?> = Verdict.Accepted(null);
+        expect(empty.take() == null).toBe(true);
+    });
+});

@@ -36,6 +36,13 @@ impl<'a> FnEmitter<'a> {
         {
             return lowered;
         }
+        if let BackendTy::GeneratorCursor(element) = recv.ty
+            && name.as_ref() == vn_core::MemberKey::IterNext.name()
+            && targs.is_empty()
+            && let Some(step) = self.generator_step(recv.clone(), element, ty, span)
+        {
+            return step;
+        }
         let spreadable = targs
             .iter()
             .all(|a| matches!(a, TirArg::Expr(_) | TirArg::Spread(_)));

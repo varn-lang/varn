@@ -1,0 +1,58 @@
+export enum Verdict<out T> {
+    Accepted(value: T),
+    Rejected(reason: str),
+    Unknown;
+
+    accepted(): bool {
+        return match (this) {
+            Accepted(_) => true,
+            Rejected(_) => false,
+            Unknown => false,
+        };
+    }
+
+    get known(): bool {
+        return match (this) {
+            Accepted(_) => true,
+            Rejected(_) => true,
+            Unknown => false,
+        };
+    }
+
+    take(): T {
+        return match (this) {
+            Accepted(value) => value,
+            Rejected(reason) => {
+                throw new RangeError(`rejected: ${reason}`);
+            },
+            Unknown => {
+                throw new Error("nothing is known");
+            },
+        };
+    }
+
+    choose(yes: int, no: int): int {
+        return match (this) {
+            Accepted(_) => yes,
+            Rejected(_) => no,
+            Unknown => {
+                throw new Error(`neither ${yes} nor ${no}`);
+            },
+        };
+    }
+
+    text(): str {
+        return match (this) {
+            Accepted(value) => `accepted ${value}`,
+            Rejected(reason) => `rejected ${reason}`,
+            Unknown => "unknown",
+        };
+    }
+}
+
+export function judge(n: int): Verdict<int> {
+    if(n < 0) {
+        return Verdict.Rejected(`below ${n}`);
+    }
+    return n == 0 ? Verdict.Unknown : Verdict.Accepted(n);
+}

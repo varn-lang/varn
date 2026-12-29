@@ -1,4 +1,5 @@
 use super::context::FnEmitter;
+use super::enum_variant::make_variant;
 use super::finally_splice;
 use super::small_utils::bool_lit;
 use super::stmt_for_of::local_var;
@@ -7,7 +8,7 @@ use vn_core::ast::{Pattern, StmtId};
 use vn_core::MemberKey;
 use vn_sem::types::Type;
 use vn_tir::{
-    BackendTy, DynReason, LocalId, Resolution, Span, TirExpr, TirExprKind, TirStmt, TirUnOp,
+    BackendTy, DynReason, LocalId, Resolution, Span, TirArg, TirExpr, TirExprKind, TirStmt, TirUnOp,
 };
 
 pub(super) struct Protocol {
@@ -25,40 +26,45 @@ fn break_if(finished: TirExpr) -> TirStmt {
     }
 }
 
+struct Resumed {
+    finished: TirExpr,
+    value: TirExpr,
+}
+
 struct StepParts {
     finished: TirExpr,
     value: TirExpr,
 }
 
 impl FnEmitter<'_> {
-    fn protocol_call(&mut self, it: TirExpr, member: MemberKey, ty: BackendTy) -> TirExpr {
-        self.member_call(
-            it,
-            Arc::from(member.name()),
-            vec![],
-            ty,
-            None,
-            None,
-            Span::EMPTY,
-        )
+    fn protocol_call(
+        &mut self,
+        it: TirExpr,
+        member: MemberKey,
+        ty: BackendTy,
+        span: Span,
+    ) -> TirExpr {
+        self.member_call(it, Arc::from(member.name()), vec![], ty, None, None, span)
     }
 
-    fn pull_unboxed(
+    fn resume(
         &mut self,
         it: TirExpr,
         element: vn_tir::TyId,
-        loop_body: &mut Vec<TirStmt>,
-    ) -> TirExpr {
+        span: Span,
+        out: &mut Vec<TirStmt>,
+    ) -> Resumed {
         let element = self.tt.get(element);
         let pulled_ty = BackendTy::Nullable(self.tt.intern(element.non_nullable(self.tt)));
-        let pulled_call = self.protocol_call(it.clone(), MemberKey::GeneratorResume, pulled_ty);
+        let pulled_call =
+            self.protocol_call(it.clone(), MemberKey::GeneratorResume, pulled_ty, span);
         let pulled = self.fresh_local(pulled_ty);
-        loop_body.push(TirStmt::Let {
+        out.push(TirStmt::Let {
             local: pulled,
             ty: pulled_ty,
             init: Some(pulled_call),
         });
-        let finished = self.protocol_call(it, MemberKey::GeneratorDone, BackendTy::Bool);
+        let finished = self.protocol_call(it, MemberKey::GeneratorDone, BackendTy::Bool, span);
         let maybe_finished = TirExpr {
             kind: TirExprKind::Unary {
                 op: TirUnOp::IsNull,
@@ -66,14 +72,59 @@ impl FnEmitter<'_> {
             },
             ty: BackendTy::Bool,
             res: Resolution::None,
-            span: Span::EMPTY,
+            span,
         };
-        loop_body.push(TirStmt::If {
-            cond: maybe_finished,
-            then_body: vec![break_if(finished)],
-            else_body: vec![],
-        });
-        self.cast_to(local_var(pulled, pulled_ty), element)
+        Resumed {
+            finished: TirExpr {
+                kind: TirExprKind::Select {
+                    cond: Box::new(maybe_finished),
+                    then_val: Box::new(finished),
+                    else_val: Box::new(bool_lit(false)),
+                },
+                ty: BackendTy::Bool,
+                res: Resolution::None,
+                span,
+            },
+            value: self.cast_to(local_var(pulled, pulled_ty), element),
+        }
+    }
+
+    pub(super) fn generator_step(
+        &mut self,
+        it: TirExpr,
+        element: vn_tir::TyId,
+        ty: BackendTy,
+        span: Span,
+    ) -> Option<TirExpr> {
+        let enum_id = ty.enum_id()?;
+        let sum = vn_core::CoreSum::Step;
+        let info = self.m.enums.get(enum_id.0 as usize)?;
+        let tag = |name: &str| Some(info.variants.iter().find(|v| v.name.as_ref() == name)?.tag);
+        let (done, item) = (tag(sum.failure_variant())?, tag(sum.success_variant())?);
+        self.m.built_enums.borrow_mut().insert(enum_id.0);
+
+        let mark = self.pending.len();
+        let it = self.pin(it);
+        let mut stmts = Vec::new();
+        let Resumed { finished, value } = self.resume(it, element, span, &mut stmts);
+        self.pending.extend(stmts);
+        let step = TirExpr {
+            kind: TirExprKind::Select {
+                cond: Box::new(finished),
+                then_val: Box::new(make_variant(enum_id, done, vec![], ty, span)),
+                else_val: Box::new(make_variant(
+                    enum_id,
+                    item,
+                    vec![TirArg::Expr(value)],
+                    ty,
+                    span,
+                )),
+            },
+            ty,
+            res: Resolution::None,
+            span,
+        };
+        Some(self.sealed_since(mark, step))
     }
 
     fn step_parts(&mut self, step: &TirExpr, step_ty: BackendTy) -> StepParts {
@@ -253,7 +304,10 @@ impl FnEmitter<'_> {
         let mut loop_body = std::mem::take(&mut self.pending);
         let value = match it_ty {
             BackendTy::GeneratorCursor(element) => {
-                self.pull_unboxed(local_var(it, it_ty), element, &mut loop_body)
+                let Resumed { finished, value } =
+                    self.resume(local_var(it, it_ty), element, Span::EMPTY, &mut loop_body);
+                loop_body.push(break_if(finished));
+                value
             }
             BackendTy::Literal(_)
             | BackendTy::Unique(..)
@@ -281,8 +335,12 @@ impl FnEmitter<'_> {
             | BackendTy::Void
             | BackendTy::Never
             | BackendTy::Dynamic(_) => {
-                let mut next_call =
-                    self.protocol_call(local_var(it, it_ty), MemberKey::IterNext, next_ty);
+                let mut next_call = self.protocol_call(
+                    local_var(it, it_ty),
+                    MemberKey::IterNext,
+                    next_ty,
+                    Span::EMPTY,
+                );
                 if plan.is_await {
                     next_call = TirExpr {
                         kind: TirExprKind::Await {

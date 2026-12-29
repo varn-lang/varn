@@ -7,6 +7,7 @@ use crate::{
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 mod extractor;
+mod fast_path;
 pub use extractor::*;
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -17,8 +18,18 @@ pub struct InlinePackage {
     pub types: PortableTable,
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct EnumMethod {
+    pub name: Arc<str>,
+    pub function: TirFunction,
+    pub types: PortableTable,
+}
+
+pub type ExportedEnums = Vec<(Arc<str>, Vec<Arc<EnumMethod>>)>;
+
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ModuleTemplates {
+    pub enums: ExportedEnums,
     pub exports: Vec<(Arc<str>, Arc<InlinePackage>)>,
     pub constants: Vec<(Arc<str>, TirExpr)>,
     pub inert: bool,
@@ -30,6 +41,14 @@ impl ModuleTemplates {
             .iter()
             .find(|(name, _)| name.as_ref() == export)
             .map(|(_, literal)| literal)
+    }
+
+    pub fn enum_method(&self, declared: &str, method: &str) -> Option<&Arc<EnumMethod>> {
+        let (_, methods) = self
+            .enums
+            .iter()
+            .find(|(name, _)| name.as_ref() == declared)?;
+        methods.iter().find(|m| m.name.as_ref() == method)
     }
 
     pub fn package(&self, export: &str) -> Option<&Arc<InlinePackage>> {

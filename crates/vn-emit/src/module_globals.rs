@@ -156,6 +156,24 @@ pub(super) struct GlobalSlots {
     pub(super) enum_objects: FxHashMap<u32, EnumId>,
 }
 
+pub(super) fn variant_binding(
+    types: &mut TyTable,
+    enum_id: EnumId,
+    variant: &vn_tir::VariantInfo,
+) -> (Arc<str>, BackendTy) {
+    let built = BackendTy::enumeration(enum_id);
+    let held = if variant.payload.is_empty() {
+        built
+    } else {
+        BackendTy::Fn(types.intern_signature(vn_tir::Signature {
+            params: variant.payload.clone(),
+            return_ty: built,
+            has_rest: false,
+        }))
+    };
+    (vn_tir::variant_global(enum_id, &variant.name), held)
+}
+
 pub(super) fn imported_variants(
     enums: &[EnumInfo],
     slots: &FxHashMap<Arc<str>, u32>,
@@ -317,16 +335,7 @@ pub(super) fn assign_global_slots(
             continue;
         };
         for variant in &info.variants {
-            let global = vn_tir::variant_global(enum_id, &variant.name);
-            let held = if variant.payload.is_empty() {
-                BackendTy::enumeration(EnumId(id as u32))
-            } else {
-                BackendTy::Fn(types.intern_signature(vn_tir::Signature {
-                    params: variant.payload.clone(),
-                    return_ty: BackendTy::enumeration(EnumId(id as u32)),
-                    has_rest: false,
-                }))
-            };
+            let (global, held) = variant_binding(types, enum_id, variant);
             global_slots.insert(global, globals.len() as u32);
             globals.push(held);
         }

@@ -15,6 +15,7 @@ mod promote_captured;
 pub mod redundant_guards;
 pub mod text_accumulators;
 pub mod thread_branches;
+pub mod thread_variants;
 
 use crate::ssa::ir::SsaFunc;
 
@@ -50,6 +51,8 @@ pub fn optimize(func: &mut SsaFunc, homes: Homes) -> Result<(), crate::OptError>
         changed |= thread_branches::run(func);
 
         changed |= cfg::simplify_and_compact(func)?;
+
+        changed |= thread_variants::run(func);
 
         if homes == Homes::OnlyShared {
             changed |= promote_captured::run(func);

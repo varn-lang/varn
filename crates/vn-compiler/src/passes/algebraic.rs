@@ -1,6 +1,7 @@
 use rustc_hash::FxHashMap;
 use vn_core::intrinsic_ops::math::MathOp;
 use vn_tir::BackendTy;
+use vn_types::register_meta::SlotKind;
 use vn_types::ssa::{SsaBinOp, SsaOp};
 
 use crate::ssa::ir::{const_ty, Inst, SsaFunc, Value};
@@ -8,6 +9,7 @@ use crate::ssa::ir::{const_ty, Inst, SsaFunc, Value};
 pub fn run(func: &mut SsaFunc) -> bool {
     let mut int_const: FxHashMap<Value, i64> = FxHashMap::default();
     let mut float_const: FxHashMap<Value, f64> = FxHashMap::default();
+    let mut boxed: FxHashMap<Value, Value> = FxHashMap::default();
     for block in &func.blocks {
         for inst in &block.insts {
             match (inst.dest, &inst.kind) {
@@ -16,6 +18,9 @@ pub fn run(func: &mut SsaFunc) -> bool {
                 }
                 (Some(d), SsaOp::ConstFloat(f)) => {
                     float_const.insert(d, *f);
+                }
+                (Some(d), SsaOp::Cast { operand }) if func.slot_of(d) == SlotKind::Dynamic => {
+                    boxed.insert(d, *operand);
                 }
                 _ => {}
             }
@@ -29,7 +34,8 @@ pub fn run(func: &mut SsaFunc) -> bool {
     for (b, block) in func.blocks.iter().enumerate() {
         for (i, inst) in block.insts.iter().enumerate() {
             let simpler = simplify(inst, &int_const, &float_const)
-                .or_else(|| power_operator(func, &inst.kind));
+                .or_else(|| power_operator(func, &inst.kind))
+                .or_else(|| unboxed_again(&inst.kind, &boxed));
             match simpler {
                 Some(Simplified::Use(v)) => {
                     if let Some(dest) = inst.dest
@@ -67,6 +73,13 @@ enum Simplified {
     Const(SsaOp),
 
     Op(SsaOp),
+}
+
+fn unboxed_again(kind: &SsaOp, boxed: &FxHashMap<Value, Value>) -> Option<Simplified> {
+    let SsaOp::Cast { operand } = kind else {
+        return None;
+    };
+    boxed.get(operand).copied().map(Simplified::Use)
 }
 
 fn power_operator(func: &SsaFunc, kind: &SsaOp) -> Option<Simplified> {

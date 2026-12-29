@@ -41,6 +41,7 @@ pub fn extract(module: &TirModule) -> ModuleTemplates {
         }
     }
     ModuleTemplates {
+        enums: fast_path::extract(module),
         exports,
         constants: exported_constants,
         inert: is_inert(module),

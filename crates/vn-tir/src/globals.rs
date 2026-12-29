@@ -1,7 +1,7 @@
 use crate::module::{TirClassDef, TirModule};
 use crate::walk::visit_stmts;
 use crate::{Resolution, TirExpr, TirExprKind, TirStmt};
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(crate) fn assigned_global(e: &TirExpr) -> Option<u32> {
     if let TirExprKind::Assign { target, .. } = &e.kind
@@ -54,4 +54,21 @@ fn class_slots(module: &TirModule, def: &TirClassDef) -> Vec<u32> {
         .filter_map(|name| module.global_names.iter().position(|n| *n == name))
         .map(|slot| slot as u32)
         .collect()
+}
+
+pub fn unit_variants(module: &TirModule) -> FxHashMap<u32, i64> {
+    let slots: FxHashMap<&str, u32> = (module.global_names.iter())
+        .map(|name| name.as_ref())
+        .zip(0u32..)
+        .collect();
+    let mut units = FxHashMap::default();
+    for (id, info) in (0u32..).zip(&module.enums) {
+        for variant in info.variants.iter().filter(|v| v.payload.is_empty()) {
+            let global = crate::variant_global(crate::EnumId(id), &variant.name);
+            if let Some(&slot) = slots.get(global.as_ref()) {
+                units.insert(slot, variant.tag);
+            }
+        }
+    }
+    units
 }

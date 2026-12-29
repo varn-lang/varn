@@ -206,6 +206,8 @@ pub struct TirModule {
 
     pub class_defs: Vec<TirClassDef>,
     pub top_level: TirFunction,
+
+    pub enum_fast_paths: std::collections::BTreeMap<(EnumId, Arc<str>), FnId>,
 }
 
 impl TirModule {

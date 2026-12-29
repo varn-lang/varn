@@ -113,7 +113,21 @@ impl<'m> Builder<'m> {
         b
     }
 
+    fn runs_a_fast_path(&self) -> bool {
+        self.inlining
+            .last()
+            .is_some_and(|frame| self.is_fast_path(frame.func))
+    }
+
+    fn is_fast_path(&self, func: vn_tir::FnId) -> bool {
+        self.tir.enum_fast_paths.values().any(|&at| at == func)
+    }
+
     pub(super) fn push_inline(&mut self, frame: InlineFrame) {
+        if self.is_fast_path(frame.func) {
+            self.inlining.push(frame);
+            return;
+        }
         let function = self
             .tir
             .function(frame.func)
@@ -129,6 +143,9 @@ impl<'m> Builder<'m> {
     }
 
     pub(super) fn pop_inline(&mut self) -> Option<InlineFrame> {
+        if self.runs_a_fast_path() {
+            return self.inlining.pop();
+        }
         if let Some(scope) = self.inline_scope_stack.pop() {
             self.cur_line = self.inline_scopes[scope as usize - 1].call_line;
         }
@@ -144,7 +161,9 @@ impl<'m> Builder<'m> {
     }
 
     pub(super) fn set_line_at(&mut self, offset: u32) {
-        self.cur_line = self.line_of(offset);
+        if !self.runs_a_fast_path() {
+            self.cur_line = self.line_of(offset);
+        }
     }
 
     pub(super) fn loop_body_pinned(&self, body: &[TirStmt]) -> Vec<SsaVar> {

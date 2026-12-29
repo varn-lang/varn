@@ -3,6 +3,7 @@ mod class_members;
 mod classes;
 mod decl_classify;
 mod decorators;
+mod enum_links;
 mod enum_sigs;
 mod enums;
 mod extensions;
@@ -128,8 +129,10 @@ pub fn emit_module(
 
     let source_dir = module_dir(program.filename.as_ref());
     let constructed = std::cell::RefCell::new(std::collections::BTreeSet::new());
+    let built_enums = std::cell::RefCell::new(std::collections::BTreeSet::new());
     let ctx = ModuleCtx {
         constructed: &constructed,
+        built_enums: &built_enums,
         names: &names,
         classes: &classes,
         enums: &enums,
@@ -275,9 +278,11 @@ pub fn emit_module(
         rebound_globals: Default::default(),
         class_defs,
         top_level,
+        enum_fast_paths: Default::default(),
     };
     struct_links::export_declared(&mut module);
     struct_links::link_constructed(&mut module, constructed.into_inner(), &declared);
+    enum_links::link_built(&mut module, built_enums.into_inner());
     module_locals::promote(&mut module, program, ast_arena, interner);
     module.rebound_globals = Arc::new(vn_tir::globals::rebound_globals(&module));
     module

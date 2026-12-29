@@ -125,6 +125,7 @@ fn build_inner(
         call_shapes: b.call_shapes,
         plain_enums: std::sync::Arc::new(tir.types.plain_enum_ids()),
         rebound_globals: tir.rebound_globals.clone(),
+        unit_variants: scope.unit_variants.clone(),
     })
 }
 
@@ -132,6 +133,7 @@ pub fn build_module(tir: &TirModule, lines: &[u32]) -> Result<Vec<SsaFunc>> {
     let scope = ModuleScope {
         tir,
         values: FunctionValues::of(tir),
+        unit_variants: std::sync::Arc::new(vn_tir::globals::unit_variants(tir)),
         lines,
         mode: CompileMode::Optimized,
     };

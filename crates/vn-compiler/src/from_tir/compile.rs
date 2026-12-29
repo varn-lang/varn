@@ -23,6 +23,7 @@ pub enum CompileMode {
 pub(crate) struct ModuleScope<'m> {
     pub tir: &'m TirModule,
     pub values: FunctionValues,
+    pub unit_variants: Arc<rustc_hash::FxHashMap<u32, i64>>,
     pub lines: &'m [u32],
     pub mode: CompileMode,
 }
@@ -232,6 +233,7 @@ pub fn compile_module(
     let scope = ModuleScope {
         tir,
         values: FunctionValues::of(tir),
+        unit_variants: Arc::new(vn_tir::globals::unit_variants(tir)),
         lines: &lines,
         mode,
     };

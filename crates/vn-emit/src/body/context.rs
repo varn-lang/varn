@@ -21,6 +21,7 @@ pub(crate) struct ModuleCtx<'a> {
     pub names: &'a NameIndex,
     pub classes: &'a [ClassInfo],
     pub constructed: &'a std::cell::RefCell<std::collections::BTreeSet<u32>>,
+    pub built_enums: &'a std::cell::RefCell<std::collections::BTreeSet<u32>>,
     pub enums: &'a [EnumInfo],
 
     pub globals: &'a FxHashMap<Arc<str>, u32>,

@@ -24,6 +24,8 @@ pub struct SsaFunc {
     pub plain_enums: std::sync::Arc<rustc_hash::FxHashSet<u32>>,
 
     pub rebound_globals: std::sync::Arc<rustc_hash::FxHashSet<u32>>,
+
+    pub unit_variants: std::sync::Arc<rustc_hash::FxHashMap<u32, i64>>,
 }
 
 impl SsaFunc {

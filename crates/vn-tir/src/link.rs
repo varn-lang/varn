@@ -1,10 +1,11 @@
 use crate::package::{inlined_name, stmt_types, InlinePackage, ModuleTemplates};
 use crate::walk::stmts_mut;
 use crate::{
-    BackendTy, FnId, Resolution, SigId, Signature, Span, TirExpr, TirExprKind, TirFunction,
+    BackendTy, EnumId, FnId, Resolution, SigId, Signature, Span, TirExpr, TirExprKind, TirFunction,
     TirImportKind, TirModule, TyTable,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 pub trait TemplateSource {
@@ -113,7 +114,83 @@ fn remap(to: &mut TyTable, from: &TyTable, ty: &mut BackendTy) -> bool {
     }
 }
 
+fn called_enum_methods(module: &mut TirModule) -> BTreeSet<(EnumId, Arc<str>)> {
+    let mut called = BTreeSet::new();
+    let mut note = |expr: &mut TirExpr| {
+        if let TirExprKind::MethodCall { recv, name, .. } = &expr.kind
+            && let Resolution::VtableSlot(_) = expr.res
+            && let Some(id) = recv.ty.enum_id()
+        {
+            called.insert((id, name.clone()));
+        }
+    };
+    for function in &mut module.functions {
+        crate::walk::function_exprs_mut(function, &mut note);
+    }
+    crate::walk::function_exprs_mut(&mut module.top_level, &mut note);
+    for def in &mut module.class_defs {
+        crate::walk::class_def_exprs_mut(def, &mut note);
+    }
+    called
+}
+
+fn link_enum_methods(module: &mut TirModule, source: &dyn TemplateSource) {
+    for (id, name) in called_enum_methods(module) {
+        let Some(info) = module.enum_info(id) else {
+            continue;
+        };
+        let Some(origin) = info.origin.clone() else {
+            continue;
+        };
+        let Some(method) = source
+            .templates(&origin)
+            .and_then(|templates| templates.enum_method(&info.name, &name).cloned())
+        else {
+            continue;
+        };
+        let from = TyTable::from_portable(method.types.clone());
+        let mut function = method.function.clone();
+        let types = &mut module.types;
+        let mut ok = true;
+        let mut settle = |ty: &mut BackendTy| {
+            if ty.enum_id().is_some() {
+                *ty = BackendTy::enumeration(id);
+            } else {
+                ok &= remap(types, &from, ty);
+            }
+        };
+        function
+            .params
+            .iter_mut()
+            .chain(&mut function.locals)
+            .for_each(&mut settle);
+        settle(&mut function.return_ty);
+        stmt_types(&mut function.body, &mut settle);
+        stmts_mut(&mut function.body, &mut |expr| {
+            settle(&mut expr.ty);
+            if let Resolution::EnumVariant { enum_id, .. } = &mut expr.res {
+                *enum_id = id;
+            }
+            if let TirExprKind::Seq { stmts, .. } = &mut expr.kind {
+                stmt_types(stmts, &mut settle);
+            }
+        });
+        if !ok {
+            continue;
+        }
+        function.sig = module.types.intern_signature(Signature {
+            params: function.params.clone(),
+            return_ty: function.return_ty,
+            has_rest: false,
+        });
+        let at = FnId(module.functions.len() as u32);
+        module.functions.push(function);
+        module.enum_fast_paths.insert((id, name), at);
+    }
+}
+
 pub fn link(module: &mut TirModule, source: &dyn TemplateSource) {
+    link_enum_methods(module, source);
     let mut linked: FxHashMap<u32, Arc<InlinePackage>> = FxHashMap::default();
     let mut constants: FxHashMap<u32, TirExpr> = FxHashMap::default();
     let mut inert_imports: Vec<usize> = Vec::new();

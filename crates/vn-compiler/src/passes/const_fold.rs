@@ -19,7 +19,7 @@ pub fn run(func: &mut SsaFunc) -> bool {
                     continue;
                 }
 
-                if let Some(tag) = known_tag(&inst.kind, &tags) {
+                if let Some(tag) = known_tag(func, &inst.kind, &tags) {
                     tags.insert(dest, tag);
                     continue;
                 }
@@ -73,21 +73,24 @@ pub fn run(func: &mut SsaFunc) -> bool {
     changed
 }
 
-fn known_tag(kind: &SsaOp, tags: &FxHashMap<Value, i64>) -> Option<i64> {
+pub(super) fn known_tag(func: &SsaFunc, kind: &SsaOp, tags: &FxHashMap<Value, i64>) -> Option<i64> {
+    if let SsaOp::LoadGlobalIdx(slot) = kind {
+        return func.unit_variants.get(slot).copied();
+    }
     if let SsaOp::NewVariant { tag, .. } = kind {
         return Some(*tag);
     }
     tags.get(&super::escape::same_cell(kind)?).copied()
 }
 
-fn fold_tag(kind: &SsaOp, tags: &FxHashMap<Value, i64>) -> Option<SsaOp> {
+pub(super) fn fold_tag(kind: &SsaOp, tags: &FxHashMap<Value, i64>) -> Option<SsaOp> {
     let SsaOp::GetEnumTag { operand } = kind else {
         return None;
     };
     tags.get(operand).copied().map(SsaOp::ConstInt)
 }
 
-fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp> {
+pub(super) fn fold_inst(kind: &SsaOp, const_map: &FxHashMap<Value, SsaOp>) -> Option<SsaOp> {
     match kind {
         SsaOp::Unary { op, operand } => {
             let operand_const = const_map.get(operand)?;
