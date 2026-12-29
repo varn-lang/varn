@@ -1,15 +1,15 @@
-addI8 calls=1 frame=no max=33
-addI16 calls=1 frame=no max=33
-addI32 calls=1 frame=no max=38
-addInt calls=1 frame=no max=32
-addU8 calls=1 frame=no max=32
-addU16 calls=1 frame=no max=32
-addU32 calls=1 frame=no max=36
-addU64 calls=1 frame=no max=35
+addI8 calls=1 frame=no max=33 sysv=40
+addI16 calls=1 frame=no max=33 sysv=40
+addI32 calls=1 frame=no max=38 sysv=40
+addInt calls=1 frame=no max=32 sysv=36
+addU8 calls=1 frame=no max=32 sysv=36
+addU16 calls=1 frame=no max=32 sysv=36
+addU32 calls=1 frame=no max=36 sysv=39
+addU64 calls=1 frame=no max=35 sysv=36
 addF32 calls=0 frame=no max=10
 addFloat calls=0 frame=no max=6
-addBigint calls=1 frame=yes max=34
-addDecimal calls=1 frame=yes max=34
+addBigint calls=1 frame=yes max=34 sysv=35
+addDecimal calls=1 frame=yes max=34 sysv=35
 eqI8 calls=0 frame=no max=8
 eqI32 calls=0 frame=no max=8
 eqInt calls=0 frame=no max=8
@@ -24,23 +24,23 @@ eqStr calls=1 frame=yes max=42
 eqDecimal calls=1 frame=yes max=22
 eqBigint calls=1 frame=yes max=22
 idI8 calls=0 frame=no max=6
-atI8 calls=1 frame=no max=40
+atI8 calls=1 frame=no max=40 sysv=42
 idInt calls=0 frame=no max=6
-atInt calls=1 frame=no max=40
+atInt calls=1 frame=no max=40 sysv=42
 idU8 calls=0 frame=no max=6
-atU8 calls=1 frame=no max=40
+atU8 calls=1 frame=no max=40 sysv=42
 idU64 calls=0 frame=no max=6
-atU64 calls=1 frame=no max=40
+atU64 calls=1 frame=no max=40 sysv=42
 idF32 calls=0 frame=no max=5
-atF32 calls=1 frame=no max=41
+atF32 calls=1 frame=no max=41 sysv=44
 idFloat calls=0 frame=no max=5
-atFloat calls=1 frame=no max=41
+atFloat calls=1 frame=no max=41 sysv=43
 idBool calls=0 frame=no max=6
-atBool calls=1 frame=no max=40
+atBool calls=1 frame=no max=40 sysv=42
 idChar calls=0 frame=no max=6
-atChar calls=1 frame=no max=40
+atChar calls=1 frame=no max=40 sysv=42
 idStr calls=0 frame=no max=7
-atStr calls=1 frame=no max=42
+atStr calls=1 frame=no max=42 sysv=44
 stAI8 calls=0 frame=no max=6
 stBU32 calls=0 frame=no max=6
 stCF32 calls=0 frame=no max=7
@@ -60,7 +60,7 @@ opt calls=0 frame=no max=10
 nul calls=0 frame=no max=8
 un calls=0 frame=no max=8
 vo calls=0 frame=no max=7
-nev calls=13 frame=yes max=300
+nev calls=13 frame=yes max=300 sysv=334
 lit calls=0 frame=no max=8
 recStr calls=0 frame=no max=7
 recFloat calls=0 frame=no max=6
@@ -72,14 +72,14 @@ tupBool calls=0 frame=no max=8
 isStr calls=0 frame=no max=9
 isFloat calls=0 frame=no max=8
 isNull calls=0 frame=no max=8
-atObject calls=1 frame=no max=42
-atMixed calls=1 frame=no max=42
-atNullable calls=1 frame=no max=42
-atNested calls=2 frame=no max=68
+atObject calls=1 frame=no max=42 sysv=44
+atMixed calls=1 frame=no max=42 sysv=44
+atNullable calls=1 frame=no max=42 sysv=44
+atNested calls=2 frame=no max=68 sysv=79
 matchText calls=0 frame=no max=18
-putInt calls=1 frame=no max=43
-putU8 calls=1 frame=no max=43
-putFloat calls=1 frame=no max=44
+putInt calls=1 frame=no max=43 sysv=48
+putU8 calls=1 frame=no max=43 sysv=48
+putFloat calls=1 frame=no max=44 sysv=47
 putStr calls=1 frame=no max=55
 putObject calls=1 frame=no max=53
 putNullable calls=1 frame=no max=55
@@ -93,9 +93,9 @@ isBigInt calls=0 frame=no max=13
 isU8 calls=0 frame=no max=8
 isSub calls=1 frame=no max=39
 isInts calls=1 frame=no max=34
-isBin calls=1 frame=no max=50
-atNamed calls=1 frame=no max=42
-atReadonly calls=1 frame=no max=62
+isBin calls=1 frame=no max=50 sysv=51
+atNamed calls=1 frame=no max=42 sysv=44
+atReadonly calls=1 frame=no max=62 sysv=65
 putMixed calls=1 frame=no max=55
 Narrow.constructor calls=0 frame=no max=19
 Box.constructor calls=0 frame=no max=9

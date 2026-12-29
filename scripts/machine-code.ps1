@@ -6,8 +6,10 @@
   Compiles tests/machine/types.vn, one function per type, and reads the code
   that `vn inspect machine` prints. tests/machine/types.expect lists for each
   function the calls it may contain, whether it may set up a frame, and its
-  instruction ceiling. The ceiling only holds on x86-64. No function may
-  compare a register with itself.
+  instruction ceiling. The ceiling only holds on x86-64. Outside Windows a call
+  passes values in other registers, so a row may add `sysv=N`, the ceiling with
+  that convention; without it `max` holds for both. No function may compare a
+  register with itself.
   Called by scripts/verify.ps1; can also be run by hand.
 
 .PARAMETER VnBin
@@ -15,7 +17,8 @@
 
 .PARAMETER Update
   Lowers the limits of types.expect to the code of this build and adds the new
-  functions. It never raises a limit: that takes an edit by hand.
+  functions. It never raises a limit: that takes an edit by hand. It writes the
+  ceiling of the convention it runs on and keeps the other one.
 #>
 [CmdletBinding()]
 param(
@@ -63,21 +66,28 @@ foreach ($line in $listing) {
     elseif ($text -match '\bcmp (\w+),\s*\1\s*$') { $current.Repeated = $text.Trim() }
 }
 
-$rowPattern = '^(\S+) calls=(\d+) frame=(yes|no) max=(\d+)$'
+$sysv = -not $IsWindows
+$rowPattern = '^(\S+) calls=(\d+) frame=(yes|no) max=(\d+)(?: sysv=(\d+))?$'
 
 if ($Update) {
     $written = @{}
     foreach ($row in Get-Content $table) {
-        if ($row -match $rowPattern) { $written[$Matches[1]] = @([int]$Matches[2], ($Matches[3] -eq 'yes'), [int]$Matches[4]) }
+        if ($row -match $rowPattern) { $written[$Matches[1]] = @([int]$Matches[2], ($Matches[3] -eq 'yes'), [int]$Matches[4], [int]$Matches[5]) }
     }
     $rows = $found.Values | ForEach-Object {
-        $calls = $_.Calls; $frame = $_.Frame; $size = $_.Size
+        $calls = $_.Calls; $frame = $_.Frame; $size = $_.Size; $sysvSize = 0
         if ($written.ContainsKey($_.Name)) {
             $calls = [Math]::Min($calls, $written[$_.Name][0])
             $frame = $frame -and $written[$_.Name][1]
-            $size = [Math]::Min($size, $written[$_.Name][2])
+            $max = $written[$_.Name][2]; $sysvSize = $written[$_.Name][3]
+            if ($sysv) {
+                $sysvSize = [Math]::Min($size, $(if ($sysvSize) { $sysvSize } else { $max }))
+                $size = $max
+            }
+            else { $size = [Math]::Min($size, $max) }
         }
-        "$($_.Name) calls=$calls frame=$(if ($frame) { 'yes' } else { 'no' }) max=$size"
+        $row = "$($_.Name) calls=$calls frame=$(if ($frame) { 'yes' } else { 'no' }) max=$size"
+        if ($sysvSize -and $sysvSize -ne $size) { "$row sysv=$sysvSize" } else { $row }
     }
     [System.IO.File]::WriteAllText($table, ($rows -join "`n") + "`n")
     Write-Host "Codigo maquina: $($rows.Count) funciones escritas en tests/machine/types.expect."
@@ -89,6 +99,7 @@ $expected = @{}
 foreach ($row in Get-Content $table) {
     if ($row -notmatch $rowPattern) { $problems.Add("fila invalida: $row"); continue }
     $name = $Matches[1]; $calls = [int]$Matches[2]; $frame = $Matches[3] -eq 'yes'; $max = [int]$Matches[4]
+    if ($sysv -and $Matches[5]) { $max = [int]$Matches[5] }
     $expected[$name] = $true
     $have = $found[$name]
     if ($null -eq $have) { $problems.Add("${name}: no aparece en el listado"); continue }
